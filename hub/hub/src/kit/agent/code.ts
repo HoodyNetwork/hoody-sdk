@@ -1440,7 +1440,7 @@ function capped(v: unknown, max: number, o?: { code?: boolean }): string {
   return c.cut > 0 ? `${c.text}…` : c.text;
 }
 const UNSEEN_ONE = new RegExp(UNSEEN.source, 'u');
-/** A C0 or C1 control or DEL, as the agent's firstControlChar finds them. */
+/** A C0 or C1 control or DEL, as the agent finds them. */
 function hasControl(s: string): boolean {
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
@@ -1448,11 +1448,11 @@ function hasControl(s: string): boolean {
   }
   return false;
 }
-/** What the agent's strings.TrimSpace trims (Go's unicode.IsSpace). Not JS trim: that also trims U+FEFF, and keeps U+0085. */
+/** What the agent trims (Unicode white space). Not JS trim: that also trims U+FEFF, and keeps U+0085. */
 const GO_SPACE = '\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000';
 const GO_BLANK = new RegExp(`^[${GO_SPACE}]*$`), GO_EDGE = new RegExp(`^[${GO_SPACE}]|[${GO_SPACE}]$`);
 const GO_TRIM = new RegExp(`^[${GO_SPACE}]+|[${GO_SPACE}]+$`, 'g');
-/** Go's strings.TrimSpace: a lone U+FEFF stays (and then shows marked), a U+0085 goes. */
+/** The agent's trim: a lone U+FEFF stays (and then shows marked), a U+0085 goes. */
 const goTrim = (s: string): string => s.replace(GO_TRIM, '');
 // Names that read alike: an ASCII space at either end (`deploy` and `deploy `), or U+2800, the braille blank, which draws as a space and is
 // neither a space nor a format character to UNSEEN.
@@ -1460,10 +1460,10 @@ const LOOKALIKE = /^ | $|\u2800/, BRAILLE_BLANK = /\u2800/g;
 const EDGE_SPACE = /^ | $/, BRAILLE_BLANK_ONE = /\u2800/;
 // A double quote inside an answer's title would close the card's own quotes around it (`Answer “No”, then”`).
 const QUOTE = /["\u201c\u201d\u201e\u201f\uff02]/;
-/** A condition as the agent runs it: a blank one (by its TrimSpace) always passes, any other runs as written (evaluateExecuteIfWith). */
+/** A condition as the agent runs it: a blank one (by its trim) always passes, any other runs as written. */
 const runsAs = (c: string): string => (GO_BLANK.test(c) ? '' : c);
 const REGEX_SYNTAX = /[\\^$.*+?()[\]{}|/]/g;
-/** Go's strings.EqualFold: the same under simple Unicode case folding, which a case-insensitive `u` pattern also matches by. */
+/** As the agent compares titles: the same under simple Unicode case folding, which a case-insensitive `u` pattern also matches by. */
 function foldEq(a: string, b: string): boolean {
   return new RegExp(`^${a.replace(REGEX_SYNTAX, '\\$&')}$`, 'iu').test(b);
 }
@@ -1483,9 +1483,9 @@ interface WfRef { id: string; test: string }
  *  included, which the agent checks all the same. */
 interface WfStep { id: string; s: Record<string, unknown>; next: WfRef[]; options: { title: string; to: WfRef[] }[]; refs: WfRef[] }
 const own = (o: Record<string, unknown>, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
-/** A route list in every shape the agent takes (its normalizeStepRefList and lintRefList): one id, one reference, or a list of either, each
+/** A route list in every shape the agent takes: one id, one reference, or a list of either, each
  *  id a string and each condition, when there is one, a string. null for any other shape (null included), which the agent refuses, so the
- *  card shows the JSON alone. A step listed twice runs when any of its entries passes (the agent checks each, then its realRefs keeps one),
+ *  card shows the JSON alone. A step listed twice runs when any of its entries passes (the agent checks each, then keeps one),
  *  and a stop listed twice ends the path when any applies: one route only when every entry's condition runs alike (runsAs), else null. */
 function wfRefs(v: unknown): WfRef[] | null {
   if (v === undefined) return [];
@@ -1508,7 +1508,7 @@ function wfStepOf(id: string, raw: unknown): WfStep | null {
   const s = obj(raw);
   if (!s || !id) return null;
   const next = wfRefs(s.next_steps);
-  // The agent checks options on every step (lintWorkflowStepShapes, validateWorkflowRefs) but reads them only on a question.
+  // The agent checks options on every step but reads them only on a question.
   const asks = s.type === 'tool' && s.tool === 'ask_question_to_user';
   const opts: unknown[] | null = s.options === undefined ? [] : Array.isArray(s.options) ? s.options : null;
   if (!next || !opts) return null;
@@ -1522,7 +1522,7 @@ function wfStepOf(id: string, raw: unknown): WfStep | null {
     if (to.length > 1 && to.some((x) => x.id === 'stop')) return null;
     options.push({ title: str(r.title), to });
   }
-  // The agent trims the person's answer and takes the first answer whose title matches it under strings.EqualFold. An answer equal to an
+  // The agent trims the person's answer and takes the first answer whose title matches it but for case (foldEq). An answer equal to an
   // earlier one that way is never reached, nor one whose title that trim would change: the card shows the JSON alone.
   if (options.some((o, i) => GO_EDGE.test(o.title) || options.slice(0, i).some((e) => foldEq(e.title, o.title)))) return null;
   return { id, s, next, options, refs };
@@ -1536,7 +1536,7 @@ function wfStepsOf(d: Record<string, unknown>): WfStep[] | null {
     : Object.entries(obj(raw) ?? {}).map(([id, s]) => (obj(s) && own(obj(s)!, 'id') && obj(s)!.id !== id ? null : wfStepOf(id, s)));
   if (rows.length === 0 || !rows.every(Boolean)) return null;
   const steps = rows as WfStep[];
-  // The agent's validateWorkflow refuses a step named stop or holding a control character (its firstControlChar).
+  // The agent refuses a step named stop or holding a control character.
   if (steps.some((x) => x.id === 'stop' || hasControl(x.id))) return null;
   return new Set(steps.map((x) => x.id)).size === steps.length ? steps : null;
 }
@@ -1780,7 +1780,7 @@ function jsonPart(p: Record<string, unknown>, wf: boolean, cutAbove = false): Ex
 // retry rule), and the fields whose value is a map, whose own keys are names a person chose.
 const WF_FIELDS = set('name description default required type enum id params execute_if entry_point steps summary labels system created_at updated_at max_concurrency env timeout_sec outputs title has_user_input model effort next_steps input_params tool agent workflow list concurrency fork_from prompt command input output output_header deny_tools read_only stream silent json_output output_schema display_key explanation question options category forward_output_as capture_exit_code continue_on_error max_iterations retry max backoff_ms');
 const WF_MAPS = set('steps env outputs input_params output_schema params');
-// Go's encoding/json matches a struct field's name case-insensitively (EqualFold: ſ is s, K is k), even with DisallowUnknownFields, so
+// The agent matches a field's name case-insensitively (ſ is s, K is k), also where it refuses unknown fields, so
 // `ſteps` or `Steps` in a definition is saved as its steps while the card draws `steps` (the daemon does not refuse
 // it itself). Folded per code point, upper then lower, which also folds ı: a key read as a field it does not spell is blind, failing closed.
 const foldKey = (k: string): string => Array.from(k, (c) => { const u = c.toUpperCase(); return (Array.from(u).length === 1 ? u : c).toLowerCase(); }).join('');

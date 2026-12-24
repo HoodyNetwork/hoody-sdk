@@ -16,7 +16,7 @@ On atlas ▾             │   [Open] [⋯]                                     
  Logs                  │                                                                                              █
  Tunnels               │      Script ↑                                 Status               Address                   █
  Notes                 │  ▾ atlas · 7                                                                                 █
- AI                    │  ▌   Daily digest  Idea                       ● Working            /daily-digest            ⋯█
+ AI    Waiting for you │  ▌   Daily digest  Idea                       ● Working            /daily-digest            ⋯█
  VMs                   │      Writes a summary of the day.             Last run succeeded                             █
                        │      Health check                             ● Working            /health                  ⋯█
                        │      Answers ok.                              Last run succeeded                             █

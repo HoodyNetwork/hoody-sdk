@@ -6,27 +6,27 @@
  Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
 ▌Domains               │  ────────────────────────────────────────────────━━━━━━━━━━───────────────────────────────────
  Board                 │  ── Transfer · ada.dev ───────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  Transfer lock
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │  Transfer lock                   ● On                                                 [Unlock]
- Schedules             │  Keep it on to prevent
- Scripts               │  transfers.
- Logs                  │
+ Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │  Transfer lock                                ● On                                   [Unlock]
+On atlas ▾             │  Keep it on to prevent transfers.
+ Programs              │
+ Schedules             │
+ Scripts               │  Move to another provider                                              [Get the transfer code]
+ Logs                  │  Hoody charges nothing for leaving.
  Tunnels               │
- Notes                 │  Move to another provider                                              [Get the transfer code]
- AI                    │  Hoody charges nothing for leaving.
- VMs                   │
-                       │   1  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ Notes                 │  │ i Hoody's DNS stops serving this domain when the transfer completes. Export [→ Export DNS]
+ AI    Waiting for you │  │   your records and move your nameservers first.
+ VMs                   │   1  ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │      │ Unlock the domain                                                                     │
                        │      │ Unlock it above.                                                                      │
-                       │      │ ───────────────────────────────────────────────────────────────────────────────────── │
-                       │      │ Hoody's DNS stops serving this domain when the transfer                [→ Export DNS] │
-                       │      │ completes. Export your records and move your nameservers first.                       │
-Account                │      └───────────────────────────────────────────────────────────────────────────────────────┘
- Plans & Billing       │   2  Transfer code
- Referrals             │   3  Start the transfer at your new provider
+                       │      └───────────────────────────────────────────────────────────────────────────────────────┘
+                       │   2  Transfer code
+                       │   3  Start the transfer at your new provider
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │

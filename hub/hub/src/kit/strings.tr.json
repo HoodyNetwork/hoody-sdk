@@ -122,6 +122,7 @@
   "select.more_one": "{{count}} eşleşme daha var. Listeyi daraltmak için yazın.",
   "select.more_other": "{{count}} eşleşme daha var. Listeyi daraltmak için yazın.",
   "faq.title": "Sorular",
+  "faq.all": "{{total}} sorunun tümü",
   "faq.peek": "Yanıt",
   "upgrade.near": "Sınıra yaklaştınız: {{label}}",
   "upgrade.full": "Dolu: {{label}}",

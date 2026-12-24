@@ -7,18 +7,18 @@
  │   needs a server. The Free plan                                            █
  │   isn’t available for your                                                 █
  │   account or region right now.                                             █
- │   Paid plans are available.                                                ▀
- │   Adding funds tops up your
- │   wallet. Choose a server
- │   separately.
+ │   Paid plans are available.                                                █
+ │   Adding funds tops up your                                                █
+ │   wallet. Choose a server                                                  █
+ │   separately.                                                              █
  ── Storage ──────────────────────────────────────────────────────────────────
- Account storage                                              unknown of 10 GB
- ─────────────────────────────────────────────────────────────────────────────
+ Account storage     unknown of 10 GB
  Fast-reading space                                500 MB of 500 MB ██████████
- ─────────────────────────────────────────────────────────────────────────────
 
  Recent mail kept ready to open. Being full is normal.
  ── Addresses ────────────────────────────────────────────────────────────────
  Mailboxes                                                   0 of 1 ░░░░░░░░░░
- ─────────────────────────────────────────────────────────────────────────────
+ Names on Hoody domains                                      0 of 1 ░░░░░░░░░░
+ Aliases                                                               Custom
+                                                           4 of 100 █░░░░░░░░░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -527,7 +527,8 @@ describe('a point answer\'s old-route date shows', () => {
     const go = screen.getAllByRole('button', { name: strings['point.goAgain'] })[0]!;
     await waitFor(() => expect(isOff(go)).toBe(false));
     await user.click(go);
-    expect(await screen.findByText(/keeps answering until/)).toBeTruthy();
+    // Kept, not "keeps answering": while the DNS change spreads a visitor can meet either computer, or neither.
+    expect((await screen.findByText(/^Its old route is kept until /)).textContent).toMatch(/, then removed\. While the DNS change spreads, some visitors can still reach the old computer or briefly get a 'not found' page\.$/);
   });
 });
 

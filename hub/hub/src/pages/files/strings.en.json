@@ -101,6 +101,9 @@
   "hidden_other": "{{count}} items here can't be shown.",
   "empty.title": "This folder is empty.",
   "empty.hidden": "No items here can be shown.",
+  "empty.home": "The home folder is empty.",
+  "empty.homeStart": "Upload files or make a new folder to start. The system's folders are in the top folder.",
+  "empty.homeRead": "Nothing is saved here yet. The system's folders are in the top folder.",
   "action.open": "Open",
   "action.up": "Up one folder",
   "action.parent": "Up one folder",
@@ -201,7 +204,7 @@
   "preview.notText": "This file isn't text, so it can't be previewed here. Download it to look.",
   "preview.gone": "This file isn't there any more.",
   "preview.failed": "Couldn't load the preview",
-  "preview.failedBody": "The computer didn't send it whole.",
+  "preview.refused": "This computer's access settings or the file's own permissions keep the Hub out.",
   "preview.actionOff": "{{action}} is off: {{why}}",
   "preview.viewEditOff": "{{view}} and {{edit}} are off: {{why}}",
   "preview.ways": "More ways to open it",
@@ -266,5 +269,6 @@
   "faq.storageUploadWait.a": "They are kept on this computer until they reach the storage. Files whose upload stopped wait under Waiting to upload on the Storage tab until you deliver, download or discard them. Deliver sends every complete file to the storage and replaces the copy there, even one changed since; incomplete files stay. Closing a storage folder or removing a storage keeps the files not uploaded yet on this computer.",
   "faq.limits.q": "How much can I upload, copy or download at once?",
   "faq.limits.a": "One upload takes up to 5,000 files and 50 GiB, and up to 10 GiB a file. Copy or move to the other side takes up to 100 items a press, with up to 5 of them folders to copy. A download from a link takes up to 100 GiB and 12 hours. A search looks at up to 50,000 items. Folders more than 8 levels deep can't be opened here yet.",
+  "faq.limits.a.terminal": "One upload takes up to 5,000 files and 50 GiB, and up to 1 GiB a file from a terminal. Copy or move to the other side takes up to 100 items a press, with up to 5 of them folders to copy. A download from a link takes up to 100 GiB and 12 hours. A search looks at up to 50,000 items. Folders more than 8 levels deep can't be opened here yet.",
   "bar.notListed": "This folder isn't listed, so nothing can be added to it here."
 }

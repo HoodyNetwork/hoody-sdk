@@ -104,6 +104,7 @@
   padding-block: var(--sp-3);
   background: var(--hx-card);
   border: var(--sp-px) solid var(--hx-panel-line);
+  border-radius: var(--r-card);
 }
 .more { min-inline-size: 0; }
 
@@ -156,6 +157,8 @@
   gap: var(--sp-px);
   background: var(--hx-panel-line);
   border: var(--sp-px) solid var(--hx-panel-line);
+  border-radius: var(--r-card);
+  overflow: hidden; /* the outer tiles end at the frame's corners */
 }
 .tile { display: grid; gap: var(--sp-1); align-content: start; padding: var(--sp-4); background: var(--hx-card); }
 
@@ -179,7 +182,7 @@
   align-items: center;
   gap: var(--sp-5);
 }
-.bareArt { position: relative; display: flex; }
+.bareArt { position: relative; display: flex; justify-content: center; }
 .bareArt::before {
   content: '';
   position: absolute;
@@ -188,7 +191,6 @@
   background-size: var(--sp-3) var(--sp-3);
   opacity: .12;
 }
-.bareArt { justify-content: center; }
 .bareArt svg { position: relative; max-inline-size: 104px; max-block-size: 150px; }
 .bareHead .copy { min-inline-size: 0; }
 .bareHead .name { padding-block: var(--sp-2) var(--sp-1); }
@@ -203,6 +205,7 @@
 .pillar { display: grid; gap: var(--sp-1); align-content: start; }
 
 @container billing (inline-size < 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 @container billing (inline-size < 480px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
 
 /* Narrower, the price and Browse machines leave the third column for a row of their own under the words (never the art's

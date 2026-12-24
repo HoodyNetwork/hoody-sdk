@@ -3,23 +3,23 @@
  Computers             │     The service is unavailable right now.
  Files                 │     Showing what was read now
  Bots                  │  ‹ Tunnels  Esc
- Email               3 │  :6379 inside this computer  · As of                                                       [⋯]
+ Email               3 │  :6379 inside this computer  · As of now                                                   [⋯]
  Domains               │
  Board                 │
  Demo                  │  Address
  Vault                 │  Programs on this computer use this address to reach the service on your device. The address
                        │  is private.
 On atlas ▾             │
- Programs              │  127.0.0.1:6379 ⧉ copy
+ Programs              │  127.0.0.1:6379 [copy]
  Schedules             │
  Scripts               │
  Logs                  │  Session
-▌Tunnels               │
- Notes                 │  Connection address              192.0.2.x ⧉ copy                                         Show
- AI                    │  Streams                                                                             0 streams
- VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Protocol                                                                                   v2
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+▌Tunnels               │  Streams   0 streams
+ Notes                 │  Protocol  v2
+ AI    Waiting for you │
+ VMs                   │  Connection address                           192.0.2.x [copy]                           Show
+                       │
+                       │
                        │
                        │
                        │

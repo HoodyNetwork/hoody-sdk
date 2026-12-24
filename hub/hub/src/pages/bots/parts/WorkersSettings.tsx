@@ -140,7 +140,7 @@ export function WorkersSettings({ known, base, form, onChange, disabled, refusal
         attach={
           <SettingGroup variant="field" label={t('workers.allow')}>
             <SettingRow label={t('model.helperModel')} help={helpersHelp} actions={
-              <Button variant="ghost" size="sm" aria-label={t('model.helperChange')} onPress={() => setPick('default')} isDisabled={!chooser || disabled}>{t('newBot.model.change')}</Button>
+              <Button size="sm" aria-label={t('model.helperChange')} onPress={() => setPick('default')} isDisabled={!chooser || disabled}>{t('newBot.model.change')}</Button>
             }>
               {defaultName}
             </SettingRow>

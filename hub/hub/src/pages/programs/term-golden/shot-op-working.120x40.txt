@@ -3,38 +3,38 @@
  Computers             │  web  ● Stopping web…                                                     + Launch an app  [⋯]
  Files                 │
  Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Email               3 │  Kind                                                                            Your program█
- Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Board                 │  Up                                                                                    3 days█
- Demo                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Vault                 │  Restarts                                                       Starts again whenever it ends█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
-▌Programs              │  Startup                         [■ on ] Start with the computer                             █
- Schedules             │                                          Waiting until the last action on this program is    █
- Scripts               │                                          confirmed.                                          █
- Logs                  │                                                                                              █
- Tunnels               │                                                                                              █
- Notes                 │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
- AI                    │  3000 ✓ Running                                                                           [⋯]█
- VMs                   │    Aliases  shop-front                                                                       █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█
+ Email               3 │  Kind      Your program                                                                      █
+ Domains               │  Up        3 days                                                                            █
+ Board                 │  Restarts  Starts again whenever it ends                                                     █
+ Demo                  │                                                                                              █
+ Vault                 │  Startup                                      [■ on ] Start with the computer                █
+                       │                                                       Waiting until the last action on this  █
+On atlas ▾             │                                                       program is confirmed.                  █
+▌Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
+ Logs                  │  3000 ✓ Running                                                                           [⋯]█
+ Tunnels               │    Aliases  shop-front                                                                       █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█
                        │  Limits what this program can reach: files, network and resources.                           █
                        │  A start, stop or restart of this program is still waiting. Sandbox changes wait until it is █
                        │  confirmed.                                                                                  █
-Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │  Saved policy                                                                                ▀
- Keys and tokens       │  Files are read-only except /hoody/storage/apps/web/data
- API                   │  Ports named: 8000 (listening is not limited in this network mode)
- Notifications      26 │  New inbound IPv4 TCP connections from outside to its listening ports only from 203.0.113.0/…
- Account               │  Each address: at most 50/s new inbound IPv4 TCP connections to its listening ports (a short…
-                       │  The computer's own and the platform's connections are not filtered
- + Rent servers        │  Other ports it listens on are not filtered (listening is not limited in this network mode)
- Guide                 │  Memory up to 256M
- Support             2 │  Up to 64 processes
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  Saved policy                                                                                █
+Account                │  Files are read-only except /hoody/storage/apps/web/data                                     █
+ Plans & Billing       │  Ports named: 8000 (listening is not limited in this network mode)                           █
+ Referrals             │  New inbound IPv4 TCP connections from outside to its listening ports only from 203.0.113.0/…█
+ Keys and tokens       │  Each address: at most 50/s new inbound IPv4 TCP connections to its listening ports (a short…█
+ API                   │  The computer's own and the platform's connections are not filtered                          █
+ Notifications      26 │  Other ports it listens on are not filtered (listening is not limited in this network mode)  █
+ Account               │  Memory up to 256M                                                                           ▀
+                       │  Up to 64 processes
+ + Rent servers        │
+ Guide                 │  Used at next start    Policy 3f9c1a2b7e4d [copy]
+ Support             2 │  Inbound firewall now  In place (1 rule)
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

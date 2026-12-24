@@ -33,12 +33,9 @@ export const allow: PageAllow = {
     'link/LinkDialog.tsx overlay:files-link-download': 2,
     'storage/StorageTab.tsx': 4,
     'storage/StorageTab.tsx overlay:files-storage-connect': 4,
-    'storage/StorageTab.tsx overlay:files-storage-open-folder': 2,
     'storage/StorageTab.tsx overlay:files-storage-pending-files': 2,
     'transfers/Transfers.tsx': 1,
-    // The computer picker sits in the
-    // folder bar, inside Folder's region; its computers= are built by choiceOf (imported), which the detector cannot read yet.
-    'view.tsx': 8,
+    'view.tsx': 5,
   },
   'layout.landmark': {
     'view.tsx': 1,

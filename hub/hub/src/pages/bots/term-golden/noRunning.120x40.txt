@@ -16,7 +16,7 @@ On atlas ▾             │    US cinder                                       
  Logs                  │  ▸ What is a Bot, and where does it run?
  Tunnels               │  ▸ What is the default Bot of a realm?
  Notes                 │  ▸ What is a link, and what do keys do?
- AI                    │  ▸ What do Other websites (CORS) and the call limits mean?
+ AI    Waiting for you │  ▸ What do Other websites (CORS) and the call limits mean?
  VMs                   │  ▸ What does Allow everything do, and what does mixed mean?
                        │  ▸ Who becomes the owner of a chat app, and how do others join?
                        │  ▸ What does the warning that privacy is on mean?

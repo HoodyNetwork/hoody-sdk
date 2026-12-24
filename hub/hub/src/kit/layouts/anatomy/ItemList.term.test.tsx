@@ -41,6 +41,32 @@ test('marks line the titles up; the meta sits under its title with " · "; the f
   expect(lines(f)[since]).toContain('Monday');
 });
 
+test('the status sits beside the title; with statusBelow on its own line, between the title and the meta', async () => {
+  const status = { tone: 'neutral', label: 'Idle' } as const;
+  const f = await draw([
+    { id: 'a', title: 'Beside', status, meta: ['report a'] },
+    { id: 'b', title: 'Below', status, statusBelow: true, meta: ['report b'] },
+  ]);
+  expect(lines(f)[rowOf(f, 'Beside')]).toContain('Idle');
+  const below = rowOf(f, 'Below');
+  expect(lines(f)[below]).not.toContain('Idle');
+  expect(lines(f)[below + 1]).toContain('Idle');
+  expect(rowOf(f, 'report b')).toBe(below + 2);
+});
+
+// The meta is often a sentence, and what it ends on is what the person needs: a certificate's row lost "after Dec 24,
+// 2026" at 80 columns, with no button on the row and nothing that opened the rest. It wraps, as on the web.
+test('a meta line too long for its row wraps, two cells in, and loses no word', async () => {
+  const why = 'The last check was too soon after the one before. You can check again after Dec 24, 2026.';
+  const f = await draw([{ id: 'a', title: 'Certificate', meta: [why, 'shop.example.com'] }, { id: 'b', title: 'Deploy' }], 40);
+  const from = rowOf(f, 'Certificate') + 1;
+  const rows = lines(f).slice(from, rowOf(f, 'Deploy'));
+  expect(rows.length).toBeGreaterThan(2);
+  expect(rows.map((l) => l.trim()).join(' ')).toBe(`${why} · shop.example.com`);
+  for (const l of rows) expect(l.search(/\S/)).toBe(2);
+  expect(f).not.toContain('…');
+});
+
 // Catches the title's truncate (lines 25, 29) and the actions' shrink={0} (line 48): squeezed, the title gives way.
 test('a long title is cut with "…"; its inline action and ⋯ stay whole on the same line', async () => {
   const f = await draw([{

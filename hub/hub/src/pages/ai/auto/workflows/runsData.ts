@@ -31,6 +31,7 @@ import { leases, usePageShown, type LeaseHandle, type LeaseManager, type LeaseRe
 import { useTabVisible } from './runsData.web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { anyRunning, parseRuns, pinsOf, RUNS_FAST_MS, RUNS_SLOW_MS, type Pins, type Run, type RunList } from './runs';
+import type { Waiting } from './waiting';
 
 const source = coreSource('ai', {
   reads: {
@@ -49,6 +50,8 @@ export interface RunsRead {
   readonly refetch: () => void;
   /** When the listing was last read whole (0: never): every successful read moves it, also one with the same rows. */
   readonly readAt?: number;
+  /** The chats that wait for the person (waiting.ts); absent: not read, so no run is said to need them. */
+  readonly waiting?: Waiting;
 }
 
 /** The runs in the realm shown (`realm` null) or the one named; nothing is read while `enabled` is false. */

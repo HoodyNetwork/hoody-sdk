@@ -198,5 +198,5 @@ export const SecuritySummary: typeof Web.SecuritySummary = ({ onOpen }) => {
   );
 };
 
-/** The web's Security section (verdict beside the checklist) is web only: the terminal shows the checklist in its summary rail. */
-export const SecurityChecks: typeof Web.SecurityChecks = SecuritySummary;
+/** The sign-ins line belongs to the web's Security card: the terminal says it in its checklist. */
+export const SessionsLine: typeof Web.SessionsLine = () => <></>;

@@ -16,7 +16,7 @@ On atlas ▾             │  2222 → 22                                       
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
 ▌VMs                   │
                        │
                        │

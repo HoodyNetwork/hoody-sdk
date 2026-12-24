@@ -195,6 +195,8 @@
   "pu.files.inexact": "O nome tem caracteres que esta página não consegue exibir com exatidão.",
   "pu.files.tooBig": "Grande demais para baixar aqui.",
   "pu.files.failed": "O download não terminou. Nada foi salvo.",
+  "pu.files.terminal": "O Hub no terminal não pode salvar arquivos. Em vez disso, execute este comando: ele salva o arquivo na pasta em que você o executa e substitui qualquer arquivo com o mesmo nome que esteja lá.",
+  "pu.files.command": "Comando de download",
   "pu.files.error": "Não foi possível ler os arquivos.",
   "pu.files.partial": "Não foi possível ler a lista inteira. Alguns arquivos podem estar faltando.",
   "pu.files.empty": "Nenhum arquivo retido.",

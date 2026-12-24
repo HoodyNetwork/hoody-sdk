@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
+ ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
+ 1 Claim your server                                                          █
+   In progress                                                                █
+ 2 Open your computer  After your server is there                             █
+ 3 Make your first Bot  The last step                                         █
  ── You passed the check ─────────────────────────────────────────────────────█
- You’re in line for a free server. There’s nothing else to do.                █
-                                                                              █
- │ @ We'll email you when your server is ready.                               █
-                                                                              █
- [View paid plans]                                                            █
- ─────────────────────────────────────────────────────────────────────────────█
- Your own computers in the cloud, each with an                        [× Hide]█
- AI agent. Reach them from anywhere.                                          █
-                                                                              █
- ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
- https://hub.example.test/auth/home?realm=all#/onboarding
+ You’re in line for a free server. There’s nothing else to do.
 
- Open-source SDK and CLI
+ │ @ We'll email you when your server is ready.
 
- [Star on GitHub]
- ─────────────────────────────────────────────────────────────────────────────
- HOW HOODY FITS TOGETHER
+ Skip the queue
+ A paid plan adds a separate server. You keep your place on the free
+ list.
 
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses
+
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐
+ ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │
+ ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

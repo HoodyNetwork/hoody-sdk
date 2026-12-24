@@ -16,7 +16,7 @@ On atlas ▾             │    write it for you.
  Logs                  │
  Tunnels               │  ▸ Advanced
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │  Questions
                        │  ▸ What is a script?
                        │  ▸ Do I need to know how to code?

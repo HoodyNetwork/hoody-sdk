@@ -4,7 +4,7 @@
   "place": "Hesap kapsamı",
   "place.realm": "Bu grup",
   "place.global": "Genel",
-  "place.globalOff": "Paylaşılan erişim Genel kapsam için geçerli değil.",
+  "place.globalOff": "Bu oturum Genel kapsama erişemez.",
   "place.globalOk": "Genel kapsam, grup dışındaki klasörler için kullanılır.",
   "place.globalNote": "Grup dışındaki klasörlerin hesapları.",
   "place.inRealm": "bu grup",

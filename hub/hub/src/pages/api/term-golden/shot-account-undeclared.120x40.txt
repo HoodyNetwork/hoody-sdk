@@ -4,19 +4,19 @@
  Files                 │  Login with username and password
  Bots                  │
  Email               3 │  ── About this endpoint ───────────────────────────────────────────────────── [Create a key] ─
- Domains               │  Operation ID                                                                api_login  ⧉ copy
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  Service                                                                           Account API
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Docs                                             https://docs.hoody.com/api/authentication/ ⇗
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │
- Schedules             │  Authorisation  Set HOODY_TOKEN to a key from Keys and tokens. Grant only the rights this call
- Scripts               │                 needs.
- Logs                  │                 No token is documented. Examples send your account token.
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │  How to call it                             No example for this request's shape: see the docs.
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  Operation ID    api_login  [copy]
+ Board                 │  Service         Account API
+ Demo                  │  Docs            https://docs.hoody.com/api/authentication/ ⇗
+ Vault                 │  Authorisation   Set HOODY_TOKEN to a key from Keys and tokens. Grant only the rights this
+                       │                  call needs.
+On atlas ▾             │                  No token is documented. Examples send your account token.
+ Programs              │  How to call it  No example for this request's shape: see the docs.
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

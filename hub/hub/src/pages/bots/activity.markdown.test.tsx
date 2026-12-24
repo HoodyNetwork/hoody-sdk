@@ -100,7 +100,9 @@ describe('a message on the Activity log', () => {
   it('takes the direction of the message from its own text, not from the sender line above it', async () => {
     await open();
     const b = await bubble(/إعادة تشغيل/);
-    expect(b.getAttribute('dir')).toBe('auto');
+    // Read on the web (ActivityLog `reading`) the row keeps the interface's direction, so its sender line and its plate stay
+    // at the column's start edge; the words' own box takes their direction (the kit's Prose presentation).
+    expect(b.hasAttribute('dir')).toBe(false);
     expect(b.querySelector('p')?.closest('[dir]')?.getAttribute('dir')).toBe('auto');
     expect(b.querySelector('p')?.closest('[dir]')).not.toBe(b);
   }, 60_000);

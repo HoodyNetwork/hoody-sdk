@@ -15,21 +15,21 @@ On atlas ▾             │     Open Computers
  Scripts               │  VMs need a bare-metal server, with KVM on for the computer.
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Tunnels               │
- Notes                 │  Run VMs on this computer        [■ on ]
- AI                    │  Bare metal · KVM is on for
-▌VMs                   │  this computer.
-                       │
+ Notes                 │  Run VMs on this computer                                                             [■ on ]
+ AI    Waiting for you │  Bare metal · KVM is on for this computer.
+▌VMs                   │
                        │
                        │
                        │
                        │  Questions
                        │  ▸ What is a VM?
-Account                │  ▸ Why can't my computer run VMs?
- Plans & Billing       │  ▸ How do I see a VM's screen?
- Referrals             │  ▸ How do I install Windows?
- Keys and tokens       │  ▸ How do I reach a website that runs in a VM?
- API                   │  ▸ Why did my VM stop or not start?
- Notifications      26 │  ▸ Is the console line a terminal?
+                       │  ▸ Why can't my computer run VMs?
+Account                │  ▸ How do I see a VM's screen?
+ Plans & Billing       │  ▸ How do I install Windows?
+ Referrals             │  ▸ How do I reach a website that runs in a VM?
+ Keys and tokens       │  ▸ Why did my VM stop or not start?
+ API                   │  ▸ Is the console line a terminal?
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │

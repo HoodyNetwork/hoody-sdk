@@ -67,5 +67,19 @@
   "provided.reason.paused": "Paused",
   "provided.reason.retired": "No longer offered",
   "provided.reason.unavailable": "Not available here",
-  "provided.reason.other": "Not available"
+  "provided.reason.other": "Not available",
+  "tip.pending_proof": "Hoody hasn't found the DNS record that proves you own this domain yet.",
+  "tip.verified": "Ownership is verified, but email setup isn't finished yet.",
+  "tip.active": "Hoody has found all the DNS records email needs on this domain.",
+  "tip.failing": "The last check of the DNS records failed, so email may stop arriving.",
+  "tip.review": "Hoody support is reviewing this domain. There's nothing for you to do for now.",
+  "tip.lost": "Someone else has proven this domain, so its addresses are retired.",
+  "tip.suspended": "Hoody support has paused this domain. Its addresses can't receive or send email for now.",
+  "tip.other": "The Hub doesn't know this domain's current state.",
+  "reduced.proveTitle": "Verifying your domain",
+  "reduced.title": "Domain setup details",
+  "reduced.prove": "You prove {{domain}} is yours by adding a DNS record. Sign in to your whole account, not one realm, to see the steps and records.",
+  "reduced.where": "This sign-in covers one realm. Sign in to your whole account to see this domain's setup steps and DNS records.",
+  "reduced.proveAll": "You prove {{domain}} is yours by adding a DNS record. You can find the steps and records in All realms.",
+  "reduced.whereAll": "This view shows one realm. You can find this domain's setup steps and DNS records in All realms."
 }

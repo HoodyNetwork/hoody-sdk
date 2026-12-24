@@ -4,7 +4,7 @@
 //
 // Changes (KVM, create, power, settings, discs, snapshots, images) are declared by the parts that draw them, in files
 // of their own beside this one; this file holds reads only.
-import { commerce, computerHandle, computerState, defineQuery, useComputersAll, useCurrentComputer, type Target } from '@core';
+import { commerce, computerSel, computerState, defineQuery, useComputersAll, useCurrentComputer, type Target } from '@core';
 import { useShellData } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -78,7 +78,7 @@ export function useHost(): Host {
   }, [reads, q.isError, q.error, q.data]);
   const name = (facts.kind === 'ok' ? facts.facts.name : '') || shell.computers.find((c) => c.id === id)?.name || '';
   return {
-    target, name, handle: name && id ? computerHandle({ id, name }) : '', facts, caps, capsError: q.isError ? q.error : undefined,
+    target, name, handle: name && id ? computerSel({ id, name }) : '', facts, caps, capsError: q.isError ? q.error : undefined,
     state: hostState(target !== null, facts, caps), reads, checking: q.isFetching || all.loading,
     recheck: () => { all.retry(); if (reads) void q.refetch(); },
   };

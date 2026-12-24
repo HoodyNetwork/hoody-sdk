@@ -31,5 +31,6 @@
   "cards.recipeBody": "Un script revisa una página cada hora y te avisa cuando cambia.",
   "cards.open": "Abrir",
   "cards.docs": "Docs",
-  "cards.try": "Pruébalo"
+  "cards.try": "Pruébalo",
+  "rows.label": "Lugares a los que ir"
 }

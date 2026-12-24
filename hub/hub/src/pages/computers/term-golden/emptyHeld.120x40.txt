@@ -4,37 +4,37 @@
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │
- Board                 │  ! Your free server is on hold
- Demo                  │    Your free server is on hold for a while after sign-up. Check again later
- Vault                 │    to see whether you can claim it.
-                       │
-On this computer       │    [Go to Home]  [↻ Check again]
- Programs              │    The hold ends on Jan 2, 2030, 3:04 PM.
- Schedules             │
- Scripts               │
- Logs                  │  Questions
- Tunnels               │  ▸ What does a new computer come with?
- Notes                 │  ▸ What are realms and projects?
- AI                    │  ▸ What does First project mean?
- VMs                   │  ▸ How do People and Access rules work together?
-                       │  ▸ What can I do in a project shared with me?
-                       │  ▸ Why is a project marked “Not in this realm”?
-                       │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
-Account                │  ▸ How do I get a shell on my computer?
- Plans & Billing       │  ▸ What is the difference between a snapshot and a zip backup?
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support             2 │
-                       │
-hub.example.test       │
+ Domains               │  ── Your free server is on hold ─────────────────────────────────────────────────────────────█
+ Board                 │  Your free server is on hold for a while after sign-up. Check again later to see whether you █
+ Demo                  │  can claim it.                                                                               █
+ Vault                 │                                                                                              █
+                       │  The hold ends on Jan 2, 2030, 3:04 PM.                                                      █
+On this computer       │                                                                                              █
+ Programs              │  [Go to Home] [↻ Check again]                                                                █
+ Schedules             │                                                                                              █
+ Scripts               │  Prefer a paid server?                                                                       █
+ Logs                  │                                                                                              █
+ Tunnels               │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+ Notes                 │                                                                                              █
+ AI                    │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐█
+ VMs                   │  ┃ Shared plan                        · Plus ┃  │ Bare metal             · Instant delivery │█
+                       │  ┃ Your own Computers+Bots on a shared       ┃  │ A whole machine for you alone.            │█
+                       │  ┃ machine.                                  ┃  │ From $29.90 / month                       │█
+                       │  ┃ From $10 / month                          ┃  │ For 30 days, paid from your wallet        │█
+                       │  ┃ Paid monthly from your wallet             ┃  │ [Rent a whole machine]                    │█
+                       │  ┃  Get a shared plan                        ┃  │ Cores                                   4 │█
+                       │  ┃ vCPU cores                              3 ┃  │ Memory                              32 GB │█
+Account                │  ┃ Memory                               6 GB ┃  │ Disk                        2x 480 GB SSD │█
+ Plans & Billing       │  ┃ Disk                                75 GB ┃  │ Location                   CA Beauharnois │█
+ Referrals             │  ┃ Computers                        Up to 12 ┃  │                                           │█
+ Keys and tokens       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘█
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
+                       │  Questions
+ + Rent servers        │  ▸ What does a new computer come with?
+ Guide                 │  ▸ What are realms and projects?
+ Support             2 │  ▸ What does First project mean?
+                       │  ▸ How do I let somebody else use a computer?
+hub.example.test       │  ▸ What can I do in a project shared with me?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,8 +1,7 @@
 // Share a realm: the computers the share reaches, by name, before Create. A realm share reaches
 // every computer in the realm when it is used, so the list always ends with the computers added later, and a list
 // that could not be read still says plainly what the share reaches.
-import { ComputerMark, Disclosure, FormSection, Icon, Row, RowNote, Spinner, StatusLine, StatusPill, TextButton, WidgetList, flagged, useStrings } from "@kit";
-import { computerColor } from "@core";
+import { ComputerRows, Disclosure, FormSection, Row, RowNote, Spinner, StatusLine, TextButton, useStrings } from "@kit";
 import type { useShareComputers, ShareComputer } from "../data";
 import strings from "../strings.en.json";
 import s from "./keys.module.css";
@@ -10,41 +9,20 @@ import s from "./keys.module.css";
 /** First rows visible without expanding the preview. */
 export const SHARE_COMPUTERS_SHOWN = 5;
 
-function Computers({ rows, labels }: { rows: readonly ShareComputer[]; labels: readonly string[] }) {
+/** Each computer as the Hub's computer row: where it runs and its project under its name. `all`: the whole list, so the
+ *  states of the first rows and of the rest start in one line. */
+function Computers({ rows, all }: { rows: readonly ShareComputer[]; all: readonly ShareComputer[] }) {
   const t = useStrings(strings);
   return (
-    <WidgetList label={t("share.compTitle")}>
-      {rows.map((c) => {
-        const color = computerColor(c);
+    <ComputerRows
+      label={t("share.compTitle")}
+      among={all.map((c) => c.status)}
+      computers={rows.map((c) => {
         const region = c.region === "unknown" ? undefined : c.region;
-        const place = flagged(region?.flag, [region?.city, region?.server].filter(Boolean).join(" · "));
-        return (
-          <li key={c.id} className={s.computerEntry} data-quiet-tags="">
-            <Row gap={2} align="center" wrap={false}>
-              <span className={s.computer}>
-                <span className={s.computerName}>
-                  <span className={s.swatch}>
-                    {color ? <ComputerMark color={color} size="md" /> : <Icon name="computer" size="sm" tone="muted" />}
-                  </span>
-                  <bdi>{c.name}</bdi>
-                </span>
-                <span className={s.computerDetails}>
-                  <RowNote>{[place, c.project].filter(Boolean).join(" · ")}</RowNote>
-                </span>
-              </span>
-              <StatusPill
-                plain
-                dot
-                columnLabels={labels}
-                tone={c.status === "running" ? "ok" : c.status === "failed" || c.status === "reinstalled" ? "danger" : "neutral"}
-              >
-                {t(`share.computer.${c.status}`)}
-              </StatusPill>
-            </Row>
-          </li>
-        );
+        const place = [region?.city, region?.server, c.project].filter(Boolean).join(" · ");
+        return { id: c.id, name: c.name, color: c.color, state: c.status, ...(place ? { place } : {}), ...(region?.flag && (region.city || region.server) ? { flag: region.flag } : {}) };
       })}
-    </WidgetList>
+    />
   );
 }
 
@@ -75,16 +53,14 @@ export function ShareComputers({ realm, q, locked = false }: { realm: string | u
     body = <RowNote>{t("share.compNone")}</RowNote>;
   } else {
     const { rows, more } = q.data;
-    // Reserve the same status width before and after expanding the preview.
-    const labels = [...new Set(rows.map((c) => t(`share.computer.${c.status}`)))];
     const first = rows.slice(0, SHARE_COMPUTERS_SHOWN);
     const rest = rows.slice(SHARE_COMPUTERS_SHOWN);
     body = (
       <>
-        <Computers rows={first} labels={labels} />
+        <Computers rows={first} all={rows} />
         {rest.length > 0 && (
           <Disclosure title={t("share.compAll", { count: rows.length })}>
-            <Computers rows={rest} labels={labels} />
+            <Computers rows={rest} all={rows} />
           </Disclosure>
         )}
         {more && <RowNote>{t("share.compMore")}</RowNote>}

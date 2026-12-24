@@ -49,7 +49,9 @@ describe('Column turn-menu slot', () => {
   it('the fixture draws two final replies with a Copy footer each', () => {
     show();
     expect(screen.getByText('First answer')).toBeTruthy();
-    expect(screen.getAllByRole('button').filter((b) => /Copy/.test(nameOf(b)))).toHaveLength(2);
+    const copies = screen.getAllByRole('button').filter((b) => /Copy/.test(nameOf(b)));
+    expect(copies.filter((b) => !b.closest('[data-message-copy]'))).toHaveLength(2);
+    expect(copies.filter((b) => b.closest('[data-message-copy]')), 'and one on each of the person\'s messages').toHaveLength(2);
   });
   it('no turnMenu: nothing is drawn beside Copy, whatever the blocks carry', () => {
     stamp.on = true;

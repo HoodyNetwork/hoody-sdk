@@ -9,32 +9,32 @@
  Demo                  │     Usage               │ ── Name and signature ─────────────────────────────────────────────█
  Vault                 │                         │ Display name (unavailable)                                         █
                        │   Inboxes               │ │ Orders                                                           █
-On atlas ▾             │   Aada@hoody.email2     │ The name people see next to your address.                          █
- Programs              │   Awork@ada.hoody.ema…  │ Signature (unavailable)                                            █
- Schedules             │   Oorders@hoodymail.t…  │ │ Ada                                                              █
+On atlas ▾             │   A ada@hoody.email  2  │ The name people see next to your address.                          █
+ Programs              │   A work@ada.hoody.… 1  │ Signature (unavailable)                                            █
+ Schedules             │   O orders@hoodymail.…  │ │ Ada                                                              █
  Scripts               │                         │   Sent from Hoody                                                  █
  Logs                  │                         │                                                                    █
  Tunnels               │                         │                                                                    █
  Notes                 │                         │ ───────────────────────────────────────────────────────────────────█
- AI                    │                         │                                                                    █
- VMs                   │                         │ Plus addressing                 [■ on ]                            █
-                       │                         │ Only the owner can change                                          █
-                       │                         │ this.                                                              █
+ AI    Waiting for you │                         │                                                                    █
+ VMs                   │                         │ Plus addressing                                            [■ on ] █
+                       │                         │ Only the owner can change this.                                    █
                        │                         │                                                                    █
                        │                         │                                                                    █
                        │                         │                                                                    █
                        │                         │ ── Sharing ────────────────────────────────────────────────────────█
-Account                │                         │
- Plans & Billing       │                         │ Realms
- Referrals             │                         │ ───────────────────────────────────────────────────────────────────
- Keys and tokens       │                         │
- API                   │                         │ Personal                        [■ on ]
- Notifications      26 │                         │
- Account               │                         │ Acme client                     [□ off]
-                       │                         │
- + Rent servers        │                         │ Lab                             [□ off]
- Guide                 │                         │
- Support             2 │                         │ Only the owner can change this.
+                       │                         │                                                                    █
+Account                │                         │ Realms                                                             █
+ Plans & Billing       │                         │ Only the owner can change this.                                    █
+ Referrals             │                         │
+ Keys and tokens       │                         │ ───────────────────────────────────────────────────────────────────
+ API                   │                         │
+ Notifications      26 │                         │ Personal                                                   [■ on ]
+ Account               │                         │
+                       │                         │ Acme client                                                [□ off]
+ + Rent servers        │                         │
+ Guide                 │                         │ Lab                                                        [□ off]
+ Support             2 │                         │
                        │                         │
 hub.example.test       │                         │ Project
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

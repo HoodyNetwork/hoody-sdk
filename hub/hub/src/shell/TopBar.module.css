@@ -95,6 +95,7 @@
 .search {
   display: flex;
   flex-basis: 260px;
+
   /* Keep the pickers' share of the shrink below a layout unit. Even a subpixel loss can elide a name. */
   flex-shrink: 1000000;
   align-items: center;
@@ -125,8 +126,10 @@
 .searchText {
   flex: 1;
   overflow: hidden;
+  padding-block: var(--label-pad);
   text-align: start;
   text-overflow: ellipsis;
+  text-box: var(--label-box);
   white-space: nowrap;
 }
 
@@ -261,9 +264,34 @@
   box-shadow: var(--focus-ring-inset);
 }
 
+/* Hoody on X and GitHub (SocialLinks.tsx): one quiet pair with no frame and no plate, in the muted ink beside the
+   framed controls. Each keeps the bar's square hit area, the touch minimum included. */
+.social {
+  display: flex;
+}
+
+.socialLink {
+  display: grid;
+  place-items: center;
+  block-size: var(--ctl-h);
+  inline-size: var(--ctl-h);
+  border-radius: var(--r-1);
+  color: var(--hx-muted);
+  outline: none;
+}
+
+.socialLink:is([data-hovered], [data-pressed], [data-focus-visible]) {
+  color: var(--hx-ink);
+}
+
+.socialLink[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
+}
+
 .waiting {
+  /* The other half of the gap is the space drawn before it, which keeps the two words apart in the text tools read. */
   display: none;
-  margin-inline-start: var(--sp-2);
+  margin-inline-start: var(--sp-1);
   color: var(--hx-muted);
   font: var(--t-small);
 }
@@ -274,8 +302,12 @@
     min-inline-size: 160px;
   }
 
+  /* Its own box, not an inline run: the AI words and the waiting word are two words, and
+     in a script whose letters join (Arabic) a plain inline run let the AI words' last letter join on into the waiting
+     word's first, a load that shaped both at once drawing it in its joining form across the gap. A box between them
+     ends the word (topbar.ask-waiting.spec.ts). */
   .waiting {
-    display: inline;
+    display: inline-block;
   }
 
   .ask:has(.waiting) .askDot {
@@ -329,18 +361,18 @@
   pointer-events: none;
 }
 
+/* The digits are centred by the badge's own block box (CountBadge: its line is trimmed to the digits and padded alike
+   above and below), so the line is as tall as the mark. As a flex box the line kept its untrimmed height and the digits
+   stood too high. */
 .count > *,
 .bellCount > * {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   min-inline-size: var(--icon-sm);
   block-size: var(--icon-sm);
   padding-inline: var(--sp-half);
   background: var(--hx-ink);
   color: var(--hx-on-ink);
   box-shadow: 0 0 0 var(--bw) var(--hx-card);
-  font: var(--fw-bold) var(--fs-xs)/var(--lh-tight) var(--font-head);
+  font: var(--fw-bold) var(--fs-xs)/var(--icon-sm) var(--font-head);
 }
 
 /* Below 1024: search is an icon (Ask becomes the kit's icon button in TopBar.tsx at the same width), and the actions

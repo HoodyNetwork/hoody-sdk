@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    H hoody share bcdefghijklm Robin        Personal        Nov 17, 2026     ● Active         ⋯
  Tunnels               │      5 of 44 rights
  Notes                 │    H hoody share cdefghijklmn              Personal        Nov 12, 2026     ● Active         ⋯
- AI                    │      Read only
+ AI    Waiting for you │      Read only
  VMs                   │    H hoody share efghijklmnop Alex         Personal        Nov 15, 2026     ● Active         ⋯
                        │      3 of 44 rights
                        │    H hoody share fghijklmnopq Jamie        Personal        Nov 16, 2026     ● Active         ⋯

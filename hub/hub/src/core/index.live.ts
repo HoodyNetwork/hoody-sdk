@@ -3,7 +3,9 @@
 // with the fixture names; the terminal ship build resolves '@core' here (scripts/term/resolve.ts FIXTURE_BARRELS), so a
 // live terminal module that imports a fixture name from '@core' fails that build.
 export * from './server-display';
-export { serverNameChanged, watchServerNames, refreshServerNames, observeServerUpdates, useAllowanceNamesStale } from './server-refresh';
+export { serverNameChanged, watchServerNames, refreshServerNames, refreshComputerLists, observeServerUpdates, useAllowanceNamesStale } from './server-refresh';
+// How often a computer that is on its way is asked about: one rule for Home and the shell.
+export { startingPoll, startingWaitMs, startingDueAt } from './starting-poll';
 export { defineRoute, routeScopeOf, type Route, type RouteSpec, type CallInput } from './routes';
 export { FILES_ALIASES, MAX_PATH_BYTES, PROTECTED_ROOTS, encodePathParts, filesUrl, lossyName, normalizeDirPath, partsOfPath, pathPartsProblem, protectedPath, type PathPartsProblem } from './files-path';
 export { api, outcomeOf, notifyPending, onPending, type HubError, type Outcome, type PendingNotice } from './api';
@@ -28,12 +30,14 @@ export { accountPref, prefsGeneration, accountForgets, useAccountForgets, useAcc
 export { forgetThisBrowser, cryptReady, onCryptForget, openBlob, overValueMax, pendingPrefWrites, sealBlob, unsavedAtSignOut, type SealedBlob, type WritesOutcome } from './cryptStore';
 export { can, capsOf, minimumHeld, useCan } from './token';
 export { suggestName, suggestedNameValid, NAME_MAX, type Rand } from './names';
-// The object guards and record fallbacks (shape.ts): one helper per behaviour, a table test each.
-export { isRecord, isRecordOrArray, isPlainRecord, recordOrEmpty, recordOrNull, recordOrUndefined, stringOrEmpty, type Rec } from './shape';
+// The object guards and record fallbacks (shape.ts): one helper per behaviour, a table test each. isoTime: the strict
+// reader of an API date-time (an impossible calendar date is refused, never rolled over).
+export { isRecord, isRecordOrArray, isPlainRecord, isoTime, recordOrEmpty, recordOrNull, recordOrUndefined, stringOrEmpty, type Rec } from './shape';
 export { hash53 } from './hash53';
 // The strict realm-set and SSH key readers behind the shared computer.realms / computer.ssh_key proofs.
 export { realmSetOf, realmSetProves, sshKeyBody, sshKeyIdentity, sshKeyPrint, sshKeyProves } from './computer-proofs';
-export { chooseComputer, chooseNoComputer, computerByHandle, computersByHandle, computerRealmsKnown, dropComputer, computerHandle, computerHref, pickComputer, rememberedComputerId, computerState, computerDisplayState, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ComputerDisplayState, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
+export { chooseComputer, chooseNoComputer, computerByHandle, computersByHandle, computerRealmsKnown, dropComputer, computerHandle, computerSel, handleOfSel, namesOneComputer, computerHref, pickComputer, rememberedComputerId, computerState, computerDisplayState, computerStanding, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ComputerDisplayState, type ComputerStanding, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
+export { computerShownState, type ComputerShownFacts, type ComputerShownState } from './computerShown';
 export { useRealms, realmsView, realmLabel, type RealmsView, type RealmRow, type RealmName } from './realms';
 export { useRealmCap, realmCapShown } from './realms';
 export { REALM_LIMIT_CODE, PLAN_REALMS, isRealmLimit, realmCapMore, realmLimitNumbers, type RealmCap, type RealmCapView } from './realmLimit';
@@ -44,7 +48,7 @@ export { isRealmId, isRealmOrGlobal } from './realm-id';
 export { redeemedWithoutServer, parseFreePlan, policyChanged, readFreePlanStatus, useSharedPlacement, useFreePlanStatus, type FreePlanStatus, readSetupState, reinstalledOffers, paidPlaceable, paidSettingUp, liveRental, useSetupState, paidSetupPoll, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type CheckKind, type SetupRoom } from './setup';
 // The one field core checks before a guarded agent call leaves: core-minted tickets (journal and approver lease), ticket.ts.
 export { claimTickets, resetTickets, type Need, type Ticket, type TicketBind, type TicketCall, type TicketIssuer, type TicketKind, type TicketSettled } from './ticket';
-export { run, download, downloadApi, uploadApi, postBytes, speechRoute, save, stream, upload, version, store, partitioned, stage, type ApiFile, type DownloadApiInput, type UploadApiInput, type RunAnswer, type PostBytesInput, type UploadAnswer, type UploadInput, type StreamState, type AgentVersion, type Partitioned, type StoreReset, type StorePut, type Tri, type StoreUpdate, type StoreUpdateFn, type Stage, type StageClose } from './kit-io';
+export { run, download, downloadApi, uploadApi, postBytes, speechRoute, save, safeName, stream, upload, version, store, partitioned, stage, type ApiFile, type DownloadApiInput, type UploadApiInput, type RunAnswer, type PostBytesInput, type UploadAnswer, type UploadInput, type StreamState, type AgentVersion, type Partitioned, type StoreReset, type StorePut, type Tri, type StoreUpdate, type StoreUpdateFn, type Stage, type StageClose } from './kit-io';
 export { utf8Bytes } from './utf8';
 export { sha256Hex } from './sha256';
 export { resumableStream, type Resumable, type ResumeCursor, type ResumeInput, type ResumeState, type Resync } from './stream-resume';
@@ -54,7 +58,7 @@ export { botVoiceRoute, openSocket, type HubSocket, type SocketHandlers, type So
 export { sessionStream, MAX_MUX, type SessionStreamOptions } from './stream-mux';
 export { reachOf, type Reach } from './reachability';
 // The fixture seam: what live code asks of the fixture world while fixtures are on, without importing a fixture module.
-export { fixtureComputer, pageFixtures, fixtureErrorKind, fixtureLatency, installFixtureSeam, installFixtureChats, fixtureChats, addFixtureAgent, fixtureAgentKnows, fixtureAgentYolo, fixtureAgentPicture, type FixtureSeam, type FixtureChatSeed } from './fixture-seam';
+export { fixtureComputer, pageFixtures, fixtureErrorKind, fixtureLatency, installFixtureSeam, installFixtureChats, fixtureChats, addFixtureAgent, fixtureAgentApprovalsTaken, fixtureAgentKnows, fixtureAgentYolo, fixtureAgentPicture, type FixtureSeam, type FixtureChatSeed } from './fixture-seam';
 // The chat lists the AI page and the shell's chat-attention observer share (one query key per read), and the chats
 // nobody is looking at: gates for the AI dot, and notes of chats left running (chat-attention.ts).
 export {
@@ -65,7 +69,8 @@ export { attentionGates, onChatAttention, chatAttentionRev, useChatAttentionRev,
 export type { AttentionGates, ChatNote } from './chat-attention.pure';
 export { chatTickedPlace } from './chat-attention';
 // Bots: the one waiting rule and the list route (pages/bots imports both; the shell reads useBotsWaiting).
-export { botWaiting, botNeedsYou, botsListRoute, botKeyOf, botIdOk, botRealmOk, parseBotList, parseComputerBots, computerBotsRead, noteBotTarget, useComputerBots, type BotList, type ComputerBot } from './bots';
+export { noteComputerOpened, useComputerOpened, resetComputerOpened } from './computerOpened';
+export { botWaiting, botNeedsYou, useAnyBot, useBotsAwaitingDecision, refreshWaitingBot, botsListRoute, botGetRoute, botKeyOf, botIdOk, botRealmOk, parseBotList, parseComputerBots, computerBotsRead, noteBotTarget, useComputerBots, type BotList, type BotsAwaitingDecision, type ComputerBot, type WatchedBot } from './bots';
 export { FIXTURE_TARGET, FIXTURE_REALM, FIXTURE_UID } from './transport';
 // Commerce (Market, buy, wallet, subscriptions): the flows as `commerce.*` and the money rules as `commerceRules.*`;
 // the hooks and their types also by name.
@@ -122,7 +127,7 @@ export { requestPasswordReset, resendVerification, type AccountMailResult } from
 export { parseAgentStatus, type AgentStatusLogin } from './agent-status';
 export { agentComputerOwner, computerReadRoute, projectReadRoute, agentLoginOf, agentReplaceOffer, agentSignInRoutes, checkAgentLogin, noteAgentStatus, replaceAgentLogin, REPLACE_DEAD_LOGIN_CAP, signInAgent, signInShared, signInOffered, signInUnsure, subscribeSignInUnsure, watchComputer, type AgentLogin, type SignInResult } from './agent-signin';
 // Whether a project is the signed-in account's own (a frame's clipboard-read grant): one shared read per project.
-export { projectOwnerOf, useOwnProject } from './project-owner';
+export { projectOwnerOf, useOthersProject, useOwnProject } from './project-owner';
 // Setup routes, so page fixtures can answer them (rules match by route object), and the account read.
 export { redeemRoute, retrySetupRoute, freeTierRoute, serversRoute, setupLocks } from './setup';
 export { startClaimCheck, openClaimCheck, reportNoPhone, useClaimCheck, claimCheckView, resetClaimCheck, claimCheckFixtures, claimStartRoute, claimPollRoute, claimNoPhoneRoute, type ClaimCheckPhase, type ClaimCheckView } from './claim-check';

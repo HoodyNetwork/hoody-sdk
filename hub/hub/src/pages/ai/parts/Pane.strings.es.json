@@ -54,7 +54,7 @@
   "group.yesterday": "Ayer",
   "group.week": "Últimos 7 días",
   "group.older": "Anteriores",
-  "group.needsCover": "Incluye los chats de la puerta de enlace web de este agente, abiertos en el Hub o en otro cliente web. Los chats que solo se ejecutan en la app de terminal no aparecen en la lista.",
+  "group.needsCover": "Incluye los chats de la puerta de enlace web de este agente, abiertos en el Hub o en otro cliente web.",
   "group.needsMore": "Y más en espera · ",
   "group.needsMoreShow": "Mostrar más en espera",
   "group.needsUnknown": "No se pudieron revisar los chats en espera · ",

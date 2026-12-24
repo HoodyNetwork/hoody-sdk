@@ -12,8 +12,10 @@
 //     two options whose tab stop changed (options are memoised on stable props).
 //   - `locked` (the caller is saving): aria-disabled on the listbox, activation does nothing, focus still moves.
 //   - A drill-in page passes `posinset`/`setsize` per option so "101 of 598" is true.
+import { providers } from '@core';
 import { type KeyboardEvent, memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, cx } from '../controls/Button';
+import { SpeedBars } from '../widgets/SpeedBars';
 import type { Pager } from './modelPaging';
 import s from './ModelChooser.module.css';
 import { optionId, specHash } from './modelListboxIds';
@@ -50,6 +52,8 @@ export interface ListGroup {
 export interface ModelListboxProps {
   /** Stable identifier for references from other controls. */
   id: string;
+  /** What the options' ids start with; default `id`. One list drawn in two parts gives both the first part's id. */
+  optionBase?: string;
   /** The view heading's id. */
   labelledBy: string;
   /** The count line's id ("Showing 12 of 12"). */
@@ -101,7 +105,9 @@ export const ModelOption = memo(function ModelOption({ listId, o, className, tab
   const id = optionId(listId, o.spec);
   const desc = o.state || o.hint ? `${id}-d` : undefined;
   const facts = o.facts ? `${id}-f` : undefined;
-  const describedBy = [desc, facts].filter(Boolean).join(' ') || undefined;
+  // Hoody Free's speed bars, right after its name: words of the description too, never of the name.
+  const speed = o.spec === providers.FREE ? `${id}-s` : undefined;
+  const describedBy = [desc, facts, speed].filter(Boolean).join(' ') || undefined;
   // The name is the visible label and tags (WCAG 2.5.3: what a voice user sees is what they say); the state line and
   // the facts are the description, hidden from the name and read through aria-describedby.
   return (
@@ -126,9 +132,14 @@ export const ModelOption = memo(function ModelOption({ listId, o, className, tab
     >
       <span className={s.marker} aria-hidden="true" />
       <span className={s.optText}>
-        <span className={s.optLabel} title={o.label}>
+        <span className={cx(s.optLabel, speed && s.optBeside)} title={o.label}>
           {o.label}
         </span>
+        {speed && (
+          <span className={s.optSpeed}>
+            <SpeedBars spec={o.spec} within wordsId={speed} />
+          </span>
+        )}
         {o.tags?.map((tag) => (
           <span key={tag} className={s.tag}>
             {tag}
@@ -151,7 +162,7 @@ export const ModelOption = memo(function ModelOption({ listId, o, className, tab
 });
 
 /** Navigate grouped model choices with a single active option. */
-export function ModelListbox({ id, labelledBy, describedBy, groups, locked, onActivate, onType, onEscape, focusSpec, focusToken, renderProbe }: ModelListboxProps) {
+export function ModelListbox({ id, optionBase = id, labelledBy, describedBy, groups, locked, onActivate, onType, onEscape, focusSpec, focusToken, renderProbe }: ModelListboxProps) {
   const flat = useMemo(() => groups.flatMap((g) => g.options.map((o) => o.spec)), [groups]);
   const [active, setActive] = useState<string | null>(null);
   const lastIndex = useRef(0);
@@ -163,9 +174,9 @@ export function ModelListbox({ id, labelledBy, describedBy, groups, locked, onAc
   const focusAt = useCallback(
     (spec: string | undefined) => {
       if (spec === undefined) return;
-      document.getElementById(optionId(id, spec))?.focus();
+      document.getElementById(optionId(optionBase, spec))?.focus();
     },
-    [id],
+    [optionBase],
   );
 
   // Nearest survivor: the focused option left the list while focus was inside it.
@@ -189,10 +200,10 @@ export function ModelListbox({ id, labelledBy, describedBy, groups, locked, onAc
   const onPick = useCallback((spec: string) => {
     const l = latest.current;
     if (l.locked) return;
-    const opt = document.getElementById(optionId(id, spec));
+    const opt = document.getElementById(optionId(optionBase, spec));
     if (opt?.getAttribute('aria-disabled') === 'true') return;
     l.onActivate(spec);
-  }, [id]);
+  }, [optionBase]);
 
   const onFocusOpt = useCallback((spec: string) => {
     hadFocus.current = true;
@@ -267,7 +278,7 @@ export function ModelListbox({ id, labelledBy, describedBy, groups, locked, onAc
               </div>
             )}
             {g.options.map((o) => (
-              <ModelOption key={o.spec} listId={id} o={o} tabbable={o.spec === stop} onKey={onKey} onPick={onPick} onFocusOpt={onFocusOpt} probe={renderProbe} />
+              <ModelOption key={o.spec} listId={optionBase} o={o} tabbable={o.spec === stop} onKey={onKey} onPick={onPick} onFocusOpt={onFocusOpt} probe={renderProbe} />
             ))}
           </div>
         );

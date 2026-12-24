@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Bots  Esc
- Computers             │  Chief  ● Idle                                                                 [Settings] [⋯]█
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps                       █
+ Computers             │  Chief  ! 1 task needs approval · 1 working                                    [Settings] [⋯]█
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys                                       █
- Domains               │  ───────────────────────────────────────━━━━━━━━━━━━━━━──────────────────────────────────────█
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys                 █
+ Domains               │  ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────█
  Board                 │                                                                                              █
  Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
  Vault                 │                                                                                              █
-                       │      Bot address ● Not working                                             ⧉ Copy address    █
+                       │      Bot address ● Not working                                             [Copy address]    █
 On atlas ▾             │      https://chief-shop-bot.hoody.bot                                                        █
  Programs              │                                                                                              █
  Schedules             │                                                                                              █
@@ -16,11 +16,11 @@ On atlas ▾             │      https://chief-shop-bot.hoody.bot              
  Logs                  │        ✓ Done                    person or program                 their tool                █
  Tunnels               │                                  ✓ 1 active key                    Your link isn't           █
  Notes                 │                                                                    working yet: setting      █
- AI                    │                                                                    it up on its server       █
+ AI    Waiting for you │                                                                    it up on its server       █
  VMs                   │                                                                    hit a problem. This       █
-                       │                                                                    page keeps checking.      █
-                       │                                                                    If it still isn't         █
-                       │                                                                    ready in a few            █
+                       │                                                                    page keeps checking.      ▀
+                       │                                                                    If it still isn't
+                       │                                                                    ready in a few
                        │                                                                    minutes, contact
                        │                                                                    Hoody support.
                        │                                                                    Contact support
@@ -33,8 +33,8 @@ Account                │
  Account               │
                        │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─
  + Rent servers        │    Each key can be paused or revoked separately.
- Guide                 │      …                                                                                    ⋯
+ Guide                 │      website widget   Active Only chat  1 allowed IP  Never expires  Used by the shop wi… ⋯
  Support             2 │
-                       │      …                                                                                    ⋯
+                       │      ci checks   Paused Full access  Any IP  Never expires                                ⋯
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

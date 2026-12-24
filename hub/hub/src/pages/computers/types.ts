@@ -54,6 +54,9 @@ export interface Computer {
   comment?: string;
   color?: string;
   created_at?: string;
+  /** When the account got this computer: the build's own time for one built for it, the hand-over for one taken from
+   *  the pre-made pool (whose created_at is the pool's). Null or absent on a computer from before the API stamped it. */
+  owned_since?: string | null;
   /** OpenSSH fingerprint (SHA256:…) of the installed key; and when it was set. Null or absent: no key, or not said. */
   ssh_key_fingerprint?: string | null;
   ssh_key_installed_at?: string | null;
@@ -172,7 +175,10 @@ export type { Listener, RuntimeInfo } from '@core';
 export type { AliasRow as Alias } from '@core';
 
 export interface Usage {
+  /** The CPU use at the moment of the read (never the average since start); null when the read could not say it. */
   cpu: number | null;
+  /** How many reads in a row, this one included, found that CPU at or above the upgrade limit (parts/upgrade.ts). */
+  cpuHighReads?: number;
   mem: { used: number; total: number } | null;
   disk: { used: number; total: number } | null;
   /** The same disk reading in bytes, as the read sends it (the Storage tab formats bytes). */

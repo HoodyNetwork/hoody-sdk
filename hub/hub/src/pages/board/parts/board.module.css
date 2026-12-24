@@ -572,6 +572,13 @@
   gap: var(--sp-1);
   min-block-size: var(--ctl-h);
   padding-inline: var(--sp-1);
+
+  /* An Ask dock drawn over the page (768-1279) covers the row's end: the row ends before it. A row kept under an open
+     phone keyboard is drawn raised by the keyboard's cover, so it sits above it; raised, not grown, so the tiles keep
+     their size (Chips useRowClearance). */
+  position: relative;
+  inset-block-end: var(--board-keyboard-lift, 0);
+  padding-inline-end: calc(var(--sp-1) + var(--board-dock-cover, 0px));
   border-block-start: var(--bw) solid var(--hx-line);
   background: var(--hx-card);
 }
@@ -633,11 +640,73 @@
   text-overflow: ellipsis;
 }
 
+/* The Waiting control: in the chips row, never inside the scroller, so scrolling the chips never hides it. Its words
+   give way first (ellipsis), and it takes at most half the row so the chips keep room; the mark (kit NeedsMark, as the
+   waiting chips carry it) and Show keep their size. Layout only: the kit draws the mark and the button. */
+.waiting {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  max-inline-size: 50%;
+  padding-inline: var(--sp-2);
+}
+
+.waitingText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Show's own mark, only on a narrow Board (below); on a wide one the mark leads the words. */
+.showMark {
+  display: none;
+  padding-inline-end: var(--sp-1);
+}
+
+/* The strip's chevrons lay out as the row's own children. */
+.stripMore {
+  display: contents;
+}
+
+/* A narrow Board (a phone, a wide dock): the words would leave the chips no room, so the control is Show alone with the
+   mark in it (named for the tile it shows), matching the marked chip; the polite line said it in words. The strip's
+   chevrons give their room to the chips too. The strip still swipes and follows the current tile: it keeps room for a
+   name (the open Board's name gives way first), a chip is never wider than it and rests at its start, with no fade over
+   it, so the current tile's name is read from its first letter and ends in an ellipsis. */
+@container (width < 600px) {
+  .waiting {
+    display: none;
+  }
+
+  .showMark {
+    display: inline-flex;
+  }
+
+  .chips[data-waiting] .stripMore {
+    display: none;
+  }
+
+  .chips[data-waiting] .chipScroller[role="toolbar"] {
+    min-inline-size: 112px;
+    scroll-snap-type: x mandatory;
+    mask-image: none;
+  }
+
+  .chips[data-waiting] .chipBtn {
+    max-inline-size: 100%;
+    scroll-snap-align: start;
+  }
+}
+
 .chipEmpty {
   color: var(--hx-muted);
 }
 
-.keyboardOpen .chips {
+/* The keyboard takes the room, unless a tile waits out of sight: then the row (and its Waiting control) stays. */
+.keyboardOpen .chips:not([data-waiting]) {
   display: none;
 }
 
@@ -1036,8 +1105,9 @@
   justify-content: safe center;
 }
 
+/* A mark, not a warning: the orange of Home's tiles (home.module.css --tile-icon-bg), not the tint of a warning notice. */
 .tileMark:is([data-glyph='files'], [data-glyph='notes'], [data-glyph='agent'], [data-glyph='bot'], [data-glyph='sparkle']) {
-  background: var(--hx-warn-t);
+  background: color-mix(in srgb, var(--hx-r-orange) 22%, var(--hx-card));
   color: var(--hx-warn);
 }
 

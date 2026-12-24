@@ -5,7 +5,7 @@
  Bots                  │
  Email               3 │   Overview   Code   Test   Settings
  Domains               │  ───────────━━━━━━────────────────────────────────────────────────────────────────────────────
- Board                 │  ⧉ copy                                                                                      █
+ Board                 │  [copy]                                                                                      █
  Demo                  │  Script code                                                                                 █
  Vault                 │  │ // @label Weather lookup                                                                  █
                        │    // @description Current weather for a city.                                               █
@@ -16,7 +16,7 @@ On atlas ▾             │    export default async function (request: Request)
  Logs                  │    }                                                                                         █
  Tunnels               │                                                                                              █
  Notes                 │                                                                                              █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █

@@ -213,5 +213,7 @@
   "count_one": "{{count}} Ticket",
   "count_other": "{{count}} Tickets",
   "countMore_one": "{{count}} geladen, weitere zum Laden",
-  "countMore_other": "{{count}} geladen, weitere zum Laden"
+  "countMore_other": "{{count}} geladen, weitere zum Laden",
+  "markAll.failed": "Nicht alle Tickets konnten als gelesen markiert werden",
+  "markAll.every": "Alle Tickets als gelesen markieren"
 }

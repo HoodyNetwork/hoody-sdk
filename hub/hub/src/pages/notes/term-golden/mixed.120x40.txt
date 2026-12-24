@@ -16,7 +16,7 @@ On atlas ▾             │      R Reading list                         Persona
  Logs                  │
  Tunnels               │    borealis Notes here is protected. Open Notes to sign in. Open Notes ⇗
 ▌Notes                 │
- AI                    │    cedar This computer is stopped. Computers
+ AI    Waiting for you │    cedar This computer is stopped. Computers
  VMs                   │
                        │    dune This computer is starting. Its notes show when it is ready. Computers
                        │

@@ -16,7 +16,7 @@ On atlas ▾             │  Method  Address
  Logs                  │
  Tunnels               │  Test name
  Notes                 │  │ ____________________________________________________________________________ [Save as test]
- AI                    │  Enter a test name to save this request.
+ AI    Waiting for you │  Enter a test name to save this request.
  VMs                   │
                        │
                        │  Answer

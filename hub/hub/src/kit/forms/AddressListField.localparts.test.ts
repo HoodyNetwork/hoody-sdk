@@ -1,8 +1,8 @@
-// The address field against the shared table of local parts (testdata/email-local-parts.json, the same file the API
-// and the mail shim test against). The Hub checks only what it can know for every domain, and this test pins what
+// The address field against the shared table of local parts (testdata/email-local-parts.json, the same file the
+// server tests against). The Hub checks only what it can know for every domain, and this test pins what
 // really leaves the field for each refused row that holds a character outside printable ASCII:
 //   - a no-break space at the edge is a separator here (as any white space is), so the field strips it and only the
-//     clean address leaves it; the raw value is never sent. The API and the shim refuse raw no-break space sent as
+//     clean address leaves it; the raw value is never sent. The server refuses a raw no-break space sent as
 //     typed; the Hub never sends it.
 //   - a space or a line break inside cuts the entry in two, so the raw value never leaves the field as one address.
 //   - any other character outside printable ASCII (an accented, Cyrillic or full-width letter, the Kelvin sign, the

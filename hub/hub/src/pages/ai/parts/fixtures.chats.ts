@@ -25,6 +25,8 @@ export interface ChatFixture {
   backend_kind?: 'acp';
   /** The state a state read answers, and a current agent's row carries (default idle). */
   state?: string;
+  /** The chat's own automatic-review layer (none: the agent's default, off). */
+  review?: agent.AutoReviewLayer;
 }
 
 export interface GateFixture {
@@ -51,6 +53,8 @@ export interface ChatWorld {
   /** Other computers' chats, by container id; a computer missing here lists none. Without it every computer
    *  reads this world. */
   elsewhere?: Record<string, ChatFixture[]>;
+  /** With `elsewhere`: the gates other computers list, by container id (none: no gates). */
+  elsewhereGates?: Record<string, GateFixture[]>;
   /** Chats no session page lists that their own GET /sessions/{id} still answers (a waiting chat read by
    *  itself is the only way to them). */
   unlisted?: ChatFixture[];
@@ -103,15 +107,60 @@ export function chatSeeds(w: ChatWorld = chatWorld()): FixtureChatSeed[] {
     return [{ id: c.id, ask, script }];
   }).concat((w.unlisted ?? []).some((c) => c.id === PICTURES_CHAT) ? [{ id: PICTURES_CHAT, ask: picturesChat().first_message!, script: 'done', pictures: picturesChat().pictures }] : []);
 }
-installFixtureChats(() => chatSeeds());
+
+const ACME = fixtureWorld.realms[1]!.id;
+/** borealis and granite: running computers of the Acme client realm (All realms shows them beside atlas). */
+export const BOREALIS = fixtureWorld.computer('borealis').id;
+export const GRANITE = fixtureWorld.computer('granite').id;
+/** Chats that run on other computers than atlas, by container id, each in its computer's own realm (Acme client): the
+ *  All computers list shows them in their computer's group, and opening one reads it on that computer. On borealis one
+ *  runs, one waits on an approval and one is done; granite has one done. */
+export function elsewhereChats(): Record<string, ChatFixture[]> {
+  return {
+    [BOREALIS]: [
+      { id: 'b-banner', realm: ACME, first_message: 'Make the storefront banner load faster', cwd: '/home/ada/storefront', last_request_at: iso(NOW - 4 * MIN), state: 'running' },
+      { id: 'b-restart', realm: ACME, name: 'Restart the staging web server', first_message: 'Restart the staging web server', cwd: '/home/ada/storefront', last_request_at: iso(NOW - 25 * MIN) },
+      { id: 'b-orders', realm: ACME, first_message: 'Summarise yesterday\'s orders', cwd: '/home/ada', last_request_at: iso(NOW - 26 * 60 * MIN) },
+    ],
+    [GRANITE]: [
+      { id: 'g-backup', realm: ACME, first_message: 'Check last night\'s database backup', cwd: '/home/ada', last_request_at: iso(NOW - 3 * 60 * MIN) },
+    ],
+  };
+}
+/** The approvals that wait on other computers (elsewhereChats), by container id. */
+export function elsewhereGates(): Record<string, GateFixture[]> {
+  return { [BOREALIS]: [{ session_id: 'b-restart', realm: ACME }] };
+}
+/** The default world with other computers' own chats (state allComputers). */
+export function allComputersWorld(): ChatWorld {
+  return { ...chatWorld(), elsewhere: elsewhereChats(), elsewhereGates: elsewhereGates() };
+}
+/** The chats an other computer's fixture agent holds besides the default world's (elsewhereChats, scripted as chatSeeds does). */
+function elsewhereSeeds(computerId: string): FixtureChatSeed[] {
+  const sessions = elsewhereChats()[computerId];
+  return sessions ? chatSeeds({ ...chatWorld(), sessions, gates: elsewhereGates()[computerId] ?? [], unlisted: [] }) : [];
+}
+installFixtureChats((computerId) => [...chatSeeds(), ...elsewhereSeeds(computerId)]);
 
 const num = (v: unknown, d: number): number => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : d;
 };
 
+/** A live chat's own settings as the agent reports them with its state (helpers and automatic review) and with the chat (the review). */
+function ownSettings(s: ChatFixture): { helper_concurrency: Record<string, unknown>; auto_review: Record<string, unknown> } {
+  const own = s.review;
+  return {
+    helper_concurrency: { parallel_helpers: 'auto', max_parallel_helpers: 0, limit: 0, source: 'default' },
+    auto_review: {
+      enabled: false, reviewer_model: '', verifier_model: '', max_rounds: 2, min_severity: 'medium', verify: true, max_cost_usd: 0, max_wall_ms: 600_000, allowed: true,
+      ...own, source: own?.enabled === undefined ? 'default' : 'session', ...(own ? { session: own } : {}),
+    },
+  };
+}
+
 function sessionRow(s: ChatFixture, w: ChatWorld): Record<string, unknown> {
-  const { state: _s, ...row } = s;
+  const { state: _s, review: _r, ...row } = s;
   const out: Record<string, unknown> = { realm: PERSONAL, model: 'hoody-ai/hoody-free', started_at: s.started_at ?? s.last_request_at ?? iso(NOW - 60 * MIN), cwd: '/home/ada', ...row };
   if (w.older) return out;
   // The row's own state, whether a gate waits in it, and the Bot that opened it (its own session, or a delegate).
@@ -166,7 +215,7 @@ export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
   // own chats alone (a world without `elsewhere` answers every computer alike).
   const worldOf = (r: FixtureRequest): ChatWorld => {
     const id = r.target?.container.id;
-    return !id || id === ATLAS || !home.elsewhere ? home : { ...home, sessions: home.elsewhere?.[id] ?? [], gates: [], omitted: 0, bots: [] };
+    return !id || id === ATLAS || !home.elsewhere ? home : { ...home, sessions: home.elsewhere?.[id] ?? [], gates: home.elsewhereGates?.[id] ?? [], omitted: 0, bots: [] };
   };
   const listSessions = (r: FixtureRequest) => {
     see(r);
@@ -232,14 +281,24 @@ export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
       if (held) return held;
       const s = [...w.sessions, ...(w.unlisted ?? [])].find((x) => x.id === decodeURIComponent(id));
       // The agent's GET /sessions/{id}: the row inside `session`, beside attached.
-      return s ? answers.ok({ session: sessionRow(s, w), attached: false }) : answers.refused(404, 'not_found');
+      return s ? answers.ok({ session: { ...sessionRow(s, w), ...(w.older ? {} : { auto_review: ownSettings(s).auto_review }) }, attached: false }) : answers.refused(404, 'not_found');
     }),
     reply(chatRoutes.state, (r) => {
       see(r);
       const w = worldOf(r);
       const id = decodeURIComponent(r.path.split('/').slice(-2)[0] ?? '');
       const s = w.sessions.find((x) => x.id === id);
-      return s ? answers.ok({ state: s.state ?? 'idle', live: true }) : answers.refused(404, 'not_found');
+      return s ? answers.ok({ session_id: id, state: s.state ?? 'idle', live: true, ...(w.older ? {} : ownSettings(s)) }) : answers.refused(404, 'not_found');
+    }),
+    // The chat's own automatic-review layer, replaced as a whole: the reads above show it from then on.
+    reply(agent.autoReviewRoutes.set, (r) => {
+      see(r);
+      const id = decodeURIComponent(r.path.split('/').slice(-2)[0] ?? '');
+      const s = worldOf(r).sessions.find((x) => x.id === id);
+      if (!s) return answers.refused(404, 'not_found');
+      // (an empty layer is no layer: the agent leaves it out of what it reports)
+      if (Object.keys(r.body as object).length > 0) s.review = r.body as agent.AutoReviewLayer; else delete s.review;
+      return answers.ok({ status: 'ok' });
     }),
     reply(chatRoutes.cwds, (r) => {
       see(r);

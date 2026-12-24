@@ -4,7 +4,7 @@
 // show only once both diffs answered: half a list never reads as the whole change. Read again reads the status and the
 // view shown. Pull requests and Issues are PRs.tsx; the commit box (Commit.tsx) heads Changes when the
 // page passes its writes; the Branches view and its changes are Branches.tsx, as is the Worktrees view.
-import { formatTime, Band, Button, CodeBlock, DataTable, EmptyState, ErrorState, LinkButton, SegmentedControl, Skeleton, Tag, createColumnHelper, cx, isApplePlatform, useGo, useStrings } from '@kit';
+import { formatTime, Band, Button, CodeBlock, ComputerReads, DataTable, EmptyState, LinkButton, SegmentedControl, Skeleton, Tag, createColumnHelper, cx, isApplePlatform, useGo, useStrings } from '@kit';
 import { errorInfo, useRealms } from '@core';
 import { useMemo, useState } from 'react';
 import { Branches, Worktrees } from './Branches';
@@ -205,7 +205,7 @@ export default function Repository({ at, names, writes, className }: { at: Folde
   const account = accountOf(status.error);
   let body;
   if (account) body = <AccountFailure kind={account} at={at} names={names} onRetry={() => void status.refetch()} />;
-  else if (status.error) body = <ErrorState title={t('repo.failed.title')} body={t('repo.failed.body')} error={status.error} onRetry={() => void status.refetch()} retrying={status.isFetching} />;
+  else if (status.error) body = <ComputerReads failures={[{ id: 'repository', context: t('repo.failed.title'), error: status.error, at: status.errorUpdatedAt, retry: status.refetch, busy: status.isFetching }]} />;
   else if (!st) body = <Skeleton variant="table" rows={4} columns={3} />;
   else if (st.kind === 'none') body = <EmptyState icon="files" title={t('repo.none.title')} body={t('repo.none.body')} />;
   else {
@@ -220,6 +220,7 @@ export default function Repository({ at, names, writes, className }: { at: Folde
         </div>
         <SegmentedControl<View>
           label={t('repo.views')}
+          fit="content"
           value={view}
           onChange={setView}
           items={[{ id: 'changes', label: t('repo.changes'), count: changes }, { id: 'history', label: t('repo.history') }, { id: 'branches', label: t('repo.branches') }, { id: 'worktrees', label: t('repo.worktrees') }, { id: 'prs', label: tp('repo.pulls') }, { id: 'issues', label: tp('repo.issues') }]}

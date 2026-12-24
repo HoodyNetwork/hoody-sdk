@@ -60,6 +60,7 @@
   "delete.title": "このチャットを削除しますか？",
   "delete.go": "チャットを削除",
   "delete.body": "このチャットと履歴を完全に削除します。このチャットで実行中の作業はすべて停止します。",
+  "delete.bodyOn": "{{computer}} 上のこのチャットと履歴を完全に削除します。このチャットで実行中の作業はすべて停止します。",
   "delete.live": "このチャットは別の場所で開いたままです。そこで閉じてから、もう一度「チャットを削除」を押してください。",
   "delete.missing": "アクセスできる範囲にこのチャットが見つかりませんでした。何も削除されていません。",
   "delete.absent": "アクセスできる範囲にこのチャットが見つからなくなりました。すでに削除された可能性があります。",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "このチャットではオフです。",
   "autoReview.src.agent.on": "オン：チャットのエージェントがオンにしています。",
   "autoReview.src.agent.off": "オフ：チャットのエージェントがオフにしています。",
-  "autoReview.src.default": "オフ：オンにする設定がありません。",
+  "autoReview.src.default": "オフです。このチャットではここでオンにできます。",
   "autoReview.dismiss": "追跡を停止",
   "autoReview.dismissWarn": "反映されていないと分かっている場合にのみ、追跡を停止してください。",
   "reviewNow.title": "今すぐレビュー",
@@ -118,5 +119,12 @@
   "review.err.other": "エージェントがこの操作を受け付けませんでした。変更はありません。",
   "autoReview.src.settings.chatOn": "このコンピューターではオフです。このチャット自体のオン設定を解除するには、オフにしてください。",
   "review.err.changed": "これらの設定は、読み込んだ後に別の場所で変更されました。何も変更されていません。確認してからもう一度保存してください。",
-  "review.appliesUnconfirmed": "現在適用されていますが、保存は確認されていないため、再起動で元に戻る可能性があります。"
+  "review.appliesUnconfirmed": "現在適用されていますが、保存は確認されていないため、再起動で元に戻る可能性があります。",
+  "autoReview.nowUnsaved": "先にスイッチの変更を保存するか、元に戻してください。",
+  "autoReview.nowWaits": "スイッチの変更が確定するまでお待ちください。",
+  "chip.on": "レビュー オン",
+  "chip.off": "レビュー オフ",
+  "chip.blocked": "レビュー不可",
+  "chip.unknown": "レビュー",
+  "chip.name": "{{state}}：エージェントの作業の自動レビュー"
 }

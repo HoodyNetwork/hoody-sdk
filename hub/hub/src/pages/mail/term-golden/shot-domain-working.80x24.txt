@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › ada.example.test
  ada.example.test  ● Working                                 [⋯]  [↻ Check now]
  ┌───────────────────────────────────────────────────────────────────────────┐█
@@ -15,7 +15,7 @@
  │ i Removing this domain is offered in All realms, as its  [Show all realms] █
  │   mailboxes can be in any realm.                                           █
                                                                               █
- Catch-all                                                                    ▀
+ Catch-all                                                                    █
  Email to a name on this domain that has no address of its own goes to one
  mailbox you choose.
  ─────────────────────────────────────────────────────────────────────────────

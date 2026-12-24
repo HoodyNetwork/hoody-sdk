@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
@@ -6,19 +6,19 @@
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
  (•) Buy a new server  ( ) Upgrade a server 3  Manage servers and renewals    █
-                                                                              ▀
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ ✦ Recommended · 3 on this plan                                            │
- │ Plus                                                                      │
- │ $10 / month                                                               │
- │ Paid monthly from your wallet                                             │
- │                                                                           │
- │                  │                  │                  │                  │
- │ 3                │ 6 GB             │ 75 GB            │ up to 50 Mbps    │
- │ vCPU             │ Memory           │ Disk             │ Network          │
- │                  │                  │                  │                  │
- │                                                                           │
- │ Host a site or keep a bot running.                                        │
- │ Up to 12 computers                                                        │
- │ @ 10 mailboxes · 50 emails a day                                          │
+                                                                              █
+ Available in Germany, Finland, Singapore · Choose in checkout                ▀
+ Plus  ✦ Recommended · 3 on this plan            $10 / month   Choose Plus →
+   3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps
+   Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day
+   Host a site or keep a bot running.
+   The lowest monthly rate among these plans.
+   ▸ Everything in Plus
+
+ Pro  Shared server · 2 on this plan              $25 / month  [Choose Pro →]
+   6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+   Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+   Build larger projects in parallel.
+   ▸ Everything in Pro
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

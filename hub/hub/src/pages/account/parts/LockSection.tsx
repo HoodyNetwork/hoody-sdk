@@ -1,11 +1,12 @@
-// Passcode lock: one setting row. Off: Set a passcode. On: the timer line, Lock now,
+// Passcode lock: one setting row, a line of the web's Security card (view.tsx puts it in the card's SettingGroup; the
+// terminal draws LockSection.term.tsx as a section of its own). Off: Set a passcode. On: the timer line, Lock now,
 // Change and Remove, and what the lock protects. The record belongs to core's engine (core/applock.ts): this section
 // only reads it (lockSettings) and opens the sheet; it re-reads on this tab's lock changes and on another tab's write.
 import { IDLE_LABEL } from './LockSection.pure';
 export { IDLE_LABEL } from './LockSection.pure';
 import { hostEnv, lockNow, lockSettings, lockSupport, lockView, useLockVersion } from '@core';
-import { ActionMenu, Button, SettingGroup, SettingRow, Why, useStrings } from '@kit';
-import { useEffect, useState, type ReactNode } from 'react';
+import { ActionMenu, Button, SettingRow, StatusPill, Why, useStrings } from '@kit';
+import { useEffect, useState } from 'react';
 import { pageFaq } from '../faq';
 import type { LockSheetMode } from '../logic';
 import strings from '../strings.en.json';
@@ -26,52 +27,55 @@ export function LockSection({ onOpen }: { onOpen: (mode: LockSheetMode) => void 
   const t = useStrings(strings);
   useLockVersion();
   useRecordVersion();
-  const web = hostEnv().browserPage === true;
-  const wrap = (row: ReactNode) => (web ? <SettingGroup>{row}</SettingGroup> : row);
   const supported = lockSupport();
   const on = lockSettings();
   if (!on && lockView().record === 'malformed') {
     // A record this browser cannot read: no verifier, so nothing here can change or remove it (only Forget).
-    return wrap(
-      <SettingRow label={t('lock.on')} help={t('lock.err.noVerifier')} actions={<Button onPress={() => void lockNow()}>{t('lock.now')}</Button>} />,
+    return (
+      <SettingRow label={t('lock.title')} data-place="passcode" help={t('lock.err.noVerifier')} actions={<Button onPress={() => void lockNow()}>{t('lock.now')}</Button>}>
+        <StatusPill tone="warn">{t('lock.stateOn')}</StatusPill>
+      </SettingRow>
     );
   }
   if (!on) {
-    return wrap(
+    return (
       <SettingRow
-        label={t('lock.off')}
+        label={t('lock.title')}
+        data-place="passcode"
         help={supported ? t('lock.offBody') : t('lock.err.unsupported')}
         actions={
           <Button isDisabled={!supported} onPress={() => onOpen('lock-set')}>
             {t('lock.set')}
           </Button>
         }
-      />,
+      >
+        <StatusPill tone="neutral">{t('lock.stateNone')}</StatusPill>
+      </SettingRow>
     );
   }
   const time = t(IDLE_LABEL[on.idleMin]).toLowerCase();
   return (
     <>
-      {wrap(
-        <SettingRow
-          label={t('lock.on')}
-          help={t(on.onLeave ? 'lock.onBodyLeave' : 'lock.onBody', { time })}
-          actions={
-            <>
-              <Button onPress={() => void lockNow()}>{t('lock.now')}</Button>
-              <ActionMenu
-                plain
-                size="sm"
-                label={t('lock.moreActions')}
-                items={[
-                  { id: 'change', label: t('lock.change'), onAction: () => onOpen('lock-change') },
-                  { id: 'remove', label: t('lock.remove'), tone: 'danger', onAction: () => onOpen('lock-remove') },
-                ]}
-              />
-            </>
-          }
-        />,
-      )}
+      <SettingRow
+        label={t('lock.title')}
+        data-place="passcode"
+        help={t(on.onLeave ? 'lock.onBodyLeave' : 'lock.onBody', { time })}
+        actions={
+          <>
+            <Button onPress={() => void lockNow()}>{t('lock.now')}</Button>
+            <ActionMenu
+              size="sm"
+              label={t('lock.moreActions')}
+              items={[
+                { id: 'change', label: t('lock.change'), onAction: () => onOpen('lock-change') },
+                { id: 'remove', label: t('lock.remove'), tone: 'danger', onAction: () => onOpen('lock-remove') },
+              ]}
+            />
+          </>
+        }
+      >
+        <StatusPill tone="ok">{t('lock.stateOn')}</StatusPill>
+      </SettingRow>
       <Why question={t('lock.protects')} faq={{ item: pageFaq(t).byId.lockProtects, label: t('lock.more') }}>
         {t('lock.limit')}
       </Why>

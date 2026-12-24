@@ -17,11 +17,11 @@ On this computer       │     Get a computer
  Tunnels               │  Your servers
  Notes                 │  · No server allowance to show yet.
 ▌AI                    │    AI allowance is shown for each server you own.
- VMs                   │
-                       │  AI credit
-                       │  $0.00 credit left
-                       │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.
+ VMs                   │  ──────────────────────────────────────────────────────────────────────────────────────────
                        │
+                       │  AI credit                                   $0.00 credit left
+                       │  Paid AI uses your AI credit. Adding funds
+                       │  tops up your wallet separately.
                        │
                        │
 Account                │

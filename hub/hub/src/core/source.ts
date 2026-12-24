@@ -48,10 +48,19 @@ export interface LiveRead<P = never> {
   readonly input?: (params: P) => Input;
   /** The API answer → the page's shape. Throwing reads as a server error. */
   readonly select?: (raw: unknown, params: P) => unknown;
+  /** Adds to the page's shape when its read was SENT (ms), for a page that takes something missing from an answer as proof: an
+   *  answer says nothing about what happened after its read was sent. */
+  readonly sent?: (data: unknown, at: number) => unknown;
   readonly staleTime?: number;
   readonly refetchMs?: number;
   /** Keep an automatic poll from racing a server's Retry-After on the same read. */
   readonly waitAfterRefusal?: true;
+  /** A faster poll (`ms`, never slower than the read's own) while its last answer says so (`when`): a state a person is
+   *  waiting on (a Bot's approval) that can end elsewhere. */
+  readonly paceWhile?: { readonly ms: number; readonly when: (data: unknown) => boolean };
+  /** How a reader that asked for `away` polls while the page is hidden (every other reader stops there): every `ms`, only
+   *  while its last answer says so (`when`; no answer yet asks), never at paceWhile's pace. */
+  readonly whileAway?: { readonly ms: number; readonly when: (data: unknown) => boolean };
   /** true, for a read whose failure the page shows (with its own Retry): a reader mounting while it has failed does not
    *  send it again (see QueryOpts.keepFailed in query.ts). */
   readonly keepFailed?: true;
@@ -247,8 +256,9 @@ export interface CoreSource {
   useQuery<T, P = void>(key: string, params?: P, o?: { enabled?: boolean; refetchInterval?: number | false }): UseQueryResult<T, SourceError>;
   /** One read of `key` per params item (each with its own target from the key's input), keyed as useQuery
    *  keys them, so invalidate() and a change's read-back see every one. Fixture mode: the fallback's answer
-   *  for each item. */
-  useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false }): UseQueryResult<T, SourceError>[];
+   *  for each item. `away`: this reader goes on while the page is hidden, at the read's whileAway pace (without
+   *  one it changes nothing). */
+  useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean }): UseQueryResult<T, SourceError>[];
   useMutation<T, V = void>(key: string): SourceMutation<T, V>;
   /** The hash of the query key useQuery(key, params) reads now: account, realm, generation, the computer a kit or
    *  agent read asks, and the params. One read's identity, for state a page keeps per read (not per params). */
@@ -279,6 +289,31 @@ export function retryWaitOf(e: unknown): number | undefined {
   const d = w?.data && typeof w.data === 'object' ? w.data : undefined;
   const inner = d?.data && typeof d.data === 'object' ? d.data : undefined;
   return [w?.retryAfter, inner?.retry_after_seconds, d?.retry_after_seconds, inner?.retry_after, d?.retry_after].find((x): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0);
+}
+
+/** What a read's automatic poll looks at: its last answer and its last failure. */
+export interface PollState { readonly data?: unknown; readonly error: unknown; readonly errorUpdatedAt: number }
+
+/** A read's next automatic poll, in ms: its interval, or its paceWhile pace while its last answer says so and its last read
+ *  had no error (a failed read, a 404 or a refusal, goes back to the interval, whatever answer it kept); never sooner than
+ *  a server's Retry-After after a refusal (waitAfterRefusal). */
+export function pollAfter(def: Pick<LiveRead<never>, 'waitAfterRefusal' | 'paceWhile'>, interval: number, state: PollState, now: number): number {
+  const fast = def.paceWhile && state.error == null && state.data !== undefined && def.paceWhile.when(state.data);
+  const base = fast && def.paceWhile ? Math.min(interval, def.paceWhile.ms) : interval;
+  return Math.max(base, refusalLeft(def, state, now));
+}
+/** What is left of the server's Retry-After after a read's last refusal, in ms (waitAfterRefusal); 0 or less: nothing. */
+function refusalLeft(def: Pick<LiveRead<never>, 'waitAfterRefusal'>, state: PollState, now: number): number {
+  const wait = def.waitAfterRefusal && state.error instanceof SourceError ? state.error.retryAfterMs : null;
+  return wait ? state.errorUpdatedAt + wait - now : 0;
+}
+
+/** A hidden page's next automatic poll of a read (its whileAway), in ms; false while its last answer gives nothing to wait
+ *  for. A read that has not answered yet asks, and so does one whose last try failed: the answer it kept may be old. The
+ *  server's Retry-After counts as in pollAfter. */
+export function awayPollAfter(def: Pick<LiveRead<never>, 'waitAfterRefusal'>, away: NonNullable<LiveRead['whileAway']>, state: PollState, now: number): number | false {
+  if (state.data !== undefined && state.error == null && !away.when(state.data)) return false;
+  return pollAfter({ waitAfterRefusal: def.waitAfterRefusal }, away.ms, state, now);
 }
 
 /** Builds a predicate for reads owned by the specified page and keys. */
@@ -395,7 +430,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     return { state: 'fresh', answers: [{ key: opts.queryKey, data: got.v }] };
   }
 
-  type QueryOpts = { enabled?: boolean; refetchInterval?: number | false };
+  type QueryOpts = { enabled?: boolean; refetchInterval?: number | false; away?: boolean };
   // One read's TanStack options: the key (bound to account, realm, generation and, for agent/kit reads, the
   // computer) and a queryFn that carries its context. Shared by useQuery and useQueries.
   function optionsFor<P>(s: CoreSnapshot, key: string, params: P | undefined, o?: QueryOpts) {
@@ -403,16 +438,23 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     const input = def?.input ? def.input(params as P) : {};
     const scoped = def && (def.route.scope === 'agent' || def.route.scope === 'kit') ? (input.target || s.target) : null;
     const interval = o?.refetchInterval ?? def?.refetchMs;
+    const away = o?.away ? def?.whileAway : undefined;
     return {
       queryKey: keyOf(s, key, params, scoped ? [scoped.project.id, scoped.container.id] : null, input.realm),
       enabled: o?.enabled ?? true,
-      refetchInterval: def?.waitAfterRefusal && interval
-        ? ({ state }: { state: { error: unknown; errorUpdatedAt: number } }) => {
-            const wait = state.error instanceof SourceError ? state.error.retryAfterMs : null;
-            return wait ? Math.max(interval, state.errorUpdatedAt + wait - Date.now()) : interval;
-          }
-        : interval,
-      staleTime: def?.staleTime,
+      refetchInterval: def && away
+        ? ({ state }: { state: PollState }) => awayPollAfter(def, away, state, Date.now())
+        : def && (def.waitAfterRefusal || def.paceWhile) && interval
+          ? ({ state }: { state: PollState }) => pollAfter(def, interval, state, Date.now())
+          : interval,
+      ...(away ? { refetchIntervalInBackground: true } : {}),
+      // A reader that starts to read while hidden asks nothing at once for a read that has an answer: its poll does, so a
+      // read with nothing to wait for (whileAway.when) is not asked by each start. A failed read makes its kept answer stale
+      // whatever the staleTime, but 'static': that one only while the server's Retry-After runs, since a static read is
+      // skipped by every refetch, a change's read-back too.
+      staleTime: def && away
+        ? ({ state }: { state: PollState }) => (refusalLeft(def, state, Date.now()) > 0 ? 'static' as const : Infinity)
+        : def?.staleTime,
       ...(def?.keepFailed ? { retryOnMount: false } : {}),
       ...(def?.structuralSharing === false ? { structuralSharing: false } : {}),
       queryFn: async ({ signal }: { signal: AbortSignal }): Promise<unknown> => {
@@ -422,12 +464,16 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
         const ctx: Ctx = capture(input.target || scoped || undefined);
         if (ctx.gen !== s.gen || !alive(ctx)) throw new SourceError('stale');
         let raw: unknown;
+        const at = Date.now();
         try { raw = await api(def.route, { ...input, ctx, signal }); } catch (e) {
           const err = errorOf(e);
           if (err.code !== null && def.absentOn?.includes(err.code)) return null;
           throw err;
         }
-        try { return def.select ? def.select(raw, params as P) : raw; } catch { throw new SourceError('server'); }
+        try {
+          const data = def.select ? def.select(raw, params as P) : raw;
+          return def.sent ? def.sent(data, at) : data;
+        } catch { throw new SourceError('server'); }
       },
     };
   }
@@ -885,7 +931,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     useQuery<T, P = void>(key: string, params?: P, o?: { enabled?: boolean; refetchInterval?: number | false }): UseQueryResult<T, SourceError> {
       return queryImpl()<T, P>(key, params, o);
     },
-    useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false }): UseQueryResult<T, SourceError>[] {
+    useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean }): UseQueryResult<T, SourceError>[] {
       if (fixtures()) {
         const r = (fallback as FallbackSource).useQuery<T>(key) as unknown as UseQueryResult<T, SourceError>;
         return params.map(() => r);

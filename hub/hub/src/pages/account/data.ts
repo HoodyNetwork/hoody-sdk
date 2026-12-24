@@ -13,7 +13,7 @@
 //   PUT /users/{id} {support_reply_email}    PUT /users/{id} {updates_email}
 // And, as nobody (core's pre-sign-in calls: no session is needed or sent in a browser), the two mails an account asks
 // for its own address:   POST /auth/forgot-password   POST /auth/resend-verification
-import { alive, api, capture, computerHandle, containersRoute, coreSource, defineRoute, fixtureModeActive, holdSecret, localSetting, localWipeWarning, keepsChanges, meRoute, mintSecret, noteShownAlias, myIpRoute, onBump, removeLocalData, requestPasswordReset, resendVerification, stringOrEmpty as str, turnOffRoute, useAttemptsVersion, useChangesVersion, useLockedChange, useSecret, verifySetupRoute, type HeldRow, type HeldSecret, type LocalWipe, type LocalWipeWarning, type AccountMailResult, type WipeCheck, pageFixtures, wholeFirstPage } from '@core';
+import { alive, api, capture, computerSel, containersRoute, coreSource, defineRoute, fixtureModeActive, holdSecret, localSetting, localWipeWarning, keepsChanges, meRoute, mintSecret, noteShownAlias, myIpRoute, onBump, removeLocalData, requestPasswordReset, resendVerification, stringOrEmpty as str, turnOffRoute, useAttemptsVersion, useChangesVersion, useLockedChange, useSecret, verifySetupRoute, type HeldRow, type HeldSecret, type LocalWipe, type LocalWipeWarning, type AccountMailResult, type WipeCheck, pageFixtures, wholeFirstPage } from '@core';
 import type { OutcomeKind } from '@kit';
 import { ipDetailsFrom, type IpDetails } from '@kit/pure';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -96,7 +96,7 @@ export interface ComputerKey {
   id: string;
   /** The computer's name, or null when the answer names none (the view then shows the masked id, never the full one). */
   name: string | null;
-  /** The Computers page's handle (name and last four id characters), for the link. */
+  /** The computer as a link names it (core computerSel). */
   handle: string;
   /** The key text, or null when the computer has none. Shown only summed up (logic.ts keySummary). */
   key: string | null;
@@ -220,7 +220,7 @@ export function computerKeysOf(raw: unknown): ComputerKeys {
     const k = c.ssh_public_key;
     if (typeof x !== 'object' || x === null || typeof c.id !== 'string' || c.id === '' || (k !== undefined && k !== null && typeof k !== 'string')) throw new Error('malformed computers');
     const id = c.id, named = typeof c.name === 'string' && c.name !== '' ? c.name : null;
-    return { id, name: named, handle: computerHandle({ id, name: named ?? id }), key: typeof k === 'string' && k.trim() ? k : null };
+    return { id, name: named, handle: computerSel({ id, name: named ?? id.slice(0, 8) }), key: typeof k === 'string' && k.trim() ? k : null };
   });
   // Whole: core's one rule (wholeFirstPage, as pageOf): the pagination says one page; without a usable count, fewer rows
   // than a page.

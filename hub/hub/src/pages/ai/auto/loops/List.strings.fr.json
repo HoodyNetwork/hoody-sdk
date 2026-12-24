@@ -40,7 +40,6 @@
   "empty.title": "Aucune boucle sur {{computer}}",
   "empty.body": "Démarrez une boucle depuis un chat. Elle y répète un prompt à intervalles réguliers.",
   "error.title": "Lecture des boucles impossible",
-  "error.body": "L’agent sur {{computer}} n’a pas répondu. Réessayez.",
   "d.prompt": "Prompt",
   "d.started": "Démarrée",
   "d.lastRun": "Dernière exécution",

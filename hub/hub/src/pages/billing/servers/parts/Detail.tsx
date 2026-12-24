@@ -69,7 +69,9 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
         ]}
         total={{ label: t('buy.total'), amount: moneyIn(term.totalCents, sumLines) }}
       />
-      {term.sale ? <RowNote>{t('show.sale')}</RowNote> : rates.size > 0 && <RowNote>{t('show.extension')}</RowNote>}
+      {/* A "/mo" price means 30 days; only a rental of that length is billed so. Another length is paid whole. */}
+      {term.days === 30 && <RowNote>{t('show.billed')}</RowNote>}
+      {term.sale ? <RowNote>{t('show.sale')}</RowNote> : term.days !== 30 && rates.size > 0 && <RowNote>{t('show.extension')}</RowNote>}
       {!!parts.setup && <RowNote>{t('show.renewal')}</RowNote>}
     </>
   ) : null;

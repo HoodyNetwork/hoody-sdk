@@ -12,29 +12,29 @@
 On atlas ▾             │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
  Programs              │  │                                           │  │   Rental ends Nov 14, 2026                │█
  Schedules             │  │                                           │  │                                           │█
- Scripts               │  │   Use your balance for servers and        │  │ S Swift Otter                             │█
- Logs                  │  │   renewals.                               │  │   Renews Nov 22, 2026                     │█
- Tunnels               │  │   Referral credit $12.40 · spent first    │  │                                           │█
- Notes                 │  │   on servers                              │  │ Manage servers and renewals               │
- AI                    │  │   Owed $3.00 (paid from new Referral      │  └───────────────────────────────────────────┘
- VMs                   │  │   credit)                                 │
-                       │  │   Referrals  What these amounts are       │
-                       │  │   Review AI usage Reservation history     │
-                       │  └───────────────────────────────────────────┘
+ Scripts               │  │   Pays for servers and domains. Bonus     │  │ S Swift Otter                             │█
+ Logs                  │  │   and Referral credit normally pay for    │  │   Renews Nov 22, 2026                     │█
+ Tunnels               │  │   servers only.                           │  │                                           │█
+ Notes                 │  │   Referral credit $12.40 · spent first    │  │ Manage servers and renewals               │
+ AI    Waiting for you │  │   on servers                              │  │                                           │
+ VMs                   │  │   Owed $3.00 (paid from new Referral      │  │                                           │
+                       │  │   credit)                                 │  │                                           │
+                       │  │   Referrals  What these amounts are       │  │                                           │
+                       │  │   Review AI usage Your reservations       │  │                                           │
+                       │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
                        │
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │  GitHub bonus                                                                            │
-Account                │  │ Claim $10.00 in wallet credit.                                                           │
-▌Plans & Billing       │  │ [Claim bonus] GitHub account: @octocat                                                   │
- Referrals             │  │ One bonus per Hoody account and per GitHub account.                                      │
- Keys and tokens       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- API                   │
+Account                │  │  GitHub bonus                                                                            │
+▌Plans & Billing       │  │ Claim $10.00 in wallet credit.                                                           │
+ Referrals             │  │ [Claim bonus] GitHub account: @octocat                                                   │
+ Keys and tokens       │  │ One bonus per Hoody account and per GitHub account.                                      │
+ API                   │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  Notifications      26 │
- Account               │  Your servers
-                       │  Dedicated servers don’t auto-renew. Choose Extend rental before the end date to pay from
- + Rent servers        │  your wallet. Adding funds alone won’t extend it. Turning on plan auto-renew is free. At
- Guide                 │  renewal we use referral credit, then your wallet balance. If it’s off or funds run short,
- Support             2 │  the server stops.
-                       │  What happens when auto-renew is off
-hub.example.test       │
+ Account               │
+                       │  Your servers
+ + Rent servers        │  Bare-metal servers end on the date shown unless you choose Extend rental. Adding funds alone
+ Guide                 │  doesn't extend them. Auto-renew is free to turn on. With it on, a plan renews from your
+ Support             2 │  wallet, never your card. If it is off or the balance is too low, the server stops on the
+                       │  date shown.
+hub.example.test       │  How to cancel a server
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

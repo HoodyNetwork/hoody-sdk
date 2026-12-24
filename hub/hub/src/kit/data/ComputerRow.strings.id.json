@@ -1,0 +1,11 @@
+{
+  "state.running": "Berjalan",
+  "state.starting": "Memulai",
+  "state.stopped": "Mati",
+  "state.paused": "Dijeda",
+  "state.failed": "Gagal",
+  "state.unknown": "Status tidak diketahui",
+  "state.expired": "Kedaluwarsa",
+  "state.gone": "Sudah tidak ada",
+  "state.reinstalled": "Server diinstal ulang"
+}

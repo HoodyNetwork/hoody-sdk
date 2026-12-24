@@ -424,6 +424,7 @@
   gap: var(--sp-3);
   padding: var(--sp-4);
   border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card); /* a container's corner, never cut (tokens.css corner roles) */
   background: var(--hx-raised);
 }
 

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Programs                                                 [Use with your agent]
+ Open ports and aliases on atlas
+  Running programs   Apps   Ports & aliases
+ ──────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────
+ ── Open ports ───────────────────────────────────────────────────────────────█
+ Every port a program listens on. Web ports get an address you can open       █
+ or share.                                                                    █
+   Port              Program          Kind          Address                   █
+ ▌ 3000              node              Web          Open port 3000           ⋯█
+   4100              hoody-notes       Web          Open port 4100           ⋯█
+                      Hoody Kit                                               █
+   5432              postgres          Other        No web address            ▀
+   8001              node              Web          Open port 8001           ⋯
+   9229              node              Local only   Only inside atlas
+ 2 ports Hoody uses itself are not shown.
+ ── Aliases and domains ───────────────────────────────────── [Create alias] ─
+ Short addresses that point to a web port or a program. Each one can also
+ open at a domain you own.
+   shop-front                                                      Port 3000 ⋯
+   shop-front.custom-domain.example.test
+   term-desk                                                   Terminal 3000 ⋯
+   term-desk.custom-domain.example.test
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

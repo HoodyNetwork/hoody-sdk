@@ -16,22 +16,22 @@ On atlas ▾             │  Method  Address
  Logs                  │
  Tunnels               │  Test name
  Notes                 │  │ ____________________________________________________________________________ [Save as test]
- AI                    │  Enter a test name to save this request.
+ AI    Waiting for you │  Enter a test name to save this request.
  VMs                   │
                        │
                        │  Answer
                        │  ● Passed · 200 41 ms
-                       │  Content type                 application/json   Size                                     30 B
-                       │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+                       │  Content type  application/json                  Size          30 B
                        │  ▸ Headers (2)
-Account                │  [› Show body]
+                       │  [› Show body]
+Account                │
  Plans & Billing       │
- Referrals             │
- Keys and tokens       │  Saved tests
- API                   │  finds an order                                                               [▷ Run test] [⋯]
- Notifications      26 │    GET /orders/42
- Account               │  unknown order is 404                                                         [▷ Run test] [⋯]
-                       │    GET /orders/0
+ Referrals             │  Saved tests
+ Keys and tokens       │  finds an order                                                               [▷ Run test] [⋯]
+ API                   │    GET /orders/42
+ Notifications      26 │  unknown order is 404                                                         [▷ Run test] [⋯]
+ Account               │    GET /orders/0
+                       │
  + Rent servers        │
  Guide                 │
  Support             2 │

@@ -112,6 +112,8 @@ describe('blocksOf: each engine block in the dock’s words', () => {
     expect(blocksOf([failed, reply])[1]).toMatchObject({
       k: 'reply', text, turn: 1, explanation: { text: w('ask.tooLong'), link: { label: w('ask.openModels') } },
     });
+    // (a refused step before it is no reason to leave the marker unexplained)
+    expect(blocksOf([trail({ denied: true }), reply])[1]).toHaveProperty('explanation');
     expect(blocksOf([reply])[0]).not.toHaveProperty('explanation');
     expect(blocksOf([failed, { ...reply, text: 'Quoted: ' + text }])[1]).not.toHaveProperty('explanation');
     expect(blocksOf([failed, { ...reply, streaming: true }])[1]).not.toHaveProperty('explanation');
@@ -208,19 +210,21 @@ describe('blocksOf: each engine block in the dock’s words', () => {
   it('outcomes, errors, the unsure note and held hooks are lines; a completed turn adds none', () => {
     const o = (state: 'completed' | 'failed' | 'cancelled' | 'interrupted', code = '') => blocksOf([{ k: 'outcome', key: 'o', state, code, retryAt: null, effects: false, retry: null }]);
     expect(o('completed')).toEqual([]);
-    expect(o('cancelled')).toEqual([{ k: 'line', key: 'o', text: w('ask.o.cancelled'), tone: 'muted' }]);
-    expect(o('interrupted')).toEqual([{ k: 'line', key: 'o', text: w('ask.o.interrupted'), tone: 'muted' }]);
-    expect(o('failed')).toEqual([{ k: 'line', key: 'o', text: w('ask.o.failed'), tone: 'bad' }]);
+    // Each says how the turn ended, with the agent's code (the Bot's live reply reads it: kit/agent/source.bot.ts rowless).
+    expect(o('cancelled', 'transport_dropped')).toEqual([{ k: 'line', key: 'o', text: w('ask.o.cancelled'), tone: 'muted', end: { state: 'cancelled', code: 'transport_dropped' } }]);
+    expect(o('interrupted')).toEqual([{ k: 'line', key: 'o', text: w('ask.o.interrupted'), tone: 'muted', end: { state: 'interrupted', code: '' } }]);
+    expect(o('failed')).toEqual([{ k: 'line', key: 'o', text: w('ask.o.failed'), tone: 'bad', end: { state: 'failed', code: '' } }]);
     expect(blocksOf([{ k: 'error', key: 'e', code: '', retryAt: null }])).toEqual([{ k: 'line', key: 'e', text: w('ask.o.failed'), tone: 'bad' }]);
     // An outcome that could not be told carries Check again (recheck: a read of the conversation, never a send).
     expect(blocksOf([{ k: 'unsure', key: 'u' }])).toEqual([{ k: 'line', key: 'u', text: w('ask.o.unsure'), tone: 'info', recheck: true }]);
-    expect(blocksOf([{ k: 'hooks', key: 'h' }])).toEqual([{ k: 'line', key: 'h', text: w('ask.hooksBody'), tone: 'info' }]);
+    // The whole chat draws no card for held hooks: its line links to where they are reviewed.
+    expect(blocksOf([{ k: 'hooks', key: 'h' }])).toEqual([{ k: 'line', key: 'h', text: w('ask.hooksBody'), tone: 'info', link: { label: w('ask.openHooks'), href: '/ai/rules' } }]);
   });
 
   it('a failure no Retry helps links to the models page, where its next step is taken; other failures carry no link', () => {
     const models = { label: w('ask.openModels'), href: '/ai/models' };
     const o = (code: string) => blocksOf([{ k: 'outcome', key: 'o', state: 'failed', code, retryAt: null, effects: false, retry: null }])[0];
-    expect(o('model_unavailable')).toEqual({ k: 'line', key: 'o', text: w('ask.noModel'), tone: 'bad', link: models });
+    expect(o('model_unavailable')).toEqual({ k: 'line', key: 'o', text: w('ask.noModel'), tone: 'bad', link: models, end: { state: 'failed', code: 'model_unavailable' } });
     expect(o('context_overflow')).toMatchObject({ link: models });
     expect(blocksOf([{ k: 'error', key: 'e', code: 'no_credentials', retryAt: null }])[0]).toMatchObject({ link: models });
     expect(o('agent_error')).not.toHaveProperty('link');
@@ -366,6 +370,7 @@ function engineOf(s: Snapshot) {
   let cur = s;
   const subs = new Set<() => void>();
   const eng = {
+    slot: { computer: 'c0a71500000000000000a1b2' },
     getSnapshot: () => cur,
     subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
     put(n: Snapshot) { cur = n; for (const f of [...subs]) f(); },
@@ -373,6 +378,20 @@ function engineOf(s: Snapshot) {
   };
   return eng as unknown as AskEngine & { put(n: Snapshot): void; fakeSubs: Set<() => void> };
 }
+
+describe('an answer whose record could not be stored', () => {
+  const lines = (over: Partial<Snapshot>) => convSnapshot(snap(over), HOST, 0).blocks.filter((b) => b.k === 'line' && b.key === 'notKept');
+  const notKept = { pending: false, unknown: false, notKept: true };
+  it('is said while its card still waits: nothing was sent, and the press did not just vanish', () => {
+    expect(lines({ gates: [card()], decision: notKept })).toEqual([{ k: 'line', key: 'notKept', text: w('ask.notRemembered'), tone: 'bad' }]);
+    expect(lines({ gates: [card({ helper: true })], decision: notKept })).toHaveLength(1);
+  });
+  it('is not said without one, nor once the card is gone or its next answer is on its way', () => {
+    expect(lines({ gates: [card()] })).toEqual([]);
+    expect(lines({ gates: [], decision: notKept })).toEqual([]);
+    expect(lines({ gates: [card({ decision: 'sending' })], decision: notKept })).toEqual([]);
+  });
+});
 
 describe('engineSource', () => {
   const REF = { computer: 'atlas.a1b2', realm: 'global', sid: 's1' };

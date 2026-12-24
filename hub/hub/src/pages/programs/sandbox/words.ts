@@ -11,7 +11,7 @@ type Key = StringKey<typeof strings>;
 const arr = (v: unknown): readonly (string | PortSpec)[] => (Array.isArray(v) ? (v as (string | PortSpec)[]) : []);
 const list = (xs: unknown) => arr(xs).map(String).join(', ');
 
-/** One line per limit the block sets, in the editor's order. ['Restricts nothing'] for a block that sets none. */
+/** One line per limit the block sets, in the editor's order, then Docker access when the block keeps it. ['Restricts nothing'] for a block that sets none. */
 export function blockLines(t: T, b: SandboxBlock): string[] {
   const out: string[] = [];
   const fs = b.filesystem;
@@ -42,6 +42,7 @@ export function blockLines(t: T, b: SandboxBlock): string[] {
   if (p?.max_cpu) out.push(t('sb.w.cpu', { v: p.max_cpu }));
   if (p?.max_file_size) out.push(t('sb.w.fileSize', { v: p.max_file_size }));
   if (p?.private_tmp) out.push(p.tmp_size ? t('sb.w.tmpSize', { v: p.tmp_size }) : t('sb.w.tmp'));
+  if (p?.keep_docker_group === true) out.push(t('sb.w.docker'));
   return out.length ? out : [t('sb.w.nothing')];
 }
 

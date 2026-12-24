@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    L Lab                                                                                     ⋯
  Tunnels               │      Ada Example · lab@example.com · SG Singapore
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

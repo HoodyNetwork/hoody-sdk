@@ -16,7 +16,7 @@ On atlas ▾             │  CCCOMA_X64FRE_EN-US_DV9 ✓ Ready                 
  Logs                  │  Unnamed image i Uploading                                                                [⋯]█
  Tunnels               │    1.1 GB · Oct 12, 2025                                                                     █
  Notes                 │  Already have the file? Put it on this computer with Files, then pick it when you create the █
- AI                    │  VM.                                                                                         █
+ AI    Waiting for you │  VM.                                                                                         █
 ▌VMs                   │                                                                                              █
                        │  ── Downloads ───────────────────────────────────────────────────────────────────────────────█
                        │  Images being fetched from a link. A finished one shows under Images.                        █

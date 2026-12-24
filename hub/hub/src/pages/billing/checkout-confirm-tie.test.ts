@@ -167,10 +167,17 @@ describe('a short wallet, worded by kind', () => {
   it.each([
     ['pay', 'subs.payShort'],
     ['upgrade', 'up.short'],
-    ['buy', 'buy.short'],
+    ['buy', 'buy.addFirst'],
   ] as const)('%s says %s, in the reason and the footer why', (kind, k) => {
     expect(confirmReason(short, false, kind)).toEqual({ k, v: { amount: '$3.20' } });
     expect(confirmFooter(short, false, kind).why).toEqual({ k, v: { amount: '$3.20' } });
+  });
+  it.each(['buy', 'rent', 'reserve'] as const)('%s says it in the footer too (its body has only the amount); a suspension still comes first', (kind) => {
+    expect(confirmFooter(short, false, kind)).toEqual({ disabled: true, reason: { k: 'buy.addFirst', v: { amount: '$3.20' } }, saidAbove: false, why: { k: 'buy.addFirst', v: { amount: '$3.20' } } });
+    expect(confirmFooter(short, true, kind).reason).toEqual({ k: 'mkt.suspended' });
+  });
+  it('a payment and an upgrade leave it to the body, which says the sentence', () => {
+    for (const kind of ['pay', 'upgrade'] as const) expect(confirmFooter(short, false, kind)).toMatchObject({ disabled: true, reason: null, saidAbove: true });
   });
   it('the drawer passes its kind to confirmFooter', () => {
     expect(drawer).toMatch(/confirmFooter\(shown, banned, kind\)/);

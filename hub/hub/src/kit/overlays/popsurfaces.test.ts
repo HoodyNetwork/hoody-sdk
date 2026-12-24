@@ -58,6 +58,11 @@ describe('bars and bands', () => {
   it('the dialog draws the one popover frame', () => {
     expect(rule('overlays/Dialog.module.css', '.modal')?.get('border')).toBe('var(--bw) solid var(--pop-line)');
   });
+  it('the dialog\'s head and foot, painted to its edge, take its corners: no square corner sticks out of a round frame', () => {
+    expect(rule('overlays/Dialog.module.css', '.modal')?.get('border-radius')).toBe('var(--r-2)');
+    for (const [sel, side] of [['.head', 'start'], ['.buttons', 'end']] as const)
+      for (const end of ['start', 'end']) expect(rule('overlays/Dialog.module.css', sel)?.get(`border-${side}-${end}-radius`), `${sel} ${end}`).toBe('var(--r-2)');
+  });
   it('every rule on a bar or band edge and every separator is --pop-sep; a scrolled dialog head shows the stronger line', () => {
     expect(rule('overlays/Menu.module.css', '.sep')?.get('background')).toBe('var(--pop-sep)');
     expect(rule('data/DataTable.module.css', '.menuSep')?.get('background')).toBe('var(--pop-sep)');
@@ -135,9 +140,12 @@ export const POP_OFF_ALLOWED: Readonly<Record<string, readonly string[]>> = {
   'kit/pickers/FileChooser.module.css': ['.row[data-disabled] .rowName, .row[data-disabled] .rowIcon, .row[data-disabled] .rowCell'],
 };
 /** The only declarations of --pop-off (light, dark), each once, in tokens.css; the rest of tokens.css is checked like any
- *  other source. */
+ *  other source. The theme kit names it as data, each exactly once: the token's class (classes.ts) and the two
+ *  declarations as the generator read them from tokens.css (tokens.gen.json); any other mention there is a use. */
 export const POP_OFF_DEFS: Readonly<Record<string, readonly string[]>> = {
   'kit/tokens.css': ['--pop-off: var(--hx-muted-fill);', '--pop-off: var(--hx-frame);'],
+  'kit/theme/classes.ts': ["'--pop-off', "],
+  'kit/theme/tokens.gen.json': ['"--pop-off": "var(--hx-muted-fill)"', '"--pop-off": "var(--hx-frame)"'],
 };
 /** Files that name --pop-off as data, not as a use: the tests about it. */
 const POP_OFF_SOURCES = new Set(['kit/overlays/popsurfaces.test.ts', 'kit/overlays/popsurfaces.spec.ts', 'kit/overlays/poptokens.test.ts', 'kit/overlays/menugroup.spec.ts', 'kit/data/DataTable.states.css.test.ts']);

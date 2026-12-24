@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  ▸ What is a link, and what do keys do?
  Tunnels               │  ▸ What do Other websites (CORS) and the call limits mean?
  Notes                 │  ▸ What does Allow everything do, and what does mixed mean?
- AI                    │  ▸ Who becomes the owner of a chat app, and how do others join?
+ AI    Waiting for you │  ▸ Who becomes the owner of a chat app, and how do others join?
  VMs                   │  ▸ What does the warning that privacy is on mean?
                        │  ▸ What does the Bot read in a group?
                        │  ▸ Which model answers me, and which do the Bot's helpers use?

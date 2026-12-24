@@ -64,6 +64,7 @@
 .sk_cards .skRow {
   min-block-size: 112px;
   border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card); /* the card it stands for: a container's corner (tokens.css corner roles) */
   background: var(--hx-raised);
   padding: var(--sp-4);
 }
@@ -205,20 +206,56 @@
   background: var(--hx-verdict-bg);
 }
 
+/* The corner mark is a frame along the tile's own edge, of which only the 8 px at the top end corner show: an angle on a
+   square tile, a piece of the curve on a rounded one, never beside the tile. */
 .emptyIcon::after {
+  --corner-rest: calc(100% - 8px);
+
   position: absolute;
-  inset-block-start: calc(-1 * var(--bw));
-  inset-inline-end: calc(-1 * var(--bw));
-  width: 8px;
-  height: 8px;
-  border-block-start: var(--bw-2) solid var(--hx-acc);
-  border-inline-end: var(--bw-2) solid var(--hx-acc);
+  inset: calc(-1 * var(--bw));
+  border: var(--bw-2) solid var(--hx-acc);
+  border-radius: inherit;
+  clip-path: inset(0 0 var(--corner-rest) var(--corner-rest));
   content: '';
+}
+
+.emptyIcon:dir(rtl)::after {
+  clip-path: inset(0 var(--corner-rest) var(--corner-rest) 0);
 }
 
 .sm .emptyIcon {
   width: 40px;
   height: 40px;
+}
+
+/* EmptyState `waiting`: the corner slowly dims and comes back, one round in four pulses. Nothing moves, and the corner
+   never goes out: at its faintest it is still there. A round begins and ends at full strength, which is also how it
+   stands still, so a still picture always shows the same corner. A window nobody sees draws none of it (the browser's
+   own rule for animations). */
+.waiting::after {
+  animation: waiting-corner calc(4 * var(--dur-pulse)) var(--ease-in-out) infinite;
+}
+
+@keyframes waiting-corner {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting::after {
+    animation: none;
+  }
+}
+
+/* Performance mode (kit/perf.ts) keeps the corner at full strength too. */
+:root[data-hx-perf] .waiting::after {
+  animation: none;
 }
 
 .errorIcon {
@@ -293,7 +330,7 @@
   padding: var(--sp-9) var(--sp-7);
   border: var(--bw) solid var(--hx-panel-line);
   background: var(--hx-card);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles), cut or not */
   box-shadow: var(--sh-surface);
 }
 
@@ -359,7 +396,7 @@
   padding: var(--sp-3) var(--sp-4);
   border: var(--bw) solid var(--nt-line);
   border-inline-start: var(--bw-notice) solid var(--nt-bar);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--nt-edge) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--nt-fill);
   color: var(--hx-notice-text);
 }

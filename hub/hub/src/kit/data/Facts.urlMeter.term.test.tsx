@@ -33,6 +33,24 @@ test('an address holding a percent-encoded id never shows it, and an address is 
   expect(queryAllByRole(tree, 'link').some((n) => /docs\.example\.org/.test(n.name ?? ''))).toBe(true);
 });
 
+test('a web address that does not fit half the room stays on one line: the facts take one column', async () => {
+  const items = [
+    { label: 'Computer', value: 'atlas' },
+    { label: 'Web address', value: '', url: 'https://www.ada.dev', copy: 'www.ada.dev' },
+    { label: 'Port', value: '3000' },
+    { label: 'The domain itself', value: 'www only' },
+  ];
+  t = await drawTest(<FocusRoot><Facts items={items} /></FocusRoot>, { width: 77, height: 8 });
+  const lines = (await t.settle()).split('\n');
+  expect(lines[0]).toMatch(/^Computer\s+atlas\s*$/);
+  expect(lines[1]).toMatch(/^Web address\s+https:\/\/www\.ada\.dev ⇗\s+\[copy\]\s*$/);
+  expect(lines[3]).toMatch(/^The domain itself\s+www only\s*$/);
+  t.renderer.destroy();
+  // With the room for it the two columns stay.
+  t = await drawTest(<FocusRoot><Facts items={items} /></FocusRoot>, { width: 110, height: 8 });
+  expect((await t.settle()).split('\n')[1]).toMatch(/^Web address\s+https:\/\/www\.ada\.dev ⇗\s+\[copy\]\s+The domain itself\s+www only/);
+});
+
 test('a spec row with a meter draws the meter beside its words when the row has room', async () => {
   t = await drawTest(
     <FocusRoot><Facts layout="spec" columns={1} items={[{ label: 'Storage', value: '2 GB of 10 GB', meter: { value: 20, label: 'Storage used' } }]} /></FocusRoot>,

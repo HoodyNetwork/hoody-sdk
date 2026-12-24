@@ -16,7 +16,7 @@ On atlas ▾             │  4 ports Hoody uses itself are not shown.          
  Logs                  │  open at a domain you own.                                                                   █
  Tunnels               │    Alias                  Goes to                 Address                                    █
  Notes                 │    shop-front             Port 3000               shop-front.custom-domain.example.test     ⋯█
- AI                    │    term-desk              Terminal 3000           term-desk.custom-domain.example.test      ⋯█
+ AI    Waiting for you │    term-desk              Terminal 3000           term-desk.custom-domain.example.test      ⋯█
  VMs                   │    api-two                Port 8001               api-two.custom-domain.example.test        ⋯█
                        │    api-four               Port 8003               api-four.custom-domain.example.test       ⋯█
                        │    agent-door             Port 15000              agent-door.custom-domain.example.test     ⋯█

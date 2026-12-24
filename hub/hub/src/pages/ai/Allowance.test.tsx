@@ -88,7 +88,9 @@ describe('Add AI credit', () => {
   it('distinguishes AI credit from the wallet and links to server plans instead of offering a buy button', async () => {
     read({ data: ALLOW });
     const { router } = await mount(<AllowanceSection />, '/ai/models');
-    const credit = screen.getByRole('region', { name: strings['credit.title'] });
+    // One line of the page, not a part with a title of its own.
+    expect(screen.queryByRole('heading', { name: strings['credit.title'] })).toBeNull();
+    const credit = screen.getByRole('group', { name: strings['credit.title'] });
     expect(within(credit).getByText('$8.50 credit left')).toBeTruthy();
     expect(within(credit).getByText(strings['credit.separate'], { exact: false })).toBeTruthy();
     expect(within(credit).queryByRole('button', { name: new RegExp(strings['credit.button'], 'i') })).toBeNull();

@@ -7,7 +7,7 @@ import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
 import { links as keyLinks } from '../keys/links';
 import { FEED, INCIDENT, doneAckSends, resetFixtureServer } from './fixtures';
-import { inboxTestkit } from './inbox.testkit';
+import { inboxTestkit, markAllName, markInboxName, sayYesToAll } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -51,6 +51,11 @@ describe('the feed', () => {
       'Paid server renewed',
       expect.stringMatching(/^Computer '.+' is now running$/),
       'Added to project',
+      // The read ones are in the same list, each at its age: one that needed the person no longer waits.
+      'Server rental confirmed',
+      'Hoody SDK and CLI 1.0.1',
+      'Password changed',
+      'Computer failed',
     ]);
     expect(heads().map((h) => [strings['period.needs'], strings['period.today'], strings['period.week'], strings['period.earlier']].find((w) => h.startsWith(w)))).toEqual([
       strings['period.needs'],
@@ -193,7 +198,34 @@ describe('the feed', () => {
     expect(within(pane).getAllByRole('link').map((a) => a.getAttribute('href') ?? '').filter((h) => h.includes('logs'))).toEqual([]);
   });
 
-  it('the archive files everything by age: nothing waits there and single-group lists omit the group band', async () => {
+  it('a notice opened under "Needs you" stays there, read, and Mark all read counts one less', async () => {
+    await feed();
+    const before = titles();
+    expect(screen.getByRole('button', { name: markAllName(12) })).toBeInTheDocument();
+    await open(FEED.failed);
+    await waitFor(() => expect(doneAckSends()).toContain(FEED.failed), T);
+    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${FEED.failed}"] [data-message-title="read"]`)).not.toBeNull(), T);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.getByRole('button', { name: markAllName(11) })).toBeInTheDocument(), T);
+    expect(titles()).toEqual(before);
+    expect(heads()[0]?.startsWith(strings['period.needs'])).toBe(true);
+    // Its button stays: the notice still leads to the computers.
+    expect(within(await rowOf(FEED.failed)).getByRole('button', { name: strings['action.computers'] })).toBeInTheDocument();
+  });
+
+  it('Mark all read leaves every row where it stands, read, and goes', async () => {
+    await feed();
+    const before = titles();
+    // Few, but three of them stand in one row that shows the newest sentence only: the press asks first.
+    await userEvent.click(await screen.findByRole('button', { name: markAllName(12) }, T));
+    await sayYesToAll();
+    expect(doneAckSends()).toEqual([]);
+    await waitFor(() => expect(screen.queryByRole('button', { name: markAllName() })).toBeNull(), T);
+    await waitFor(() => expect(document.querySelector('tr[data-row-id] [data-message-title="unread"]')).toBeNull(), T);
+    expect(titles()).toEqual(before);
+  });
+
+  it('only the read ones file by age: nothing waits there and single-group lists omit the group band', async () => {
     await feed('/notifications?box=archive');
     expect(titles()).toEqual(['Server rental confirmed', 'Hoody SDK and CLI 1.0.1', 'Password changed', 'Computer failed']);
     expect(heads().some((h) => h.startsWith(strings['period.needs']))).toBe(false);
@@ -259,31 +291,18 @@ describe('the cards above the feed', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('');
   });
 
-  it('"Read it" opens the news from the other box too: the link names its box and its notice together', async () => {
-    // From the archive: the unread news is in the other box.
+  it('"Read it" opens unread news from the filter "Read" too: the link names its notice alone', async () => {
     const { router } = await feed('/notifications?box=archive');
     await userEvent.click(within(await cards()).getByRole('button', { name: strings['cards.newsOpen'] }));
     await waitFor(() => expect(router.state.location.search).toEqual({ sel: FEED.news }), T);
     expect(within(await detail()).getByRole('heading', { level: 2, name: /Hoody SDK and CLI 1\.0\.2/ })).toBeInTheDocument();
   });
 
-  it('"Read it" opens read news in the archive from the unread box', async () => {
-    const { router } = await renderPage(page, { state: 'caught-up' });
+  it('"Read it" opens read news from the filter "Unread"', async () => {
+    const { router } = await renderPage(page, { state: 'caught-up', path: '/notifications?box=unread' });
     await userEvent.click(within(await cards()).getByRole('button', { name: strings['cards.newsOpen'] }));
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ box: 'archive' }), T);
-    const sel = (router.state.location.search as { sel?: string }).sel;
-    expect(sel).toBeTruthy();
-    const pane = await detail();
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ box: 'archive', sel }));
-    expect(within(pane).getByRole('heading', { level: 2 })).toBeInTheDocument();
-  });
-
-  it('the switch closes the open notice: it belongs to the box that was left', async () => {
-    const { router } = await feed();
-    await open(FEED.failed);
-    await userEvent.click(screen.getByRole('radio', { name: strings.archive }));
-    await waitFor(() => expect(router.state.location.search).toEqual({ box: 'archive' }), T);
-    expect(screen.queryByRole('region', { name: kitStrings['listDetail.detail'] })).toBeNull();
+    await waitFor(() => expect(Object.keys(router.state.location.search)).toEqual(['sel']), T);
+    expect(within(await detail()).getByRole('heading', { level: 2 })).toBeInTheDocument();
   });
 
   it('"Read it" drops a typed search too: the news opens beside its own row', async () => {
@@ -324,12 +343,12 @@ describe('the cards above the feed', () => {
     expect(title.textContent).toMatch(/or more$/);
     const body = within(list).getAllByRole('listitem')[0] as HTMLElement;
     expect(body.textContent).toMatch(/In the newest \d+: /);
-    // The whole count stays where it is whole: the toolbar's "of 312".
-    expect(screen.getByText(/of 312 unread/)).toBeInTheDocument();
+    // The whole count stays where it is whole: on the button that marks them all.
+    expect(screen.getByRole('button', { name: markInboxName(312) })).toBeInTheDocument();
   });
 
-  it('with nothing unread the empty state says so and no redundant Unread: 0 card is shown', async () => {
-    await renderPage(page, { state: 'caught-up' });
+  it('with nothing unread the filter "Unread" says so and no redundant Unread: 0 card is shown', async () => {
+    await renderPage(page, { state: 'caught-up', path: '/notifications?box=unread' });
     const list = await cards();
     expect(await screen.findByText(strings.noneUnread)).toBeInTheDocument();
     expect(within(list).queryByRole('heading', { name: fill(strings['cards.unread'], { n: 0 }) })).toBeNull();
@@ -343,16 +362,15 @@ describe('the cards above the feed', () => {
   });
 });
 
-describe('an empty box', () => {
+describe('a filter that matches nothing', () => {
   beforeEach(() => {
     bootFixtureCore();
     resetFixtureServer();
   });
 
-  it('an empty archive leads back to the unread notices (an empty list has no switch of its own)', async () => {
+  it('"Read" with nothing read yet: Clear filters shows the unread notices again', async () => {
     const { router } = await renderPage(page, { state: 'no-archive', path: '/notifications?box=archive' });
-    expect(await screen.findByText(strings.noneArchive, undefined, T)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings.openUnread }));
+    await userEvent.click(await screen.findByRole('button', { name: kitStrings['table.clearFilters'] }, T));
     await waitFor(() => expect(router.state.location.search).toEqual({}), T);
     await waitFor(() => expect(titles()).toEqual(['Computer failed', 'Server rental expiring soon']), T);
   });

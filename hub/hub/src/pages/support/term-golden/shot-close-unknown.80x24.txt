@@ -1,8 +1,7 @@
- ≡  ▐━┓ HOODY  Support                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Support  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Support  Esc
  Invoice shows the wrong country                                            [⋯]
  Billing ◷ Waiting for support
-
  │ ◷ This ticket may have closed
  │   Still open when checked at 09:00 AM: the close may still land, or a reply
  │   opened it again.
@@ -11,6 +10,7 @@
  │   [Check again]  [Stop tracking]
  You · Nov 2, 2026, 12:00 PM
  The invoice for October lists Germany, but my billing address is in Austria.
+
 
 
 

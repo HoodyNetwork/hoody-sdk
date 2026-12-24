@@ -3,38 +3,38 @@
 ▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │  ‹ Computers  Esc
- Email               3 │  cedar  ● Stopped                                                 [▷ Start] [Make current] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Email               3 │  cedar  ● Stopped                                      [▷ Start] [Switch to this computer] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 4 months ago
  Board                 │
  Demo                  │  ! A start, stop or restart of cedar may already have gone      [Check again]  [Stop tracking]
  Vault                 │    through. Check the state before trying again.
                        │
 On atlas ▾             │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Programs              │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Schedules             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Scripts               │  │ Status and usage                                                                         │█
- Logs                  │  │ [□ off] Show usage                                                                       │█
- Tunnels               │  │ ·State Stopped                                                                           │█
- Notes                 │  │ CPU 2 dedicated cores                                                                    │█
- AI                    │  │ Memory 4 GB                                                                              │█
- VMs                   │  │ Disk 200 GB                                                                              │█
-                       │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
-                       │  │ SSH address  cedar.ssh.cloud.example  ⧉ copy                                             │
-                       │  │ CPU and memory are shared with the other computers on Swift Otter; none is reserved for  │
-                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │
-                       │  │ limit.                                                                                   │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-Account                │
- Plans & Billing       │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────
- Referrals             │          Terminal                                       Desktop
- Keys and tokens       │          Start                                          Start
- API                   │          Files                                          Browser
- Notifications      26 │          Start                                          Start
- Account               │          Agent                                          Website
-                       │          Start                                          Start
- + Rent servers        │          SSH
- Guide                 │          Connect ›
- Support             2 │
+ Schedules             │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────█
+ Scripts               │    Terminal   Desktop   Files   Browser                                                      █
+ Logs                  │    Agent   Website   SSH: Connect ›                                                          █
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█
+ VMs                   │    CPU          2 dedicated cores                                                            █
+                       │    Memory       4 GB                                                                         █
+                       │    Disk         200 GB                                                                       █
+                       │    SSH command  ssh cedar.ssh.cloud.example [copy]                                           ▀
+                       │    SSH key      Set [Manage key]
                        │
-hub.example.test       │  ── On cedar ─────────────────────────────────  ── Access ───────────────────────────────────
+                       │    Turn on Show usage to read CPU, memory and disk.
+Account                │    Your computers on this server share its cores, memory and disk.
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  ── On cedar ─────────────────────────────────  ── Access ───────────────────────────────────
+ API                   │  Opening Schedules, Board, and SSH keys makes   [Access of cedar: No access rules]
+ Notifications      26 │  cedar your current computer.                   Who can open its programs
+ Account               │   Programs                                      Shared by link
+                       │   Start the computer to see them run ›          Permissions
+ + Rent servers        │   Addresses                                      SSH key
+ Guide                 │   None of your own yet ›                         SHA256:Xq0hF1x…JkHo  Key added Jul 25, 2026
+ Support             2 │  cedar in the Hub                               Replace on Connect
+                       │   Files   Schedules   Logs   Bots   Board
+hub.example.test       │   SSH keys
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

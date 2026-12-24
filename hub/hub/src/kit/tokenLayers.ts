@@ -205,6 +205,13 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--hx-tour-*', // the setup tour (kit/states/LoadTour): its card, stage and running stripe
     '--dur-tour-*', // the setup tour's topic time and stripe step (0 under reduced motion and Performance mode)
     '--flag-*', // the language marks' fixed colours (kit/pickers/LanguageFlag)
+    '--page-wallpaper', // the picture behind the page (shell/AppShell.module.css .main): none unless a look sets one
+    '--page-wallpaper-clear', // the same picture under a thinner veil, for a page that asks for it (Home)
+    '--page-plate', // the ground under words that stand on that picture off a card
+    '--page-light', // the lit picture for the band under the mouse (shell/BandLight.tsx)
+    '--lining-*', // the drawings a look can name for these (kit/assets/lining)
+    '--label-*', // how a label beside an icon is trimmed to its capitals (kit base.css)
+    '--widget-row-*', // a row of a widget's list and a button in it (kit WidgetRow)
   ],
 };
 

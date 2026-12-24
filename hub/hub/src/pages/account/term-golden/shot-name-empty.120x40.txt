@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Display name                                                                         [× Close]
  Computers             │ The name the Hub shows for you. Your username and email stay the same.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

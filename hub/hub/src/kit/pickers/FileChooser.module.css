@@ -33,6 +33,7 @@
 }
 
 /* Reserve space for limits before the first file appears in the tray. */
+/* stylelint-disable-next-line selector-attribute-quotes -- FileChooser.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
 .grid[data-mode=files] {
   --fc-list-h: clamp(12rem, 31vh, 18rem);
 }

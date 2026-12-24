@@ -113,6 +113,19 @@ export default [
         },
       },
       {
+        name: 'across: every step shows its body, none is framed and no head or row is a button',
+        props: { label: 'Start here', across: true, children: steps() },
+        steps: [],
+        expect: {
+          nodes: [
+            { target: { text: 'It reads the token.' } },
+            { target: { text: 'Telegram hides group messages from bots.' } },
+            { target: { role: 'button', name: /Let it read groups/ }, absent: true },
+            { target: { role: 'region', name: /Let it read groups/ }, absent: true },
+          ],
+        },
+      },
+      {
         name: 'level is the heading level of a step\'s name',
         props: { label: 'Get it working', level: 4, children: steps() },
         steps: [],

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New agent                                                                            [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
@@ -14,14 +14,14 @@ On atlas ▾             │ │
  Schedules             │
  Scripts               │
  Logs                  │
- Tunnels               │ Model                           The chat's model                                [Change model]
+ Tunnels               │ Model                                         The chat's model                 [Change model]
  Notes                 │
-▌AI                    │
- VMs                   │ Tools                           All tools                                       [Choose tools]
-                       │ Choose built-in tools, or
-                       │ leave blank for all. Skills,
-                       │ workflow tools, and MCP tools
+▌AI    Waiting for you │
+ VMs                   │ Tools                                         All tools                        [Choose tools]
+                       │ Choose built-in tools, or leave blank for
+                       │ all. Skills, workflow tools, and MCP tools
                        │ stay available.
+                       │
                        │
                        │
 Account                │

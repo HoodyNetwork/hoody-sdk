@@ -2,7 +2,7 @@
 // server's plan unlocks more mailboxes and sending, `unlocked_by: 'free'`). The Email page offers its first mailbox like
 // any other plan's, says "receive only" with the way to the free server (Home's free-server panel) and, once the one
 // mailbox is in use, says the count with the free server as the next step (never Get more, which leads to paid plans).
-// Only a ceiling staff set to zero says that a server is needed. A create the API refuses for the count reads the plan
+// Only a ceiling of zero says that a server is needed. A create the API refuses for the count reads the plan
 // again, whatever the ceiling, and says the page's words (never the API's text). A key limited to one realm is told no
 // plan, so it is never offered the free server.
 import { afterEach, describe, expect, it, vi } from 'vitest';

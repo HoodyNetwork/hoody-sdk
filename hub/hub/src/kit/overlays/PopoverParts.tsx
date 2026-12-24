@@ -6,7 +6,7 @@
 //     {(close) => <Body close={close} />}   // Body returns <><PopoverBody label={…}>…</PopoverBody><PopoverFooter>…</PopoverFooter></>
 //   </Popover>
 //
-// Shared by the web and the terminal (plain parts around a ScrollRegion).
+// The terminal's half is PopoverParts.term.tsx: its popover scrolls the body itself and draws the footer under it.
 import type { ReactNode } from 'react';
 import { ScrollRegion } from '../layouts/ScrollRegion';
 import s from './PopoverParts.module.css';

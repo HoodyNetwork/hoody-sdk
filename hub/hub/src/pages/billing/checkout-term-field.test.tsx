@@ -64,9 +64,9 @@ describe('Buy a plan: the term row in the drawer', () => {
     resetUnknownCheckouts();
     await renderPage(page, { state: 'plans-terms', path: BUY });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByLabelText(strings['co.summary'], undefined, { timeout: 20000 });
+    await within(dialog).findByLabelText('Price and wallet', undefined, { timeout: 20000 });
     const terms = within(dialog).getByRole('radiogroup', { name: strings['buy.termLabel'] });
-    const summary = within(dialog).getByLabelText(strings['co.summary']);
+    const summary = within(dialog).getByLabelText('Price and wallet');
     const facts = within(dialog).getByRole('button', { name: strings['co.whatYouGet'] });
     expect(terms.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(summary.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -77,11 +77,11 @@ describe('Buy a plan: the term row in the drawer', () => {
     resetUnknownCheckouts();
     await renderPage(page, { state: 'checkout-term-refused', path: BUY });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: strings['buy.confirm'] }, { timeout: 20000 });
-    await within(dialog).findByLabelText(strings['co.summary'], undefined, { timeout: 20000 });
+    await within(dialog).findByRole('button', { name: /^Buy / }, { timeout: 20000 });
+    await within(dialog).findByLabelText('Price and wallet', undefined, { timeout: 20000 });
     await userEvent.click(within(dialog).getByRole('checkbox'));
     // Ticking the box swaps the reasoned (closed) Confirm for the live one: read it again.
-    const confirm = within(dialog).getByRole('button', { name: strings['buy.confirm'] });
+    const confirm = within(dialog).getByRole('button', { name: /^Buy / });
     expect(confirm).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(confirm);
     const gone = await within(dialog).findByText(strings['buy.termGone'], undefined, { timeout: 20000 });

@@ -32,6 +32,8 @@ test('80x24, rows that appeared: New sits beside "Inside this computer", never o
   await s.keys.press('enter');
   let f = await s.settle();
   for (let i = 0; i < 20 && !f.includes('127.0.0.2:5432'); i++) { await new Promise((r) => setTimeout(r, 250)); f = await s.settle(); }
-  expect(f).toMatch(/Inside this computer\s+◆ New/);
-  expect(f.split('\n').filter((line) => /^[\s█▌]*◆ New[\s█]*$/.test(line))).toEqual([]);
+  // A Tag is its word on a tint, with no sign before it (Display.term.tsx). Spaces only between the two, so a tag on the
+  // next line does not count as beside.
+  expect(f).toMatch(/Inside this computer {2,}New\b/);
+  expect(f.split('\n').filter((line) => /^[\s█▌]*New[\s█▀▄⋯]*$/.test(line))).toEqual([]);
 }, 240_000);

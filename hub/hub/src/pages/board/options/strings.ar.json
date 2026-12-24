@@ -328,8 +328,6 @@
   "display.clipboard.help": "تتيح النسخ واللصق بين هذا الجهاز والشاشة. الإعداد الافتراضي: مفعّل.",
   "display.fileTransfer.label": "نقل الملفات",
   "display.fileTransfer.help": "أفلت الملفات على الشاشة ونزّل الملفات منها. الإعداد الافتراضي: مفعّل.",
-  "display.printing.label": "الطباعة",
-  "display.printing.help": "اطبع من الشاشة إلى هذا الجهاز. الإعداد الافتراضي: مفعّل.",
   "display.sound.label": "الصوت",
   "display.sound.help": "يشغّل صوت الشاشة على هذا الجهاز. يحدد البرنامج الإعداد الافتراضي.",
   "display.toolbar.label": "شريط الأدوات والقائمة",

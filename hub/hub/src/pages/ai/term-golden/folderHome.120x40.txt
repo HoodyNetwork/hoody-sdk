@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New TODO                                                                             [× Close]
- Computers             │ Add a task to a folder on atlas.
+ Computers             │ Add a TODO to a folder on atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
  Email               3 │ (•) Write it  ( ) Ask the agent
@@ -16,7 +16,7 @@ On atlas ▾             │ │
  Logs                  │
  Tunnels               │ Priority
  Notes                 │ │ P2, normal ▾
-▌AI                    │
+▌AI    Waiting for you │
  VMs                   │ Folder
                        │ │ Home folder (/home/ada) ▾
                        │

@@ -2,10 +2,10 @@
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | A filter that hides unread notices: the count says of how many, and Mark all read says how many it marks | 'a filter' |
-// | 2 | No filter: the plain count and the plain Mark all read | 'no filter' |
+// | 1 | A filter that hides unread notices: Mark all read names the whole Inbox and says how many it marks | 'a filter' |
+// | 2 | No filter: every notice, and the plain Mark all read with its number | 'no filter' |
 // | 3 | No notice at all: "No notifications yet", a link to what Hoody sends; the browser never moves the focus there | 'no notice at all' |
-// | 4 | Nothing unread: where the read ones are; the browser never moves the focus there | 'all caught up' |
+// | 4 | Nothing unread: the read ones are in the list, no Mark all read, and "Unread" says so | 'all caught up' |
 // | 5 | A list that shows only its newest: how many, and how the older ones come into view | 'the newest only' |
 // | 6 | A notice that covers the list (one pane): no Mark all read above it; beside the list it stays | 'one pane' |
 // | 7 | The Inbox tab's count is the list's total, and the shell's count while the list has none | 'the tab count' |
@@ -13,13 +13,14 @@
 // | 9 | The Notices table says a missing server name in one short word; the open notice says it in full | 'a missing server name' |
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { createElement, type ReactNode } from 'react';
+import { act, createElement, type ReactNode } from 'react';
 import { bootFixtureCore } from '@core';
-import { renderPage, screen, waitFor, within } from '@app/testing';
+import { renderPage, screen, userEvent, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the count the shell has, not page code
 import { ShellDataProvider } from '@shell/context';
 import { NOTICE_OPEN, NOTICE_RESOLVED, NOTICE_UNNAMED, resetAbuseFixtures, resetFixtureServer } from './fixtures';
+import { markAllName, markInboxName } from './inbox.testkit';
 import page from './page';
 import { useTabUnread } from './parts/PageTabs';
 import strings from './strings.en.json';
@@ -43,34 +44,36 @@ afterEach(() => {
 });
 
 describe('the Inbox counts', () => {
-  // Mark all read marks every unread notice the account has, the hidden ones and any that came in since the list was
-  // read: while some are out of sight the button names that scope in words, never a count the press may not keep.
-  it('a filter that hides unread notices: "10 of 26 unread" and "Mark the whole Inbox read", no count on it', async () => {
+  // Mark all read marks every unread notice the account has, the hidden ones too: while some are out of sight the
+  // button names that scope in words, and its number is all of them.
+  it('a filter that hides unread notices: "Mark the whole Inbox read" with the number of all of them', async () => {
     await renderPage(page, { path: '/notifications?look=1' });
+    expect(await screen.findByRole('button', { name: markInboxName(26) }, T)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: markAllName() })).toBeNull();
+    expect(screen.getByText(fill(strings['count.archive_other'], { count: 10 }))).toBeInTheDocument();
+  });
+
+  it('"Unread" with another filter: "10 of 26 unread"', async () => {
+    await renderPage(page, { path: '/notifications?box=unread&look=1' });
     expect(await screen.findByText(fill(strings['count.unreadOf'], { n: 10, total: 26 }), undefined, T)).toBeInTheDocument();
-    const button = screen.getByRole('button', { name: strings.readAllInbox });
-    expect(button.textContent).not.toMatch(/\d/);
-    expect(screen.queryByRole('button', { name: strings.readAll })).toBeNull();
   });
 
-  it('the newest only, no filter: "26 of 312 unread · newest shown" in the toolbar and the button names the whole Inbox', async () => {
-    await renderPage(page, { state: 'capped' });
-    expect(await screen.findByText(fill(strings['count.unreadCapped'], { n: 26, total: 312 }), undefined, T)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings.readAllInbox })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: strings.readAll })).toBeNull();
-  });
-
-  it('no filter: the plain count and the plain Mark all read', async () => {
+  it('no filter: every notice, and the plain Mark all read with its number', async () => {
     await renderPage(page, {});
-    expect(await screen.findByText(fill(strings['count.unread_other'], { count: 26 }), undefined, T)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings.readAll })).toBeInTheDocument();
-    expect(screen.queryByText(fill(strings['count.unreadOf'], { n: 26, total: 26 }))).toBeNull();
+    expect(await screen.findByText(fill(strings['count.archive_other'], { count: 66 }), undefined, T)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: markAllName(26) })).toBeInTheDocument();
   });
 
-  it('the newest only: folded into the toolbar count with no orphan footnote under the table', async () => {
+  it('the newest only: the toolbar count says of how many, with no footnote under the table', async () => {
     await renderPage(page, { state: 'capped' });
-    expect(await screen.findByText(fill(strings['count.unreadCapped'], { n: 26, total: 312 }), undefined, T)).toBeInTheDocument();
+    expect(await screen.findByText(fill(strings['count.shownNewest'], { n: 66, total: 352 }), undefined, T)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: markInboxName(312) })).toBeInTheDocument();
     expect(screen.queryByText(fill(strings.showing, { n: 26, total: 312 }))).toBeNull();
+  });
+
+  it('the newest only under "Unread": "26 of 312 unread · newest shown"', async () => {
+    await renderPage(page, { state: 'capped', path: '/notifications?box=unread' });
+    expect(await screen.findByText(fill(strings['count.unreadCapped'], { n: 26, total: 312 }), undefined, T)).toBeInTheDocument();
   });
 });
 
@@ -83,28 +86,60 @@ describe('the views with one action', () => {
     expect(document.activeElement).not.toBe(action);
   });
 
-  it('all caught up: says where the read ones are, and no focus moved in the browser', async () => {
-    await renderPage(page, { state: 'caught-up' });
-    expect(await screen.findByText(strings.noneUnreadBody, undefined, T)).toBeInTheDocument();
-    const action = screen.getByRole('button', { name: strings.openArchive });
-    expect(document.activeElement).not.toBe(action);
+  it('all caught up: the read ones are in the list, "Unread" says so in words, and there is nothing to mark', async () => {
+    const { router } = await renderPage(page, { state: 'caught-up' });
+    expect(await screen.findByText(fill(strings['count.archive_other'], { count: 40 }), undefined, T)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Mark/ })).toBeNull();
+    await act(async () => void (await router.navigate({ to: '/notifications', search: { box: 'unread' } } as never)));
+    expect(await screen.findByText(strings.noneUnread, undefined, T)).toBeInTheDocument();
+  });
+});
+
+describe('a row that needs an action', () => {
+  const row = async () => (await screen.findByText('Computer atlas stopped', undefined, T)).closest('tr')!;
+  // The shell's page region, whose width decides (useContainerNarrow); a page rendered alone has none.
+  const region = document.createElement('div');
+  region.id = 'hub-main';
+  beforeEach(() => { document.body.append(region); });
+  afterEach(() => { region.remove(); });
+
+  it('has its button in the list', async () => {
+    width = 1100;
+    await renderPage(page, {});
+    expect(within(await row()).getByRole('button', { name: strings['action.computers'] })).toBeInTheDocument();
+  });
+
+  it('on a phone the row keeps its words: the way is in its menu, the button in the opened notice', async () => {
+    width = 390;
+    await renderPage(page, {});
+    const r = await row();
+    expect(within(r).queryByRole('button', { name: strings['action.computers'] })).toBeNull();
+    expect(within(r).getByRole('button', { name: kitStrings['table.rowActions'] })).toBeInTheDocument();
+    // One tap on the row: the notice with its whole text and the button.
+    await userEvent.click(within(r).getByText('Computer atlas stopped'));
+    const open = await screen.findByRole('region', { name: kitStrings['listDetail.detail'] }, T);
+    expect(await within(open).findByText(/open the logs to see what happened\.$/, undefined, T)).toBeInTheDocument();
+    expect(within(open).getByText(strings['action.computers'])).toBeInTheDocument();
   });
 });
 
 describe('an open notice', () => {
   const detail = () => screen.findByRole('region', { name: kitStrings['listDetail.detail'] }, T);
 
-  it('one pane: the notice covers the list, and the header keeps no Mark all read above it', async () => {
+  it('one pane: the notice covers the list and its Mark all read; the header above it has none', async () => {
     width = 500;
     await renderPage(page, { path: `/notifications?sel=${OPEN}` });
     expect(await within(await detail()).findByText('Computer atlas stopped', undefined, T)).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('button', { name: strings.readAll })).toBeNull(), T);
+    // The button is part of the list, so what covers the list covers it.
+    const list = screen.getByRole('region', { name: strings.title });
+    expect(await within(list).findByRole('button', { name: markAllName() }, T)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: markAllName() })).toHaveLength(1);
   });
 
   it('beside the list: Mark all read stays', async () => {
     await renderPage(page, { path: `/notifications?sel=${OPEN}` });
     expect(await within(await detail()).findByText('Computer atlas stopped', undefined, T)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: strings.readAll }, T)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: markAllName() }, T)).toBeInTheDocument();
   });
 });
 

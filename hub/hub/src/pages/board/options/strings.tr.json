@@ -316,8 +316,6 @@
   "display.clipboard.help": "Bu cihaz ile ekran arasında kopyalayıp yapıştırın. Varsayılan olarak açık.",
   "display.fileTransfer.label": "Dosya aktarımı",
   "display.fileTransfer.help": "Dosyaları ekrana sürükleyip bırakın ve ekrandan indirin. Varsayılan olarak açık.",
-  "display.printing.label": "Yazdırma",
-  "display.printing.help": "Ekrandan bu cihaza yazdırın. Varsayılan olarak açık.",
   "display.sound.label": "Ses",
   "display.sound.help": "Ekranın sesini bu cihazda çalın. Varsayılan olarak program belirler.",
   "display.toolbar.label": "Araç çubuğu ve menü",

@@ -38,6 +38,7 @@
   "save.update": "변경 사항 저장",
   "save.replace": "훅 교체",
   "save.need": "훅에 필요한 항목이 비어 있거나 잘못됐어요. 먼저 위의 항목을 확인하세요.",
+  "backToForm": "양식으로 돌아가기",
   "close": "닫기",
   "test": "테스트…",
   "test.title": "지금 이 명령어를 실행할까요?",

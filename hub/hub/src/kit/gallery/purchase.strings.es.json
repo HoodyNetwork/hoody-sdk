@@ -1,0 +1,17 @@
+{
+  "title": "Comprar un plan",
+  "about": "Vas a agregar un servidor aparte.",
+  "question": "¿Dónde quieres tu servidor?",
+  "fixed": "La ubicación de un servidor no se puede cambiar después.",
+  "auto": "Automática",
+  "autoLine": "Ahora mismo es Alemania. La ubicación se fija al confirmar.",
+  "one": "Ubicación de tu servidor",
+  "full": "Sin cupo",
+  "germany": "Alemania",
+  "singapore": "Singapur",
+  "then": "Después, cada mes",
+  "reason": "Primero agrega $6.80 a tu billetera.",
+  "done": "Plus ya es tuyo",
+  "paid": "Pagado hasta el 11 de diciembre.",
+  "in": "Tu nuevo servidor está en Alemania."
+}

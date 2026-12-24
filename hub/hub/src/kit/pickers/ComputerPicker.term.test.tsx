@@ -60,11 +60,12 @@ test('the trigger shows the pick in words and marks; no emoji flag anywhere; nam
   expect(tree()).toContain('button "atlas Personal Running Computer"');
 });
 
-test('open: realm groups, glyph marks, a state word for every state but running, the parked group folded', async () => {
+test('open: realm groups, the place and the state in words at the end of every row, the parked group folded', async () => {
   await draw(<Host seen={[]} />);
   const f = await open();
-  expect(f).toContain('(•) ● █ SG atlas');
-  expect(f).toContain('( ) ○ birch Stopped');
+  // The colour, or the first letter of a computer without one, so the names stand in one column.
+  expect(f).toMatch(/\(•\) █ atlas +SG Singapore · n12 +● Running/);
+  expect(f).toMatch(/\( \) B birch +Frankfurt · fra-7 +● Stopped/);
   expect(f).toContain('Already in the other pane');
   expect(f).toContain('▸ Not running (1)');
   expect(f).not.toContain('dune');
@@ -96,7 +97,7 @@ test('typing on a row starts the search; the fold opens on its toggle; Esc close
   await open();
   await key('down');
   let f = await key('d');
-  expect(f).toContain('○ dune Failed'); // a search shows every group with a match open, the parked one too
+  expect(f).toMatch(/D dune .*● Failed/); // a search shows every group with a match open, the parked one too
   expect(f).toContain('3 of 5 shown'); // birch (its state "Stopped"), cedar, dune
   expect(f).not.toContain('atlas Singapore');
   await key('escape'); // clears the search (the field's Escape)

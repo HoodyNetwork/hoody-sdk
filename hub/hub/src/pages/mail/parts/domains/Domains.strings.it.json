@@ -69,5 +69,19 @@
   "provided.reason.paused": "In pausa",
   "provided.reason.retired": "Non più offerto",
   "provided.reason.unavailable": "Non disponibile qui",
-  "provided.reason.other": "Non disponibile"
+  "provided.reason.other": "Non disponibile",
+  "tip.pending_proof": "Hoody non ha ancora trovato il record DNS che dimostra che questo dominio è tuo.",
+  "tip.verified": "La proprietà è verificata, ma la configurazione delle email non è ancora finita.",
+  "tip.active": "Hoody ha trovato tutti i record DNS che servono alle email su questo dominio.",
+  "tip.failing": "L'ultimo controllo dei record DNS non è riuscito, quindi le email potrebbero smettere di arrivare.",
+  "tip.review": "L'assistenza Hoody sta esaminando questo dominio. Per ora non devi fare nulla.",
+  "tip.lost": "Qualcun altro ha dimostrato di possedere questo dominio, quindi i suoi indirizzi sono dismessi.",
+  "tip.suspended": "L'assistenza Hoody ha messo in pausa questo dominio. Per ora i suoi indirizzi non possono ricevere né inviare email.",
+  "tip.other": "L'Hub non riconosce lo stato attuale di questo dominio.",
+  "reduced.proveTitle": "Verifica del tuo dominio",
+  "reduced.title": "Dettagli della configurazione del dominio",
+  "reduced.prove": "Dimostri che {{domain}} è tuo aggiungendo un record DNS. I passaggi e i record si vedono con un accesso a tutto il tuo account, non a una sola area.",
+  "reduced.where": "Questo accesso vale per una sola area. I passaggi di configurazione e i record DNS di questo dominio si vedono con un accesso a tutto il tuo account.",
+  "reduced.proveAll": "Dimostri che {{domain}} è tuo aggiungendo un record DNS. I passaggi e i record si vedono nella vista Tutte le aree.",
+  "reduced.whereAll": "Questa vista mostra una sola area. I passaggi di configurazione e i record DNS di questo dominio si vedono nella vista Tutte le aree."
 }

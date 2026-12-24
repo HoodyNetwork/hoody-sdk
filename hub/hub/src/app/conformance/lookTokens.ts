@@ -7,7 +7,7 @@
 //     a look sets in dark every colour it sets in light: app/conformance.looks.test.ts);
 //   - only rules whose subject is <html> itself (`:root` plus attribute tests, `:is()` of them) count; a rule inside an
 //     at-rule (a media query: the coarse pointer, reduced motion, a phone window) or on another element does not;
-//   - performance mode is off (it only empties shadows and durations), the default look sets no attribute.
+//   - performance mode is off (it only empties shadows, durations and the picture behind the page), the base look sets no attribute.
 // The rules a look's stylesheet must keep: app/conformance.looks.test.ts.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,9 +30,10 @@ export const THEME_FILES: ReadonlyMap<string, string> = new Map(
     .map((f) => [f.slice(0, -'.css'.length), stripComments(readFileSync(join(THEMES, f), 'utf8'))] as const),
 );
 
-/** The default look: no attribute, no stylesheet. */
+/** The base look (shell/looks.ts BASE_LOOK): kit/tokens.css alone, no attribute, no stylesheet. It is what "the default"
+ *  means in the colour tests, whichever look a new visitor gets (shell/looks.ts DEFAULT_LOOK). */
 export const DEFAULT = 'hoody';
-/** The looks the colour tests run: the default first, then one per stylesheet in kit/themes/. */
+/** The looks the colour tests run: the base look first, then one per stylesheet in kit/themes/. */
 export const LOOK_NAMES: readonly string[] = [DEFAULT, ...THEME_FILES.keys()];
 
 /** The highlights (accent sets) tokens.css defines, in its order. */

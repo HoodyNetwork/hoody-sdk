@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
  Computers             │  Tokens, passwords and settings your tools and agents read by name. Th┌──────────────────────┐
  Files                 │  list shows only names.                                               │▌ ↑  Import entries…  │
@@ -16,7 +16,7 @@ On atlas ▾             │    G github-token         · Not marked     Yours  
  Logs                  │  ▸ What goes in the vault?
  Tunnels               │  ▸ What is the difference between Global and a realm's entries?
  Notes                 │  ▸ How do I see or copy a value?
- AI                    │  ▸ What does "Encrypt with a password" do?
+ AI    Waiting for you │  ▸ What does "Encrypt with a password" do?
  VMs                   │  ▸ What can I put in a name and a value?
                        │  ▸ What is metadata?
                        │  ▸ What does Export vault do?

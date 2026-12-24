@@ -10,18 +10,18 @@
  Vault                 │  │ Build your own          ▌AI apps     OpenAI-compatible apps use the base with /v1.
                        │  │ Every link               MCP         Anthropic-compatible apps use the base without it.
 On atlas ▾             │  │▌Bots                     Chat apps
- Programs              │  │ Tools                                AI apps                            Make a Bot first
+ Programs              │  │ Tools                                AI apps                     Get the address in Bots
  Schedules             │  │ Try this                             1. OpenAI-compatible base
  Scripts               │  │ Realms                                https://‹bot›.hoody.bot/v1
- Logs                  │  │ Topics                                ⧉ copy (Make a Bot first)
+ Logs                  │  │ Topics                                copy (Get the address in Bots)
  Tunnels               │  │ Keyboard                             2. Anthropic-compatible base
  Notes                 │  │ Look                                  https://‹bot›.hoody.bot
- AI                    │                                          ⧉ copy (Make a Bot first)
+ AI    Waiting for you │                                          copy (Get the address in Bots)
  VMs                   │   [j] [k] move between                  3. Use it with Claude Code
                        │   sections                               ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot          █
                        │                                          ANTHROPIC_API_KEY="$HOODY_BOT_KEY" claude           █
-                       │                                          ⧉ copy (Make a Bot first)                           ▀
-                       │                                         Make a Bot
+                       │                                          copy (Get the address in Bots)                      ▀
+                       │                                         Open Bots
                        │
                        │
 Account                │
@@ -36,5 +36,5 @@ Account                │
 ▌Guide                 │                            A full shell in a tab, shared with your agent.
  Support             2 │                            Open  Add to Board  Docs
                        │
-hub.example.test       │                            Display
+hub.example.test       │                            Desktop
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

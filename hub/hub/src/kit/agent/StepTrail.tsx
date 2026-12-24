@@ -18,8 +18,8 @@ import { StepPictures } from './StepPictures';
 import strings from './SessionView.strings.en.json';
 import s from './StepTrail.module.css';
 
-const STATE_WORD: Record<StepView['state'], 'sv.step.running' | 'sv.step.ok' | 'sv.step.failed' | 'sv.step.unknown'> = {
-  running: 'sv.step.running', ok: 'sv.step.ok', failed: 'sv.step.failed', unknown: 'sv.step.unknown',
+const STATE_WORD: Record<StepView['state'], 'sv.step.running' | 'sv.step.ok' | 'sv.step.failed' | 'sv.step.unknown' | 'sv.step.denied'> = {
+  running: 'sv.step.running', ok: 'sv.step.ok', failed: 'sv.step.failed', unknown: 'sv.step.unknown', denied: 'sv.step.denied',
 };
 
 /** A step's mark, with its outcome as text for a screen reader (the icon and the dots are hidden). */
@@ -27,7 +27,8 @@ export function StepMark({ state, visible = false }: { state: StepView['state'];
   const t = useStrings(strings);
   const mark = state === 'running' ? <Spinner />
     : state === 'ok' ? <Icon name="check" size="sm" className={s.ok} />
-      : <span className={s.dot} data-state={state} aria-hidden="true" />;
+      : state === 'denied' ? <Icon name="x" size="sm" className={s.denied} />
+        : <span className={s.dot} data-state={state} aria-hidden="true" />;
   return <>{mark}<span className={visible ? undefined : SR_ONLY}>{t(STATE_WORD[state])}</span></>;
 }
 
@@ -73,8 +74,8 @@ function StepRow({ r }: { r: StepView }) {
       <span className={s.stepMain}>
         {x.text && <span ref={sum} className={s.stepSum} translate="no">{x.command ? `$ ${x.text}` : x.text}</span>}
         {x.background && <span className={s.stepHint}>{t('sv.step.background')}</span>}
-        {/* Why it failed (or that it may have run) is in the row, whole: a failure is never behind a click. */}
-        {(r.state === 'failed' || r.state === 'unknown') && <span className={cx(s.stepErr, r.state === 'unknown' && s.stepUnknown)} aria-hidden="true">{t(STATE_WORD[r.state])}</span>}
+        {/* Why it failed (or that it may have run, or that a person refused it) is in the row, whole: a failure is never behind a click. */}
+        {(r.state === 'failed' || r.state === 'unknown' || r.state === 'denied') && <span className={cx(s.stepErr, r.state !== 'failed' && s.stepUnknown)} aria-hidden="true">{t(STATE_WORD[r.state])}</span>}
         {r.note && <span className={cx(s.stepErr, r.state === 'unknown' && s.stepUnknown)}>{r.note}</span>}
       </span>
       <span className={s.stepTime}>{r.time}</span>
@@ -114,8 +115,9 @@ export function StepTrail({ b }: { b: Extract<ConvBlock, { k: 'steps' }> }) {
   const steps = b.rows.filter(r => r.kind !== 'note');
   const failed = steps.some(r => r.state === 'failed');
   const unknown = steps.some(r => r.state === 'unknown');
+  const denied = steps.some(r => r.state === 'denied');
   const peek = open ? undefined : (steps.findLast(r => r.state === 'running') ??
-    steps.find(r => r.state === 'failed' || r.state === 'unknown') ?? steps.at(-1));
+    steps.find(r => r.state === 'failed' || r.state === 'unknown') ?? steps.find(r => r.state === 'denied') ?? steps.at(-1));
   const peekText = peek ? stepText(peek.summary) : null;
   return (
     <div className={s.trail}>
@@ -125,9 +127,10 @@ export function StepTrail({ b }: { b: Extract<ConvBlock, { k: 'steps' }> }) {
         <TextButton literal icon={open ? 'chevron-down' : 'chevron-right'} aria-expanded={open} onPress={() => setOpen((v) => !v)} className={s.trailRow}>
           <span className={s.trailText}>{b.count ?? b.label}</span>
           <span className={s.trailMark}>
-            <StepMark state={b.state} visible={b.state === 'failed' || b.state === 'unknown'} />
+            <StepMark state={b.state} visible={b.state === 'failed' || b.state === 'unknown' || b.state === 'denied'} />
             {failed && b.state !== 'failed' && <StepMark state="failed" visible />}
             {unknown && b.state !== 'unknown' && <StepMark state="unknown" visible />}
+            {denied && b.state !== 'denied' && <StepMark state="denied" visible />}
           </span>
         </TextButton>
         {peek && (

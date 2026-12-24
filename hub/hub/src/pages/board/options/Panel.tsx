@@ -228,7 +228,7 @@ function PanelDrawer(props: OptionsPanelProps) {
       dirty={dirty}
       cancel={ctx ? (footer ? undefined : true) : true}
       footer={footer}
-      actions={ctx ? <ActionMenu plain label={t('panel.more')} items={[{ id: 'reset', icon: 'reload', label: t('panel.resetAll'), onAction: resetAll }]} /> : undefined}
+      actions={ctx ? <ActionMenu label={t('panel.more')} items={[{ id: 'reset', icon: 'reload', label: t('panel.resetAll'), onAction: resetAll }]} /> : undefined}
     >
       {!ctx || !draft || !v ? (
         catFailed ? <ErrorState title={t('panel.loadFailed')} onRetry={onRetry} /> : <Skeleton rows={5} />

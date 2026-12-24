@@ -1,0 +1,24 @@
+ Denver Lab                                                           [× Close]
+ Denver · Shared hardware
+ ──────────────────────────────────────────────────────────────────────────────
+ This server                                                                  █
+ Room for 7 more computers.                                                   █
+                                                                              █
+ ── Computers on this server ─────────────────────────────────────────────────█
+ █████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 of 8█
+ █ design › ● Running                                                         █
+                                                                              █
+ ── About this server ────────────────────────────────────────────────────────█
+ [Rename]                                                                     █
+ ✓ Server name saved.                                                         █
+ Technical name                                          paid-2e0a…1b0c [copy]
+ Server ID           0112…abbc [copy]
+ Plan                Paid
+ Place               US Denver
+ Kind                Shared hardware
+ Allowed to run VMs  No
+
+ ── Plan limits ──────────────────────────────────────────────────────────────
+ What the Large plan gives this server.
+ vCPU    6
+ Memory  16 GB

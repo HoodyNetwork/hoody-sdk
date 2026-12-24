@@ -1,14 +1,14 @@
  New key                                                              [× Close]
  Made in Personal
  ──────────────────────────────────────────────────────────────────────────────
+ Comma separated. Empty works anywhere.
  [Add my IP]
  ─────────────────────────────────────────────────────────────────────────────
 
- This key can make other keys    [□ off]
- Its keys never get more than
- it has.
+ This key can make other keys                                         [□ off]
+ Its keys never get more than it has.
 
-
+                                                                              ▄
                                                                               █
  Access                                                                       █
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█

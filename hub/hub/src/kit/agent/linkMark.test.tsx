@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as CoreMod from '@core';
-import { readLink } from '@core';
+import { computersByHandle, readLink } from '@core';
 import { setProxyDomain } from '../../core/hosts';
 import { ChatLinkHost, LinkHost, markOf, ownerOf, type HostComputer, type HostComputers, type LinkHostValue } from './linkHost';
 import { Prose } from './Reply';
@@ -22,6 +22,8 @@ const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const OTHER = 'c'.repeat(24);
+/** atlas as a Hub link names it (core computerSel). */
+const SEL = `atlas.${'b'.repeat(12)}`;
 const on = (name: string, n: number | string = 1, c = C, p = P) => `https://${p}-${c}-${name}-${n}.sg1.${PROXY}`;
 const env = () => ({ proxy: PROXY, origin: 'https://hub.cloud.test' });
 const atlas: HostComputer = { id: C, project: P, name: 'atlas' };
@@ -90,9 +92,19 @@ describe('markOf', () => {
     expect(m(`${on('files')}/home/user/checkout.ts`)).toMatchObject({ kind: 'place', what: { k: 'place', place: 'checkout.ts' } });
     expect(m(`${on('http', 3000)}/orders?x=1`)).toMatchObject({ kind: 'port', what: { k: 'port', n: '3000' }, open: { k: 'tab', href: `${on('http', 3000)}/orders?x=1` } });
     expect(m(on('https', 8443))).toMatchObject({ kind: 'port', open: null, board: null });
-    expect(m(`${on('exec', 1)}/orders/list`)).toMatchObject({ kind: 'script', what: { k: 'path', path: '/orders/list' }, open: { k: 'hub', path: '/scripts' }, runTab: `${on('exec', 1)}/orders/list` });
-    expect(m(on('cron', 1))).toMatchObject({ kind: 'kit', open: { k: 'hub', path: '/schedules' } });
+    expect(m(`${on('exec', 1)}/orders/list`)).toMatchObject({ kind: 'script', what: { k: 'path', path: '/orders/list' }, open: { k: 'hub', path: `/scripts?computer=${SEL}` }, runTab: `${on('exec', 1)}/orders/list` });
+    expect(m(on('cron', 1))).toMatchObject({ kind: 'kit', open: { k: 'hub', path: `/schedules?computer=${SEL}` } });
     expect(m(on('ssh', 1))).toMatchObject({ kind: 'kit', open: null });
+  });
+  it("a Hub page opens for the mark's computer, never the top bar's; notifications are the account's", () => {
+    expect(m(on('logs', 1))).toMatchObject({ open: { k: 'hub', path: `/logs?computer=${SEL}` } });
+    expect(m(on('tunnel', 1))).toMatchObject({ open: { k: 'hub', path: `/tunnels?computer=${SEL}` } });
+    expect(m(on('notifications', 1))).toMatchObject({ open: { k: 'hub', path: '/notifications' } });
+    // A computer without a name is named by the end of its id, which is what the page goes by.
+    const bare = hostOf({ rows: [{ id: C, project_id: P, status: 'running' }], complete: true, failed: false });
+    const open = markOf(readLink(on('cron', 1), env())!, bare)!.open as { path: string };
+    expect(computersByHandle([{ id: C, name: '' }], new URL(open.path, 'http://x').searchParams.get('computer'))).toHaveLength(1);
+    expect(open.path).not.toContain(C);
   });
   it('a Board target only for a running computer of yours, never for a script, a kit host or another computer', () => {
     expect(m(on('terminal', 3))?.board).toMatchObject({ family: 'program', name: 'terminal', n: '3', computer: C, project: P });
@@ -145,7 +157,7 @@ describe('marks in a reply', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     draw(`Run ${on('exec', 1)}/orders/list`, hostOf(list('running'), { openHub }));
     fireEvent.click(screen.getByRole('button', { name: 'Open the script atlas · /orders/list' }));
-    expect(openHub).toHaveBeenCalledWith('/scripts');
+    expect(openHub).toHaveBeenCalledWith(`/scripts?computer=${SEL}`);
     expect(open).not.toHaveBeenCalled();
   });
   it('inline code that is one address keeps its look and gains the mark', () => {

@@ -1,7 +1,7 @@
 // The run parser and the pin rule: real agent shapes (its run row fields plus
 // the realm the gateway stamps), one malformed row per field the parser reads, and the contradictions.
 import { describe, expect, it } from 'vitest';
-import { anyRunning, cutShort, ERROR_MAX, parseRun, parseRunDetail, parseRuns, PIN_CAP, pinsOf, resumable, runsOf, unstarted, type Run } from './runs';
+import { agentGone, anyRunning, cutShort, ERROR_MAX, parseRun, parseRunDetail, parseRuns, PIN_CAP, pinsOf, resumable, runsOf, unstarted, type Run } from './runs';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const T0 = '2026-11-02T10:00:00.000000Z';
@@ -27,6 +27,13 @@ describe('parseRun: a typed run, or null', () => {
       resumed_from: 'run-0', cwd: '/home/user/app', owner_fingerprint: 'abc', computer_binding: 'c1',
     }));
     expect(r).toMatchObject({ state: 'failed', realm: R1, finishedAt: Date.parse(T1), cost: 0.0123, error: 'boom', lastStep: 'test', resumedFrom: 'run-0', cwd: '/home/user/app' });
+  });
+  it('a run the agent went away from, as the agent lists it after a restart, is told by its error and its missing end', () => {
+    const lost = { status: 'failed', error: 'run never finished (the daemon running it is gone)', last_step: 'build' };
+    expect(agentGone(parseRun(row(lost)) as Run)).toBe(true);
+    expect(agentGone(parseRun(row({ ...lost, error: 'boom' })) as Run)).toBe(false);
+    expect(agentGone(parseRun(row({ ...lost, finished_at: T1 })) as Run)).toBe(false);
+    expect(agentGone(parseRun(row()) as Run)).toBe(false);
   });
   it('realm_id "global" and an omitted realm_id both read as the global realm', () => {
     expect(parseRun(row({ realm_id: 'global' }))?.realm).toBe('global');
@@ -215,6 +222,25 @@ describe('parseRunDetail: a run with its steps, or null', () => {
     expect(parseRunDetail({ run: { ...row(), steps: 'x' } })).toBeNull();
     for (const bad of [{ step_id: '' }, { success: 'yes' }, { duration_ms: -1 }, { input_tokens: 1.5 }, { error: 5 }, { timed_out: 'no' }]) {
       expect(parseRunDetail({ run: { ...row(), steps: [step(bad)] } })).toBeNull();
+    }
+  });
+  it('reads what the run and each step produced, and says when the agent kept only part of it', () => {
+    const d = parseRunDetail({ run: { ...row({ status: 'completed', finished_at: T1 }), output: 'All good\n2 files', outputs: { report: 'ok', empty: '' }, outputs_truncated: true, steps: [step({ output: 'line 1\nline 2', output_truncated: true }), step({ step_id: 'quiet' }), step({ step_id: 'dropped', output_truncated: true })] } });
+    expect(d).toMatchObject({ output: 'All good\n2 files', outputs: [{ name: 'report', value: 'ok' }, { name: 'empty', value: '' }], outputsCut: true });
+    expect(d).not.toHaveProperty('outputCut');
+    expect(d?.steps[0]).toMatchObject({ output: 'line 1\nline 2', outputCut: true });
+    expect(d?.steps[1]).not.toHaveProperty('output');
+    expect(d?.steps[2]).toMatchObject({ id: 'dropped', outputCut: true });
+    expect(d?.steps[2]).not.toHaveProperty('output');
+  });
+  it('says that a named output longer than the page keeps is cut', () => {
+    const d = parseRunDetail({ run: { ...row({ status: 'completed', finished_at: T1 }), outputs: { report: 'x'.repeat(64 * 1024 + 1) } } });
+    expect(d?.outputs?.[0]?.value).toHaveLength(64 * 1024);
+    expect(d?.outputsCut).toBe(true);
+  });
+  it('null for an output of another shape', () => {
+    for (const bad of [{ output: 5 }, { output_truncated: 'yes' }, { outputs: ['a'] }, { outputs: { a: 5 } }, { outputs_truncated: 1 }, { steps: [step({ output: {} })] }]) {
+      expect(parseRunDetail({ run: { ...row(), ...bad } }), JSON.stringify(bad)).toBeNull();
     }
   });
   it('bounds a step error like the run error', () => {

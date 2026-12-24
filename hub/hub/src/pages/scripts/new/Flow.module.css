@@ -1,10 +1,5 @@
 /* New script steps: kit tokens only. The WizardPage (variant flow) owns the strip, the side card's place and the footer. */
 
-/* Bottom scroll clearance so sticky wizard footers never cover the bottom field on short/narrow screens. */
-.stepWrap {
-  padding-block-end: var(--sp-8);
-}
-
 .lead {
   margin: calc(-1 * var(--sp-3)) 0 0;
   font: var(--t-body);

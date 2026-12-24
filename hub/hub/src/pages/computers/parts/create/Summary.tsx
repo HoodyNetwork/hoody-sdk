@@ -20,7 +20,7 @@ type Props = {
   realms?: readonly Named[] | undefined;
 } & (
   | { copyOf: string }
-  | { copyOf?: undefined; kit: boolean; dev: boolean; ai: boolean; autostart: boolean }
+  | { copyOf?: undefined; kit: boolean; dev: boolean; ai: boolean }
 );
 
 function Included({ kit, dev, ai }: { kit: boolean; dev: boolean; ai: boolean }) {
@@ -82,12 +82,7 @@ export function Summary(p: Props) {
       <Facts layout="spec" columns={1} items={facts} />
       {p.copyOf === undefined ? (
         <>
-          {!p.autostart || !p.kit ? (
-            <Stack gap={1}>
-              {!p.autostart && <RowNote>{t('create.sum.stays')}</RowNote>}
-              {!p.kit && <RowNote>{t('create.inc.bare')}</RowNote>}
-            </Stack>
-          ) : null}
+          {!p.kit && <RowNote>{t('create.inc.bare')}</RowNote>}
           <Included kit={p.kit} dev={p.dev} ai={p.ai} />
         </>
       ) : null}

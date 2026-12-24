@@ -5,11 +5,13 @@
 // element resolves them and compared with the tokens; light also checks the spec's literal values. Boxes and
 // computed styles need a real browser, not jsdom.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { gotoHub } from '@app/e2e';
+import { gotoHub, storedLook } from '@app/e2e';
 import gallery from '../gallery/table.strings.en.json';
 import kitStrings from '../strings.en.json';
 import galleryStrings from '../gallery/strings.en.json';
 import menuStrings from '../overlays/strings.en.json';
+
+test.use(storedLook('hoody')); // the heights and colours here are this look's own
 
 /** The design's light plate, as the tokens write it. */
 const LIGHT = { line: '#7a7a7a', bg: '#e3e3e3', hover: '#d6d6d6' };

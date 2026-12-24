@@ -11,10 +11,12 @@ import { sizeClassOf } from './useSizeClass.pure';
 let restore: (() => void) | null = null;
 afterEach(() => { restore?.(); restore = null; });
 
+/** Tall enough that the user's message stands above the approval card and the line of what waits at every width. */
+const HEIGHT = 48;
 async function frame(width: number): Promise<string[]> {
   restore = withGateArm(0);
   const src = scriptedSource(DEMO_SCRIPT);
-  const t = await drawTest(<FocusRoot><Box dir="column" width={width} height={40}><SessionView source={src} size={sizeClassOf(width * 8)} typing={false} /></Box></FocusRoot>, { width, height: 40 });
+  const t = await drawTest(<FocusRoot><Box dir="column" width={width} height={HEIGHT}><SessionView source={src} size={sizeClassOf(width * 8)} typing={false} /></Box></FocusRoot>, { width, height: HEIGHT });
   src.drain();
   const rows = (await t.settle()).split('\n');
   t.renderer.destroy(); restore(); restore = null;

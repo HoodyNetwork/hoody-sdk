@@ -50,6 +50,8 @@ export function loadPhase(s: LoadView): LoadPhase {
   if (s.phase === 'checking') return 'opening';
   if (s.phase !== 'ready') return 'idle';
   if (s.status === 'lost') return 'lost';
+  // Before the reads and sends that can go on beside it: the approval of the turn is locked by this word (kit/agent/SessionView).
+  if (s.status === 'stopping') return 'stopping';
   if (s.catchingUp) return 'catching_up';
   if (sendingFirst(s.conv)) return 'sending';
   if (s.status === null || unprovenTurn(s.conv)) return 'idle';

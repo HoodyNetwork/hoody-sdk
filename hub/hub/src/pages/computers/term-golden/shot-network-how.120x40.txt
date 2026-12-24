@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ How to connect                                                                       [× Close]
 ▌Computers             │ Send traffic through atlas from a browser, an app or a script.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,29 +7,29 @@
  Domains               │ Proxy address                                                                                █
  Board                 │ Traffic sent here leaves from atlas's address, unless you set another exit.                  █
  Demo                  │                                                                                              █
- Vault                 │ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 ⧉ copy                          █
+ Vault                 │ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 [copy]                          █
                        │ Works like a password: anyone with it can use atlas's proxy.                                 █
 On atlas ▾             │ ▸ The values, one by one                                                                     █
  Programs              │   Type, server, port and sign-in, for an app or extension that asks for them.                █
  Schedules             │                                                                                              █
  Scripts               │  Use it in your browser   For scripts   Change the exit                                      █
  Logs                  │ ━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────█
- Tunnels               │
- Notes                 │ (•) Firefox  ( ) Chrome and Edge  ( ) Whole computer
- AI                    │
- VMs                   │
-                       │ Set it up in Firefox
+ Tunnels               │                                                                                              █
+ Notes                 │ (•) Firefox  ( ) Chrome and Edge  ( ) Whole computer                                         █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │                                                                                              █
+                       │ Set it up in Firefox                                                                         █
                        │ ON YOUR COMPUTER ────────────────────────────────────────────────────────────────────────────
-                       │ 01  Save the proxy file to your computer.                                              ⧉ copy
+                       │ 01  Save the proxy file to your computer.                                              [copy]
                        │
                        │ IN FIREFOX ──────────────────────────────────────────────────────────────────────────────────
-                       │ 02  Open Settings and search for proxy ⧉ copy
+                       │ 02  Open Settings and search for proxy [copy]
 Account                │     Then press Settings… next to Network Settings.
  Plans & Billing       │ 03  Choose Automatic proxy configuration URL.
  Referrals             │ 04  Type where you saved the file, starting with file:///.
  Keys and tokens       │     Change YOU to your user name, or the folder if you saved it somewhere else.
- API                   │     Mac file:///Users/YOU/Downloads/proxy.pac ⧉ copy
- Notifications      26 │     Windows file:///C:/Users/YOU/Downloads/proxy.pac ⧉ copy
+ API                   │     Mac file:///Users/YOU/Downloads/proxy.pac [copy]
+ Notifications      26 │     Windows file:///C:/Users/YOU/Downloads/proxy.pac [copy]
  Account               │ 05  Press OK.
                        │     Only Firefox uses the proxy; to stop, choose No proxy there again.
  + Rent servers        │

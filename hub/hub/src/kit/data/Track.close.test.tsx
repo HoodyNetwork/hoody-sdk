@@ -68,6 +68,19 @@ describe('Track: the open step closes again', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('across: nothing opens or closes, the step to do is the current one, and its main button comes first', () => {
+    render(
+      <Track label="Start" across>
+        {steps().filter((x) => x.key !== 'b')}
+        <TrackStep id="d" state="now" name="Open it" foot={{ primary: <button type="button">Open</button>, secondary: <button type="button">Terminal</button> }} />
+      </Track>,
+    );
+    expect(screen.queryByRole('region')).toBeNull();
+    expect(screen.getByText('It reads the token.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Open', 'Terminal']);
+    expect(screen.getAllByRole('listitem').map((li) => li.getAttribute('aria-current'))).toEqual([null, null, 'step']);
+  });
+
   it('a step with nothing to hide has no head button', () => {
     render(<Track label="Setup" defaultOpen="x"><TrackStep id="x" state="now" name="Bare" /></Track>);
     expect(screen.queryByRole('button', { name: /Bare/ })).toBeNull();

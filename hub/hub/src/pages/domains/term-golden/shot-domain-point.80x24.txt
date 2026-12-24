@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › ada.dev
  ada.dev  ● Active
  Auto-renews Nov 25, 2026
   Overview   DNS   Point at a computer   Orders   Transfer
  ─────────────────━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
- ── Points to ──────────────────────────────────────────── [× Stop pointing] ─█
- Computer                      atlas ›   State                        ● Active█
- ─────────────────────────────────────   ─────────────────────────────────────█
- Web address  https://          ⧉ copy   The domain itself            www only█
-              www.ada.dev ⇗              ─────────────────────────────────────█
- ─────────────────────────────────────                                        █
- Port                             3000                                        █
- ─────────────────────────────────────                                        █
- ── Change where it points ───────────────────────────────────────────────────█
- For now, only www.ada.dev opens your computer. ada.dev itself isn't          █
- served yet.                                                                  █
- Computer                                                                     █
- │ ● atlas ▾                                                                  █
-                                                                              █
- Port                                                                         █
- │ [−] 3000                                                                [+]█
+ ── Points to ───────────────────────────────────────────── [× Stop pointing] ─
+ Computer           atlas ›
+ Web address        https://www.ada.dev ⇗  [copy]
+ Port               3000
+ State              ● Active
+ The domain itself  www only
+ ── Change where it points ────────────────────────────────────────────────────
+ For now, only www.ada.dev opens your computer. ada.dev itself isn't
+ served yet.
+ Computer
+ │ ● atlas ▾
+
+ Port
+ │ [−] 3000                                                                 [+]
  .dev uses HTTPS only.
+
+ No changes yet.                                                          Save
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains                                                                + Get a free address  █
+ Computers             │  A free address opens one app or script on your computer, at a short name                     █
+ Files                 │  you choose. HTTPS is included.                                                               █
+ Bots                  │   Your domains   Free addresses   Find a domain   Prices   Contacts                           █
+ Email               3 │  ───────────────━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────── █
+▌Domains               │                                                                                               █
+ Board                 │  Addresses              Changes left             New names left                               █
+ Demo                  │  7 of 25                21                       8                                            █
+ Vault                 │  Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days                         █
+                       │                                                                                               █
+On atlas ▾             │  ── Your free addresses ───────────────────────────────────────────────────────────────────── █
+ Programs              │  / Search addresses         State ▾                  7 addresses  [↻ Refresh]  View options ▾ █
+ Schedules             │                                                                                               █
+ Scripts               │    Address                             Opens                         State                    █
+ Logs                  │  ▌ corner-bakery.link.example          App on port 3000, on atlas    ● Live                 ⋯ █
+ Tunnels               │    still-river-falcon-42.link.example  App on port 8001, on atlas    ● Getting ready        ⋯ █
+ Notes                 │                                        This page shows it as soon                             █
+ AI    Waiting for you │                                        as it's ready.                                         █
+ VMs                   │    team-dashboard.link.example         App on port 8443, on atlas    ● Moving               ⋯ █
+                       │                                        Moving to atlas. It opens on                           █
+                       │                                        cedar until atlas is ready.                            █
+                       │    signup-form.link.example            Script /hooks/signup, on ce…  ● Live                 ⋯ █
+                       │    summer-menu.link.example            App on port 3000, on atlas    ● Off                  ⋯ █
+                       │                                        You turned it off.                                     █
+                       │    photo-wall.link.example             App on port 3000              ● No computer          ⋯ █
+Account                │                                        It's on no computer. Pick                              █
+ Plans & Billing       │                                        one to use it again. The                               █
+ Referrals             │                                        name stays yours.                                      █
+ Keys and tokens       │    login-helper.link.example           App on port 3000, on atlas    ✗ Stopped by Hoody     ⋯ █
+ API                   │                                        Hoody stopped this address:                            █
+ Notifications      26 │                                        It looked like a sign-in                               █
+ Account               │                                        page of another company.                               █
+                       │                                                                                               █
+ + Rent servers        │  ── Good to know ──────────────────────────────────────────────────────────────────────────── █
+ Guide                 │  ▸ Who can open it?                                                                           █
+ Support             2 │  ▸ What counts as a change?
+                       │  ▸ Does turning it off stop everyone at once?
+hub.example.test       │  ▸ Can I move it to another computer?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Referrals                                                                     [Program rules]
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
@@ -16,7 +16,7 @@ On atlas ▾             │  │ Wh│ You earn 5% of what the people you invit
  Logs                  │      │                                                          │                            █
  Tunnels               │  ┌───│ • Referral credit pays for servers only. It is not cash: │───────────────────────────┐█
  Notes                 │  │ Wh│ it can't be sent to another account or moved to AI, and  │                           │█
- AI                    │  │ ✓ │ it can't be withdrawn, except that Creators can ask      │                           │█
+ AI    Waiting for you │  │ ✓ │ it can't be withdrawn, except that Creators can ask      │                           │█
  VMs                   │  │ ✓ │ Hoody support about withdrawing their credit.            │                           │
                        │  │ ✓ │ • You can't leave the program from the Hub.              │                           │
                        │  └───│                                                          │───────────────────────────┘

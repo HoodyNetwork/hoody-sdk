@@ -130,9 +130,10 @@ for (const theme of ['light', 'dark'] as const) {
   test(`@usage the Connect SSH section fits a 200 px panel (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoHub(page, '/computers?sel=atlas.00a1&tab=connect', { theme });
-    // The SSH plate holds the key status, command and both folds.
-    await page.addStyleTag({ content: '[role="group"]#connect-ssh { width: 200px !important; max-width: 200px !important; }' });
-    const sec = page.locator('[role="group"]#connect-ssh');
+    // The SSH section holds the command, the key and the two other ways in. The tab's column is what a narrow panel
+    // squeezes, and the section lays itself out by it.
+    await page.addStyleTag({ content: 'div:has(> section#connect-ssh) { width: 200px !important; max-width: 200px !important; }' });
+    const sec = page.locator('section#connect-ssh');
     await expect(sec).toHaveCSS('width', '200px');
     await expect(sec.locator('dd').first()).toBeVisible(); // reason: the key fact shows the section is drawn
     await shot(page, sec, `connect-200-${theme}`);

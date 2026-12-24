@@ -1,0 +1,24 @@
+ corner-bakery.link.example                                           [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ https://corner-bakery.link.example/  [copy]
+
+ ● Live
+
+ Computer
+ │ ● atlas ▾
+
+ What it opens
+ │ Another app, by port ▾
+
+ Port the app listens on
+ │ 3000
+
+ [ ] The app serves HTTPS itself
+
+ ──────────────────────────────────────────────────────────────────────────────
+ This address
+
+ [Turn off] [Take off this computer] [Delete]
+
+ ──────────────────────────────────────────────────────────────────────────────
+ No changes left until Nov 11, 2026, 2:00 PM.                   [Close]   Save

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add funds                                                                            [× Close]
  Computers             │ Setting up your payment page…
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ │                                            │ 
  Logs                  │ │ $ 20                                                                                     USD
  Tunnels               │ From $5.00 to $10,000.00.
  Notes                 │
- AI                    │ [$10] [✓ $20] [$50] [$100]
+ AI    Waiting for you │ [$10] [✓ $20] [$50] [$100]
  VMs                   │
                        │
                        │   Payment method                                                               Balance after

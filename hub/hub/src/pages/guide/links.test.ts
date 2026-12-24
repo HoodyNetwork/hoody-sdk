@@ -9,10 +9,10 @@ const jump = vi.hoisted(() => vi.fn());
 vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), scrollSettingsSection: jump }));
 
 describe('guide links', () => {
-  it('the facts rail links the computer by name.last4, never the full id', async () => {
+  it('the facts rail links the computer by its name and the last twelve of its id, never the full id', async () => {
     await renderPage(page);
     const link = await screen.findByRole('link', { name: /atlas/ });
-    expect(link.getAttribute('href')).toMatch(/sel=atlas\.[0-9a-f]{4}(&|$)/);
+    expect(link.getAttribute('href')).toMatch(/sel=atlas\.[0-9a-f]{12}(&|$)/);
     expect(link.getAttribute('href')).not.toMatch(/[0-9a-f]{24}/);
   });
 

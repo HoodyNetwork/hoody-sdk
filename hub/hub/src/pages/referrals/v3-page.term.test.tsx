@@ -217,7 +217,7 @@ test('80x24: one blank row, not two, between the credit line and Your links', as
 test('120x40: every code row is the code column, then its link with its Copy and Retire… ⓘ together', async () => {
   const lines = await open(null, 120, 40);
   const own = lines.find((l) => l.includes('signup?ref=maya-builds'))!;
-  expect(own).toMatch(/signup\?ref=maya-builds ⇗ +⧉ copy +\[Retire…\] ⓘ/);
+  expect(own).toMatch(/signup\?ref=maya-builds ⇗ +\[copy\] +\[Retire…\] ⓘ/);
   // Copy link is the main code's; each custom code's Copy is named for its code.
   expect(all('button', strings['link.copyMain']).length).toBe(1);
   expect(all('button', strings['link.copyCode'].replace('{{code}}', 'maya-builds')).length).toBe(1);

@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { computers, resetAccess } from './fixtures';
-import { access, handleOf } from './logic';
+import { access, handleOf, selOf } from './logic';
 import page from './page';
 import accStrings from './parts/AccessDrawer.strings.en.json';
 import strings from './strings.en.json';
@@ -83,7 +83,7 @@ describe('computers: the Permissions tab warns while there are no access rules',
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull(), SLOW);
     expect(screen.getByRole('tab', { name: strings['tab.permissions'] })).toHaveFocus();
-    expect((r.router.state.location.search as Record<string, unknown>).sel).toBe(handleOf(open));
+    expect((r.router.state.location.search as Record<string, unknown>).sel).toBe(selOf(open));
   }, 40000);
 
   it('a sign-in that may not set rules: the padlock offers View access rules, never Set access rules', async () => {

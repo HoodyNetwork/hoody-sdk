@@ -1,22 +1,22 @@
  ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Vault  Esc
- Computers             │  app.config                                                       ⧉ copy [✎ Replace value] [⋯]
+ Computers             │  app.config                                                       [copy] [✎ Replace value] [⋯]
  Files                 │
- Bots                  │
- Email               3 │  About this entry
- Domains               │  Belongs to                           Personal   Updated                           19 days ago
- Board                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Demo                  │  Size                                     69 B   Created                           22 days ago
-▌Vault                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Bots                  │  Value  ( ) Formatted  (•) Raw
+ Email               3 │  │ {"retries":3,"hosts":["a.example","b.example"],"tls":{"verify":true}}
+ Domains               │    [Hide value] [Copy value]
+ Board                 │
+ Demo                  │  ▸ How is the value read, and what about encrypted values?
+▌Vault                 │
                        │
-On atlas ▾             │  Encryption                      Not marked as encrypted                              Encrypt…
- Programs              │
- Schedules             │  Value  ( ) Formatted  (•) Raw
- Scripts               │  │ {"retries":3,"hosts":["a.example","b.example"],"tls":{"verify":true}}
- Logs                  │    [Hide value] [Copy value]
+On atlas ▾             │  About this entry
+ Programs              │  Belongs to  Personal                            Updated     19 days ago
+ Schedules             │  Size        69 B                                Created     22 days ago
+ Scripts               │
+ Logs                  │  Encryption                                   Not marked as encrypted                Encrypt…
  Tunnels               │
- Notes                 │  ▸ How is the value read, and what about encrypted values?
- AI                    │
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

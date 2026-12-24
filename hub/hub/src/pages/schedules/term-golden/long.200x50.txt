@@ -16,7 +16,7 @@ On atlas ▾             │    in 9 hours                        Nightly backup
  Logs                  │    in 9 hours                        Nightly backup 5   Command                                      Every day at 02:00            · Not run yet                 [■ on ]    ⋯█
  Tunnels               │    in 9 hours                        Nightly backup 6   Command                                      Every day at 02:00            · Not run yet                 [■ on ]    ⋯█
  Notes                 │    in 9 hours                        Nightly backup 7   Command                                      Every day at 02:00            · Not run yet                 [■ on ]    ⋯█
- AI                    │    in 9 hours                        Nightly backup 8   Command                                      Every day at 02:00            · Not run yet                 [■ on ]    ⋯█
+ AI    Waiting for you │    in 9 hours                        Nightly backup 8   Command                                      Every day at 02:00            · Not run yet                 [■ on ]    ⋯█
  VMs                   │    in 9 hours                        Nightly backup 9   Command                                      Every day at 02:00            · Not run yet                 [■ on ]    ⋯█
                        │    in 9 hours                        Nightly backup 10   Command                                     Every day at 02:00            · Not run yet                 [■ on ]    ⋯█
                        │    in 9 hours                        Nightly backup 11   Command                                     Every day at 02:00            · Not run yet                 [■ on ]    ⋯█

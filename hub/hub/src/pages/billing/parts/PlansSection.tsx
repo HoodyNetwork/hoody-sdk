@@ -2,8 +2,8 @@ import { FreePlanAvailability } from '@kit';
 import { useFreePlanStatus } from '@core';
 import { availabilityLinks } from '../links';
 // One account selection and a catalogue of paid servers. A review is always a separate step.
-import { Band, Button, Disclosure, EmptyState, ErrorState, Facts, Link, Icon, type PlanCardProps, Row, RowNote, SegmentedControl, Select, Skeleton, SrOnly, Stack, StatusLine, useContainerNarrow, useGo } from '@kit';
-import { type ReactNode, useMemo, useRef, useState } from 'react';
+import { Band, Button, Disclosure, EmptyState, ErrorState, Facts, Link, Icon, type PlanCardProps, Row, RowNote, SegmentedControl, Select, Skeleton, Stack, useContainerNarrow, useGo } from '@kit';
+import { useMemo, useRef, useState } from 'react';
 import { useFreeServer, useMailPlans, usePaysForServer, usePlans, usePlansRegions, useServerKinds, useSubs, useUsage } from '../data';
 import {
   aiUsage,
@@ -35,15 +35,18 @@ import {
   type PlanCard as Plan,
 } from '../logic';
 import { links } from '../links';
-import { type PurchaseKind, emailValue, paidPlanLimits } from '../mail-plans';
+import { emailValue, paidPlanLimits } from '../mail-plans';
 import { usePlace } from '../pagelinks';
 import { nextHint } from '../plans-next';
 import { type PlanRegions, planRegions } from '../plans-regions';
 import type { RawSub } from '../types';
 import { Section, say, type T } from './Bits';
+import { Announced } from './Announced';
 import { gain, planFit } from './PlanFit';
 import { OpenNotice } from './OpenNotice';
-import { EmailLine, PlanOffer } from './PlanOffer';
+import { EmailLine, type PlanOfferProps } from './PlanOffer';
+import type { IncludedEmail } from './PlanOffer.pure';
+import { PlanOffers } from './PlanOffers';
 import { PlansCompare } from './PlansCompare';
 import { BareBand, type BareFactsCell, BareFactsRead, useBareFactsCell, useReadBareFacts } from './PlansExtras';
 import { PlansLinks, PlansMore } from './PlansMore';
@@ -68,7 +71,7 @@ export interface PlansSectionProps {
 type Intent = 'new' | 'upgrade';
 
 /** The Bare metal band over the screen's one market read (the cell BareFactsRead files it in). */
-function BandOverRead({ t, open, quiet, cell, email }: { t: T; open: () => void; quiet: boolean; cell: BareFactsCell; email: ReactNode }) {
+function BandOverRead({ t, open, quiet, cell, email }: { t: T; open: () => void; quiet: boolean; cell: BareFactsCell; email: IncludedEmail }) {
   return <BareBand t={t} open={open} facts={useReadBareFacts(cell)} quiet={quiet} email={email} />;
 }
 
@@ -111,10 +114,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const market = usePlace('market');
   const bare = useBareFactsCell();
   const mailPlans = useMailPlans();
-  // The email each kind of purchase includes (GET /mail/plans): Free = a free server, the offers = each plan's own limits
-  // (by its ai_tier, else a subserver plan's), the Bare metal band = a rented server; a dash while the read is on its way
-  // or when it failed (it raises nothing).
-  const emailOf = (kind: PurchaseKind) => <EmailLine t={t} limits={mailPlans.data?.[kind]} />;
+  // The email of an account with no server at all (GET /mail/plans); undefined while it is read or when the read failed.
   const noServerMail = mailPlans.data?.no_server;
   const cmp = useMemo(() => (plans.data ? comparison(plans.data) : null), [plans.data]);
   // The catalogue's columns, for the column modes (the server's own plan is judged against the plans on sale).
@@ -468,6 +468,30 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const at = offers.findIndex((c) => c.id === pickId);
   // Put the recommendation within reach on a phone. Preserve the catalogue scale on a wide screen.
   if (narrow && at > 0) offers.unshift(...offers.splice(at, 1));
+  const offerOf = (c: Plan): PlanOfferProps => {
+    const mode = columnMode(c, target, ups, cols, raw);
+    const regions = regionsBy[c.id];
+    const ram = c.rows.find((r) => r.id === 'ram')?.gb;
+    const typical = t(!ram ? 'story.any' : ram >= 16 ? 'story.max' : ram >= 8 ? 'story.mid' : 'story.entry');
+    const n = subs.isError ? 0 : serversOn(c, subs.data?.subs);
+    const isPick = pickId === c.id;
+    const linked = !!suggested && isPick;
+    return {
+      t,
+      plan: c,
+      owned: mode === 'current' ? t('yourPlan') : n ? t('story.on', { count: n }) : null,
+      pick: isPick ? t(linked ? 'story.suggest' : 'story.pick') : undefined,
+      reason: linked ? t('story.fromLink') : isPick ? fit?.why : undefined,
+      layers: Math.min(3, onSale.indexOf(c) + 1),
+      purpose: target && mode === 'upgrade' ? gain(t, target, c) ?? typical : typical,
+      warning: !upgradeOn && regions?.state === 'list' && !regions.regions.length ? t('plans.regionsFull') : undefined,
+      places: !upgradeOn && regions?.state === 'list' ? regions.regions : null,
+      price: price(c),
+      action: actionOf(c),
+      actionNote: actionNoteOf(c),
+      email: { limits: paidPlanLimits(mailPlans.data, c.tier) },
+    };
+  };
   const next = (showFree ? [null, ...onSale] : onSale).flatMap((c, i) => {
     const value = hintOf(showFree ? i : i + 1);
     return value ? [{ label: c?.title ?? t('plans.free'), value }] : [];
@@ -486,7 +510,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
           <bdi className={s.use}>{t('story.free', { price: priceShort(0) })}</bdi>
           {freeMeta && <RowNote>{freeMeta}</RowNote>}
         </Row>
-        {emailOf('free_server')}
+        <EmailLine t={t} limits={mailPlans.data?.free_server} />
       </div>
       <Link variant="nav" href={links.freeDetails(want, asked, term)}>{t('plans.freeDetails')}</Link>
     </div>
@@ -520,43 +544,9 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
             {blockedBand}
             {upgradeMeta && <RowNote>{upgradeMeta}</RowNote>}
             {termRow && (
-              <StatusLine>
-                {announced !== null && (
-                  <SrOnly>
-                    {announced === 3 ? t('term.announcedQuarterly') : announced === 12 ? t('term.announcedYearly') : t('term.announced', { count: announced })}
-                  </SrOnly>
-                )}
-              </StatusLine>
+              <Announced words={announced === null ? null : announced === 3 ? t('term.announcedQuarterly') : announced === 12 ? t('term.announcedYearly') : t('term.announced', { count: announced })} />
             )}
-            <div className={s.grid} data-plans={onSale.length}>
-              {offers.map((c) => {
-                const mode = columnMode(c, target, ups, cols, raw);
-                const regions = regionsBy[c.id];
-                const ram = c.rows.find((r) => r.id === 'ram')?.gb;
-                const typical = t(!ram ? 'story.any' : ram >= 16 ? 'story.max' : ram >= 8 ? 'story.mid' : 'story.entry');
-                const n = subs.isError ? 0 : serversOn(c, subs.data?.subs);
-                const isPick = pickId === c.id;
-                const linked = !!suggested && isPick;
-                return (
-                  <PlanOffer
-                    key={c.id}
-                    t={t}
-                    plan={c}
-                    owned={mode === 'current' ? t('yourPlan') : n ? t('story.on', { count: n }) : null}
-                    pick={isPick ? t(linked ? 'story.suggest' : 'story.pick') : undefined}
-                    reason={linked ? t('story.fromLink') : isPick ? fit?.why : undefined}
-                    layers={Math.min(3, onSale.indexOf(c) + 1)}
-                    purpose={target && mode === 'upgrade' ? gain(t, target, c) ?? typical : typical}
-                    warning={!upgradeOn && regions?.state === 'list' && !regions.regions.length ? t('plans.regionsFull') : undefined}
-                    places={!upgradeOn && regions?.state === 'list' ? regions.regions : null}
-                    price={price(c)}
-                    action={actionOf(c)}
-                    actionNote={actionNoteOf(c)}
-                    email={<EmailLine t={t} limits={paidPlanLimits(mailPlans.data, c.tier)} />}
-                  />
-                );
-              })}
-            </div>
+            <PlanOffers offers={offers.map(offerOf)} />
             {plans.isPending ? (
               <Skeleton variant="table" rows={5} columns={1} />
             ) : plans.isError || !cmp ? (
@@ -564,7 +554,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
             ) : onSale.length === 0 ? (
               <EmptyState size="sm" icon="market" title={t('buy.noneOnSale')} />
             ) : null}
-            {market && <BandOverRead t={t} open={market.open} cell={bare} email={emailOf('server_rental')} quiet />}
+            {market && <BandOverRead t={t} open={market.open} cell={bare} email={{ limits: mailPlans.data?.server_rental }} quiet />}
             {!freeFirst && freeRow}
             {/* With no server at all, in the same words as an offer's email line (said only once the read answered); a plan
                 with no mailbox says there is no email without a server. */}

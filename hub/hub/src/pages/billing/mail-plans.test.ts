@@ -1,7 +1,8 @@
-// The Email row's words and the read of GET /mail/plans (mail-plans.ts): the value is short ("3 mailboxes · 5 emails a day")
-// and says what the plan may send by the API's sending mode (a day's limit of 0 is receive only; "none" is no limit);
-// the tip starts with the ramp when the plan starts new accounts lower, then says storage, own domains, forwarding and how
-// long mail is kept, within the kit's 200-character tip in English at the API's largest values (the other languages'
+// The Email row's words and the read of GET /mail/plans (mail-plans.ts): the value is short ("3 mailboxes
+// @hoody.email · 5 emails a day") and says what the plan may send by the API's sending mode (a day's limit of 0 is receive
+// only; "none" is no limit); the tip is one fact a row: the address form, sending (with the ramp when the plan starts new
+// accounts lower), storage, own domains, forwarding and how long mail is kept, within the kit's 200-character tip in
+// English at the API's largest values (the other languages'
 // lengths are reported); an answer of another shape is never guessed at.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,8 +20,6 @@ const t = translate(strings as Record<string, string>);
 /** The longest text the kit's InfoTip takes (its INFO_TIP_MAX, InfoTip.tsx:40; a longer one throws while drawing, in a
  *  dev build and in the source language only, InfoTip.tsx:65). */
 const TIP_MAX = 200;
-// The storage, domains, forwarding and kept part of the base fixture's tip.
-const STORE = 'Storage: 100 MB per mailbox. Own domains: not included. Forwarding: no. Mail kept: 30 days.';
 
 const base: MailPlanLimits = {
   max_mailboxes: 2, custom_domains_allowed: false, max_custom_domains: 0, sending_mode: 'full', sends_per_account_per_day: 40,
@@ -29,32 +28,44 @@ const base: MailPlanLimits = {
 
 describe('the Email row\'s value', () => {
   it('says what the plan may send, by the API\'s sending mode', () => {
-    expect(emailValue({ ...base, sending_mode: 'none' }, t)).toBe('2 mailboxes · receive only');
-    expect(emailValue({ ...base, sending_mode: 'internal_only' }, t)).toBe('2 mailboxes · to Hoody addresses only');
-    expect(emailValue({ ...base, sending_mode: 'reply_only' }, t)).toBe('2 mailboxes · replies only');
-    expect(emailValue(base, t)).toBe('2 mailboxes · 40 emails a day');
+    expect(emailValue({ ...base, sending_mode: 'none' }, t)).toBe('2 mailboxes @hoody.email · receive only');
+    expect(emailValue({ ...base, sending_mode: 'internal_only' }, t)).toBe('2 mailboxes @hoody.email · to Hoody addresses only');
+    expect(emailValue({ ...base, sending_mode: 'reply_only' }, t)).toBe('2 mailboxes @hoody.email · replies only');
+    expect(emailValue(base, t)).toBe('2 mailboxes @hoody.email · 40 emails a day');
   });
 
   it('never names the ramp (that is the tip\'s); "none" is no limit; numbers in the kit\'s format; one mailbox is singular', () => {
-    expect(emailValue({ ...base, send_ramp_start: 10 }, t)).toBe('2 mailboxes · 40 emails a day');
-    expect(emailValue({ ...base, sends_per_account_per_day: 2000 }, t)).toBe('2 mailboxes · 2,000 emails a day');
-    expect(emailValue({ ...base, max_mailboxes: 'none', sends_per_account_per_day: 'none', send_ramp_start: 10 }, t)).toBe('Any number of mailboxes · no daily sending limit');
-    expect(emailValue({ ...base, max_mailboxes: 1, sends_per_account_per_day: 1 }, t)).toBe('1 mailbox · 1 email a day');
+    expect(emailValue({ ...base, send_ramp_start: 10 }, t)).toBe('2 mailboxes @hoody.email · 40 emails a day');
+    expect(emailValue({ ...base, sends_per_account_per_day: 2000 }, t)).toBe('2 mailboxes @hoody.email · 2,000 emails a day');
+    expect(emailValue({ ...base, max_mailboxes: 'none', sends_per_account_per_day: 'none', send_ramp_start: 10 }, t)).toBe('Any number of mailboxes @hoody.email · no daily sending limit');
+    expect(emailValue({ ...base, max_mailboxes: 1, sends_per_account_per_day: 1 }, t)).toBe('1 mailbox @hoody.email · 1 email a day');
   });
 
   it('a day\'s limit of 0 is receive only, whatever the mode says', () => {
-    expect(emailValue({ ...base, sends_per_account_per_day: 0 }, t)).toBe('2 mailboxes · receive only');
-    expect(emailValue({ ...base, sending_mode: 'internal_only', sends_per_account_per_day: 0, send_ramp_start: 0 }, t)).toBe('2 mailboxes · receive only');
+    expect(emailValue({ ...base, sends_per_account_per_day: 0 }, t)).toBe('2 mailboxes @hoody.email · receive only');
+    expect(emailValue({ ...base, sending_mode: 'internal_only', sends_per_account_per_day: 0, send_ramp_start: 0 }, t)).toBe('2 mailboxes @hoody.email · receive only');
   });
 });
 
-describe('the Email row\'s tip: the daily sending limit first', () => {
-  it('starts with the ramp only when the plan sends and starts new accounts below its day\'s limit', () => {
-    expect(emailTip({ ...base, send_ramp_start: 10 }, t)).toBe(`Each account can send up to 40 emails a day, starting at 10 for new accounts. ${STORE}`);
-    expect(emailTip({ ...base, send_ramp_start: 40 }, t)).toBe(`Each account can send up to 40 emails a day. ${STORE}`);
-    expect(emailTip(base, t)).toBe(`Each account can send up to 40 emails a day. ${STORE}`);
-    expect(emailTip({ ...base, sending_mode: 'none', send_ramp_start: 10 }, t)).toBe(emailTip({ ...base, sending_mode: 'none' }, t));
-    expect(emailTip({ ...base, sends_per_account_per_day: 'none', send_ramp_start: 10 }, t)).toBe(STORE);
+describe('the Email row\'s tip: one fact a row', () => {
+  it('is the address, sending, storage, own domains, forwarding and how long mail is kept, in that order', () => {
+    expect(emailTip(base, t)).toEqual([
+      { label: 'Addresses', value: 'you@hoody.email' }, { label: 'Sending', value: 'Up to 40 emails a day' }, { label: 'Storage', value: '100 MB per mailbox' },
+      { label: 'Own domains', value: 'Not included' }, { label: 'Forwarding', value: 'No' }, { label: 'Mail kept', value: '30 days' },
+    ]);
+  });
+
+  it('a plan with no mailbox has no address row', () => {
+    expect(emailTip({ ...base, max_mailboxes: 0 }, t).map((r) => r.label)).toEqual(['Sending', 'Storage', 'Own domains', 'Forwarding', 'Mail kept']);
+  });
+
+  it('sending has the ramp as its second line only when the plan sends and starts new accounts below its day\'s limit', () => {
+    const sending = (l: Partial<MailPlanLimits>) => emailTip({ ...base, ...l }, t)[1];
+    expect(sending({ send_ramp_start: 10 })).toEqual({ label: 'Sending', value: 'Up to 40 emails a day', note: 'New accounts start at 10 a day' });
+    expect(sending({ send_ramp_start: 40 })).toEqual({ label: 'Sending', value: 'Up to 40 emails a day' });
+    expect(sending({ sending_mode: 'none', send_ramp_start: 10 })).toEqual({ label: 'Sending', value: 'Receive only' });
+    expect(sending({ sending_mode: 'internal_only', send_ramp_start: 10 })).toEqual({ label: 'Sending', value: 'To Hoody addresses only' });
+    expect(sending({ sends_per_account_per_day: 'none', send_ramp_start: 10 })).toEqual({ label: 'Sending', value: 'No daily sending limit' });
   });
 
   // The longest tip the API can make: each key at the wording that reads longest within the API's own bounds for these
@@ -65,7 +76,8 @@ describe('the Email row\'s tip: the daily sending limit first', () => {
     for (const domains of [{ custom_domains_allowed: false, max_custom_domains: 0 }, { custom_domains_allowed: true, max_custom_domains: 1_000 }] as const)
       for (const retention_days_max of ['none', 36_500] as const)
         for (const storage_per_mailbox_mb of [1_048_000, 1_048_576])
-          longest = Math.max(longest, emailTip({ ...base, ...domains, sending_mode: 'full', sends_per_account_per_day: 100_000, send_ramp_start: 99_999, forwarding_allowed: true, storage_per_mailbox_mb, retention_days_max }, tl).length);
+          longest = Math.max(longest, emailTip({ ...base, ...domains, sending_mode: 'full', sends_per_account_per_day: 100_000, send_ramp_start: 99_999, forwarding_allowed: true, storage_per_mailbox_mb, retention_days_max }, tl)
+            .reduce((n, r) => n + r.label.length + r.value.length + (r.note?.length ?? 0), 0));
     return longest;
   };
 
@@ -93,22 +105,21 @@ describe('the Email row\'s tip: the day\'s limit in each language\'s plural form
     }) as Parameters<typeof emailTip>[1];
   };
 
-  it('in English, a limit of 1 is singular and 5 is plural, with and without the ramp', () => {
-    expect(emailTip({ ...base, sends_per_account_per_day: 1 }, t)).toBe(`Each account can send up to 1 email a day. ${STORE}`);
-    expect(emailTip({ ...base, sends_per_account_per_day: 1, send_ramp_start: 0 }, t)).toBe(`Each account can send up to 1 email a day, starting at 0 for new accounts. ${STORE}`);
-    expect(emailTip({ ...base, sends_per_account_per_day: 5 }, t)).toBe(`Each account can send up to 5 emails a day. ${STORE}`);
-    expect(emailTip({ ...base, sends_per_account_per_day: 5, send_ramp_start: 2 }, t)).toBe(`Each account can send up to 5 emails a day, starting at 2 for new accounts. ${STORE}`);
+  const sends = (n: number, tl: Parameters<typeof emailTip>[1]) => emailTip({ ...base, sends_per_account_per_day: n }, tl)[1]?.value;
+
+  it('in English, a limit of 1 is singular and 5 is plural', () => {
+    expect(sends(1, t)).toBe('Up to 1 email a day');
+    expect(sends(5, t)).toBe('Up to 5 emails a day');
   });
 
-  it('in Arabic, 3 to 10 (the Free plan\'s 5) take رسائل and 11 takes رسالة, with and without the ramp', () => {
+  it('in Arabic, 3 to 10 (the Free plan\'s 5) take رسائل and 11 takes رسالة', () => {
     const ar = translateIn('ar');
-    expect(emailTip({ ...base, sends_per_account_per_day: 5 }, ar)).toContain('حتى 5 رسائل يوميا');
-    expect(emailTip({ ...base, sends_per_account_per_day: 5, send_ramp_start: 2 }, ar)).toContain('حتى 5 رسائل يوميا');
-    expect(emailTip({ ...base, sends_per_account_per_day: 1 }, ar)).toContain('حتى 1 رسالة يوميا');
-    expect(emailTip({ ...base, sends_per_account_per_day: 11 }, ar)).toContain('حتى 11 رسالة يوميا');
+    expect(sends(5, ar)).toBe('حتى 5 رسائل يوميا');
+    expect(sends(1, ar)).toBe('حتى 1 رسالة يوميا');
+    expect(sends(11, ar)).toBe('حتى 11 رسالة يوميا');
   });
 
-  it('in every language, both tip keys are plural families in the same categories as the mailboxes count', () => {
+  it('in every language, the sending row is a plural family in the same categories as the mailboxes count, and no label is missing', () => {
     const files = readdirSync(__dirname).filter((f) => /^strings\.[A-Za-z-]+\.json$/.test(f));
     expect(files).toHaveLength(12);
     for (const f of files) {
@@ -116,27 +127,27 @@ describe('the Email row\'s tip: the day\'s limit in each language\'s plural form
       const forms = (family: string) => keys.filter((k) => k.startsWith(`${family}_`)).map((k) => k.slice(family.length + 1)).sort();
       const mailboxes = forms('plans.emailMailboxes');
       expect(mailboxes.length, f).toBeGreaterThan(0);
-      expect(forms('plans.emailTipRamp'), f).toEqual(mailboxes);
       expect(forms('plans.emailTipSends'), f).toEqual(mailboxes);
-      expect(keys, f).not.toContain('plans.emailTipRamp');
       expect(keys, f).not.toContain('plans.emailTipSends');
+      expect(keys, f).toEqual(expect.arrayContaining(['Addresses', 'Sending', 'Storage', 'PerMailbox', 'Domains', 'Forwarding', 'Kept', 'Ramp'].map((k) => `plans.emailTip${k}`)));
     }
   });
 });
 
-describe('the Email row\'s tip', () => {
-  it('says storage per mailbox, own domains, forwarding and how long mail is kept', () => {
-    expect(emailTip({ ...base, sending_mode: 'none' }, t)).toBe(STORE);
-    expect(emailTip({ ...base, sending_mode: 'none', storage_per_mailbox_mb: 2048, custom_domains_allowed: true, max_custom_domains: 5, forwarding_allowed: true, retention_days_max: 'none' }, t))
-      .toBe('Storage: 2 GB per mailbox. Own domains: 5. Forwarding: yes. Mail kept: until you delete it.');
+describe('the Email row\'s tip: storage, own domains, forwarding, mail kept', () => {
+  const said = (l: Partial<MailPlanLimits>) => Object.fromEntries(emailTip({ ...base, ...l }, t).map((r) => [r.label, r.value]));
+
+  it('says each value of a paid plan', () => {
+    expect(said({ storage_per_mailbox_mb: 2048, custom_domains_allowed: true, max_custom_domains: 5, forwarding_allowed: true, retention_days_max: 'none' }))
+      .toMatchObject({ Storage: '2 GB per mailbox', 'Own domains': '5', Forwarding: 'Yes', 'Mail kept': 'Until you delete it' });
   });
 
   it('own domains: not included when not allowed or 0; "none" is no limit; "none" storage is no limit; one day is singular', () => {
-    expect(emailTip({ ...base, custom_domains_allowed: false, max_custom_domains: 3 }, t)).toContain('Own domains: not included.');
-    expect(emailTip({ ...base, custom_domains_allowed: true, max_custom_domains: 0 }, t)).toContain('Own domains: not included.');
-    expect(emailTip({ ...base, custom_domains_allowed: true, max_custom_domains: 'none' }, t)).toContain('Own domains: no limit.');
-    expect(emailTip({ ...base, storage_per_mailbox_mb: 'none' }, t)).toContain('Storage: no limit per mailbox.');
-    expect(emailTip({ ...base, retention_days_max: 1 }, t)).toContain('Mail kept: 1 day.');
+    expect(said({ custom_domains_allowed: false, max_custom_domains: 3 })['Own domains']).toBe('Not included');
+    expect(said({ custom_domains_allowed: true, max_custom_domains: 0 })['Own domains']).toBe('Not included');
+    expect(said({ custom_domains_allowed: true, max_custom_domains: 'none' })['Own domains']).toBe('No limit');
+    expect(said({ storage_per_mailbox_mb: 'none' }).Storage).toBe('No limit');
+    expect(said({ retention_days_max: 1 })['Mail kept']).toBe('1 day');
   });
 });
 

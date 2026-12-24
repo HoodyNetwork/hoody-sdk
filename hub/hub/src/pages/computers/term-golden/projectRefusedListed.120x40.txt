@@ -16,7 +16,7 @@ On atlas ▾             │  ▌ █ atlas · Home base  Current               
  Logs                  │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                          █
  Tunnels               │                                                                                              █
  Notes                 │    █ cedar · Home base                                                            ● Stopped ⋯█
- AI                    │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                  █
+ AI    Waiting for you │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                  █
  VMs                   │                                                                                              █
                        │    █ ember · Acme storefront                                                      ✗ Failed  ⋯█
                        │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                          █
@@ -33,7 +33,7 @@ Account                │    █ granite · Acme storefront                    
  Account               │  ▸ What does a new computer come with?                                                       █
                        │  ▸ What are realms and projects?                                                             █
  + Rent servers        │  ▸ What does First project mean?                                                             ▀
- Guide                 │  ▸ How do People and Access rules work together?
+ Guide                 │  ▸ How do I let somebody else use a computer?
  Support             2 │  ▸ What can I do in a project shared with me?
                        │  ▸ Why is a project marked “Not in this realm”?
 hub.example.test       │  ▸ Who can open my computer's programs?

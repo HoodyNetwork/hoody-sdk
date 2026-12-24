@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                              [Use with your agent]   + New project
+ Home                  │  Computers                                                               [Use with your agent]
 ▌Computers             │  Projects group your computers. Each computer is in one project.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ──────────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────
  Email                 │
- Domains               │    Keep work separate           │  Choose a realm              │  Share a project
- Board                 │    Use a project for each       │  A new project joins the     │  Set teammates’ roles in
- Demo                  │    client, app or               │  realm selected at the       │  People. Access rules
- Vault                 │    experiment. Its computers    │  top. Keys limited to that   │  decide who can open
-                       │    can run on different         │  realm see only what’s in    │  programs by address.
-On this computer       │    servers.                     │  it.                         │
- Programs              │
- Schedules             │  · No projects here
- Scripts               │    Make a project to group computers.
- Logs                  │
- Tunnels               │
- Notes                 │  Questions
- AI                    │  ▸ What does a new computer come with?
- VMs                   │  ▸ What are realms and projects?
-                       │  ▸ What does First project mean?
-                       │  ▸ How do People and Access rules work together?
-                       │  ▸ What can I do in a project shared with me?
-                       │  ▸ Why is a project marked “Not in this realm”?
-                       │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-Account                │  ▸ How do I use a computer as a proxy, and what is an exit?
- Plans & Billing       │  ▸ How do I use my own domain for a web address?
- Referrals             │  ▸ How do I get a shell on my computer?
- Keys and tokens       │  ▸ What is the difference between a snapshot and a zip backup?
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support             2 │
-                       │
-hub.example.test       │
+ Domains               │  ── Get your own computers and Bots ─────────────────────────────────────────────────────────█
+ Board                 │  Pick a shared plan, or a whole machine for you alone.                                       █
+ Demo                  │                                                                                              █
+ Vault                 │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+                       │                                                                                              █
+On this computer       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐█
+ Programs              │  ┃ Shared plan                        · Plus ┃  │ Bare metal             · Instant delivery │█
+ Schedules             │  ┃ Your own Computers+Bots on a shared       ┃  │ A whole machine for you alone.            │█
+ Scripts               │  ┃ machine.                                  ┃  │ From $29.90 / month                       │█
+ Logs                  │  ┃ From $10 / month                          ┃  │ For 30 days, paid from your wallet        │█
+ Tunnels               │  ┃ Paid monthly from your wallet             ┃  │ [Rent a whole machine]                    │█
+ Notes                 │  ┃  Get a shared plan                        ┃  │ Cores                                   4 │█
+ AI                    │  ┃ vCPU cores                              3 ┃  │ Memory                              32 GB │█
+ VMs                   │  ┃ Memory                               6 GB ┃  │ Disk                        2x 480 GB SSD │█
+                       │  ┃ Disk                                75 GB ┃  │ Location                   CA Beauharnois │█
+                       │  ┃ Computers                        Up to 12 ┃  │                                           │█
+                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘█
+                       │                                                                                              █
+                       │  ── or ──                                                                                    █
+                       │                                                                                              █
+Account                │  Have an invite code?                                                                        █
+ Plans & Billing       │  Use it to request the Free plan. No payment needed.                                         █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  │ ___________________________________________ [Redeem code]                                 █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
+                       │  Questions
+ + Rent servers        │  ▸ What does a new computer come with?
+ Guide                 │  ▸ What are realms and projects?
+ Support             2 │  ▸ What does First project mean?
+                       │  ▸ How do I let somebody else use a computer?
+hub.example.test       │  ▸ What can I do in a project shared with me?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

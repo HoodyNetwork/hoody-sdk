@@ -9,7 +9,9 @@
 .railHost,
 .keyShareNote,
 .lockedRow,
-.nameMark {
+.nameMark,
+.log[data-reading] > .runtime:not([data-tone]) .runtimeText,
+.log[data-reading] .runtimePlace {
   color: var(--hx-muted);
 }
 
@@ -20,15 +22,15 @@
 .railApps,
 .railHost,
 .runtime,
-.time {
+.time,
+.log[data-reading] .runtimePlace {
   font: var(--t-small);
 }
 
 .author,
 .sender,
-.runtimeKind,
-.appFieldLabel,
-.platform {
+.runtimeHead,
+.appFieldLabel {
   color: var(--hx-ink);
 }
 
@@ -165,7 +167,6 @@
 
 .pane {
   --tabs-sticky-top: var(--detail-head-h);
-  --tabs-sticky-bg: var(--hx-card);
 
   display: flex;
   flex: 1 0 auto;
@@ -217,13 +218,20 @@
   --pane-inset: 0px; /* a length, never a bare 0: SettingGroup rows compute with it */
 }
 
-/* A narrow pane stacks the header (name and state, chips, then actions) instead of squeezing the title. */
+/* A narrow pane stacks the header (name and state, chips, then actions) instead of squeezing the title. On a phone the
+   pane has no card and no inset (kit ListDetailPage --pane-inset), so everything starts on the page's own edge. */
 @container bot-pane (max-width: 640px) {
+  .head,
+  .pinned,
+  .paneBody,
+  .tabsInset > :first-child {
+    padding-inline: min(var(--pane-inset, var(--sp-3)), var(--sp-3));
+  }
+
   .head {
     position: static;
     flex-wrap: wrap;
     row-gap: var(--sp-2);
-    padding-inline: var(--sp-3);
   }
 
   .head > :first-child {
@@ -247,18 +255,6 @@
   .tabsInset {
     --tabs-sticky-top: 0;
   }
-
-  .pinned {
-    padding-inline: var(--sp-3);
-  }
-
-  .paneBody {
-    padding-inline: var(--sp-3);
-  }
-
-  .tabsInset > :first-child {
-    padding-inline: var(--sp-3);
-  }
 }
 
 /* the waiting card: the kit GateCard and the lines under it */
@@ -276,7 +272,7 @@
   display: grid;
   align-self: center;
   inline-size: 100%;
-  max-inline-size: 760px;
+  max-inline-size: var(--conversation-width);
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);
 
@@ -367,11 +363,19 @@
     scrollbar-gutter: stable;
   }
 
+  /* The waiting card with the keyboard on it (kit focusCard): its focus frame is drawn on its own edge. Around the card this
+     box would cut it off, below at the thread's end and on a phone at the start. The card's own accent stripe is wider than the
+     frame, and its last pixel would show beside it: the frame is the card's edge meanwhile. */
+  .cardEnd [data-ask-gate]:focus-visible {
+    border-inline-start-color: transparent;
+    outline-offset: calc(-1 * var(--bw-2));
+  }
+
   .thread > *,
   .sayDock > * {
     align-self: center;
     inline-size: 100%;
-    max-inline-size: 760px;
+    max-inline-size: var(--conversation-width);
   }
 
   /* A plain row now, over nothing: it needs no plate of its own (on a phone the pane's ground is the page's). As wide as the
@@ -470,9 +474,22 @@
   gap: var(--sp-1) var(--sp-2);
 }
 
+/* Who wrote a message, and what a task row is: one strong line (a task row's head: its kind, title and place). Read on the
+   web (ActivityLog `reading`) a task row's head is the body's size: its kind strong, its title at the body's medium weight
+   (--t-body-strong is 500; the reading face outranks the plain head's weight), where it runs small and muted (the groups
+   above); elsewhere (the Board tile, the archive, the terminal) the head keeps the row's own size, all of it strong. The
+   kind's weight comes after the face (the face's shorthand resets it). */
 .author,
-.sender {
+.sender,
+.log[data-reading] .runtimeHead,
+.log[data-reading] .runtimeKind {
   font: var(--t-body-strong);
+}
+
+.author,
+.sender,
+.runtimeHead,
+.log[data-reading] .runtimeKind {
   font-weight: var(--fw-semibold);
 }
 
@@ -488,6 +505,11 @@
 
 .bubbleUser .byline {
   justify-content: flex-end;
+}
+
+/* Copy before the sender: hidden, after the time, it would hold the line off the message's end edge. */
+.bubbleUser .byline > [data-message-copy] {
+  order: -1;
 }
 
 .message {
@@ -520,14 +542,6 @@
   overflow-wrap: anywhere;
 }
 
-.runtimeGrouped {
-  margin-block-start: calc(-1 * var(--sp-2));
-}
-
-.runtimeKind {
-  font-weight: var(--fw-semibold);
-}
-
 .runtimeText,
 .runtimeRaw {
   grid-column: 2 / -1;
@@ -538,18 +552,22 @@
   grid-column: 3;
 }
 
-.runtime[data-kind='report'] {
+/* A report's ink edge and body face: outside the reading presentation only (a row read on the web carries data-space; its
+   report keeps the quiet edge of every task row, and its lines set their own faces). */
+.runtime[data-kind='report']:not([data-space]) {
   border-inline-start-color: var(--hx-ink);
   font: var(--t-body);
 }
 
+/* The icon takes its tone itself (RuntimeRow passes it, for the terminal too). The look is the kit's warning notice
+   (states/Band.module.css): a neutral fill and the hazard stripe, here in the width of a row's own start edge. */
 .runtimeWarn {
-  border-inline-start-color: var(--hx-warn);
-  background: var(--hx-warn-t);
+  border-inline-start-color: transparent;
+  background: var(--hx-warn-stripe) 0 0 / var(--bw-2) 100% no-repeat border-box, var(--hx-notice-warn);
 }
 
-.runtimeWarn .runtimeIcon {
-  color: var(--hx-warn);
+.runtimeWarn:dir(rtl) {
+  background-position-x: 100%;
 }
 
 .runtimeBad {
@@ -557,8 +575,7 @@
   background: var(--hx-danger-t);
 }
 
-.runtimeBad .runtimeIcon,
-.runtimeBad .runtimeKind {
+.runtimeBad .runtimeHead {
   color: var(--hx-danger);
 }
 
@@ -640,6 +657,252 @@
   }
 }
 
+/* ── The thread as it is read (the web Activity tab: ActivityLog `reading`) ─────────────────────────────────────────
+
+   One column with one start edge: the person's message, the Bot's, the task rows, the tables and code, the waiting card
+   and the dock all start at the column's start. More space between turns than within one: the space above a row is set
+   by what it is to the row shown before it (data-space, activityRhythm.ts), never by the row alone, and only here (the
+   log and its column have no gap of their own in this presentation). The prose itself is the kit's reading presentation
+   (Prose presentation="reply" | "sent": the measure, the headings, the tables, the person's plate).
+
+   Web only: the terminal reads @supports as false and draws its own thread; the Board tile and the archive never set
+   data-reading. */
+@supports (overflow: clip) {
+  /* The space above a row, and above what follows the log in its column: --log-space (one declaration for every
+     relation). Outside the reading presentation only a chat app's grouped row sets it. */
+  .log > li,
+  .logCol[data-reading] > * {
+    margin-block-start: var(--log-space, 0);
+  }
+
+  /* A chat app's row right under another takes back the log's gap: the rows of one delivery read as one. */
+  .runtimeGrouped {
+    --log-space: calc(-1 * var(--sp-2));
+  }
+
+  /* The column's own children: --sp-2 apart (a band, a state), the head first; --sp-4 from the head or Load older to the
+     first row; what ends the thread (the reply being written, the working row, the waiting card) --sp-3 under the row
+     it belongs to, a turn's space under the person's message. */
+  .logCol[data-reading] {
+    --log-space: var(--sp-2);
+    --turn-space: var(--sp-7);
+    gap: 0;
+  }
+
+  /* The log's head (the task filter, the Archive) stands at the thread's start. Further down it comes back over the thread's
+     top while the reader moves up, and goes again as they move down (activityScroll.ts moveHead: data-head). It keeps its
+     place in the thread all the while, so no row moves. Hidden it is only clear, not gone: the keyboard still reaches it,
+     and it shows then, without a scroll. `off` (a thread opened at its end) has no fade. */
+  .logCol[data-reading] > .logHead {
+    --log-space: 0;
+
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+    background: var(--tabs-sticky-bg);
+  }
+
+  /* A press on a control of the head focuses it at the thread's very top: the thread's scroll padding asks for no scroll. */
+  .logCol[data-reading] > .logHead * {
+    scroll-margin-block: calc(-1 * var(--sp-2)) 0;
+  }
+
+  .logCol[data-head='in'] > .logHead,
+  .logCol[data-head='out'] > .logHead {
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+
+  .logCol:is([data-head='out'], [data-head='off']) > .logHead:not(:has([data-focus-visible])) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .logCol[data-reading] > .log {
+    --log-space: var(--sp-4);
+  }
+
+  .logCol[data-reading] > .log ~ * {
+    --log-space: var(--sp-3);
+  }
+
+  /* A turn's space: above a message, above whatever follows the person's message, and above the Bot's reply being written
+     wherever it follows (saved, it is a message: it never moves when its row replaces it). */
+  .logCol[data-reading][data-last='person'] > .log + *,
+  .logCol[data-reading] > .log + [data-live-reply],
+  .log[data-reading] > li[data-space='turn'] {
+    --log-space: var(--turn-space);
+  }
+
+  .logCol[data-reading] > .older {
+    justify-content: flex-start;
+  }
+
+  .log[data-reading] {
+    gap: 0;
+    padding-block: 0;
+  }
+
+  .log[data-reading] > li[data-space='first'] {
+    --log-space: 0;
+  }
+
+  .log[data-reading] > li[data-space='attach'] {
+    --log-space: var(--sp-3);
+  }
+
+  .log[data-reading] > li[data-space='seq'] {
+    --log-space: var(--sp-2);
+  }
+
+  .log[data-reading] > li[data-space='group'] {
+    --log-space: var(--sp-1);
+  }
+
+  /* Every message stretches to the column: its sender line at the start, then its words; the person's words on the kit's
+     quiet plate, as wide as they are. Attached files sit --sp-2 under the words. */
+  [data-reading] > .bubble {
+    position: relative; /* Copy's containing block, below */
+    align-self: stretch;
+    align-items: stretch;
+    max-inline-size: 100%;
+  }
+
+  [data-reading] > .bubbleUser .byline {
+    justify-content: flex-start;
+  }
+
+  /* Copy on a message (kit MessageCopy) sits in the turn's space under it, at the start edge for the person and the Bot
+     alike: at the plate's end it would sit right over the next reply's Copy when that one is in its sender line. */
+  [data-reading] > .bubble [data-message-copy] {
+    block-size: var(--turn-space);
+  }
+
+  /* On touch, where the icon always shows, its lines start on the edge of the words above it, not in the middle of the 44 px
+     press, which stays where it is: the icon is only drawn --sp-half further out, by its empty rim (the button's border and its
+     own). At the end of a sender line (below) only by the border: its box past the edge would let the thread scroll sideways. */
+  @media (pointer: coarse) {
+    [data-reading] > .bubble [data-message-copy] button {
+      justify-content: flex-start;
+    }
+
+    [data-reading] > .bubble [data-message-copy] svg {
+      position: relative;
+      inset-inline-start: calc(-1 * var(--sp-half));
+    }
+  }
+
+  /* The files' own buttons lie over the message's Copy, whose press area on touch reaches into them: a tap on a Download is the
+     file's. (The controls in the words: kit Conversation.module.css .proseReading.) */
+  [data-reading] > .bubble > :has(+ [data-message-copy]) button {
+    position: relative;
+    z-index: calc(var(--z-raised) + 1);
+  }
+
+  /* The last message has that space too, when nothing follows the log; and so has the reply being written, which would
+     otherwise move up by it as its row replaces it. */
+  .logCol[data-reading] > [data-live-reply]:last-child,
+  .logCol[data-reading] > .log:last-child:has(> .bubble:last-child) {
+    padding-block-end: var(--turn-space);
+  }
+
+  /* A reply with its task row, or what ends the thread, close under it has no such space: there Copy is at the free end of
+     its sender line, which keeps clear of it. */
+  .log[data-reading] > .bubble:has(+ li[data-space='attach']),
+  .logCol[data-reading][data-last='bot'] > .log:has(+ :not([data-live-reply])) > .bubble:last-child {
+    & > .byline { padding-inline-end: var(--icon-hit); }
+
+    & [data-message-copy] {
+      inset-block-start: 0;
+      inset-inline: auto 0;
+      block-size: 1lh;
+    }
+
+    @media (pointer: coarse) {
+      & [data-message-copy] button { justify-content: flex-end; }
+      & [data-message-copy] svg { inset-inline-start: var(--bw); }
+    }
+  }
+
+  [data-reading] > .bubble > .reading:not(:last-child) {
+    padding-block-end: var(--sp-1);
+  }
+
+  /* A task row: the column's width, the waiting card's inset (its start edge drawn --bw-2 where the card's is
+     --bw-notice) and corners (the look's radius, as the card, the person's plate and the dock), what it is on its first
+     line, then what happened in the body's face, quieter, at the reading measure. The first line's words and its time
+     share a baseline, and the icon sits on that first line, also when the title wraps. */
+  .log[data-reading] > .runtime {
+    align-items: first baseline;
+    row-gap: var(--sp-1);
+    padding: var(--sp-3) var(--sp-4);
+    padding-inline-start: calc(var(--sp-4) + var(--bw-notice) - var(--bw-2));
+    border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
+  }
+
+  .log[data-reading] > .runtime > .runtimeIcon {
+    align-self: start;
+    padding-block-start: var(--sp-half);
+  }
+
+  .log[data-reading] > .runtime > .runtimeText,
+  .log[data-reading] > .runtime > .runtimeRaw {
+    grid-column: 1 / -1;
+  }
+
+  .log[data-reading] > .runtime > .runtimeText {
+    max-inline-size: calc(var(--measure) * 0.75);
+    padding-block-start: var(--sp-1);
+    font: var(--fw-regular) var(--fs-bubble)/var(--lh-normal) var(--font-text);
+    text-wrap-style: pretty;
+  }
+
+  /* A row ending in its folded Advanced details on a touch screen: the fold's 44 px press is the row's end, so the row
+     adds no padding of its own under it (the press already leaves room under its label). */
+  @media (pointer: coarse) {
+    .log[data-reading] > .runtime:has(> .runtimeRaw:last-child) {
+      padding-block-end: 0;
+    }
+  }
+
+  /* The working row: its own colours, a task row's height, its spinner at the task rows' content inset. */
+  .logCol[data-reading] .working {
+    padding-block: var(--sp-3);
+    padding-inline-start: calc(var(--sp-4) + var(--bw-notice));
+  }
+
+  /* The dock under the thread: its rows --sp-2 apart (the dock's gap), the chat box right under the last of them. */
+  .sayDock > .say {
+    padding-block-start: 0;
+  }
+
+  @container bot-pane (width < 600px) {
+    /* The person's Copy closer to its own message, in the same space: the icon as drawn is --sp-2 or more clear of the logo
+       of the reply under it. */
+    .log[data-reading] > .bubbleUser [data-message-copy] {
+      block-size: calc(var(--icon-md) + var(--bw-2));
+    }
+
+    .logCol[data-reading] {
+      --turn-space: var(--sp-6);
+    }
+
+    /* A task row on a phone: its icon and what it is on the first line, its time under that. */
+    .log[data-reading] > .runtime {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .log[data-reading] > .runtime > .time {
+      grid-row: 2;
+      grid-column: 2;
+    }
+  }
+}
+
+.reading {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
 /* ── tab bodies ───────────────────────────────────────────────────────────────────── */
 
 .freshKey {
@@ -685,19 +948,6 @@
   gap: var(--sp-2);
   font-size: var(--fs-sm);
   font-weight: var(--fw-medium);
-}
-
-.platforms {
-  display: flex;
-  justify-content: center;
-  gap: var(--sp-4);
-  margin-block-start: var(--sp-3);
-}
-
-.platform {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
 }
 
 /* ── drawers ──────────────────────────────────────────────────────────────────────── */
@@ -802,6 +1052,23 @@
 .place .reachLink {
   white-space: normal;
   min-inline-size: 0;
+}
+
+/* On a coarse pointer the computer's name is a touch-sized box, wider than a short name. The box lies over the flag before
+   it and its words start after the flag, so it leaves no hole after the name, and the flag opens the computer too. */
+@media (pointer: coarse) {
+  .reachLink:has(> a) {
+    display: inline-grid;
+    justify-items: start;
+  }
+
+  .reachLink:has(> a) > * {
+    grid-area: 1 / 1;
+  }
+
+  .reachLink > a {
+    padding-inline-start: calc(var(--sp-5) + var(--sp-half));
+  }
 }
 
 /* The rail's status column (beside an open Bot): the status's dot and word at one width on every row, so what follows
@@ -952,7 +1219,7 @@
 }
 
 .filterLabel {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--sp-2);
   white-space: normal;
@@ -1030,7 +1297,11 @@
 }
 
 .teamCard[data-team='requests'] .activityLine[data-state='paused'] {
-  background: var(--hx-warn-t);
+  background: var(--hx-warn-stripe) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--hx-notice-warn);
+}
+
+.teamCard[data-team='requests'] .activityLine[data-state='paused']:dir(rtl) {
+  background-position-x: 100%;
 }
 
 @container content (width < 960px) {
@@ -1046,9 +1317,13 @@
 }
 
 @container content (width < 600px) {
-  .teamCard.teamCard {
-    --cut-edge: transparent;
+  .teamCard {
     border-block-end: var(--bw) solid var(--hx-line);
+  }
+
+  /* Only an ordinary card loses its frame: one that waits for the person, or is paused, keeps the frame that says so. */
+  .teamCard:not([data-team='requests'], :has(.activityLine[data-state='paused'])) {
+    --cut-edge: transparent;
   }
 }
 

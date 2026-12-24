@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing           ! Wallet $42.50  Low · 2 unpaid servers  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
@@ -9,7 +9,7 @@
  │   UTC)
  │   Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026
  │   UTC)
- ( ) Buy a new server  (•) Upgrade a server 1                                 ▀
+ ( ) Buy a new server  (•) Upgrade a server 1                                 █
 
  │ Server to upgrade ▾
  Swift Otter can't be upgraded right now. Choose Buy a new server above, or
@@ -17,8 +17,8 @@
 
  Manage servers and renewals
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ Shared server · 2 on this plan                                            │
- │ Plus                                                                      │
- │ $10 / month                                                               │
+ Plus  Shared server · 2 on this plan          $10 / month  [Upgrade to Plus]
+   3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps
+   Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day
+   Host a site or keep a bot running.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

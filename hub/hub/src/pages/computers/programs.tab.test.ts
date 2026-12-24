@@ -25,7 +25,7 @@ describe('computers: Programs tab', () => {
     await open();
     const table = await screen.findByRole('table', { name: strings['prog.title'] });
     const row = await within(table).findByRole('row', { name: /^web/ });
-    expect(within(row).getByRole('link', { name: new RegExp(strings['prog.logs']) })).toHaveAttribute('href', expect.stringMatching(/\/logs\?computer=atlas\.00a1&src=programs&program=1$/));
+    expect(within(row).getByRole('link', { name: new RegExp(strings['prog.logs']) })).toHaveAttribute('href', expect.stringMatching(/\/logs\?computer=atlas\.0000000000a1&src=programs&program=1$/));
   });
 
   it('a system restart asks with the accent action, not danger', async () => {

@@ -8,7 +8,7 @@ import { cleanup, render, renderPage, screen, userEvent, waitFor, within } from 
 import { fixtureWorld } from '@core';
 import type * as Kit from '@kit';
 import type * as Core from '@core';
-import { MountButton, links } from './links';
+import { links, useMountEntry } from './links';
 import { systemOfAgent as systemOf } from '@kit';
 import page from './page';
 import strings from './Mount.strings.en.json';
@@ -279,30 +279,33 @@ describe('Files: Mount on your device', () => {
     S.keys = true;
   });
 
-  // Rendered alone (no router): with Keys not served and no PC tab link the panel needs no navigation.
-  it('the Connect entry (from links.ts) is off while the computer is not running, opens the same panel when on, and shows nothing without an address', async () => {
+  // The menu entry as a plain button. Rendered alone (no router): with Keys not served and no PC tab link the panel needs
+  // no navigation.
+  function Entry(p: { name: string; url: string }) {
+    const mount = useMountEntry(p);
+    return <>{mount.entries.map((e) => <button key={e.id} type="button" onClick={() => e.onAction?.()}>{e.label}</button>)}{mount.dialog}</>;
+  }
+
+  it('the Connect entry (from links.ts) opens the same panel, and there is none without an address', async () => {
     S.keys = false;
     const url = 'https://sentinel-beef-files-1.example.test';
-    const off = render(<MountButton name="kiln" url={url} isDisabled compact />);
-    expect(screen.getByRole('button', { name: strings['mount.action'] })).toBeDisabled();
-    off.unmount();
-    render(<MountButton name="kiln" url={url} compact />);
+    render(<Entry name="kiln" url={url} />);
     await userEvent.click(screen.getByRole('button', { name: strings['mount.action'] }));
     const d = await screen.findByRole('dialog', { name: fill(strings['mount.title'], { name: 'kiln' }) });
     expect(within(d).getByText('https://sentinel-beef-files-1.example.test')).toBeInTheDocument();
     expect(within(d).queryByRole('link', { name: strings['mount.pcLink'] })).toBeNull();
     cleanup();
-    render(<MountButton name="kiln" url="" compact />);
+    render(<Entry name="kiln" url="" />);
     expect(screen.queryByRole('button', { name: strings['mount.action'] })).toBeNull();
     S.keys = true;
   });
 
   it('the open panel follows a computer change: title, shown address and both copies are the new computer\'s', async () => {
     S.keys = true;
-    const r = render(<MountButton name="kiln" url="https://sentinel-beef-files-1.example.test" compact />);
+    const r = render(<Entry name="kiln" url="https://sentinel-beef-files-1.example.test" />);
     await userEvent.click(screen.getByRole('button', { name: strings['mount.action'] }));
     await screen.findByRole('dialog', { name: fill(strings['mount.title'], { name: 'kiln' }) });
-    r.rerender(<MountButton name="forge" url="https://sentinel-cafe-files-1.example.test" compact />);
+    r.rerender(<Entry name="forge" url="https://sentinel-cafe-files-1.example.test" />);
     const d = await screen.findByRole('dialog', { name: fill(strings['mount.title'], { name: 'forge' }) });
     expect(within(d).getByText('https://sentinel-cafe-files-1.example.test')).toBeInTheDocument();
     expect(within(d).queryByText('https://sentinel-beef-files-1.example.test')).toBeNull();

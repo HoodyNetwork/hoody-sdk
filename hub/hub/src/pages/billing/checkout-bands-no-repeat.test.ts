@@ -15,8 +15,10 @@ import {
   confirmFooter,
   initialCheckout,
   shortfall,
+  walletOutdated,
 } from './checkout-logic';
 import drawer from './parts/CheckoutDrawer.tsx?raw';
+import location from './parts/LocationField.tsx?raw';
 import { type Change, type SendData, settleEvent } from './settle';
 import type { Word } from './types';
 
@@ -268,10 +270,11 @@ describe('checkout Bands never repeat one fact', () => {
     // review, quoting and quote_error steps only (pinned below). The body says the Bands and, on the review body, the
     // shortfall line beside Add funds (pinned below).
     const footer = (kind: CheckoutKind, s: CheckoutState, env: Env): Word | null =>
-      kind === 'buy' && FOOTER_REASON_PHASES.has(s.phase) ? confirmFooter(s, env.banned).reason : null;
+      kind === 'buy' && FOOTER_REASON_PHASES.has(s.phase) ? confirmFooter(s, env.banned, kind).reason : null;
     const body = (kind: CheckoutKind, s: CheckoutState, env: Env): string[] => [
       ...bands(kind, s, env),
-      ...(REVIEW_BODY_PHASES.has(s.phase) && s.quote && shortfall(s.quote) > 0 ? ['buy.short'] : []),
+      // Counted from a balance proven wrong, no missing amount is said (pinned in checkout-live-hook.test.tsx).
+      ...(REVIEW_BODY_PHASES.has(s.phase) && s.quote && shortfall(s.quote) > 0 && !(kind === 'buy' && walletOutdated(s)) ? ['buy.short'] : []),
     ];
     // One entry per distinct repeat (kind, step, body, footer), with the first path that reaches it.
     const repeats = new Map<string, string>();
@@ -280,7 +283,7 @@ describe('checkout Bands never repeat one fact', () => {
     for (const { kind, path, s } of REACHED)
       for (const env of ENVS) {
         const r = footer(kind, s, env);
-        if (kind === 'buy' && confirmFooter(s, env.banned).saidAbove) above++;
+        if (kind === 'buy' && confirmFooter(s, env.banned, kind).saidAbove) above++;
         if (!r) continue;
         said.add(r.k);
         const b = body(kind, s, env);
@@ -305,18 +308,25 @@ const bandAttrs = (src: string): string[] => [...src.matchAll(/<Band\s+tone=(?:"
 
 describe("bands() is the drawer's own Band list (source pin)", () => {
   it('the drawer draws exactly these Bands, in this order, and no other', () => {
-    expect(bandAttrs(drawer)).toEqual(['handoff', 'blocked', 'requote', 'notice', 'balance', 'suspended', 'notice', 'nolocks']);
+    // As written: `blocked` and `balance` are made once, over the review that places them (blocked after the notice, the
+    // balance after the money, or in the terminal table's place for it).
+    expect(bandAttrs(drawer)).toEqual(['handoff', 'blocked', 'balance', 'requote', 'notice', 'suspended', 'notice', 'nolocks']);
     expect(drawer.match(/<Band\b/g)).toHaveLength(8);
-    // The Location choice keeps its read error inline inside the Automatic choice card (no wedged Band).
-    expect(drawer).toMatch(/data-locations-unread=""/);
+    // The Location choice says its read error under its own rows (the kit PlaceChoice's `unread`), never in a Band.
+    expect(location).toMatch(/\bunread: \{\s*text: t\('loc\.listErr'\)/);
+    expect(location).not.toMatch(/<Band\b/);
     expect(drawer.match(/<LocationField\b/g)).toHaveLength(1);
     // The hand-off band exists only on the standalone Hub (handoff !== null), so the served review this file models
     // never draws it: it says why there is no Confirm, a fact no other band or the footer states. It is made once and
     // placed on the three steps whose footer has no Confirm there: quoting, quote error and the review. The live terminal
     // draws its own hand-off in that slot instead (moneyHandoff.term.tsx, no Band; on the web moneyInWebHub() is false),
-    // only on the steps that send nothing (noSendStep; the pattern also matches the form without that guard).
-    expect(drawer).toMatch(/const handoffBand = handoff === null && moneyInWebHub\(\) \? (?:noSendStep && )?<MoneyHandoff to=\{moneyRoute\(kind\)\} \/> : handoff !== null && \(\s*<Band\s+tone="info"\s+dataAttr="handoff"/);
+    // only on the steps that send nothing (noSendStep).
+    expect(drawer).toMatch(/const handoffBand = handoff === null && moneyInWebHub\(\) \? noSendStep && !handoffInFoot\(kind\) && <MoneyHandoff to=\{moneyRoute\(kind\)\} \/> : handoff !== null && \(\s*<Band\s+tone="info"\s+dataAttr="handoff"/);
     expect(drawer.match(/\{handoffBand\}/g)).toHaveLength(3);
+    // Buying a plan in the terminal: in the footer of the same steps instead, never in both places.
+    expect(drawer).toContain("const handoffInFoot = (kind: CheckoutKind): boolean => kind === 'buy' && moneyInWebHub();");
+    expect(drawer.match(/<MoneyHandoff\b/g)).toHaveLength(2);
+    expect(slice('function renderFooter(', '\n}\n')).toMatch(/return handoffInFoot\(kind\) \? <Stack gap=\{1\}><MoneyHandoff to=\{moneyRoute\(kind\)\} size="line" \/>/);
     // Each body that holds Bands is drawn from one place: the body once, UnknownBody once, and
     // SuspendedLine only at its three outcome sites.
     expect(drawer.match(/\brenderBody\(/g)).toHaveLength(2);
@@ -338,8 +348,11 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     expect(review).toMatch(/\{state\.requote !== null && \(\s*<Band tone="warn" dataAttr="requote"(?: \/\* noDetails: [^*]+\*\/)?>\s*\{t\('co\.requoted'/);
     // A purchase refused for its location or its billing term is a warning; every other notice stays info.
     expect(review).toMatch(/const refusedTerm = state\.notice\?\.k === 'buy\.termGone';/);
-    expect(review).toMatch(/\{state\.notice && \(\s*<Band tone=\{refusedLoc \|\| refusedTerm \? 'warn' : 'info'\} dataAttr="notice"(?: \/\* noDetails: [^*]+\*\/)?>\s*\{say\(t, state\.notice\)\}/);
-    expect(review).toMatch(/\{q\.balanceCents === null && \(\s*<Band tone="warn" dataAttr="balance"(?: \/\* noDetails: [^*]+\*\/)?>\s*\{t\('mkt\.balanceUnavailable'\)\}/);
+    // "Too low" after a balance proven wrong carries Add funds: no "Short by" row stands under it then.
+    expect(review).toMatch(/\{state\.notice && \(\s*<Band tone=\{refusedLoc \|\| refusedTerm \? 'warn' : 'info'\} dataAttr="notice"(?: \/\* noDetails: [^*]+\*\/)?\s+\{\.\.\.\(outdated && !lock && !banned \? \{ actions: <Button variant="secondary" size="sm" onPress=\{onFunds\}>\{t\('addFunds'\)\}<\/Button> \} : \{\}\)\}\s*>\s*\{say\(t, state\.notice\)\}/);
+    // (An outdated balance whose new read failed says so too, with Check again: a fact of its own beside "too low".)
+    expect(review).toMatch(/const unread = state\.quote\?\.balanceCents === null \|\| \(outdated && walletFailed\);/);
+    expect(review).toMatch(/\{unread && \(\s*<Band tone="warn" dataAttr="balance"(?: \/\* noDetails: [^*]+\*\/)?\s+\{\.\.\.\(outdated && walletFailed && !lock \? \{ actions: <Button[^>]+onPress=\{co\.reload\}>\{t\('buy\.checkAgain'\)\}<\/Button> \} : \{\}\)\}\s*>\s*\{t\('mkt\.balanceUnavailable'\)\}/);
     expect(review.match(/\{blocked\}/g)).toHaveLength(1);
     // Each Band is drawn once: the blocked element is named only where it is made and placed, and the
     // only lists the body maps are notes, bodyWarnings and noteLines.
@@ -368,13 +381,13 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     // Those steps use the kit Drawer's structured footer (reviewFooter): the reason is the Drawer's `reason` slot, so
     // on a phone it takes its own row above Cancel and Confirm. Every other step keeps renderFooter's own footer.
     const foot = slice('function reviewFooter(', '\n}\n');
-    expect(foot.match(/reason \? </g)).toHaveLength(1);
-    // `reason` is read only there: the parameter, the line's guard and words, and Confirm's aria-describedby. (The
-    // reasoned Confirm's own `reason=` prop takes `why`, the gate's words whether or not the body shows them.)
+    // `reason` is read only there: the parameter, the line's guard, its one of three forms (the agreement's line leads to
+    // its box, a short wallet's to Add funds, every other is text) with its words, and Confirm's aria-describedby. (The reasoned Confirm's own `reason=`
+    // prop takes `why`, the gate's words whether or not the body shows them.)
     const code = foot.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(code.match(/(?<![.\w])reason\b(?!=)/g)).toHaveLength(5);
+    expect(code.match(/(?<![.\w])reason\b(?!=)/g)).toHaveLength(10);
     expect(code.match(/(?<![.\w])why\b/g)).toHaveLength(3);
-    expect(foot).toMatch(/reason: reason \? <span id=\{REASON_ID\}>\{say\(t, reason\)\}<\/span> : undefined,/);
+    expect(foot).toMatch(/reason: !reason \? undefined\s*: reason\.k === 'consent' \? <ReasonLine id=\{REASON_ID\} box=\{consentBox\}>\{say\(t, reason\)\}<\/ReasonLine>\s*: reason\.k === 'buy\.addFirst' \|\| reason\.k === 'buy\.noFundsPlain' \? <ReasonLine id=\{REASON_ID\} onPress=\{onFunds\}>\{say\(t, reason\)\}<\/ReasonLine>\s*: <span id=\{REASON_ID\}>\{say\(t, reason\)\}<\/span>,/);
     // The Drawer gets the structured parts, or another step's own footer, from one spread.
     expect(drawer).toMatch(/\{\.\.\.\(frame\.foot \?\? \{ footer: frame\.footer \}\)\}/);
     expect(drawer).toMatch(/const reviewStep = \(phase: string\): boolean => phase === 'review' \|\| phase === 'quoting' \|\| phase === 'quote_error';/);
@@ -382,7 +395,7 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     // renderFooter draws no reason and no Confirm of its own.
     const other = slice('function renderFooter(', '\n}\n');
     expect(other).not.toMatch(/REASON_ID|ReasonButton|co\.confirm/);
-    expect(drawer.match(/REASON_ID\b/g)).toHaveLength(3);
+    expect(drawer.match(/REASON_ID\b/g)).toHaveLength(5);
   });
 
   it('the review body draws the shortfall row once in OrderMoney on shortfall(q) > 0', () => {

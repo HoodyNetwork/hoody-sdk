@@ -13,6 +13,7 @@ import { dialogOutcome } from './Bits';
 import { InviteSteps } from './ChatFlow';
 import { PairLink } from './PairLink';
 import { PressRefused, type RefusedPress } from './ChatSettings';
+import { FACTS_IN_CELL, rowFactFields } from './RowFacts';
 import l from './link.module.css';
 import s from './pane.module.css';
 import { ownSentence } from './textBits';
@@ -309,11 +310,12 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
               <span className={l.name}>
                 {display}
               </span>
-              <RowNote>{metaLine(p)}</RowNote>
+              {FACTS_IN_CELL && <RowNote>{metaLine(p)}</RowNote>}
             </div>
           );
         },
       }),
+      ...rowFactFields<Person>([{ id: 'facts', cell: (p) => <RowNote>{metaLine(p)}</RowNote> }]),
     ];
   }, [t]);
   const entries = (p: Person): RowActionEntry[] => [

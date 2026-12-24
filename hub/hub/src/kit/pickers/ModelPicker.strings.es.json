@@ -10,6 +10,7 @@
   "mp.state.unknown": "No se sabe",
   "mp.setup": "Configura {{provider}} para usar este modelo",
   "mp.setupNone": "Conecta {{provider}} en la página de IA para usar este modelo",
+  "mp.setupNoneOn": "Para usar este modelo, elige {{computer}} en la barra superior y conecta {{provider}} en la página de IA",
   "mp.current": "Actual",
   "mp.default": "Valor predeterminado de esta computadora",
   "mp.recommended": "Recomendado",

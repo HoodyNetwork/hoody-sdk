@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing                                      Wallet $0.01   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -9,16 +9,16 @@
  │   $0.01                            │  │ S Swift Hound                     │█
  │                                    │  │   Rental ends Nov 14, 2026        │█
  │                                    │  │                                   │
- │   Use your balance for servers     │  │ Manage servers and renewals       │
- │   and renewals.                    │  └───────────────────────────────────┘
- │   Review AI usage                  │
- │                                    │
- │   Reservation history              │
- └────────────────────────────────────┘
+ │   Pays for servers and domains.    │  │ Manage servers and renewals       │
+ │   Bonus and Referral credit        │  │                                   │
+ │   normally pay for servers only.   │  │                                   │
+ │   Review AI usage                  │  │                                   │
+ │                                    │  │                                   │
+ │   Your reservations                │  │                                   │
+ └────────────────────────────────────┘  └───────────────────────────────────┘
 
 
  Your servers
- Dedicated servers don’t auto-renew. Choose Extend rental before the end date
- to pay from your wallet. Adding funds alone won’t extend it.
-
+ Bare-metal servers end on the date shown unless you choose Extend rental.
+ Adding funds alone doesn't extend them.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

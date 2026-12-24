@@ -4,9 +4,9 @@ import { Button, Stack, When, formatRelative } from '@kit';
 import { useEffect, useState } from 'react';
 import { useGo, useLocationHash, useSearch } from '@kit';
 import { type UnknownCheckout, dropPaymentReturn, useBalance, usePaymentReturn, usePlans, useResume, useSubs, walletCredited } from '../data';
-import { centsFromUsd, displayHost, heldRef, heldRows, returnView, subRows, usd, utcMoment } from '../logic';
+import { type SubRow, centsFromUsd, displayHost, heldRef, heldRows, returnView, subRows, usd, utcMoment } from '../logic';
 import { type BillingView, links, viewOf } from '../links';
-import type { ReturnState } from '../types';
+import type { ReturnState, Word } from '../types';
 import { usePlace } from '../pagelinks';
 import { Band, type T, say } from './Bits';
 import s from './parts.module.css';
@@ -241,8 +241,22 @@ export function ReturnBand({ t }: { t: T }) {
   );
 }
 
+/** What may have gone through, by name. Core keeps no name with a server payment (nor always with a reservation or rental):
+ *  the payment's server is found in the list by its whole id. A server that is not listed, or has neither a name nor a plan,
+ *  gets the sentence without one, never a gap or another server's name. */
+function unknownWord(u: UnknownCheckout, t: T, servers: readonly SubRow[]): Word {
+  if (u.title.trim()) return { k: 'band.unknownTitle', v: { title: u.title } };
+  const { kind, subId } = u.target;
+  const server = kind === 'pay' && subId ? servers.find((r) => r.id === subId) : undefined;
+  return server && (!server.unnamed || server.title) ? { k: 'band.payTitle', v: { server: displayHost(server, t, servers) } } : { k: 'band.unnamedTitle' };
+}
+
 /** A purchase whose outcome is unknown: it may have gone through. Check again opens the checkout in check mode, which only reads and sends nothing. */
 export function UnknownBands({ t, items }: { t: T; items: readonly UnknownCheckout[] }) {
+  // The same reads as HeldServerBands beside it, so both name a server alike and nothing more is asked for.
+  const subs = useSubs();
+  const plans = usePlans();
+  const servers = subs.data && items.some((u) => !u.title.trim()) ? subRows(subs.data.subs, plans.data) : [];
   const go = useGo();
   // A pay or upgrade link names its server by the whole id: an ending may be shared, or name another server once the list changes.
   const linkOf = (x: UnknownCheckout['target']) => (x.subId ? { ...x, sub: x.subId } : x);
@@ -272,7 +286,7 @@ export function UnknownBands({ t, items }: { t: T; items: readonly UnknownChecko
           }
         >
           <Stack gap={1}>
-          <strong>{t('band.unknownTitle', { title: u.title })}</strong>{' '}
+          <strong>{say(t, unknownWord(u, t, servers))}</strong>{' '}
           <span className={s.muted}>{u.sending ? t('band.sendingBody') : t('band.unknownBody')}</span>
           {u.persisted === false && <span className={s.muted}> {t('band.notSaved')}</span>}
           </Stack>

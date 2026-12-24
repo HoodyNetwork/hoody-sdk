@@ -1,0 +1,18 @@
+{
+  "run.on": "Le workflow {{name}} est en cours",
+  "run.step": "Workflow {{name}} · {{step}}",
+  "run.stepOf": "Workflow {{name}} · étape {{n}} sur {{total}} : {{step}}",
+  "run.completed": "Workflow {{name}} terminé",
+  "run.completedIn": "Workflow {{name}} terminé en {{time}}",
+  "run.failed": "Le workflow {{name}} a échoué",
+  "run.failedAfter": "Le workflow {{name}} a échoué après {{time}}",
+  "run.cancelled": "Workflow {{name}} arrêté",
+  "run.cancelledAfter": "Workflow {{name}} arrêté après {{time}}",
+  "run.ended": "Le workflow {{name}} n’est plus en cours",
+  "run.now": "{{name}} en cours",
+  "run.nowOf": "{{name}} en cours, étape {{n}} sur {{total}}",
+  "run.open": "Ouvrir l’exécution",
+  "run.output": "Sortie",
+  "flow.saved": "Workflow {{name}} enregistré",
+  "flow.open": "Ouvrir le workflow"
+}

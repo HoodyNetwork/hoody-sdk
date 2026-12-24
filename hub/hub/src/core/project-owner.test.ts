@@ -31,7 +31,7 @@ vi.mock('./query', async (orig) => {
   };
 });
 
-const { projectOwnerOf, useOwnProject } = await import('./project-owner');
+const { projectOwnerOf, projectOwnersOf, useOwnProject } = await import('./project-owner');
 const core = await import('./index');
 
 const project = (owner: string, id = P1) => ({ data: { id, user_id: owner } });
@@ -42,6 +42,12 @@ beforeEach(() => {
   // A new generation per test: what one test read never answers another.
   m.gen += 1;
   m.reads = [];
+});
+
+// useOthersProject itself, over a page's reads: pages/programs/portstab.addresses.test.tsx.
+it('the owners of a project list: a row that names none is left out, an odd answer names nobody', () => {
+  expect([...projectOwnersOf({ data: { projects: [{ id: P1, user_id: OTHER }, { id: P2 }, null, { id: 'x', user_id: '' }] } })]).toEqual([[P1, OTHER]]);
+  for (const odd of [null, {}, { data: [] }, { data: { projects: 'x' } }]) expect(projectOwnersOf(odd).size).toBe(0);
 });
 
 describe('useOwnProject', () => {

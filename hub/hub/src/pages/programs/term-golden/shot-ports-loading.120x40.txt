@@ -16,7 +16,7 @@ On atlas ▾             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁�
  Logs                  │  Short addresses that point to a web port or a program. Each one can also                    █
  Tunnels               │  open at a domain you own.                                                                   █
  Notes                 │  ◷ Loading…                                                                                  █
- AI                    │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁▁          █
+ AI    Waiting for you │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁▁          █
  VMs                   │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                 ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁           █
                        │                                                                                              █
                        │                                                                                              █

@@ -4,47 +4,47 @@
  Files                 │
  Bots                  │  Sections               │ ┌ Profile ──────────────────────────────────────────────────────────────────────────────┐ ┌──────────────────────────────────────────┐█
  Email               3 │  ▌Profile               │ │                                                                                       │ │ Security                                 │█
- Domains               │   Password              │ │ Display name                    Ada                             [Change display name] │ │ ✓ Your email address is verified.        │█
+ Domains               │   Password              │ │ Display name                             Ada                    [Change display name] │ │ ✓ Your email address is verified.        │█
  Board                 │   Two-step sign-in      │ │                                                                                       │ │ ✓ Two-step sign-in is on.                │█
- Demo                  │   Passcode lock         │ │ Username                        ada                                                   │ │ i 11 other browsers or devices are       │█
+ Demo                  │   Passcode lock         │ │ Username                                 ada                                          │ │ i 11 other browsers or devices are       │█
  Vault                 │   Sign-in sessions      │ │                                                                                       │ │   signed in.                             │█
-                       │   Agent sign-in         │ │ Email                           ada@example.com ✓ Verified             [Change email] │ │   [Review]                               │█
+                       │   Agent sign-in         │ │ Email                                    ada@example.com ✓ Verified    [Change email] │ │   [Review]                               │█
 On atlas ▾             │   Security history      │ │                                                                                       │ └──────────────────────────────────────────┘█
- Programs              │   SSH keys              │ │ Member since                    Mar 14, 2025                                          │                                             █
+ Programs              │   SSH keys              │ │ Member since                             Mar 14, 2025                                 │                                             █
  Schedules             │   Emails                │ │                                                                                       │                                             █
- Scripts               │   Elsewhere             │ │ Account ID                      64f0…0001 ⧉                                           │                                             █
- Logs                  │   This device           │ │                                                                                       │
- Tunnels               │   Questions             │ │ Delete account                                                                        │
- Notes                 │                         │ │ Account deletion goes through                                                         │
- AI                    │                         │ │ support.                                                                              │
- VMs                   │                         │ └───────────────────────────────────────────────────────────────────────────────────────┘
-                       │                         │
+ Scripts               │   Elsewhere             │ │ Account ID                               64f0…0001 [copy]                             │                                             █
+ Logs                  │   This device           │ │                                                                                       │                                             █
+ Tunnels               │   Questions             │ │ Delete account                                                                        │                                             ▀
+ Notes                 │                         │ │ Account deletion goes through support.                                                │
+ AI    Waiting for you │                         │ └───────────────────────────────────────────────────────────────────────────────────────┘
+ VMs                   │                         │
                        │                         │ ┌ Password ─────────────────────────────────────────────────────────────────────────────┐
                        │                         │ │                                                                                       │
-                       │                         │ │ Password                        [Change password]                                     │
-                       │                         │ │ Changing it signs you out                                                             │
-                       │                         │ │ everywhere.                                                                           │
+                       │                         │ │ Password                                                            [Change password] │
+                       │                         │ │ Changing it signs you out everywhere.                                                 │
                        │                         │ └───────────────────────────────────────────────────────────────────────────────────────┘
                        │                         │
                        │                         │ ┌ Two-step sign-in ─────────────────────────────────────────────────────────────────────┐
                        │                         │ │                                                                                       │
-                       │                         │ │ Two-step sign-in                ● On                    [New backup codes] [Turn off] │
-                       │                         │ │ Signing in asks for a code      · Backup codes left: 8                                │
-                       │                         │ │ from your authenticator app,                                                          │
-                       │                         │ │ or a backup code.                                                                     │
+                       │                         │ │ Two-step sign-in                         ● On           [New backup codes] [Turn off] │
+                       │                         │ │ Signing in asks for a code from your     · Backup                                     │
+                       │                         │ │ authenticator app, or a backup code.     codes left: 8                                │
                        │                         │ │ ───────────────────────────────────────────────────────────────────────────────────── │
                        │                         │ │                                                                                       │
-                       │                         │ │ Ask for a code when API keys    [■ on ]                                               │
-                       │                         │ │ change                                                                                │
-Account                │                         │ │ Creating an API key, or                                                               │
- Plans & Billing       │                         │ │ changing its access settings,                                                         │
- Referrals             │                         │ │ then needs a code from your                                                           │
- Keys and tokens       │                         │ │ authenticator app.                                                                    │
- API                   │                         │ │                                                                                       │
- Notifications      26 │                         │ │ ▸ What changes when two-step sign-in is on?                                           │
-▌Account               │                         │ └───────────────────────────────────────────────────────────────────────────────────────┘
-                       │                         │
- + Rent servers        │                         │ ┌ Passcode lock ────────────────────────────────────────────────────────────────────────┐
- Guide                 │                         │ │                                                                                       │
- Support             2 │                         │ │ No passcode                                                                           │
+                       │                         │ │ Ask for a code when API keys change                                           [■ on ] │
+                       │                         │ │ Creating an API key, or changing its access settings, then needs a code from          │
+                       │                         │ │ your authenticator app.                                                               │
+                       │                         │ │                                                                                       │
+                       │                         │ └───────────────────────────────────────────────────────────────────────────────────────┘
+Account                │                         │
+ Plans & Billing       │                         │ ┌ Passcode lock ────────────────────────────────────────────────────────────────────────┐
+ Referrals             │                         │ │                                                                                       │
+ Keys and tokens       │                         │ │ No passcode                                                                           │
+ API                   │                         │ │ The terminal Hub has no passcode lock.                                                │
+ Notifications      26 │                         │ │ ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub. (on your  │
+▌Account               │                         │ │ Hub's web address)                                                                    │
+                       │                         │ │ [c Copy link]                                                                         │
+ + Rent servers        │                         │ │ /auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account                                │
+ Guide                 │                         │ └───────────────────────────────────────────────────────────────────────────────────────┘
+ Support             2 │                         │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

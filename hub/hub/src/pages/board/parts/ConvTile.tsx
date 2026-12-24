@@ -27,10 +27,10 @@
 //     a full stream budget cuts a tile in view before the dock and the focused tile; a cut tile reads the state every 5 s. The
 //     engine follows the strongest of its holders, so a passive tile never downgrades the AI tab's open chat.
 //   - The tile takes text only: no files (the AI tab adds them; a file dropped on it is refused, never opened by the browser), no model chip and no Options (those stay in AI).
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 import { useCore } from '@core';
 import {
-  CONV_MAX, ChatLinkHost, Composer, usePageLink, type LinkTarget, SessionView, Spinner, StatusPill, TextButton, attemptTarget, takeBackToDraft, useActiveConversationHold, useConvComposer, useEditing, useGo,
+  CONV_MAX, ChatLinkHost, Composer, usePageLink, type LinkTarget, SessionView, Spinner, StatusPill, TextButton, attemptTarget, mainWaits, skippedQuestion, takeBackToDraft, useActiveConversationHold, useConvComposer, useEditing, useGo, useHeldQuestion,
   useRefuseStrayFiles, useSizeClass, useStrings, useWhy, type ActiveSource, type ComposerNote, type ConvRef, type ShownComputer, type Translate,
 } from '@kit';
 import { linkBoardAddPath } from '../links';
@@ -68,7 +68,7 @@ export const ConvTile = forwardRef<FrameHandle, ConvTileProps>(function ConvTile
   const boardAdd = useMemo(() => (servesBoard && at ? (tg: LinkTarget) => linkBoardAddPath(at, tg) : undefined), [servesBoard, at]);
   // Ask the agent to fix it: into this chat's draft, the record the tile's composer and the AI tab share.
   const account = useCore().account ?? '';
-  const ask = useCallback((text: string) => takeBackToDraft(attemptTarget(account, conv.computer, conv.realm, conv.sid), text), [account, conv.computer, conv.realm, conv.sid]);
+  const ask = useCallback((text: string) => takeBackToDraft(attemptTarget(account, computer.id, conv.realm, conv.sid), text), [account, computer.id, conv.realm, conv.sid]);
   const go = useGo();
   useImperativeHandle(ref, () => ({
     // Focus already inside (a press on the transcript, a gate card) stays where the person put it.
@@ -81,7 +81,7 @@ export const ConvTile = forwardRef<FrameHandle, ConvTileProps>(function ConvTile
   }), []);
   return (
     <ChatTileRoot ref={root} kind="conv">
-      {hidden ? null : source ? <ChatLinkHost value={{ chat: at, realm: conv.realm, openHub: go, boardAdd, ask }}><Live source={source} conv={conv} inside={inside} t={t} /></ChatLinkHost> : opening ? <div className={s.opening}><Spinner size="lg" label={t('conv.opening')} /></div> : fallback}
+      {hidden ? null : source ? <ChatLinkHost value={{ chat: at, realm: conv.realm, openHub: go, boardAdd, ask }}><Live source={source} conv={conv} computerId={computer.id} inside={inside} t={t} /></ChatLinkHost> : opening ? <div className={s.opening}><Spinner size="lg" label={t('conv.opening')} /></div> : fallback}
     </ChatTileRoot>
   );
 });
@@ -96,7 +96,7 @@ export const ChatTileRoot = forwardRef<HTMLDivElement, { kind: 'conv' | 'new'; c
   );
 });
 
-function Live({ source, conv, inside, t }: { source: ActiveSource; conv: ConvRef; inside: boolean; t: Translate<typeof strings> }) {
+function Live({ source, conv, computerId, inside, t }: { source: ActiveSource; conv: ConvRef; computerId: string; inside: boolean; t: Translate<typeof strings> }) {
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
   const [sizeRef, size] = useSizeClass<HTMLDivElement>('s');
   const status = snap.meta?.status;
@@ -107,6 +107,8 @@ function Live({ source, conv, inside, t }: { source: ActiveSource; conv: ConvRef
   // not even one that arrives while the window is in the background.
   const wrap = useRef<HTMLDivElement>(null);
   const { editing, onFocus, onBlur } = useEditing(wrap);
+  // The one Stop is at the end of the line that says what runs, as on the AI page; the composer's machine stops the turn.
+  const [stop, setStop] = useState<TileStop | null>(null);
   return (
     // Focus events only note whether the person is typing; the wrapper draws nothing (display: contents) and takes no input.
     <div ref={wrap} className={s.live} onFocus={onFocus} onBlur={onBlur}>
@@ -117,25 +119,37 @@ function Live({ source, conv, inside, t }: { source: ActiveSource; conv: ConvRef
       <div ref={sizeRef} className={s.view}>
         {/* typing: a passive tile's arriving gate never takes focus from wherever the person is (another tile, a field), nor
             does one arriving while focus is in a field of this tile (its composer, even empty) or the person writes in it. */}
-        <SessionView source={source} size={size} typing={!inside || typing || editing} />
+        <SessionView source={source} size={size} typing={!inside || typing || editing} stop={stop} />
       </div>
-      <TileComposer source={source} conv={conv} t={t} onTyping={setTyping} toLog={() => sizeRef.current?.querySelector<HTMLElement>('[role="log"]')?.focus({ preventScroll: true })} />
+      <TileComposer source={source} conv={conv} computerId={computerId} t={t} onTyping={setTyping} onStop={setStop} toLog={() => sizeRef.current?.querySelector<HTMLElement>('[role="log"]')?.focus({ preventScroll: true })} />
     </div>
   );
 }
 
-/** The dense composer: text only, Send and Stop from the source's own capability state, the kit's per-chat record. */
-function TileComposer({ source, conv, t, onTyping, toLog }: { source: ActiveSource; conv: ConvRef; t: Translate<typeof strings>; onTyping: (v: boolean) => void; toLog: () => void }) {
+type TileStop = NonNullable<ComponentProps<typeof SessionView>['stop']>;
+
+/** The dense composer: text only, Send and Stop from the source's own capability state, the kit's per-chat record. Stop is drawn
+ *  by the transcript's working line (`onStop`), never in the message box. */
+function TileComposer({ source, conv, computerId, t, onTyping, onStop, toLog }: { source: ActiveSource; conv: ConvRef; computerId: string; t: Translate<typeof strings>; onTyping: (v: boolean) => void; onStop: (s: TileStop | null) => void; toLog: () => void }) {
   const why = useWhy();
   const account = useCore().account ?? '';
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   // The same record as the AI tab's composer for this chat (attemptTarget): one send machine, wherever the chat is shown.
-  const target = attemptTarget(account, conv.computer, conv.realm, conv.sid);
+  const target = attemptTarget(account, computerId, conv.realm, conv.sid);
   const c = useConvComposer(source, target);
-  const { attempts: a, facts: f, cap, stopCap, held } = c;
-  const notes: ComposerNote[] = [];
+  const { attempts: a, facts: f, cap, stopCap, stopHeld, held } = c;
+  const stopRef = useRef(c.stop);
+  stopRef.current = c.stop;
+  const stopOk = stopCap.ok;
+  const stopUnknown = a.stop?.k === 'unknown';
+  useEffect(() => { onStop(stopOk ? { busy: stopHeld, unknown: stopUnknown, onPress: () => stopRef.current() } : null); }, [onStop, stopOk, stopHeld, stopUnknown]);
+  useEffect(() => () => onStop(null), [onStop]);
+  // A question that arrived while the person was writing holds the first send back, as on the AI page.
+  const heldQ = useHeldQuestion(target, skippedQuestion(source.snapshot()));
+  const send = () => { heldQ.sent(); c.send(); };
+  const notes: ComposerNote[] = heldQ.note ? [heldQ.note] : [];
   const sa = a.send, st = a.stop;
-  if (sa?.k === 'notSent') notes.push({ key: 'send', text: t('conv.send.notSent'), warn: true, status: true, end: <TextButton onPress={() => c.send()}>{t('conv.send.again')}</TextButton> });
+  if (sa?.k === 'notSent') notes.push({ key: 'send', text: t('conv.send.notSent'), warn: true, status: true, sends: { label: t('conv.send.again'), onPress: send } });
   if (sa?.k === 'unresolved') notes.push({ key: 'send', text: t('conv.send.unresolved'), warn: true, status: true });
   if (sa?.k === 'unknown') notes.push({ key: 'send', text: t('conv.send.unknown'), warn: true, status: true, end: <TextButton onPress={c.dismiss}>{t('conv.send.dismiss')}</TextButton> });
   if (sa?.k === 'dismissed') notes.push({ key: 'send', text: t('conv.send.dismissed'), status: true });
@@ -151,13 +165,15 @@ function TileComposer({ source, conv, t, onTyping, toLog }: { source: ActiveSour
         placeholder={t('conv.placeholder')}
         max={CONV_MAX}
         canSend={c.canSendText}
-        onSend={() => c.send()}
+        onSend={send}
+        gateId={heldQ.gateId}
+        onGateHeld={heldQ.onGateHeld}
         sendWhy={!cap.ok ? why(cap) : held ? t('conv.send.held') : ''}
-        sendQuiet={!cap.ok || held || f.gate !== 'none'}
+        sendQuiet={!cap.ok || held || mainWaits(f)}
         notes={notes}
         attachments={NO_ATT}
         onRemoveAttachment={noop}
-        stop={stopCap.ok ? { busy: c.stopHeld, onPress: c.stop } : null}
+        stop={null}
         flash={false}
         onTyping={onTyping}
         // Escape is the composer's while it is editing: a selection collapses, text keeps the tile, an empty composer

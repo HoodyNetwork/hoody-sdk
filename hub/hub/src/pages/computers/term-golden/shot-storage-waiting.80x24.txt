@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
- ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
- ────────────────────────────────────────────────────━━━━━━━━━─────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Connected storage 2 connected From SFTP server, Amazon S3 or compatible   │█
- │ Open as folders 1 open At /mnt/hoody/box                                  │█
- │ !Waiting to upload 2 files, 2 KB Deliver, download or discard below       │█
- └───────────────────────────────────────────────────────────────────────────┘█
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ ‹ 4   Desktop   Network   Run   Programs   Snapshots   Storage
+ ──────────────────────────────────────────────────────━━━━━━━━━───────────────
+   Connected storage  2 connected · From SFTP server, Amazon S3 or compatible █
+   Open as folders    1 open · At /mnt/hoody/box                              █
+ ! Waiting to upload  2 files, 2 KB · Deliver, download or discard below      █
                                                                               █
  ── Waiting to upload ────────────────────────────────────────────────────────█
  Files written to a storage folder that have not reached the storage yet,     █
  to deliver, download or discard.                                             █
-   ↑ Backups box                                            ● Held [Deliver] ⋯▀
-     2 files, 2 KB · Waiting since Oct 26, 2026 · the folder closed before it
-     was confirmed
-
- ── Connected storage ──────────────────────────────────────  + Add storage  ─
+   ↑ Backups box                                            ● Held [Deliver] ⋯█
+     2 files, 2 KB · Waiting since Oct 26, 2026 · the folder closed before it █
+     was confirmed                                                            █
+                                                                              █
+ ── Connected storage ──────────────────────────────────────  + Add storage  ─█
+ Connect storage you have elsewhere, then open it as a folder on this         █
+ computer.                                                                    █
+    deploy on SFTP server                        ● Open                      ⋯█
+    Backups box at /mnt/hoody/box · Files waiting                             █
+    Amazon S3 or compatible                      ● Not open [Open as folder] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

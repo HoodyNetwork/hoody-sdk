@@ -29,9 +29,9 @@ const allCaps = (o: Partial<VoiceCaps> = {}): VoiceCaps => ({ ...VOICE_CAPS_UNKN
 
 let slots!: TalkSlots;
 const readView = vi.fn();
-function Host({ b }: { b: BotView }): ReactElement {
-  slots = useTalkSlots(b, 'key', ['ROW'] as unknown as Data.LogRow[], readView, () => undefined);
-  return <div>{slots.mic}{slots.talk}{slots.captions}</div>;
+function Host({ b, stale }: { b: BotView; stale?: boolean }): ReactElement {
+  slots = useTalkSlots(b, 'key', ['ROW'] as unknown as Data.LogRow[], readView, () => undefined, stale);
+  return <div>{slots.mic}{slots.talk}{slots.band}{slots.captions}</div>;
 }
 const draw = (b: BotView = bot()) => render(<Host b={b} />);
 const noteTexts = () => slots.notes.map((n) => n.text);
@@ -81,6 +81,44 @@ describe('the Mic', () => {
     expect(h.ownReads).toBe(0);
     (h.gate as () => void)();
     expect(readView).toHaveBeenCalledTimes(1);
+  });
+});
+
+// A spoken message ends a request the Bot waits on, as a typed one does, and that request may not be shown while the Bot is out of date.
+describe('while the Bot could not be refreshed', () => {
+  const on = () => h.session as TalkSession;
+  it('a Talk that is on ends, and the Mic starts nothing until the Bot is read again', () => {
+    h.snap = snap({ phase: 'live' });
+    const r = draw();
+    expect(on().end).not.toHaveBeenCalled();
+    r.rerender(<Host b={bot()} stale />);
+    expect(on().end).toHaveBeenCalledTimes(1);
+    h.snap = snap();
+    r.rerender(<Host b={bot()} stale />);
+    act(() => screen.getByRole('button', { name: /talk/i }).click());
+    expect(on().press).not.toHaveBeenCalled();
+    expect(on().end).toHaveBeenCalledTimes(1);
+    r.rerender(<Host b={bot()} />);
+    act(() => screen.getByRole('button', { name: /talk/i }).click());
+    expect(on().press).toHaveBeenCalledTimes(1);
+  });
+  it('a start already on its way when the read failed ends too', () => {
+    h.snap = snap({ phase: 'starting' });
+    draw().rerender(<Host b={bot()} stale />);
+    expect(on().end).toHaveBeenCalledTimes(1);
+  });
+  // The band's own ways on (Retry, Try anyway, Take over, Enable sound): every one starts Talk.
+  it.each([
+    ['connectFailed', 'press'], ['checkUnknown', 'tryAnyway'], ['busyElsewhere', 'takeOver'], ['playbackBlocked', 'enableSound'],
+  ] as const)('%s: its way on does nothing, and works again once the Bot is read', (phase, call) => {
+    h.snap = snap({ phase });
+    const r = render(<Host b={bot()} stale />);
+    const all = () => act(() => { for (const b of screen.getAllByRole('button')) b.click(); });
+    all();
+    expect(on()[call]).not.toHaveBeenCalled();
+    r.rerender(<Host b={bot()} />);
+    all();
+    expect(on()[call]).toHaveBeenCalled();
   });
 });
 

@@ -2,14 +2,14 @@ import { FreePlanAvailability } from '@kit';
 // One inventory of servers and their subscriptions. The open panel keeps the exact rental identity.
 // A subscription without an openable server retains its own status and any eligible Pay now action.
 import { serverFragment } from '@core';
-import { Band, Button, DataTable, EmptyState, ErrorState, useDataView, createColumnHelper, useSearchParam, useStrings, type RowActionEntry } from '@kit';
+import { Band, DataTable, EmptyState, ErrorState, useDataView, createColumnHelper, useSearchParam, useStrings, type RowActionEntry } from '@kit';
 import { useMachinesView } from './machinesView';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { pickRow, subOf, subServer, subView } from '../logic';
 import { links } from '../links';
 import { useOut } from './useOut';
 import { usePlaceServers, useServersAi } from '../data';
-import { Billing, Identity, Location, Machines, ServerCard, Specs } from './servers/ServerCard';
+import { AiUse, Billing, Identity, Location, Machines, ServerCard, Specs } from './servers/ServerCard';
 import { inventory, type Entry } from './servers/inventory';
 import copy from './servers/Servers.strings.en.json';
 import strings from '../strings.en.json';
@@ -32,6 +32,7 @@ export function ServersView({
   loading,
   error,
   onRetry,
+  zero,
 }: {
   servers: Server[] | undefined;
   /** settling: a further page is being read (the rows are the last whole read); failed: a page could not be read. */
@@ -42,6 +43,8 @@ export function ServersView({
   loading: boolean;
   error: unknown;
   onRetry: () => void;
+  /** An account with no server at all: the page's zero state, in the empty table's place. */
+  zero?: ReactNode;
 }) {
   const t = useStrings(strings);
   const local = useStrings(copy);
@@ -150,8 +153,15 @@ export function ServersView({
           </div>
         ),
       }),
+      // The cards' footer. The web draws it in the page's own card (cardRender below); a terminal draws a card as a row
+      // of these columns and takes it from here.
+      col.display({
+        id: 'ai', header: t('srv.col.ai'),
+        meta: { table: false, list: false, card: 'foot', label: t('srv.col.ai') },
+        cell: ({ row }) => <AiUse entry={row.original} ai={aiRead} />,
+      }),
     ],
-    [t, open],
+    [t, open, aiRead],
   );
   const actions = (entry: Entry): RowActionEntry[] => {
     const result: RowActionEntry[] = [];
@@ -191,7 +201,7 @@ export function ServersView({
       {(!known.subs || subs?.more) && !empty ? (
         <Band>{!known.subs || subs?.failed ? local('partial') : t('srv.subsMore')}</Band>
       ) : null}
-      <DataTable
+      {empty && zero ? zero : <DataTable
         label={t(subscriptionsOnly ? 'srv.subs' : 'srv.title')}
         countLabel={(count) => includesPlans ? local('items', { count }) : t('count.servers', { count })}
         view={view}
@@ -211,11 +221,10 @@ export function ServersView({
             : <EmptyState icon="server" title={t('srv.empty')} />
         }
         noViewMenu
-      />
-      {empty && !waiting && !error && known.subs && !subs?.failed && (
-        <FreePlanAvailability compact>
-          {out.has.market ? <Button onPress={() => out.market()}>{t('srv.browse')}</Button> : null}
-        </FreePlanAvailability>
+      />}
+      {empty && !zero && !waiting && !error && known.subs && !subs?.failed && (
+        // Rent a server is the page's own button, at the top: it is not offered a second time here.
+        <FreePlanAvailability compact />
       )}
       {selected && (
         <ServerDetailDrawer

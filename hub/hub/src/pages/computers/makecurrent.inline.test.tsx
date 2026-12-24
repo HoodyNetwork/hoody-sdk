@@ -1,6 +1,6 @@
-// Make current shows its result where the action was (inline first, no toast): the detail
+// "Switch to this computer" shows its result where the action was (inline first, no toast): the detail
 // says Current computer and the list row gets its Current chip, with no toast on top. atlas is the fixture world's
-// current computer, so borealis offers Make current.
+// current computer, so borealis offers the switch.
 import { describe, expect, it, vi } from 'vitest';
 import type * as Kit from '@kit';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -8,11 +8,6 @@ import page from './page';
 import strings from './strings.en.json';
 
 const said = (name: string) => strings['said.current'].replace('{{name}}', name);
-// Make current asks first (makecurrent.confirm.test.tsx): the dialog's own Make current is the press that chooses.
-const confirm = async (name: string) => {
-  const ask = await screen.findByRole('alertdialog', { name: strings['current.ask.title'].replace('{{name}}', name) }, { timeout: 8000 });
-  await userEvent.click(within(ask).getByRole('button', { name: strings['menu.makeCurrent'] }));
-};
 const w = vi.hoisted(() => ({ toasts: [] as { title: unknown }[] }));
 vi.mock('@kit', async (orig) => {
   const real = await orig<typeof Kit>();
@@ -23,7 +18,6 @@ describe('computers: Make current answers in place', () => {
   it('the detail and the row show Current; no toast', async () => {
     await renderPage(page, { path: '/computers?sel=borealis.00b2' });
     await userEvent.click(await screen.findByRole('button', { name: strings['menu.makeCurrent'] }, { timeout: 8000 }));
-    await confirm('borealis');
     expect(await screen.findByText(strings['current.label'], {}, { timeout: 8000 })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('button', { name: strings['menu.makeCurrent'] })).toBeNull());
     const row = (await screen.findAllByRole('row')).find((r) => within(r).queryByText('borealis', { selector: 'h3, strong' }));
@@ -46,7 +40,6 @@ describe('computers: Make current answers in place', () => {
     act(() => item.focus());
     expect(document.activeElement).toBe(item);
     await userEvent.keyboard('{Enter}');
-    await confirm('borealis');
     await waitFor(() => expect(screen.getAllByRole('status').some((x) => x.textContent === said('borealis'))).toBe(true));
     await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(within(row).getByText(strings['current.chip'])).toBeInTheDocument();

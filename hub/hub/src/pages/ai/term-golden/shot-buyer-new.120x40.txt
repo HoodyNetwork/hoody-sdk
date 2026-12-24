@@ -7,7 +7,7 @@
  Domains               │
  Board                 │  AI chats run on a computer.
  Demo                  │  The Free plan isn’t available for your account or region right now. Paid plans are available.
- Vault                 │  [View shared plans] [Bare metal] [Add funds]
+ Vault                 │  [View shared plans]  Bare metal  Add funds
                        │  Adding funds tops up your wallet. Choose a server separately.
 On this computer       │
  Programs              │

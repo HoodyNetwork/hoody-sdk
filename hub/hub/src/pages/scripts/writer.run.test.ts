@@ -114,10 +114,13 @@ describe('one ask of the writing assistant', () => {
   it("the session names the script-writer, New chat's default model, the realm and the computer", async () => {
     await run(begin());
     const body = sent('POST', '/sessions')[0]!.body;
-    expect(body).toMatchObject({ agent: 'script-writer', realm: R1, computer: 'c1', expected_binding: { realm: R1, computer: 'c1' } });
+    // The whole body: nothing else goes along.
+    expect(body).toEqual({
+      agent: 'script-writer', model: 'hoody-ai/hoody-free', realm: R1, computer: 'c1', tool_mode: 'standard', dir_scope: 'home',
+      approval: { mode: 'default' }, expected_binding: { realm: R1, computer: 'c1' },
+    });
     // The free Hoody model, the constant New chat starts with (pages/ai/new/logic.ts defaultModel): never the computer's default pin.
     expect((body as Record<string, unknown>).model).toBe(providers.FREE);
-    expect(JSON.stringify(body)).not.toMatch(/claude|anthropic|gpt/i);
     expect(sent('POST', '/sessions')[0]!.url).toContain(`realm=${R1}`);
   });
 

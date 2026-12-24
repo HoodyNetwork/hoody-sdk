@@ -2,39 +2,39 @@
  Home                  │  ‹ Programs  Esc
  Computers             │  web  ● Running                                                           + Launch an app  [⋯]
  Files                 │
- Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Email               3 │  Kind                                                                            Your program█
- Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Board                 │  Up                                                                                    3 days█
- Demo                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Vault                 │  Restarts                                                       Starts again whenever it ends█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
-▌Programs              │  Startup                         [■ on ] Start with the computer                             █
- Schedules             │                                                                                              █
- Scripts               │                                                                                              █
- Logs                  │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
- Tunnels               │  3000 ✓ Running                                                                           [⋯]█
- Notes                 │    Aliases  shop-front                                                                       █
- AI                    │                                                                                              █
- VMs                   │                                                                                              █
-                       │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█
-                       │  Limits what this program can reach: files, network and resources.                           █
-                       │                                                                                              █
-                       │  Saved policy                                                                                █
-                       │  Files are read-only except /hoody/storage/apps/web/data                                     █
-                       │  Ports named: 8000 (listening is not limited in this network mode)                           █
-Account                │  New inbound IPv4 TCP connections from outside to its listening ports only from 203.0.113.0/…█
- Plans & Billing       │  Each address: at most 50/s new inbound IPv4 TCP connections to its listening ports (a short…█
- Referrals             │  The computer's own and the platform's connections are not filtered                          █
- Keys and tokens       │  Other ports it listens on are not filtered (listening is not limited in this network mode)  █
- API                   │  Memory up to 256M                                                                           █
- Notifications      26 │  Up to 64 processes                                                                          ▀
- Account               │
-                       │  Used at next start                                                     Policy 3f9c1a2b7e4d ⧉
- + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │  Inbound firewall now                                                       In place (1 rule)
- Support             2 │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
+ Email               3 │  Kind      Your program
+ Domains               │  Up        3 days
+ Board                 │  Restarts  Starts again whenever it ends
+ Demo                  │
+ Vault                 │  Startup                                      [■ on ] Start with the computer
+                       │
+On atlas ▾             │
+▌Programs              │  ── Ports ────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  3000 ✓ Running                                                                            [⋯]
+ Scripts               │    Aliases  shop-front
+ Logs                  │
+ Tunnels               │
+ Notes                 │  ── Sandbox ───────────────────────────────────────────────────────────────── [Edit sandbox] ─
+ AI    Waiting for you │  Limits what this program can reach: files, network and resources.
+ VMs                   │
+                       │  Saved policy
+                       │  Files are read-only except /hoody/storage/apps/web/data
+                       │  Ports named: 8000 (listening is not limited in this network mode)
+                       │  New inbound IPv4 TCP connections from outside to its listening ports only from 203.0.113.0/2…
+                       │  Each address: at most 50/s new inbound IPv4 TCP connections to its listening ports (a short…
+                       │  The computer's own and the platform's connections are not filtered
+Account                │  Other ports it listens on are not filtered (listening is not limited in this network mode)
+ Plans & Billing       │  Memory up to 256M
+ Referrals             │  Up to 64 processes
+ Keys and tokens       │
+ API                   │  Used at next start    Policy 3f9c1a2b7e4d [copy]
+ Notifications      26 │  Inbound firewall now  In place (1 rule)
+ Account               │  Running program       Not reported. The computer does not say whether the running program is
+                       │                        the sandboxed one: a policy applies when the program starts.
+ + Rent servers        │
+ Guide                 │  ▸ Technical details
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

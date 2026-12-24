@@ -6,7 +6,7 @@
   box-sizing: border-box;
   min-inline-size: var(--kbd-h);
   block-size: var(--kbd-h);
-  padding-inline: var(--sp-1);
+  padding: var(--label-pad) var(--sp-1);
   border-radius: var(--r-1);
   background: var(--count-bg, var(--hx-fill));
   color: var(--count-ink, var(--hx-muted-text));
@@ -16,6 +16,7 @@
   font-variant-numeric: tabular-nums;
   line-height: var(--kbd-h);
   text-align: center;
+  text-box: var(--label-box);
   white-space: nowrap;
 }
 

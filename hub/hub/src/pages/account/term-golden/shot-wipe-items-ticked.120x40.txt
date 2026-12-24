@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Account
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
@@ -9,15 +9,15 @@
  Demo                  │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
  Vault                 │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
                        │  │ i │   device?                                                │               [Review] │█
-On atlas ▾             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘▀
+On atlas ▾             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘█
  Programs              │      │ The Hub forgets the settings, layouts, drafts and        │
  Schedules             │  ── P│ tracked changes it keeps on this device for this         │─────────────────────────
  Scripts               │      │ account. Then you leave the Hub. It does not sign you    │
- Logs                  │  Disp│ out: to sign out, run hoody logout. Your account, your   │    [Change display name]
+ Logs                  │  Disp│ out: to sign out, run hoody logout. Your account, your   │   [Change display name]
  Tunnels               │      │ computers and your data on the server stay as they are.  │
  Notes                 │  User│                                                          │
- AI                    │      │ What this removes                                        │
- VMs                   │  Emai│                                                          │           [Change email]
+ AI    Waiting for you │      │ What this removes                                        │
+ VMs                   │  Emai│                                                          │ified     [Change email]
                        │      │ • Close any other Hub open for this account on this      │
                        │  Memb│ device before you start.                                 │
                        │      │ • Records of other accounts on this device stay: the Hub │
@@ -25,16 +25,16 @@ On atlas ▾             │  └───│ ───────────�
                        │      │ These may already have gone through. The Hub stops       │
                        │  Dele│ tracking them on this device:                            │
 Account                │  Acco│   2 changes from Computers (still sending)               │
- Plans & Billing       │  supp│   1 change from other pages                              │
+ Plans & Billing       │      │   1 change from other pages                              │
  Referrals             │      │   1 question to the assistant still waiting for an       │
- Keys and tokens       │      │   answer                                                 │
- API                   │  ── P│                                                          │─────────────────────────
- Notifications      26 │      │ [x] I understand that the Hub stops tracking these on    │
-▌Account               │  Pass│     this device                                          │
-                       │  Chan│                                                          │
- + Rent servers        │  ever│                                                          │
- Guide                 │      │                     [Cancel]  [Remove and leave the Hub] │
+ Keys and tokens       │  ── P│   answer                                                 │─────────────────────────
+ API                   │      │                                                          │
+ Notifications      26 │  Pass│ [x] I understand that the Hub stops tracking these on    │       [Change password]
+▌Account               │  Chan│     this device                                          │
+                       │      │                                                          │
+ + Rent servers        │      │                                                          │
+ Guide                 │  ── T│                     [Cancel]  [Remove and leave the Hub] │─────────────────────────
  Support             2 │      └──────────────────────────────────────────────────────────┘
-                       │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
-hub.example.test       │
+                       │  Two-step sign-in                           ● On            [New backup codes] [Turn off]
+hub.example.test       │  Signing in asks for a code from your       · Backup codes
  Page shortcuts paused

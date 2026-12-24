@@ -1,6 +1,0 @@
-{
-  "state.running": "Ligado",
-  "state.stopped": "Parado",
-  "state.starting": "Iniciando",
-  "state.attention": "Estado desconhecido"
-}

@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
- ── You're on the list for a free server ─────────────────────────────────────█
- ● On the list                                                                █
-                                                                              █
- We'll add it to your account as soon as one is available. You can close      █
- this tab.                                                                    █
-                                                                              █
- │ ◷ There’s no wait estimate yet.                                            █
-                                                                              █
- │ @ We'll email you when your server is ready.                               █
-                                                                              ▀
-  Read the Guide  [View paid plans]
- ─────────────────────────────────────────────────────────────────────────────
- Your own computers in the cloud, each with an                        [× Hide]
- AI agent. Reach them from anywhere.
+ ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
+ 1 Claim your server                                                          █
+   On the waiting list                                                        █
+ 2 Open your computer  After your server is there                             █
+ 3 Make your first Bot  The last step                                         █
+ ── You're on the list for a free server ─────────────────────────────────────▀
+ ● On the list
 
- ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
- https://hub.example.test/auth/home?realm=all#/onboarding
+ We'll add it to your account as soon as one is available. You can quit
+ the Hub.
 
- Open-source SDK and CLI
+ │ ◷ There’s no wait estimate yet.
+
+ │ @ We'll email you when your server is ready.
+
+ [Read the Guide]
+
+ Skip the queue
+ A paid plan adds a separate server. You keep your place on the free
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

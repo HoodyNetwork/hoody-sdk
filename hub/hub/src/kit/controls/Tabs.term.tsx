@@ -1,7 +1,8 @@
 // Tabs in the terminal: one strip line, then a rule, then only the open tab's panel. The strip is a row of labels
 // (prim TabFace) over the strip's rule, which is heavy under the open tab (prim TabRule: ━━━ on ───), so the choice
 // reads in mono and picking a tab moves nothing; the open label is bold, and filled while the strip has the focus
-// (the bar is then in the focus colour). A badge follows its label in muted text, with its unit as on the web. One Tab stop: Left/Right move and
+// (the bar is then in the focus colour). A badge follows its label in muted text, with its unit as on the web, and a tab's
+// marks as a sign and a name each ("●Telegram ○Slack"), the signs alone where the names do not fit. One Tab stop: Left/Right move and
 // select (skipping disabled tabs), Home and End go to the first and last, as React Aria's tabs with automatic
 // activation. A strip wider than its room shows the run of tabs around the open one with "‹ n" / "n ›" counting the
 // hidden ones at each end (tabWindow); the keys and a click still reach every tab. `before`, `after` and `end` sit on
@@ -19,10 +20,10 @@ import type { BoxRenderable } from '../../term/prim/otui';
 import { DetailStickCtx, useSticky } from '../../term/jsx/sticky';
 import { useGoTerm } from '../../term/app/nav';
 import { useSearchParam } from '../nav';
-import { TAB_MORE_CELLS, badgeText, tabWindow } from './Tabs.pure';
+import { TAB_MORE_CELLS, badgeText, marksText, tabWindow } from './Tabs.pure';
 import { useHoverFill, TabRule, TabFace, tabFaceCells, TAB_LEAD_CELLS, tabUnder } from '@term/kit';
 
-export type { TabItem, TabsEdit, TabsEditHandle, TabsProps } from './Tabs';
+export type { TabItem, TabMark, TabsEdit, TabsEditHandle, TabsProps } from './Tabs';
 export { dropIndex } from './Tabs.pure';
 
 type Item = Web.TabItem;
@@ -34,8 +35,10 @@ const badgeWords = (x: Item): string | null => {
   const b = badgeText(x.badge, x.badgeUnit);
   return typeof b === 'string' || typeof b === 'number' ? String(b) : null;
 };
-/** Cells one tab takes, open or not: its sides, label and badge. */
-const tabCells = (x: Item): number => tabFaceCells(x.label, badgeWords(x), x.badge !== undefined, Boolean(x.warn));
+/** The words after a tab's label: its marks (`short`: their signs alone), then its badge. */
+const afterWords = (x: Item, short: boolean): string | null => [x.marks ? marksText(x.marks.items, short) : null, badgeWords(x)].filter(Boolean).join(' ') || null;
+/** Cells one tab takes, open or not: its sides, label, marks and badge. */
+const tabCells = (x: Item, short: boolean): number => tabFaceCells(x.label, afterWords(x, short), x.badge !== undefined, Boolean(x.warn));
 
 /** A tab picked by key whose view is drawn by another layout: the strip the person is on goes away with the old view and
  *  the same strip is drawn again in the new one. The new strip takes the focus, so Left and Right go on from it. Kept by
@@ -97,10 +100,14 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
   const stick = useContext(DetailStickCtx);
   const self = useRef<BoxRenderable | null>(null);
   useSticky(self, sticky && stick?.on ? { top: stick.head } : undefined);
-  const widths = items.map(tabCells);
   const at = Math.max(0, items.findIndex((x) => x.id === current));
   const afterCells = after !== undefined ? (afterSize?.width ?? 0) : 0;
-  const win = size ? tabWindow(widths, at, Math.max(0, size.width - TAB_LEAD_CELLS - afterCells)) : { from: 0, to: items.length };
+  const room = size ? Math.max(0, size.width - TAB_LEAD_CELLS - afterCells) : null;
+  // The marks' names go before any tab does: where the strip is too narrow for them, their signs alone are drawn.
+  const named = items.map((x) => tabCells(x, false));
+  const short = room !== null && items.some((x) => x.marks) && named.reduce((a, b) => a + b, 0) > room;
+  const widths = short ? items.map((x) => tabCells(x, true)) : named;
+  const win = room !== null ? tabWindow(widths, at, room) : { from: 0, to: items.length };
   const hiddenBefore = win.from;
   const hiddenAfter = items.length - win.to;
   const panels = items.some((x) => x.content !== undefined);
@@ -128,9 +135,8 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
             {items.slice(win.from, win.to).map((x) => {
               const on = x.id === current;
               const off = x.isDisabled === true;
-              const b = badgeWords(x);
               return (
-                <TabCell key={x.id} item={x} on={on} off={off} badge={b} strip={f} onPress={() => { f.focus(); pick(x.id, true); }} />
+                <TabCell key={x.id} item={x} on={on} off={off} short={short} strip={f} onPress={() => { f.focus(); pick(x.id, true); }} />
               );
             })}
             {hiddenAfter > 0 ? <Text colour="muted">{` ${hiddenAfter} ›`.padStart(TAB_MORE_CELLS)}</Text> : null}
@@ -149,16 +155,18 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
 
 /** One tab: "│ Label │" open, "  Label  " not. The open tab carries the strip's focus (React Aria keeps the focus on the
  *  selected tab), so a reader sees it focused; the others are reached by a click or the arrows. */
-function TabCell({ item, on, off, badge, strip, onPress }: { item: Item; on: boolean; off: boolean; badge: string | null; strip: Focusable; onPress: () => void }) {
+function TabCell({ item, on, off, short, strip, onPress }: { item: Item; on: boolean; off: boolean; /** The marks as their signs alone. */ short: boolean; strip: Focusable; onPress: () => void }) {
+  const badge = badgeWords(item);
   // A closed tab's focus is the strip's, moved onto it: focusing a tab selects it (automatic activation).
   const focus: Focusable = on ? strip : { focused: false, ref: strip.ref, focus: onPress, blur: () => strip.blur() };
   // A warned tab (the web's TabItem.warn): the warn mark after its label, and the sentence as its description (the web's
-  // aria-describedby; its tooltip has no terminal form).
-  const semRef = useSem({ role: 'tab', name: badge !== null ? `${item.label} ${badge}` : item.label, selected: on, disabled: off || undefined, ...(item.warn ? { description: item.warn } : {}) }, { role: 'tab', focus, disabled: off });
+  // aria-describedby; its tooltip has no terminal form). Marks: their sentence, in the same description.
+  const says = [item.warn, item.marks?.says].filter(Boolean).join(' ');
+  const semRef = useSem({ role: 'tab', name: badge !== null ? `${item.label} ${badge}` : item.label, selected: on, disabled: off || undefined, ...(says !== '' ? { description: says } : {}) }, { role: 'tab', focus, disabled: off });
   const hover = useHoverFill(off, on && strip.focused);
   return (
     <Box boxRef={semRef} dir="row" shrink={0} {...hover} onPress={off ? undefined : onPress}>
-      <TabFace label={item.label} badge={badge} dot={item.badge !== undefined} open={on} focused={on && strip.focused} off={off} warn={Boolean(item.warn)} />
+      <TabFace label={item.label} badge={afterWords(item, short)} dot={item.badge !== undefined} open={on} focused={on && strip.focused} off={off} warn={Boolean(item.warn)} />
     </Box>
   );
 }

@@ -223,5 +223,7 @@
   "count_other": "{{count}} ticket",
   "countMore_one": "{{count}} caricato, altri da caricare",
   "countMore_many": "{{count}} caricati, altri da caricare",
-  "countMore_other": "{{count}} caricati, altri da caricare"
+  "countMore_other": "{{count}} caricati, altri da caricare",
+  "markAll.failed": "Impossibile segnare tutti i ticket come letti",
+  "markAll.every": "Segna tutti i ticket come letti"
 }

@@ -58,11 +58,13 @@ beforeEach(() => { resetFiles(); resetLinksForTest(); localStorage.clear(); setB
 afterAll(() => new Promise<void>((done) => { setTimeout(done, 100); }));
 
 describe('Transfers tab', () => {
-  it('the tabs switch between Browse and Transfers through tab=; a quiet computer says nothing is moving', async () => {
+  it('the tabs switch between Browse and Transfers through tab=; a quiet computer says what would show here, once', async () => {
     const { router } = await renderPage(page, { path: at('/tmp') });
     await userEvent.click(await screen.findByRole('tab', { name: xs['tab.transfers'] }, { timeout: 20_000 }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'transfers' }));
-    expect(await screen.findByText(fill(xs.quiet, p))).toBeInTheDocument();
+    expect(await screen.findByText(xs['empty.body'])).toBeInTheDocument();
+    // The title says that nothing moves; the line under it does not say it again.
+    expect(screen.queryByText(fill(xs.quiet, p))).toBeNull();
     expect(screen.queryByRole('button', { name: fs['action.more'] })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: xs['tab.browse'] }));
     expect((await screen.findAllByRole('button', { name: fs['action.more'] }))[0]).toBeInTheDocument();
@@ -79,7 +81,7 @@ describe('Transfers tab', () => {
     const row = await rowOf();
     expect(within(row).getByText(xs['state.running'])).toBeInTheDocument();
     expect(within(row).getByText(xs['what.download'])).toBeInTheDocument();
-    expect(screen.queryByText(fill(xs.quiet, p))).toBeNull();
+    expect(screen.queryByText(xs['empty.body'])).toBeNull();
     noSecret();
     await userEvent.click(cancelOn(row));
     await waitFor(() => expect(linkCancels).toHaveLength(1));
@@ -92,10 +94,10 @@ describe('Transfers tab', () => {
   it('a failed refresh of the running downloads says so with Check again, and never says nothing is moving', async () => {
     failDownloadsListAfter(1);
     await renderPage(page, { path: at('/tmp', 'transfers'), state: 'linkRunning' });
-    expect(await screen.findByText(fill(xs.quiet, p))).toBeInTheDocument();
+    expect(await screen.findByText(xs['empty.body'])).toBeInTheDocument();
     // No row yet: the failed read is the table's own state (with Try again), and the glance can't tell what moves.
     expect(await screen.findByRole('button', { name: /try again/i }, { timeout: 15000 })).toBeInTheDocument();
-    expect(screen.queryByText(fill(xs.quiet, p))).toBeNull();
+    expect(screen.queryByText(xs['empty.body'])).toBeNull();
     expect(screen.getByText(xs['glance.cantTell'])).toBeInTheDocument();
   });
 
@@ -139,7 +141,7 @@ describe('Transfers tab', () => {
     cleanup();
     resetLinksForTest();
     await renderPage(page, { path: at('/tmp', 'transfers'), state: 'many' });
-    expect(await screen.findByText(fill(xs.quiet, p))).toBeInTheDocument();
+    expect(await screen.findByText(xs['empty.body'])).toBeInTheDocument();
     expect(screen.queryByText('big.iso → tmp')).toBeNull();
   });
 
@@ -273,6 +275,6 @@ describe('Transfers tab', () => {
     const row = await rowOf();
     expect(within(row).getByText('atlas')).toBeInTheDocument();
     expect(within(row).getByText(xs['state.unknown'])).toBeInTheDocument();
-    expect(screen.queryByText(fill(xs.quiet, p))).toBeNull();
+    expect(screen.queryByText(xs['empty.body'])).toBeNull();
   });
 });

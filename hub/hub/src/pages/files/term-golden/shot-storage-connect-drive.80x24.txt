@@ -15,7 +15,7 @@
  01  Install rclone
  02  Run the command below and sign in on the page it opens
  03  Paste everything it prints into Token
-                                                                       ⧉ copy
+                                                                       [copy]
   rclone authorize "drive"
  Token * (required)
  │ Type or paste                                         [Show what you typed]

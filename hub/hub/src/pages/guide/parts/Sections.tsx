@@ -26,11 +26,12 @@ import {
   type SectionState,
 } from '@kit';
 import type { ReactNode } from 'react';
-import { hostEnv } from '@core';
+import { computerSel, hostEnv } from '@core';
 import { links as ai } from '../../ai/links';
 import { links as board, useBoardAddEntry } from '../../board/links';
 import { links as bots } from '../../bots/links';
 import { links as computers } from '../../computers/links';
+import { links as files } from '../../files/links';
 import { links as home } from '../../home/links';
 import { links as programs } from '../../programs/links';
 import strings from '../strings.en.json';
@@ -201,6 +202,8 @@ interface Tool {
   id: string;
   icon: IconName;
   href: string;
+  /** Where Open goes while a computer is picked (its handle): the program's own place there, as the lede promises. */
+  on?: (handle: string) => string;
   docs?: string;
   /** The open link's words, when not "Open". */
   action?: 'tool.agentAction';
@@ -215,10 +218,10 @@ const BOARD_PROGRAMS: ReadonlySet<string> = new Set(['terminal', 'screen', 'file
 const MORE_ON_BOARD = ['code', 'sqlite'] as const;
 const TOOLS: readonly Tool[] = [
   { id: 'agent', icon: 'agent', href: ai.newChat, docs: '/kit/agent/', action: 'tool.agentAction' },
-  { id: 'terminal', icon: 'terminal', href: computers.list, docs: '/kit/terminals/' },
-  { id: 'screen', icon: 'display', href: computers.list, docs: '/kit/displays/' },
-  { id: 'files', icon: 'files', href: computers.list, docs: '/kit/files/' },
-  { id: 'browser', icon: 'browser', href: computers.list, docs: '/kit/browser/' },
+  { id: 'terminal', icon: 'terminal', href: computers.list, on: computers.item, docs: '/kit/terminals/' },
+  { id: 'screen', icon: 'display', href: computers.list, on: computers.desktop, docs: '/kit/displays/' },
+  { id: 'files', icon: 'files', href: computers.list, on: (handle) => files.at(handle), docs: '/kit/files/' },
+  { id: 'browser', icon: 'browser', href: computers.list, on: computers.item, docs: '/kit/browser/' },
   { id: 'board', icon: 'board', href: board.board },
   { id: 'bots', icon: 'bot', href: bots.list, docs: '/kit/agent/bot-urls/' },
 ];
@@ -232,6 +235,8 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
   const on = c && facts && kitUrl(facts, 'terminal', 1) ? { id: c.id, project: c.project, server: c.node } : null;
   // The Board card shows only while this load serves the Board.
   const boardOn = usePageLink('board') !== null;
+  // Without a Files page in this load, its card goes where it goes with no computer: the list.
+  const filesOn = usePageLink('files') !== null;
   return (
     <Section id="tools" title={t('tools.title')} lede={name ? t('tools.lede', { computer: name }) : t('tools.lede0')}>
       <ActionCards
@@ -248,7 +253,7 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
               body: t(`tool.${tool.id as 'agent'}`),
               actions: (
                 <>
-                  <PageLinkTo href={tool.href}>{t(tool.action ?? 'action.open')}</PageLinkTo>
+                  <PageLinkTo href={c && tool.on && (tool.id !== 'files' || filesOn) ? tool.on(computerSel(c)) : tool.href}>{t(tool.action ?? 'action.open')}</PageLinkTo>
                   {addEntry && (
                     <TextButton aria-label={t('tools.putWhat', { what: title })} onPress={addEntry.onAction}>
                       {t('tools.addToBoard')}

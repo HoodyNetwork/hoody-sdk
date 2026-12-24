@@ -52,7 +52,7 @@
   "read.group.access_one": "{{count}} computador não permite a leitura pelo Hub.",
   "read.group.access_many": "{{count}} computadores não permitem a leitura pelo Hub.",
   "read.group.access_other": "{{count}} computadores não permitem a leitura pelo Hub.",
-  "read.permission": "Este link compartilhado não tem permissão. Peça acesso ao proprietário.",
+  "read.permission": "A chave de acesso desta sessão não permite isso. Peça acesso a quem deu a chave a você. Se a chave é sua, entre com sua conta.",
   "read.group.permission_one": "{{count}} computador precisa de outra permissão.",
   "read.group.permission_many": "{{count}} computadores precisam de outra permissão.",
   "read.group.permission_other": "{{count}} computadores precisam de outra permissão.",

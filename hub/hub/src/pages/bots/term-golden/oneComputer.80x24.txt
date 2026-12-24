@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                        [Use with your agent]   + New Bot
  Answer requests, follow tasks and choose who can reach your Bots.
  Bots             ! Need you    Working now    In chat apps
@@ -8,17 +8,17 @@
  ▌ C Chief                                       ● Waiting for you [Answer] ⋯██
      Waiting for an answer or approval                                       ██
       · Runs the team day: triage, approvals and summaries                   ██
-      · atlas · Acme client · Model Hoody Free                               ██
+      · atlas · Acme client · Model Hoody Free ▂▄___                         ██
      Telegram Slack Discord                                                  ██
       Public link                                                            █▀
    S Support                                             ● Working          ⋯█
      … Working on a reply                                                    █
       · Answers questions about the shop and drafts replies                  █
-      · atlas · Acme client · Model Hoody Free                               █
+      · atlas · Acme client · Model Hoody Free ▂▄___                         █
      Discord                                                                 █
    D Digest                                   ● 2 messages waiting          ⋯█
      2 messages to read next · Writes the daily summary of what changed      █
-      · atlas · Acme client · Model Hoody Free                               █
+      · atlas · Acme client · Model Hoody Free ▂▄___                         █
      Hub only                                                                █
    N Notes                                                  ● Idle          ⋯█
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

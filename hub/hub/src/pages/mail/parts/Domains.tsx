@@ -1,10 +1,11 @@
 // Custom domains: the list, the add drawer, and one domain's detail (the proof and record steps with their own state,
-// Check now, catch-all and Remove). A realm-limited key sees the reduced view (name and state only).
+// Check now, catch-all and Remove). In one realm the API answers the owner's reduced view (name, state and the
+// catch-all fields; no steps or records): the page says where the details are instead.
 // The list says per domain what is left and how many addresses use it, and under it the domains Hoody provides
 // (parts/domains/Provided.tsx). A domain's page leads with one plate (does it work, what is next), then its steps in the
 // docs' order (ownership, signing, mail), each record a card to copy from (parts/domains/Records.tsx).
 import {
-  AnatomySection, Band, Button, ConfirmDialog, DataTable, DetailPage, Drawer, EmptyState, Facts, FormSection, Link, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, SubSection,
+  AnatomySection, Band, Button, ConfirmDialog, DataTable, DetailPage, Drawer, EmptyState, Facts, FormSection, Link, NoAccessState, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, SubSection,
   TablePage, TextField, Track, TrackStep, createColumnHelper, formatRelative, showToast, statusPillMetrics, useDataView, useDrawerParam, useGo, useShellData, useStrings, type Tone,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
@@ -245,6 +246,14 @@ export function DomainDetail({ id }: { id: string }) {
   const fullBody = unlisted ? t('remove.hiddenToo', { text: baseBody }) : baseBody;
   const removeBody = changed ? t('remove.changedThen', { text: fullBody }) : fullBody;
   const manage = ctx.canManage && !ctx.realmLimited && !d.reduced;
+  // Why Remove is off, the reason that holds everywhere first: the account or this sign-in's rights (manageOff); a
+  // domain support paused (the API refuses its removal from any view; only support can act); a key pinned to one
+  // realm; one realm picked by a whole-account sign-in (All realms removes it); else the addresses are still being read.
+  const removeOff = (!manage ? manageOff(t, ctx) : undefined)
+    ?? (d.state === 'suspended' ? t('domain.suspendedRemove')
+      : !manage && ctx.realmLimited ? t('tok.realm')
+        : !manage || !allRealms ? t('domain.allRealmsOnly')
+          : t('mailboxes.reading'));
   // The steps in the docs' order (ownership, signing, mail; any record kind this page does not know last).
   // The steps in the docs' order: ownership, signing, mail (any record kind this page does not know last).
   const { prove: stepProve, sign: stepSign, receive: stepReceive, send: stepSend } = stepStatesOf(d);
@@ -331,7 +340,8 @@ export function DomainDetail({ id }: { id: string }) {
       header={{
         title: d.name,
         breadcrumbs: [{ label: t('tab.domains'), href: '/mail/domains' }, { label: d.name, literal: true }],
-        meta: <StatusPill tone={TONE[d.state]} dot>{t(`domain.state.${d.state}`)}</StatusPill>,
+        // The state's word, and what it means on a press or a resting mouse (every state, the reduced view's too).
+        meta: <StatusPill tone={TONE[d.state]} dot tip={tl(`tip.${d.state}`)}>{t(`domain.state.${d.state}`)}</StatusPill>,
         // Checking the records again is what a person comes back here to do: the page's one primary action, the accent
         // only while something is missing. A working domain (or one a check can't change) keeps it, quiet.
         primaryAsFab: false,
@@ -347,17 +357,28 @@ export function DomainDetail({ id }: { id: string }) {
           {d.state === 'lost' && <Band tone="danger" /* noDetails: a state of the account or address, not a failed request */ icon="warn">{t('domain.lost')}</Band>}
           {/* Only support lifts this pause: the band says so and carries the way to them (nothing where Support is not served). */}
           {d.state === 'suspended' && <Band tone="danger" /* noDetails: a state of the account or address, not a failed request */ icon="warn" actions={<PageLinkTo href={supportLinks.newTicket}>{t('sus.ask')}</PageLinkTo>}>{t('domain.suspended')}</Band>}
-          {d.reduced ? <Band tone="neutral" icon="info">{t('tok.realm')}</Band> : null}
           {/* A failing, reviewed or not yet working domain says so on its plate (parts/domains/Summary.tsx), with what is
               next: support reviewing it, setup incomplete (mail arrives once the MX records are found; after that only the
               signing records are left), or every record found (Check now finishes it; without Check now, the next check). */}
         </>
       }
       // Remove retires the domain's addresses: the page's menu, last, confirmed; never a button beside Check now.
-      menu={[{ id: 'remove', label: t('domain.remove'), icon: 'trash', tone: 'danger', isDisabled: !manage || !allRealms || onIt === undefined || d.state === 'suspended', disabledReason: !manage ? (manageOff(t, ctx) ?? t('tok.realm')) : d.state === 'suspended' ? t('domain.suspendedRemove') : !allRealms ? t('domain.allRealmsOnly') : t('mailboxes.reading'), onAction: () => { setAsked(onItNow); setChanged(false); } }]}
+      menu={[{ id: 'remove', label: t('domain.remove'), icon: 'trash', tone: 'danger', isDisabled: !manage || !allRealms || onIt === undefined || d.state === 'suspended', disabledReason: removeOff, onAction: () => { setAsked(onItNow); setChanged(false); } }]}
       state={{ kind: 'ready' }}
     >
-      {!d.reduced && (
+      {/* One realm reads the domain's name, state and catch-all fields only (the API's reduced view of its owner; the
+          mail list reads the catch-all to say how an email arrived, this page does not): where the steps and records are,
+          with the way there; waiting for verification also says what verifying is. Two ways in: a key or sign-in pinned
+          to the realm (ctx.realmLimited) needs a sign-in for the whole account (Sign out, as every account page shows
+          it; the terminal's button leaves the Hub, so the words name no web-only step); a whole-account session that
+          picked one realm in the switcher only needs All realms (Show all realms). Lost and suspended say all there is
+          in their band and the chip's tip: no setup steps to point at. */}
+      {d.reduced ? (
+        d.state === 'lost' || d.state === 'suspended' ? null
+          : ctx.realmLimited
+            ? <NoAccessState title={tl(d.state === 'pending_proof' ? 'reduced.proveTitle' : 'reduced.title')} body={d.state === 'pending_proof' ? tl('reduced.prove', { domain: d.name }) : tl('reduced.where')} signOut />
+            : <NoAccessState title={tl(d.state === 'pending_proof' ? 'reduced.proveTitle' : 'reduced.title')} body={d.state === 'pending_proof' ? tl('reduced.proveAll', { domain: d.name }) : tl('reduced.whereAll')} icon="realm" action={<ShowAllRealms />} />
+      ) : (
         <>
           <DomainSummary d={d} manage={manage} />
           {/* A lost domain's one thing left to do comes first, right under its band: export the mailboxes on it. */}

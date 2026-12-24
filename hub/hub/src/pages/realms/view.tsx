@@ -9,10 +9,10 @@ import { FreePlanAvailability } from '@kit';
 // landed. Once Create is pressed the wizard is locked: no step changes, no second realm from the same press.
 // Switching to the new realm is the shell's (a ?realm= link): pages never switch realms.
 import {
-  AnatomySection, Band, Button, ComputerMark, ConfirmDialog, DataTable, DetailPage, ErrorDetails, ErrorState, errorSentence, useErrorInfo, Facts, Form, IconMark, InlineActions, LeaveGuard, NoAccessState, Outcome, ReasonButton, Row, RowNote, StatusPill,
+  AnatomySection, Band, Button, ComputerLetter, ComputerStatePill, ConfirmDialog, DataTable, DetailPage, ErrorDetails, ErrorState, errorSentence, useErrorInfo, Facts, Form, IconMark, InlineActions, LeaveGuard, NoAccessState, Outcome, ReasonButton, Row, RowNote, StatusPill,
   Monogram, Stack, StepList, TextButton, TextField, WizardFooter, WizardPage, createColumnHelper, followPageLink, useDataView, useGo, useIsPhone, usePageLink, useServedPageLink, useShellData, useStrings, useWizardStep, type OutcomeLike,
 } from '@kit';
-import { REALM_LIMIT_CODE, REALM_PALETTE, computerDisplayState, foldRealmAlias, hostEnv, loadRealms, realmLabel, useCan, useRealmCap, useRealms, validateRealmAliases, type RealmColor } from '@core';
+import { REALM_LIMIT_CODE, REALM_PALETTE, computerShownState, foldRealmAlias, hostEnv, loadRealms, realmLabel, useCan, useRealmCap, useRealms, validateRealmAliases, type RealmColor } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { liveIo, useAllComputers, useNames, useSetRealms } from './data';
 import { pageFaq } from './faq';
@@ -129,17 +129,12 @@ export default function NewRealmPage() {
   // again on each keystroke in the name step and each pick.
   const namesMap = names.state === 'ok' ? names.map : null;
   const columns = useMemo(() => [
-    // The computer's colour mark before its name. A fragment, not a wrapper element: with the name's text directly in
+    // The computer's letter in its colour before its name. A fragment, not a wrapper element: with the name's text directly in
     // the table's own cell node, that node stays while the table keeps its layout.
-    col.accessor('name', { header: t('col.name'), meta: { priority: 1 }, cell: (c) => <><ComputerMark color={c.row.original.color} />{' '}{c.getValue()}</> }),
+    col.accessor('name', { header: t('col.name'), meta: { priority: 1 }, cell: (c) => <><ComputerLetter name={c.getValue()} color={c.row.original.color} />{' '}{c.getValue()}</> }),
     col.accessor('status', {
       header: t('col.status'), meta: { width: '130px', priority: 2 },
-      cell: (c) => {
-        if (!c.getValue()) return '—';
-        const state = computerDisplayState(c.getValue());
-        const tone = state === 'running' ? 'ok' : state === 'failed' ? 'danger' : state === 'attention' || state === 'reinstalled' ? 'warn' : 'neutral';
-        return <StatusPill fullWidth={!isBrowser} tone={tone} dot live={state === 'running'}>{t(`state.${state}`)}</StatusPill>;
-      },
+      cell: (c) => <ComputerStatePill fullWidth={!isBrowser} state={computerShownState({ status: c.getValue(), server_expired: c.row.original.expired })} live />,
     }),
     col.accessor('project', { header: t('col.project') }),
     col.accessor('server', { header: t('col.server') }),
@@ -217,7 +212,7 @@ export default function NewRealmPage() {
         {names.state === 'failed' && (
           <Row gap={2} wrap align="center">
             <RowNote>{t('names.failedShort')}</RowNote>
-            <TextButton onPress={names.retry}>{t('names.retry')}</TextButton>
+            <Button variant="ghost" size="sm" onPress={names.retry}>{t('names.retry')}</Button>
             <ErrorDetails error={names.error} mode="button" />
           </Row>
         )}
@@ -274,7 +269,7 @@ export default function NewRealmPage() {
           selectable="pick"
           fill={false}
           countLabel={(n) => t('pick.count', { count: n })}
-          {...(isBrowser && (rows?.length ?? 0) > 0 ? { toolbarEnd: <TextButton onPress={toggleAll}>{allPicked ? t('pick.clearAll') : t('pick.selectAll')}</TextButton> } : {})}
+          {...(isBrowser && (rows?.length ?? 0) > 0 ? { toolbarEnd: <Button size="sm" onPress={toggleAll}>{allPicked ? t('pick.clearAll') : t('pick.selectAll')}</Button> } : {})}
           sortParam={false}
           noViewMenu
         />
@@ -477,7 +472,7 @@ function Results({
     icol.accessor('name', {
       header: t('col.name'),
       meta: { priority: 1 },
-      cell: (c) => <><ComputerMark color={colorsById.get(c.row.original.id)} />{' '}{c.getValue()}</>,
+      cell: (c) => <><ComputerLetter name={c.getValue()} color={colorsById.get(c.row.original.id)} />{' '}{c.getValue()}</>,
     }),
     icol.accessor('state', {
       header: t('col.state'),

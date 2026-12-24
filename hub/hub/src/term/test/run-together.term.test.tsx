@@ -1,5 +1,6 @@
 // Run-together text: what the web's layout separates stays separated in the terminal, and a cut is
-// one "…" at the end. Every case is a real page structure with the page's own stylesheet (the CSS translator's table).
+// one "…" at the end. Every case is a page's structure with the page's own stylesheet (the CSS translator's table), or
+// with its rules written here (ownRules.ts).
 //
 // | # | Web behaviour | Test |
 // |---|---|---|
@@ -11,7 +12,7 @@
 // | 6 | Plain inline flow keeps words touching as written ("a<b>b</b>c" is "abc") | 'inline flow' |
 // | 7 | text-overflow: ellipsis on rich text: cut at the END with one "…", never the engine's middle "..." | 'rich truncate' |
 // | 8 | Rich text that fits is not cut | 'rich truncate' |
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeEach, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { drawTest } from '../prim/testing';
 import { Box, FocusRoot, Text } from '../prim';
@@ -19,12 +20,12 @@ import { setStyleTable } from '../jsx/style';
 import { installStyleTable } from '../../../scripts/term/style-table';
 import { Link } from '../../kit/controls/Link';
 import { Icon } from '../../kit/icons';
-import lg from '../../pages/logs/parts/Logs.module.css';
 import hm from '../../pages/home/parts/home.module.css';
 import fl from '../../pages/files/files.module.css';
 import ce from '../../kit/data/cells.module.css';
+import { ownRules } from './ownRules';
 
-beforeAll(() => installStyleTable(120));
+beforeEach(() => installStyleTable(120));
 afterAll(() => setStyleTable(null));
 
 async function frame(node: ReactNode, width = 60, height = 8): Promise<string[]> {
@@ -37,6 +38,12 @@ async function frame(node: ReactNode, width = 60, height = 8): Promise<string[]>
 const text = (rows: string[]): string => rows.join('\n');
 
 test('flex row in a button: one space between its items', async () => {
+  const lg = ownRules(`
+    .strip { display: flex; flex-direction: column; }
+    .chipGroup { display: inline-flex; align-items: center; column-gap: 8px; }
+    .chipMain { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; }
+    .groupMeta { color: gray; }
+  `);
   const f = text(await frame(
     <div className={lg.strip}><span className={lg.chipGroup}><button type="button" className={lg.chipMain}><b>Failed</b><span className={lg.groupMeta}>40 times</span><span className={lg.groupMeta}>Files</span></button></span></div>));
   expect(f).toContain('Failed 40 times Files');

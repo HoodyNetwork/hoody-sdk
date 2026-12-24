@@ -16,7 +16,7 @@ On atlas ▾             │  │ Invite people, earn Referral credit           
  Logs                  │  │ How long you earn from each person                                                       │█
  Tunnels               │  │ When credit becomes usable                                                               │█
  Notes                 │  │                                                                                          │█
- AI                    │  │ Checking your join…                                                                      │
+ AI    Waiting for you │  │ Checking your join…                                                                      │
  VMs                   │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐

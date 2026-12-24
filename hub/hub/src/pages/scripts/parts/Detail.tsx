@@ -179,7 +179,7 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, asks: given }
               <InfoTip text={item.routeTip} subject={item.served ? item.pattern : t('route.notServed')}>
                 {item.served ? item.pattern : t('route.notServed')}
               </InfoTip>{' '}
-              · <ComputerLink handle={item.compHandle} name={item.compName} />
+              · <ComputerLink id={item.compId} name={item.compName} />
             </span>
           ),
         }}

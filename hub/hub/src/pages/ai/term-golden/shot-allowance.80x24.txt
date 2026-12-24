@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
@@ -11,14 +11,14 @@
  computer on it.
 
  Your servers
- / Search                            3 servers  [Usage and plans]  [↻ Refresh]
-   Server                 Chat            Quick decisions    Web search
-   Vivid Hawk              30% ███░░░░░░░  10% █░░░░░░░░░      0% ░░░░░░░░░░  █
-   Bright Lynx            100% █████████…  80% ████████░░ !   50% █████░░░░░  █
+ / Search                             3 servers  [Wallet & usage]  [↻ Refresh]
+   Server                 Chat             Quick decisions  Web search        ▄
+   Vivid Hawk              30% ███░░░░░     10% █░░░░░░░      0% ░░░░░░░░     █
+   Bright Lynx            100% ████████ ✗   80% ███████░ !   50% ████░░░░     ▀
    Swift Otter
    Can't read it now.
    Try again
+ ─────────────────────────────────────────────────────────────────────────────
 
- AI credit
- $4.20 credit left
+ AI credit                           $4.20 credit left     [See server plans]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

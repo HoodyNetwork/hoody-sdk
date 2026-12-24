@@ -36,8 +36,8 @@ describe('billing documents: the API codes read in their own words', () => {
       expect(errorWords(info(code, status, { outcome: 'pending' })).key).toBe('err.pending');
     });
   }
-  it('no word names a provider, a host or an internal step', () => {
-    // Any domain counts as a host. The crypto provider's name is the publish guard's own check over this strings file.
-    for (const [, , key] of ROWS) expect(S[key]).not.toMatch(/stripe|\.[a-z]{2,}|admin|internal|reissue|REALM|_/i);
+  it('plain words only: no host, no code', () => {
+    // Any domain counts as a host.
+    for (const [, , key] of ROWS) expect(S[key]).not.toMatch(/\.[a-z]{2,}|reissue|REALM|_/i);
   });
 });

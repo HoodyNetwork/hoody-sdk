@@ -137,9 +137,10 @@ describe('Bots: measured columns', () => {
     expect([...grid.querySelectorAll('thead th')].map((th) => th.textContent?.trim())).toEqual([strings['keys.col.name']]);
     const row = within(grid).getByText('website widget').closest('tr')!;
     const facts = [...row.querySelectorAll('[data-key-state] > span:last-child > span')].map((f) => f.textContent);
-    expect(facts).toHaveLength(3);
-    expect(facts[0]).toBe('Only 1 allowed address on the internet, from anywhere');
-    expect(facts[2]).toBe('Used by the shop widget');
+    expect(facts).toHaveLength(4);
+    expect(facts[0]).toBe('Only chat');
+    expect(facts[1]).toBe('Only 1 allowed address on the internet, from anywhere');
+    expect(facts[3]).toBe('Used by the shop widget');
     expect(within(row).getByText('Only 1 allowed address on the internet, from anywhere')).toBeInTheDocument();
     expect(within(row).getByText('Used by the shop widget')).toBeInTheDocument();
     // The fact line wraps, and nothing in it is cut to one line with an ellipsis.

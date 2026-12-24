@@ -112,6 +112,24 @@ export const EXCEPTIONS: readonly LintException[] = [
     by: 'maintainers',
   },
   {
+    path: 'kit/theme/classes.ts',
+    rules: ['hub/no-raw-color'],
+    why: 'token names as table data for made themes; nothing is painted from this file',
+    by: 'maintainers',
+  },
+  {
+    path: 'kit/theme/css-colour-text.ts',
+    rules: ['hub/no-raw-color'],
+    why: "turns a made theme's computed channels into CSS colour text for derive(); holds no fixed colour, and nothing is painted from this file",
+    by: 'maintainers',
+  },
+  {
+    path: 'kit/theme/recipes.ts',
+    rules: ['hub/no-raw-color'],
+    why: 'token names as table data for made themes; nothing is painted from this file',
+    by: 'maintainers',
+  },
+  {
     path: 'kit/tokenLayers.ts',
     rules: ['hub/no-raw-color'],
     why: 'the layer map files every token name in tokens.css as data, the blue family included; it sets no colour',
@@ -218,11 +236,17 @@ export const EXCEPTIONS: readonly LintException[] = [
 /** Barrel exports that draw nothing (providers, contexts), so the gallery cannot show them. */
 export const NON_VISUAL_KIT_EXPORTS: readonly string[] = [
   'SrOnly', // words for a screen reader, with no space on the screen; it draws nothing
+  'ArrangementProvider', // a context: hands a theme's page arrangements to the pages under it; it draws only its children
+  'ThemeLayoutContext', // a context object (a theme's layout for the pages under it); it draws nothing
+  'WidgetFootprint', // a context object (the size a Home card is drawn at); it draws nothing
+  'Composed', // draws only the page's own blocks, in the arrangement in force (with no theme, the page's own layout); no parts of its own (kit/layouts/composed/*.test.tsx)
   'ToolbarScope', // a plain div that sets the 32 toolbar tokens for what it wraps; it draws nothing of its own
   'SendQueue', // a class (Talk's capture frame queue, lazy chunk); it draws nothing
   'TurnRun', // runs one typed "/" ask through the chat's turn menu items once; it draws nothing
   'Handoff', // on the web it is the part it wraps (its children); its own drawing is the terminal stand-in (states/Handoff.term.tsx)
   'PageBlock', // on the web it is its children (the page's CSS sets the gap); the terminal adds one blank row under them (layouts/PageBlock.term.tsx)
   'GateAllowAll', // a context: the host's "allow everything" ask that GateCard offers when set; it draws nothing
+  'GateComputer', // a context: the computer that GateCard names in its heading when set; it draws nothing
   'DropArea', // a plain div that takes drops for what it wraps (data/drag.tsx); it draws only the drag's outline and hint
+  'ThemeDesignerEntry', // draws nothing while __HUB_DESIGNER__ is off (every build today); its panel gets a gallery specimen when the flag turns on
 ];

@@ -124,6 +124,9 @@ export default defineFixtures({
     error: { computer: { data: computer }, schedules: { error: 'server' }, ...same },
     private: { computer: { data: computer }, schedules: { error: 'forbidden' }, ...same },
     stopped: { computer: { data: { name: atlas, status: 'stopped' } }, schedules: { pending: true }, ...same },
+    // The computer is being made, or failed (the API's own status words).
+    'computer-starting': { computer: { data: { name: atlas, status: 'creating' } }, schedules: { pending: true }, ...same },
+    'computer-failed': { computer: { data: { name: atlas, status: 'failed' } }, schedules: { pending: true }, ...same },
     'no-computer': { computer: { data: null }, schedules: { pending: true }, ...same },
     // The computer list is not known yet (no computer chosen): loading, then a failed read.
     'computers-loading': { computer: { pending: true }, schedules: { pending: true }, ...same },
@@ -148,6 +151,8 @@ export default defineFixtures({
     // The newest run timed out and the kit kept its error as output, while the row's own last result (read earlier)
     // still says Worked: the failed-run line names the run History holds, and its output opens there.
     'history-timeout': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { data: { runs: [{ id: 'h-timeout', at: NOW - 15 * HOUR, result: 'timeout', exit: null, tookMs: 30000, output: 'restic: Timed out after 30 s waiting for the repository lock' }, ...runs(24 * HOUR, 39 * HOUR, okRuns(5), 94000)] } } },
+    // The newest run's `hoody` command had no login: the failed-run line says so, since Cron keeps no output.
+    'history-sign-in': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { data: { runs: [{ id: 'h-sign-in', at: NOW - 15 * HOUR, result: 'failed', exit: 77, tookMs: 900, needsSignIn: true }, ...runs(24 * HOUR, 39 * HOUR, okRuns(5), 94000)] } }, 'history:cron:root/a5': { data: { runs: [{ id: 'h-sign-in-root', at: NOW - 15 * HOUR, result: 'failed', exit: 77, tookMs: 900, needsSignIn: true }] } } },
     // Changes that do not end well: the row keeps the outcome until the user checks or dismisses it.
     'act-pending': { computer: { data: computer }, schedules: { data: base() }, ...same, act: { outcome: 'pending' } },
     'act-failed': { computer: { data: computer }, schedules: { data: base() }, ...same, act: { outcome: 'failed', code: 'disabled' } },
@@ -165,4 +170,5 @@ export default defineFixtures({
 /** Where the terminal page gate draws a state that is seen on a schedule's own detail, not on the list (StateOpen). */
 export const stateOpens: Readonly<Record<string, StateOpen>> = {
   'history-timeout': { path: '?sel=cron%3Auser%2Fa1' },
+  'history-sign-in': { path: '?sel=cron%3Auser%2Fa1' },
 };

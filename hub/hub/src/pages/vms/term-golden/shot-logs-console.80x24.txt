@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › web-1
  web-1  ● Running                                               Shut down   [⋯]
  A VM inside atlas.
@@ -6,7 +6,7 @@
  ─────────────────────────────────────────────────────────────━━━━━━───────────
  ── Logs ──────────────────────────────────────────────────────── [↻ Refresh] ─
  (•) Console  ( ) Machine  ( ) Network
-                                                                        ⧉ copy
+                                                                        [copy]
   [    0.000000] Linux version 6.12.48 (debian-kernel@lists.debian.org)
   [    1.204113] virtio_blk virtio1: [vda] 41943040 512-byte logical blocks
   (21.5 GB/20.0 GiB)

@@ -202,6 +202,29 @@ describe('the Computers tab (member)', () => {
     expect(within(a).queryByRole('button', { name: fill('pp.cx.accessOf', { name: mine[0]!.name }) })).toBeNull();
   }, 40000);
 
+  it('a member reads the computers here, cannot open one from here, and no text says the Hub cannot list them', async () => {
+    const d = await openTab('memberComputers');
+    const rows = await rowsOf(d);
+    expect(rows).toHaveLength(mine.length);
+    for (const [i, r] of rows.entries()) {
+      expect(r).toHaveTextContent(mine[i]!.name);
+      expect(within(r).queryByRole('link')).toBeNull();
+      expect(await menuOf(r)).toEqual([]);
+    }
+    await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.people'] }));
+    await userEvent.click(await within(d).findByRole('button', { name: strings['pp.levels.disclosure'] }, SLOW));
+    expect(within(d).getByText(strings['pp.levels.byId'])).toBeInTheDocument();
+    for (const k of ['pp.levels.byId', 'pp.rules.confirm.noList'] as const) {
+      expect(strings[k]).toContain(`${strings['pp.tab.computers']} tab`);
+      expect(strings[k]).not.toMatch(/can't list/i);
+    }
+    // A program's own address leads to the computer's other programs: the answer names an alias, and warns about the address.
+    expect(strings['faq.projectAccess.a']).toContain(`make an alias for its port under ${strings['tab.ports']}`);
+    expect(strings['faq.projectAccess.a']).toContain("Don't send a program's own address unless access rules protect it");
+    expect(strings['faq.projectAccess.a']).toContain(`choose ${strings['pp.tab.people']}, then ${strings['pp.add']}`);
+    expect(strings['faq.projectAccess.a']).not.toMatch(/can't list|doesn't list/i);
+  }, 40000);
+
   it("shows only what is known of each computer's own rules when the member's rules read fails, never a source", async () => {
     const d = await openTab('memberComputersRulesFail');
     const rows = await rowsOf(d);
@@ -257,7 +280,9 @@ describe('host_reinstalled: expired computers in the Computers tab', () => {
     // What happened is a band above the table, whole (a table cell is one cut line); the row's Who gets in is a dash.
     expect(c).toHaveTextContent(strings['pp.cx.by.none']);
     expect(d).toHaveTextContent(fill('pp.cx.reinstalledOf', { name: 'cedar' }));
-    expect(f).toHaveTextContent(strings['state.stopped']);
+    // Its status word is still "stopped"; only the row's expired mark says it cannot be opened (core computerShown.ts).
+    expect(f).toHaveTextContent('Expired');
+    expect(f).not.toHaveTextContent(strings['state.stopped']);
     expect(d).not.toHaveTextContent(fill('pp.cx.reinstalledOf', { name: 'fjord' }));
     expect(f).not.toHaveTextContent(strings['pp.cx.by.none']);
   }, 40000);

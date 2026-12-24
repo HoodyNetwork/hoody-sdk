@@ -235,7 +235,7 @@
   "sb.err.tmpNeedsPrivate": "Attiva la cartella temporanea dedicata per impostarne la dimensione.",
   "np.new": "Nuovo programma",
   "np.title": "Nuovo programma",
-  "np.sub": "“Aggiungi programma” lo conserva. “Esegui ora” lo avvia una volta sola.",
+  "np.sub": "Esegue un tuo comando su questo computer, in background.",
   "np.mode": "Esecuzione",
   "np.mode.keep": "Conserva",
   "np.mode.keep.d": "Il programma resta salvato su questo computer. Avvialo quando vuoi o insieme al computer.",

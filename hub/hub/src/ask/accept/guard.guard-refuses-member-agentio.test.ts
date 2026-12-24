@@ -11,7 +11,7 @@ const guarded = (x: World) => guardIO(x.agent as any, { acct: ACCOUNT, container
 
 /** AgentIO's own members (ask/data.ts), spelled out here so the guard's list is checked against a second copy. */
 const MEMBERS = ['health', 'version', 'authStatus', 'probe', 'signIn', 'sessions', 'create', 'attach', 'turn', 'turns', 'receipt', 'command', 'interrupt', 'stop',
-  'commandGet', 'withdraw', 'createKeyGet', 'createKeyRetire', 'turnByKey', 'turnKeyRetire', 'commandByKey', 'commandKeyRetire', 'state', 'claudeCode', 'replay', 'transcript', 'confirm', 'answer', 'approval', 'yolo', 'cancel', 'stream', 'computer', 'start', 'alive', 'acpDefault', 'replaceLogin', 'signInState', 'owner', 'reviewReports', 'cancelTask'];
+  'commandGet', 'withdraw', 'createKeyGet', 'createKeyRetire', 'turnByKey', 'turnKeyRetire', 'commandByKey', 'commandKeyRetire', 'state', 'claudeCode', 'delegated', 'replay', 'transcript', 'confirm', 'answer', 'approval', 'yolo', 'cancel', 'stream', 'computer', 'start', 'alive', 'acpDefault', 'replaceLogin', 'signInState', 'owner', 'reviewReports', 'cancelTask'];
 const INHERITED = ['valueOf', 'toString', 'toLocaleString', 'constructor', '__proto__', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
   '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__', 'then', 'toJSON', 'notAMember'];
 

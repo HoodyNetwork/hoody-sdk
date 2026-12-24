@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  Chats   Agents  ▌Automations   Knowledge   Settings
+  Workflows  ▌Loops   TODOs
+ Loops                      Loops, TODOs and workflows  [+ New loop in a chat…]
+ A loop repeats a prompt in one chat on a timer.
+ !  Loops could not be read                                  Try again  Details
+    This computer’s access settings keep the Hub out.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

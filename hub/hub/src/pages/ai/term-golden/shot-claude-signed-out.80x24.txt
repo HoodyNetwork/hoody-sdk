@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
@@ -10,15 +10,15 @@
  Use your own Claude plan through Claude Code on this computer.
  ─────────────────────────────────────────────────────────────────────────────▄
                                                                               █
- Claude Code on this computer    [Open a terminal to sign in] Do it myself    ▀
+ Claude Code on this computer       [Open a terminal to sign in] Do it myself ▀
  Not signed in to Claude Code
 
  ─────────────────────────────────────────────────────────────────────────────
 
- Sign-in on other computers      [Copy sign-in…]
- Copy Claude Code's sign-in
- from a computer where it works
- to another computer of this
- realm.
+ Sign-in on other computers                                   [Copy sign-in…]
+ Copy Claude Code's sign-in from a computer where it works
+ to another computer of this realm.
 
+ Settings on other computers                                 [Copy settings…]
+ Copy Claude Code's settings, agents, commands and skills
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

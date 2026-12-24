@@ -6,27 +6,27 @@
  Email               3 │   Connect   Endpoints
  Domains               │  ──────────━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  / Search endpoints         Filters ▾                              1402 endpoints  [↻ Refresh]
+ Demo                  │  / Search endpoints         Filters ▾                              1537 endpoints  [↻ Refresh]
  Vault                 │
-                       │  ▸ Agent · 26 resources · 352 endpoints Agent · Agents · Audio                               █
+                       │  ▸ Agent · 26 resources · 393 endpoints Agent · Agents · Audio                               █
 On atlas ▾             │                                                                                              █
- Programs              │  ▸ Account API · 38 resources · 397 endpoints Abuse Notices · Activity Logs · AI             █
+ Programs              │  ▸ Account API · 42 resources · 463 endpoints Abuse Notices · Activity Logs · Addresses      █
  Schedules             │                                                                                              █
- Scripts               │  ▸ Brows… · 8 resources · 43 endpoints Browser Interaction · Browser State · Browsing History█
+ Scripts               │  ▸ Brows… · 8 resources · 70 endpoints Browser Interaction · Browser State · Browsing History█
  Logs                  │                                                                                              █
  Tunnels               │  ▸ Code · 4 resources · 11 endpoints extensions · health · static                            █
  Notes                 │                                                                                              █
- AI                    │  ▸ Cron · 4 resources · 16 endpoints crontab · entries · events                              █
+ AI    Waiting for you │  ▸ Cron · 4 resources · 16 endpoints crontab · entries · events                              █
  VMs                   │                                                                                              █
                        │  ▸ cURL · 7 resources · 24 endpoints curl · events · jobs                                    █
                        │                                                                                              █
                        │  ▸ Daemon · 5 resources · 25 endpoints Control · Health · Programs                           █
                        │                                                                                              █
-                       │  ▸ Display · 5 resources · 48 endpoints Display · Health · Input                             █
+                       │  ▸ Display · 5 resources · 49 endpoints Display · Health · Input                             █
                        │                                                                                              █
 Account                │  ▸ Egress · 1 resource · 6 endpoints egress                                                  █
  Plans & Billing       │                                                                                              █
- Referrals             │  ▸ Exec · 22 resources · 84 endpoints Cache · Dependencies · Env                             █
+ Referrals             │  ▸ Exec · 21 resources · 84 endpoints Cache · Dependencies · Env                             █
  Keys and tokens       │                                                                                              █
 ▌API                   │  ▸ Files · 15 resources · 127 endpoints Archives · Authentication · Backends                 █
  Notifications      26 │                                                                                              ░

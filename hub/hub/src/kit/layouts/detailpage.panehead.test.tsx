@@ -49,11 +49,11 @@ describe('DetailPage in a pane: the header', () => {
     expect(buttons.some((b) => b.startsWith(overlayStrings.more))).toBe(false);
   });
 
-  it('menuLabel names the full page\'s ⋯ menu too; it is the PageHeader menu (kept on the title row), frameless as the pane\'s', async () => {
+  it('menuLabel names the full page\'s ⋯ menu too; it is the PageHeader menu (kept on the title row), framed as the pane\'s', async () => {
     await mount(() => <Detail pane={false} header={{ title: 'atlas', actions: <Button>Open</Button> }} menuLabel="Actions for atlas" />);
     const more = within(header()).getByRole('button', { name: /^Actions for atlas/ });
     expect(more.closest('[data-head-menu]')).not.toBeNull();
-    expect(more.className).toMatch(/\bghost\b/);
+    expect(more).toHaveAttribute('data-more', '');
     expect(within(header()).getAllByRole('button').map(named).at(-1)).toMatch(/^Actions for atlas/);
   });
 

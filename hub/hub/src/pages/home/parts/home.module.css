@@ -1,4 +1,4 @@
-/* Home's own parts: how it fits together, first steps, Needs you, Start something, realms, shortcuts.
+/* Home's own parts: how it fits together, Needs you, Start something, realms, shortcuts.
    Tokens only; light and dark come from them. */
 
 /* Ask and the computer summary share the cut widget. The dot field fills the card; --hx-ask-plate (none by default)
@@ -30,11 +30,13 @@
 
 .agent {
   color: var(--hx-acc-edge);
-  font: var(--t-stat);
+  font: var(--t-card-lead);
 }
 
 .agent bdi {
+  padding-block: var(--label-pad);
   color: var(--hx-ink);
+  text-box: var(--label-box);
 }
 
 .fleet {
@@ -188,53 +190,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-}
-
-/* ── First steps ──────────────────────────────────────────────────────────── */
-.firstSteps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-5);
-  min-width: 0;
-}
-
-/* Each group of the body (milestones; the try list) and the card's column (body; foot): spacing is the gap. */
-.stepsGroup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.stepsCardBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.stepsHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-2);
-}
-
-.stepsHead:empty {
-  display: none;
-}
-
-.stepsTitle,
-.tryTitle {
-  margin: 0;
-  color: var(--hx-muted);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
-}
-
-.stepsFoot {
-  margin: 0;
-  font-size: var(--fs-sm);
 }
 
 /* ── Needs you ────────────────────────────────────────────────────────────── */
@@ -429,6 +384,7 @@
   justify-content: center;
   inline-size: 28px;
   block-size: 28px;
+  border-radius: var(--r-1);
   background: var(--tile-icon-bg, var(--hx-fill));
   color: var(--tile-icon-ink, var(--hx-ink));
   transition: background var(--dur-hover) var(--ease-out);
@@ -604,6 +560,14 @@
   }
 }
 
+/* The compact form (a theme's xs footprint: one key and All shortcuts) takes only the rows it fills, not the five keys',
+   each as high as its own tile (not the taller one's), so the two fit the xs body (152 px) without scrolling. */
+.keyCard[data-compact] .keyGrid {
+  grid-template-rows: none;
+  grid-auto-rows: auto;
+  gap: var(--sp-1);
+}
+
 .keyRows {
   display: contents;
 }
@@ -638,5 +602,37 @@
 @container content (width < 600px) {
   .realms {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A state block a theme sized (the skeleton, the read error, the setup error band, an empty realm; catalogue sizes
+   m, l, xl): one grid item spanning that many tracks, clamped to the tracks below (as the card footprints are). Only
+   under a theme's arrangement; the default Hub draws these blocks across the row, without this wrapper. */
+.stateSpan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.stateSpan[data-span='m'] {
+  grid-column: span 2;
+}
+
+.stateSpan[data-span='l'],
+.stateSpan[data-span='xl'] {
+  grid-column: span 3;
+}
+
+@container content (width < 1180px) {
+  .stateSpan[data-span='l'],
+  .stateSpan[data-span='xl'] {
+    grid-column: span 2;
+  }
+}
+
+@container content (width < 600px) {
+  .stateSpan[data-span] {
+    grid-column: 1 / -1;
   }
 }

@@ -153,12 +153,12 @@ describe('AgentsView', () => {
     await userEvent.click(rowOf(/reviewer/));
     const ov = screen.getByRole('article', { name: /reviewer/ });
     // The place is the row's tag and the detail header's (the overview holds the facts below them).
-    expect(screen.getAllByText('Shipped copy')).toHaveLength(2);
+    expect(screen.getAllByText('Copy of a built-in')).toHaveLength(2);
     expect(within(ov).getByText(strings['ov.modelInherits'])).toBeTruthy();
     expect(within(ov).getByText(strings['tools.every'])).toBeTruthy();
     expect(within(ov).getByText(strings['ov.skillsDepend'])).toBeTruthy(); // skills: [] but no reported tool list
     expect(within(ov).getByText('/home/ada/.hoody/agents/reviewer.md')).toBeTruthy();
-    expect(within(ov).getByText(/Tools the shipped reviewer has and this file does not: web_fetch/)).toBeTruthy();
+    expect(within(ov).getByText(/Tools the built-in reviewer has and this file does not: web_fetch/)).toBeTruthy();
     expect(rowOf(/reviewer/).getAttribute('aria-selected')).toBe('true');
   });
 

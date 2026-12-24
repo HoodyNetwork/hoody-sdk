@@ -18,7 +18,8 @@ describe('computers: links.alias opens the alias drawer for that port', () => {
     const { router } = await renderPage(page, { path: links.alias('atlas.00a1', 3000) });
     expect(await screen.findByRole('dialog', { name: title(3000) }, { timeout: 8000 })).toBeInTheDocument();
     await waitFor(() => expect((router.state.location.search as Record<string, unknown>).alias).toBeUndefined());
-    expect((router.state.location.search as Record<string, unknown>).sel).toBe('atlas.00a1');
+    // A link in the old form (four characters) opens its computer; the address then names it for certain (computerSel).
+    expect((router.state.location.search as Record<string, unknown>).sel).toBe('atlas.0000000000a1');
   }, 40000);
 
   it('with no port it builds alias=new, which opens the drawer with a Port field to type and drops the key', async () => {
@@ -27,7 +28,8 @@ describe('computers: links.alias opens the alias drawer for that port', () => {
     const d = await screen.findByRole('dialog', { name: strings['alias.make'] }, { timeout: 8000 });
     expect(within(d).getByRole('textbox', { name: strings['aliasd.port'] })).toHaveValue('');
     await waitFor(() => expect((router.state.location.search as Record<string, unknown>).alias).toBeUndefined());
-    expect((router.state.location.search as Record<string, unknown>).sel).toBe('atlas.00a1');
+    // A link in the old form (four characters) opens its computer; the address then names it for certain (computerSel).
+    expect((router.state.location.search as Record<string, unknown>).sel).toBe('atlas.0000000000a1');
   }, 40000);
 
   for (const bad of ['abc', '0', '65536', '80.5', '-1', 'NEW', 'new1']) {

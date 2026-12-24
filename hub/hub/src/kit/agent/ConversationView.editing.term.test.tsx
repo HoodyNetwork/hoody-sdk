@@ -1,10 +1,10 @@
 // ConversationView.term: a gate arriving while the person types in the composer never takes the focus from it (the web
 // rule: ConversationView.tsx passes `typing={p.typing || editing}`, useEditing in takesText.ts). The AI page
 // (pages/ai/parts/Conversation.tsx) passes no `typing`, so in the terminal only the frame's own reading protects the
-// composer: without it GateCard.term's arrival effect (line 227, `if (typing) return`) moves the focus to Deny, and the
-// next "y" the person meant as text allows the command once.
+// composer: without it GateCard.term's arrival effect (`if (p.typing || inField) return`) moves the focus to the card, and the
+// next letters the person meant as text are lost.
 // The second test is the positive control: the reading is about TEXT fields, not "anywhere in the frame"; off a field,
-// an arriving gate still takes the focus to Deny (the safe choice), and leaving the field clears the reading. The third:
+// an arriving gate still takes the focus (to the card itself), and leaving the field clears the reading. The third:
 // every text field in the frame counts (a card's reason), not only the composer.
 import { afterEach, expect, test } from 'bun:test';
 import { useState, type ReactNode } from 'react';
@@ -18,6 +18,8 @@ import { withGateArm } from './gateArm';
 import { scriptedSource, type ScriptedSource } from './scriptedSource.fixture';
 
 const GATE: GateView = { kind: 'confirm', risk: 'restarts a service', tool: 'bash', params: { command: 'systemctl --user restart web' }, offerSession: false };
+/** The approval card itself, by its name. */
+const CARD = 'Your agent needs your approval';
 
 let t: TestTerm | null = null;
 let restore: (() => void) | null = null;
@@ -90,7 +92,7 @@ test('a gate arriving while the person types in the composer leaves the focus th
 
 // Catches `fc.inField()` (line 40: a button in the frame is not typing) and the reading on every focus change (line 41:
 // leaving the field clears it). Either broken, the arriving card leaves the focus on Attach.
-test('after Tab from the composer to a button, an arriving gate takes the focus to Deny; "n" denies', async () => {
+test('after Tab from the composer to a button, an arriving gate takes the focus; "n" denies only once on its button', async () => {
   restore = withGateArm(0);
   const src = chat();
   const typed: string[] = [];
@@ -102,7 +104,11 @@ test('after Tab from the composer to a button, an arriving gate takes the focus 
   src.push({ k: 'gate', gate: GATE });
   src.tick();
   await t.settle();
-  expect(focusedName(t)).toBe('Deny');
+  expect(focusedName(t)).toBe(CARD);
+  t.mockInput.pressKey('n');
+  await t.settle();
+  expect(src.recorded.decide).toEqual([]);
+  await focusOn(t, 'Deny');
   t.mockInput.pressKey('n');
   await t.settle();
   expect(src.recorded.decide.map((x) => x.d.choice)).toEqual(['deny']);
@@ -111,8 +117,8 @@ test('after Tab from the composer to a button, an arriving gate takes the focus 
 });
 
 // The rule covers every text field in the frame, not only the composer (the web's root is the whole frame): a second gate
-// arriving while the person writes the reason on the first card leaves the focus in that reason (GateCard.term line 227
-// through `typing`). Catches `fc.containsFocus(frame.current)` scoped to the frame (line 40; a reading of the composer
+// arriving while the person writes the reason on the first card leaves the focus in that reason (GateCard.term's arrival
+// effect, through `typing`). Catches `fc.containsFocus(frame.current)` scoped to the frame (line 40; a reading of the composer
 // box alone misses this field) and line 78.
 test('writing a reason on one card when a second gate arrives: the focus stays in the reason; "y" stays text', async () => {
   restore = withGateArm(0);
@@ -120,11 +126,11 @@ test('writing a reason on one card when a second gate arrives: the focus stays i
   const typed: string[] = [];
   t = await drawTest(<Host src={src} slot={<Slot typed={typed} onAttach={() => {}} />} height={40} />, { width: 120, height: 40 });
   await t.settle();
-  await focusOn(t, 'Attach'); // off the field: the first card takes the focus to its Deny on arrival
+  await focusOn(t, 'Attach'); // off the field: the first card takes the focus on arrival
   src.push({ k: 'gate', gate: GATE });
   src.tick();
   await t.settle();
-  expect(focusedName(t)).toBe('Deny');
+  expect(focusedName(t)).toBe(CARD);
   await focusOn(t, 'Add a reason');
   t.mockInput.pressEnter();
   await t.settle();

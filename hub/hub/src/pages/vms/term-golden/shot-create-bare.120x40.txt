@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New VM inside atlas                                                                  [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │                                                                                              █
@@ -9,32 +9,32 @@
  Demo                  │ │                                                                                           │█
  Vault                 │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
                        │                                                                                              █
-On atlas ▾             │ 2 GB RAM · 2 cores · 20 GB disk · BIOS (this computer has no UEFI) · Screen on               █
+On atlas ▾             │ 2 GB RAM · 2 CPUs · 20 GB disk · BIOS (this computer has no UEFI) · Screen on                █
  Programs              │                                                                                              █
  Schedules             │ ── The VM ───────────────────────────────────────────────────────────────────────────────────█
  Scripts               │                                                                                              █
- Logs                  │ Name                            ┃  my-vm                                                     █
- Tunnels               │ Lower-case letters, digits and                                                               █
- Notes                 │ hyphens. It cannot be changed                                                                █
- AI                    │ later.
+ Logs                  │ Name                                     ┃  my-vm                                            █
+ Tunnels               │ Lower-case letters, digits and hyphens.                                                      █
+ Notes                 │ It cannot be changed later.                                                                  █
+ AI    Waiting for you │                                                                                              █
 ▌VMs                   │
-                       │
                        │
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────
                        │ System
-                       │ Sets the starting sizes and what the system needs to start.
+                       │ Sets sizes and start settings. The system itself comes from what you pick under Start from.
                        │
-Account                │ (•) Linux
- Plans & Billing       │     2 GB RAM · 2 CPUs · 20 GB disk · BIOS
- Referrals             │ ( ) Windows 11 (unavailable)
- Keys and tokens       │     Needs UEFI, which this computer does not have.
- API                   │ ( ) Windows Server (unavailable)
- Notifications      26 │     Needs UEFI, which this computer does not have.
- Account               │ ( ) Other
-                       │     2 GB RAM · 2 CPUs · 20 GB disk · BIOS
- + Rent servers        │
- Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Support             2 │ What goes on the disk
+                       │ (•) Linux
+Account                │     2 GB RAM · 2 CPUs · 20 GB disk · BIOS
+ Plans & Billing       │ ( ) Windows 11 (unavailable)
+ Referrals             │     Needs UEFI, which this computer does not have.
+ Keys and tokens       │ ( ) Windows Server (unavailable)
+ API                   │     Needs UEFI, which this computer does not have.
+ Notifications      26 │ ( ) Other
+ Account               │     2 GB RAM · 2 CPUs · 20 GB disk · BIOS
+                       │
+ + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │ What goes on the disk
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                           [Cancel]  Create VM
  Typing · page shortcuts paused

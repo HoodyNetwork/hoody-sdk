@@ -9,14 +9,14 @@
  Demo                  │     Usage               │   Sends to ↑                            Kind             State
  Vault                 │                         │ ▌ atlas · port 8080, /mail              Before delivery  ● Paused
                        │   Inboxes               │   https://hooks.example.test/mail       After delivery   ● Active
-On atlas ▾             │   Aada@hoody.email2     │
- Programs              │   Awork@ada.hoody.ema…  │
- Schedules             │   Oorders@hoodymail.t…  │
+On atlas ▾             │   A ada@hoody.email  2  │
+ Programs              │   A work@ada.hoody.… 1  │
+ Schedules             │   O orders@hoodymail.…  │
  Scripts               │                         │
  Logs                  │                         │
  Tunnels               │                         │
  Notes                 │                         │
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │
                        │                         │
                        │                         │

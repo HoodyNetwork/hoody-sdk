@@ -9,14 +9,14 @@
  Demo                  │     Usage               │   turns it on.
  Vault                 │                         │
                        │   Inboxes               │ ── Provided by Hoody ───────────────────────────────────────────────
-On atlas ▾             │   Aada@hoody.email2     │ Hoody runs these domains: there are no records to add.
- Programs              │   Awork@ada.hoody.ema…  │ hoody.email ✓ Ready                                    [New address]
- Schedules             │   Oorders@hoodymail.t…  │   The default · 1 address
+On atlas ▾             │   A ada@hoody.email  2  │ Hoody runs these domains: there are no records to add.
+ Programs              │   A work@ada.hoody.… 1  │ hoody.email ✓ Ready                                    [New address]
+ Schedules             │   O orders@hoodymail.…  │   The default · 1 address
  Scripts               │                         │ ada.hoody.email · Your subdomain                            [Manage]
  Logs                  │                         │   Any name before @ reaches you
  Tunnels               │                         │ hoodymail.test · Not in your plan
  Notes                 │                         │   1 address
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │
                        │                         │
                        │                         │

@@ -164,7 +164,8 @@ export interface ItemProps {
   title: string;
   /** The accessible name when the row says more than its title. */
   name?: string;
-  /** The row opens something: click or Enter on the row. */
+  /** The row opens something: click or Enter on the row. With `href` too, the title stays a link (a new tab, copy the
+   *  address) and a plain press runs this in place of the link's own navigation (a drawer's opener, useDrawerParam). */
   onOpen?: () => void;
   /** Destination for navigation. */
   href?: string;
@@ -181,6 +182,11 @@ export interface ItemProps {
   meta?: readonly [string] | readonly [string, string];
   /** `tip` (at most 200 characters) makes the pill's words an InfoTip that explains the status. */
   status?: { tone: Tone; label: string; tip?: string };
+  /** What kind of thing the row is ("Agent", "Command"): a plain tag beside the title, never a state's pill. `tip` as `status`. */
+  tag?: { label: string; tip?: string };
+  /** The status takes its own line under the title in every row, whatever the title's length (a narrow list whose titles
+   *  differ in length reads as one column). Default: beside the title while it fits. */
+  statusBelow?: boolean;
   /** Structured facts under the row (since, reasons, last failure). */
   details?: readonly Fact[];
   /** Controls associated with this content. */

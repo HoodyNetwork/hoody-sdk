@@ -81,14 +81,14 @@ function rewriteObserved(pending: Rewrite, next: Transcript): boolean {
 }
 
 /** The part of a turn's state a late frame may change on an ended turn: its text, steps and edits, and every boundary the reducer keeps
- *  over that text (responses, acceptance, rejection, carried copies, a cancel's check), and the history those are read in (its
- *  incarnation, the ones left behind, the epoch): a new history's backlog moves to it once, not on every frame. Never the outcome or a
- *  response's counts. */
+ *  over that text (responses, acceptance, rejection, carried copies, a cancel's check), its workflow runs (how one ended), and the
+ *  history those are read in (its incarnation, the ones left behind, the epoch): a new history's backlog moves to it once, not on every
+ *  frame. Never the outcome or a response's counts. */
 function lateText(r: L.AskState): Partial<L.AskState> {
-  const { segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq, respAt, lastResp, lastDoneEmpty, doneAt, prevDoneAt,
+  const { runs, segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq, respAt, lastResp, lastDoneEmpty, doneAt, prevDoneAt,
     replayedTo, unsureTo, unsureHard, missed, acceptedTo, doneRetired, carried, rejectPending, rejectFrom, rejectWhy, cancelFrom, cancelChecked, gapWithheld, bareFlushes, replayAt, replayAnchor, placed,
     inc, retired, epoch } = r;
-  return { segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq, respAt, lastResp, lastDoneEmpty, doneAt, prevDoneAt,
+  return { runs, segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq, respAt, lastResp, lastDoneEmpty, doneAt, prevDoneAt,
     replayedTo, unsureTo, unsureHard, missed, acceptedTo, doneRetired, carried, rejectPending, rejectFrom, rejectWhy, cancelFrom, cancelChecked, gapWithheld, bareFlushes, replayAt, replayAnchor, placed,
     inc, retired, epoch };
 }
@@ -302,7 +302,7 @@ export class ConversationStore {
   envelope(raw: unknown): unknown {
     if (!this.segment || !L.isObj(raw) || !L.isObj(raw.event) || raw.turn_id ||
         (raw.incarnation && raw.incarnation !== this.incarnation) || Number(raw.seq) <= this.sequence ||
-        !/^event\.(stream_chunk|stream_done|tool_call|tool_result|agent_done|confirm_request|user_question)$/.test(String(raw.event.type))) return raw;
+        !/^event\.(stream_chunk|stream_done|tool_call|tool_result|agent_done|confirm_request|user_question|workflow_(start|step_start|step_done|complete))$/.test(String(raw.event.type))) return raw;
     return { ...raw, turn_id: this.segment };
   }
   private blind(): void {
@@ -502,7 +502,7 @@ export class ConversationStore {
             (e.turn_id && e.turn_id !== this.segment)) this.segment = null;
         if (/^event\.(agent_done|turn_discarded|clear|trim_result|compacted|replay|command_committed|command_settled)$/.test(name)) this.required++;
         const waiting = L.seg(e.turn_id) && this.deferred.get(e.turn_id);
-        if (waiting && o.historical && /^event\.(stream_chunk|stream_done|retry|account_rotated|tool_call|tool_result|agent_done|turn_discarded|error|command_committed)$/.test(name))
+        if (waiting && o.historical && /^event\.(stream_chunk|stream_done|retry|account_rotated|tool_call|tool_result|agent_done|turn_discarded|error|command_committed|workflow_(start|step_start|step_done|complete))$/.test(name))
           // (replayed frames: `backlog`, so a replay's text keeps its floor once the command is known)
           waiting.s = L.reduce(waiting.s, { type: 'frame', name: name.slice(6), data: e, backlog: true });
         if (name === 'event.clear') this.changed('clear', undefined, o.historical);
@@ -607,7 +607,8 @@ export class ConversationStore {
       case 'turn': {
         const a = o.action;
         let t = o.id ? this.identified.get(o.id) : C.current(this.view);
-        if (!t && o.id && a.type === 'frame' && /^(user_echo|stream_chunk|tool_call|tool_result|agent_done|turn_discarded|confirm_request|user_question|error)$/.test(a.name)) {
+        // (a workflow runs in a turn of its own with no echo: its start is the turn's first frame)
+        if (!t && o.id && a.type === 'frame' && /^(user_echo|stream_chunk|tool_call|tool_result|agent_done|turn_discarded|confirm_request|user_question|error|workflow_start|workflow_complete)$/.test(a.name)) {
           const active = C.current(this.view);
           t = this.operation(o.id, a.now ?? 0, C.running(active));
           // A turn that starts with no echo (the agent need not send the fix turn's): the next untagged echo is nobody's in particular.
@@ -645,7 +646,8 @@ export class ConversationStore {
               this.put({ ...t, s: { ...t.s, segs, fixes, seq, reviewSeg, ...(done ? { review, reviewSince } : {}) } }, t);
               return true;
             }
-            if (a.data.turn_id !== o.id || !['stream_chunk', 'stream_done', 'retry', 'account_rotated', 'tool_call', 'tool_result', 'error', 'agent_done', 'command_committed'].includes(a.name)) return false;
+            if (a.data.turn_id !== o.id || !['stream_chunk', 'stream_done', 'retry', 'account_rotated', 'tool_call', 'tool_result', 'error', 'agent_done', 'command_committed',
+              'workflow_start', 'workflow_step_start', 'workflow_step_done', 'workflow_complete'].includes(a.name)) return false;
             // The text and its boundaries (rejection, acceptance, carried copies, a cancel's check), with one rule for every late frame;
             // never the turn's outcome or a response's counts (the receipt has them). An error frame also brings its payment failure on
             // a failed turn; the end frame, that the turn was seen to its end (a cancel's check).

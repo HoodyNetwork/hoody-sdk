@@ -3,8 +3,8 @@
 // and to a Full control member. Save… reads the rules again and, for the owner, the project's computers with whether
 // each keeps rules of its own; any read failing: no confirm. Rules that read differently from what was shown are
 // shown again and need a second press (as the computer drawer's "Use only the project's rules"). The confirm always
-// opens with the chosen mode's line, then the owner's counts "of the computers shown" or, for a member, that the Hub
-// can't list them, then the lines every confirm carries; never a promise for a computer with rules of its own.
+// opens with the chosen mode's line, then the owner's counts "of the computers shown" or, for a member, that they
+// are not counted here, then the lines every confirm carries; never a promise for a computer with rules of its own.
 //
 // The write goes with If-Match, the version read at the press: 412 means changed elsewhere, nothing changed here. A
 // lost answer is held by core (lock project.rules, base host, every realm view) and only a fresh read of the rules
@@ -48,7 +48,7 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
   /** The choices and Save are offered: a document of the three (projectMode) and a caller who may change it. The
    *  tracking of a send shows either way. */
   editable: boolean;
-  /** The caller owns the project: only the owner can list its computers, so only the owner's confirm counts them. */
+  /** The caller owns the project: only the owner's confirm reads and counts its computers. */
   owner: boolean;
 }) {
   const t = useStrings(strings);

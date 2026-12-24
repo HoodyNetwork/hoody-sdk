@@ -12,8 +12,8 @@ import { CountryFlag } from '@kit/controls/CountryFlag';
 import { flagged } from '@kit/format';
 import { SR_ONLY } from '@kit/controls/SrOnly';
 import { IconButton } from '@kit/controls/Button';
-import { ComputerMark } from '@kit/data/ComputerMark';
-import { RowNote, StatusPill } from '@kit/data/Display';
+import { ComputerLetter, ComputerStatePill, useComputerStateWord, useComputerStateWords } from '@kit/data/ComputerRow';
+import { RowNote } from '@kit/data/Display';
 import { SearchField } from '@kit/forms/fields';
 import { Icon, type IconName } from '@kit/icons';
 import { useMedia } from '@kit/media';
@@ -31,25 +31,43 @@ import { Spinner } from '@kit/states/States';
 import { makeT, useStrings } from '@kit/strings';
 import kitStrings from '@kit/strings.en.json';
 import { chromeHidden, restoreChrome } from './chrome';
-import { initials, switchTarget, useShellData } from './context';
+import { initials, type ShellComputer, shownStateOf, switchTarget, useShellData } from './context';
 import { shownRealmName } from './realmName';
 import { type PageLink, usePageLink, useServedPage, useServedPageLink } from './pageLinks';
 import { OFFERED, type LookName } from './looks';
 import { useShellPrefs } from './prefs';
+import { SOCIAL } from './publicLinks';
 import { OPEN_REALM } from './realmParam';
 import { useRenameRealms } from './RenameRealms';
 import strings from './strings.en.json';
+import type { ReadyTheme } from '@core/hubReadyTheme';
+import type { Translate } from '@kit/strings';
+import { useDrawnReadyTheme, usePageOnlyReadyTheme, useReadyTheme, useRecordedReadyTheme } from './readyTheme';
+import { useThemePreviewLive } from '@core/themeApply';
+import { endThemePreview } from './themePreview';
+import { useResetLoad } from './resetLoad';
+import { canWriteReadyTheme, checkAgain, choosePageOnly, switchAgain, switchReadyTheme, undoThemeChange, useThemeSwitch, type SwitchRow } from './themeSwitch';
 import s from './Switchers.module.css';
 
 /** The name includes a confirmed state even when the narrow layout only draws its mark. */
-function ComputerState({ running, id }: { running?: boolean; id: string }) {
-  const t = useStrings(strings);
-  if (typeof running !== 'boolean') return null;
-  return (
-    <StatusPill tone={running ? 'ok' : 'neutral'} dot>
-      <span className={s.stateText} id={id}>{t(running ? 'top.computerTipRunning' : 'top.computerTipNotRunning')}</span>
-    </StatusPill>
-  );
+function ComputerState({ computer, id }: { computer?: ShellComputer; id: string }) {
+  const state = shownStateOf(computer);
+  return state ? <ComputerStatePill state={state} wordId={id} wordClassName={s.stateText} /> : null;
+}
+
+/** Where a listed computer runs, under its name: the country's flag, the city and the server's name. */
+function ComputerPlace({ computer: c }: { computer: ShellComputer }) {
+  if (!c.location) return null;
+  return <span className={s.itemSub}>{c.flag ? <CountryFlag code={c.flag}>{c.location}</CountryFlag> : <bdi>{c.location}</bdi>}</span>;
+}
+
+/** A listed computer's state at its row's end, all of the list starting in one line. `hidden`: the row is described by the
+ *  word instead of holding it. */
+function RowState({ computer, wordId, hidden }: { computer: ShellComputer; wordId?: string; hidden?: boolean }) {
+  const states = useComputerStateWords(useShellData().computers.map(shownStateOf));
+  const state = shownStateOf(computer);
+  if (!state) return null;
+  return <span className={s.running} aria-hidden={hidden || undefined}><ComputerStatePill state={state} columnLabels={states} wordId={wordId} /></span>;
 }
 
 /** `link` with a query or hash added. */
@@ -426,6 +444,7 @@ export function ComputerSwitcher() {
   const data = useShellData();
   const getLink = useGetComputerLink();
   const tk = useStrings(overlayStrings);
+  const word = useComputerStateWord();
   const current = data.computers.find((c) => c.id === data.computerId);
   const any = data.computers.length > 0;
   // A list the shell does not know is never "No computers yet": it reads as loading, or as not loaded with Try
@@ -467,13 +486,14 @@ export function ComputerSwitcher() {
     else data.setComputer?.(String(k));
   };
   // The shown computer's facts on hover or focus: name, its realm when one realm is shown (All realms
-  // lists computers of several), where it runs, and whether it runs. None while no listed computer is shown.
+  // lists computers of several), where it runs, and its state. None while no listed computer is shown.
   // The visible name and state precede "Computer". The description adds the realm and location.
   const realm = data.realmId === 'all' ? undefined : data.realms.find((r) => r.id === data.realmId);
   const place = current && flagged(current.flag, current.location);
   const location = [realm?.name, place].filter((f): f is string => !!f);
-  const known = typeof current?.running === 'boolean';
-  const facts = current ? [current.name, ...location, ...(known ? [t(current.running ? 'top.computerTipRunning' : 'top.computerTipNotRunning')] : [])] : [];
+  const state = shownStateOf(current);
+  const known = state !== undefined;
+  const facts = current ? [current.name, ...location, ...(state ? [word(state)] : [])] : [];
   const trigger = (
     <AriaButton
       id={selfId}
@@ -483,18 +503,19 @@ export function ComputerSwitcher() {
       ref={keys}
       data-hub-switch="computer"
     >
-      {current?.color && <ComputerMark color={current.color} />}
+      {current && <ComputerLetter name={current.name} color={current.color} />}
       {current?.flag && (
         <span className={s.flag} aria-hidden="true">
           <CountryFlag code={current.flag} />
         </span>
       )}
-      <span id={textId} className={cx(s.triggerText, s.computerName)}>
-        {current ? <bdi>{current.name}</bdi> :
+      {/* Its own direction (dir="auto"), so a Latin name cut short in a right-to-left page loses its end, not its start. */}
+      <span id={textId} dir="auto" className={cx(s.triggerText, s.computerName)}>
+        {current ? current.name :
           t(read === 'loading' ? 'top.computerLoading' : read === 'unknown' ? 'top.computerNotLoaded' : !any ? 'top.computerNoneYet' : data.computerId ? 'top.computerUnlisted' : 'top.computerAll')}
       </span>
       {known && ' '}
-      <ComputerState running={current?.running} id={`${textId}-state`} />
+      <ComputerState computer={current} id={`${textId}-state`} />
       {read === 'loading' ? <ListBusy /> : <Icon name="chevron-down" size="sm" className={s.caret} />}
       {current && (
         <span id={tipId} className={SR_ONLY}>
@@ -535,23 +556,16 @@ export function ComputerSwitcher() {
           )}
           {data.computers.map((c, index) => (
             <MenuItem key={c.id} id={c.id} className={s.item} textValue={c.name}
-              aria-describedby={typeof c.running === 'boolean' ? `${textId}-status-${index}` : undefined}>
+              aria-describedby={shownStateOf(c) ? `${textId}-status-${index}` : undefined}>
               {({ isSelected }) => (
                 <>
-                  {typeof c.running === 'boolean' && <span className={cx(s.live, c.running && s.liveOn)} aria-hidden="true" />}
-                  {c.color && <ComputerMark color={c.color} />}
-                  <span className={s.flag} aria-hidden="true">
-                    <CountryFlag code={c.flag} />
-                  </span>
+                  <ComputerLetter name={c.name} color={c.color} />
                   <span className={s.itemText}>
                     <span>{c.name}</span>
-                    {c.location && <bdi className={s.itemSub}>{c.location}</bdi>}
+                    {c.location && ' '}
+                    <ComputerPlace computer={c} />
                   </span>
-                  {typeof c.running === 'boolean' && (
-                    <span id={`${textId}-status-${index}`} aria-hidden="true" className={s.running}>
-                      {t(c.running ? 'top.computerTipRunning' : 'top.computerTipNotRunning')}
-                    </span>
-                  )}
+                  <RowState computer={c} wordId={`${textId}-status-${index}`} hidden />
                   {isSelected && <Icon name="check" size="sm" className={s.check} />}
                 </>
               )}
@@ -694,7 +708,124 @@ function StyleSubmenu({ byPress, keyedSinceHover, current, onPick }: { byPress: 
 }
 
 /** Collects account links, preferences and session actions in one menu. */
-export function AccountMenu({ onOpenShortcuts, compact }: { onOpenShortcuts?: () => void; compact?: boolean }) {
+// ---- the Theme rows (under Appearance; web only, the terminal draws Full natively) ----
+// - Full Hub and Simple, the drawn one checked; their second line says where a pick applies ("On all your devices", or
+//   "This page only" in a session that cannot write). Disabled while a switch is out.
+// - One status row under them, the only theme feedback (no toasts): "Switching…", "Undo theme change", "Changed on
+//   another device · Use X", "Reconnect to switch", "Couldn't confirm · Check again", "Use X on this page only", "Using X
+//   on this page only"; and on a reset load whose account holds another theme, "Default Hub for this visit · Keep it"
+//   (Keep switches the account to Full for real). While a theme preview draws: "Previewing a theme · End preview", the
+//   Theme rows disabled. The switching itself is themeSwitch.ts.
+const READY: readonly { id: ReadyTheme; label: 'readyTheme.full' | 'readyTheme.simple'; icon: IconName }[] = [
+  { id: 'full', label: 'readyTheme.full', icon: 'apps' },
+  { id: 'simple', label: 'readyTheme.simple', icon: 'home' },
+];
+const READY_KEY = 'ready-';
+
+function ThemeRows() {
+  const t = useStrings(strings);
+  const sw = useThemeSwitch();
+  const drawn = useDrawnReadyTheme() ?? 'full';
+  const drawnAccount = useReadyTheme();
+  const recorded = useRecordedReadyTheme();
+  const pageOnly = usePageOnlyReadyTheme();
+  const writable = canWriteReadyTheme();
+  const name = (id: ReadyTheme) => t(id === 'full' ? 'readyTheme.full' : 'readyTheme.simple');
+  const reset = useResetLoad();
+  // A reset load draws FULL and its hooks answer null, yet the account still holds its value: the Keep row below is
+  // about that value, so a reset load reads the recorded one (useReadyTheme alone never let the Keep row show). Only a
+  // session that can store Full for the account is offered to keep it.
+  const account = reset ? recorded : drawnAccount;
+  const accountReady = account?.read.kind === 'value' ? account.read.ready : 'full';
+  // The account holds a theme this Hub does not know: Full is drawn for it and no row is checked, so either can be picked.
+  const unknown = account?.read.kind === 'value' && account.read.unknown === true;
+  const checked = unknown && pageOnly === null ? null : drawn;
+  // "Using X on this page only" where the account could hold it (a session that cannot write says so on every row).
+  const shownPageOnly = writable && !reset && pageOnly !== null && pageOnly !== accountReady ? pageOnly : null;
+  // While a theme preview draws (core/themeApply; the designer's), the Theme rows are disabled and the one status row
+  // says so and ends it (its editor keeps Keep; the rail toggle and Light/Dark are paused meanwhile, prefs.ts).
+  const previewing = useThemePreviewLive();
+  const status = previewing
+    ? { kind: 'previewing', text: t('readyTheme.previewing'), icon: 'eye' as IconName, act: () => endThemePreview('ended') }
+    : themeStatus(sw.row, sw.busy, t, name, shownPageOnly, reset && writable && (unknown || accountReady !== 'full'));
+  // No rows until the account's theme was read: an API without hub_ready_theme (or a token that may not read the account)
+  // answers without it, and the menu is then a Hub's that never had ready-made themes.
+  if (recorded?.read.kind !== 'value') return null;
+  return (
+    <>
+      <MenuSection
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={checked ? [READY_KEY + checked] : []}
+        onSelectionChange={(keys) => {
+          const k = keys === 'all' ? undefined : [...keys][0];
+          const pick = READY.find((r) => READY_KEY + r.id === k);
+          if (pick) void switchReadyTheme(pick.id);
+        }}
+      >
+        <Header className={s.menuHead}>{t('readyTheme.head')}</Header>
+        {READY.map((r) => (
+          <MenuItem key={r.id} id={READY_KEY + r.id} className={s.item} textValue={t(r.label)} isDisabled={sw.busy || previewing}>
+            <Icon name={r.icon} size="sm" />
+            {/* The line under the name, not beside it: beside, a long translation left the name one letter wide on a phone. */}
+            <span className={s.itemText}>
+              <span>{t(r.label)}</span>
+              <Text slot="description" className={s.itemSub}>
+                {t(writable ? 'readyTheme.everywhere' : 'readyTheme.pageOnly')}
+              </Text>
+            </span>
+            {checked === r.id && (
+              <span className={s.check}>
+                <Icon name="check" size="sm" />
+              </span>
+            )}
+          </MenuItem>
+        ))}
+      </MenuSection>
+      {status && (
+        <MenuSection aria-label={t('readyTheme.head')}>
+          <MenuItem id="theme-row" className={s.item} textValue={status.text} isDisabled={!status.act} onAction={status.act ?? undefined} data-hub-theme-row={status.kind}>
+            <Icon name={status.icon} size="sm" />
+            <span className={s.itemText}>{status.text}</span>
+          </MenuItem>
+        </MenuSection>
+      )}
+    </>
+  );
+}
+
+interface ThemeStatus {
+  kind: string;
+  text: string;
+  icon: IconName;
+  act: (() => void) | null;
+}
+function themeStatus(row: SwitchRow | null, busy: boolean, t: Translate<typeof strings>, name: (id: ReadyTheme) => string, pageOnly: ReadyTheme | null, resetHeld: boolean): ThemeStatus | null {
+  if (busy) return { kind: 'switching', text: t('readyTheme.switching'), icon: 'reload', act: null };
+  if (row) {
+    switch (row.kind) {
+      case 'undo':
+      case 'undoLocal':
+        return { kind: 'undo', text: t('readyTheme.undo'), icon: 'reload', act: () => void undoThemeChange() };
+      case 'changed':
+        return { kind: 'changed', text: t('readyTheme.changed', { name: name(row.want) }), icon: 'reload', act: () => void switchAgain() };
+      case 'reconnect':
+        return { kind: 'reconnect', text: t('readyTheme.reconnect'), icon: 'warn', act: () => void checkAgain() };
+      case 'unconfirmed':
+        return { kind: 'unconfirmed', text: t('readyTheme.unconfirmed'), icon: 'warn', act: () => void checkAgain() };
+      case 'pageOnlyOffer': {
+        const want = row.want;
+        return { kind: 'pageOnlyOffer', text: t('readyTheme.offerPageOnly', { name: name(want) }), icon: 'display', act: () => choosePageOnly(want) };
+      }
+    }
+  }
+  if (pageOnly) return { kind: 'pageOnly', text: t('readyTheme.usingPageOnly', { name: name(pageOnly) }), icon: 'display', act: null };
+  if (resetHeld) return { kind: 'reset', text: t('readyTheme.resetVisit'), icon: 'apps', act: () => void switchReadyTheme('full') };
+  return null;
+}
+
+/** `social`: Hoody on X and GitHub as two rows, for a bar without room for their marks (TopBar.tsx). */
+export function AccountMenu({ onOpenShortcuts, compact, social }: { onOpenShortcuts?: () => void; compact?: boolean; social?: boolean }) {
   const t = useStrings(strings);
   const tkit = useStrings(kitStrings);
   const data = useShellData();
@@ -915,7 +1046,14 @@ export function AccountMenu({ onOpenShortcuts, compact }: { onOpenShortcuts?: ()
               </MenuItem>
             );
           })}
-          {(settingsLink || billingLink || earnLink || connectLink || extra.length > 0) && <Separator className={s.separator} />}
+          {/* Hoody on X and GitHub, only while the bar has no room for their marks; each opens in a new tab. */}
+          {social && SOCIAL.map((x) => (
+            <MenuItem key={x.id} id={`social-${x.id}`} href={x.href} target="_blank" rel="noopener noreferrer" className={s.item} textValue={t(x.label)}>
+              <Icon name={x.icon} size="sm" />
+              <span className={s.itemText}>{t(x.label)}</span>
+            </MenuItem>
+          ))}
+          {(settingsLink || billingLink || earnLink || connectLink || extra.length > 0 || social) && <Separator className={s.separator} />}
           {/* The theme: one of Light, Dark and System, checked as chosen (System when nothing is saved). */}
           <MenuSection
             selectionMode="single"
@@ -948,6 +1086,9 @@ export function AccountMenu({ onOpenShortcuts, compact }: { onOpenShortcuts?: ()
               )}
             </MenuItem>
           </MenuSection>
+          {/* The account's ready-made theme (Full Hub, Simple) and its one status row (ThemeRows above); none in a Hub
+              built without ready-made themes (__HUB_READY_THEMES__ off: the menu is a Hub's that never had them). */}
+          {__HUB_READY_THEMES__ && <ThemeRows />}
           {/* The look (shell/looks.ts): one Style row under the theme rows, naming the current look (Hoody when nothing
               is saved); it opens the offered looks, the current one checked. Shown once there is a look besides the
               default. Web only: the terminal's menu has no theme or Style rows. */}
@@ -1047,7 +1188,7 @@ export function PhoneContext() {
         id={selfId}
         className={s.phoneChip}
         // Named by the computer or realm it shows, then what it is for (Label in Name).
-        {...labelInNameProps({ shownId: typeof computer?.running === 'boolean' ? `${shownId} ${uid}-current` : shownId, selfId, label: !going ? t('top.context') : going.name !== null ? t('top.contextSwitching', { realm: going.name }) : t('top.contextSwitchingUnnamed') })}
+        {...labelInNameProps({ shownId: shownStateOf(computer) ?`${shownId} ${uid}-current` : shownId, selfId, label: !going ? t('top.context') : going.name !== null ? t('top.contextSwitching', { realm: going.name }) : t('top.contextSwitchingUnnamed') })}
         onPress={() => {
           setOpen(true);
           data.refreshRealms?.();
@@ -1055,15 +1196,15 @@ export function PhoneContext() {
         data-hub-switch="context"
       >
         {realm ? <span className={cx(s.realmDot, realm.color && `rc-${realm.color}`)} aria-hidden="true" /> : <Icon name="realm" size="sm" />}
-        {computer?.color && <ComputerMark color={computer.color} />}
+        {computer && <ComputerLetter name={computer.name} color={computer.color} className={s.chipLetter} />}
         {computer?.flag && (
           <span className={s.flag} aria-hidden="true">
             <CountryFlag code={computer.flag} />
           </span>
         )}
-        <span id={shownId} className={cx(s.triggerText, s.computerName)}>{computer?.name ?? realmName}</span>
-        {typeof computer?.running === 'boolean' && ' '}
-        <ComputerState running={computer?.running} id={`${uid}-current`} />
+        <span id={shownId} dir="auto" className={cx(s.triggerText, s.computerName)}>{computer?.name ?? realmName}</span>
+        {shownStateOf(computer) && ' '}
+        <ComputerState computer={computer} id={`${uid}-current`} />
         {going ? <SwitchBusy /> : <Icon name="chevron-down" size="sm" className={s.caret} />}
       </AriaButton>
       <ModalOverlay isOpen={open} onOpenChange={setOpen} isDismissable className={s.sheetScrim}>
@@ -1149,22 +1290,14 @@ export function PhoneContext() {
                   <li key={c.id}>
                     <AriaButton
                       className={cx(s.sheetItem, c.id === data.computerId && s.sheetCurrent)} aria-current={c.id === data.computerId ? 'true' : undefined} onPress={() => pick(data.setComputer, c.id)}>
-                      {typeof c.running === 'boolean' && <span className={cx(s.live, c.running && s.liveOn)} aria-hidden="true" />}
-                      {c.color && <ComputerMark color={c.color} />}
-                      <span className={s.flag} aria-hidden="true">
-                        <CountryFlag code={c.flag} />
-                      </span>
+                      <ComputerLetter name={c.name} color={c.color} />
                       <span className={s.itemText}>
                         <span>{c.name}</span>
                         {c.location && ' '}
-                        {c.location && <bdi className={s.itemSub}>{c.location}</bdi>}
+                        <ComputerPlace computer={c} />
                       </span>
-                      {typeof c.running === 'boolean' && ' '}
-                      {typeof c.running === 'boolean' && (
-                        <span className={s.running}>
-                          {t(c.running ? 'top.computerTipRunning' : 'top.computerTipNotRunning')}
-                        </span>
-                      )}
+                      {' '}
+                      <RowState computer={c} />
                       {c.id === data.computerId && <Icon name="check" size="sm" className={s.check} />}
                     </AriaButton>
                   </li>

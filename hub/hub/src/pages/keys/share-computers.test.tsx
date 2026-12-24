@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { act, renderPage, screen, waitFor, within } from "@app/testing";
 import { accountContainersRoute, answers, fixtureWorld, type FixtureAnswer, type FixtureRequest } from "@core";
-import { flagged } from "@kit";
+import { countryFlag } from "@kit";
 import fixtures, { REALM_A, REALM_B, createBodies, shareComputersFixture, slowGate } from "./fixtures";
 import { links } from "./links";
 import page from "./page";
@@ -40,7 +40,7 @@ describe("share drawer: the computers it reaches", () => {
     shareComputersFixture.answer = () => answers.ok({ data: { computers } });
     await renderPage(page, { state: "shared", path: links.shareRealm(REALM_A) });
     const item = await within(await list(await drawer())).findByRole("listitem");
-    expect(item.textContent).toContain(flagged("US", "Paid · Denver · 6 vCPU · 16 GB") + " · " + PROJECT_A);
+    expect(item.textContent).toContain(countryFlag("US") + "Paid · Denver · 6 vCPU · 16 GB · " + PROJECT_A);
   });
 
   it("in a realm view it lists that realm's computers by name, read with realm_id on the base list", async () => {

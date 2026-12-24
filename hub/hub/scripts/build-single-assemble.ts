@@ -186,9 +186,8 @@ export function noticeComment(parts: ReadonlyArray<readonly [string, string]>): 
  * The page's first CSP, in the file: inline code only by hash. The Hoody's API, realm hosts and computers are only known
  * at run time, so connect-src and frame-src take any https (and wss) here; src/standalone/runtimeCsp.ts narrows both to
  * that Hoody's hosts right before the Hub itself loads (a second policy can only narrow this one).
- *   - `loopback`: the file lists an alternative Hoody (listsAlternative), so a link may choose this machine over plain
- *     http (shared.js checkApiOrigin): `http://localhost:*` and `http://127.0.0.1:*` are added. Never `ws:`: the Hub's
- *     only socket is wss.
+ *   - `loopback`: shared.js lists more than one origin (listsAlternative): `http://localhost:*` and `http://127.0.0.1:*`
+ *     are added. Never `ws:`: the Hub's only socket is wss.
  *   - Pictures are data: or blob: only (the alert icon is the file's own, a data: URL); no audio or video element, no
  *     native form submission.
  */
@@ -210,11 +209,10 @@ export function buildCsp(scriptHashes: readonly string[], styleHashes: readonly 
 }
 
 /**
- * Whether shared.js (its source as written) lists an alternative Hoody: its two origin constants differ. Each must be
- * declared exactly once as a plain quoted literal, and two different ones need the file's STANDALONE_ALT flag; anything
- * else answers a problem (the build is refused). A published shared.js has neither the flag nor STANDALONE_ALT_ORIGIN
- * (the release removes both with the local-build part): one that names neither lists one Hoody. The values are only
- * compared, never written anywhere.
+ * Whether shared.js (its source as written) lists more than one origin: it declares two origin constants and they
+ * differ. Each must be declared exactly once as a plain quoted literal, and two different ones need the file's
+ * STANDALONE_ALT flag; anything else answers a problem (the build is refused). A shared.js with neither the flag nor
+ * STANDALONE_ALT_ORIGIN lists one Hoody. The values are only compared, never written anywhere.
  */
 export function listsAlternative(sharedJs: string): { alt: boolean } | { problem: string } {
   const one = (name: string): string | null => {
@@ -225,18 +223,16 @@ export function listsAlternative(sharedJs: string): { alt: boolean } | { problem
   if (main !== null && !/\bSTANDALONE_ALT(?:_ORIGIN)?\b/.test(sharedJs)) return { alt: false };
   const alt = one('STANDALONE_ALT_ORIGIN');
   if (main === null || alt === null) return { problem: 'shared.js: STANDALONE_ORIGIN and STANDALONE_ALT_ORIGIN must each be one plain literal' };
-  // A published shared.js has no alternative left (no STANDALONE_ALT flag): two different origins there would only
-  // open the loopback sources of the policy while the file still refuses every choice.
+  // Without the STANDALONE_ALT flag two different origins would only open the loopback sources of the policy, while the
+  // file still refuses every choice.
   if (main !== alt && !/^var STANDALONE_ALT = /m.test(sharedJs)) return { problem: 'shared.js: two different origins, but this shared.js lists one Hoody only (it carries no alternative); set STANDALONE_ALT_ORIGIN to STANDALONE_ORIGIN' };
   return { alt: main !== alt };
 }
 
 /**
- * shared.js as the file inlines it. A published shared.js names no second origin and is inlined as written. One that
- * lists one Hoody but still declares the second (its two origins the same and no STANDALONE_ALT flag) never reads
- * STANDALONE_ALT_ORIGIN, so that declaration is left out of the inlined copy and the file names only the origin it
- * signs in to. Any other shared.js (one that still carries the alternative, the
- * same origins included) is inlined as written. A problem (the build is refused) when the origins cannot be read
+ * shared.js as the file inlines it. One that declares STANDALONE_ALT_ORIGIN without ever reading it (its two origins the
+ * same and no STANDALONE_ALT flag) goes in without that declaration, so the file names only the origin it signs in to.
+ * Any other shared.js is inlined as written. A problem (the build is refused) when the origins cannot be read
  * (listsAlternative), or when such a shared.js names STANDALONE_ALT_ORIGIN anywhere but its declaration.
  */
 export function sharedForInline(sharedJs: string): { text: string } | { problem: string } {
@@ -263,7 +259,7 @@ export function assemble(o: {
   faviconSvg: Buffer;
   /** The 96 px PNG icon (public/auth/favicon-96x96.png): also the page's browser alert icon (core/alerts.ts fileIcon). */
   faviconPng: Buffer;
-  /** shared.js lists an alternative Hoody (listsAlternative): the CSP adds the plain-http loopback sources. */
+  /** shared.js lists more than one origin (listsAlternative): the CSP adds the plain-http loopback sources. */
   loopback: boolean;
   notices: ReadonlyArray<readonly [string, string]>;
   /** The language blocks' markup (languageBlocks), put at the end of <body>. */

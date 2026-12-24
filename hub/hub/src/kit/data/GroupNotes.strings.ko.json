@@ -28,7 +28,7 @@
   "read.group.password_other": "컴퓨터 {{count}}대가 비밀번호를 요구해요.",
   "read.access": "Hub에 이 정보를 읽을 권한이 없어요. 소유자에게 권한을 요청하세요.",
   "read.group.access_other": "컴퓨터 {{count}}대가 Hub의 읽기를 허용하지 않아요.",
-  "read.permission": "이 공유 링크에는 필요한 권한이 없어요. 소유자에게 권한을 요청하세요.",
+  "read.permission": "이 세션의 액세스 키로는 허용되지 않아요. 키를 준 사람에게 권한을 요청하세요. 내 키라면 계정으로 로그인하세요.",
   "read.group.permission_other": "컴퓨터 {{count}}대에 다른 권한이 필요해요.",
   "read.paused": "Hoody 서비스가 일시정지돼 있어요.",
   "read.group.paused_other": "컴퓨터 {{count}}대의 Hoody 서비스가 일시정지돼 있어요.",

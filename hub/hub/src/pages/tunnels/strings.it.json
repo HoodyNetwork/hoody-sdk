@@ -64,6 +64,7 @@
   "count_other": "{{count}} voci",
   "noMatch": "Nessuna connessione corrisponde",
   "access.line": "Chiunque abbia l'indirizzo può aprirlo, salvo restrizioni nelle impostazioni di accesso del computer.",
+  "access.who": "Chi può aprire",
   "access.settings": "Impostazioni di accesso",
   "access.keys": "Chiavi",
   "pull.line": "I programmi su questo computer usano questo indirizzo privato per raggiungere il servizio sul tuo dispositivo.",

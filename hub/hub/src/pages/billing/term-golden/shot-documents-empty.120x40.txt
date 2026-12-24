@@ -16,7 +16,7 @@ On atlas ▾             │  https://hub.example.test/auth/home#/billing
  Logs                  │  Invoices for purchases, receipts for top-ups and credit notes.
  Tunnels               │
  Notes                 │
- AI                    │  · No documents yet
+ AI    Waiting for you │  · No documents yet
  VMs                   │    Invoices and receipts appear here after a purchase or a top-up.
                        │
                        │

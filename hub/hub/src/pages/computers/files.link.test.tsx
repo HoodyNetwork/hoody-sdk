@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { links as files } from '../files/links';
 import { computers } from './fixtures';
 import { links } from './links';
-import { handleOf } from './logic';
+import { selOf } from './logic';
 import { OnThis } from './parts/Elsewhere';
 import strings from './strings.en.json';
 
@@ -32,16 +32,16 @@ describe('computers: the way to Files', () => {
   it('a served Files page gets a tile that opens Files on this computer', async () => {
     served.pages = new Set(['files']);
     await render(<OnThis c={c} current={false} />);
-    const tile = screen.getByRole('link', { name: strings['on.files'] });
-    expect(tile.getAttribute('href') ?? '').toContain(files.at(handleOf(c)));
-    expect(files.at(handleOf(c))).toBe(`/files?computer=${encodeURIComponent(handleOf(c))}`);
+    const tile = screen.getByRole('link', { name: strings['goto.files'] });
+    expect(tile.getAttribute('href') ?? '').toContain(files.at(selOf(c)));
+    expect(files.at(selOf(c))).toBe(`/files?computer=${encodeURIComponent(selOf(c))}`);
   });
 
   it('no tile while this load does not serve Files', async () => {
     served.pages = new Set(['schedules']);
     await render(<OnThis c={c} current />);
-    expect(screen.queryByText(strings['on.files'])).toBeNull();
-    expect(screen.getByText(strings['on.schedules'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['goto.files'])).toBeNull();
+    expect(screen.getByRole('link', { name: strings['goto.schedules'] })).toBeInTheDocument();
   });
 
   it('links.ports opens the Ports & addresses tab of that computer', () => {

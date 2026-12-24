@@ -233,7 +233,7 @@
   "sb.err.tmpNeedsPrivate": "Aktifkan folder sementara khusus program untuk menetapkan ukurannya.",
   "np.new": "Program baru",
   "np.title": "Program baru",
-  "np.sub": "Klik Tambah program untuk menyimpan. Klik Jalankan sekarang untuk menjalankan sekali.",
+  "np.sub": "Menjalankan perintah Anda di komputer ini, di latar belakang.",
   "np.mode": "Cara kerja",
   "np.mode.keep": "Simpan",
   "np.mode.keep.d": "Disimpan di komputer ini. Jalankan kapan saja atau atur agar program berjalan otomatis saat komputer menyala.",

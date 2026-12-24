@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Keys and tokens  Esc
- Computers             │  C     ci-deploy  ● Not confirmed                                                         [⋯]█
- Files                 │                                                                                              █
- Bots                  │                                                                                              █
- Email               3 │    │ ◷ The change may have gone through                                                      █
- Domains               │    │   The Hub could not confirm the change to ci-deploy. It may have gone through; the      █
- Board                 │    │   list shows what is true now.                                                          █
- Demo                  │    │    Check again  [Stop tracking]                                                         █
- Vault                 │                                                                                              █
-                       │                                                                                              █
-On atlas ▾             │    About this key                                                                            █
- Programs              │    Access                                                                         Developer  █
- Schedules             │    ────────────────────────────────────────────────────────────────────────────────────────  █
- Scripts               │    Ends                                                     Jan 20, 2027 UTC                 █
- Logs                  │                                                             Jan 20, 2027, 9:00 AM your time  █
- Tunnels               │    ────────────────────────────────────────────────────────────────────────────────────────  █
- Notes                 │    Last used                                                                   Not used yet  █
- AI                    │    ────────────────────────────────────────────────────────────────────────────────────────  █
- VMs                   │    Made                                                                         Nov 2, 2026  █
-                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
-                       │    Key                                                                            hdy_9e37…  █
-                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
-                       │    Works in                                                               █ Personal ⧉ copy  █
-                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
-                       │    In this realm                                                  Computers Programs Shares  █
-Account                │    ────────────────────────────────────────────────────────────────────────────────────────  █
- Plans & Billing       │    Allowed IPs                                                               203.0.113.7/32  █
- Referrals             │    ────────────────────────────────────────────────────────────────────────────────────────  █
-▌Keys and tokens       │    Also                                                                              Events  █
- API                   │    ────────────────────────────────────────────────────────────────────────────────────────  █
- Notifications      26 │                                                                                              █
- Account               │                                                                                              █
-                       │    Rights                                                                                    █
- + Rent servers        │    ▾ Computers  7 of 15                                                                      ▀
- Guide                 │      See computersRead                                                Change computersWrite
- Support             2 │      StartWrite                                                                   StopWrite
-                       │      RestartWrite                                                 Run commands (shell)Write
-hub.example.test       │      Read logsRead
+ Computers             │  C     ci-deploy  ● Not confirmed                                                          [⋯]
+ Files                 │
+ Bots                  │
+ Email               3 │    │ ◷ The change may have gone through
+ Domains               │    │   The Hub could not confirm the change to ci-deploy. It may have gone through; the
+ Board                 │    │   list shows what is true now.
+ Demo                  │    │    Check again  [Stop tracking]
+ Vault                 │
+                       │
+On atlas ▾             │    About this key
+ Programs              │    Access         Developer
+ Schedules             │    Ends           Jan 20, 2027 UTC
+ Scripts               │                   Jan 20, 2027, 9:00 AM your time
+ Logs                  │    Last used      Not used yet
+ Tunnels               │    Made           Nov 2, 2026
+ Notes                 │    Key            hdy_9e37…
+ AI    Waiting for you │    Works in       █ Personal [copy]
+ VMs                   │    In this realm  Computers Programs Shares
+                       │    Allowed IPs    203.0.113.7/32
+                       │
+                       │
+                       │    Rights
+                       │    ▾ Computers  7 of 15
+                       │      See computers         Read
+Account                │      Change computers      Write
+ Plans & Billing       │      Start                 Write
+ Referrals             │      Stop                  Write
+▌Keys and tokens       │      Restart               Write
+ API                   │      Run commands (shell)  Write
+ Notifications      26 │      Read logs             Read
+ Account               │    ▾ Projects  1 of 7
+                       │      See projects  Write
+ + Rent servers        │    ▾ Other  1 of 10
+ Guide                 │      Events  Read
+ Support             2 │
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

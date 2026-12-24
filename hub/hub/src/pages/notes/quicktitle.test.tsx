@@ -1,6 +1,7 @@
 // New note > Title: the clock button inside the field's end names a quick note from the date and time.
 import { describe, expect, it } from 'vitest';
 import { formatDateTime } from '@kit';
+import overlayWords from '@kit/overlays/strings.en.json';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
@@ -23,6 +24,20 @@ describe('New note quick title', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['new.create'] }));
     // Created: the dialog goes (the page opens the note; create.opens.test.tsx).
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 8000 });
+  });
+
+  it('Cancel asks for a typed title, not for the clock\'s own name', async () => {
+    await renderPage(page, {});
+    await screen.findByRole('table', { name: strings.table }, { timeout: 8000 });
+    await open();
+    await userEvent.type(await screen.findByLabelText(strings['new.field']), 'Trip to Lyon');
+    await userEvent.click(screen.getByRole('button', { name: overlayWords.cancel }));
+    expect(screen.getByText(overlayWords.discardAsk)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: overlayWords.keepEditing }));
+    expect(screen.getByLabelText(strings['new.field'])).toHaveValue('Trip to Lyon');
+    await userEvent.click(screen.getByRole('button', { name: strings['new.quickTitleName'] }));
+    await userEvent.click(screen.getByRole('button', { name: overlayWords.cancel }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('it clears an earlier refusal of the empty title', async () => {

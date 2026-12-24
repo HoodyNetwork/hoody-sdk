@@ -16,7 +16,7 @@ On atlas ▾             │    [Try again]                                     
  Logs                  │                                                                                              █
  Tunnels               │  ── Downloads ───────────────────────────────────────────────────────────────────────────────█
  Notes                 │  Images being fetched from a link. A finished one shows under Images.                        █
- AI                    │  ubuntu-24.04.1-live-server-amd64.iso i Downloading                                       [⋯]█
+ AI    Waiting for you │  ubuntu-24.04.1-live-server-amd64.iso i Downloading                                       [⋯]█
 ▌VMs                   │    releases.ubuntu.com · 1 GB / 2.7 GB (38%)                                                 █
                        │  rescue.iso i Downloading                                                                 [⋯]█
                        │    mirror.example.org · 126 MB                                                               █

@@ -29,12 +29,12 @@ const detailsShown = (): boolean => queryAllByRole(tree(), 'tablist', { name: 'D
 
 /** The AI page's use: the host owns Details' open state (open at first) and logs every call it gets. Activity is
  *  asked for by name, so a tab remembered by an earlier test never hides it. */
-function Host({ src, width, log }: { src: ScriptedSource; width: number; log: boolean[] }) {
+function Host({ src, width, height, log }: { src: ScriptedSource; width: number; height: number; log: boolean[] }) {
   const [open, setOpen] = useState(true);
   return (
     <FocusRoot>
       <OverlayHost>
-        <Box dir="column" width={width} height={30}>
+        <Box dir="column" width={width} height={height}>
           <ConversationView source={src} pane="Chats" detailsOpen={open} onDetails={(o) => { log.push(o); setOpen(o); }} tab="activity" />
         </Box>
       </OverlayHost>
@@ -50,8 +50,8 @@ function chat(waiting: boolean): ScriptedSource {
   return src;
 }
 
-async function open(src: ScriptedSource, width: number, log: boolean[]): Promise<string> {
-  t = await drawTest(<Host src={src} width={width} log={log} />, { width, height: 30 });
+async function open(src: ScriptedSource, width: number, log: boolean[], height = 30): Promise<string> {
+  t = await drawTest(<Host src={src} width={width} height={height} log={log} />, { width, height });
   await t.settle(); // the first frame guesses 120 columns; the measured width lands on the next
   return t.settle();
 }
@@ -122,5 +122,70 @@ test('small: Activity\'s Show for the waiting gate closes the sheet and the card
   expect(log).toEqual([false]);
   expect(detailsShown()).toBe(false);
   expect(f).toContain(CMD);
+  expect(src.recorded.decide).toEqual([]);
+});
+
+// The keyboard after Show: on the card itself. It was handed from the hidden sheet to the next stop on screen, which can be
+// Deny or Allow once, where "y" allows.
+test('small: after Activity\'s Show the keyboard is on the card itself, and "yes, but" allows nothing', async () => {
+  restore = withGateArm(0);
+  // No command, so the card has no Copy before its answers.
+  const src = scriptedSource([{ k: 'user', text: ASK }, { k: 'gate', gate: { kind: 'confirm', risk: '', tool: 'delete_file', params: { path: 'a.txt' }, offerSession: true } }]);
+  src.drain();
+  await open(src, 80, []);
+  for (let i = 0; i < 30 && focusedNode(tree())?.name !== 'Show'; i++) {
+    t!.mockInput.pressTab();
+    await t!.settle();
+  }
+  t!.mockInput.pressEnter();
+  await t!.settle();
+  await t!.settle();
+  expect(focusedNode(tree())?.role).toBe('region');
+  await t!.mockInput.typeText('yes, but');
+  await t!.settle();
+  expect(src.recorded.decide).toEqual([]);
+});
+
+// Two cards wait. Show for the second, then for the first: the second's own count falls back to 0, and that is no request:
+// the keyboard goes to the first card and stays there.
+test('two waiting cards: Show for the second, then for the first, puts the keyboard on the first', async () => {
+  restore = withGateArm(0);
+  const gate = (path: string): ScriptStep => ({ k: 'gate', gate: { kind: 'confirm', risk: '', tool: 'delete_file', params: { path }, offerSession: true } });
+  const src = scriptedSource([{ k: 'user', text: ASK }, gate('first.txt'), gate('second.txt')]);
+  src.drain();
+  await open(src, 120, [], 70);
+  /** Tab to the n-th Show from the top, and press it. */
+  const show = async (n: number): Promise<void> => {
+    const at = (): number => queryAllByRole(tree(), 'button', { name: 'Show' }).sort((a, b) => a.box[1] - b.box[1]).findIndex((b) => b.states.focused);
+    for (let i = 0; i < 60 && at() !== n; i++) {
+      t!.mockInput.pressTab();
+      await t!.settle();
+    }
+    expect(at()).toBe(n);
+    t!.mockInput.pressEnter();
+    await t!.settle();
+    await t!.settle();
+  };
+  /** Which card has the keyboard, from the top. */
+  const card = (): number => {
+    const on = focusedNode(tree());
+    expect(on?.role).toBe('region');
+    const cards = queryAllByRole(tree(), 'region', { name: on!.name }).sort((a, b) => a.box[1] - b.box[1]);
+    expect(cards).toHaveLength(2);
+    return cards.findIndex((c) => c.states.focused);
+  };
+  await show(1);
+  expect(card()).toBe(1);
+  await show(0);
+  expect(card()).toBe(0);
+  await show(1);
+  expect(card()).toBe(1);
+  // The waiting line's own Show, below Activity's two, is for the first card, however often it is pressed.
+  await show(2);
+  expect(card()).toBe(0);
+  await show(1);
+  expect(card()).toBe(1);
+  await show(2);
+  expect(card()).toBe(0);
   expect(src.recorded.decide).toEqual([]);
 });

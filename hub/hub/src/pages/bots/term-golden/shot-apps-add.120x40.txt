@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add a chat app to Chief                                                              [× Close]
  Computers             │ The token is sent once and never shown again.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │                             │   │ ( ) Slack    
  Logs                  │                             │   │     An application in the developer portal.              │
  Tunnels               │                             │   │ ──────────────────────────────────────────────────────── │
  Notes                 │                             │   │  Next                                                    │
- AI                    │                             │   └──────────────────────────────────────────────────────────┘
+ AI    Waiting for you │                             │   └──────────────────────────────────────────────────────────┘
  VMs                   │                             │    2  Make the bot and connect it
                        │                             │    3  Become the owner
                        │                             │

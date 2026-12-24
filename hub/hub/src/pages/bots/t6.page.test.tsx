@@ -20,14 +20,14 @@ const header = async () => (await screen.findByRole('heading', { level: 2, name:
 describe('the Bot header', () => {
   it('a paused Bot: the warn icon in its state pill, no dot', async () => {
     await renderPage(page, { state: 'paused', path: at() });
-    const pill = within(await header()).getByText(strings['status.paused']).closest('span') as HTMLElement;
+    const pill = within(await header()).getByText(strings['status.paused']).closest('[class*="pill"]') as HTMLElement;
     expect(pill.querySelector('svg')).not.toBeNull();
     expect(pill.querySelector('[class*="dot"]')).toBeNull();
   });
 
   it('a Fix reason has the warn icon in its status pill', async () => {
     await renderPage(page, { state: 'chatAppAttention', path: at() });
-    const pill = within(await header()).getByText(strings['bot.why.awaiting_owner']).closest('span') as HTMLElement;
+    const pill = within(await header()).getByText(strings['bot.why.awaiting_owner']).closest('[class*="pill"]') as HTMLElement;
     expect(pill.querySelector('svg')).not.toBeNull();
     expect(pill.querySelector('[class*="dot"]')).toBeNull();
   });
@@ -91,7 +91,7 @@ describe('Link and keys', () => {
 describe('Work', () => {
   it('a task waiting on the person: the warn icon in its State', async () => {
     await renderPage(page, { state: 'working', path: at('&tab=work') });
-    const pill = (await screen.findByText(strings['work.state.waiting'])).closest('span') as HTMLElement;
+    const pill = (await screen.findByText(strings['work.state.waiting'])).closest('[class*="pill"]') as HTMLElement;
     expect(pill.querySelector('svg')).not.toBeNull();
     expect(pill.querySelector('[class*="dot"]')).toBeNull();
   });

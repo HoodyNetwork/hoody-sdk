@@ -33,8 +33,12 @@ export { lockHost } from './applock-host';
 export { forgetHere } from './lifecycle';
 // The Bots badge: how many Bots of the shown realm wait for a person.
 export { useBotsWaiting, useBotsWaitingRead, type BotsWaitingRead } from './bots';
+// The Bot alert: what waits on each computer's Bots, read on (slowly) while the page is hidden.
+export { useBotWaits, AWAY_POLL_MS, type BotWaits } from './bots';
 // The AI chats nobody is looking at: the observer the shell mounts once (chat-attention.ts).
 export { useChatAttention } from './chat-attention';
+// Whether this tab is shown: the watch on a starting computer asks nothing while it is hidden (shell/startingWatch.ts).
+export { useVisible } from './chat-attention.web';
 // The Hoody API's maintenance: the panel's one source (the status read), and the boot's wiring (web only).
 export { checkMaintenance, maintenanceError, maintenanceSettled, maintenanceState, maintenanceTrigger, onMaintenance, setMaintenanceLift, useMaintenance, type MaintenanceState } from './maintenance';
 export { setMaintenanceHandler } from './api';

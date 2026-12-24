@@ -92,7 +92,7 @@ if (process.env.MAIL_API_OPENAPI) refresh(process.env.MAIL_API_OPENAPI);
 // file HOODY_API_SPEC names. With neither, the snapshot check is skipped and says so.
 const PUBLIC_SPEC = join(import.meta.dirname, '../../../../../generated/openapi.public.json');
 const API_SPEC = process.env.MAIL_API_OPENAPI ?? [PUBLIC_SPEC, process.env.HOODY_API_SPEC].find((f): f is string => !!f && existsSync(f));
-if (!API_SPEC) console.info('contract.test.ts: no API spec (generated/openapi.public.json or HOODY_API_SPEC), so the routes snapshot check is skipped.');
+if (!API_SPEC) process.stderr.write('contract.test.ts: no API spec (generated/openapi.public.json or HOODY_API_SPEC), so the routes snapshot check is skipped.\n');
 const C = JSON.parse(readFileSync(FILE, 'utf8')) as Contract;
 
 // ── a small JSON-schema checker (the keywords the contract uses) ──
@@ -151,6 +151,7 @@ function check(s: Schema, v: unknown, at: string, errs: string[]): void {
   }
   if (typeOf(v) === 'object') {
     const o = v as Record<string, unknown>;
+    if (typeof s.minProperties === 'number' && Object.keys(o).length < s.minProperties) errs.push(`${at}: fewer than ${s.minProperties} fields`);
     for (const k of (s.required as string[] | undefined) ?? []) if (!(k in o)) errs.push(`${at}: missing ${k}`);
     const props = (s.properties as Record<string, Schema> | undefined) ?? {};
     for (const [k, x] of Object.entries(o)) {
@@ -208,13 +209,13 @@ const real: Record<string, Record<string, unknown>> = {
   destination: { id: H(5), address: 'ada@example.com', state: 'confirmed', pause_reason: null, confirm_sends: 1, last_confirm_at: T, created_at: T, updated_at: T },
   fwdRule: {
     id: H(6), source_kind: 'mailbox', source_id: MB_MAIN, tag: null, destination_ids: [H(5)], mode: 'keep_copy', filter: 'passed_checks', state: 'active', effective_state: 'active',
-    created_at: T, updated_at: T,
+    paused_destination_ids: [], created_at: T, updated_at: T,
   },
   send: {
-    id: H(7), mailbox_id: MB_MAIN, kind: 'compose', state: 'queued', block_reason: null, recipient_count: 1, size_bytes: 4200, created_at: T, updated_at: T,
+    id: H(7), mailbox_id: MB_MAIN, kind: 'compose', state: 'queued', unconfirmed: false, block_reason: null, sent_copy: null, recipient_count: 1, size_bytes: 4200, created_at: T, updated_at: T,
     recipients: [{ idx: 0, role: 'to', domain: 'example.test', status: 'queued', internal: false, smtp_enhanced: null, attempts: 0, next_attempt_at: null, address: 'bo@example.test' }],
   },
-  sendAnswer: { send_id: H(7), state: 'queued', unconfirmed: false, recipients: [{ idx: 0, role: 'to', domain: 'example.test', status: 'queued' }] },
+  sendAnswer: { id: H(7), send_id: H(7), state: 'queued', unconfirmed: false, recipients: [{ idx: 0, role: 'to', domain: 'example.test', status: 'queued' }] },
   export: { id: H(8), mailbox_id: MB_MAIN, state: 'ready', size_bytes: 1_400_000, expires_at: T + 86400, created_at: T },
   senderRule: { id: H(9), mailbox_id: null, list: 'block', match: 'domain', value: 'spam.example.test', note: null, created_at: T },
   message: {
@@ -548,7 +549,7 @@ const SAMPLES: Record<string, readonly unknown[]> = {
   domainSet: [{ id: DOMAIN_ID, catchAll: true, target: MB_MAIN }, { id: DOMAIN_ID, catchAll: false }],
   domainRemove: [{ id: DOMAIN_ID, withMailboxes: true }],
   mailboxAdd: [{ local: 'work', domain: 'base', pd: PD_MAIN.id, name: 'Work' }, { local: 'work', domain: 'subdomain' }, { local: 'work', domain: 'custom', did: DOMAIN_ID }],
-  mailboxSet: [{ id: MB_MAIN, patch: { display_name: 'Ada', signature_text: 'Ada' } }, { id: MB_MAIN, patch: { retention_days: 'none', trash_days: 30, plus_addressing: false } }],
+  mailboxSet: [{ id: MB_MAIN, patch: { display_name: 'Ada', signature_text: 'Ada' } }, { id: MB_MAIN, patch: { retention_days: 'none', trash_days: 30, plus_addressing: false } }, { id: MB_MAIN, patch: { realm_ids: [] }, shown: 3 }],
   mailboxRemove: [{ id: MB_MAIN }],
   mailboxRestore: [{ id: MB_MAIN }],
   addressAdd: [{ mailbox: MB_MAIN, kind: 'alias', local: 'shop', domain: 'subdomain', note: 'Shop' }, { mailbox: MB_MAIN, kind: 'throwaway', expires: T + 86400 }],
@@ -593,8 +594,8 @@ const SAMPLES: Record<string, readonly unknown[]> = {
   hookRemove: [HOOK_ID],
   hookRotate: [{ id: HOOK_ID, last4: 'k3Qz' }],
   hookTest: [HOOK_ID],
-  aiFilterSet: [{ mb: MB_MAIN, enabledIn: true, enabledOut: false, model: 'hoody-ai/hoody-free', rulesIn: 'Keep receipts', rulesOut: '', strict: false }],
-  aiFilterOutOff: [{ mb: MB_MAIN, enabledIn: true }],
+  aiFilterSet: [{ mb: MB_MAIN, patch: { enabledIn: true, enabledOut: false, model: 'hoody-ai/hoody-free', rulesIn: 'Keep receipts', rulesOut: '', strict: false } }, { mb: MB_MAIN, patch: { strict: true } }, { mb: MB_MAIN, patch: { model: null } }],
+  aiFilterOutOff: [{ mb: MB_MAIN }],
   aiFilterTest: [MID],
   autoReplySet: [{ mb: MB_MAIN, enabled: true, subject: 'Away', body: 'Back Monday', startsAt: T * 1000, endsAt: (T + 7 * 86400) * 1000, onceDays: 4 }, { mb: MB_MAIN, enabled: true, subject: 'Away', body: 'Back soon', startsAt: null, endsAt: null, onceDays: 4 }],
   autoReplyOff: [MB_MAIN],
@@ -702,6 +703,15 @@ describe('mail contract: request bodies', () => {
       else if (body !== undefined && (typeof body !== 'object' || body === null || Object.keys(body).length > 0)) bad.push(`${name}: sends a body the API does not take`);
     }
     expect(bad.join('\n')).toBe('');
+  });
+  it('the AI filter: one changed setting is the whole body, and an empty body is refused', () => {
+    const ch = (mailTable.changes as unknown as Record<string, ChangeLike>).aiFilterSet!;
+    const body = (patch: object) => ch.input!({ mb: MB_MAIN, patch } as never).body;
+    expect(body({ strict: true })).toEqual({ strict_mode: true });
+    expect(body({ model: null })).toEqual({ model: null });
+    const spec = C.routes[keyOf(ch.route.method, ch.route.path)]!.body!;
+    expect(problems(spec, body({ model: null }))).toEqual([]);
+    expect(problems(spec, {})).toEqual(['$: fewer than 1 fields']);
   });
   it('reads send only query values the API takes', () => {
     const reads = Object.entries((mailTable.reads ?? {}) as Record<string, ChangeLike>);

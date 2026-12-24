@@ -14,7 +14,7 @@ import { isRealmId, realmLabel, refusal, useCurrentComputer, useRealms } from '@
 import { useAiRealm } from '../../aiRealm';
 import { links } from '../../links';
 import { useMemo, useState, type ReactNode } from 'react';
-import { AdminBar, UseSelfAction } from './Admin';
+import { AdminBar, ManageMemory, UseSelfAction } from './Admin';
 import { useAdmin } from './admin';
 import { type MemoryAt, useDataHost, useEnable, useGlobalOpen, useMemoryAt, useMemoryStatus, useProjects, manageable, writable } from './data';
 import { bandHost, hostName, libraryState, type DataHost, type HostState, type LibraryState, type MemoryStatus, type ProjectRow } from './logic';
@@ -135,15 +135,16 @@ function MemoryAtView({ at, computer }: { at: MemoryAt; computer: string }) {
     </>
   );
   const back = <Button variant="ghost" size="sm" icon="arrow-left" onPress={allProjects}>{t('allProjects')}</Button>;
+  const manage = canManage && state === 'ready' ? <ManageMemory admin={admin} realm={realm} row={row ?? null} /> : null;
   const header = project
     ? {
       title: t('titleProject', { name: row?.name ?? project }),
       subtitle: row?.root ? t('subtitleProject', { root: row.root }) : t('subtitle', { computer }),
-      actions: back,
+      actions: <>{back}{manage}</>,
     }
     : wide
-      ? { title: t('titleProject', { name: t('p.wide') }), subtitle: t('subtitleWide', { realm }), actions: back }
-      : { title: t('title'), subtitle: t('subtitle', { computer }) };
+      ? { title: t('titleProject', { name: t('p.wide') }), subtitle: t('subtitleWide', { realm }), actions: <>{back}{manage}</> }
+      : { title: t('title'), subtitle: t('subtitle', { computer }), ...(manage ? { actions: manage } : {}) };
 
   if (state !== 'ready') {
     return <ListDetailPage header={header} toolbar={band} list={<NotReady state={state} status={status.data} error={status.error} realm={realm} computer={computer} onRetry={retry} />} detail={null} />;
@@ -298,7 +299,7 @@ function BandDetails({ at, canWrite, computer, realm, project, host, hostState, 
   return (
     <Stack gap={5}>
       <Stack gap={2}>
-        <SettingGroup title={t('det.capture')}>
+        <SettingGroup label={t('det.capture')}>
           {status ? (
             <SettingSwitch
               label={t('det.switch', { realm })}

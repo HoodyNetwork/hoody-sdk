@@ -14,5 +14,9 @@
   "head.change": "Değiştir",
   "head.model": "Model: {{name}}. Modeli veya akıl yürütme düzeyini değiştirin",
   "head.model.unnamed": "Hoody AI",
-  "head.meta": "Sohbetin çalıştığı yer"
+  "head.meta": "Sohbetin çalıştığı yer",
+  "head.computerState.running": ", çalışıyor",
+  "head.computerState.stopped": ", durduruldu",
+  "head.computerState.starting": ", başlatılıyor",
+  "head.computerState.attention": ", ilgilenilmesi gerekiyor"
 }

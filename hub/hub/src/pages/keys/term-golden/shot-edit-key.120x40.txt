@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Edit ci-deploy                                                                       [× Close]
  Computers             │ Only what you change is sent. The key's secret stays the same.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -13,10 +13,10 @@ On atlas ▾             │                                                    
  Programs              │ Realms                                                                                       █
  Schedules             │ Works in                                                                                     █
  Scripts               │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐    █
- Logs                  │ │ ( ) All realms (unavailable)             │ │ (•) Pick realms                          │
+ Logs                  │ │ ( ) All realms (unavailable)             │ │ (•) Pick realms                          │    ▀
  Tunnels               │ │     A realm-limited key can't be         │ │     Only the realms you tick.            │
  Notes                 │ │     widened; make a new key for that.    │ │                                          │
- AI                    │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
+ AI    Waiting for you │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
  VMs                   │ Realms this key works in
                        │ 1 selected
                        │  [x] Personal

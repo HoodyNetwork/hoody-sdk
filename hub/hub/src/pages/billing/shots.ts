@@ -5,7 +5,7 @@ const BUY = '?checkout=buy&plan=fam-plus';
 // Extend rental of n12's rental (fixtures.ts EXT_N12).
 const EXTEND = '?view=wallet&extend=7e0000000000000000000012';
 const RESERVE = '?checkout=reserve&item=mkt_sin_m&days=30';
-// Ticks the consent box, then tabs to Confirm purchase and presses it.
+// Ticks the consent box, then tabs to the button that buys and presses it.
 const SEND = [{ click: 'text=I understand' }, { press: 'Tab' }, { press: 'Tab' }, { press: 'Enter' }] as const;
 // Ticks a reservation's auto-renew box.
 const RENEW = { click: 'text=Renew automatically from my wallet' } as const;
@@ -150,13 +150,13 @@ export default [
   { name: 'checkout-baremetal-setup', state: 'checkout-baremetal-setup', path: RESERVE },
   { name: 'checkout-limit', state: 'quote-limit', path: BUY },
   // Where the server goes: every location in view (a full one listed, off), and a refused location.
-  { name: 'checkout-location', path: BUY, extra: ['390-dark'], act: [{ waitFor: 'role=dialog >> label:has-text("Helsinki, Finland")' }] },
+  { name: 'checkout-location', path: BUY, extra: ['390-dark'], act: [{ waitFor: 'role=dialog >> label:has-text("Helsinki")' }] },
   {
     name: 'checkout-location-refused',
     state: 'send-region-full',
     path: BUY,
     extra: ['390-dark'],
-    act: [{ click: 'role=dialog >> label:has-text("Helsinki, Finland")' }, { waitFor: 'text=Your server will be in Helsinki' }, ...SEND, { waitFor: 'text=Nothing was charged' }],
+    act: [{ click: 'role=dialog >> label:has-text("Helsinki")' }, { waitFor: 'text=Plus in Helsinki' }, ...SEND, { waitFor: 'text=Nothing was charged' }],
   },
   { name: 'checkout-location-unread', state: 'regions-error', path: BUY },
   { name: 'checkout-location-full', state: 'regions-all-full', path: BUY, extra: ['390-dark'], act: [{ waitFor: 'text=No location has room right now' }] },
@@ -165,12 +165,12 @@ export default [
     name: 'checkout-location-chosen',
     path: BUY,
     extra: ['390-dark'],
-    act: [{ click: 'role=dialog >> label:has-text("Helsinki, Finland")' }, { waitFor: 'text=Your server will be in Helsinki' }],
+    act: [{ click: 'role=dialog >> label:has-text("Helsinki")' }, { waitFor: 'text=Plus in Helsinki' }],
   },
   {
     name: 'checkout-location-done',
     path: BUY,
-    act: [{ click: 'role=dialog >> label:has-text("Helsinki, Finland")' }, { waitFor: 'text=Your server will be in Helsinki' }, ...SEND, { waitFor: 'text=Your new server is in' }],
+    act: [{ click: 'role=dialog >> label:has-text("Helsinki")' }, { waitFor: 'text=Plus in Helsinki' }, ...SEND, { waitFor: 'text=Your new server is in' }],
   },
   { name: 'checkout-upgrade', path: '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' },
   { name: 'checkout-upgrade-choose', path: '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01' },

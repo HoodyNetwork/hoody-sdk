@@ -58,9 +58,10 @@ describe('Verdict tone="state"', () => {
     expect(m).not.toBeNull();
     expect(m![1]).toMatch(/color:\s*var\(--hx-feature-ink\);/);
     expect(m![1]).toMatch(/text-decoration:\s*underline;/);
-    // (0,2,1) beats every Link variant's colour rule, (0,1,0) or (0,2,0) with a state attribute.
+    // (0,2,1) beats every Link variant's colour rule, (0,1,0) or (0,2,0) with a state attribute. The words' colour only: a
+    // rule that sets border-color alone competes with nothing here.
     const link = readFileSync(join(here, '../controls/Link.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    for (const r of link.matchAll(/([^{}]+)\{[^}]*\bcolor:/g)) for (const sel of r[1]!.split(',')) expect(sel.trim().split(/[\s>+~]+/).length, sel).toBeLessThanOrEqual(1);
+    for (const r of link.matchAll(/([^{}]+)\{[^}]*(?<!-)\bcolor:/g)) for (const sel of r[1]!.split(',')) expect(sel.trim().split(/[\s>+~]+/).length, sel).toBeLessThanOrEqual(1);
   });
 
   it('every colour on the state plate is a --hx-feature-* tint or a fill swatch; its CutFrame edge names --hx-feature-edge', () => {

@@ -44,7 +44,7 @@ describe('computer SSH keys', () => {
     await within(table).findByText('atlas');
     await userEvent.click(within(rowOf(table, 'atlas')).getByText('ada@laptop'));
     expect(router.state.location.pathname).toBe('/computers');
-    expect(router.state.location.search).toMatchObject({ sel: 'atlas.00a1', tab: 'connect' });
+    expect(router.state.location.search).toMatchObject({ sel: 'atlas.0000000000a1', tab: 'connect' });
   });
 
   it('Enter on the focused row opens it the same way', async () => {
@@ -98,7 +98,7 @@ describe('computer SSH keys', () => {
       // An icon, never words: nothing visible repeats the computer's name.
       expect((atlas.textContent ?? '').trim()).toBe('');
       await userEvent.click(atlas);
-      expect(router.state.location.search).toMatchObject({ sel: 'atlas.00a1', tab: 'connect' });
+      expect(router.state.location.search).toMatchObject({ sel: 'atlas.0000000000a1', tab: 'connect' });
     } finally {
       vi.unstubAllGlobals();
     }

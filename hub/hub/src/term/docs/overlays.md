@@ -9,13 +9,13 @@ Most ports never use `Layer` directly. The kit overlays already have siblings. U
 
 | Kit component | File | Terminal form |
 |---|---|---|
-| `Dialog` and its confirm forms | `src/kit/overlays/Dialog.term.tsx` | Centred modal. Widths: `sm` 60, `lg` 70, `xl` 100 columns. |
+| `Dialog` and its confirm forms | `src/kit/overlays/Dialog.term.tsx` | Centred modal. Widths: `sm` 60, `lg` 70, `xl` 100 columns. A body taller than the screen scrolls with the focus and on the Page keys (as a `Drawer`'s, `useBodyKeys`); "↓ PgDn" stands over the buttons while more of it is below. An outcome or a `Band` that answers the pressed action is brought into view (`termReveal.ts`). |
 | `Drawer` | `src/kit/overlays/Drawer.term.tsx` | Right side sheet. Widths: `sm` 60, `md` 80, `lg` 110. Full screen when it would leave the page under 20 columns. |
 | `Popover` | `src/kit/overlays/Popover.term.tsx` | Anchored panel. Widths: `sm` 35, `md` 40, `lg` 45, `picker` 55, `wide` 80, `bell` 50. |
 | `Sheet` | same file | Full-screen panel. |
 | `Tooltip` | same file | A tip. Does not trap keys. |
 | `ActionMenu` | `src/kit/overlays/Menu.term.tsx` | Anchored menu. |
-| `InfoTip`, `InfoLine` | `src/kit/overlays/InfoTip.term.tsx` | A tip with help text. |
+| `InfoTip`, `InfoLine` | `src/kit/overlays/InfoTip.term.tsx` | A tip with help text. While it only shows because its mark has the focus, a link in it is no Tab stop (Tab goes on down the page; a click follows it). Enter on the mark pins it: a popover, where Tab reaches the link. |
 
 Shared code that renders `<Dialog>` or `<Drawer>` works in the terminal unchanged.
 

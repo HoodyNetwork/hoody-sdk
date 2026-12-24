@@ -64,6 +64,7 @@
   "count_other": "{{count}} entradas",
   "noMatch": "Ninguna conexión coincide",
   "access.line": "Cualquiera que tenga la dirección puede abrirla, salvo que la configuración de acceso de esta computadora lo impida.",
+  "access.who": "Quién puede abrir",
   "access.settings": "Configuración de acceso",
   "access.keys": "Claves",
   "pull.line": "Los programas de esta computadora usan esta dirección privada para acceder al servicio de tu dispositivo.",

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Buy ada-studio.com                                                                   [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │   You buy
+ Email               3 │   ada-studio.com
+▌Domains               │   Includes Hoody DNS for records and pointing.
+ Board                 │
+ Demo                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │ How many years?
+                       │
+On atlas ▾             │ │ 1 year ▾
+ Programs              │
+ Schedules             │ [x] Renew automatically from my wallet, 35 days before it expires
+ Scripts               │
+ Logs                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │ Who will own it?
+ Notes                 │ Use accurate details and an email you can check. You may need to confirm ownership.
+ AI    Waiting for you │
+ VMs                   │ Registered to
+                       │ │ Personal: Ada Example, a**@example.com ▾
+                       │
+                       │   You pay now                                                                         $18.99
+                       │   ada-studio.com · 1 year
+                       │   Then each year $18.99
+                       │
+Account                │   Expires                                                                       Nov 11, 2027
+ Plans & Billing       │   Your wallet                                                              Covers this price
+ Referrals             │
+ Keys and tokens       │ ▸ If you renew late
+ API                   │
+ Notifications      26 │ [ ] I accept the domain registration agreement. Domain fees are not refundable once the name
+ Account               │     is registered.
+                       │ [Open the agreement]
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Accept the agreement first.                          [Cancel]   Buy ada-studio.com for $18.99
+ Page shortcuts paused

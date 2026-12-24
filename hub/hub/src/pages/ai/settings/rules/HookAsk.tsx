@@ -85,10 +85,10 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
   // shows here counts, a start taken up again after a reload included (it carries no kind; Check again may prove it here).
   useEffect(() => {
     if (!starter || phase.k !== 'opened') return;
-    const href = chatLink(phase.ref);
+    const href = chatLink({ ...phase.ref, id });
     if (!starter.settle(phase)) return;
     if (href) { onClose(); go(href); } else setNote('unlinked');
-  }, [starter, phase, go, onClose]);
+  }, [starter, phase, id, go, onClose]);
   const busy = phase.k === 'waiting' || phase.k === 'starting' || phase.k === 'unknown';
   const message = scope ? hookMessage(text, scope) : '';
   const why = !starter ? t('start.unavailable', { computer })
@@ -115,6 +115,11 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
       title={t('ask.title')}
       // xl: it shows the exact first message in a CodeBlock (kit dialog sizes: code is xl).
       size="xl"
+      // Typed words are asked about before a close. While the start they went with is under way the dialog stays: a start that
+      // ends not sent leaves them in the field, and they are kept nowhere else. One that may have gone through can be left (nothing
+      // is discarded then), and an opened one closes this dialog itself.
+      dirty={text.trim() !== '' && phase.k !== 'unknown' && phase.k !== 'opened'}
+      busy={text.trim() !== '' && (phase.k === 'waiting' || phase.k === 'starting')}
       primaryLabel={t('ask.start')}
       primaryDisabled={why !== ''}
       {...(why !== '' ? { primaryDisabledReason: why } : {})}

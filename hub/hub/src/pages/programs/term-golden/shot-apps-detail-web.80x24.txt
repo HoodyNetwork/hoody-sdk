@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  JupyterLab  ● Ready                                         [+ Launch an app]█
  JupyterLab is ready.                                                         █
+ Web address  https://18888-atlas.example.invalid/lab  [copy]                 █
+ Opens in     Web                                                             █
+ Where        Terminal 15003                                                  █
+ Started      8 minutes ago                                                   █
+ Source       Registry                                                        █
+ Variables    JUPYTER_PORT                                                    █
+ Handle       a1b2…a1b2  [copy]                                               █
                                                                               █
- Web address                   https://18888-atlas.example.invalid/lab  ⧉ copy█
- ─────────────────────────────────────────────────────────────────────────────█
- Opens in                                                                  Web█
- ─────────────────────────────────────────────────────────────────────────────█
- Where                                                          Terminal 15003█
- ─────────────────────────────────────────────────────────────────────────────█
- Started                                                         8 minutes ago
- ─────────────────────────────────────────────────────────────────────────────
- Source                                                               Registry
- ─────────────────────────────────────────────────────────────────────────────
- Variables                                                        JUPYTER_PORT
- ─────────────────────────────────────────────────────────────────────────────
- Handle                                                      a1b2…a1b2  ⧉ copy
+                                                                       [copy] █
+  $ jupyter lab --no-browser --port 18888                                     █
+                                                                              ▀
  ─────────────────────────────────────────────────────────────────────────────
 
-                                                                       ⧉ copy
+ Access code                                      [Restart to get a new code]
+ The access code was shown once and is gone.
+
+
  ──────────────────────────────────────────────────────────────────────────────
                                                                           Open
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

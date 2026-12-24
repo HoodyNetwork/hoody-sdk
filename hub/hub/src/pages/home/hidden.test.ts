@@ -6,8 +6,10 @@ import { setAskForFixtures } from '@kit/ask';
 import { sent } from './fixtures';
 import { resetActionHolds } from './data';
 import page from './page';
+import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
-import kitStates from '../../kit/states/strings.en.json';
+import kitStates from '@kit/states/strings.en.json';
+import { onboardingStrings } from '../onboarding/fixtures.links';
 import './testWaits';
 
 const hidden = vi.hoisted(() => new Set<string>());
@@ -51,9 +53,8 @@ describe('home with hidden pages', () => {
 
   it('shows no Bot suggestion or tile when bots is not served', async () => {
     hidden.add('bots');
-    await renderPage(page, { state: 'newAccount' });
-    await screen.findByText(strings['steps.title']);
-    expect(screen.queryByRole('link', { name: new RegExp(strings['steps.try.bot']) })).toBeNull();
+    await renderPage(page, { state: 'newAccount', realm: 'all' });
+    await screen.findByText(start.title);
     expect(screen.queryByRole('link', { name: new RegExp(strings['actions.bot']) })).toBeNull();
   });
 });
@@ -97,15 +98,18 @@ describe('redeem hold', () => {
     expect(sent.redeem).toBe(1);
   }, 30_000);
 
-  // The mailbox case offers the shared paid choices (as Computers does), never a lone Rent button.
-  it('offers the Bare metal link in the shared choices and drops it when Billing is hidden', async () => {
+  // The mailbox case offers the two paid servers (as every state without a server), never a lone Rent button.
+  it('offers the paid servers and drops them when Billing is hidden', async () => {
     const shown = await renderPage(page, { state: 'mailbox', realm: 'all' });
-    expect(await screen.findByRole('link', { name: kitStates['availability.metal'] })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: onboardingStrings['offer.metal.go'] })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: onboardingStrings['offer.shared.go'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['setup.rentFirst'] })).toBeNull();
     shown.unmount();
     hidden.add('billing');
     await renderPage(page, { state: 'mailbox', realm: 'all' });
     await screen.findByText(strings['setup.mailbox.title'] ?? /./);
+    expect(screen.queryByRole('link', { name: onboardingStrings['offer.metal.go'] })).toBeNull();
+    expect(screen.queryByRole('link', { name: onboardingStrings['offer.shared.go'] })).toBeNull();
     expect(screen.queryByRole('link', { name: kitStates['availability.metal'] })).toBeNull();
   });
 

@@ -5,36 +5,36 @@
  Bots                  │
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
- Board                 │
- Demo                  │  CPUs                            │ [−] 4                    [+]
- Vault                 │  Sets how many virtual
-                       │  processors the VM can use.
-On atlas ▾             │
- Programs              │  ── Start and stop ──────────────────────────────────────────────────────────────────────────
- Schedules             │                                                                                              ▄
- Scripts               │  Start with the computer         [□ off]                                                     █
- Logs                  │  The VM starts whenever the                                                                  █
- Tunnels               │  computer does, even after you                                                               █
- Notes                 │  shut it down.                                                                               █
- AI                    │                                                                                              █
-▌VMs                   │  Shut-down wait (seconds)        │ [−] 30                   [+]                              █
-                       │  How long a shut-down waits for                                                              █
-                       │  the system before it cuts the                                                               █
-                       │  power. Empty: 30 seconds.                                                                   █
+ Board                 │  About 8 GiB is free for VMs now.
+ Demo                  │
+ Vault                 │  CPUs                                    │ [−] 4                    [+]
+                       │  Sets how many virtual processors the
+On atlas ▾             │  VM can use.
+ Programs              │                                                                                              █
+ Schedules             │  ── Start and stop ──────────────────────────────────────────────────────────────────────────█
+ Scripts               │                                                                                              █
+ Logs                  │  Start with the computer                 [□ off]                                             █
+ Tunnels               │  The VM starts whenever the computer                                                         █
+ Notes                 │  does, even after you shut it down.                                                          █
+ AI    Waiting for you │                                                                                              █
+▌VMs                   │  Shut-down wait (seconds)                │ [−] 30                   [+]                      █
+                       │  How long a shut-down waits for the                                                          █
+                       │  system before it cuts the power.                                                            █
+                       │  Empty: 30 seconds.                                                                          █
                        │                                                                                              █
                        │  ── Screen ──────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-Account                │  Show a screen                   [■ on ]                                                     █
- Plans & Billing       │  You need it to install a                                                                    █
- Referrals             │  system and to use a desktop.                                                                █
+Account                │  Show a screen                           [■ on ]                                             █
+ Plans & Billing       │  You need it to install a system and to                                                      █
+ Referrals             │  use a desktop.                                                                              █
  Keys and tokens       │                                                                                              █
  API                   │  ── Limits ──────────────────────────────────────────────────────────────────────────────────█
  Notifications      26 │                                                                                              █
- Account               │  Disk speed (MiB/s)              │ [−] No limit             [+]                              █
-                       │  Shared by the disk and the                                                                  █
- + Rent servers        │  discs. Empty: no limit.                                                                     █
+ Account               │  Disk speed (MiB/s)                      │ [−] No limit             [+]                      █
+                       │  Shared by the disk and the discs.                                                           █
+ + Rent servers        │  Empty: no limit.                                                                            █
  Guide                 │                                                                                              █
- Support             2 │  Disk operations per second      │ [−] No limit             [+]                              █
+ Support             2 │  Disk operations per second              │ [−] No limit             [+]                      █
                        │  Empty: no limit.                                                                            ▀
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

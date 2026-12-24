@@ -1,5 +1,5 @@
 /* Links in text: Link (a place to go: blue), TextButton (an action: dark, underlined) and ExtLink (a web address).
-   An action drawn as a plate is Button.module.css's; nothing here paints a box behind its words. */
+   An action drawn as a plate is Button.module.css's; the one box painted here is a TextButton's in an action slot. */
 .link {
   border-radius: var(--r-1);
   cursor: pointer;
@@ -128,6 +128,49 @@
   color: var(--hx-faint);
   cursor: default;
   text-decoration: none;
+}
+
+/* An underlined word is for a sentence. In an action slot (data-act-slot: a notice's, a setting row's, an empty state's
+   and an outcome's actions) the same button stands on its own, beside framed ones, so it takes their small plate: the
+   size, frame, fill and steps of a secondary Button at sm (Button.module.css). */
+.textButton:where([data-act-slot] > *) {
+  box-sizing: border-box;
+  justify-content: center;
+  min-block-size: max(var(--btn-h-sm), var(--act-touch, 0px));
+  padding-inline: var(--sp-2);
+  border: var(--bw) solid var(--hx-btn-line);
+  background: var(--hx-btn-plate);
+  box-shadow: var(--sh-control);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+
+.textButton.danger:where([data-act-slot] > *) {
+  border-color: var(--hx-danger);
+}
+
+.textButton:where([data-act-slot] > *):is([data-hovered], [data-focus-visible], [data-pressed]) {
+  text-decoration: none;
+}
+
+.textButton:where([data-act-slot] > *)[data-hovered] {
+  border-color: var(--hx-btn-line-hover);
+  background: var(--hx-btn-plate-hover);
+}
+
+.textButton:where([data-act-slot] > *)[data-pressed] {
+  border-color: var(--hx-btn-line-hover);
+  background: var(--hx-btn-plate-press);
+}
+
+.textButton:where([data-act-slot] > *)[data-focus-visible] {
+  box-shadow: var(--focus-ring);
+}
+
+@media (pointer: coarse) {
+  [data-act-slot] {
+    --act-touch: var(--touch-min);
+  }
 }
 
 /* ExtLink: a web address as a link. It wraps on any character, so a long address never forces a sideways

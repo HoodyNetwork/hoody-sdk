@@ -1,8 +1,7 @@
- ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
  Order status  ✗ Failing                                                    [⋯]
  /orders/:id  ·  atlas
-
   Overview   Code   Test   Settings
  ──────────────────━━━━━━──────────────────────────────────────────────────────
                                                                               █
@@ -12,13 +11,14 @@
  │ GET ▾ │ /orders/hub-probe                                                  █
                                                                               █
  [▷ Send] ◷ The request may have gone through  [↻ Send again…]                █
-                                                                              ▀
- Test name
+                                                                              █
+ Test name                                                                    █
  │ ____________________________________________________________ [Save as test]
  Enter a test name to save this request.
 
 
  Answer
+ ● Outcome unknown · 502 3020 ms
  ──────────────────────────────────────────────────────────────────────────────
                                          [▷ Try it]  [✦ Fix with the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

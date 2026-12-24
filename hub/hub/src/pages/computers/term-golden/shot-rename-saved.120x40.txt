@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                  ◆ Personal ▾  ● design ▾  [A]
+ Home                  │ Denver Lab                                                                           [× Close]
+▌Computers             │ Denver · Shared hardware
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ This server                                                                                  █
+ Domains               │ Room for 7 more computers.                                                                   █
+ Board                 │                                                                                              █
+ Demo                  │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
+ Vault                 │ ███████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 of 8█
+                       │ █ design › ● Running                                                                         █
+On design ▾            │                                                                                              █
+ Programs              │                                                                                              █
+ Schedules             │ ── About this server ────────────────────────────────────────────────────────────────────────█
+ Scripts               │ [Rename]                                                                                     █
+ Logs                  │ ✓ Server name saved.                                                                         █
+ Tunnels               │ Technical name                                                          paid-2e0a…1b0c [copy]█
+ Notes                 │ Server ID           0112…abbc [copy]                                                         █
+ AI    Waiting for you │ Plan                Paid                                                                     █
+ VMs                   │ Place               US Denver                                                                █
+                       │ Kind                Shared hardware                                                          █
+                       │ Allowed to run VMs  No                                                                       █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█
+                       │ What the Large plan gives this server.                                                       █
+Account                │ vCPU    6                                                                                    █
+ Plans & Billing       │ Memory  16 GB                                                                                █
+ Referrals             │ Disk    80 GB                                                                                █
+ Keys and tokens       │                                                                                              ▀
+ API                   │
+ Notifications      26 │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+ Account               │ This server's CPU, memory and disk space are shared by all the computers
+                       │ on it.
+ + Rent servers        │ CPU 37%
+ Guide                 │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Support             2 │
+                       │ Memory 61%
+hub.example.test       │ █████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Page shortcuts paused

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │
- Bots                  │   ── Machine ────────────────────────────────────────────────────────────────────────────────
+ Files                 │   Programs on it can call Hoody AI, free model included, with no key. You can turn
+ Bots                  │   it off later.
  Email               3 │
- Domains               │   Autostart                       [■ on ]
- Board                 │   Start the computer as soon as
- Demo                  │   it is ready.
+ Domains               │
+ Board                 │
+ Demo                  │   ── Machine ────────────────────────────────────────────────────────────────────────────────
  Vault                 │
-                       │   RAM disk                        [■ on ]
-On atlas ▾             │   Fast temporary storage in
- Programs              │   memory.
+                       │   Autostart                                                                          [■ on ]
+On atlas ▾             │   A new computer starts right away. With this on, it also starts again after its
+ Programs              │   server restarts.
  Schedules             │
- Scripts               │   Virtual machine                 [□ off]
- Logs                  │   Gives the computer /dev/kvm,
- Tunnels               │   so you can run VMs inside it.
- Notes                 │   Only on servers allowed to run
- AI                    │   VMs: rented bare-metal                                                                     ▄
- VMs                   │   servers.                                                                                   █
+ Scripts               │   RAM disk                                                                           [■ on ]
+ Logs                  │   /ramdisk is fast storage in memory. A restart of its server empties it.
+ Tunnels               │
+ Notes                 │   Virtual machine                                                                    [□ off] ▄
+ AI    Waiting for you │   Gives the computer /dev/kvm, so you can run VMs inside it. Only on servers                 █
+ VMs                   │   allowed to run VMs: rented bare-metal servers.                                             █
                        │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █
                        │   ── Access ─────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-                       │   SSH key                         │                                                          █
-Account                │   Paste a public key to connect                                                              █
- Plans & Billing       │   from your own SSH client.                                                                  █
- Referrals             │                                   Optional: Hoody Terminal opens in your browser without a
- Keys and tokens       │                                   key.
- API                   │                                   ▸ How do I get a key?
+                       │   SSH key                                │                                                   █
+Account                │   Paste a public key to connect from                                                         █
+ Plans & Billing       │   your own SSH client.                                                                       █
+ Referrals             │                                          Optional: Hoody Terminal opens in your browser
+ Keys and tokens       │                                          without a key.
+ API                   │                                          ▸ How do I get a key?
  Notifications      26 │
- Account               │   Other realms                    1 selected
-                       │                                    [ ] █   Acme client
- + Rent servers        │                                        3 computers
- Guide                 │                                   ▌[x] █   Lab
- Support             2 │                                        2 computers
+ Account               │   Other realms                           1 selected
+                       │                                           [ ] █   Acme client
+ + Rent servers        │                                               3 computers
+ Guide                 │                                          ▌[x] █   Lab
+ Support             2 │                                               2 computers
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ ● Unsaved changes                                                      [Cancel]  Get computer
  Page shortcuts paused

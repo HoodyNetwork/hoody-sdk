@@ -24,7 +24,7 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const named = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 const AGREE = named(strings['buy.agree'].slice(0, 30));
 const lastButton = (scope: HTMLElement, name: string | RegExp) => within(scope).getAllByRole('button', { name }).at(-1)!;
-const buyButton = (dialog: HTMLElement) => lastButton(dialog, /^Buy for/);
+const buyButton = (dialog: HTMLElement) => lastButton(dialog, /^Buy \S+ for/);
 const priced = (name: string) => ({ name, status: 'available', price: { register_cents: 1899, renew_cents: 1899, currency: 'USD', first_year_discount: null }, modes: ['own_name'] });
 const taken = (name: string) => ({ name, status: 'taken', price: null, modes: [] });
 /** The table's Load more, named for what it does on this page. */
@@ -101,7 +101,7 @@ async function openWhileRechecked(c: ReturnType<typeof checks>, user: ReturnType
   const row = screen.getByText(name).closest('tr') as HTMLElement;
   await user.click(within(row).getByRole('button', { name: strings['find.seePrice'] }));
   const dialog = await screen.findByRole('dialog', { name: `Buy ${name}` }, { timeout: 20000 });
-  await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+  await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
   return dialog;
 }
 
@@ -117,7 +117,7 @@ describe('a checkout follows the name\'s last answer', () => {
     await renderPage(page, { path: '/domains/new?quote=ada-studio.com', rules: [c.rule, register] as never });
     const first = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     const user = userEvent.setup();
-    await within(first).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(first).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(first).getByRole('checkbox', { name: AGREE }));
     await user.click(buyButton(first));
     await within(first).findByText(strings['held.buy']);
@@ -139,7 +139,7 @@ describe('a checkout follows the name\'s last answer', () => {
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: kit['held.dismissGo'] }));
     await waitFor(() => expect(within(dialog).queryByText(strings['held.buy'])).toBeNull(), { timeout: 10000 });
     // The checkout stays, from the last answer (Taken): no new purchase, whatever is ticked.
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     const agree = within(dialog).getByRole('checkbox', { name: AGREE }) as HTMLInputElement;
     if (!agree.checked) await user.click(agree);
     await waitFor(() => expect(within(dialog).getAllByText(strings['buy.off.gone']).length).toBeGreaterThan(0), { timeout: 10000 });
@@ -260,7 +260,7 @@ describe('a checkout follows the name\'s last answer', () => {
     const r = await renderPage(page, { path: '/domains/new?quote=ada-studio.com', rules: [c.rule, register] as never });
     const first = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     const user = userEvent.setup();
-    await within(first).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(first).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(first).getByRole('checkbox', { name: AGREE }));
     await user.click(buyButton(first));
     await within(first).findByText(strings['held.buy']);

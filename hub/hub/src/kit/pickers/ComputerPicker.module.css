@@ -15,6 +15,18 @@
   height: var(--tb-ctl-h);
 }
 
+/* givesWay, in a bar that wraps: a long name is cut ("…", whole in its tooltip) before the bar breaks. It counts with a
+   short name's width when the bar looks for its lines and takes the free room up to its whole name. */
+.trigger.givesWay {
+  flex: 100 1 7rem;
+  max-inline-size: max-content;
+}
+
+/* With its realm beside the name it needs more: on a line without that room it takes the next one. */
+.trigger.givesWay[data-tail] {
+  flex-basis: 11rem;
+}
+
 .lead {
   display: inline-flex;
   flex: none;
@@ -39,6 +51,7 @@
   align-items: center;
   gap: var(--sp-3);
   min-width: 0;
+  overflow-x: clip; /* never over the arrow */
 }
 
 /* The name gives way first, down to about four characters (kept at the start of its box); then the realm, capped at 12rem, is cut. A percentage cap would

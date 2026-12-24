@@ -106,8 +106,8 @@ describe('stylesheets', () => {
     expect(ar.indexOf('sans-serif')).toBeLessThan(ar.indexOf('monospace'));
   });
 
-  it('the wallet overview aligns cards to their content height rather than stretching', () => {
+  it('the wallet overview draws the cards of one row equally tall', () => {
     const parts = css('pages/billing/parts/parts.module.css');
-    expect(parts).toMatch(/\.walletOverview\s*\{[^}]*align-items:\s*start/);
+    expect(parts).toMatch(/\.walletOverview\s*\{[^}]*align-items:\s*stretch;/);
   });
 });

@@ -14,16 +14,16 @@ On atlas ▾             │  │ Bots                    Run one of these in th
  Schedules             │  │ Try this                your agent's full permissions. Read what you install; the Hoody
  Scripts               │  │ Realms                  skill is plain text.
  Logs                  │  │ Topics
- Tunnels               │  │ Keyboard                npx                                                     ⧉ Copy all
+ Tunnels               │  │ Keyboard                npx                                                     [Copy all]
  Notes                 │  │ Look                    1. The Hoody skill
- AI                    │                             $ npx skills add https://hoody.com/SKILLS/SKILL.md        ⧉ copy
+ AI    Waiting for you │                             $ npx skills add https://hoody.com/SKILLS/SKILL.md        [copy]
  VMs                   │   [j] [k] move between     2. The same skill with every docs page on disk
-                       │   sections                  $ npx skills add HoodyNetwork/hoody-sdk                   ⧉ copy
+                       │   sections                  $ npx skills add HoodyNetwork/hoody-sdk                   [copy]
                        │                            3. For one agent, without questions
-                       │                             $ npx skills add HoodyNetwork/hoody-sdk -a claude-code    ⧉ copy
+                       │                             $ npx skills add HoodyNetwork/hoody-sdk -a claude-code    [copy]
                        │                             -y
                        │                            4. For every project on this device
-                       │                             $ npx skills add HoodyNetwork/hoody-sdk -g                ⧉ copy
+                       │                             $ npx skills add HoodyNetwork/hoody-sdk -g                [copy]
 Account                │                            npx comes with Node.js. The skills tool needs Node.js 22.20 or
  Plans & Billing       │                            newer.
  Referrals             │                            ▸ Where each agent keeps it
@@ -34,7 +34,7 @@ Account                │                            npx comes with Node.js. Th
                        │                            List the skills the tool installed, then ask your agent something
  + Rent servers        │                            the skill answers.
 ▌Guide                 │
- Support             2 │                            Shell                                                   ⧉ Copy all
+ Support             2 │                            Shell                                                   [Copy all]
                        │                            1. See installed skills
-hub.example.test       │                             npx skills list                                           ⧉ copy
+hub.example.test       │                             npx skills list                                           [copy]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

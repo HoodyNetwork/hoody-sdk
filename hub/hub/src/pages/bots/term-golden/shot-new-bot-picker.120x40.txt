@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New Bot                                                                              [× Close]
  Computers             │ A Bot is an assistant on one of your computers.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,28 +7,28 @@
  Domains               │ ┃ ● SG atlas ▾                                  │ plucky-ruby-cobra     [Suggest another name]
  Board                 │ ┌─ Computer ───────────────────────────────────────────────────────────────────┐
  Demo                  │ │ ┃ /  Find a computer                                                         │
- Vault                 │ │  (•) ● SG atlas                                      Singapore · Swift Otter │──────────────
-                       │ │  ( ) ● US cinder                                        Ashburn · Vivid Hawk │
+ Vault                 │ │  (•) A atlas                           SG Singapore · Swift Otter  ● Running │──────────────
+                       │ │  ( ) C cinder                          US Ashburn · Vivid Hawk     ● Running │
 On atlas ▾             │ └──────────────────────────────────────────────────────────────────────────────┘
  Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Schedules             │
- Scripts               │ Allow everything                [■ on ]
- Logs                  │ Runs commands and edits files
- Tunnels               │ without asking. Change later
- Notes                 │ in Settings → Behaviour.
- AI                    │
- VMs                   │ Public link                     [□ off]
-                       │ Chat in the Hub. Add a link
-                       │ later under Link and keys.
+ Scripts               │ Allow everything                                                                      [■ on ]
+ Logs                  │ This Bot’s tasks can run commands and change files without asking you. You can turn
+ Tunnels               │ this off later in Settings → Behaviour.
+ Notes                 │
+ AI    Waiting for you │ Public link                                                                           [□ off]
+ VMs                   │ Gives this Bot its own address ending in .hoody.bot, for people and apps you give a
+                       │ key.
                        │
                        │
                        │ Model
-                       │ Hoody Free  ·  Included                                                               [Change]
+                       │ Hoody Free ▂▄___  ·  Included                                                   [Change model]
+                       │ Or use your own Claude, OpenAI or Google account
 Account                │
- Plans & Billing       │ ▸ More options  Give your Bot instructions
- Referrals             │
+ Plans & Billing       │ Instructions (optional)
+ Referrals             │ │ For example: Keep answers short. Ask me before you spend money.
  Keys and tokens       │
- API                   │
+ API                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
  Notifications      26 │
  Account               │
                        │

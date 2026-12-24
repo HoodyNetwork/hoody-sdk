@@ -15,8 +15,8 @@ On atlas ▾             │    ▸ Details
  Scripts               │  VMs need a bare-metal server, with KVM on for the computer.
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Tunnels               │
- Notes                 │  Run VMs on this computer        [■ on ]
- AI                    │  KVM is on for this computer.
+ Notes                 │  Run VMs on this computer                                                             [■ on ]
+ AI    Waiting for you │  KVM is on for this computer.
 ▌VMs                   │
                        │
                        │  Room for VMs

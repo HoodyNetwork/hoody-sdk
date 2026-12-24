@@ -8,10 +8,13 @@
 // here, so the caps hold before any parsing work is done. Pure: no imports, nothing runs at load.
 
 /** The kinds of theme text, each with its own caps (bytes in UTF-8; depth = containers nested, the outermost is 1). */
-export type TextKind = 'seeds' | 'record' | 'active' | 'export' | 'proposal' | 'library';
+export type TextKind = 'seeds' | 'record' | 'active' | 'export' | 'proposal' | 'library' | 'v3-document' | 'v3-proposal';
 
 /** The caps. Seeds alone nest 3 deep (seeds, colours, a mode); a document holding one seed set 4; the library 6
- *  (library, list, record, seeds, colours, a mode). A proposal is an AI tool's whole output, capped at 4 KiB. */
+ *  (library, list, record, seeds, colours, a mode). A proposal is an AI tool's whole output, capped at 4 KiB.
+ *  HubTheme v3: a saved document 24 KiB, a designer proposal 32 KiB (it may carry spacing the save drops; the
+ *  reader then checks the canonical save against the document cap in both modes), both 12 deep (document, layout,
+ *  pages, page, views, view, screen, nested, nest, slots, slot, placement). */
 export const TEXT_LIMITS = {
   seeds: { bytes: 2048, depth: 3 },
   record: { bytes: 2048, depth: 4 },
@@ -19,6 +22,8 @@ export const TEXT_LIMITS = {
   export: { bytes: 2048, depth: 4 },
   proposal: { bytes: 4096, depth: 4 },
   library: { bytes: 24576, depth: 6 },
+  'v3-document': { bytes: 24576, depth: 12 },
+  'v3-proposal': { bytes: 32768, depth: 12 },
 } as const satisfies Record<TextKind, { bytes: number; depth: number }>;
 
 /** Why a text is refused. Each has one meaning:

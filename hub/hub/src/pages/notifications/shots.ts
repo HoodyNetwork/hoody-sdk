@@ -25,12 +25,11 @@ export default [
   // list it closes, and the three rows are what shows.
   { name: 'feed-security-each', state: 'feed', path: '?sel=5e0003000000000000000000', act: [{ waitFor: 'Newest of 3 alike' }, { click: 'Show each one' }] },
   { name: 'feed-news', state: 'feed', path: '?sel=5e0002000000000000000000', act: [{ waitFor: 'Hoody SDK and CLI 1.0.2' }] },
-  { name: 'feed-archive', state: 'feed', path: '?box=archive', waitForText: 'Password changed' },
-  // An empty archive beside unread notices: its way back to them. A notice for every account that the platform marked
-  // an error: its level, and the one address in its text that the Hub may open (the id is fixtures.ts INCIDENT).
-  { name: 'archive-empty', state: 'no-archive', path: '?box=archive', waitForText: 'Back to unread' },
+  // Only the read notices (the filter "Read"; an old link to the Archive opens the same).
+  { name: 'feed-read', state: 'feed', path: '?box=archive', waitForText: 'Password changed' },
+  // A notice for every account that the platform marked an error: its level, and the one address in its text that the
+  // Hub may open (the id is fixtures.ts INCIDENT).
   { name: 'feed-incident', state: 'incident', path: '?sel=5e0200000000000000000000', act: [{ waitFor: 'Network incident in Frankfurt' }] },
-  { name: 'archive', path: '?box=archive', waitForText: 'Payment received' },
   // Hoody's campaign notices (state `campaign`; ids fixtures.ts CAMPAIGN): the list with its lead buttons; the notice
   // with a picture (its dark variant in the dark theme), linked X and Telegram addresses and two buttons, also in
   // Arabic; a picture with no dark variant; a picture that does not load (its words show).
@@ -45,8 +44,8 @@ export default [
     waitForText: 'Computer atlas stopped',
   },
   { name: 'empty', state: 'empty', waitForText: 'No notifications yet' },
-  { name: 'caught-up', state: 'caught-up', waitForText: 'all caught up' },
-  { name: 'capped', state: 'capped', waitForText: 'of 312 unread' },
+  { name: 'caught-up', state: 'caught-up', path: '?box=unread', waitForText: 'all caught up' },
+  { name: 'capped', state: 'capped', waitForText: 'newest shown' },
   { name: 'loading', state: 'loading' },
   { name: 'error', state: 'error' },
   {

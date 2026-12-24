@@ -1,0 +1,16 @@
+{
+  "table.buy": "Anda membeli",
+  "table.item": "{{plan}}, server terpisah",
+  "table.pay": "Anda bayar",
+  "table.month": "{{amount}} setiap bulan",
+  "table.each_other": "{{amount}} setiap {{count}} bulan dengan tarif hari ini",
+  "table.eachYear": "{{amount}} setiap tahun dengan tarif hari ini",
+  "table.fromWallet": "{{price}}, dari dompet Anda",
+  "table.wallet": "Saldo dompet",
+  "table.now": "{{now}} sekarang",
+  "table.nowAfter": "{{now}} sekarang, {{after}} setelahnya",
+  "table.nowShort": "{{now}} sekarang, kurang {{short}}",
+  "table.credit": "Kredit referral",
+  "table.creditFirst": "{{amount}}, dipakai lebih dulu",
+  "table.short": "Kurang"
+}

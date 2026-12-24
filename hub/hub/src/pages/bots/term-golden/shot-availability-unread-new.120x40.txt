@@ -1,16 +1,16 @@
- ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]
  Home                  │ New Bot                                                                              [× Close]
  Computers             │ A Bot is an assistant on one of your computers.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Email                 │ A Bot runs on a computer.
- Domains               │ We couldn’t check Free plan availability.
- Board                 │ [View shared plans] [Bare metal] [Add funds]
- Demo                  │ Adding funds tops up your wallet. Choose a server separately.
- Vault                 │ Try again
+ Email                 │
+ Domains               │ · A Bot runs on a computer.
+ Board                 │   We couldn’t check Free plan availability.
+ Demo                  │   Choose a shared plan to get started, or rent a whole server with bare
+ Vault                 │   metal.
                        │
-On this computer       │
- Programs              │
+On this computer       │    View shared plans   Bare metal  Add funds  Try again
+ Programs              │   Adding funds tops up your wallet. Choose a server separately.
  Schedules             │
  Scripts               │
  Logs                  │

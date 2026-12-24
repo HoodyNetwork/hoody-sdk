@@ -23,6 +23,7 @@ export default definePage({
   description: 'Home: what needs you, your computer and its programs, your realms, shortcuts and widgets, and a quick ask for the agent. New accounts start with a welcome and first steps.',
   nav: { group: 'main', order: 0, icon: 'hoody-overview', label: 'nav' },
   layout: 'dashboard',
+  wallpaper: 'clear',
   load: () => import('./view'),
   status: 'ready',
   sensitive: false,

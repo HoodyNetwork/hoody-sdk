@@ -128,13 +128,15 @@ describe('Bot log rows without a peer mark', () => {
       { seq: 3, role: 'runtime', kind: 'error', text: 'Oops', at: '2026-12-09T10:00:06Z' },
     ];
     const plain = await draw(logOf(raw(base)).rows);
-    const html = plain.innerHTML;
+    // Copy's button has an id the kit makes anew on each draw; everything else is compared.
+    const drawn = (el: HTMLElement) => el.innerHTML.replace(/ id="react-aria-[^"]*"/g, '');
+    const html = drawn(plain);
     for (const none of [null, undefined]) {
       const rows = logOf(raw(base.map((r) => ({ ...r, peer: none })))).rows;
       expect(rows.every((r) => !('peer' in r))).toBe(true);
       document.body.innerHTML = '';
       const again = await draw(rows);
-      expect(again.innerHTML).toBe(html);
+      expect(drawn(again)).toBe(html);
     }
     expect(screen.queryByText(strings['peers.log.mark'])).toBeNull();
   });

@@ -202,6 +202,7 @@
   --table-cut-shape-rtl: var(--table-cut-shape-round-cut-rtl);
   --r-1: 10px;
   --r-2: 14px;
+  --r-action: var(--r-1); /* accent actions round as the controls do (tokens.css corner roles) */
   --hx-bubble-cut: 0px;
   --ctl-h: 44px;
   --head-row-h: 48px;
@@ -244,7 +245,7 @@
   --hx-table-head-bg: #33312b;
   --hx-hover: rgb(251 246 229 / 5%);
   --hx-selected: rgb(251 246 229 / 8%);
-  --hx-press: rgb(251 246 229 / 11%);
+  --hx-press: rgb(251 246 229 / 9.3%); /* the danger label and pressed text buttons: 4.5:1 under two presses on a raised layer, or Hoody's own reading or above */
   --hx-scrim: rgb(17 15 12 / 64%);
   --skeleton-hi: rgb(252 244 222 / 8%);
   --hx-tile-fill: var(--hx-hover);
@@ -266,6 +267,7 @@
   --hx-scroll-thumb-hover: rgb(245 238 220 / 65%);
   --hx-frame: #a59d8d;
 
+  --hx-acc-edge: var(--hx-acc-press); /* the light edge is too dark for a card's side bar here */
   --hx-acc-soft: #493429;
   --hx-count-line: var(--hx-acc-edge);
 

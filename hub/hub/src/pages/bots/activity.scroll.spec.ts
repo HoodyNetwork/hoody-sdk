@@ -102,14 +102,18 @@ for (const state of ['logEmpty', 'logError'] as const) {
     test(`an ${state === 'logEmpty' ? 'empty' : 'unread'} log leaves no blank band under the head at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await gotoHub(page, URL, { state });
-      const head = page.getByRole('heading', { name: 'Activity', exact: true });
-      await expect(head).toBeVisible();
+      const tab = page.locator('#hub-main [data-activity]');
+      // The log's own heading, for screen readers only: the head is the row of the log's column that holds it.
+      const head = tab.getByRole('heading', { name: strings['activity.title'], exact: true });
+      await expect(head).toBeAttached();
+      // An empty log over a chat box asks for the first message, where the page has those words.
+      const empty = (strings as Record<string, string>)['activity.start'] ?? strings['activity.empty'];
+      await expect(tab.getByText(state === 'logEmpty' ? empty : strings['activity.error'], { exact: true })).toBeVisible();
       const g = await head.evaluate((h) => {
-        const col = h.parentElement!.parentElement!;
-        const kids = Array.from(col.children);
-        const i = kids.indexOf(h.parentElement!);
-        const next = kids[i + 1];
-        return { gap: next ? next.getBoundingClientRect().top - h.parentElement!.getBoundingClientRect().bottom : -1 };
+        let row: Element = h;
+        while (row.parentElement && !row.parentElement.hasAttribute('data-reading')) row = row.parentElement;
+        const next = row.nextElementSibling;
+        return { gap: next ? next.getBoundingClientRect().top - row.getBoundingClientRect().bottom : -1 };
       });
       expect(g.gap, 'the state starts right under the head').toBeGreaterThanOrEqual(0);
       expect(g.gap, 'no band between the head and the state').toBeLessThanOrEqual(24);
@@ -123,11 +127,20 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     await gotoHub(page, URL, { state: 'waitingApprove' });
     await expect(page.getByRole('textbox', { name: 'Message the Bot' })).toBeVisible();
+    // Opening a waiting Bot puts the keyboard on the card's first control, scrolling it into view, a moment after the box
+    // shows. The scroll below comes after that, or the opening's focus would bring the card back and the bar would go.
+    await expect
+      .poll(() => page.evaluate(() => !!document.activeElement?.closest('#hub-main [data-card-end]')), {
+        message: 'the opening puts the keyboard on the waiting card',
+      })
+      .toBe(true);
     // Scrolled so the card's start is just above the box: in the scroll's own box, but under the dock.
     await page.evaluate(() => {
       const dock = document.querySelector('#hub-main [data-say-dock]')!;
       const card = document.querySelector('#hub-main [data-card-end]')!;
-      let sc: Element | null = dock.parentElement;
+      // The log's scroll: up from the log itself (in a browser the thread scrolls in its own box beside the dock, not
+      // around it).
+      let sc: Element | null = document.querySelector('#hub-main [data-activity] ol')!.parentElement;
       while (sc && !(getComputedStyle(sc).overflowY === 'auto' && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
       const el = (sc ?? document.scrollingElement)!;
       el.scrollTop += card.getBoundingClientRect().top - dock.getBoundingClientRect().top + 20;
@@ -163,7 +176,7 @@ for (const [from, to] of [[[1440, 900], [390, 844]], [[390, 844], [1440, 900]]] 
     await expect(page.getByRole('textbox', { name: 'Message the Bot' })).toBeVisible();
     const scroller = () =>
       page.evaluate(() => {
-        let sc: Element | null = document.querySelector('#hub-main [data-say-dock]')!.parentElement;
+        let sc: Element | null = document.querySelector('#hub-main [data-activity] ol')!.parentElement;
         while (sc && !(getComputedStyle(sc).overflowY === 'auto' && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
         const el = (sc ?? document.scrollingElement)!;
         return { top: el.scrollTop, end: el.scrollHeight - el.clientHeight };
@@ -188,13 +201,13 @@ test('scrolled up in one Bot, the next Bot opened from the list opens at the end
   await expect(page.getByRole('textbox', { name: 'Message the Bot' })).toBeVisible();
   const scroller = () =>
     page.evaluate(() => {
-      let sc: Element | null = document.querySelector('#hub-main [data-say-dock]')!.parentElement;
+      let sc: Element | null = document.querySelector('#hub-main [data-activity] ol')!.parentElement;
       while (sc && !(getComputedStyle(sc).overflowY === 'auto')) sc = sc.parentElement;
       const el = (sc ?? document.scrollingElement)!;
       return { top: el.scrollTop, end: el.scrollHeight - el.clientHeight };
     });
   await page.evaluate(() => {
-    let sc: Element | null = document.querySelector('#hub-main [data-say-dock]')!.parentElement;
+    let sc: Element | null = document.querySelector('#hub-main [data-activity] ol')!.parentElement;
     while (sc && !(getComputedStyle(sc).overflowY === 'auto')) sc = sc.parentElement;
     (sc ?? document.scrollingElement)!.scrollTop = 0;
   });
@@ -208,4 +221,156 @@ test('scrolled up in one Bot, the next Bot opened from the list opens at the end
   const g = await scroller();
   expect(g.end, 'the new thread is longer than the screen').toBeGreaterThan(100);
   expect(g.end - g.top, 'at the end of the new thread').toBeLessThanOrEqual(24);
+});
+
+// Back to a Bot already read (its rows drawn at once): the router's scroll restoration once put the other Bot's place on
+// this thread's box (switched by the address, the list hidden; measured live: ~16,600 px above the end, "Jump to newest"
+// showing). Its thread opens at its end, wide and on a phone, whatever the other Bot's reader did. On a phone the page's
+// own scroll is one of the router's kept places too: the other Bot's reader scrolls it up (to the header) as well, and
+// Chief's page still opens at its end, the chat box above the bottom bar.
+for (const [width, height] of [[1440, 480], [390, 844]] as const) {
+  test(`back to a Bot already read, its thread opens at its end at ${width} px`, async ({ page }) => {
+    const phone = width < 600;
+    await page.setViewportSize({ width, height });
+    await gotoHub(page, `${URL}&list=0`, { state: 'markdown' });
+    const log = page.locator('#hub-main [data-activity] ol');
+    // Each Bot's own rows (the markdown state: Chief's thread, Support's five rows).
+    const chiefRow = log.getByText('Here is yesterday:', { exact: true });
+    const supportRow = log.getByText('The deploy failed because the build step ran out of memory', { exact: false });
+    await expect(chiefRow).toBeVisible();
+    // The thread's box (the log's scrolling ancestor in the tab) and the page's own scroll. No restoration id is read: the
+    // spec measures the same on a tree without the fix.
+    const place = () =>
+      page.evaluate(() => {
+        const act = document.querySelector('#hub-main [data-activity]');
+        let box = act?.querySelector('ol')?.parentElement ?? null;
+        while (box && box !== act && getComputedStyle(box).overflowY !== 'auto') box = box.parentElement;
+        if (box === act) box = null;
+        let outer = act?.parentElement ?? null;
+        while (outer && !/(auto|scroll)/.test(getComputedStyle(outer).overflowY)) outer = outer.parentElement;
+        const dock = act?.querySelector(':scope > [data-say-dock]');
+        const bar = [...document.querySelectorAll('nav')].map((n) => n.getBoundingClientRect()).filter((r) => r.top > innerHeight / 2).sort((a, b) => a.top - b.top)[0];
+        return {
+          top: box?.scrollTop ?? 0,
+          end: box ? box.scrollHeight - box.clientHeight : 0,
+          outerTop: outer?.scrollTop ?? 0,
+          outerEnd: outer ? outer.scrollHeight - outer.clientHeight : 0,
+          dockBottom: dock?.getBoundingClientRect().bottom ?? 0,
+          barTop: bar?.top ?? innerHeight,
+        };
+      });
+    const go = (sel: string) => page.evaluate((h) => { location.hash = h; }, `#/bots?sel=${sel}&list=0`);
+    const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // Another Bot (its own rows drawn, Chief's gone), read at a place of its own: its thread's start, and on a phone the
+    // page scrolled up to the Bot's header.
+    await go('c-atlas~a1b2c3d4e5f60718293a4b5c~support');
+    await expect(supportRow).toBeAttached();
+    await expect(chiefRow).toHaveCount(0);
+    await frames();
+    const read = await page.evaluate((up) => {
+      const act = document.querySelector('#hub-main [data-activity]');
+      let box = act?.querySelector('ol')?.parentElement ?? null;
+      while (box && box !== act && getComputedStyle(box).overflowY !== 'auto') box = box.parentElement;
+      if (box === act) box = null;
+      if (box) box.scrollTop = 0;
+      let outer = act?.parentElement ?? null;
+      while (outer && !/(auto|scroll)/.test(getComputedStyle(outer).overflowY)) outer = outer.parentElement;
+      if (up && outer) outer.scrollTop = 40;
+      return { top: box?.scrollTop ?? -1, end: box ? box.scrollHeight - box.clientHeight : 0, outerTop: outer?.scrollTop ?? -1 };
+    }, phone);
+    // Wide, Support's thread overflows its short box, so its start is a place of its own (the case measured live); on a phone its
+    // five rows may fit, and the page's own scroll is the moved place.
+    if (!phone) expect(read.end, 'Support\'s thread overflows its box').toBeGreaterThan(100);
+    expect(read.top, 'Support\'s reader is at its start').toBe(0);
+    if (phone) expect(read.outerTop, 'and the page scrolled up to the header').toBe(40);
+    await frames();
+    // Back to Chief: its rows are already read, so they are drawn as the tab mounts.
+    await go('c-atlas~a1b2c3d4e5f60718293a4b5c~chief');
+    await expect(chiefRow).toBeAttached();
+    await expect(supportRow).toHaveCount(0);
+    // Settled: the thread's box has its height (the thread overflows it) and shows its end; on a phone the page is at its
+    // end too and the chat box above the bottom bar. (Before the tab has its height, an empty box reads as "at the end".)
+    const settled = (p: Awaited<ReturnType<typeof place>>) =>
+      p.end > 100 && p.end - p.top <= 24 && (!phone || (p.outerEnd - p.outerTop <= 2 && p.dockBottom <= p.barTop + 1));
+    await expect.poll(async () => settled(await place()), { message: 'Chief opens at its end' }).toBe(true);
+    // Still there after the router's own work: its scroll restoration runs once the route has rendered (~0.5 s measured live,
+    // up to ~1 s on a loaded dev server) and once moved the thread for good ("Jump to newest" showing).
+    await page.waitForTimeout(2000);
+    await frames();
+    const p = await place();
+    expect(p.end - p.top, 'still at the end of the thread').toBeLessThanOrEqual(24);
+    if (phone) {
+      expect(p.outerEnd - p.outerTop, 'the page still at its end').toBeLessThanOrEqual(2);
+      expect(p.dockBottom, 'the chat box above the bottom bar').toBeLessThanOrEqual(p.barTop + 1);
+    }
+    await expect(page.locator('#hub-main [data-say-dock]').getByRole('button', { name: /Jump to newest/ })).toHaveCount(0);
+  });
+}
+
+// What grows above the tab after the page opened (the alert band, the Bot's header) moves the page's end. A browser without
+// scroll anchoring keeps the old place and says nothing: the chat box went under the bottom bar by the grown height.
+const pagePlace = (page: Page) =>
+  page.evaluate(() => {
+    const m = document.getElementById('hub-main')!;
+    return { top: m.scrollTop, end: m.scrollHeight - m.clientHeight, off: Math.abs(m.scrollHeight - m.clientHeight - m.scrollTop) };
+  });
+/** Chief on a phone, opened at the page's end, in a browser that does no scroll anchoring. */
+async function openPhone(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoHub(page, URL, { state: 'markdown' });
+  await expect(page.locator('#hub-main [data-activity] ol').getByText('Here is yesterday:', { exact: true })).toBeVisible();
+  await expect.poll(async () => { const p = await pagePlace(page); return p.end > 100 && p.off <= 2; }, { message: 'opened at its end' }).toBe(true);
+  await page.evaluate(() => {
+    document.getElementById('hub-main')!.style.overflowAnchor = 'none';
+    // The Bot's pane, over its header: it stays through a change of tab.
+    document.querySelector('#hub-main [data-activity]')!.parentElement!.parentElement!.setAttribute('data-spec-pane', '');
+  });
+}
+/** A band drawn at the top of the Bot's pane; returns the page's place once it grew and two frames passed. */
+async function growAbove(page: Page, px: number) {
+  const before = (await pagePlace(page)).end;
+  await page.evaluate((h) => {
+    const band = document.createElement('div');
+    band.style.height = `${h}px`;
+    band.style.flex = 'none';
+    document.querySelector('[data-spec-pane]')!.prepend(band);
+  }, px);
+  await expect.poll(async () => (await pagePlace(page)).end, { message: 'the page grew' }).toBeGreaterThan(before + px / 2);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+test('at 390 px, content grown above the tab keeps the chat box above the bottom bar without scroll anchoring', async ({ page }) => {
+  await openPhone(page);
+  await growAbove(page, 120);
+  await expect.poll(async () => (await pagePlace(page)).off, { message: 'the page is at its new end' }).toBeLessThanOrEqual(2);
+});
+for (const by of ['the wheel', 'no input (a screen reader, a scrollbar)'] as const) {
+  test(`at 390 px, a reader who scrolled up by ${by} stays there when content grows above the tab`, async ({ page }) => {
+    await openPhone(page);
+    if (by === 'the wheel') {
+      // Over the header, which the page scrolls (the thread under the pointer would take the wheel itself).
+      await page.locator('#hub-main').getByRole('tab', { name: strings['activity.title'] }).hover();
+      await page.mouse.wheel(0, -150);
+    } else {
+      await page.evaluate(() => { document.getElementById('hub-main')!.scrollTop -= 150; });
+    }
+    await expect.poll(async () => (await pagePlace(page)).off, { message: 'scrolled up' }).toBeGreaterThan(100);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const place = (await pagePlace(page)).top;
+    await growAbove(page, 120);
+    await growAbove(page, 80);
+    expect((await pagePlace(page)).top, 'the reader\'s place').toBe(place);
+  });
+}
+test('at 390 px, the tab once left no longer moves the page, whose outer box stays', async ({ page }) => {
+  await openPhone(page);
+  // By the address: no press ends the opening first, so an observer left behind would move the page.
+  await page.evaluate((h) => { location.hash = h; }, `#${URL}&tab=work`);
+  await expect(page.locator('#hub-main [data-activity]')).toHaveCount(0);
+  await expect(page.locator('[data-spec-pane]'), 'the pane is the same one').toHaveCount(1);
+  await page.evaluate(() => { document.getElementById('hub-main')!.scrollTop = 0; });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await growAbove(page, 900);
+  const p = await pagePlace(page);
+  expect(p.end, 'there is an end to go to').toBeGreaterThan(300);
+  expect(p.top).toBe(0);
 });

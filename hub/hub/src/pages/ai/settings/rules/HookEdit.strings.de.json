@@ -38,6 +38,7 @@
   "save.update": "Änderungen speichern",
   "save.replace": "Hook ersetzen",
   "save.need": "Ein Pflichtfeld für diesen Hook ist leer oder ungültig. Prüfe zuerst die Felder oben.",
+  "backToForm": "Zurück zum Formular",
   "close": "Schließen",
   "test": "Testen …",
   "test.title": "Diesen Befehl jetzt ausführen?",

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                       [Use with your agent]   + New Bot
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
+ Files                 │
+▌Bots                3 │  Bots             ! Need you    Working now    In chat apps
+ Email               3 │  5                3             0              0
+ Domains               │  on 1 computer    Show          All quiet      None yet
+ Board                 │
+ Demo                  │  / Search                   Filters ▾                     5 Bots  [↻ Refresh]  View options ▾█
+ Vault                 │                                                                                              █
+                       │  ▌ G Gatekeeper                                                  ● Waiting for you [Answer] ⋯█
+On atlas ▾             │      Waiting for an answer or approval · Asks before it deploys · atlas · Global             █
+ Programs              │       · Model Hoody Free ▂▄___                                                               █
+ Schedules             │      Hub only                                                                                █
+ Scripts               │    S Second                                                      ● Waiting for you [Answer] ⋯█
+ Logs                  │      Waiting for an answer or approval · Asks before it deletes · atlas · Global             █
+ Tunnels               │       · Model Hoody Free ▂▄___                                                               █
+ Notes                 │      Hub only                                                                                █
+ AI    Waiting for you │    L Limit                                                                ● Paused  [Write] ⋯█
+ VMs                   │      Reached its limit. Write to continue. · Paused at its limit · atlas · Global            █
+                       │       · Model Hoody Free ▂▄___                                                               █
+                       │      Hub only                                                                                █
+                       │    Q Quiet                                                                  ● Idle          ⋯█
+                       │      Last active 19 days ago · Waits on nothing · atlas · Global · Model Hoody Free ▂▄___    █
+                       │      Hub only                                                                                █
+                       │    E  Elsewhere                                                           · Locked           █
+Account                │      Served by another agent program · Another agent program serves this Bot · atlas · Global█
+ Plans & Billing       │       · Model Hoody Free ▂▄___                                                               █
+ Referrals             │      Hub only                                                                                █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
+ Notifications      26 │  Questions                                                                                   █
+ Account               │  ▸ What is a Bot, and where does it run?                                                     █
+                       │  ▸ What is the default Bot of a realm?                                                       █
+ + Rent servers        │  ▸ What is a link, and what do keys do?                                                      █
+ Guide                 │  ▸ What do Other websites (CORS) and the call limits mean?
+ Support             2 │  ▸ What does Allow everything do, and what does mixed mean?
+                       │  ▸ Who becomes the owner of a chat app, and how do others join?
+hub.example.test       │  ▸ What does the warning that privacy is on mean?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

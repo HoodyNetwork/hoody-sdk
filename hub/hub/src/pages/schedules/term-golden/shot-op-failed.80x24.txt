@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Schedules  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
  sync-photos  ✗ Failed · exit 1                                            [⋯]█
  Command                                                                      █
-                                                                              █
  ✗ Run now didn't go through It's paused, so it can't run now. Dismiss        █
                                                                               █
- ✗ Failed · exit 1 Today 16:53 See output                                     █
- rclone: Failed to sync: couldn't connect to remote:photos (dial tcp: i/o     █
- timeout)
+ ✗ Failed · exit 1 · Today 16:53                                    See output█
+   rclone: Failed to sync: couldn't connect to remote:photos (dial            █
+   tcp: i/o timeout)                                                          █
+                                                                              █
+ Schedule  Every 15 minutes
 
- Schedule                                                     Every 15 minutes
- ─────────────────────────────────────────────────────────────────────────────
-
- Status                          [■ on ]
+ Status                              [■ on ]
 
 
  Next 5 runs
  Times are in the computer's time zone.
- in 8 minutes                                                            17:08
- ─────────────────────────────────────────────────────────────────────────────
+ in 8 minutes   17:08
+ in 23 minutes  17:23
+ in 38 minutes  17:38
+ in 53 minutes  17:53
  ──────────────────────────────────────────────────────────────────────────────
                                                               [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

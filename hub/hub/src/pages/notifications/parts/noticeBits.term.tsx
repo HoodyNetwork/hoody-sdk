@@ -26,22 +26,6 @@ export const plainLines: typeof Web.plainLines = (text) => (
 
 export const isolated: typeof Web.isolated = (text) => <Text>{text}</Text>;
 
-// A row's title line is one line, cut where the room ends: a level after a long title would be the first thing lost.
-// The marks start the sentence instead, which wraps onto the lines it needs.
-export const titleMarks: typeof Web.titleMarks = () => null;
-
-export const rowSentence: typeof Web.rowSentence = (marks, text) => (
-  <Text>
-    {marks.map((m, i) => (
-      <Fragment key={i}>
-        {m}
-        {'  '}
-      </Fragment>
-    ))}
-    {text}
-  </Text>
-);
-
 export const metaWord: typeof Web.metaWord = (text) => <Text>{text}</Text>;
 
 export const hintRow: typeof Web.hintRow = (hint) => <Box dir="column">{hint}</Box>;

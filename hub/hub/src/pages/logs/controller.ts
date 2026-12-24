@@ -7,6 +7,7 @@
 //   - Reads go through LogsApi only (declared routes); the Hub never asks the person to loosen a
 //     computer's access rules.
 //   - an export or an Explain request that was sent is never resent; Live never reconnects blindly.
+import type { ComputerStanding } from '@core';
 import { formatNumber } from '@kit/pure';
 import type { LogsApi } from './api';
 import * as X from './export';
@@ -32,6 +33,8 @@ export interface Computer {
   projectId: string;
   name: string;
   running: boolean;
+  /** How it stands (core computerStanding), for the words of one that is not running. */
+  lifecycle?: ComputerStanding;
   /** The computer's colour as the shell reads it (ComputerMark normalises it; anything else draws no mark). */
   color?: string;
 }
@@ -89,6 +92,13 @@ export interface Snapshot {
   /** Rows shown (not dividers) and whether more exist. */
   rows: number;
   moreRows: boolean;
+  /** The search behind the list ended before the oldest entry: Show older searches on, and an empty list is not "no match". */
+  unfinished: boolean;
+  /** Some rows came without their details (the answer was too large with them). */
+  dataOmitted: boolean;
+  /** Account activity: the read looked at only this many of the range's newest entries (rules accountCut), so older ones are in no
+   *  page. null: at all of them. */
+  newestOnly: number | null;
   programs: ProgramsState | null;
   outs: Readonly<Record<string, OutState>>;
   exporting: ExportState;
@@ -173,6 +183,8 @@ export function createLogs(d: Deps): Logs {
   /** Runs of this query were left out at the list's cap: the list, and an export of it, are not the whole range. Reset with the query. */
   let sideCut = false;
   let sidePage = 0;
+  /** An account answer of this query left older entries of the range out (rules accountCut). Reset with the query. */
+  let newestOnly: number | null = null;
   let more: string | number | null = null;
   let marks: Mark[] = [];
   let stats: StatsView | null = null;
@@ -187,6 +199,8 @@ export function createLogs(d: Deps): Logs {
   let slowKey = '';
   let slowUntil: number | null = null;
   let tooBig = false;
+  /** Some page of this query came with rows that lack their details (the answer said dataOmitted). */
+  let noDetails = false;
   let chgFailed = false;
   let parts: R.Parts | null = null;
   let olderBusy = false;
@@ -287,8 +301,8 @@ export function createLogs(d: Deps): Logs {
     const sig = qac.signal;
     const view = v;
     win = R.createWindow();
-    side = []; sideMore = false; sideCut = false; sidePage = 0; more = null; marks = []; outs = {};
-    stats = null; groups = null; spikeAt = null; err = null; parts = null; loading = true; slowed = false; slowUntil = null; tooBig = false; chgFailed = false; olderBusy = false; asOf = null;
+    side = []; sideMore = false; sideCut = false; newestOnly = null; sidePage = 0; more = null; marks = []; outs = {};
+    stats = null; groups = null; spikeAt = null; err = null; parts = null; loading = true; slowed = false; slowUntil = null; tooBig = false; noDetails = false; chgFailed = false; olderBusy = false; asOf = null;
     programs = view.source === 'programs' ? programs : null;
     ready = false;
     P = null;
@@ -324,10 +338,12 @@ export function createLogs(d: Deps): Logs {
       if (r.skipped) { tooBig = true; if (liveAfter === my) liveAfter = null; return; }
       const reply = r.reply as R.KitReply | null;
       const entries = R.entriesOf(reply);
+      const goOn = R.unfinishedAt(reply);
       // Not a list answer (no `entries` list), or one that counts rows in the range and lists none: an unreadable read
-      // (Retry), never "nothing happened".
-      if (!entries || (!entries.length && typeof reply?.total === 'number' && reply.total > 0)) { liveAfter = null; err = { code: 'failed' }; emit(); return; }
-      const got = (win as R.LogWindow).reset(entries, { limit: r.limit, ...(typeof reply?.total === 'number' ? { total: reply.total } : {}) });
+      // (Retry), never "nothing happened". An unfinished search may list none: its total is only the most there can be.
+      if (!entries || (!entries.length && goOn === null && typeof reply?.total === 'number' && reply.total > 0)) { liveAfter = null; err = { code: 'failed' }; emit(); return; }
+      const got = (win as R.LogWindow).reset(entries, { limit: r.limit, goOn, ...(typeof reply?.total === 'number' ? { total: reply.total } : {}) });
+      noDetails = reply?.dataOmitted === true;
       // Rows came back but none could be read: the window has nothing to anchor Older on, and the range is not empty.
       // That is an incomplete read (Retry), never "nothing happened".
       if (got.malformed > 0 && !(win as R.LogWindow).rows().length) { liveAfter = null; err = { code: 'failed' }; emit(); return; }
@@ -352,9 +368,10 @@ export function createLogs(d: Deps): Logs {
     const lv = v.source === 'bots' || v.source === 'decisions';
     const c = ((lv ? r.byLevel : r.byStatusClass) || {}) as Record<string, number>;
     const failed = (lv ? c.error : c['5xx']) || 0;
-    stats = { total: Number(r.total) || 0, failed, problems: failed + ((lv ? c.warn : c['4xx']) || 0), retention: r.retention };
+    stats = { total: Number(r.total) || 0, failed, problems: failed + ((lv ? c.warn : c['4xx']) || 0), retention: r.retention, ...(R.unfinished(r) ? { atLeast: true as const } : {}) };
     const ser = R.series(r, P as R.Predicate);
-    const sp = R.spike(ser.map((b) => b.problems));
+    // Counts of an unfinished search leave the older buckets at 0, which would make the newest one look like a spike.
+    const sp = stats.atLeast ? null : R.spike(ser.map((b) => b.problems));
     const at = sp ? ser[sp.index] : undefined;
     spikeAt = sp && at && typeof at.startMs === 'number' ? { ms: at.startMs, count: sp.count } : null;
     emit();
@@ -377,6 +394,7 @@ export function createLogs(d: Deps): Logs {
       if (!alive(my)) return;
       const rows = R.sideList(kind, r);
       if (!rows) throw { code: 'failed' };
+      if (kind === 'account') newestOnly = R.accountCut(r) ?? newestOnly;
       const seen = new Set<unknown>(side.map((x) => x.id));
       for (const raw of rows) {
         if (!raw || raw.id == null || seen.has(raw.id)) continue;
@@ -398,17 +416,25 @@ export function createLogs(d: Deps): Logs {
     // Each job rejects with its read's error and whether that read was the logs service's: the first failure decides.
     const from = (logsRead: boolean) => (e: unknown): Promise<never> => Promise.reject({ e, logsRead });
     olderBusy = true;
+    // This read says for itself whether it failed: an earlier refusal does not outlive one that works.
+    if (err && err.code !== 'update') err = null;
     emit();
     const anchor = win ? win.beforeId() : null;
-    // An older page needs a row to read before: a window with no valid row asks nothing (never beforeId=null).
-    if (isKit(src) && win && win.state().moreOlder && anchor !== null) {
-      jobs.push(R.readPage((l) => kget('logs', 'older', R.kitPath(P as R.Predicate, { beforeId: anchor }, l), sig), PAGE).then((r) => {
+    // An older page needs a place to read before, the oldest row or where an unfinished search stopped: a window with
+    // neither asks nothing (never beforeId=null).
+    const at = win ? win.olderFrom() : null;
+    if (isKit(src) && win && win.state().moreOlder && at !== null) {
+      jobs.push(R.readPage((l) => kget('logs', 'older', R.kitPath(P as R.Predicate, { beforeId: at }, l), sig), PAGE).then((r) => {
         if (!alive(my)) return;
         if (r.skipped) { tooBig = true; return; }
         // Not a list answer: a failed read (what is shown stays, Older stays offered), never the end of the list.
         const entries = R.entriesOf(r.reply);
         if (!entries) throw { code: 'failed' };
-        (win as R.LogWindow).older(entries, { limit: r.limit, anchor });
+        const goOn = R.unfinishedAt(r.reply);
+        // A search that does not get further would be asked for the same place forever.
+        if (goOn !== null && goOn >= at) throw { code: 'failed' };
+        (win as R.LogWindow).older(entries, { limit: r.limit, anchor, goOn });
+        if ((r.reply as R.KitReply).dataOmitted === true) noDetails = true;
       }).then(undefined, from(true)));
     }
     if (sideMore) jobs.push((src === 'scripts' ? loadScripts(my, sig) : src === 'helper' ? loadHelper(my, sig) : loadSide(my, src === 'account' ? 'account' : 'changes')).then(undefined, from(false)));
@@ -417,14 +443,17 @@ export function createLogs(d: Deps): Logs {
 
   function newer(): void {
     if (!alive() || !win) return;
-    const my = q, a = win.afterId();
-    R.readPage((l) => kget('logs', 'list', R.kitPath(P as R.Predicate, { afterId: a as number }, l), (qac as AbortController).signal), PAGE).then((r) => {
+    const my = q, a = win.afterId(), at = win.newerFrom();
+    R.readPage((l) => kget('logs', 'list', R.kitPath(P as R.Predicate, { afterId: at as number }, l), (qac as AbortController).signal), PAGE).then((r) => {
       if (!alive(my) || r.skipped) return;
       const entries = R.entriesOf(r.reply);
       if (!entries) throw { code: 'failed' };
-      (win as R.LogWindow).newer(entries, { limit: r.limit, anchor: a });
+      const goOn = R.unfinishedAt(r.reply);
+      if (goOn !== null && goOn <= (at as number)) throw { code: 'failed' };
+      (win as R.LogWindow).newer(entries, { limit: r.limit, anchor: a, goOn });
+      if ((r.reply as R.KitReply).dataOmitted === true) noDetails = true;
       emit();
-    }, (e) => fail(my, e, true));
+    }).then(undefined, (e) => fail(my, e, true));
   }
 
   // ── programs, scripts, the AI helper ───────────────────────────────────────────────
@@ -710,11 +739,12 @@ export function createLogs(d: Deps): Logs {
     const EP = o.all && (isKit(src) || src === 'changes') ? (R.predicate({ source: 'everything', window: v.window }, at) as { P: R.Predicate }).P : (P as R.Predicate);
     const pp = R.parts(EP);
     const lines: TextLine[] = [];
-    let gap = false, partial = false;
+    let gap = false, partial = false, bare = false;
     if (pp.parts.includes('kit')) {
       const res = await R.drainKit({ P: EP, nowMs: at, lost, sink: sink('kit'), get: (path) => kget('logs', 'export', path, signal) });
       gap = gap || res.gap;
       partial = partial || res.partial;
+      bare = res.dataOmitted === true;
       for (const l of R.doneLines(res)) if (l.line !== 'complete') lines.push(doneLine(l));
     }
     for (const k of ['changes', 'account'] as const) {
@@ -722,9 +752,11 @@ export function createLogs(d: Deps): Logs {
       const res = await R.drainPages({ kind: k, P: EP, containerId: cid, lost, sink: sink(k), get: (path) => aget(k === 'changes' ? 'realm' : 'base', path, signal) });
       partial = partial || res.partial;
       if (res.stop !== 'done') lines.push({ key: 'done.stoppedIn', vars: { part: d.t('src.' + k), why: d.t('stop.' + (STOPS[res.stop] || 'failed')) } });
+      if (res.newestOnly !== undefined) lines.push({ key: 'done.newestOnly', vars: { n: formatNumber(res.newestOnly) } });
     }
     if (lost()) return null;
     if (!lines.length) lines.push({ key: partial || gap ? 'done.partial' : 'done.complete' });
+    if (bare) lines.push({ key: 'done.noDetails' });
     return keep(w.finish({ gap, partial }), X.filename(EP.source, o.format, at), lines);
   }
 
@@ -766,15 +798,15 @@ export function createLogs(d: Deps): Logs {
     if (!itemsMemo || itemsMemo.key === null || (itemsMemo.key as unknown[]).some((x, i) => x !== key[i])) itemsMemo = { key, items: buildItems() };
     const items = itemsMemo.items;
     const ws0 = win ? win.state() : null;
-    // "Older" exists only where a row can anchor the read.
-    const ws = ws0 && win ? { ...ws0, moreOlder: ws0.moreOlder && win.beforeId() !== null } : null;
+    // "Older" exists only where a row, or the place an unfinished search stopped at, can anchor the read.
+    const ws = ws0 && win ? { ...ws0, moreOlder: ws0.moreOlder && win.olderFrom() !== null } : null;
     const rows = items.filter(isData).length;
     const p = prefs();
     return {
       v, items, loading, waiting: loading && slowed && slowUntil === null && !err, waitUntil: loading && slowed && !err ? slowUntil : null, err, note, stats, groups, spike: spikeAt, tooBig, chgFailed, skippedChanges: !!(parts && parts.skipped.length),
       liveOn: liveOn || liveAfter === q, liveNote, held, asOf, newCount: buffered.length,
       moreOlder: !!(ws && ws.moreOlder) || sideMore, moreNewer: !!(ws && ws.moreNewer), olderBusy,
-      rows, moreRows: sideMore || !!(ws && ws.moreOlder),
+      rows, moreRows: sideMore || !!(ws && ws.moreOlder), unfinished: !!(ws && ws.unfinished), dataOmitted: noDetails, newestOnly,
       programs, outs, exporting, jump,
       saved: Array.isArray(p.saved) ? p.saved.map((x) => R.storable(x as Record<string, unknown>)).filter((x) => x.name) : [],
       stripClosed: p.strip === 'closed', running,

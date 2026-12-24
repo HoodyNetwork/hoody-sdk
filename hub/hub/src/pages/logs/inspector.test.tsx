@@ -68,7 +68,7 @@ describe('Inspector', () => {
     const o = outcomeOf(visit);
     expect(o).not.toBe('neutral');
     const header = container.querySelector('header') as HTMLElement;
-    const pill = within(header).getByText(table[`out.${o}`] as string).closest('span') as HTMLElement;
+    const pill = within(header).getByText(table[`out.${o}`] as string).closest('[class*="pill"]') as HTMLElement;
     expect(pill.className).toMatch(toneOf(o) === 'danger' ? /danger/ : toneOf(o) === 'ok' ? /ok/ : /warn/);
     cleanup();
     const quiet: DataItem = { kind: 'helper', k: 'h2', t: 1_700_000_000_000, row: { level: 'info', message: 'x' } };

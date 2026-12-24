@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Explain with your AI helper                                                          [× Close]
  Computers             │ Asks your chosen model about this text. On atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -6,7 +6,7 @@
  Email               3 │
  Domains               │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │ Model                           Hoody Free · Free.                                      Change
+ Demo                  │ Model                                         Hoody Free · Free.                       Change
  Vault                 │
                        │
 On atlas ▾             │
@@ -16,7 +16,7 @@ On atlas ▾             │
 ▌Logs                  │ More models
  Tunnels               │ More models are available once you set up a provider.
  Notes                 │ [OpenAI] [Set up a provider]
- AI                    │
+ AI    Waiting for you │
  VMs                   │ Your AI helper will read exactly this
                        │ What I am looking at:                                                                        │
                        │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                  │

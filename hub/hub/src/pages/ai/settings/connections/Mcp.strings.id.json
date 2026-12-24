@@ -136,6 +136,7 @@
   "problem.env_key": "Nama variabel lingkungan hanya boleh berisi huruf, angka, dan garis bawah, serta tidak boleh diawali angka.",
   "problem.header_key": "Nama header hanya boleh berisi huruf, angka, dan tanda hubung.",
   "problem.header_reserved": "Agen mengatur sendiri Accept, Content-Type, Last-Event-ID, dan setiap header yang diawali Mcp-. Hapus header tersebut.",
+  "problem.unadded": "Yang Anda ketik di Nama nilai atau Nilai belum ditambahkan. Isi kedua kolom lalu tekan Tambah nilai, atau kosongkan keduanya.",
   "problem.duplicate_key": "Setiap nama hanya dapat digunakan sekali.",
   "allRealms": "Pilih satu ranah dari menu ranah di bagian atas untuk melihat server MCP di ranah itu. Di ponsel, ketuk kotak ranah.",
   "noComputer": "Pilih komputer di bilah atas untuk melihat server MCP di komputer itu.",

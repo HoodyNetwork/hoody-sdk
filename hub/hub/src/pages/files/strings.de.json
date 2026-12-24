@@ -101,6 +101,9 @@
   "hidden_other": "{{count}} Einträge lassen sich hier nicht anzeigen.",
   "empty.title": "Dieser Ordner ist leer.",
   "empty.hidden": "Hier lassen sich keine Einträge anzeigen.",
+  "empty.home": "Der Home-Ordner ist leer.",
+  "empty.homeStart": "Lade zum Start Dateien hoch oder lege einen neuen Ordner an. Die Systemordner liegen im obersten Ordner.",
+  "empty.homeRead": "Hier ist noch nichts gespeichert. Die Systemordner liegen im obersten Ordner.",
   "action.open": "Öffnen",
   "action.up": "Eine Ebene höher",
   "action.parent": "Eine Ebene höher",
@@ -201,7 +204,7 @@
   "preview.notText": "Diese Datei ist keine Textdatei und lässt sich hier nicht in der Vorschau anzeigen. Lade sie herunter, um sie anzusehen.",
   "preview.gone": "Diese Datei gibt es nicht mehr.",
   "preview.failed": "Vorschau ließ sich nicht laden",
-  "preview.failedBody": "Der Computer hat den Inhalt nicht vollständig gesendet.",
+  "preview.refused": "Die Zugriffseinstellungen dieses Computers oder die Berechtigungen der Datei sperren den Hub aus.",
   "preview.actionOff": "{{action}} nicht verfügbar: {{why}}",
   "preview.viewEditOff": "{{view}} und {{edit}} sind deaktiviert: {{why}}",
   "preview.ways": "Weitere Möglichkeiten zum Öffnen",
@@ -266,5 +269,6 @@
   "faq.storageUploadWait.a": "Die Dateien bleiben auf diesem Computer, bis sie im Speicher ankommen. Dateien mit gestopptem Upload stehen im Tab „Speicher“ unter „Warten auf Upload“, bis du sie überträgst, herunterlädst oder verwirfst. „Übertragen“ sendet jede vollständige Datei an den Speicher und ersetzt dort die Kopie, auch wenn sich diese inzwischen geändert hat. Unvollständige Dateien bleiben auf dem Computer. Wenn du einen Speicherordner schließt oder einen Speicher entfernst, bleiben noch nicht hochgeladene Dateien auf diesem Computer.",
   "faq.limits.q": "Wie viel kann ich auf einmal hochladen, kopieren oder herunterladen?",
   "faq.limits.a": "Ein Upload umfasst bis zu 5.000 Dateien und 50 GiB insgesamt, mit bis zu 10 GiB pro Datei. Pro Klick kannst du bis zu 100 Einträge auf die andere Seite kopieren oder verschieben. Beim Kopieren dürfen bis zu 5 davon Ordner sein. Ein Download über einen Link umfasst bis zu 100 GiB und dauert höchstens 12 Stunden. Die Suche prüft bis zu 50.000 Einträge. Ordner mit mehr als 8 Ebenen Tiefe lassen sich hier noch nicht öffnen.",
+  "faq.limits.a.terminal": "Ein Upload umfasst bis zu 5.000 Dateien und 50 GiB insgesamt, aus einem Terminal mit bis zu 1 GiB pro Datei. Pro Klick kannst du bis zu 100 Einträge auf die andere Seite kopieren oder verschieben. Beim Kopieren dürfen bis zu 5 davon Ordner sein. Ein Download über einen Link umfasst bis zu 100 GiB und dauert höchstens 12 Stunden. Die Suche prüft bis zu 50.000 Einträge. Ordner mit mehr als 8 Ebenen Tiefe lassen sich hier noch nicht öffnen.",
   "bar.notListed": "Dieser Ordner steht nicht in der Liste. Du kannst hier nichts darin ablegen."
 }

@@ -1,5 +1,5 @@
 // Vitest: Home's status words. An unknown computer status is never a red "failed" dot, an empty realm shows no
-// empty card and no stuck step, First steps shows only for a milestone known to be open, the titles fit who is
+// empty card and no step list, the titles fit who is
 // reading, the unsettled-changes line agrees with its count, the phone header has a labelled way back to the
 // Welcome, and the Shortcuts card offers no key that does nothing on Home.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ import page from './page';
 import { withoutRepeats } from './parts/contributions';
 import { NeedsYou } from './parts/NeedsYou';
 import { pickShortcuts } from './parts/ShortcutsCard';
+import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 import './testWaits';
 
@@ -75,14 +76,12 @@ describe('an empty realm', () => {
     expect(screen.queryByText(strings['empty.body'])).toBeNull();
   });
 
-  it('shows no empty Start something card, no First steps stuck on Checking, and no free-computer claim', async () => {
+  it('shows no empty Start something card, no Start here (one realm says nothing of the account), and no free-computer claim', async () => {
     await renderPage(page, { state: 'emptyRealm' });
     await screen.findByText(/has no computers yet/);
-    // Let the key read answer before looking for what it would add.
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByRole('heading', { name: strings['actions.title'] })).toBeNull();
-    expect(screen.queryByText(strings['steps.checking'])).toBeNull();
-    expect(screen.queryByText(strings['steps.title'])).toBeNull();
+    expect(screen.queryByText(start.title)).toBeNull();
     expect(document.body.textContent).not.toMatch(/free/i);
   });
 });
@@ -95,21 +94,11 @@ describe('the shown realm missing from the realm list', () => {
   });
 });
 
-describe('the computer milestone', () => {
-  it('an empty realm with the Welcome open shows no step list: the Welcome is a short entry and the steps card stays off there', async () => {
+describe('Start here', () => {
+  it('an empty realm with the Welcome open shows no step list: the Welcome is a short entry and the card stays off there', async () => {
     await renderPage(page, { state: 'emptyRealm', path: '/home?intro=1' });
     await screen.findByText(strings['intro.lead']);
-    expect(screen.queryByRole('list', { name: strings['steps.title'] })).toBeNull();
-  });
-});
-
-describe('first steps', () => {
-  it('stay hidden for a returning account when the API key read fails (no milestone is known to be open)', async () => {
-    await renderPage(page, { state: 'factsUnknown' });
-    await screen.findByText(strings['actions.title']);
-    await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryByText(strings['steps.title'])).toBeNull();
-    expect(screen.queryByText(strings['steps.checking'])).toBeNull();
+    expect(screen.queryByRole('list', { name: start.title })).toBeNull();
   });
 });
 

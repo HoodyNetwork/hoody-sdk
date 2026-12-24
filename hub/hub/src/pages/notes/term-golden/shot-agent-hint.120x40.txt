@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Use with your agent                                                                  [× Close]
  Computers             │ Hoody Agent, or any agent with the Hoody skill, can read and write these
  Files                 │ notes. They live in the notes program of the Hoody Kit on your computer.
@@ -14,9 +14,9 @@ On atlas ▾             │     Opens a draft in chat. Press Send when ready.  
  Schedules             │     Connect once in Set up, then copy and paste.                                             █
  Scripts               │                                                                                              █
  Logs                  │ Acts on                                                                                      █
- Tunnels               │ Computer  None chosen yet                       Realm     ■ Personal f1f1…f1f1 ⧉             █
+ Tunnels               │ Computer  None chosen yet                       Realm     ■ Personal f1f1…f1f1 [copy]        █
 ▌Notes                 │                                                                                              █
- AI                    │ i No computer is chosen on this page yet, so each prompt asks your agent to ask you which one█
+ AI    Waiting for you │ i No computer is chosen on this page yet, so each prompt asks your agent to ask you which one█
  VMs                   │   first. Choose a computer to name it in the prompts.                                        █
                        │   Open Computers                                                                             █
                        │                                                                                              █

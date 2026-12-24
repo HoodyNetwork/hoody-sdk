@@ -61,7 +61,8 @@ export function TransferTab({ d }: { d: Domain }) {
   const unlockOff = off ?? (prohibitedReason ? t('transfer.prohibitedReason') : undefined);
   return (
     <>
-      <SubSection title={t('transfer.lockTitle')} state={{ kind: 'ready' }}>
+      {/* One line, first on the card: its name is its title. */}
+      <Stack gap={3}>
         {!here ? <LockElsewhere path={`${links.domain(d.name)}?tab=transfer`} /> : null}
         {held.map((h) => (
           <HeldBand
@@ -76,7 +77,7 @@ export function TransferTab({ d }: { d: Domain }) {
           />
         ))}
         <RefusalBand refused={refusal.shown} onDismiss={refusal.clear} />
-        <SettingGroup>
+        <SettingGroup label={t('transfer.lockTitle')}>
           <SettingRow
             label={t('ov.lock')}
             help={(dayShown ? undefined : prohibitedReason) ?? t('transfer.lockNote')}
@@ -95,7 +96,7 @@ export function TransferTab({ d }: { d: Domain }) {
             {locked === null ? t('notYet') : <StatusPill plain dot tone={locked ? 'ok' : 'warn'}>{locked ? t('lock.on') : t('transfer.lockOff')}</StatusPill>}
           </SettingRow>
         </SettingGroup>
-      </SubSection>
+      </Stack>
       {/* A domain no longer the account's (moved away, ended) has nothing to move: no steps, no DNS warning. */}
       {live ? (
       <SubSection
@@ -104,6 +105,7 @@ export function TransferTab({ d }: { d: Domain }) {
         description={t('transfer.moveNote')}
         actions={{ secondary: [{ id: 'code', label: t('transfer.getCode'), icon: 'key', opens: 'dialog', ...(abuseHeld(d) ? { disabledReason: t('transfer.off.paused') } : {}), onPress: () => openCode('1') }] }}
       >
+        {hoodyDns ? <DnsStops onExport={() => go(`${links.domain(d.name)}?tab=dns`)} /> : null}
         <Track label={t('transfer.moveTitle')} open={pickedStep ?? (locked === false ? 'code' : 'unlock')} onOpen={setPickedStep}>
           <TrackStep
             id="unlock"
@@ -111,20 +113,12 @@ export function TransferTab({ d }: { d: Domain }) {
             name={t('transfer.step1')}
             result={locked === false ? t('transfer.step1Done') : undefined}
             why={locked === false ? t('transfer.step1Done') : t('transfer.step1Todo')}
-            foot={{
-              say: hoodyDns ? t('transfer.dnsStops') : undefined,
-              secondary: hoodyDns ? <Button size="sm" variant="secondary" icon="arrow-right" onPress={() => go(`${links.domain(d.name)}?tab=dns`)}>{t('transfer.toDns')}</Button> : undefined,
-            }}
           />
           <TrackStep
             id="code"
             state={locked === false ? 'now' : 'later'}
             name={t('transfer.step2')}
             why={t('transfer.step2Text')}
-            foot={{
-              say: hoodyDns ? t('transfer.dnsStops') : undefined,
-              secondary: hoodyDns ? <Button size="sm" variant="secondary" icon="arrow-right" onPress={() => go(`${links.domain(d.name)}?tab=dns`)}>{t('transfer.toDns')}</Button> : undefined,
-            }}
           />
           <TrackStep
             id="provider"
@@ -147,6 +141,16 @@ export function TransferTab({ d }: { d: Domain }) {
       />
       {codeOpen && live ? <AuthCodeDrawer d={d} onClose={closeCode} /> : null}
     </>
+  );
+}
+
+/** With Hoody's DNS, said once above the steps (it holds for all of them): the DNS stops with the transfer. */
+function DnsStops({ onExport }: { onExport: () => void }) {
+  const t = useStrings(strings);
+  return (
+    <Band tone="neutral" actions={<Button size="sm" icon="arrow-right" onPress={onExport}>{t('transfer.toDns')}</Button>}>
+      {t('transfer.dnsStops')}
+    </Band>
   );
 }
 
@@ -305,13 +309,11 @@ function ByRequestTab({ d, live }: { d: Domain; live: boolean }) {
   const hoodyDns = d.nameservers?.mode === 'hoody';
   return (
     <>
-      <SubSection title={t('transfer.lockTitle')} state={{ kind: 'ready' }}>
-        <SettingGroup>
-          <SettingRow label={t('ov.lock')} help={unlocked ? t('transfer.lockNoteUnlocked') : t('transfer.lockNoteManaged')}>
-            {live ? <StatusPill plain dot tone={unlocked ? 'warn' : 'ok'}>{managedLockWords(t, d)}</StatusPill> : t('notYet')}
-          </SettingRow>
-        </SettingGroup>
-      </SubSection>
+      <SettingGroup label={t('transfer.lockTitle')}>
+        <SettingRow label={t('ov.lock')} help={unlocked ? t('transfer.lockNoteUnlocked') : t('transfer.lockNoteManaged')}>
+          {live ? <StatusPill plain dot tone={unlocked ? 'warn' : 'ok'}>{managedLockWords(t, d)}</StatusPill> : t('notYet')}
+        </SettingRow>
+      </SettingGroup>
       <SubSection title={t('transfer.moveTitle')} state={{ kind: 'ready' }} description={t('transfer.moveNote')} actions={action}>
         {!here && live ? <LockElsewhere what="code" path={`${links.domain(d.name)}?tab=transfer`} /> : null}
         {heldAsk.map((h) => (
@@ -366,6 +368,7 @@ function ByRequestTab({ d, live }: { d: Domain; live: boolean }) {
           />
         ) : null}
         {/* A domain no longer the account's (moved away, ended): only what happened to its last request. */}
+        {live && hoodyDns ? <DnsStops onExport={() => go(`${links.domain(d.name)}?tab=dns`)} /> : null}
         {live ? (
           <Track label={t('transfer.moveTitle')} open={pickedStep ?? (pending ? 'code' : last?.status === 'sent' ? 'provider' : 'ask')} onOpen={setPickedStep}>
             <TrackStep
@@ -374,10 +377,6 @@ function ByRequestTab({ d, live }: { d: Domain; live: boolean }) {
               name={t('request.step1')}
               result={pending ? t('request.step1Done') : last?.status === 'sent' ? t('request.step1Sent') : undefined}
               why={pending ? t('request.step1Done') : last?.status === 'sent' ? t('request.step1Sent') : t('request.step1Todo')}
-              foot={{
-                say: hoodyDns ? t('transfer.dnsStops') : undefined,
-                secondary: hoodyDns ? <Button size="sm" variant="secondary" icon="arrow-right" onPress={() => go(`${links.domain(d.name)}?tab=dns`)}>{t('transfer.toDns')}</Button> : undefined,
-              }}
             />
             <TrackStep
               id="code"
@@ -385,20 +384,12 @@ function ByRequestTab({ d, live }: { d: Domain; live: boolean }) {
               name={t('request.step2')}
               result={last?.status === 'sent' ? t('request.step2Sent') : undefined}
               why={t('request.step2Text')}
-              foot={{
-                say: hoodyDns ? t('transfer.dnsStops') : undefined,
-                secondary: hoodyDns ? <Button size="sm" variant="secondary" icon="arrow-right" onPress={() => go(`${links.domain(d.name)}?tab=dns`)}>{t('transfer.toDns')}</Button> : undefined,
-              }}
             />
             <TrackStep
               id="provider"
               state={last?.status === 'sent' ? 'now' : 'later'}
               name={t('transfer.step3')}
               why={t('transfer.step3Text')}
-              foot={{
-                say: hoodyDns ? t('transfer.dnsStops') : undefined,
-                secondary: hoodyDns ? <Button size="sm" variant="secondary" icon="arrow-right" onPress={() => go(`${links.domain(d.name)}?tab=dns`)}>{t('transfer.toDns')}</Button> : undefined,
-              }}
             />
           </Track>
         ) : null}

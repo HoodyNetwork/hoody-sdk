@@ -1,10 +1,10 @@
 // The computers table: search, filter chips, sort, hover actions, one row per computer. With a
 // computer selected the kit narrows this to the list presentation (the columns with a lower priority drop).
-import { AskAgentDrawer, formatDateTime, Meter, Button, DataTable, RowNote, useContainerNarrow, useDataView, StatusPill, Tag, createColumnHelper, useStrings, useListPane, type FilterChip, type RowActionEntry, type ToolbarAction } from '@kit';
-import { hostEnv, serverFragment, useCan } from '@core';
+import { AskAgentDrawer, formatDateTime, Meter, Button, DataTable, RowNote, useContainerNarrow, useDataView, StatusPill, Tag, createColumnHelper, useComputerStateWord, useStrings, useListPane, type FilterChip, type RowActionEntry, type ToolbarAction } from '@kit';
+import { computerShownState, hostEnv, serverFragment, useCan } from '@core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMachinesView } from './machinesView';
-import { type Caps, type Op, access as accessOf, handleOf, serverKey, stateGroup, allowedOps, allows, bucket, projectName, sizeParts, sizeText, usageReadings } from '../logic';
+import { type Caps, type Op, access as accessOf, handleOf, selOf, serverKey, stateGroup, allowedOps, allows, bucket, projectName, sizeParts, sizeText, usageReadings } from '../logic';
 import strings from '../strings.en.json';
 import { programUrl } from '../urls';
 import type { Computer, Project, Realm, Server, Usage } from '../types';
@@ -124,14 +124,15 @@ export function ComputersList(p: ComputersListProps) {
   const ownName = useCallback((c: Computer) => serverNameOf(c, ownServer(c)), [ownServer]);
   // The account's default: its badge on the owner's own default, and each row's Make default… entry (DefaultSwitch.tsx).
   const defaults = useDefaultMenu(p.projects, p.onAction);
+  const stateWord = useComputerStateWord();
   // Keep the status track aligned even in the narrow rail, with space left for the realm and server.
   const columnLabels = useMemo(() => [...new Set((p.computers ?? []).map((c) => {
     const op = p.ops[c.id];
     if (op?.kind === 'busy') return t(`op.busy.${op.op}`);
     if (op?.kind === 'pending') return t('op.pill.pending');
     if (op?.kind === 'failed' || op?.kind === 'not_sent') return t('op.pill.failed');
-    return t(`state.${bucket(c.status)}`);
-  }))], [p.computers, p.ops, t]);
+    return stateWord(computerShownState(c));
+  }))], [p.computers, p.ops, t, stateWord]);
   const columns = useMemo(
     () => [
       col.display({
@@ -233,7 +234,7 @@ export function ComputersList(p: ComputersListProps) {
           ) : null;
         },
       }),
-      col.accessor((r) => STATE_RANK[stateGroup(r.status)], {
+      col.accessor((r) => STATE_RANK[stateGroup(r.status, r.server_expired)], {
         id: 'state',
         header: t('col.state'),
         // In the rail the state ends the name line (tail), as its dot and word without the box.
@@ -244,7 +245,7 @@ export function ComputersList(p: ComputersListProps) {
           if (op?.kind === 'busy') return <StatusPill columnLabels={columnLabels} tone="info" dot plain={rail}>{t(`op.busy.${op.op}`)}</StatusPill>;
           if (op?.kind === 'pending') return <StatusPill columnLabels={columnLabels} tone="warn" dot plain={rail}>{t('op.pill.pending')}</StatusPill>;
           if (op?.kind === 'failed' || op?.kind === 'not_sent') return <StatusPill columnLabels={columnLabels} tone="danger" dot plain={rail}>{t('op.pill.failed')}</StatusPill>;
-          return <StatePill status={row.status} columnLabels={columnLabels} plain={rail} />;
+          return <StatePill computer={row} columnLabels={columnLabels} />;
         },
       }),
       col.accessor((r) => { const z = sizeParts(r); return (z.cores ?? 0) * 1e6 + (z.ramGb ?? 0); }, {
@@ -310,7 +311,7 @@ export function ComputersList(p: ComputersListProps) {
 
   // Group before paging, preserving the chosen sort inside each section.
   const railGroups = useMemo(() => ({
-    key: (row: Computer) => stateGroup(row.status),
+    key: (row: Computer) => stateGroup(row.status, row.server_expired),
     order: ['problems', 'running', 'starting', 'stopped'],
     label: (key: string) => t(`filter.state.${key as ReturnType<typeof stateGroup>}`),
   }), [t]);
@@ -318,7 +319,7 @@ export function ComputersList(p: ComputersListProps) {
     rows: p.computers,
     group: rail && hostEnv().browserPage === true ? railGroups : undefined,
     columns,
-    getRowId: handleOf,
+    getRowId: selOf,
     pageSize: 50,
     isLoading: p.loading,
     error: p.error,
@@ -327,7 +328,7 @@ export function ComputersList(p: ComputersListProps) {
       {
         id: 'state',
         label: t('filter.state'),
-        value: (c) => stateGroup(c.status),
+        value: (c) => stateGroup(c.status, c.server_expired),
         options: (['running', 'starting', 'stopped', 'problems'] as const).map((v) => ({ value: v, label: t(`filter.state.${v}`) })),
       },
       { id: 'server', label: t('filter.server'), value: serverKey, options: p.servers.map((x) => ({ value: x.key, label: x.name })) },

@@ -1,0 +1,13 @@
+{
+  "where.question": "Wo soll dein Server stehen?",
+  "where.fixed": "Der Standort eines Servers lässt sich später nicht ändern.",
+  "where.auto": "Automatisch",
+  "where.one": "Standort deines Servers",
+  "where.label": "Standort",
+  "where.count_one": "{{count}} zur Auswahl, im Checkout im Hub im Browser",
+  "where.count_other": "{{count}} zur Auswahl, im Checkout im Hub im Browser",
+  "what.in":"{{plan}} in {{place}}",
+  "what.inAuto": "{{plan}} in {{place}} (automatisch)",
+  "go": "{{plan}} für {{amount}} kaufen",
+  "goNoPrice": "{{plan}} kaufen"
+}

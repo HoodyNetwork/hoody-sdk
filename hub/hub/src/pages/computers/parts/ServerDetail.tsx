@@ -5,15 +5,16 @@
 // full, or the room left); every block is the one Section kind (AnatomySection, as Server control is); the loose
 // fallback lines became Facts rows, a Section note or a Section state.
 import { RenameServer } from './RenameServer';
-import { serverDisplay, useCore, commerceRules, listingRules, useCan } from '@core';
-import { CopyButton, IdChip, maskId, Row, hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Link, Meter, NotifyHint, Stack, formatMemory, formatStorage, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
+import { serverDisplay, useCore, commerceRules, listingRules, useCan, hostEnv } from '@core';
+import { CopyButton, IdChip, maskId, Row, hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Meter, NotifyHint, Stack, formatMemory, formatStorage, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import { links as support, putPrefill } from '../../support/links';
-import { serverPresentation, coresText, cpuKind, handleOf, nextRenewalFact, pctText, scheduledTerm, serverFull, subOf, subView, unpaidSince } from '../logic';
+import { serverPresentation, coresText, cpuKind, nextRenewalFact, pctText, scheduledTerm, serverFull, subOf, subView, unpaidSince } from '../logic';
 import { links } from '../links';
 import pageStrings from '../strings.en.json';
 import type { Computer, Server, Subscription } from '../types';
 import { Flag } from './Bits';
+import { ServerComputers } from './ServerComputers';
 import { ServerControl } from './ServerDetail.commands';
 import { useServerFacts, useServerRuntime } from './ServerDetail.data';
 import { capFull, planLimits, sizedByPlan, type PlanLimits, type ServerFacts, type ServerRuntime } from './ServerDetail.logic';
@@ -107,6 +108,12 @@ export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, 
         : status
           ? t('sd.lineStatusOnly', { status })
           : null;
+  // A terminal has no box under this line that says the payment is overdue, so the words are in the danger colour here,
+  // in view before any scrolling, as in About's Status.
+  const at = line && status && owes && hostEnv().browserPage !== true ? line.lastIndexOf(status) : -1;
+  const subtitle = !line || !status || at < 0 ? line : (
+    <span className={s.muted}>{line.slice(0, at).trimEnd()}<VerdictMark tone="danger">{status}</VerdictMark>{line.slice(at + status.length)}</span>
+  );
   return (
     <Drawer
       overlayId="computers-server-detail-drawer"
@@ -114,7 +121,7 @@ export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, 
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={shown.label}
-      {...(line ? { subtitle: line } : {})}
+      {...(subtitle ? { subtitle } : {})}
       cancel={false}
       {...(pay && sub
         ? {
@@ -225,7 +232,7 @@ export function ServerDetailBody({
   const technical = facts.fresh?.name || f?.name || server.name;
   const masked = technical.replace(/[a-f0-9]{24}/gi, maskId);
   const about: Fact[] = [
-    ...(technical ? [{ label: t('sd.technical'), value: <Row gap={1} wrap><bdi>{masked}</bdi><CopyButton text={technical} label={t('sd.copyTechnical')} /></Row> }] : []),
+    ...(technical ? [{ label: t('sd.technical'), value: <Row gap={1} justify="end" wrap><bdi>{masked}</bdi><CopyButton text={technical} label={t('sd.copyTechnical')} /></Row> }] : []),
     ...(server.id ? [{ label: t('sd.serverId'), value: <IdChip id={server.id} /> }] : []),
     { label: t('sd.plan'), value: t(free ? 'srv.free' : 'srv.paid') },
     {
@@ -280,6 +287,9 @@ export function ServerDetailBody({
       : []),
   ];
 
+  // A terminal shows what the server was opened for first, its computers, then its facts and its commands; the web keeps
+  // the computers and the commands after the facts and the usage.
+  const web = hostEnv().browserPage === true;
   // One sentence, the most pressing first: the detail could not be read, the server is not listed, it is full; else the
   // room left, else its plan. The one coloured phrase is the part that is wrong. While its subscription is still being
   // set up, the room is not yet the server's to give: its plan only.
@@ -295,7 +305,8 @@ export function ServerDetailBody({
     <VerdictMark tone="warn">{t('srv.capFull')}</VerdictMark>
   ) : cap && !settingUp ? (
     t('sd.verdict.room', { count: Math.max(0, cap.max - cap.used) })
-  ) : (
+  ) : !web ? null : (
+    // Its plan only: About's Plan says it, so a terminal draws no line for it.
     t(free ? 'sd.verdict.free' : 'sd.verdict.paid')
   );
   const usageRows = run ? usageOf(run) : [];
@@ -303,20 +314,49 @@ export function ServerDetailBody({
   const usageState: SectionState = !!f && rt.isPending ? { kind: 'loading', rows: 3 } : { kind: 'ready' };
   const usageNote = !usageRows.length ? t('sd.usageNone') : run?.stale ? t('sd.usageStale') : null;
 
+  const computersHere = (
+    <AnatomySection
+      id="server-computers"
+      title={t('sd.computers')}
+      // The body is the room meter (from the server's facts) and the list: both drawn as read, so ready; computers
+      // not known yet are said in the note, never as none.
+      state={{ kind: 'ready' }}
+      {...(computers === undefined ? { note: t('sd.computersUnknown') } : !here.length ? { note: t('sd.computersNone') } : {})}
+    >
+      {cap ? (
+        <div className={s.roomBar}>
+          <Meter value={(cap.used / Math.max(1, cap.max)) * 100} label={t('sd.capacityOf', { used: cap.used, max: cap.max })} size="fill" />
+          <span className={`${s.mono} ${full ? s.warnText : ''}`}>{t('srv.capOf', { used: cap.used, max: cap.max })}</span>
+        </div>
+      ) : null}
+      {here.length ? <ServerComputers computers={here} /> : null}
+    </AnatomySection>
+  );
+  // Only a dedicated bare-metal server (not a slice, not a server whose kind the row does not say) with a current
+  // rental, never a free one; inside, the API's own answer decides what is offered.
+  const control = f && account && f.status === 'active' && !f.free && f.isVm === false ? (
+    <ServerControl serverId={f.serverId} rentalId={f.rentalId} serverName={shown.label} computerCount={computers === undefined ? undefined : here.length} />
+  ) : null;
+
   return (
     <div className={s.stack}>
-      {overdue ? (
+      {!web ? (
+        // No frame, and nothing where the panel says it already (a payment overdue: its header; the plan: About).
+        verdict !== null ? <Verdict framed={false} label={t('sd.verdictLabel')}>{verdict}</Verdict> : null
+      ) : overdue ? (
         <PanelSummary label={t('sd.verdictLabel')} icon="clock" value={t('sub.stPastDue')}>
           {verdict}
         </PanelSummary>
       ) : (
         <Verdict tone="state" label={t('sd.verdictLabel')}>{verdict}</Verdict>
       )}
+      {web ? null : computersHere}
       <AnatomySection id="server-about" title={t('sd.about')}>
         <RenameServer key={JSON.stringify([core.account, core.realm, server.id, rentalId, sub?.id, facts.fresh?.rentalId, account])}
           id={server.id} detail={account && !facts.isError ? facts.fresh : null} reading={facts.reading} refresh={facts.refreshName} />
         <Facts items={about} label={t('sd.about')} layout="spec" columns={1} />
       </AnatomySection>
+      {web ? null : control}
 
       {byPlan ? (
         <AnatomySection
@@ -343,38 +383,8 @@ export function ServerDetailBody({
         <Usage rows={usageRows} t={t} />
       </AnatomySection>
 
-      <AnatomySection
-        id="server-computers"
-        title={t('sd.computers')}
-        // The body is the room meter (from the server's facts) and the list: both drawn as read, so ready; computers
-        // not known yet are said in the note, never as none.
-        state={{ kind: 'ready' }}
-        {...(computers === undefined ? { note: t('sd.computersUnknown') } : !here.length ? { note: t('sd.computersNone') } : {})}
-      >
-        {cap ? (
-          <div className={s.roomBar}>
-            <Meter value={(cap.used / Math.max(1, cap.max)) * 100} label={t('sd.capacityOf', { used: cap.used, max: cap.max })} size="fill" />
-            <span className={`${s.mono} ${full ? s.warnText : ''}`}>{t('srv.capOf', { used: cap.used, max: cap.max })}</span>
-          </div>
-        ) : null}
-        {here.length ? (
-          <ul className={s.plain}>
-            {here.map((c) => (
-              <li key={c.id}>
-                <Link variant="nav" href={links.item(handleOf(c))}>
-                  {c.name} {t('nav.more')}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </AnatomySection>
-
-      {/* Only a dedicated bare-metal server (not a slice, not a server whose kind the row does not say) with a current
-          rental, never a free one; inside, the API's own answer decides what is offered. */}
-      {f && account && f.status === 'active' && !f.free && f.isVm === false ? (
-        <ServerControl serverId={f.serverId} rentalId={f.rentalId} serverName={shown.label} computerCount={computers === undefined ? undefined : here.length} />
-      ) : null}
+      {web ? computersHere : null}
+      {web ? control : null}
 
       <AnatomySection id="server-billing" title={t('sd.billing')}>
         <Billing free={free} f={f} days={days} sub={sub} subsKnown={subs !== undefined} up={up} out={out} t={t} unpaidInFooter={unpaidInFooter} />

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Account
  Your profile, how you sign in, and where you are signed in.
   Profile   Password   Two-step sign-in   Passcode lock    8 ›
  ━━━━━━━━━┌──────────────────────────────────────────────────────────┐─────────
  ┌────────│ ! Remove this account's local data from this       Esc × │───────┐█
- │ Securit│   device?                                                │       │▀
+ │ Securit│   device?                                                │       │█
  │ ✓ Your │ ──────────────────────────────────────────────────────── │       │
  │ ✓ Two-s│ The Hub forgets the settings, layouts, drafts and      █ │       │
  │ i 11 ot│ tracked changes it keeps on this device for this       █ │eview] │
  └────────│ account. Then you leave the Hub. It does not sign you  █ │───────┘
  ── Profil│ out: to sign out, run hoody logout. Your account, your █ │────────
           │ computers and your data on the server stay as they are.█ │
- Display n│                                                        █ │ay name]
+ Display n│                                                        █ │y name]
           │ What this removes                                      █ │
  Username │                                                        █ │
           │ • Close any other Hub open for this account on this    █ │
- Email    │ device before you start.                               █ │e email]
+ Email    │ device before you start.                               █ │ email]
           │ • Records of other accounts on this device stay: the   █ │
- Member si│ Hub keeps each account's apart.                          │
-          │                                                          │
- Account I│                     [Cancel]  [Remove and leave the Hub] │
-          └──────────────────────────────────────────────────────────┘
+          │ Hub keeps each account's apart.                          │
+ Member si│ ↓ PgDn                                                   │
+          │                     [Cancel]  [Remove and leave the Hub] │
+ Account I└──────────────────────────────────────────────────────────┘
  Page shortcuts paused

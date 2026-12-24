@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › acme-storefront.com
  acme-storefront.com  ● Active
  Auto-renews Dec 4, 2026
@@ -9,16 +9,16 @@
   Overview   DNS   Point at a computer   Orders   Transfer
  ────────────────────────────────────────────────━━━━━━━━━━────────────────────
  ── Transfer · acme-storefront.com ───────────────────────────────────────────█
-                                                                              █
- Transfer lock                                                                █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Transfer lock                   ● Managed by Hoody                           █
- Hoody keeps this domain locked                                               ▀
- and unlocks it for you when
- you move it away.
-
+ Transfer lock                       ● Managed by Hoody                       █
+ Hoody keeps this domain locked and                                           █
+ unlocks it for you when you move                                             █
+ it away.                                                                     █
+                                                                              ▀
 
  Move to another provider                                   [× Cancel request]
  Hoody charges nothing for leaving.
+ Your request  Requested on Nov 9, 2026. We'll email the code to the owner's
+               address o***@example.com by Nov 14, 2026.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

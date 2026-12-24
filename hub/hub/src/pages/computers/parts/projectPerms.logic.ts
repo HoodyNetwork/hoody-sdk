@@ -319,8 +319,8 @@ export interface ConfirmLine {
 
 /** The confirm of a project-rules change: the chosen mode's line always first; then, when the caller could
  *  list the project's computers (`shown`, the owner), how many of those shown follow only the project (with the exact
- *  effect), keep rules of their own, or could not be told, each only when there are any; else (a member) that the Hub
- *  can't list them; then the lines every confirm carries. Never a promise for a computer with rules of its own. */
+ *  effect), keep rules of their own, or could not be told, each only when there are any; else (a member) that they
+ *  are not counted here; then the lines every confirm carries. Never a promise for a computer with rules of its own. */
 /** What a confirm of Only these IPs also says. `removed`: ranges the document holds now that the list leaves out.
  *  `me`: the caller's own address as read at the press, when it is one IPv4 address and whether the list covers it;
  *  'v6' on an IPv6 connection (no rule can let it in); 'unknown' when it could not be read. */

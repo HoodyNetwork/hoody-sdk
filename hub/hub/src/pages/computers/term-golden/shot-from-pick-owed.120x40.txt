@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New computer from before-upgrade                                                     [× Close]
 ▌Computers             │ A new computer starts from the snapshot before-upgrade of borealis. It
  Files                 │ shows as copying in the list until it is ready.
@@ -16,7 +16,7 @@ On atlas ▾             │ │ DE Bright Lynx ▾
  Logs                  │ ✗ This computer's project is not in this realm. Pick a project here for the new computer.
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

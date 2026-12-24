@@ -20,6 +20,7 @@ import { warmAsk } from './askWarm';
 import { countText, useShellData } from './context';
 import { CountMark } from './CountMark';
 import { followPageLink, usePageLink } from './pageLinks';
+import { SocialLinks, useSocialRoom } from './SocialLinks';
 import { AccountMenu, ComputerSwitcher, PhoneContext, RealmSwitcher } from './Switchers';
 import strings from './strings.en.json';
 import s from './TopBar.module.css';
@@ -86,6 +87,10 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
   const narrow = useMedia('(width < 1024px)');
   // The phone bar (TopBar.module.css takes the same number): no frames there, so the bell is the frameless icon button.
   const phone = useMedia('(width < 768px)');
+  // Hoody on X and GitHub: in the bar while it has room for them, else rows of the account menu. One place at a time.
+  const spacerRef = useRef<HTMLSpanElement>(null);
+  const socialRoom = useSocialRoom(searchRef, spacerRef);
+  const social = socialRoom && !narrow;
   // Across that width the AI button is replaced by another element (worded button, icon button). The render that
   // crosses it still sees the old button in the DOM: if it had focus, the new one takes it once committed, so a
   // keyboard user resizing or zooming keeps their place.
@@ -113,7 +118,7 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
         {(searchStep === 0 || (searchStep === 1 && searchShort)) && <span className={s.searchText}>{searchStep === 0 ? searchWords : searchShort}</span>}{' '}
         {searchStep < 3 && <Kbd>{paletteKey}</Kbd>}
       </AriaButton>
-      <span className={s.spacer} />
+      <span ref={spacerRef} className={s.spacer} />
       <div className={s.end}>
         {(askOn() || ai) && (
           <div className={s.assistant}>
@@ -124,7 +129,8 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
                   <IconButton icon="sparkle" label={askName} variant="secondary" pressed={ask.isOpen} aria-keyshortcuts={IS_MAC ? 'Meta+J' : 'Control+J'} onPress={ask.toggle} onHoverStart={warmAsk} onFocus={warmAsk} onPressStart={warmAsk} />
                 ) : (
                   <Button literal variant="ghost" icon="sparkle" aria-label={askName} pressed={ask.isOpen} aria-keyshortcuts={IS_MAC ? 'Meta+J' : 'Control+J'} onPress={ask.toggle} onHoverStart={warmAsk} onFocus={warmAsk} onPressStart={warmAsk}>
-                    {t('top.ask')}
+                    {/* The space keeps the two words apart in the text tools read, as in the search field. */}
+                    {t('top.ask')}{waiting && ' '}
                     {waiting && <span className={s.waiting} aria-hidden="true">{t('nav.waiting')}</span>}
                   </Button>
                 )}
@@ -148,10 +154,11 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
           </span>
         )}
         <TopBarParts />
+        {social && <SocialLinks />}
         {/* The language: its flag and short code. Not on a phone, where the bar has no room: Account has the row. */}
         {!phone && <LanguageMenu compact onChange={chooseLanguage} placement="bottom end" />}
         <span className={s.account}>
-          <AccountMenu compact={narrow} onOpenShortcuts={onOpenShortcuts} />
+          <AccountMenu compact={narrow} social={!social} onOpenShortcuts={onOpenShortcuts} />
         </span>
       </div>
     </header>

@@ -1,12 +1,11 @@
- ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
  Weather lookup  ● Working                                                  [⋯]
  /weather  ·  atlas
-
   Overview   Code   Test   Settings
  ─────────────────────────━━━━━━━━━━───────────────────────────────────────────
  i Can't tell who owns this script. The agent on this computer did not answer,█
-   so changes are off until it does. Open the page again to try again.        ▀
+   so changes are off until it does. Open the page again to try again.        █
 
 
  Magic comments
@@ -19,6 +18,7 @@
  Off: the address stops
  answering and scheduled runs
  stop.
+ @enabled
  ──────────────────────────────────────────────────────────────────────────────
                                                                      [▷ Try it]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

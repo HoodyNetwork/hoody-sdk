@@ -10,14 +10,14 @@
 
      ── Claude Code on atlas ──────────────────────────────────────────────────
 
-     Signed in to Claude Code and
-     verified
+     Signed in to Claude Code and verified
 
-     Use Claude Code                 [Go back to my models]
+     Use Claude Code                                    [Go back to my models]
      New chats use Claude Code
 
  ( ) Use an API key
      Pay as you go on your own key
+
 
 
  ──────────────────────────────────────────────────────────────────────────────

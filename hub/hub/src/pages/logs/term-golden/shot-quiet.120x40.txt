@@ -16,7 +16,7 @@ On atlas ▾             │  4 more kinds
 ▌Logs                  │  ▌ 08:58:33 ● OK                Visits  POST 200 Screen: sent /input                    15 ms█
  Tunnels               │    08:57:06 ● OK                Visits  GET 200 Files: opened /download/backup.tar.gz  458 ms█
  Notes                 │    08:55:39 ● OK                Visits  GET 200 Terminal: opened /session/resize       421 ms█
- AI                    │    08:54:12 ● Not found         Visits  GET 404 Terminal: tried to open /session       384 ms█
+ AI    Waiting for you │    08:54:12 ● Not found         Visits  GET 404 Terminal: tried to open /session       384 ms█
  VMs                   │    08:52:45 ● OK                Visits  DELETE 200 Agent: removed /health              347 ms█
                        │    08:51:18 ● OK                Visits  PUT 200 Browser: changed /tab/1                310 ms█
                        │    08:49:51 ● OK                Visits  POST 200 Screen: sent /input                   273 ms█

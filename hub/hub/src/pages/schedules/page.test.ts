@@ -100,6 +100,13 @@ describe('schedules logic: rows', () => {
     expect(r.last.k).toBe('chat');
   });
 
+  it('shows an agent timer that ended with an error as failed', () => {
+    const items = raw.cron.items.map((e) => (e.id === 'a6' && e.last_run ? { ...e, last_run: { ...e.last_run, exit_code: 2 } } : e));
+    const r = model({ ...raw, cron: { ...raw.cron, items } }).rows.find((x) => x.key === 'timer:user/a6')!;
+    expect(r.last).toMatchObject({ k: 'failed', n: 2 });
+    expect(r.attention).toBe(true);
+  });
+
   it('keeps a hand-written line read-only without results', () => {
     const r = rowOf('raw:user/raw12');
     expect(r.can).toEqual({});
@@ -284,6 +291,47 @@ describe('schedules page', () => {
     // The inspector header adds nothing for the timer: no Edit, and no Run now beyond the script rows' own.
     expect(screen.queryByRole('button', { name: strings['action.edit'] })).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: strings['action.runNow'] })).toHaveLength(within(t).getAllByRole('button', { name: strings['action.runNow'] }).length);
+  });
+
+  it('says of an agent timer that ended well only that it ran (list, header, history) and that the chat was not checked', async () => {
+    // Its exit code 0 also covers a check with no news and a skipped run (logic.ts cronRow). (The neutral
+    // mark, never Worked's, is in the terminal's recorded frames: "· Ran".)
+    await renderPage(page, { path: '/schedules?sel=timer%3Auser%2Fa6' });
+    // Said once, in History's own description, not as a loose line over the facts.
+    await screen.findByText(`${strings['last.chat']} ${strings['tip.zoneSystem']}`);
+    expect(screen.queryByText(strings['last.chat'])).toBeNull();
+    expect(strings['last.chatShort']).toBe('Ran');
+    const row = within(await table()).getByRole('row', { name: /morning-check/ });
+    expect(within(row).getByText('Ran')).toBeInTheDocument();
+    const runs = await screen.findByRole('table', { name: strings['detail.history'] });
+    const inHistory = within(runs).getAllByText('Ran').length;
+    expect(inHistory).toBeGreaterThan(1);
+    expect(within(runs).queryByText(strings['hist.ok'])).toBeNull();
+    // The list's cell, the history's and the header's.
+    expect(screen.getAllByText('Ran').length).toBeGreaterThanOrEqual(inHistory + 2);
+  });
+
+  it.each([
+    ['an older run ended well', ['failed', 'ok', 'ok'] as const, true],
+    ['no run ended well', ['failed', 'failed'] as const, false],
+  ])('an agent timer whose newest run failed, %s: History says that the chat was not checked only over runs that read Ran', async (_n, results, said) => {
+    // A state of this test alone (the terminal gate draws every state of fixtures.ts).
+    const states = defaultFixtures.states as unknown as Record<string, Record<string, unknown>>;
+    const at = (i: number) => raw.now - (i + 1) * 3600_000;
+    const items = raw.cron.items.map((e) => (e.id === 'a6' ? { ...e, last_run: { ...e.last_run!, exit_code: 1 } } : e));
+    states['test-timer-failed'] = {
+      ...states.many,
+      schedules: { data: { ...raw, cron: { ...raw.cron, items } } },
+      'history:timer:user/a6': { data: { runs: results.map((result, i) => ({ id: `h${i}`, at: at(i), result, exit: result === 'failed' ? 1 : null, tookMs: 900 })) } },
+    };
+    try {
+      await renderPage(page, { path: '/schedules?sel=timer%3Auser%2Fa6', state: 'test-timer-failed' });
+      const runs = await screen.findByRole('table', { name: strings['detail.history'] });
+      expect(within(runs).queryAllByText('Ran')).toHaveLength(said ? 2 : 0);
+      expect(screen.queryAllByText(`${strings['last.chat']} ${strings['tip.zoneSystem']}`)).toHaveLength(said ? 1 : 0);
+    } finally {
+      delete states['test-timer-failed'];
+    }
   });
 
   it('asks before deleting and names what it deletes', async () => {

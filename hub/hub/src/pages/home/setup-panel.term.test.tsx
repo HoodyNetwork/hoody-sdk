@@ -11,12 +11,14 @@
 // | 4 | A 200 with a block reason says the code cannot be used | 'a redeem answered 200 …' |
 // | 5 | Reinstalled server: title, body, and Open Projects goes to Computers | 'reinstalled: …' |
 // | 6 | On the list: the status in words, how long it can take, the email line; no picture needed to read it | 'waiting: …' |
+// | 7 | Asked for a code: the offers first, "or" on a line of its own, then the code | 'an invite: …' |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import kit from '../../kit/strings.en.json';
 import kitStates from '../../kit/states/strings.en.json';
 import computers from '../computers/strings.en.json';
+import { onboardingStrings as offers } from '../onboarding/fixtures.links';
 import { sent } from './fixtures';
 import strings from './strings.en.json';
 
@@ -55,7 +57,7 @@ const allRealms = async (): Promise<void> => {
 async function open(fx: string): Promise<void> {
   s = await renderPage({ page: 'home', fx, cols: 120, rows: 40, afterBoot: allRealms });
   await s.settle();
-  await until(() => says(strings['setup.invite.title']) || says(strings['setup.reinstalled.title']));
+  await until(() => says(strings['setup.invite.field']) || says(strings['setup.reinstalled.title']));
   clean();
 }
 function clean(): void {
@@ -66,7 +68,7 @@ function clean(): void {
 const pending = (): boolean => says(kit['outcome.pending.title']);
 /** Nothing on the page says the code was refused or the send failed. */
 function neverFailed(): void {
-  for (const no of [strings['setup.inviteFailed.title'], strings['setup.redeem.trouble'], kit['outcome.failed.title']]) expect(says(no)).toBe(false);
+  for (const no of [strings['setup.inviteFailed.title'], strings['setup.inviteFailed.fieldError'], strings['setup.redeem.trouble'], kit['outcome.failed.title']]) expect(says(no)).toBe(false);
 }
 
 test('a lost redeem is held: it may have gone through, no read can tell, and a second code is never sent', async () => {
@@ -81,7 +83,7 @@ test('a lost redeem is held: it may have gone through, no read can tell, and a s
   await until(pending);
   expect(sent.redeem).toBe(1);
   expect(pending()).toBe(true);
-  expect(says(strings['setup.invite.title'])).toBe(true);
+  expect(says(strings['setup.invite.field'])).toBe(true);
   expect(says(strings['setup.redeemUnclear'])).toBe(true);
   expect(inBanner(kit['outcome.pending.check'])).toBeUndefined();
   expect(inBanner(kitStates['err.stopTracking'])).toBeDefined();
@@ -134,8 +136,8 @@ test('a busy server is not "that code did not work"', async () => {
   await press(redeemButton());
   await until(() => says(strings['setup.redeem.trouble']));
   expect(says(strings['setup.redeem.trouble'])).toBe(true);
-  expect(says(strings['setup.inviteFailed.title'])).toBe(false);
-  expect(says(strings['setup.invite.title'])).toBe(true);
+  expect(says(strings['setup.inviteFailed.fieldError'])).toBe(false);
+  expect(says(strings['setup.invite.field'])).toBe(true);
   expect(pending()).toBe(false);
   // Nothing is held: another code can be sent.
   await type('abc123');
@@ -149,7 +151,7 @@ test('a redeem answered 200 with a block reason says the code cannot be used', a
   await press(redeemButton());
   await until(() => says(strings['setup.blocked.code']));
   expect(says(strings['setup.blocked.code'])).toBe(true);
-  expect(says(strings['setup.invite.title'])).toBe(true);
+  expect(says(strings['setup.invite.field'])).toBe(true);
   expect(pending()).toBe(false);
   clean();
 }, 240_000);
@@ -165,6 +167,22 @@ test('reinstalled: the panel says what happened, and Open Projects goes to Compu
   await press(named(strings['setup.reinstalled.go'], 'button')[0]);
   await until(() => top().includes(computers.title));
   expect(top()).toContain(computers.title);
+}, 240_000);
+
+test('an invite: the offers, a line of its own with "or", then the code\'s title, what it gives and its field', async () => {
+  await open('invite');
+  await until(() => says(offers['offer.codeTitle']));
+  const at = (ok: (n: SemNode) => boolean): number => flat(tree()).findIndex(ok);
+  const places = [
+    at((n) => n.name === offers['offer.metal.go']),
+    at((n) => n.name === offers['offer.or']),
+    at((n) => n.role === 'heading' && n.name === offers['offer.codeTitle']),
+    at((n) => n.name === offers['offer.code']),
+    at((n) => n.role === 'textbox' && n.name === strings['setup.invite.field']),
+  ];
+  expect(places).not.toContain(-1);
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+  clean();
 }, 240_000);
 
 test('waiting: the status, how long it can take and the email line are all words', async () => {

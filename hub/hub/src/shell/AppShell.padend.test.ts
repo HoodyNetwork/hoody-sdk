@@ -31,7 +31,8 @@ describe('--shell-main-pad-end', () => {
     expect(main).toMatch(/--shell-fab-room:\s*0px;/);
     // The room is reserved only while a floating action button is drawn (shell/fabroom.shell.spec.ts at 390).
     expect(rule(phone, '  .main')).toMatch(/--shell-fab-room:\s*var\(--shell-fab-reserve, 0px\);/);
-    expect(rule(phone, '  :root:has([data-hub-fab])')).toMatch(/--shell-fab-reserve:\s*calc\(var\(--fab-h\) \+ var\(--sp-8\)\);/);
+    // The button's height, its lift above the bar (--sp-2, kit/layouts/PageHeader.module.css .fab) and as much above it.
+    expect(rule(phone, '  :root:has([data-hub-fab])')).toMatch(/--shell-fab-reserve:\s*calc\(var\(--fab-h\) \+ var\(--sp-4\)\);/);
   });
 
   it('a canvas page keeps the bar strip only; focus mode keeps nothing', () => {

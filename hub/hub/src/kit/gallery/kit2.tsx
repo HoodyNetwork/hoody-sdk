@@ -14,7 +14,8 @@ import { SideTabs } from '../controls/SideTabs';
 import { Tabs, type TabsEditHandle } from '../controls/Tabs';
 import { Fragment, useRef, useState } from 'react';
 import { ContextLine, Facts, Monogram, StatStrip, Tag } from '../data/Display';
-import { IconMark, UnreadMark } from '../data/Marks';
+import { IconMark, NeedsMark, UnreadMark } from '../data/Marks';
+import { MessageLineFit, MessageRowBody } from '../data/MessageRows';
 import { CodeBlock } from '../data/Ids';
 import { ExamplePicker, SYSTEM_IDS, SystemSteps, systemOfAgent } from '../data/Steps';
 import { Panel, Widget } from '../layouts/Layouts';
@@ -226,11 +227,28 @@ export function Kit2Text() {
             <IconMark icon="key" tone="danger" size="md" />
             <UnreadMark unread />
             <UnreadMark unread={false} />
+            <NeedsMark />
             <Tag>{t('tag.included')}</Tag>
             <Tag tone="ok">{t('tag.current')}</Tag>
             <Tag tone="warn">{t('tag.needsKey')}</Tag>
             <Tag tone="accent">{t('tag.recommended')}</Tag>
           </Row>
+          {/* Message rows (Logs draws them itself): an unread one, and a read one whose second line fits itself to the room. */}
+          <div data-gallery="message-rows">
+            <Stack gap={3}>
+              <MessageRowBody unread title={t('toast.errorTitle')} line={t('toast.errorBody')} when={t('w.1h')}>
+                <Icon name="server" size="sm" />
+              </MessageRowBody>
+              <MessageRowBody
+                unread={false}
+                title={t('toast.infoTitle')}
+                lineParts={[<MessageLineFit key="line" gives={t('tag.hoody')} keeps={t('facts.hostValue')} rest={t('band.stale')} />]}
+                when={t('w.3d')}
+              >
+                <Icon name="wallet" size="sm" tone="muted" />
+              </MessageRowBody>
+            </Stack>
+          </div>
           <Stack gap={0}>
             <ListItemButton leading={<ProviderMark id="openai" name={t('rows.openai')} />} meta={t('rows.openaiFacts')} onPress={() => showToast({ title: t('rows.opened', { provider: t('rows.openai') }), tone: 'info' })}>
               {t('rows.openai')}

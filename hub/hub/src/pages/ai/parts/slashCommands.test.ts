@@ -8,7 +8,7 @@ import { skillsOf } from '../knowledge/skills/logic';
 import { skillsTable, useSkillsIn } from '../knowledge/skills/data';
 import type * as DataModule from '../knowledge/skills/data';
 import { skillRoutes } from '../knowledge/skills/routes';
-import { menuOf, skillCommands, useSlashCommands } from './slashCommands';
+import { menuOf, notHereKey, skillCommands, useSlashCommands } from './slashCommands';
 import { agentCommands, slashRoutes, slashTable, useAgentSlash, type AgentBuiltin } from './slashData';
 import strings from './Conversation.strings.en.json';
 import type * as SlashDataModule from './slashData';
@@ -257,6 +257,14 @@ describe('menuOf: the grouped menu', () => {
     expect(say).toHaveBeenCalledWith('fork');
     expect(items.find((c) => c.name === 'clear')!.run, 'a sent built-in is the agent\'s').toBeUndefined();
     expect(menuOf({ builtins: [bi('fork', { terminal: true })], skills: [], join: undefined }, t)).toEqual([]);
+  });
+  it('the note for a built-in that does not run here says where to do it, and that nothing was sent', () => {
+    for (const n of ['goto', 'permissions', 'git', 'github', 'autoreply', 'loop', 'loops', 'todo', 'todos']) {
+      expect(notHereKey(n), n).not.toBe('slash.terminalNote');
+      expect(S[notHereKey(n)], n).toMatch(/Nothing was sent\.$/u);
+    }
+    expect(notHereKey('fork')).toBe('slash.terminalNote');
+    expect(notHereKey('constructor')).toBe('slash.terminalNote');
   });
   it('the host\'s own runs: a sent built-in it names is carried out by the host; one terminal-only is too, with no note', () => {
     const say = vi.fn();

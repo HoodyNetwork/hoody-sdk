@@ -10,31 +10,31 @@
  Vault                 │                                                                                              █
                        │  [Open Support]                                                                              █
 On this computer       │                                                                                              █
- Programs              │  Choose a shared plan to get started, or rent a whole server with bare                       █
- Schedules             │  metal.                                                                                      █
- Scripts               │  [View shared plans] [Bare metal] [Add funds]                                                █
- Logs                  │  Adding funds tops up your wallet. Choose a server separately.                               █
- Tunnels               │                                                                                              █
- Notes                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
- AI                    │  Your own computers in the cloud, each with an                                       [× Hide]█
- VMs                   │  AI agent. Reach them from anywhere.                                                         █
-                       │                                                                                              █
-                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
-                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
-                       │                                                                                              █
-                       │  Open-source SDK and CLI                                                                     █
-                       │                                                                                              █
-Account                │  [Star on GitHub]                                                                            █
- Plans & Billing       │                                                                                              █
- Referrals             │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Keys and tokens       │  HOW HOODY FITS TOGETHER                                                                     █
- API                   │                                                                                              █
- Notifications      26 │  1. Realms                                                                                   █
- Account               │     Separate spaces for work, a client or a project. The menu at the top picks one.
+ Programs              │  Prefer a paid server?                                                                       █
+ Schedules             │                                                                                              █
+ Scripts               │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+ Logs                  │                                                                                              █
+ Tunnels               │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
+ Notes                 │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █
+ AI                    │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │                    █
+ VMs                   │  ┃ shared machine.                 ┃  │ From $29.90 / month             │                    █
+                       │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │                    █
+                       │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │                    █
+                       │  ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │                    █
+                       │  ┃ vCPU cores                    3 ┃  │ Cores                         4 │                    █
+                       │  ┃ Memory                     6 GB ┃  │ Memory                    32 GB │                    █
+                       │  ┃ Disk                      75 GB ┃  │ Disk              2x 480 GB SSD │                    █
+Account                │  ┃ Computers              Up to 12 ┃  │ Location         CA Beauharnois │
+ Plans & Billing       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └─────────────────────────────────┘
+ Referrals             │
+ Keys and tokens       │  ────────────────────────────────────────────────────────────────────────────────────────────
+ API                   │  Your own computers in the cloud, each with an                                       [× Hide]
+ Notifications      26 │  AI agent. Reach them from anywhere.
+ Account               │
+                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+ + Rent servers        │  https://hub.example.test/auth/home?realm=all#/onboarding
+ Guide                 │
+ Support             2 │  Open-source SDK and CLI
                        │
- + Rent servers        │  2. Computers
- Guide                 │     Real Linux machines that you own, each with its own address.
- Support             2 │
-                       │  3. On each computer
-hub.example.test       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+hub.example.test       │  [Star on GitHub]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

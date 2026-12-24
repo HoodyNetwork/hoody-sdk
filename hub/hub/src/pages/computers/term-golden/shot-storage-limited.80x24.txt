@@ -1,12 +1,9 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base ·  █ Personal
-
- ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
- ────────────────────────────────────────────────────━━━━━━━━━─────────────────
+ SG Swift Otter · Singapore · Home base ·  █ Personal  · Created 2 months ago
+ ‹ 4   Desktop   Network   Run   Programs   Snapshots   Storage
+ ──────────────────────────────────────────────────────━━━━━━━━━───────────────
  ── Connected storage ─────────────────────────────────────────  Add storage  ─
  Connect storage you have elsewhere, then open it as a folder on this
  computer.
@@ -15,6 +12,9 @@
  · No storage connected yet.
    Works with Amazon S3, Google Drive, Dropbox,
    Microsoft OneDrive, Box, MEGA and 98 more
+
+
+
 
 
 

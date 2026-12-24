@@ -910,9 +910,11 @@ describe('memory on/off', () => {
     expect(screen.getByText(/borealis/)).toBeInTheDocument();
     expect(factOf(strings['det.state'])).toBe(strings['det.state.leader']);
     expect(factOf(strings['det.computers']), 'the hosts are one fact').toMatch(/borealis/);
-    // Every block of Details is a kit SettingGroup or SubSection with its heading; no hand-made caps heading is left.
+    // Every part of Details is a kit SubSection with its heading; no hand-made caps heading is left. The one switch at its
+    // start is a line, not a part: named for a screen reader, without a heading.
     expect(screen.getByRole('heading', { name: strings['det.hosts'] })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: strings['det.capture'], level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: strings['det.capture'] })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: strings['det.capture'] })).toBeNull();
     expect(document.querySelector('[class~="dh"]')).toBeNull();
     status = { ...status, enabled: false };
     await user.click(screen.getByRole('switch', { name: interpolate(strings['det.switch'], { realm: word }) }));

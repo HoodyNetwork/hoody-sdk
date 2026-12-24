@@ -4,7 +4,8 @@
 // own reservation walk (the classic market's), so their fixtures are core rules that answer each page by offset.
 import { capture, commerce, commerceRules, coreSource, meRoute, stringOrEmpty as str, useCore, pageFixtures } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type Listing, type Reservation, type ReservationPage, type Term, diskTypesOf } from './logic';
+import { listingsOf } from './listing';
+import type { Listing, Reservation, ReservationPage } from './logic';
 
 const { stockRoute, offersRoute, reservationsRoute, balancesRoute } = commerce.commerceRoutes;
 // One route object per rail: core's own, so a fixture rule for it answers here too.
@@ -13,86 +14,9 @@ export const routes = { stock: stockRoute, offers: offersRoute, reservations: re
 type Rec = Record<string, unknown>;
 const rec = (x: unknown): Rec => (x && typeof x === 'object' ? (x as Rec) : {});
 const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
-const list = (raw: unknown): unknown[] => {
-  const d = rec(raw).data;
-  if (!Array.isArray(d)) throw new Error('bad list');
-  return d;
-};
 
-/** A raw row's disks with their kinds: stock rows under specs.disks.config, offer rows under disks. */
-const rawDisks = (raw: unknown): unknown[] => {
-  const o = rec(raw);
-  const stock = rec(rec(o.specs).disks).config;
-  return Array.isArray(stock) ? stock : Array.isArray(o.disks) ? o.disks : [];
-};
-
-/** A raw row of either rail as the page's listing (what the stock and offers reads select). */
-export function listingOf(kind: 'stock' | 'offer', raw: unknown, i: number): Listing {
-  return toListing(kind === 'stock' ? commerceRules.normalizeStockRow(raw, i) : commerceRules.normalizeOfferRow(raw, i), raw);
-}
-
-/** A stock row's top-level model when it differs from the model shown (core shows the hardware's specs.cpu.model
- *  first): search finds the listing by either name. */
-function otherModel(raw: unknown, shown: string): string | undefined {
-  const alt = commerceRules.modelOrNull(rec(raw).model);
-  return alt && alt.toLowerCase() !== shown.toLowerCase() ? alt : undefined;
-}
-
-/** Whether a sale cuts this term's first payment: the row then names the term's list price beside its price (a stock
- *  row in the tier's `list_price`, an offer row in `list_pricing_rules`). Renewals cost that list price. */
-function onSale(kind: 'stock' | 'offer', raw: unknown, day: string): boolean {
-  const row = rec(raw);
-  if (kind === 'offer') {
-    const list = rec(row.list_pricing_rules);
-    return Object.hasOwn(list, day) && list[day] !== null && list[day] !== undefined;
-  }
-  const tier = rec(rec(rec(row.pricing).price_tiers)[day]);
-  return typeof tier.list_price === 'string' && tier.list_price !== '';
-}
-
-/** A normalised core row as the page's listing. Terms come from the row's own quotes. */
-function toListing(r: commerceRules.MarketRow, raw: unknown = null): Listing {
-  const terms: Term[] = [];
-  for (const day of r.days) {
-    const q = commerceRules.quoteFor(r, day);
-    if (q && q.totalCents !== null) terms.push({ days: Number(day), priceCents: q.priceCents, feeCents: q.feeCents, totalCents: q.totalCents, holdDays: q.holdDays, ...(onSale(r.kind, raw, day) ? { sale: true } : {}) });
-  }
-  const alt = r.kind === 'stock' ? otherModel(raw, r.model ?? '') : undefined;
-  return {
-    id: r.id ?? `${r.kind}-${r.seq}`,
-    kind: r.kind,
-    name: r.name ?? '',
-    country: (r.country ?? '').toUpperCase(),
-    city: r.city ?? '',
-    datacenter: r.datacenter ?? '',
-    cpu: r.model ?? '',
-    ...(alt ? { cpuAlt: alt } : {}),
-    featured: r.featured,
-    stockLeft: r.stockLeft,
-    deliveryHours: r.deliveryHours,
-    setupMinutes: r.setupMinutes,
-    cores: r.cores,
-    threads: r.threads,
-    ramGb: r.ramGb,
-    ramType: r.ramType ?? '',
-    diskGb: r.diskGb,
-    diskSummary: r.diskSummary ?? '',
-    diskTypes: diskTypesOf(rawDisks(raw), r.diskSummary ?? ''),
-    disks: r.disks,
-    ramMhz: r.ramMhz,
-    region: r.region ?? '',
-    ipv6: r.ipv6,
-    isVm: r.isVm,
-    category: r.category,
-    bandwidthMbps: r.bandwidthMbps,
-    trafficTb: r.trafficTb,
-    trafficUnlimited: r.trafficUnlimited,
-    ipv4: r.ipv4Count,
-    cpuScore: r.cpuScore,
-    cpuScoreType: r.cpuScoreType,
-    terms,
-  };
-}
+// A raw row as the page's listing: one pure rule (listing.ts), also read by the first-run offers.
+export { listingOf } from './listing';
 
 function toReservation(raw: unknown): Reservation {
   const r = rec(raw);
@@ -142,8 +66,8 @@ const source = coreSource(
   'market',
   {
     reads: {
-      stock: { route: routes.stock, select: (raw) => list(raw).map((r, i) => listingOf('stock', r, i)) },
-      offers: { route: routes.offers, select: (raw) => list(raw).map((r, i) => listingOf('offer', r, i)) },
+      stock: { route: routes.stock, select: (raw) => listingsOf('stock', raw) },
+      offers: { route: routes.offers, select: (raw) => listingsOf('offer', raw) },
       balance: {
         route: routes.balances,
         select: (raw) => {

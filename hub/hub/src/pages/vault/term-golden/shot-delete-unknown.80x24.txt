@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Vault          ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Vault  !       ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  ‹ Vault  Esc
- deploy.notes                                      ⧉ copy [✎ Replace value] [⋯]
-
- ! Deleting deploy.notes in Personal may have gone through Stop tracking      █
- The answer did not arrive. A delete can still be finishing after the list no █
- longer shows the entry, so this stays until you stop tracking it.            █
-                                                                              █
-                                                                              █
- About this entry                                                             █
- Belongs to                   Personal   Updated                   19 days ago█
- ─────────────────────────────────────   ─────────────────────────────────────█
- Size                             44 B   Created                   22 days ago█
- ─────────────────────────────────────   ─────────────────────────────────────█
-                                                                              █
- Encryption                      Not marked as encrypted              Encrypt…█
-                                                                              █
-                                                                              █
- Metadata                                                                     █
- owner                                                                     ops█
- ─────────────────────────────────────────────────────────────────────────────█
+ deploy.notes                                      [copy] [✎ Replace value] [⋯]
+ ! Deleting deploy.notes in Personal may have gone through [Stop tracking]
+ The answer did not arrive. A delete can still be finishing after the list no
+ longer shows the entry, so this stays until you stop tracking it.
 
  Value
+ │ •••••••••••• (Not read yet) [Show value] [Copy value]
+ ▸ How is the value read, and what about encrypted values?
+
+
+ About this entry
+ Belongs to  Personal                     Updated     19 days ago
+ Size        44 B                         Created     22 days ago
+
+ Encryption                          Not marked as encrypted          Encrypt…
+
+
+ Metadata
+ owner  ops
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

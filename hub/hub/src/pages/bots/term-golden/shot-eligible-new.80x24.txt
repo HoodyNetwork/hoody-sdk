@@ -12,13 +12,13 @@
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Allow everything                [■ on ]                                      █
- Runs commands and edits files                                                █
- without asking. Change later                                                 ▀
- in Settings → Behaviour.
+ Allow everything                                                     [■ on ] █
+ This Bot’s tasks can run commands and change files without asking
+ you. You can turn this off later in Settings → Behaviour.
 
- Public link                     [□ off]
- Chat in the Hub. Add a link
+ Public link                                                          [□ off]
+ Gives this Bot its own address ending in .hoody.bot, for people and
+ apps you give a key.
  ──────────────────────────────────────────────────────────────────────────────
  Choose a computer to create this Bot.
                                                           [Cancel]  Create Bot

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › acme-storefront.com
  acme-storefront.com  ● Active
  Auto-renews Dec 4, 2026
@@ -8,17 +8,17 @@
  │   o**@example.com.
   Overview   DNS   Point at a computer   Orders   Transfer
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- Website                                                                      █
- Connect www.acme-storefront.com to a computer.                               █
- Point to a computer                                                          █
-                                                                              ▀
- DNS records
- Published
- Manage DNS
+ Website      Connect www.acme-storefront.com to a computer. ·                █
+              Point to a computer ›                                           █
+ DNS records  Published · Manage DNS ›                                        █
+ Email        Get email at this domain. · Set up email ›                      █
+ Bots         Connect a Bot’s web app. · Open Bots ›                          █
+                                                                              █
+ ── Renewal · Nameservers ────────────────────────────────────────────────────
 
- @ Email
- Get email at this domain.
- Set up email
-
- Bots
+ Renewal                                                     [↻ Renew now] [⋯]
+ Auto-renew     On · renews Dec 4, 2026
+ Renews early   35 days before it expires
+ Renewal price  $18.99 a year
+ Your wallet    Covers the next renewal
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

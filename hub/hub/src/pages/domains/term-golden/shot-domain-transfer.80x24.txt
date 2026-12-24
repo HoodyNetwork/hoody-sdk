@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › ada.dev
  ada.dev  ● Active
  Auto-renews Nov 25, 2026
   Overview   DNS   Point at a computer   Orders   Transfer
  ────────────────────────────────────────────────━━━━━━━━━━────────────────────
  ── Transfer · ada.dev ───────────────────────────────────────────────────────█
-                                                                              █
- Transfer lock                                                                █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Transfer lock                   ● On                                 [Unlock]█
- Keep it on to prevent                                                        █
- transfers.                                                                   █
+ Transfer lock                       ● On                            [Unlock] █
+ Keep it on to prevent transfers.                                             █
                                                                               █
                                                                               █
  Move to another provider                              [Get the transfer code]█
  Hoody charges nothing for leaving.                                           █
+ │ i Hoody's DNS stops serving this domain when the transfer   [→ Export DNS] █
+ │   completes. Export your records and move your nameservers                 █
+ │   first.                                                                   █
   1  ┌───────────────────────────────────────────────────────────────────────┐█
-     │ Unlock the domain                                                     │
-     │ Unlock it above.                                                      │
-     │ ───────────────────────────────────────────────────────────────────── │
-     │ Hoody's DNS stops serving this domain when the         [→ Export DNS] │
+     │ Unlock the domain                                                     │█
+     │ Unlock it above.                                                      │█
+     └───────────────────────────────────────────────────────────────────────┘█
+  2  Transfer code
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

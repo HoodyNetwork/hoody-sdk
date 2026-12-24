@@ -53,7 +53,7 @@
   "group.yesterday": "Gestern",
   "group.week": "Letzte 7 Tage",
   "group.older": "Älter",
-  "group.needsCover": "Die Liste erfasst Chats, die über das Web-Gateway dieses Agenten laufen. Dazu zählen Chats, die im Hub oder in einem anderen Web-Client geöffnet wurden. Chats, die nur in der Terminal-App laufen, fehlen in der Liste.",
+  "group.needsCover": "Die Liste erfasst Chats, die über das Web-Gateway dieses Agenten laufen. Dazu zählen Chats, die im Hub oder in einem anderen Web-Client geöffnet wurden.",
   "group.needsMore": "Weitere warten · ",
   "group.needsMoreShow": "Weitere wartende Chats anzeigen",
   "group.needsUnknown": "Wartende Chats konnten nicht geprüft werden · ",

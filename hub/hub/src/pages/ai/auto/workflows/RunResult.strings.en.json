@@ -1,0 +1,11 @@
+{
+  "output": "Output",
+  "step": "Output of {{step}}",
+  "empty": "Empty",
+  "none": "No output was saved for this run.",
+  "cut": "Only part of this output was kept.",
+  "left": "This step's output was not kept.",
+  "took": "Took {{time}}",
+  "needs": "Needs you",
+  "needsTip": "Its chat waits for your answer. Open the chat to answer."
+}

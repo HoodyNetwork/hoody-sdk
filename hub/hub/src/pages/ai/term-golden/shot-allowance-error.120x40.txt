@@ -16,7 +16,7 @@ On this computer       │  Questions
  Logs                  │  ▸ What is an agent, and what does its tool list do?
  Tunnels               │  ▸ What is the difference between turning a skill on and trusting it?
  Notes                 │  ▸ What do instructions and memory add to my agents?
-▌AI                    │  ▸ What are loops, TODOs and workflows?
+▌AI    Waiting for you │  ▸ What are loops, TODOs and workflows?
  VMs                   │  ▸ What happens to a workflow while it runs?
                        │  ▸ What do rules and hooks do, and what is a settings chat?
                        │  ▸ What do the GitHub and MCP connections give my agents?

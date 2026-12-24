@@ -13,10 +13,10 @@ On atlas ▾             │  Given when you joined. It stays with your account,
  Programs              │  toward your own codes.                                                                      ▀
  Schedules             │
  Scripts               │  k7m2q9xa  Main
- Logs                  │  https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  ⧉ Copy link
+ Logs                  │  https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  [Copy link]
  Tunnels               │
  Notes                 │  Your own codes
- AI                    │  0 of 3 active · 2 more can be made now
+ AI    Waiting for you │  0 of 3 active · 2 more can be made now
  VMs                   │
                        │  maya-builds  Your own  ! Blocked  This code was blocked and no longer works.
                        │

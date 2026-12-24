@@ -28,7 +28,7 @@ export type SlashArgs = 'none' | 'optional' | 'required';
 const CATEGORIES: readonly SlashCategory[] = ['conversation', 'session', 'automation'];
 const ARGS: readonly SlashArgs[] = ['none', 'optional', 'required'];
 
-/** One of the agent's built-ins. `terminal`: the agent runs it only in its terminal app (tui_only, or not said): sent from the
+/** One of the agent's built-ins. `terminal`: it does not run in a chat (tui_only, or not said): sent from the
  *  Hub it would reach the model as plain text, so the Hub never sends it. */
 export interface AgentBuiltin { name: string; description: string; category: SlashCategory; args: SlashArgs; terminal: boolean }
 

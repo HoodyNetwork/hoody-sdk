@@ -33,7 +33,9 @@ test('@cards the tour pages through eight topics in two sets of four and support
   await page.getByRole('button', { name: strings['tour.more'] }).click();
   await expect(page.getByRole('button', { name: strings['tour.previous'] })).toBeVisible();
   await expect(page.getByText(strings['card.keys'])).toBeVisible();
+  // Play turns at once: the press is answered on the page, not only after the first stay.
   await page.getByRole('button', { name: strings['tour.play'] }).click();
+  await expect(page.getByText(strings['card.keys'])).toBeHidden();
   await expect(page.getByRole('button', { name: strings['tour.pause'] })).toBeVisible();
   await page.getByRole('button', { name: strings['tour.pause'] }).click();
   await expect(page.getByRole('button', { name: strings['tour.play'] })).toBeVisible();

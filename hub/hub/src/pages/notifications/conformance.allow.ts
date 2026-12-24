@@ -20,12 +20,11 @@ export const allow: PageAllow = {
     'parts/Learn.tsx': 5, // the rule cannot follow a lazy component (Learn and Notices are lazy chunks in a Suspense, as ai/tab.tsx's screens), so their files count as roots of their own
   },
   'layout.slot': {
-    'parts/Inbox.tsx': 7,
-    'parts/Notices.tsx': 1, // the rule cannot follow a lazy component (Learn and Notices are lazy chunks in a Suspense, as ai/tab.tsx's screens), so their files count as roots of their own
+    'parts/Inbox.tsx': 4,
     'widget.tsx': 1,
   },
   'layout.state': {
-    'parts/Inbox.tsx': 2,
+    'parts/Inbox.tsx': 1,
     'view.tsx': 1, // the Suspense fallback of the lazy Learn and Notices chunks is the kit Skeleton (no Section holds a page's chunk load)
     'widget.tsx': 3,
   },
@@ -35,12 +34,12 @@ export const allow: PageAllow = {
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'ui.kitClass': {
-    'widget.tsx': 2,
+    'widget.tsx': 1,
   },
   'ui.pageLook': {
-    'parts/Inbox.module.css': 4,
+    'parts/Inbox.module.css': 2,
     'parts/Learn.module.css': 5,
-    'widget.module.css': 2,
+    'widget.module.css': 1,
   },
   'ui.rawControl': {
     'parts/noticeBits.tsx': 1,

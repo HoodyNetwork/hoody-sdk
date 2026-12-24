@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
@@ -12,13 +12,13 @@
  Keeps yearly billing · brief restart in p│↑↓ move · Enter pick · Esc close    │
  shows the exact upgrade charge.          └────────────────────────────────────┘
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ ✦ Recommended · 2 on this plan                                            │
- │ Pro                                                                       │
- │ $25.00 / month                                                            │
- │ Changes Swift Otter in place                                              │
- │                                                                           │
- │                  │                  │                  │                  │
- │ 6                │ 16 GB            │ 200 GB           │ up to 200 Mbps   │
- │ vCPU             │ Memory           │ Disk             │ Network          │
+ Pro  ✦ Recommended · 2 on this plan       $25.00 / month   Upgrade to Pro ↑
+   Changes Swift Otter in place
+   6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+   Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+   Increase capacity from 12 to 30 on Swift Otter.
+   Swift Otter has used 80% of its Transcription allowance. This upgrade
+   increases it.
+   ▸ Everything in Pro
+
  Page shortcuts paused

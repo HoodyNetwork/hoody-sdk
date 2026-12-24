@@ -4,7 +4,7 @@
   "place": "계정 범위",
   "place.realm": "이 렐름",
   "place.global": "전역",
-  "place.globalOff": "공유 액세스는 전역 범위에 적용되지 않아요.",
+  "place.globalOff": "이 세션에서는 전역 범위에 접근할 수 없어요.",
   "place.globalOk": "전역 범위는 렐름 밖의 폴더에 적용돼요.",
   "place.globalNote": "렐름 밖의 폴더에 쓰는 계정이에요.",
   "place.inRealm": "이 렐름",

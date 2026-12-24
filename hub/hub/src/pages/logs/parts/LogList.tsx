@@ -1,12 +1,13 @@
-// The list: a windowed body-font row list (title + non-OK status, body-font meta line, right-aligned time)
-// with day/live dividers, Show newer / Show older, and the floating "N new · Jump to newest" pill.
+// The list: a windowed list of the Hub's message rows (kit MessageRowBody: icon, title + non-OK status, quiet second
+// line, time) with day/live dividers, Show newer / Show older, and the floating "N new · Jump to newest" pill.
 // Only the rows in view are drawn, so 2,000 rows stay light.
-import { Button, CutFrame, Skeleton, StatusPill, cx, formatNumber, useBusyMark } from '@kit';
-import { Fragment, type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button, CutFrame, Icon, MessageRowBody, Skeleton, StatusPill, cx, formatNumber, useBusyMark } from '@kit';
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Snapshot } from '../controller';
 import { durationOf, isData, leadOf, outcomeOf, sourceHasVisitor, sourceOf, titleOf, toneOf, visitorOf, type DataItem, type ListItem } from '../logic';
 import { IpBadge } from './IpBadge';
 import s from './Logs.module.css';
+import { rowIcon } from './rowIcon';
 import { useIpLookup } from './useIpLookup';
 import { asTx, clockTime, dayLabel, formatDuration, shortClock, type T } from './words';
 
@@ -206,25 +207,16 @@ export function LogList({ t, snap, selected, onSelect, onOlder, onNewer, onJump,
               onKeyDown={(e) => move(e, it)}
               title={new Date(it.t).toISOString()}
             >
-              <span className={s.rowMain}>
-                <span className={s.rowHead}>
-                  <bdi className={s.rowTitle}>{titleOf(it, tx)}</bdi>
-                  {o !== 'neutral' && o !== 'ok' && (
-                    <StatusPill tone={tone === 'danger' ? 'danger' : 'warn'} dot>{t(`out.${o}`)}</StatusPill>
-                  )}
-                </span>
-                {meta.length > 0 && (
-                  <span className={s.rowMeta}>
-                    {meta.map((part, idx) => (
-                      <Fragment key={idx}>
-                        {idx > 0 && <span aria-hidden="true"> · </span>}
-                        {part}
-                      </Fragment>
-                    ))}
-                  </span>
-                )}
-              </span>
-              <span className={s.rowTime} title={shortClock(it.t)}>{clockTime(it.t)}</span>
+              {/* The one message row of the Hub (kit MessageRows). A log entry is never unread: no dot, no place for one. */}
+              <MessageRowBody
+                title={titleOf(it, tx)}
+                marks={o !== 'neutral' && o !== 'ok' ? [<StatusPill key="out" tone={tone === 'danger' ? 'danger' : 'warn'} dot>{t(`out.${o}`)}</StatusPill>] : undefined}
+                lineParts={meta}
+                when={clockTime(it.t)}
+                whenTitle={shortClock(it.t)}
+              >
+                <Icon name={rowIcon(it)} size="sm" />
+              </MessageRowBody>
             </button>
           );
         })}

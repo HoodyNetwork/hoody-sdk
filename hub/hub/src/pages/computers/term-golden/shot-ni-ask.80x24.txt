@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Computers  Esc
- atlas  ● ┌──────────────────────────────────────────────────────────┐al ⇗] [⋯]
- SG Swift │ Block internet access for atlas?                   Esc × │
-          │ ──────────────────────────────────────────────────────── │
- ‹ 4   Des│ atlas can't open new connections to the internet. Once   │
- ─────────│ its open connections end, these stop working: the AI     │─────────
- ┌────────│ agent, package installs, updates and the exit proxy.     │───────┐█
- │ ✓Intern│ Connections already open and inbound traffic keep        │       │█
- │ Traffic│ working, so its programs stay reachable through their    │       │█
- │ Firewal│ URLs. Blocked: TCP and UDP on every port, and ping.      │       │█
- └────────│ Still open: DNS and DHCP with its host, and rarely used  │───────┘▀
-          │ protocols.                                               │
- ── Intern│                                                          │ccess] ─
- Whether a│                                        [Cancel]   Block  │
-     ✓ All└──────────────────────────────────────────────────────────┘
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ ‹ 4   Des┌──────────────────────────────────────────────────────────┐
+ ─────────│ Block internet access for atlas?                   Esc × │─────────
+ ✓ Interne│ ──────────────────────────────────────────────────────── │        █
+   Traffic│ atlas can't open new connections to the internet. Once   │        █
+   Firewal│ its open connections end, these stop working: the AI     │        █
+          │ agent, package installs, updates and the exit proxy.     │        █
+ ── Intern│ Connections already open and inbound traffic keep        │ccess] ─█
+ Whether a│ working, so its programs stay reachable through their    │        █
+     ✓ All│ URLs. Blocked: TCP and UDP on every port, and ping.      │        █
+          │ Still open: DNS and DHCP with its host, and rarely used  │
+ ── Where │ protocols.                                               │exit…] ─
+ Sites see│                                                          │
+ atlas's p│                                        [Cancel]   Block  │
+          └──────────────────────────────────────────────────────────┘
+                                    atlas's   (no
+   Your app  →  atlas's proxy  →    own       w)    →  The internet
+                                    address            websites and services
+                                  (current exit)
 
- ── Where your traffic comes out ─────────────────────── [Use another exit…] ─
- Sites see the exit, not you. A change applies to everyone who uses
- atlas's proxy.
-                                  Exit
  Page shortcuts paused

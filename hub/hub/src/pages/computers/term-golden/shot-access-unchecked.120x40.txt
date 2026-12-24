@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │   Computers   Servers   Projects
 ▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │  │ Status and usage                                                                         │█
- Programs              │  │ [□ off] Show usage                                                                       │█
- Schedules             │  │ ✓State Running                                                                           │█
- Scripts               │  │ CPU 4 dedicated cores                                                                    │█
- Logs                  │  │ Memory 8 GB                                                                              │█
- Tunnels               │  │ Disk 200 GB                                                                              │█
- Notes                 │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
- AI                    │  │ SSH address  atlas.ssh.cloud.example  ⧉ copy                                             │█
- VMs                   │  │ CPU and memory are shared with the other computers on Swift Otter; none is reserved for  │█
-                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │▀
-                       │  │ limit.                                                                                   │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+                       │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │    Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files ⇗ [⋯]   Browser ⇗ [⋯]                              █
+ Programs              │    Agent: New conversation ›   Website: Set up ›   SSH: Connect ›                            █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█
+ Tunnels               │    CPU          4 dedicated cores                                                            █
+ Notes                 │    Memory       8 GB                                                                         █
+ AI    Waiting for you │    Disk         200 GB                                                                       █
+ VMs                   │    SSH command  ssh atlas.ssh.cloud.example [copy]                                           █
+                       │    SSH key      Set [Manage key]                                                             █
+                       │                                                                                              █
+                       │    Turn on Show usage to read CPU, memory and disk.                                          █
+                       │    Your computers on this server share its cores, memory and disk.
                        │
-                       │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────
-                       │          Terminal                                       Desktop
-Account                │          Outside the Hub ⇗                              Outside the Hub ⇗
- Plans & Billing       │            ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]
- Referrals             │          Files                                          Browser
- Keys and tokens       │          Outside the Hub ⇗               ┌─ Access ─────────────────────────────┐
- API                   │               ⧉ copy [QR] [Put Files on B│ Couldn't check                       │r on Board]
- Notifications      26 │          Agent                           │ We couldn't check who can reach      │
- Account               │          New conversation ›              │ atlas just now. Open the page again  │
-                       │          SSH                             │ to try again.                        │
- + Rent servers        │          Connect ›                       │ How access works                     │
- Guide                 │                                          │ [View access rules]                  │
- Support             2 │                                          │ [Learn more ⇗]                       │
-                       │  ── On atlas ────────────────────────────└──────────────────────────────────────┘────────────
-hub.example.test       │   Programs                    1 of 3 running ›  [Access of atlas: Couldn't check]
+                       │
+Account                │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
+ Plans & Billing       │   Programs                                      [Access of atlas: Couldn't check]
+ Referrals             │   1 of 3 running ›                       ┌─ Access ─────────────────────────────┐
+ Keys and tokens       │   Addresses                              │ Couldn't check                       │
+ API                   │   1 of your own ›                        │ We couldn't check who can reach      │
+ Notifications      26 │  atlas in the Hub                        │ atlas just now. Open the page again  │
+ Account               │   Files   Schedules   Logs   Bots   Board│ to try again.                        │ep 13, 2026
+                       │   SSH keys                               │ How access works                     │
+ + Rent servers        │                                          │ [View access rules]                  │
+ Guide                 │                                          │ [Learn more ⇗]                       │
+ Support             2 │  ── Features ────────────────────────────└──────────────────────────────────────┘────────────
+                       │  What this computer has, on or off. Hoody Kit   Server      SG Swift Otter [copy]
+hub.example.test       │  and Developer kit can only be chosen when it   Kind        Bare metal
  Page shortcuts paused

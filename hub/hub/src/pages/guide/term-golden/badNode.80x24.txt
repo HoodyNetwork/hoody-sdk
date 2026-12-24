@@ -1,10 +1,10 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Guide
  How to use Hoody: ask your agent, connect your own tools, and find every
  link.
  ▌Ask your agent  Connect  Skills  Build your own  Every link  Bots  Tools    █
   Try this  Realms  Topics  Keyboard  Look
- ── Ask your agent ───────── [Show the welcome again]  ✦ Open Agent (Alt+J)  ─
+ ── Ask your agent ───────────────── [What is Hoody?]  ✦ Open Agent (Alt+J)  ─
  Every computer comes with its own agent. Tell it what to build, watch
  its progress, and answer its questions in the Agent panel.
  Open a draft in Agent
@@ -12,13 +12,13 @@
 
  ── Connect ──────────────────────────────────────────────────────────────────
  Choose how to connect. Your AI tools can use your Hoody computers,
- terminals, displays, browsers and files.
+ terminals, desktops, browsers and files.
  ▌AI chats
   Coding agents   Paste this into an AI that can open links. It can guide
   CLI             you through connecting Hoody.
   SDK
   HTTP API        AI chats
   SSH             1. Paste into your AI
-  Browser          @https://hoody.com Connect to Hoody               ⧉ copy
+  Browser          @https://hoody.com Connect to Hoody               [copy]
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

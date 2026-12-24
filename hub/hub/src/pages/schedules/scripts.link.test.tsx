@@ -2,7 +2,7 @@
 // selected computer's handle and the script's path, as the Scripts page reads them (?sel=, plus ?exec= for a folder other
 // than 1). With the computer's name or the script's path unknown there is no such action, never a link to the bare list
 // or to another computer's script. links.script itself and its round trip on the Scripts page: scripts/links.script.test.tsx.
-import { computerHandle, fixtureWorld } from '@core';
+import { computerHandle, computerSel, fixtureWorld } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
@@ -61,6 +61,8 @@ describe('schedules: Open in Scripts', () => {
     const search = router.state.location.search as Record<string, unknown>;
     expect(search).not.toHaveProperty('script');
     expect(search.sel).toBe(`${handle}~queue-drain.ts`);
+    // The link names the computer it was pressed on, so a kept one never opens another computer's script.
+    expect(search.computer).toBe(computerSel(fixtureWorld.current));
     expect(search).not.toHaveProperty('exec');
   });
 

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Email                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Email  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Mail  Esc
- Your invoice for October                                           [Reply] [⋯]
+ Your invoice for October                                                   [⋯]
  Hoody, Acme client │ 2 emails
-
                                                                               █
-     Hoody                                             Oct 23, 2026, 8:13 AM  █
-   H team@hoody.email                                                         █
-     to shop@ada.hoody.email                                                  █
+        Hoody                                  Oct 23, 2026, 8:13 AM [Reply]  █
+     H  team@hoody.email                                                      █
+        to shop@ada.hoody.email                                               █
+       ✓ Sent from a verified Hoody Email address                             █
                                                                               █
-   ✓ Sent from a verified Hoody Email address                                 █
+       Hello Ada,                                                             █
                                                                               █
+       Here is the update you asked for. Your code is 482913.                 █
                                                                               █
-   Hello Ada,                                                                 █
+       See https://acme.example.test/orders/1042 for the details.             █
                                                                               █
-   Here is the update you asked for. Your code is 482913.                     ▀
+       Thanks,
+       Hoody
 
-   See https://acme.example.test/orders/1042 for the details.
-
-   Thanks,
-   Hoody
+       482913  [copy] https://acme.example.test/orders/1042 ⇗  [copy]
 
 
+       Attachments (1)
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

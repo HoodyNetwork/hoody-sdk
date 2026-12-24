@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
  Pro
  ──────────────────────────────────────────────────────────────────────────────
+   You buy                                                                    █
+   Pro                                                                        █
+   You’re adding a separate server. Your free server Vivid Hawk stays as it   █
+   is.                                                                        █
                                                                               █
-   Your purchase                                                 Charged now  █
-   Pro                                                           $71.25       █
-   You’re adding a separate server.                                           █
-                                                                              █
-   Your free server                                                           █
-   Vivid Hawk                                                                 █
-    stays as it is.                                                           █
-                                                                              █
-                                                                              █
- Billing term                                                                 █
- │ Quarterly ▾                                                                ▀
+ Where should your server be?                                                 █
+ The location can't be changed later.                                         █
+ (•) Automatic                                                                █
+     Right now that is Frankfurt, Germany. The location is set when you       █
+     confirm.                                                                 █
+ ( ) DE Frankfurt, Germany                                                    ▀
+ ( ) FI Helsinki, Finland
+ ( ) SG Singapore
+ ( ) US New York, United States (unavailable)                             Full
 
- Location
- │ Automatic (best available) ▾
- Right now that is Frankfurt, Germany. The location is set when you confirm.
+ Billing term
+ │ Quarterly ▾
 
- Plan (3 months)                                                        $75.00
- Savings (5% off)                                                       −$3.75
+   You pay now                                                        $71.25
  ──────────────────────────────────────────────────────────────────────────────
-                                                   [Cancel]   Confirm purchase
+ Add $28.75 to your wallet first.                [Cancel]   Buy Pro for $71.25

@@ -142,6 +142,17 @@ export function HookEdit({ at, hold, block, change, computer, hook, onClose, rel
   const title = ran ? (allDone ? t('title.done') : t(hook ? 'title.edit' : 'title.add')) : t(hook ? 'title.edit' : 'title.add');
   const eventOptions = HOOK_EVENTS.map((e) => ({ value: e, label: `event.${e}` in hookStrings ? (ht as HT)(`event.${e}` as never) : e }));
   const scopeOptions = kills.map((s) => ({ value: s, label: (ht as HT)(`scope.${s}` as never) }));
+  // No step went through and none is unknown: nothing changed, so the filled form is still the person's to put right.
+  const refused = ran !== null && ran.plan.steps.every((_, i) => { const s = stateOf(ran.reports, i); return s !== 'done' && s !== 'pending'; });
+  const backToForm = () => {
+    // Refused for a list that had moved: the next plan is built on the list as it is now.
+    if (ran?.reports.some((r) => r.result.outcome === 'stale')) reload();
+    setRan(null);
+  };
+  // What a close would lose: a field that no longer reads as the hook it opened on (the event is a pick, not typed text). Once
+  // a step went through, or may have, the dialog shows its steps and holds no form.
+  const first = useMemo(() => draftOf(hook), [hook]);
+  const dirty = (ran === null || refused) && (['matcher', 'command', 'timeout', 'name', 'description'] as const).some((k) => draft[k] !== first[k]);
   const canTest = draft.command.trim() !== '' && (HOOK_EVENTS as readonly string[]).includes(draft.event) && !busy && !testing && !waiting;
 
   return (
@@ -152,12 +163,13 @@ export function HookEdit({ at, hold, block, change, computer, hook, onClose, rel
         onOpenChange={(o) => { if (!o) onClose(); }}
         title={title}
         size="lg"
-        primaryLabel={ran ? t('close') : word(t, `save.${kind}`)}
+        primaryLabel={refused ? t('backToForm') : ran ? t('close') : word(t, `save.${kind}`)}
         primaryDisabled={ran ? false : !plan.ok || busy || waiting}
         primaryDisabledReason={!ran && !busy && !waiting && !plan.ok && plan.why === 'invalid' ? t('save.need') : undefined}
-        hideCancel={ran !== null}
+        hideCancel={ran !== null && !refused}
+        dirty={dirty}
         busy={busy}
-        onPrimary={() => { if (ran) onClose(); else void save(); }}
+        onPrimary={() => { if (refused) backToForm(); else if (ran) onClose(); else void save(); }}
       >
         {ran ? (
           <Stack gap={3}>

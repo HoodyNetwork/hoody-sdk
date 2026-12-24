@@ -1,6 +1,7 @@
 /* Bands and Notices, "Edge bars": one family, never blue. A 1 px frame and a 3 px bar at the
    start: calm (neutral) grey; warning the hazard stripe on a neutral fill ("Hazard stripe edge"); danger keeps
-   the solid bar in its own hue. Square corners. The tone sets four custom properties (--nt-*); every notice shape
+   the solid bar in its own hue. A band has a container's corner (--r-card: square in the default look), never cut; a
+   notice keeps square corners. The tone sets four custom properties (--nt-*); every notice shape
    reads them, so the tone map is written once.
 
    The warning edge, one recipe for every notice shape (Band, Notice, the flush row, OutcomeBanner, the States block,
@@ -62,7 +63,7 @@
   padding: var(--sp-2) var(--sp-4);
   border: var(--bw) solid var(--nt-line);
   border-inline-start: var(--bw-notice) solid var(--nt-bar);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--nt-edge) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--nt-fill);
   color: var(--hx-notice-text);
   font-size: var(--fs-md);
@@ -257,6 +258,11 @@
   min-inline-size: 0;
 }
 
+/* Its title is a part's title (the group type), never the browser's own heading size. */
+.block > .text > [data-hub-heading] {
+  font: var(--t-group);
+}
+
 /* An attached band: the field, then the band right under it in the table look. The field's border takes the tone
    through --field-attach-line, which fieldBox.module.css reads (a custom property, not an attribute-value selector:
    a kit module's selectors stay quote-free, kitpure.conformance.test.ts). */
@@ -291,6 +297,7 @@
 }
 
 /* HeldBand's note: what the last check said, on its own line under the band's sentence. */
+
 /* A held result can precede a form with no gap of its own. */
 .held:not(:last-child) {
   margin-block-end: var(--sp-3);

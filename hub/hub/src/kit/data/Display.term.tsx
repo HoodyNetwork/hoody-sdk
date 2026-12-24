@@ -11,6 +11,7 @@ import { ExtLink, Link } from '../controls/Link';
 import { Meter } from '../widgets/Widgets';
 import { pieces } from '../layouts/termParts';
 import { useStrings } from '../strings';
+import kitStrings from '../strings.en.json';
 import { factControls, type Fact } from './Display.pure';
 import { CopyButton, IdChip } from './Ids';
 import { InfoTip, plainText } from '../overlays/InfoTip';
@@ -282,22 +283,12 @@ function FactValue({ f, room = 0 }: { f: Fact; room?: number }): ReactElement {
  *  text's width plus its markers, two cells past the column, and the end of each wrapped line is cut. */
 const isList = (v: ReactNode): boolean => isValidElement(v) && ['ul', 'ol'].includes((v.props as { tag?: unknown }).tag as string);
 
-function FactRow({ f, labelW, spec, colW }: { f: Fact; labelW: number; spec: boolean; /** The cells of the row's column (0: not laid out yet). */ colW: number }): ReactElement {
+function FactRow({ f, labelW, colW }: { f: Fact; labelW: number; /** The cells of the row's column (0: not laid out yet). */ colW: number }): ReactElement {
   const label = cleanText(f.label);
   // A label wider than its column wraps there; one that fits is padded, so a selection reads "Label  value".
   const fits = cellWidth(label) <= labelW;
-  if (spec) {
-    return (
-      <Box dir="row" shrink={0} gap={2} justify="between" border={['bottom']} borderColour="line">
-        {/* The label keeps its words up to half the row (the web's fit-content(50%) column); the value wraps in the rest. */}
-        <Box shrink={0} maxWidth="50%"><Text colour="muted">{label}</Text></Box>
-        {/* The value's room (its meter is drawn only with room for it): the row less the label (up to half) and the gap. */}
-        <Box dir="row" shrink={1}><FactValue f={f} room={colW > 0 ? Math.max(0, colW - Math.min(cellWidth(label), Math.floor(colW / 2)) - 2) : 0} /></Box>
-      </Box>
-    );
-  }
-  // One label column for the whole list (as wide as the longest label, up to LABEL_MAX): a longer label wraps inside it,
-  // and every value starts at the same x, two cells after the column.
+  // One label column for the whole list (as wide as the longest label, up to its bound in Facts): a longer label wraps
+  // inside it, and every value starts at the same x, two cells after the column.
   return (
     <Box dir="row" shrink={0}>
       <Box dir="row" width={labelW + 2} shrink={0}>
@@ -308,29 +299,35 @@ function FactRow({ f, labelW, spec, colW }: { f: Fact; labelW: number; spec: boo
   );
 }
 
-/** The cells a plain-words value needs on one line, with its copy mark (two cells, then "⧉ copy"); 0 for a value that
- *  is not plain words (an id chip, an address, parts: each has its own rule). */
-function plainCells(f: Fact): number {
-  if (f.id !== undefined || f.href || f.url !== undefined) return 0;
-  const p = plain(f.value);
-  return p === null ? 0 : cellWidth(p) + (f.copy === undefined ? 0 : 8);
+/** The cells a plain-words value or a web address (with its " ⇗") needs on one line, with its copy button (two cells, then
+ *  "[copy]" in the Hub's language: `copyCells`); 0 for anything else (an id chip, a masked address, parts: each has its own
+ *  rule). */
+function plainCells(f: Fact, copyCells: number): number {
+  if (f.id !== undefined || f.href) return 0;
+  const p = f.url !== undefined ? (f.secretUrl ? null : `${f.url} ⇗`) : plain(f.value);
+  return p === null ? 0 : cellWidth(p) + (f.copy === undefined ? 0 : copyCells);
 }
 
-/** Terminal Facts — pair labels with values in a grid, list or single line. */
+/** Terminal Facts — pair labels with values in a grid, list or single line. A spec sheet (`layout="spec"`) is the same
+ *  columns: the web's rule under each fact would take a row of its own here, and eight facts were sixteen rows. */
 export const Facts: typeof Web.Facts = ({ items, columns = 2, layout = 'grid' }) => {
+  const kt = useStrings(kitStrings);
   const [size, onSize] = useBoxSize();
-  const spec = layout === 'spec';
   const grid = items.filter((f) => !f.wide);
   const wide = items.filter((f) => f.wide);
   const room = size?.width ?? 0;
-  const labelW = Math.min(LABEL_MAX, Math.max(0, ...items.map((f) => cellWidth(cleanText(f.label)))));
   // A column's cells: the room less the gaps between columns (3 each), shared evenly.
   const widthOf = (n: number) => (room > 0 ? Math.floor((room - 3 * (n - 1)) / n) : 0);
+  // The label column's bound. A spec sheet's labels may be longer than a grid's (the web gives them up to half the row):
+  // they take up to a third of the column before they wrap.
+  const labelMax = layout === 'spec' ? Math.max(LABEL_MAX, Math.floor(widthOf(columns) / 3)) : LABEL_MAX;
+  const labelW = Math.min(labelMax, Math.max(0, ...items.map((f) => cellWidth(cleanText(f.label)))));
   // As many of the asked columns as the room holds (one below FACT_COL_MIN each), filled top-down; and one fewer while
   // a plain value (with its copy mark) does not fit beside its label: a time split in two columns at 80
   // ("2026-11-11T08" / ":46:57.000Z") although the whole row had the room for it.
   let cols = Math.max(1, Math.min(columns, Math.floor(room / FACT_COL_MIN) || 1));
-  while (cols > 1 && grid.some((f) => plainCells(f) > widthOf(cols) - labelW - 2)) cols -= 1;
+  const copyCells = cellWidth(kt('action.copy').toLowerCase()) + 4;
+  while (cols > 1 && grid.some((f) => plainCells(f, copyCells) >widthOf(cols) - labelW - 2)) cols -= 1;
   const perCol = Math.max(1, Math.ceil(grid.length / cols));
   const colW = widthOf(cols);
   const colList = Array.from({ length: cols }, (_, c) => grid.slice(c * perCol, (c + 1) * perCol));
@@ -341,13 +338,15 @@ export const Facts: typeof Web.Facts = ({ items, columns = 2, layout = 'grid' })
       <Box dir="row" gap={3} shrink={0}>
         {colList.map((list, c) => (
           <Box key={c} dir="column" grow={1} basis={0} shrink={1}>
-            {list.map((f, i) => <FactRow key={`${c}-${i}-${f.label}`} f={f} labelW={labelW} spec={spec} colW={colW} />)}
+            {list.map((f, i) => <FactRow key={`${c}-${i}-${f.label}`} f={f} labelW={labelW} colW={colW} />)}
           </Box>
         ))}
       </Box>
       {wide.length > 0 && (
-        <Box dir="column" shrink={0} pad={grid.length > 0 ? { top: 1 } : undefined}>
-          {wide.map((f, i) => <FactRow key={`w-${i}-${f.label}`} f={f} labelW={labelW} spec={spec} colW={room} />)}
+        // A blank row parts them from columns side by side. Under one column of a spec sheet they are its next rows: with
+        // the blank, one list read as two (Add funds: "Payment method", a gap, "How you pay").
+        <Box dir="column" shrink={0} pad={grid.length > 0 && !(layout === 'spec' && cols === 1) ? { top: 1 } : undefined}>
+          {wide.map((f, i) => <FactRow key={`w-${i}-${f.label}`} f={f} labelW={labelW} colW={room} />)}
         </Box>
       )}
     </Box>

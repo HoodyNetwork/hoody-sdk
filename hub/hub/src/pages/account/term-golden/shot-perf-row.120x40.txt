@@ -4,34 +4,34 @@
  Files                 │
  Bots                  │  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device   Questions
  Email               3 │  ────────────────────────────────────────────────────────━━━━━━━━━━━━━────────────────────────
- Domains               │  your computers.
- Board                 │
- Demo                  │  Language                        [English ▾]
- Vault                 │  The language the Hub is
-                       │  written in.
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
- Programs              │
- Schedules             │  Performance mode                [□ off]
- Scripts               │  A terminal draws no shadows,
- Logs                  │  animations or transitions, so
- Tunnels               │  this switch changes nothing
- Notes                 │  here.
- AI                    │
- VMs                   │
-                       │  Remove all local data           [Remove local data]
-                       │  Removes this account's saved
-                       │  settings, layouts, drafts and
-                       │  tracked changes from this
-                       │  device, then leaves the Hub.
-                       │  You stay signed in: to sign
-Account                │  out, run hoody logout.
+ Domains               │  Notifications
+ Board                 │    Messages about your account, and browser alerts.
+ Demo                  │
+ Vault                 │
+                       │  ── This device ──────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  What the Hub keeps on this device. Nothing here changes your account or
+ Programs              │  your computers.
+ Schedules             │
+ Scripts               │  Language                                   [English ▾]
+ Logs                  │  The language the Hub is written in.
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │
+ AI    Waiting for you │  Performance mode                                                                 [□ off]
+ VMs                   │  A terminal draws no shadows, animations or transitions, so this switch changes
+                       │  nothing here.
+                       │
+                       │
+                       │  Remove all local data                                                [Remove local data]
+                       │  Removes this account's saved settings, layouts, drafts and tracked
+                       │  changes from this device, then leaves the Hub. You stay signed in:
+Account                │  to sign out, run hoody logout.
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │  Questions
  Notifications      26 │  ▸ What does the passcode lock protect, and what doesn't it?
 ▌Account               │  ▸ Where does the passcode apply, and what removes it?
-                       │  ▸ What does Remove all local data do?                                                    ▄
+                       │  ▸ What does Remove all local data do?                                                    █
  + Rent servers        │  ▸ What happens when I change my email address?                                           █
  Guide                 │  ▸ What happens when I end a sign-in session?                                             █
  Support             2 │  ▸ What does two-step sign-in change?                                                     █

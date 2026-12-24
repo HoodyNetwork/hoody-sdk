@@ -223,5 +223,7 @@
   "count_other": "{{count}} chamados",
   "countMore_one": "{{count}} carregado, há mais para carregar",
   "countMore_many": "{{count}} carregados, há mais para carregar",
-  "countMore_other": "{{count}} carregados, há mais para carregar"
+  "countMore_other": "{{count}} carregados, há mais para carregar",
+  "markAll.failed": "Não foi possível marcar todos os chamados como lidos",
+  "markAll.every": "Marcar todos os chamados como lidos"
 }

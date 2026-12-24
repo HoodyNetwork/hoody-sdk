@@ -9,7 +9,7 @@
   z-index: var(--z-popover);
   max-inline-size: min(var(--tip-max-w), calc(100vw - 16px));
   border: var(--bw) solid var(--pop-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2); /* a floating shell's corner (tokens.css corner roles) */
   background: var(--pop-bg);
   box-shadow: var(--sh-pop);
   outline: none;
@@ -25,6 +25,34 @@
 
 .text {
   margin: 0;
+}
+
+/* A short list of facts: the labels as wide as the longest one, every value starting at one edge, in a wider popover
+   (InfoTip.tsx's ROWS_MAX_W) so a value keeps its line. */
+.list {
+  --tip-max-w: 340px;
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0;
+}
+
+.rowLabel {
+  color: var(--hx-muted);
+}
+
+.rowValue {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.rowNote {
+  display: block;
+  color: var(--hx-muted);
+  font: var(--t-small);
 }
 
 .faq {
@@ -71,7 +99,46 @@
   cursor: pointer;
 }
 
+/* Mark form: a picture in the text's ink that takes only its own room, so no row grows for it; the press area reaches past
+   it to 24 px, or a thumb's width on a coarse pointer. */
+.mark {
+  --mark-hit: max(24px, var(--touch-min));
+
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  vertical-align: -0.15em; /* in running text: centred on the capitals */
+}
+
+.mark::after {
+  position: absolute;
+  content: '';
+  inset: calc((100% - var(--mark-hit)) / 2);
+}
+
+/* Inside a control the area stays small: the rest of the control keeps its own press. */
+.within {
+  --mark-hit: 24px;
+
+  margin-inline-start: var(--sp-1);
+  cursor: inherit;
+}
+
+.title {
+  margin-block-end: var(--sp-half);
+  font-weight: var(--fw-semibold);
+}
+
 .icon:focus-visible,
+.mark:focus-visible,
 .term:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -93,6 +160,7 @@
    instead, as Button's (kit/focus.forced.spec.ts). */
 @media (forced-colors: active) {
   .icon:focus-visible,
+  .mark:focus-visible,
   .term:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);

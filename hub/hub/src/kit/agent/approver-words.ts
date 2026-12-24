@@ -22,8 +22,8 @@ export function approverRefusalOf(code: string): ApproverRefusal | null {
   }
 }
 
-/** The words for a lease refusal code (null when the code is not a lease one), and for the held-elsewhere band. */
-export function useApproverWords(): { code(code: string): string | null; elsewhere(): string; takeOver(): string; stillHeld(): string } {
+/** The words for a lease refusal code (null when the code is not a lease one), and for a card this page cannot decide yet. */
+export function useApproverWords(): { code(code: string): string | null; elsewhere(): string; takeOver(): string; stillHeld(): string; taking(): string; required(): string; expired(): string } {
   const t = useStrings(strings);
   return {
     code(c) {
@@ -33,5 +33,8 @@ export function useApproverWords(): { code(code: string): string | null; elsewhe
     elsewhere: () => t('approver.elsewhere'),
     takeOver: () => t('approver.takeOver'),
     stillHeld: () => t('approver.stillHeld'),
+    taking: () => t('approver.taking'),
+    required: () => t('approver.required'),
+    expired: () => t('approver.expired'),
   };
 }

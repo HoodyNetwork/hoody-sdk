@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Reply                                                                                [× Close]
  Computers             │ Goes back to the sender.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ billing@acme.example.test                          
  Logs                  │                                                                                              █
  Tunnels               │ Message                                                                                      █
  Notes                 │ │ Write your message…                                                                        █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █
@@ -26,7 +26,7 @@ On atlas ▾             │ billing@acme.example.test                          
                        │                                                                                              █
 Account                │                                                                                              █
  Plans & Billing       │                                                                                              █
- Referrals             │ ▸ Original email
+ Referrals             │ ▸ Original email                                                                             ▀
  Keys and tokens       │
  API                   │ ⇗ Choosing files from this computer needs the web Hub.  [c Copy link] [r QR code]
  Notifications      26 │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/mail?
@@ -34,7 +34,7 @@ Account                │                                                      
                        │
  + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
  Guide                 │
- Support             2 │ Add my signature                [■ on ]
+ Support             2 │ Add my signature                                                                     [■ on ]
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Pick an address to reply from.                                                [Cancel]   Send
  Page shortcuts paused

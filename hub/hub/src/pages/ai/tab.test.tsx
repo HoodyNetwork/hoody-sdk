@@ -4,8 +4,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadFixtures } from '@app/fixtures';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { convTileUrl } from '../board/links';
-import { chatLink, folderLink, links, type ChatRef, type FolderRef } from './links';
+import { convTileUrl, parseConvTileUrl } from '../board/links';
+import { chatLink, folderLink, links, tailOf, type ChatRef, type FolderRef } from './links';
 import { folderLinkOf, keyOfPath } from './folders/folder';
 import folderStrings from './folders/strings.en.json';
 import page from './page';
@@ -115,6 +115,18 @@ describe('the tab, Models & keys and the old links', () => {
     for (const bad of [{ ...REF, realm: 'Work' }, { ...REF, realm: '' }, { ...REF, sid: '../x' }, { ...REF, sid: '' }, { ...REF, computer: 'a b' }, { ...REF, computer: 'a/b' }, { ...REF, computer: '\uD800' }]) {
       expect(chatLink(bad), JSON.stringify(bad)).toBe('');
     }
+  });
+
+  it('a conversation link carries the last 12 characters of its computer\'s id, never the whole id; the Board reads the same link', () => {
+    const id = '65f0c1d2e3a4b5c6d7e8f9a0';
+    const href = chatLink({ ...REF, id });
+    expect(href).toBe('/ai/c/sess_01HX.y%3Az-9?computer=atlas.a1b2&realm=global&idend=b5c6d7e8f9a0');
+    expect(href).not.toContain(id);
+    expect(parseConvTileUrl(`https://hub.example/auth/home#${href}`, 'https://hub.example')).toEqual({ ...REF, idEnd: 'b5c6d7e8f9a0' });
+    // An id that is no longer than its end, or not one: a link as before.
+    for (const no of ['', 'b5c6d7e8f9a0', 'not-an-id-of-a-computer']) expect(chatLink({ ...REF, id: no }), no).toBe(chatLink(REF));
+    expect(tailOf('b5c6d7e8f9a0')).toBe('b5c6d7e8f9a0');
+    for (const no of [undefined, 123456789012, '', 'b5c6', id, 'B5C6D7E8F9A0', 'b5c6d7e8f9ag']) expect(tailOf(no), String(no)).toBe('');
   });
 
   it('a conversation link stays on its route with its computer and realm (the pane and the conversation both show)', async () => {

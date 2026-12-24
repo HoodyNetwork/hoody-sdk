@@ -16,7 +16,7 @@ On atlas ▾             │  │     Open, edit and save    │ │     Nothing
  Logs                  │  │                            │ │     small files.           │ │     CLI.                   │█
  Tunnels               │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
  Notes                 │  ┌────────────────────────────┐                                                              █
- AI                    │  │ ( ) Do it from your code   │                                                              █
+ AI    Waiting for you │  │ ( ) Do it from your code   │                                                              █
  VMs                   │  │     Mount atlas's files    │                                                              █
                        │  │     from JavaScript or     │                                                              █
                        │  │     TypeScript with the    │                                                              █
@@ -32,7 +32,7 @@ Account                │
  Notifications      26 │  The address is the key: anyone with it can open and change these files. You manage access in
  Account               │  Keys and tokens.
                        │
- + Rent servers        │  https://•••• ⧉ copy [QR] [Open Keys and tokens]
+ + Rent servers        │  https://•••• [copy] [QR] [Open Keys and tokens]
  Guide                 │
  Support             2 │  Your device
                        │  (•) Mac  ( ) Windows  ( ) Linux  ( ) Phone

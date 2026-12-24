@@ -319,8 +319,6 @@
   "display.clipboard.help": "Copiez et collez entre cet appareil et l’écran. Activé par défaut.",
   "display.fileTransfer.label": "Transfert de fichiers",
   "display.fileTransfer.help": "Déposez des fichiers sur l’écran et téléchargez-en depuis celui-ci. Activé par défaut.",
-  "display.printing.label": "Impression",
-  "display.printing.help": "Imprimez depuis l’écran sur cet appareil. Activé par défaut.",
   "display.sound.label": "Son",
   "display.sound.help": "Diffuse ici le son de l’écran. Par défaut, le programme décide.",
   "display.toolbar.label": "Barre d’outils et menu",

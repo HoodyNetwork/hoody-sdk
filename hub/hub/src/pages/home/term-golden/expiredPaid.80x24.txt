@@ -6,19 +6,19 @@
  · You have no computers yet                                                  █
    A computer runs your programs, files and Bots.                             █
    Get one to start.                                                          █
-    Get a computer                                                            █
                                                                               █
- ── Bots ───────────────── View all › ─ ── Billing ────────────── View all › ─█
-   Chief · atlas               [Review] $42.50                                █
-   ◆ Waiting for you                    Wallet balance                        █
-   Support · atlas            ✓ Working                                       █
-   Digest · atlas  i 2 messages waiting Plan subscriptions                    █
-   Ledger · cinder             ! Paused   Bright Lynx                ✗ On hold█
+ ── Start here ───────────────────────────────────────────────── 1 of 3 done ─█
+ ✓ Claim your server  Your server is there                                    █
+ 2 Open your computer                                                         █
+   Your server is there. Put your first computer on it.                       █
+    Get a computer                                                            █
+ 3 Make your first Bot  After you opened your computer                        ▀
+ ── Bots ───────────────── View all › ─ ── Billing ────────────── View all › ─
+   Chief · atlas               [Review] $42.50
+   ◆ Waiting for you                    Wallet balance
+   Support · atlas            ✓ Working
+   Digest · atlas  i 2 messages waiting Plan subscriptions
+   Ledger · cinder             ! Paused   Bright Lynx                ✗ On hold
    Scout · cinder                · Idle ✓ Swift Otter        Renews in 11 days
                                         ✓ Calm Falcon          Ends in 24 days
- ── Notifications ──────── View all › ─ ── Email ──────────────── View all › ─
- ✗ Computer atlas stopped   19 days ago 3
- ✓ Payment received for borealis        unread
-   19 days ago                          12 of 100
- ! Server cedar rental ends in 3 days   sent today
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

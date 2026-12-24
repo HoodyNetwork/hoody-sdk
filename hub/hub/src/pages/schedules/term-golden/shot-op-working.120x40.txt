@@ -3,38 +3,38 @@
  Computers             │  sync-photos  ✗ Failed · exit 1                                                           [⋯]█
  Files                 │  Command ·  ◷  Starting the run…                                                             █
  Bots                  │                                                                                              █
- Email               3 │  ✗ Failed · exit 1 Today 16:53 See output                                                    █
- Domains               │  rclone: Failed to sync: couldn't connect to remote:photos (dial tcp: i/o timeout)           █
- Board                 │                                                                                              █
- Demo                  │  Schedule                                                                    Every 15 minutes█
- Vault                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Email               3 │  ✗ Failed · exit 1 · Today 16:53                                                   See output█
+ Domains               │    rclone: Failed to sync: couldn't connect to remote:photos (dial tcp: i/o                  █
+ Board                 │    timeout)                                                                                  █
+ Demo                  │                                                                                              █
+ Vault                 │  Schedule  Every 15 minutes                                                                  █
                        │                                                                                              █
-On atlas ▾             │  Status                          [■ on ]                                                     █
+On atlas ▾             │  Status                                       [■ on ]                                        █
  Programs              │                                                                                              █
 ▌Schedules             │                                                                                              █
  Scripts               │  Next 5 runs                                                                                 █
  Logs                  │  Times are in the computer's time zone.                                                      █
  Tunnels               │                                                                                              █
- Notes                 │  in 8 minutes                                                                           17:08█
- AI                    │  ────────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │  in 23 minutes                                                                          17:23█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  in 38 minutes                                                                          17:38█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  in 53 minutes                                                                          17:53█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  in 68 minutes                                                                          18:08█
-Account                │  ────────────────────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │  History
- API                   │  Times are in the computer's time zone.
- Notifications      26 │
- Account               │      Started                  Result                                                  Took
-                       │    ▸ Today 16:53              ✗ Failed · exit 1                                       38 s
- + Rent servers        │    ▸ Today 16:38              ✗ Failed · exit 1                                       41 s
- Guide                 │      Today 16:23              ✓ Worked                                                39 s
- Support             2 │      Today 16:08              ✓ Worked                                                42 s
+ Notes                 │  in 8 minutes   17:08                                                                        █
+ AI    Waiting for you │  in 23 minutes  17:23                                                                        █
+ VMs                   │  in 38 minutes  17:38                                                                        █
+                       │  in 53 minutes  17:53                                                                        █
+                       │  in 68 minutes  18:08                                                                        █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  History                                                                                     █
+                       │  Times are in the computer's time zone.                                                      █
+Account                │                                                                                              █
+ Plans & Billing       │      Started                  Result                                                  Took   █
+ Referrals             │    ▸ Today 16:53              ✗ Failed · exit 1                                       38 s   █
+ Keys and tokens       │    ▸ Today 16:38              ✗ Failed · exit 1                                       41 s
+ API                   │      Today 16:23              ✓ Worked                                                39 s
+ Notifications      26 │      Today 16:08              ✓ Worked                                                42 s
+ Account               │      Today 15:53              ✓ Worked                                                40 s
+                       │      Today 15:38              ✓ Worked                                                43 s
+ + Rent servers        │      Today 15:23              ✓ Worked                                                41 s
+ Guide                 │      Today 15:08              ✓ Worked                                                38 s
+ Support             2 │      Today 14:53              ✓ Worked                                                41 s
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                            [Edit]  [… Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
  ‹ 7   SSH keys   Emails   Elsewhere   This device   Questions
@@ -7,18 +7,18 @@
  What the Hub keeps on this device. Nothing here changes your account or
  your computers.
 
- Language                        [English ▾]
- The language the Hub is
- written in.
+ Language                            [English ▾]
+ The language the Hub is written
+ in.
  ─────────────────────────────────────────────────────────────────────────────
 
- Performance mode                [□ off]
- A terminal draws no shadows,
- animations or transitions, so
- this switch changes nothing
- here.
-                                                                              ▄
-                                                                              █
- Remove all local data           [Remove local data]
- Removes this account's saved
+ Performance mode                                                     [□ off]
+ A terminal draws no shadows, animations or transitions, so this
+ switch changes nothing here.
+
+
+ Remove all local data                                    [Remove local data] ▄
+ Removes this account's saved settings, layouts, drafts                       █
+ and tracked changes from this device, then leaves the                        ▀
+ Hub. You stay signed in: to sign out, run hoody logout.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

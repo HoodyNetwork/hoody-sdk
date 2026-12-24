@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -6,19 +6,19 @@
  │ ✗ │ Extend Swift Otter                                           Esc × │ow]
  ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
  │   │ · Extension price unavailable                                      │  │█
- │   │   The price of an extension for this server can't                  │  │█
+ │   │   The price of an extension for this server can't                  │  │▀
  │   │   be shown here. Ask Support to extend it.                         │  │
  │   │   [Open Support]                                                   │  │
  │   │                                                                    │  │
  │   │                                                            [Close] │  │
  │   └────────────────────────────────────────────────────────────────────┘  │
- │   Review AI usage                  │  │                                   │
- │                                    │  │ Manage servers and renewals       │
- │   Reservation history              │  └───────────────────────────────────┘
- └────────────────────────────────────┘
+ │   normally pay for servers only.   │  │                                   │
+ │   Review AI usage                  │  │ Manage servers and renewals       │
+ │                                    │  │                                   │
+ │   Your reservations                │  │                                   │
+ └────────────────────────────────────┘  └───────────────────────────────────┘
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │  GitHub bonus                                                             │
  │ Claim $10.00 in wallet credit.                                            │
- │ [Claim bonus] GitHub account: @octocat                                    │
  Page shortcuts paused

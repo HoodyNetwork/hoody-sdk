@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TERM_THEMES } from './options/themes';
 import { act, configure, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { computerLifecycle, FIXTURE_REALM, fixtureWorld, heldChanges, lifecycleLock, localSetting, rememberedComputerId } from '@core';
+import { computerLifecycle, computerSel, FIXTURE_REALM, fixtureWorld, heldChanges, lifecycleLock, localSetting, rememberedComputerId } from '@core';
 import { cryptIdleForTests, storedForTests, vaultForTests, writeSealedForTests } from '@core/cryptStore';
 import { newBaseKey, newKeyId } from '@core/crypt/envelope';
 import { setRealm } from '@core/ctx';
@@ -1202,7 +1202,7 @@ describe('Board: tiles', () => {
     // Kept as stored: nothing vanishes silently.
     await waitFor(async () => expect(await tilesNow()).toContainEqual({ project: atlas.project_id, program: 'agent', session: 1, computer: atlas.id }));
     await user.click(screen.getByRole('button', { name: boardStrings['tile.retiredStart'] }));
-    await waitFor(async () => expect((await tilesNow()).map((x) => (x as { url?: string }).url ?? '')).toContainEqual(expect.stringMatching(/#\/ai\/new\?computer=atlas\.[^&]+&realm=/)));
+    await waitFor(async () => expect((await tilesNow()).map((x) => (x as { url?: string }).url ?? '')).toContainEqual(expect.stringMatching(new RegExp(`#/ai/new\\?computer=atlas\\.[^&]+&realm=[^&]+&idend=${atlas.id.slice(-12)}$`))));
     expect(screen.queryByText(boardStrings['tile.retiredTitle'])).toBeNull();
     expect(await screen.findByPlaceholderText(boardStrings['newConv.placeholder'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
     expect(frames().some((f) => /agent/.test(f.getAttribute('src') ?? ''))).toBe(false);
@@ -1444,7 +1444,7 @@ describe('Board: stopped and attention cards', () => {
     expect(screen.getByText("Computers sent this to terminal-1's computer and the answer was lost. Check or stop tracking it there.")).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Stop tracking' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Open in Computers' }));
-    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(cedar.name + '.' + cedar.id.slice(-4))));
+    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(cedar.name + '.' + cedar.id.slice(-12))));
     expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
@@ -1905,7 +1905,7 @@ describe('Board: held band, Check again alone, program view, keys', () => {
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await user.click(await screen.findByRole('button', { name: 'Open in Computers' }));
-    await waitFor(() => expect(r.router.state.location.href).toContain('sel=' + encodeURIComponent(handle)));
+    await waitFor(() => expect(r.router.state.location.href).toContain('sel=' + encodeURIComponent(computerSel(fjord))));
   });
 
   it('tile menu: Open in Computers opens Computers on the tile\'s computer (?sel= its handle)', async () => {
@@ -1915,7 +1915,7 @@ describe('Board: held band, Check again alone, program view, keys', () => {
     await screen.findByTitle('files-1 on atlas');
     await user.click(screen.getByRole('button', { name: 'Tile menu' }));
     await user.click(await screen.findByRole('menuitem', { name: /Open in Computers/ }));
-    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(handle)));
+    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(computerSel(atlas))));
   });
 
   it('tile menu on the board grid: Open in Programs and Open in Computers, Open in Computers opens on that computer', async () => {
@@ -1926,18 +1926,17 @@ describe('Board: held band, Check again alone, program view, keys', () => {
     expect(await screen.findByRole('menuitem', { name: /Open in Programs/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /^Open in Logs/ })).toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: /Open in Computers/ }));
-    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(atlas.name + '.' + atlas.id.slice(-4))));
+    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(atlas.name + '.' + atlas.id.slice(-12))));
   });
 
   it('tile menu: Logs opens Logs on the tile\'s computer', async () => {
     const user = userEvent.setup();
-    const handle = atlas.name + '.' + atlas.id.slice(-4);
     const r = await open(withTiles(tileOf(atlas, 'terminal')));
     await screen.findByTitle('terminal-1 on atlas');
     await user.click(screen.getByRole('button', { name: 'Tile menu' }));
     await user.click(await screen.findByRole('menuitem', { name: /^Open in Logs/ }));
     await waitFor(() => expect(r.router.state.location.pathname).toBe('/logs'));
-    expect(r.router.state.location.href).toContain('computer=' + encodeURIComponent(handle));
+    expect(r.router.state.location.href).toContain('computer=' + encodeURIComponent(computerSel(atlas)));
   });
 
   it('Options: the computer name is a link to Computers (the panel\'s onOpenComputer)', async () => {
@@ -1949,7 +1948,7 @@ describe('Board: held band, Check again alone, program view, keys', () => {
     await user.click(await screen.findByRole('menuitem', { name: /Options/ }));
     const dialog = await screen.findByRole('dialog', { name: /Options for files-1/ });
     await user.click(within(dialog).getByRole('button', { name: 'Open atlas in Computers' }));
-    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(handle)));
+    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(computerSel(atlas))));
   });
 
   it('tile menu: Open in Programs makes the tile\'s computer the current one, then opens Programs', async () => {
@@ -2299,7 +2298,7 @@ describe('Board: a hold Computers sent, with Computers hidden, leaves no way to 
     expect(await optionsLinksComputer(user, 'terminal-1')).toBe(true);
     await user.click(screen.getByRole('button', { name: 'Tile menu' }));
     await user.click(await screen.findByRole('menuitem', { name: /Open in Computers/ }));
-    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(handleOf(atlas))));
+    await waitFor(() => expect(r.router.state.location.href).toContain('/computers?sel=' + encodeURIComponent(computerSel(atlas))));
   });
 
   it('board grid, control with Computers hidden: a hold Bots sent keeps the classic Open in Computers and the Options link', async () => {

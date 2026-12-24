@@ -313,8 +313,6 @@
   "display.clipboard.help": "この端末とディスプレイの間でコピーと貼り付けができます。既定はオンです。",
   "display.fileTransfer.label": "ファイル転送",
   "display.fileTransfer.help": "ディスプレイにファイルをドロップしたり、そこからダウンロードしたりできます。既定はオンです。",
-  "display.printing.label": "印刷",
-  "display.printing.help": "ディスプレイからこの端末に印刷できます。既定はオンです。",
   "display.sound.label": "音声",
   "display.sound.help": "ディスプレイの音声をこの端末で再生します。既定ではプログラムが決めます。",
   "display.toolbar.label": "ツールバーとメニュー",

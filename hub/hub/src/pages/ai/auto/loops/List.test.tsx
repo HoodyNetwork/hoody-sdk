@@ -17,6 +17,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LoopsList } from './List';
 import strings from './List.strings.en.json';
 import aiStrings from '../../strings.en.json';
+import readStrings from '@kit/data/GroupNotes.strings.en.json';
+import stateStrings from '@kit/states/strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const R2 = 'bbbbbbbbbbbbbbbbbbbbbbb2';
@@ -28,6 +30,7 @@ let loops: unknown[] = [];
 let sessions: Record<string, Reply> = {};
 let pinned = false;
 let failList = false;
+let refuseList: Reply | null = null;
 let badList = false;
 
 const path = (u: string) => new URL(u).pathname;
@@ -63,6 +66,7 @@ beforeEach(() => {
   resetChatListsForTests();
   pinned = false;
   failList = false;
+  refuseList = null;
   badList = false;
   loops = [
     loop(),
@@ -76,6 +80,7 @@ beforeEach(() => {
     const p = path(c.url);
     if (p.endsWith('/agent/loops')) {
       if (failList) return { status: 500, body: { error: 'boom', code: 'internal' } };
+      if (refuseList) return refuseList;
       if (badList) return { status: 200, body: { meta: {} } };
       if (pinned && realmOf(c.url) === 'all') return { status: 400, body: { error: 'pinned', code: 'realm_scope_unsupported' } };
       return { status: 200, body: { items: loops, meta: { total: loops.length } } };
@@ -217,6 +222,19 @@ describe('loops list', () => {
     await show();
     expect(await screen.findByText(strings['error.title'])).toBeInTheDocument();
     expect(screen.queryByText(/of 8 active/)).toBeNull();
+  });
+
+  it.each([
+    ['an access rule (403)', { status: 403, body: { error: 'no', code: 'forbidden' } }, readStrings['read.locked']],
+    ['the computer\'s own password (401)', { status: 401, body: { error: { code: 'AUTH_REQUIRED' } } }, readStrings['read.password']],
+  ])('a list the computer refused, %s: says so, never that the agent did not answer or that the Hub\'s sign-in ended', async (_what, answer, words) => {
+    refuseList = answer;
+    await show();
+    expect(await screen.findByText(strings['error.title'])).toBeInTheDocument();
+    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: readStrings['read.retry'] })).toBeInTheDocument();
+    expect(screen.queryByText(/did not answer/)).toBeNull();
+    for (const wrong of [stateStrings['err.signedOut'], stateStrings['err.forbidden']]) expect(screen.queryByText(wrong)).toBeNull();
   });
 
   it('the view for a list that cannot be read keeps the link to the loops, TODOs and workflows answer', async () => {

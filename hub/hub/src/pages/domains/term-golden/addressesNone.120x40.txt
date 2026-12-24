@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains
+ Computers             │  Manage where your domains point and when they renew.
+ Files                 │   Your domains   Free addresses   Find a domain   Prices   Contacts
+ Bots                  │  ━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+▌Domains               │  ── Your domains ─────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  · No domains yet
+ Vault                 │    Get a free address for an app now, or find a domain name of your own.
+                       │
+On atlas ▾             │     + Get a free address   Find a domain
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │  Questions
+ Tunnels               │  ▸ Who registers my domain?
+ Notes                 │  ▸ Is the domain mine, and can I move it elsewhere?
+ AI    Waiting for you │  ▸ How long does registering take, and why is a name unavailable?
+ VMs                   │  ▸ Will my contact details be public?
+                       │  ▸ Does my domain renew by itself?
+                       │  ▸ What happens if my domain expires?
+                       │  ▸ Can I use my domain with my Hoody computers?
+                       │  ▸ How long does pointing a domain take?
+                       │  ▸ My domain uses my own nameservers. What changes?
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

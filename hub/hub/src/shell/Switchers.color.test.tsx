@@ -1,5 +1,5 @@
-// Computer colours precede the flag. Triggers show state after the name and menu rows lead with a live dot.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+// A computer leads with its letter, its own colour on the letter's corner; its state in words ends the trigger and every row.
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { describe, expect, it, vi } from 'vitest';
@@ -34,13 +34,13 @@ const marks = (el: Element) => Array.from(el.querySelectorAll('[data-computer-co
 const colorOf = (el: Element) => marks(el).map((m) => m.getAttribute('data-computer-color'));
 const trigger = () => screen.getByRole('button', { name: / Computer$/ });
 const chip = () => screen.getByRole('button', { name: / Realm and computer$/ });
-// What a row or trigger draws, in order, from its own children: the live dot, the mark, the flag, the computer's name.
+// What a row or trigger draws, in order, from its own children: the letter (with its colour), the flag, the name, the state.
 const NAMES = [WEB, DB, PLAIN].map((c) => c.name);
 const orderOf = (el: Element) =>
   Array.from(el.children).flatMap((k) => {
-    if (k.hasAttribute('data-computer-color')) return [`mark ${k.getAttribute('data-computer-color')}`];
-    if (/live/.test(k.className)) return ['live'];
-    if (k.querySelector('[class*="stateText"]') && k.querySelector('[aria-hidden="true"]')) return [`state ${k.textContent}`];
+    const letter = k.closest('[data-letter]') ?? k.querySelector('[data-letter]');
+    if (letter) return [`letter ${letter.getAttribute('data-letter')}${colorOf(k).map((c) => ` ${c}`).join('')}`];
+    if (/pill|running/.test(k.className)) return [`state ${k.textContent}`];
     if (/flag/.test(k.className)) return [`flag ${k.textContent}`];
     const name = NAMES.find((n) => k.textContent?.startsWith(n));
     return name ? [`name ${name}`] : [];
@@ -53,18 +53,17 @@ describe('the computer colour in the top bar', () => {
     expect(colorOf(trigger())).toEqual(['#E5484D']);
     expect(mark!.getAttribute('aria-hidden')).toBe('true');
     expect((mark as HTMLElement).style.getPropertyValue('--computer')).toBe('#E5484D');
-    expect(orderOf(trigger())).toEqual(['mark #E5484D', 'flag 🇸🇬', 'name web-prod-1', 'state Running']);
-    expect(mark!.nextElementSibling?.textContent).toBe('🇸🇬');
-    // The mark adds nothing to the name and state.
+    expect(orderOf(trigger())).toEqual(['letter W #E5484D', 'flag 🇸🇬', 'name web-prod-1', 'state Running']);
+    // The letter adds nothing to the name and state.
     expect(trigger()).toHaveAccessibleName(/^web-prod-1 Running Computer$/);
   });
 
   it('wide trigger and phone chip show the SELECTED computer\'s mark, in order, not the first one\'s', () => {
     mount(<ComputerSwitcher />, { computerId: 'c2' });
-    expect(orderOf(trigger())).toEqual(['mark #3E63DD', 'flag 🇩🇪', 'name db-1', 'state Not running']);
+    expect(orderOf(trigger())).toEqual(['letter D #3E63DD', 'flag 🇩🇪', 'name db-1', 'state Stopped']);
     cleanup();
     mount(<PhoneContext />, { computerId: 'c2' });
-    expect(orderOf(chip())).toEqual(['mark #3E63DD', 'flag 🇩🇪', 'name db-1', 'state Not running']);
+    expect(orderOf(chip())).toEqual(['letter D #3E63DD', 'flag 🇩🇪', 'name db-1', 'state Stopped']);
   });
 
   it('menu rows: each computer with a colour shows its own mark; one without shows none', async () => {
@@ -75,10 +74,10 @@ describe('the computer colour in the top bar', () => {
     expect(colorOf(row('web-prod-1'))).toEqual(['#E5484D']);
     expect(colorOf(row('db-1'))).toEqual(['#3E63DD']);
     expect(colorOf(row('plain'))).toEqual([]);
-    // Order in each row: live dot, mark, flag, name.
-    expect(orderOf(row('web-prod-1'))).toEqual(['live', 'mark #E5484D', 'flag 🇸🇬', 'name web-prod-1']);
-    expect(orderOf(row('db-1'))).toEqual(['live', 'mark #3E63DD', 'flag 🇩🇪', 'name db-1']);
-    expect(orderOf(row('plain'))).toEqual(['live', 'flag ', 'name plain']);
+    // Order in each row: letter, name, state (the flag belongs to the place, which these have none of).
+    expect(orderOf(row('web-prod-1'))).toEqual(['letter W #E5484D', 'name web-prod-1', 'state Running']);
+    expect(orderOf(row('db-1'))).toEqual(['letter D #3E63DD', 'name db-1', 'state Stopped']);
+    expect(orderOf(row('plain'))).toEqual(['letter P', 'name plain', 'state Running']);
   });
 
   it('All computers and a computer the list does not hold: no mark on the trigger', () => {
@@ -89,10 +88,16 @@ describe('the computer colour in the top bar', () => {
     expect(marks(trigger())).toHaveLength(0);
   });
 
+  it('a name too long for the bar is cut at its own end, also in a right-to-left page', () => {
+    // The browser puts "…" where the box's own direction ends: a Latin name in an Arabic page lost its start ("…as").
+    mount(<><ComputerSwitcher /><PhoneContext /></>);
+    for (const at of [trigger(), chip()]) expect(within(at).getByText('web-prod-1')).toHaveAttribute('dir', 'auto');
+  });
+
   it('phone chip and its sheet rows show the marks', async () => {
     mount(<PhoneContext />);
     expect(colorOf(chip())).toEqual(['#E5484D']);
-    expect(orderOf(chip())).toEqual(['mark #E5484D', 'flag 🇸🇬', 'name web-prod-1', 'state Running']);
+    expect(orderOf(chip())).toEqual(['letter W #E5484D', 'flag 🇸🇬', 'name web-prod-1', 'state Running']);
     await press(chip());
     const list = screen.getByRole('heading', { name: 'Computer' }).nextElementSibling as HTMLElement;
     const rows = Array.from(list.querySelectorAll('li'));
@@ -101,9 +106,9 @@ describe('the computer colour in the top bar', () => {
     expect(colorOf(byName('db-1'))).toEqual(['#3E63DD']);
     expect(colorOf(byName('plain'))).toEqual([]);
     const button = (n: string) => byName(n).querySelector('button')!;
-    expect(orderOf(button('web-prod-1'))).toEqual(['live', 'mark #E5484D', 'flag 🇸🇬', 'name web-prod-1']);
-    expect(orderOf(button('db-1'))).toEqual(['live', 'mark #3E63DD', 'flag 🇩🇪', 'name db-1']);
-    expect(orderOf(button('plain'))).toEqual(['live', 'flag ', 'name plain']);
+    expect(orderOf(button('web-prod-1'))).toEqual(['letter W #E5484D', 'name web-prod-1', 'state Running']);
+    expect(orderOf(button('db-1'))).toEqual(['letter D #3E63DD', 'name db-1', 'state Stopped']);
+    expect(orderOf(button('plain'))).toEqual(['letter P', 'name plain', 'state Running']);
   });
 
   it('phone chip: no mark for All computers, a computer the list does not hold, or one without a colour', () => {

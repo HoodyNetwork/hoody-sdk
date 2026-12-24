@@ -33,6 +33,9 @@ export interface DeleteDialogProps {
   onClose: () => void;
   /** The chat and computer this menu acts on now (null: none). */
   chat: (ChatId & { key: string }) | null;
+  /** The chat's computer by name: the confirm says where the delete goes (an open chat may be on another computer than the top
+   *  bar's). Absent: the confirm names none. */
+  computerName?: string;
   calls: agent.SessionApi | null;
   /** Whether Delete is allowed right now, asked when Delete is pressed. The open chat's menu passes its own `source.can('delete').ok`
    *  (the one rule, never re-derived here); a list row has no source and passes the check that its list context still holds. */
@@ -53,7 +56,7 @@ export interface DeleteDialogProps {
 
 type Ui = OutcomeLike & { message?: string };
 
-export function DeleteDialog({ isOpen, onClose, chat, calls, allowed, unavailable, attempts, blockers = NO_BLOCKERS, faqItem, faqLabel, onDeleted, returnFocus }: DeleteDialogProps) {
+export function DeleteDialog({ isOpen, onClose, chat, computerName, calls, allowed, unavailable, attempts, blockers = NO_BLOCKERS, faqItem, faqLabel, onDeleted, returnFocus }: DeleteDialogProps) {
   const t = useStrings(strings);
   useSyncExternalStore(attempts.subscribe, attempts.version, attempts.version);
   const key = chat?.key ?? null;
@@ -85,6 +88,7 @@ export function DeleteDialog({ isOpen, onClose, chat, calls, allowed, unavailabl
   const busy = shown?.phase === 'sending';
   const gone = shown?.phase === 'failed' && shown.failure === 'missing';
   const failText = shown?.failure === 'live' ? t('delete.live') : shown?.failure === 'missing' ? t('delete.missing') : t('delete.refused');
+  const bodyText = computerName ? t('delete.bodyOn', { computer: computerName }) : t('delete.body');
   const out: Ui | undefined = shown?.phase === 'unknown' ? { kind: 'pending' } : shown?.phase === 'failed' ? { kind: 'failed', message: failText } : undefined;
 
   const confirm = () => {
@@ -101,7 +105,7 @@ export function DeleteDialog({ isOpen, onClose, chat, calls, allowed, unavailabl
       if (res.k === 'unknown') { attempts.lost(a); return; } // stays recorded and locked: Check again, never sent again
       // Deleted: this browser's saved copy of its transcript goes too, whoever holds the attempt now (both the chat and the lists
       // open it again by its address), for this chat's computer only (a chat of the same id on another computer keeps its copy).
-      if (res.k === 'done') forgetConversation({ computer: a.chat.computer, realm: a.realm, sid: a.sid }, acct || undefined);
+      if (res.k === 'done') forgetConversation({ computer: a.chat.computer, realm: a.realm, sid: a.sid }, acct || undefined, a.chat.target || undefined);
       if (attempts.get(a.key) !== a) return;
       if (res.k === 'done') { attempts.end(a, 'done'); live.current.onDeleted?.(a.chat, 'deleted'); return; }
       if (res.k === 'live') { attempts.end(a, 'failed', 'live'); return; }
@@ -159,7 +163,7 @@ export function DeleteDialog({ isOpen, onClose, chat, calls, allowed, unavailabl
       isOpen={isOpen}
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={t('delete.title')}
-      body={blocked && !shown ? `${t('delete.body')} ${t('delete.busy')}` : t('delete.body')}
+      body={blocked && !shown ? `${bodyText} ${t('delete.busy')}` : bodyText}
       tone="danger"
       confirmLabel={t('delete.go')}
       busy={busy}

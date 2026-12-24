@@ -1,21 +1,21 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
   Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
-   close the tab.
+   quit the Hub.
 
 
    Bots you can share                     Full SSH access
-   One link per Bot: people chat on       SSH with your key, a terminal in
-   the web, agents call it by API or      your browser, or the Hoody CLI.
-   MCP.
+   One link per Bot: people chat on       SSH with your key, a terminal on
+   the web, agents call it by API or      the web, or the Hoody CLI.          ▄
+   MCP.                                                                       █
+                                                                              █
 
-
-   Sites & domains                        Encryption on every host            ▄
-   Host sites on your computers.          Full-disk encryption is always on,  █
+   Sites & domains                        Encryption on every host
+   Host sites on your computers.          Full-disk encryption is always on,
    Connect your own domains, HTTPS        with keys held off the machine.
    included.
 

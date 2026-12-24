@@ -60,6 +60,7 @@
   "delete.title": "Vuoi eliminare questa chat?",
   "delete.go": "Elimina chat",
   "delete.body": "La chat e la sua cronologia vengono eliminate definitivamente. Tutto ciò che è in esecuzione nella chat si ferma.",
+  "delete.bodyOn": "La chat e la sua cronologia su {{computer}} vengono eliminate definitivamente. Tutto ciò che è in esecuzione nella chat si ferma.",
   "delete.live": "La chat è ancora aperta altrove. Chiudila da lì, poi seleziona di nuovo “Elimina chat”.",
   "delete.missing": "Impossibile trovare questa chat tra quelle a cui hai accesso. Non è stato eliminato nulla.",
   "delete.absent": "Questa chat non risulta più tra quelle a cui hai accesso. Potrebbe essere stata eliminata.",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "Disattivata per questa chat.",
   "autoReview.src.agent.on": "Attiva: l'agente della chat la attiva.",
   "autoReview.src.agent.off": "Disattivata: l'agente della chat la disattiva.",
-  "autoReview.src.default": "Disattivata: niente la attiva.",
+  "autoReview.src.default": "Disattivata. Attivala qui per questa chat.",
   "autoReview.dismiss": "Smetti di seguire",
   "autoReview.dismissWarn": "Smetti di seguirla solo se sai che non è andata a buon fine.",
   "reviewNow.title": "Esamina ora",
@@ -118,5 +119,12 @@
   "review.err.other": "L'agente non ha accettato questa richiesta. Non è cambiato nulla.",
   "autoReview.src.settings.chatOn": "Disattivata su questo computer. Disattivala per cancellare l'Attiva propria di questa chat.",
   "review.err.changed": "Queste impostazioni sono cambiate altrove da quando sono state lette. Non è stato cambiato nulla: controllale e salva di nuovo.",
-  "review.appliesUnconfirmed": "Si applica ora; il salvataggio non è confermato, quindi un riavvio può annullarlo."
+  "review.appliesUnconfirmed": "Si applica ora; il salvataggio non è confermato, quindi un riavvio può annullarlo.",
+  "autoReview.nowUnsaved": "Salva prima l'interruttore o rimettilo com'era.",
+  "autoReview.nowWaits": "Attendi che la modifica dell'interruttore sia conclusa.",
+  "chip.on": "Con revisione",
+  "chip.off": "Senza revisione",
+  "chip.blocked": "Revisione non possibile",
+  "chip.unknown": "Revisione",
+  "chip.name": "{{state}}: revisione automatica del lavoro dell'agente"
 }

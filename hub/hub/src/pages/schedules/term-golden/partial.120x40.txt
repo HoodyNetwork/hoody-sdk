@@ -12,11 +12,11 @@
 On atlas ▾             │    Next run ↑            Name                            Last result                   On
  Programs              │  ▌ in 8 minutes          ! sync-photos   Command         ✗ Failed                [■ on ]     ⋯
 ▌Schedules             │    in 9 hours              Nightly backup   Command      ✓ Worked                [■ on ]     ⋯
- Scripts               │    in 15 hours             morning-check   Agent timer   · In chat               [■ on ]     ⋯
+ Scripts               │    in 15 hours             morning-check   Agent timer   · Ran                   [■ on ]     ⋯
  Logs                  │    in 3 days               rotate-logs   Command         ✓ Worked                [■ on ]     ⋯
  Tunnels               │    in 9 days               cleanup-tmp   Command         · Not run yet           [■ on ]     ⋯
  Notes                 │    Paused                  old-report   Command          ✓ Worked                [□ off]     ⋯
- AI                    │    Can't tell              poll.sh   Hand-written        · No results                   −
+ AI    Waiting for you │    Can't tell              poll.sh   Hand-written        · No results                   −
  VMs                   │    At start                warm-cache   Command          · Not run yet           [■ on ]     ⋯
                        │
                        │

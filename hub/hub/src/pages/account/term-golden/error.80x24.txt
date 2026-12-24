@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
   Profile   Password   Two-step sign-in   Passcode lock    7 ›
@@ -14,11 +14,11 @@
    ▸ Details
  ── Password ─────────────────────────────────────────────────────────────────
 
- Password                        [Change password]
- Changing it signs you out
- everywhere.
+ Password                                                   [Change password]
+ Changing it signs you out everywhere.
  ── Two-step sign-in ─────────────────────────────────────────────────────────
  │ ✗ Couldn't read your two-step sign-in status
  │   The Hub could not tell whether it is on or off.
  │   ▸ Details
+ │   [Try again]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

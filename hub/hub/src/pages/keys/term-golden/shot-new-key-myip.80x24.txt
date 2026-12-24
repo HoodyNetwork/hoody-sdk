@@ -7,11 +7,11 @@
                                                                               █
  Realms                                                                       █
                                                                               █
- Works in                        Only Personal                                █
- It cannot see or change                                                      █
- anything in other realms.                                                    █
+ Works in                            Only Personal                            █
+ It cannot see or change anything                                             █
+ in other realms.                                                             █
  ▸ Which realms can a key work in?                                            █
-
+                                                                              ▀
 
  Limits
  Ends

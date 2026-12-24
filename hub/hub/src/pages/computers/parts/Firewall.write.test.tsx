@@ -784,7 +784,14 @@ describe('firewall: the rule drawer', () => {
     const g = await openAdd();
     const sections = [...g.querySelectorAll<HTMLElement>('[data-form-section]')];
     const [, match, , closing] = sections as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-    // A new rule blocks every TCP port until Ports is filled in: the warning is there from the start.
+    // Nothing typed yet: there is no rule to judge, so no warning; the ports field keeps its plain help and the closing
+    // plate its neutral line.
+    const ports = within(match).getByLabelText(re(strings['fw.form.ports']));
+    expect(within(g).queryByText(/^This blocks (ports |\d+ ports )/)).toBeNull();
+    expect(ports).toHaveAccessibleDescription(strings['fw.form.ports.help']);
+    expect(within(closing).getByText(strings['fw.form.previewEmpty'])).toBeInTheDocument();
+    // A port the Hub's own programs use: the warning.
+    await userEvent.type(ports, '44');
     const warn = within(g).getByText(/^This blocks (ports |\d+ ports )/);
     expect(match.contains(warn)).toBe(true);
     expect(closing.contains(warn)).toBe(false);
@@ -792,9 +799,16 @@ describe('firewall: the rule drawer', () => {
     expect(after(within(match).getByLabelText(re(strings['fw.form.ports'])), warn)).toBe(true);
     expect(after(warn, within(match).getByLabelText(re(strings['fw.form.addresses.in'])))).toBe(true);
     // A port the Hub does not use: the warning goes, and nothing else took its place in the closing block.
+    await userEvent.clear(ports);
     await fill(g, { ports: '8080' });
     expect(within(g).queryByText(/^This blocks (ports |\d+ ports )/)).toBeNull();
     expect(closing.querySelector('[role="alert"], [data-band]')).toBeNull();
+    // A list the field refuses (over 64 characters) can't be sent: its error stands alone, with no warning beside it.
+    await userEvent.clear(ports);
+    await userEvent.click(ports);
+    await userEvent.paste(['22', '44', ...Array.from({ length: 10 }, () => '10001')].join(','));
+    expect(ports).toHaveAccessibleDescription(expect.not.stringContaining(strings['fw.form.ports.helpSsh']));
+    expect(within(g).queryByText(/^This blocks (ports |\d+ ports )/)).toBeNull();
   });
 
   it('the plate says the rule once it is whole, and a placeholder until then', async () => {

@@ -216,7 +216,7 @@ describe('the turn through the engine and its store, over generated deliveries',
     expect(await sweep(true)).toBe('');
   }, 240_000);
   // The same with filtered retries and standalone edit results among the requests, losses announced by a lagged frame while the
-  // stream goes on, and a Check later or never (the delivery order of the wave-6 review's HIGH 2). ENGINE_PROP_SHOW=1 reports.
+  // stream goes on, and a Check later or never. ENGINE_PROP_SHOW=1 reports.
   (only.length ? it.skip : process.env.ENGINE_PROP_SHOW ? it : it.fails)('the same with filtered retries and edits, losses announced as the gateway does', async () => {
     expect(await sweep(false, true)).toBe('');
   }, 240_000);

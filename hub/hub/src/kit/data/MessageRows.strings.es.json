@@ -1,0 +1,4 @@
+{
+  "messages.markAll": "Marcar todo como leído ({{n}})",
+  "messages.markAllOf": "{{label}} ({{n}})"
+}

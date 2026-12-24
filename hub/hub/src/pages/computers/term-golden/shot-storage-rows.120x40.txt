@@ -4,21 +4,21 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
- Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Vault                 │  ────────────────────────────────────────────────────────────────────────━━━━━━━━━────────────
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-On atlas ▾             │  │ Connected storage 1 connected From SFTP server                                            │
- Programs              │  │ Open as folders 1 open At /mnt/hoody/box                                                  │
- Schedules             │  │ Waiting to upload Nothing Every file has reached its storage                              │
- Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Logs                  │
- Tunnels               │  ── Connected storage ──────────────────────────────────────────────────────  + Add storage  ─
- Notes                 │  Connect storage you have elsewhere, then open it as a folder on this
- AI                    │  computer.
- VMs                   │     deploy on SFTP server                                               ● Open [Check again] ⋯
-                       │     Backups box at /mnt/hoody/box · Sync unknown
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
+ Vault                 │  ──────────────────────────────────────────────────────────────────────────━━━━━━━━━──────────
+                       │  Connected storage  1 connected · From SFTP server
+On atlas ▾             │  Open as folders    1 open · At /mnt/hoody/box
+ Programs              │  Waiting to upload  Can't tell
+ Schedules             │
+ Scripts               │
+ Logs                  │  ── Connected storage ──────────────────────────────────────────────────────  + Add storage  ─
+ Tunnels               │  Connect storage you have elsewhere, then open it as a folder on this
+ Notes                 │  computer.
+ AI    Waiting for you │     deploy on SFTP server                                               ● Open [Check again] ⋯
+ VMs                   │     Backups box at /mnt/hoody/box · Sync unknown
+                       │
                        │
                        │
                        │

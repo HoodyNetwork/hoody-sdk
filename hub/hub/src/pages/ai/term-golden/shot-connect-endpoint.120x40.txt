@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Add your own endpoint
  Files                 │ Add models on atlas, then the API key.
@@ -16,7 +16,7 @@ On atlas ▾             │ A public https address, for example https://api.exa
  Logs                  │
  Tunnels               │
  Notes                 │
-▌AI                    │ One model name per line, as the endpoint names it.
+▌AI    Waiting for you │ One model name per line, as the endpoint names it.
  VMs                   │
                        │ ▸ Advanced
                        │

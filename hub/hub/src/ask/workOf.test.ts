@@ -54,6 +54,19 @@ describe('workOf', () => {
     expect(workOf(snapOf('T1', start))).toEqual({ work: 'compacting' });
     expect(workOf(snapOf('T1', start, frame(env('event.compacted', { from_tokens: 1, to_tokens: 1 }))))).toEqual({ work: 'thinking' });
   });
+  it('a turn that runs a workflow names it and its step, and says thinking again once the run is over', () => {
+    const start = frame(env('event.workflow_start', { workflow_name: 'nightly-check', total_steps: 3, run_id: 'r1' }));
+    const step = (n: number) => frame(env('event.workflow_step_start', { step_id: `s${n}`, step_idx: n, total: 0, depth: 0 }));
+    expect(workOf(snapOf('T1', start))).toEqual({ work: 'thinking', workOn: 'Running nightly-check' });
+    expect(workOf(snapOf('T1', start, step(1), step(2)))).toEqual({ work: 'thinking', workOn: 'Running nightly-check, step 2 of 3' });
+    // A step that comes again (a loop) says nothing about how far the run is: no number.
+    expect(workOf(snapOf('T1', start, step(1), step(2), frame(env('event.workflow_step_start', { step_id: 's1', step_idx: 3, total: 0, depth: 0 }))))).toEqual({ work: 'thinking', workOn: 'Running nightly-check' });
+    const end = () => frame(env('event.workflow_complete', { workflow_name: 'nightly-check', run_id: 'r1', success: true, duration_ms: 42_000 }));
+    expect(workOf(snapOf('T1', start, step(1), end()))).toEqual({ work: 'thinking' });
+  });
+  it('a workflow without a name says nothing of its own', () => {
+    expect(workOf(snapOf('T1', frame(env('event.workflow_start', { total_steps: 3, run_id: 'r1' }))))).toEqual({ work: 'thinking' });
+  });
   it('a turn the agent has not named (the message is still on its way) says nothing', () => {
     expect(workOf(snapOf(null))).toEqual({});
   });

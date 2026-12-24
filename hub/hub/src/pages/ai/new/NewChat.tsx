@@ -27,10 +27,10 @@
 // - The model chip opens the kit's ModelBrowser alone (choose a ready model), never the ModelChooser: its setup step
 //   saves keys and starts sign-ins. Setting a provider up goes to Models & keys.
 import { MAX_TEXT } from '@ask/io';
-import { agent, providers, usePrefUpdate, useCurrentComputer } from '@core';
+import { agent, computerSel, providers, usePrefUpdate, useCurrentComputer } from '@core';
 import {
   Band, Button, Composer, ComputerRequired, ContextLine, CutFrame, Drawer, ErrorState, followPageLink, Icon, Link, LinkButton, ModelBrowser, PageHeader, Select, TextButton, composerCount,
-  composerPlain, SrOnly, useGo, usePathname, useModelCatalogue, usePageLink, useSearchParam, useShellData, useStarter, useStrings, type ComposerNote, type OtherWayOrAi, type StartAt,
+  composerPlain, SpeedBars, SrOnly, useGo, useIsPhone, usePathname, useModelCatalogue, usePageLink, useSearchParam, useShellData, useStarter, useStrings, type ComposerNote, type OtherWayOrAi, type StartAt,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { links as computerLinks } from '../../computers/links';
@@ -52,6 +52,7 @@ import {
   agyEffortOf, agyModelOf, agySpec, approvalsStart, defaultAgent, defaultModel, folderName, linkedAgent, modelName, noModelFor, parseRemembered, preselectOf, reconcileAgent, runsWithNow, startOptsOf, withPicks, type AgentPick,
   type Approvals, type Choices, type Picks, type Remembered, type RunsWith,
 } from './logic';
+import { NeedsCard } from './NeedsCard';
 import { FolderDialog, OptionsDrawer } from './Options';
 import approvalModes from '@kit/agent/ApprovalMode.strings.en.json';
 import scheduleAsk from '@kit/scheduleAsk.strings.en.json';
@@ -73,11 +74,15 @@ export function NewChat() {
   // One arrival per path of this view: the composer's focus is tried once per path, whatever remounts below.
   const arrival = useRef<string | null>(null);
   if (!c) {
+    const needs = noneAtAll ? tp('noComputer.needs') : tp('noComputer.title');
     return (
       <div className={s.page}>
         <PageHeader title={t('title')} size="lg" />
-        {/* The shell's no-computer state: these words for the pick, its own once the account has no computer at all. */}
-        <ComputerRequired inline state="none" title={noneAtAll ? tp('noComputer.needs') : tp('noComputer.title')} body={tp('noComputer.body')} />
+        {/* The shell's no-computer state: these words for the pick, its own once the account has no computer at all. The state says
+            the title, the card around it none. */}
+        <NeedsCard>
+          <ComputerRequired inline state="none" title={needs} body={tp('noComputer.body')} />
+        </NeedsCard>
       </div>
     );
   }
@@ -254,14 +259,14 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   useEffect(() => {
     if (!starter) return;
     if (phase.k === 'opened') {
-      const href = chatLink(phase.ref);
+      const href = chatLink({ ...phase.ref, id: cid });
       if (!starter.settle(phase)) return;
       setDraft('');
       setReviewOn((r) => ({ ...r, on: false }));
       if (href) go(href);
       else setUnlinked(true);
     }
-  }, [starter, phase, go]);
+  }, [starter, phase, cid, go]);
 
   const opts = startOptsOf(choices);
   const busy = phase.k === 'waiting' || phase.k === 'starting' || phase.k === 'unknown';
@@ -323,6 +328,10 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const modelChip = runsWith === 'antigravity'
     ? agyEffort ? t('model.agyWithEffort', { model: agyModelName, effort: t(`model.agyEffort.${agyEffort}`) }) : choices.model ? agyModelName : t('model.googleAccount')
     : runsWith === 'claude' ? claudeName || t('model.claudeAccount') : modelName(mc.evidence, choices.model, t('model.anyName'));
+  // The model the chip names, for its speed bars: none while an account runs the chat.
+  const chipSpec = runsWith === 'hoody' ? choices.model : null;
+  // On a phone the bars take the icon's room: the name stays whole and the two choices beside it get no less.
+  const barsForIcon = useIsPhone() && chipSpec === providers.FREE;
   const agentChip = choices.agent.kind === 'chat' ? t('agent.chat') : choices.agent.kind === 'general' ? t('agent.general') : choices.agent.name;
   // What this start does about approvals, said before Send: the starter reads it from the place the chat starts in.
   const approvalsNow = approvalsStart(choices.approvals, start.auto);
@@ -363,7 +372,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
         agentsFailed={readable && agents.failed}
         agentsError={agents.error}
         onRetry={retryReads}
-        openComputer={computersLink && c.handle ? () => (computersLink.kind === 'hub' ? go(computerLinks.item(c.handle)) : followPageLink(computersLink, go)) : null}
+        openComputer={computersLink && c.handle ? () => (computersLink.kind === 'hub' ? go(computerLinks.item(cid && computer ? computerSel({ id: cid, name: computer }) : c.handle)) : followPageLink(computersLink, go)) : null}
         chatDropped={stored.chatDropped === true}
         onJustChat={() => pickAgent({ kind: 'chat' })}
         onChatDroppedOk={() => remember({})}
@@ -412,8 +421,9 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
                   current={agentPick}
                   onPick={(a) => pickAgent(a, 'none')}
                 />
-                <Button variant="ghost" size="sm" icon="hoody-ai" literal shrink isDisabled={!one || stopped} onPress={() => setModelOpen(true)} aria-label={t('model.chip', { name: modelChip })}>
+                <Button variant="ghost" size="sm" icon={barsForIcon ? undefined : 'hoody-ai'} literal shrink={!barsForIcon} isDisabled={!one || stopped} onPress={() => setModelOpen(true)} aria-label={t('model.chip', { name: modelChip })} aria-describedby={chipSpec === providers.FREE ? 'ai-new-model-speed' : undefined}>
                   {runsWith === 'antigravity' && agyEffort ? choices.model ? agyModelName : t('model.googleAccount') : modelChip}
+                  <SpeedBars spec={chipSpec} within wordsId="ai-new-model-speed" />
                 </Button>
                 <Button variant="ghost" size="sm" icon={approvalsNow === 'everything' ? 'warn' : 'sliders'} literal shrink onPress={() => setOptionsOpen(true)} aria-label={summary ? t('options.chipSummary', { summary }) : t('options.chip')}>
                   {t('options.chip')}

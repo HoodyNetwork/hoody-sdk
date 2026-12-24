@@ -7,32 +7,32 @@
  Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Demo                  │
- Vault                 │  │                               .                              security and hardware       │
-                       │  │                                                              monitoring.                 │
-On atlas ▾             │  │                                                                                          │
- Programs              │  │ Pick your location                                                                       │
- Schedules             │  │ Machines in 4 countries. Choose the one closest to you or your users.                    │
- Scripts               │  │ DE JP SG US                                                                              │
- Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Tunnels               │
- Notes                 │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free.          About Free
- AI                    │   @ 3 mailboxes · 5 emails a day
- VMs                   │
-                       │  Without a server: 1 mailbox · receive only
-                       │
-                       │  Included with every plan
-                       │
-                       │                                                                                              ▄
-                       │    Full Linux computers           The Hoody Kit                 Bots you can share           █
-Account                │    Each with its own files        Built-in tools for you and    One link per Bot: people     █
-▌Plans & Billing       │    and network, running even      your AI, each at its own      chat on the web, agents      █
- Referrals             │    when you close the tab.        URL.                          call it by API or MCP.       █
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              ▀
+ Vault                 │
+                       │  Paid monthly from your wallet
+On atlas ▾             │
+ Programs              │  ───────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │  Bare metal                                              From $29.90/mo  [Browse machines →] ▄
+ Logs                  │    ▸ Your own physical server  Instant delivery                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free.          About Free █
+ AI    Waiting for you │   @ 3 mailboxes @hoody.email · 5 emails a day                                                █
+ VMs                   │                                                                                              █
+                       │  Without a server: 1 mailbox @hoody.email · receive only                                     █
+                       │                                                                                              █
+                       │  Included with every plan                                                                    █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │    Full Linux computers           The Hoody Kit                 Bots you can share
+Account                │    Each with its own files        Built-in tools for you and    One link per Bot: people
+▌Plans & Billing       │    and network, running even      your AI, each at its own      chat on the web, agents
+ Referrals             │    when you quit the Hub.         URL.                          call it by API or MCP.
+ Keys and tokens       │
+ API                   │
  Notifications      26 │    Full SSH access                Sites & domains               Encryption on every host
  Account               │    SSH with your key, a           Host sites on your            Full-disk encryption is
-                       │    terminal in your browser,      computers. Connect your       always on, with keys held
- + Rent servers        │    or the Hoody CLI.              own domains, HTTPS            off the machine.
+                       │    terminal on the web, or        computers. Connect your       always on, with keys held
+ + Rent servers        │    the Hoody CLI.                 own domains, HTTPS            off the machine.
  Guide                 │                                   included.
  Support             2 │
                        │

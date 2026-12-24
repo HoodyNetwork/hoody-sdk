@@ -3,7 +3,7 @@ import { FreePlanAvailability } from '@kit';
 // (over it on a phone; layout `list-detail`). useDataView owns search, the Computer filter, sort and the URL (?q, ?computer, ?sort,
 // ?sel). Each computer's group row carries what Notes there said (and Try again) and Open Notes; the empty card or the page header owns New note.
 // The Hub reads titles only: the note itself is the Notes program's own page for it, shown in a frame (parts/NoteFrame.tsx) or opened in a new tab.
-import { computerHandle, filterComputer, hostEnv, isFramed, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
+import { computerSel, filterComputer, hostEnv, isFramed, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
 import { AgentHint, Button, Disclosure, Facts, ComputerReads, type ComputerReadFailure, MarkCell, Monogram, RowNote, Stack, StatusPill, SubSection, When, ComputerMark, DataTable, EmptyState, LinkButton, ListDetailPage, Notice, TextButton, createColumnHelper, followPageLink, formatRelative, showErrorToast, showToast, useDataView, useGo, useLiveLocation, usePageLink, useSearchParam, useStrings, type RowActionEntry, type TableGroup, openOutside } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as computersLinks } from '../computers/links';
@@ -439,7 +439,7 @@ function NotesBody() {
             onAction: () => {
               const c = byId.get(r.computerId);
               if (!c) return;
-              if (computersLink.kind === 'hub') go(computersLinks.item(computerHandle(c)));
+              if (computersLink.kind === 'hub') go(computersLinks.item(computerSel(c)));
               else followPageLink(computersLink, go);
             },
           }]

@@ -1,24 +1,24 @@
  Bright Lynx                                                          [× Close]
  Denver · Shared hardware
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ THIS SERVER                                                               │█
- │ Room for 7 more computers.                                                │█
- └───────────────────────────────────────────────────────────────────────────┘█
+ This server                                                                  █
+ Room for 7 more computers.                                                   █
+                                                                              █
+ ── Computers on this server ─────────────────────────────────────────────────█
+ █████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 of 8█
+ █ design › ● Running                                                         █
                                                                               █
  ── About this server ────────────────────────────────────────────────────────█
  ◷ This may have gone through. Check whether    [Check again]  [Stop tracking]█
-   the server saved your new name.                                            ▀
+   the server saved your new name.                                            █
    The server has not confirmed this change yet.
- Technical name                                          paid-2e0a…1b0c ⧉ copy
- ─────────────────────────────────────────────────────────────────────────────
- Server ID                                                         0112…abbc ⧉
- ─────────────────────────────────────────────────────────────────────────────
- Plan                                                                     Paid
- ─────────────────────────────────────────────────────────────────────────────
- Place                                                               US Denver
- ─────────────────────────────────────────────────────────────────────────────
- Kind                                                          Shared hardware
- ─────────────────────────────────────────────────────────────────────────────
- Allowed to run VMs                                                         No
- ─────────────────────────────────────────────────────────────────────────────
+ Technical name                                          paid-2e0a…1b0c [copy]
+ Server ID           0112…abbc [copy]
+ Plan                Paid
+ Place               US Denver
+ Kind                Shared hardware
+ Allowed to run VMs  No
+
+ ── Plan limits ──────────────────────────────────────────────────────────────
+ What the Large plan gives this server.
+ vCPU    6

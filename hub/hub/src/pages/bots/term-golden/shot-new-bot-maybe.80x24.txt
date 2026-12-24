@@ -10,13 +10,13 @@
  ─────────────────────────────────────────────────────────────────────────────█
  Permissions and access                                                       █
                                                                               █
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              ▀
- Allow everything                [■ on ]
- Runs commands and edits files
- without asking. Change later
- in Settings → Behaviour.
+ ─────────────────────────────────────────────────────────────────────────────
 
+ Allow everything                                                     [■ on ]
+ This Bot’s tasks can run commands and change files without asking
+ you. You can turn this off later in Settings → Behaviour.
+
+ Public link                                                          [□ off]
  ──────────────────────────────────────────────────────────────────────────────
  │ ◷ The Bot may have been made
  │   Don't create it again. Check the list; if it's there, you're done.

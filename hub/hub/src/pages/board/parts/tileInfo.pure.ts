@@ -43,6 +43,10 @@ export interface TileInfo {
   readonly conv?: ConvRef;
   /** A new conversation tile's computer (by handle) and realm; absent for every other tile. */
   readonly newConv?: NewConvRef;
+  /** Why a chat's tile has no computer though the list may hold it (state 'gone', the card says which and offers a new pick). 'unsure':
+   *  a tile from before (the handle only), and two computers have it, or the list is not whole. 'renamed': its own computer has
+   *  another name now. */
+  readonly why?: 'unsure' | 'renamed';
 }
 
 /** A tile's realm, shown as text in All realms. */
@@ -87,6 +91,8 @@ export interface InfoCtx {
   readonly failed: boolean;
   /** The rows are the whole list (useBoardComputers().complete). Left out, as before: a missing computer is gone. */
   readonly complete?: boolean;
+  /** How far the further pages of a longer list are read (useBoardComputers().rest). Left out: not read. */
+  readonly rest?: 'reading' | 'failed' | 'read';
   /** The read that includes computers whose server's rental ended (useExpiredComputers), asked for while a tile's
    *  computer is missing from the whole list. Left out, as before: a missing computer is gone. */
   readonly expired?: Pick<ExpiredComputers, 'rows' | 'complete' | 'failed'>;

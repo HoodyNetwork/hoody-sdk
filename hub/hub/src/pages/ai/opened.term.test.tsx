@@ -28,7 +28,7 @@ test('Sign in with ChatGPT: Open the sign-in page opens the device page whole', 
   s = await renderPage({ page: 'ai', path: '/ai/models?connect=openai', cols: 140, rows: 60, openExternal: (u) => { opened.push(u); } });
   await s.settle();
   // The way to connect is a choice of two (radios); the sign-in way shows the step with the page to open.
-  await press('radio', /Sign in with ChatGPT/);
+  await press('radio', 'Use your ChatGPT account');
   await press('button', 'Open the sign-in page');
   expect(opened).toEqual(['https://auth.openai.com/codex/device']);
 }, 180_000);

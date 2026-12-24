@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › win11
  win11  ● Stopped                                                   Start   [⋯]
  A VM inside atlas.
@@ -6,11 +6,11 @@
  ────────────────────────────━━━━━━━━━─────────────────────────────────────────
  ── Storage ──────────────────────────────────────── [+ Make the disk bigger] ─
  The VM's disk, its disc drives and its shared folder.
- Size                             64 GB
- ──────────────────────────────────────
+ Size  64 GB
  Drive 1 · /var/lib/hoody-vm/isos/win11.iso                                 [⋯]
  Drive 2 · /usr/share/virtio-win/virtio-win.iso                             [⋯]
  Drive 3 · Empty                                                            [⋯]
+
 
 
 

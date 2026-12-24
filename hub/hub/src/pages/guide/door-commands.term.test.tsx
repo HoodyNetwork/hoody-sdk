@@ -1,5 +1,5 @@
-// The Bots section's AI apps door shows three commands with a Bot placeholder and a refused copy ("⧉ copy (Make a Bot
-// first)"). A command is drawn with its words whole: it may wrap at a space, never inside a word. Beside the refusal and
+// The Bots section's AI apps door shows three commands with a Bot placeholder and a refused copy ("copy (Get the
+// address in Bots)"). A command is drawn with its words whole: it may wrap at a space, never inside a word. Beside the refusal and
 // a ways rail as wide as the web's 176px, a command had 17 cells and broke in the middle of a word ("ANTHROPIC_BASE_U" /
 // "RL=https://", "‹bot›.hoody.bo" / "t"). The rail is as wide as its names here (scripts/term/css-translate/term-decls.ts,
 // guide.module.css#doors) and a refused copy goes under a command that needs the whole row (kit CodeBlock).
@@ -25,7 +25,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     const frame = await s.settle();
     const lines = frame.split('\n');
     const start = lines.findIndex((l) => l.includes('1. OpenAI-compatible base'));
-    const end = lines.findIndex((l, i) => i > start && l.includes('Make a Bot') && !l.includes('copy'));
+    const end = lines.findIndex((l, i) => i > start && l.includes('Open Bots') && !l.includes('copy'));
     expect({ start: start > 0, end: end > start }).toEqual({ start: true, end: true });
     const words = lines.slice(start, end).flatMap((l) => l.replace(/[│]/g, ' ').split(/\s+/)).filter((w) => w !== '');
     for (const w of WORDS) expect({ word: w, whole: words.includes(w) }).toEqual({ word: w, whole: true });

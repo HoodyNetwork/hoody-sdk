@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Swift Otter                                                                          [× Close]
 ▌Computers             │ Singapore · Bare metal · Active
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │ Plan                                                                                     Paid
- Email               3 │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Domains               │ Place                                                                            SG Singapore
- Board                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │ Statu┌──────────────────────────────────────────────────────────┐                    ● Active
- Vault                 │ ─────│ ! Reboot Swift Otter?                              Esc × │────────────────────────────
-                       │ Kind │ ──────────────────────────────────────────────────────── │                  Bare metal█
-On atlas ▾             │ ─────│ Your running computers on Swift Otter are stopped        │────────────────────────────█
- Programs              │ Hardw│ cleanly, then the server restarts. Computers set to      │ores · 64 GB RAM · 1 TB disk█
- Schedules             │ ─────│ start automatically (the default) start again after the  │────────────────────────────█
- Scripts               │      │ reboot; computers with automatic start turned off stay   │                            █
- Logs                  │      │ stopped. Until then they are offline, usually for        │                            █
- Tunnels               │ ── Us│ several minutes. Nothing is sent until you confirm.      │────────────────────────────█
- Notes                 │ This │                                                          │mputers                     █
- AI                    │ on it│ • 3 of your computers are on this server.                │                            █
- VMs                   │ CPU 3│                                                          │                            █
-                       │ █████│                                       [Cancel]  [Reboot] │░░░░░░░░░░░░░░░░░░░░░░░░░░░░█
-                       │      └──────────────────────────────────────────────────────────┘                            █
-                       │ Memory 61%                                                                                   █
-                       │ █████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░█
-                       │                                                                                              █
-                       │ Disk 48%                                                                                     █
-Account                │ █████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░█
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              ▀
- Keys and tokens       │ ── Computers on this server ─────────────────────────────────────────────────────────────────
- API                   │ atlas ›
- Notifications      26 │ cedar ›
- Account               │ granite ›
+ Bots                  │                                                                                              █
+ Email               3 │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
+ Domains               │ █ atlas › ● Running   █ cedar › ● Stopped   █ granite › ● Running                            █
+ Board                 │                                                                                              █
+ Demo                  │      ┌──────────────────────────────────────────────────────────┐                            █
+ Vault                 │ ── Ab│ ! Reboot Swift Otter?                              Esc × │────────────────────────────█
+                       │ Techn│ ──────────────────────────────────────────────────────── │                  n12 [copy]█
+On atlas ▾             │ Serve│ Your running computers on Swift Otter are stopped        │                            █
+ Programs              │ Plan │ cleanly, then the server restarts. Computers set to      │                            █
+ Schedules             │ Place│ start automatically (the default) start again after the  │                            █
+ Scripts               │ Statu│ reboot; computers with automatic start turned off stay   │                            █
+ Logs                  │ Kind │ stopped. Until then they are offline, usually for        │                            █
+ Tunnels               │ Hardw│ several minutes. Nothing is sent until you confirm.      │                            █
+ Notes                 │      │                                                          │                            █
+ AI    Waiting for you │      │ • 3 of your computers are on this server.                │                            █
+ VMs                   │ ── Se│                                                          │────────────────────────────█
+                       │ Uptim│                                       [Cancel]  [Reboot] │                       [Run]█
+                       │   How└──────────────────────────────────────────────────────────┘                            █
+                       │ Graceful reboot · Asks before running                                               [Reboot…]█
+                       │   Stops your running computers cleanly, then restarts the server. · After this reboot, the   █
+                       │   next reboot of either kind can be sent 25 minutes later.                                   █
+                       │ Forced reboot · Asks before running                                           [Force reboot…]█
+Account                │   Restarts the server immediately; running computers are not stopped first. · After this     █
+ Plans & Billing       │   reboot, the next reboot of either kind can be sent 10 minutes later.                       █
+ Referrals             │ Computers set to start automatically (the default) start again after the reboot; computers   ▀
+ Keys and tokens       │ with automatic start turned off stay stopped.
+ API                   │
+ Notifications      26 │
+ Account               │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+                       │ This server's CPU, memory and disk space are shared by all the computers
+ + Rent servers        │ on it.
+ Guide                 │ CPU 37%
+ Support             2 │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │
- + Rent servers        │
- Guide                 │ ── Server control ⓘ ─────────────────────────────────────────────────────────────────────────
- Support             2 │ Uptime                                                                                  [Run]
-                       │   How long the server has been running.
-hub.example.test       │ Graceful reboot · Asks before running                                               [Reboot…]
+hub.example.test       │ Memory 61%
  Page shortcuts paused

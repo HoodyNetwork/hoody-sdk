@@ -10,31 +10,31 @@
  Vault                 │   Overview   DNS   Point at a computer   Orders   Transfer
                        │  ────────────────────────────────────────────────━━━━━━━━━━───────────────────────────────────
 On atlas ▾             │  ── Transfer · acme-storefront.com ───────────────────────────────────────────────────────────
- Programs              │
- Schedules             │  Transfer lock
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │
- Tunnels               │  Transfer lock                   ● Managed by Hoody
- Notes                 │  Hoody keeps this domain locked
- AI                    │  and unlocks it for you when
- VMs                   │  you move it away.
-                       │
-                       │
-                       │  Move to another provider                                                   [× Cancel request]
+ Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │  Transfer lock                                ● Managed by Hoody
+ Logs                  │  Hoody keeps this domain locked and unlocks
+ Tunnels               │  it for you when you move it away.
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │  Move to another provider                                                   [× Cancel request]
                        │  Hoody charges nothing for leaving.
                        │
                        │  Your request  Requested on Nov 9, 2026. We'll email the code to the owner's address
-Account                │                o***@example.com by Nov 14, 2026.
- Plans & Billing       │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Referrals             │   ✓  Request the transfer code                                                       Requested
- Keys and tokens       │   2  ┌───────────────────────────────────────────────────────────────────────────────────────┐
- API                   │      │ Owner's email                                                                         │
- Notifications      26 │      │ Emailed within 5 days.                                                                │
- Account               │      │ ───────────────────────────────────────────────────────────────────────────────────── │
-                       │      │ Hoody's DNS stops serving this domain when the transfer                [→ Export DNS] │
- + Rent servers        │      │ completes. Export your records and move your nameservers first.                       │
- Guide                 │      └───────────────────────────────────────────────────────────────────────────────────────┘
- Support             2 │   3  Start the transfer at your new provider
+                       │                o***@example.com by Nov 14, 2026.
+                       │  │ i Hoody's DNS stops serving this domain when the transfer completes. Export [→ Export DNS]
+                       │  │   your records and move your nameservers first.
+Account                │   ✓  Request the transfer code                                                       Requested
+ Plans & Billing       │   2  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ Referrals             │      │ Owner's email                                                                         │
+ Keys and tokens       │      │ Emailed within 5 days.                                                                │
+ API                   │      └───────────────────────────────────────────────────────────────────────────────────────┘
+ Notifications      26 │   3  Start the transfer at your new provider
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

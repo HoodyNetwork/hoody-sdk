@@ -13,7 +13,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { bindingOfRecord, compIdOf, ExecFolderProvider, useCommentsParse, useCommentsPrint, useCommentsSchema, useFolder, useResolve, useScriptsTarget, type Binding } from '../data';
 import { clearDrafts, getDraft, keepOnly, newDraft, putDraft, type Draft, type StepId } from './draft';
 import { parseSchema, type Draft as SettingsDraft, type Problem } from '../magic';
-import { addressOk, createPreview, freeAddress, header, normSchedule, suggestAddress, template } from '../logic';
+import { addressOk, createPreview, freeAddress, header, lifecycleOf, normSchedule, suggestAddress, template } from '../logic';
 import strings from '../strings.en.json';
 import type { CompScripts, ResolveAnswer } from '../types';
 import { AgentSignIn, IdeaSignIn, rereadAgentStatus, useAgentSignIn, useAgentSignInOnly, type SignInComp } from '../parts/AgentSignIn';
@@ -149,9 +149,13 @@ export function Flow(props: FlowProps) {
         </DetailPage>
       );
     }
+    const down = computers.find((c) => c.state !== 'on');
     return (
       <ComputerRequired
-        state={computers.some((c) => c.state !== 'on') ? 'stopped' : 'none'}
+        state={down ? 'stopped' : 'none'}
+        lifecycle={down && lifecycleOf(down)}
+        name={down?.name}
+        {...(down ? { computerId: down.id } : {})}
         header={{ title: t('new.title'), subtitle: t('flow.subtitle') }}
         title={t('new.noComputer')}
         body={t('new.noComputerBody')}

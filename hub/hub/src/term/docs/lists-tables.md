@@ -15,6 +15,9 @@ What the terminal table does:
 - **Row marks.** A row the page marks (`rowMark`: an unread notice, the browser in use) shows `•` in the cell after
   the cursor bar, in its tone's colour (`ink`, `accText`). The cursor never covers it. The mark only draws: the row's
   own words, shown or read aloud, say why it is marked.
+- **Message lists.** Email, Notifications and Support draw the unread dot as this row mark (`messageRowMark`), so it
+  keeps one column in a list and in a one-line table. The title is one line; the row's status words and tags start the
+  second line. Logs has no read state and draws no dot.
 - **Clean copies.** Values are separated by spaces, never by box-drawing characters. The cursor bar, row marks,
   checkboxes and scrollbar are `TableMark`s, which a mouse selection leaves out.
 
@@ -44,7 +47,7 @@ reader may not see. This first focus never scrolls the page. The kit `TablePage`
 
 Mouse: a click puts the cursor on a row. A click on the cursor row, or a double click, opens it. The wheel scrolls.
 
-Other data siblings in `src/kit/data`: `Address`, `ComputerMark`, `Display`, `FilterChips`, `Ids`, `IpInfo`,
+Other data siblings in `src/kit/data`: `Address`, `ComputerMark`, `ComputerRow`, `Display`, `FilterChips`, `Ids`, `IpInfo`,
 `Ledger`, `cells`, `drag`.
 
 ### Row spacing

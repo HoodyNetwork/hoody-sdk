@@ -40,7 +40,6 @@
   "empty.title": "No hay bucles en {{computer}}",
   "empty.body": "Inicia un bucle desde un chat para repetir allí un prompt a intervalos.",
   "error.title": "No se pudieron leer los bucles",
-  "error.body": "El agente de {{computer}} no respondió. Reintenta.",
   "d.prompt": "Prompt",
   "d.started": "Inicio",
   "d.lastRun": "Última ejecución",

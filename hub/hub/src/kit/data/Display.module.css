@@ -23,6 +23,11 @@
   text-transform: none;
 }
 
+.word {
+  padding-block: var(--label-pad);
+  text-box: var(--label-box);
+}
+
 .pillWords {
   display: inline-grid;
   min-inline-size: 0;
@@ -75,6 +80,23 @@
   min-block-size: var(--tag-h);
   max-inline-size: 100%;
   padding-block: var(--sp-half);
+  line-height: var(--lh-tight);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Tag wrap: a tag that asks (a long translation in a narrow card) grows to its words' lines, never past its container;
+   every other tag stays one line. Later than .tag in the sheet, so it wins at equal specificity. On one line it is the
+   plain tag's box: the padding is what the tag height leaves around one tight line of its type (.tag's --fs-sm) inside
+   the border, so the box is exactly --tag-h tall, and on more lines the first and last lines' words sit where a
+   one-line tag's words sit. Its corners stay a one-line tag's (a look's radius past half the tag's height, Aurora's
+   16 px, would otherwise curve over the first and last lines' words), the sides straight between them. */
+.tagWrap {
+  block-size: auto;
+  min-block-size: var(--tag-h);
+  max-inline-size: 100%;
+  padding-block: max(0px, calc((var(--tag-h) - 2 * var(--bw) - var(--lh-tight) * var(--fs-sm)) / 2));
+  border-radius: min(var(--r-1), calc(var(--tag-h) / 2));
   line-height: var(--lh-tight);
   white-space: normal;
   overflow-wrap: anywhere;
@@ -539,6 +561,11 @@
   text-align: end;
 }
 
+/* Touch: a short link's box is wider than its words ("On", "2"), so its words end at the values' edge, not in it. */
+.spec .factValue .factLink {
+  justify-content: flex-end;
+}
+
 /* Twelve tracks keep one to four featured facts equal. The remaining pairs read across. */
 .specPairs {
   display: grid;
@@ -639,9 +666,16 @@
 }
 
 /* layout="line": one wrapping line of facts, each label in small capitals just before its value, no rules. */
+
+/* A line of facts asks nothing of its own width, so it is no size container: it keeps its words' width beside a button. */
+.line {
+  container-type: normal;
+}
+
 .line .facts {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: var(--sp-1) var(--sp-4);
 }
 
@@ -676,7 +710,7 @@
   min-height: var(--stat-h);
   margin: 0;
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--hx-card);
   box-shadow: var(--sh-surface);
 }
@@ -922,7 +956,7 @@
   min-width: 0;
   padding: var(--sp-3) var(--pad-card);
   border: var(--bw) solid var(--card-edge);
-  border-radius: var(--r-1);
+  border-radius: var(--r-card); /* a card's corner, cut or nested (tokens.css corner roles) */
   background: var(--card-body);
 }
 
@@ -1080,6 +1114,8 @@
   min-width: 0;
   padding: 0;
   border-radius: 0;
+  border-start-end-radius: max(0px, var(--r-1) - var(--bw)); /* its hover fill follows the tag's round end */
+  border-end-end-radius: max(0px, var(--r-1) - var(--bw));
   color: inherit;
 }
 
@@ -1279,6 +1315,7 @@
   min-inline-size: 0;
   max-inline-size: min(100%, 66ch);
   border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card); /* a framed message: a container's corner, never cut (tokens.css corner roles) */
   padding: var(--sp-3) var(--sp-4);
   background: var(--hx-card);
 }

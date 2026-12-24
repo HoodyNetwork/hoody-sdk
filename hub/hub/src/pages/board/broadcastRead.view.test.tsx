@@ -41,7 +41,7 @@ describe('Broadcast on the Board: a computer list that is not known', () => {
     const panel = await screen.findByRole('dialog', { name: 'Broadcast this Board' });
     expect(await within(panel).findByText("Couldn't read your computers")).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    expect(within(panel).queryByText('Broadcasting needs a computer. Get one or move one here on the Computers page.')).toBeNull();
+    expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
   });
 
   it('the failed read carries its rejection: the read error offers Details', async () => {

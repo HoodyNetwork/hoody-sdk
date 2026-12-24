@@ -45,7 +45,7 @@ describe('useSizeClass', () => {
 });
 
 describe('useWhy', () => {
-  const REASONS: Reason[] = ['loading', 'unreachable', 'forbidden', 'missing', 'gone', 'closed', 'open', 'read_only', 'prerequisites', 'approver_elsewhere', 'turn_running', 'no_turn', 'turn_in_flight', 'gate_parked', 'session_busy', 'no_gate', 'gate_policy', 'gate_helper', 'gate_addressing', 'gate_held', 'decision_pending', 'nothing_to_check', 'images_wait', 'strict_refuses_automatic', 'strict_refuses_rules', 'locked_by_policy', 'approval_unknown', 'fixed_after_start', 'bot', 'no_completed_turn', 'no_later_turn', 'unsupported', 'asleep'];
+  const REASONS: Reason[] = ['loading', 'unreachable', 'forbidden', 'missing', 'gone', 'closed', 'open', 'read_only', 'prerequisites', 'approver_elsewhere', 'turn_running', 'no_turn', 'turn_in_flight', 'gate_parked', 'session_busy', 'no_gate', 'gate_policy','gate_addressing', 'gate_held', 'decision_pending', 'nothing_to_check', 'images_wait', 'strict_refuses_automatic', 'strict_refuses_rules', 'locked_by_policy', 'approval_unknown', 'fixed_after_start', 'bot', 'no_completed_turn', 'no_later_turn', 'unsupported', 'asleep'];
   it('every reason has a sentence, an allowed action has none', () => {
     const { result } = renderHook(() => useWhy());
     for (const r of REASONS) expect(result.current({ ok: false, reason: r }), r).toMatch(/\S/);

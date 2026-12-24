@@ -16,6 +16,8 @@ const HUB = 'https://hub.cloud.test';
 const P = 'a'.repeat(24);
 const C = 'b'.repeat(24);
 const OTHER = 'c'.repeat(24);
+/** The Scripts page of the chat's computer, as a mark opens it (core computerSel). */
+const SCRIPTS = `/scripts?computer=atlas.${'b'.repeat(12)}`;
 const on = (name: string, n: number | string = 1, c = C) => `https://${P}-${c}-${name}-${n}.sg1.${PROXY}`;
 const env = () => ({ proxy: PROXY, origin: HUB });
 const atlas: HostComputer = { id: C, project: P, name: 'atlas' };
@@ -76,7 +78,7 @@ describe('script marks', () => {
     draw(`Status ${on('exec')}/status then [logs](${on('exec')}/wipe)`, hostOf(list('running'), { openHub }));
     fireEvent.click(screen.getByRole('button', { name: 'Open the script atlas · /status' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open the script atlas · /wipe' }));
-    expect(openHub.mock.calls).toEqual([['/scripts'], ['/scripts']]);
+    expect(openHub.mock.calls).toEqual([[SCRIPTS], [SCRIPTS]]);
     expect(open).not.toHaveBeenCalled();
   });
   it('the same route twice is still one mark', () => {
@@ -153,8 +155,9 @@ describe('a script on a computer not proven yours', () => {
     }
     // A host shaped like a computer's exec host outside the proxy domain is a script too.
     expect(markOf(readLink(`https://${P}-${OTHER}-exec-1.elsewhere.example/wipe`, env())!, hostOf(list('running')))).toMatchObject({ kind: 'other', open: { k: 'hub', path: '/scripts' }, runTab: null });
-    // The chat's own computer no longer in this realm is not proven yours either: Scripts page, no run.
-    expect(markOf(readLink(`${on('exec')}/wipe`, env())!, hostOf({ rows: [], complete: true, failed: false }))).toMatchObject({ kind: 'script', open: { k: 'hub', path: '/scripts' }, runTab: null });
+    // The chat's own computer no longer in this realm is not proven yours either: Scripts page (which says that computer is not
+    // there, never the top bar's scripts in its place), no run.
+    expect(markOf(readLink(`${on('exec')}/wipe`, env())!, hostOf({ rows: [], complete: true, failed: false }))).toMatchObject({ kind: 'script', open: { k: 'hub', path: SCRIPTS }, runTab: null });
     // Your own running computer keeps Run it in a new tab; another computer's other links still open in a tab.
     expect(markOf(readLink(`${on('exec')}/wipe`, env())!, hostOf(list('running')))).toMatchObject({ kind: 'script', runTab: `${on('exec')}/wipe` });
     expect(markOf(readLink(on('terminal', 1, OTHER), env())!, hostOf(list('running')))).toMatchObject({ kind: 'other', open: { k: 'tab' } });

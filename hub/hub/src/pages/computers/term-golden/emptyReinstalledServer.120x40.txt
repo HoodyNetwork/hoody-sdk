@@ -16,7 +16,7 @@ On this computer       │     Open Projects   [+ Get a computer]
  Logs                  │  ▸ What does a new computer come with?
  Tunnels               │  ▸ What are realms and projects?
  Notes                 │  ▸ What does First project mean?
- AI                    │  ▸ How do People and Access rules work together?
+ AI                    │  ▸ How do I let somebody else use a computer?
  VMs                   │  ▸ What can I do in a project shared with me?
                        │  ▸ Why is a project marked “Not in this realm”?
                        │  ▸ Who can open my computer's programs?

@@ -12,11 +12,11 @@ async function openReview(state?: string, path = BUY) {
   const r = await renderPage(page, { state, path });
   const dialog = await screen.findByRole('dialog');
   const confirm = await within(dialog).findByRole('button', {
-    name: strings['buy.confirm'],
+    name: /^Buy Plus/,
   });
   // Buy a plan's Confirm is a reasoned (aria-disabled, action-less) button while its gate is closed and the real one
   // once it opens: they are different elements, so read it again after a change.
-  const confirmNow = () => within(dialog).getByRole('button', { name: strings['buy.confirm'] });
+  const confirmNow = () => within(dialog).getByRole('button', { name: /^Buy Plus/ });
   return { ...r, dialog, confirm, confirmNow };
 }
 
@@ -98,7 +98,7 @@ describe('checkout drawer', () => {
     await userEvent.click(within(dialog).getByRole('checkbox'));
     await userEvent.click(confirmNow());
     expect(await within(dialog).findByText(strings['co.unknownBody'])).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: strings['buy.confirm'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Buy Plus/ })).toBeNull();
     expect(within(dialog).getByRole('button', { name: /^check again$/i })).toBeInTheDocument();
   });
 
@@ -123,7 +123,7 @@ describe('checkout drawer', () => {
     await userEvent.click(within(dialog).getByRole('checkbox'));
     await userEvent.click(confirmNow());
     await waitFor(() => expect(within(dialog).getByRole('checkbox')).not.toBeChecked());
-    expect(within(dialog).getByRole('button', { name: strings['buy.confirm'] })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(dialog).getByRole('button', { name: /^Buy Plus/ })).toHaveAttribute('aria-disabled', 'true');
   });
 });
 

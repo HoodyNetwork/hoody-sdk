@@ -1,0 +1,12 @@
+{
+  "where.question": "서버를 어디에 둘까요?",
+  "where.fixed": "서버 위치는 나중에 바꿀 수 없어요.",
+  "where.auto": "자동",
+  "where.one": "서버 위치",
+  "where.label": "위치",
+  "where.count_other": "웹 Hub의 결제 화면에서 {{count}}곳 중 선택",
+  "what.in":"{{plan}}, 위치: {{place}}",
+  "what.inAuto": "{{plan}}, 위치: {{place}}(자동)",
+  "go": "{{amount}}에 {{plan}} 구매",
+  "goNoPrice": "{{plan}} 구매"
+}

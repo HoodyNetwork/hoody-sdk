@@ -98,6 +98,9 @@ export interface PlanCardProps {
   /** The card's one action, pinned at the bottom (right under the price with `offerFirst`). Not shown while loading or in
    *  the error state (the error offers Try again). */
   action?: ReactNode;
+  /** The action's plate in ink: as strong as a primary, for the one card beside the accent card that sells as much. Only a
+   *  secondary button takes it. */
+  inkAction?: boolean;
   /** A quiet line in the action's place when the card offers nothing to this person ("Current plan", "Not an upgrade
    *  for n12"), drawn as a calm box one button high, so the parts under it still line up across a row of cards. Never
    *  beside an `action`. */
@@ -161,6 +164,7 @@ export function PlanCard({
   footnote,
   marks,
   action,
+  inkAction,
   actionNote,
   offerFirst,
   note,
@@ -204,7 +208,7 @@ export function PlanCard({
   const numbered = presentation === 'numbered-note';
   const look = tier ? s.tier : standing ? s.standing : numbered ? s.numbered : undefined;
   // The two ticket prices take their own display type; the ordinary card keeps the commerce price type (--t-price).
-  const amountClass = tier ? (price?.words ? s.tierWords : s.tierAmount) : standing ? s.standingAmount : offer ? s.offerPrice : s.amount;
+  const amountClass = tier ? (price?.words ? s.tierWords : s.tierAmount) : standing ? s.standingAmount : offer ? (price?.words ? s.offerWords : s.offerPrice) : s.amount;
   // A tier figure's length sizes it to fit the stub on one line (PlanCard.module.css .tierAmount): the price's amount,
   // or the price row's value on a card with no price of its own.
   const amountSource = price ? (price.words ? undefined : price.amount) : priceRow?.value;
@@ -320,7 +324,7 @@ export function PlanCard({
             </div>
           )}
           {offer && (action || actionNote) && (
-            <div className={s.offerAction} data-plan-part="action">
+            <div className={s.offerAction} data-plan-part="action" data-ink={inkAction || undefined}>
               {action ?? <span className={s.actionNote}>{actionNote}</span>}
             </div>
           )}

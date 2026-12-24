@@ -19,10 +19,17 @@ const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: neve
 const one = (role: 'textbox' | 'button', name: string): SemNode | undefined => queryAllByRole(tree(), role, { name })[0];
 
 test('short pane: the ticket head is no sticky box and scrolls away with the thread', async () => {
-  s = await renderPage({ page: 'support', fx: 'sendUnknown', cols: 80, rows: 24, path: `/support?sel=${LONG}` });
+  // A wide, low window: the ticket stands beside the list, so what the lost send says wraps and takes more rows. (Alone
+  // at 80x24 the messages keep exactly 4 rows under a header without a blank row: the head stays pinned there.)
+  s = await renderPage({ page: 'support', fx: 'sendUnknown', cols: 130, rows: 24, path: `/support?sel=${LONG}` });
   await s.settle();
   const box = one('textbox', strings['reply.label']);
-  expect(box).toBeDefined();
+  expect(box, s.frame).toBeDefined();
+  // The ticket's pane alone: the list beside it holds the subject too. The field's text starts two cells into the pane.
+  const left = box!.box[0] - 2;
+  expect(left, s.frame).toBeGreaterThan(40);
+  const pane = (): string[] => s!.frame.split('\n').map((l) => l.slice(left));
+  expect(pane().join('\n'), s.frame).toContain(SUBJECT);
   act(box!, 'focus');
   await s.settle();
   await s.keys.type('One more question about the last message. '.repeat(6).trim());
@@ -31,7 +38,11 @@ test('short pane: the ticket head is no sticky box and scrolls away with the thr
   expect(s.frame, s.frame).toContain(kit['outcome.pending.title']);
   // Scroll the thread to its end with the wheel over the messages (SGR mouse, 65 = down, 1-based cells).
   const r0 = s.renderer as unknown as { stdin?: { emit(e: 'data', b: Buffer): unknown } };
-  for (let i = 0; i < 600 && !s.frame.includes('Message number 60 of'); i++) { r0.stdin?.emit('data', Buffer.from('\x1b[<65;40;7M')); await s.settle(); }
+  for (let i = 0; i < 600 && !pane().some((l) => l.includes('Message number 60 of')); i++) {
+    const row = pane().findIndex((l) => l.includes('Message number'));
+    r0.stdin?.emit('data', Buffer.from(`\x1b[<65;${left + 10};${row < 0 ? 7 : row + 1}M`));
+    await s.settle();
+  }
   const frame = await s.settle();
   type N = { __hxSticky?: boolean; getChildren?: () => N[] };
   const sticky: N[] = [];
@@ -39,6 +50,6 @@ test('short pane: the ticket head is no sticky box and scrolls away with the thr
   walk((s.renderer as unknown as { root: N }).root);
   expect(sticky.length, frame).toBe(0);
   // Positive control: the thread's last message is drawn; the head, in the scroll, went away above it.
-  expect(frame, frame).toContain('Message number 60 of the long thread.');
-  expect(frame, frame).not.toContain(SUBJECT);
+  expect(pane().join('\n'), frame).toContain('Message number 60 of the long thread.');
+  expect(pane().join('\n'), frame).not.toContain(SUBJECT);
 }, 180_000);

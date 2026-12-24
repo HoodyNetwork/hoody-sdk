@@ -33,6 +33,7 @@ import { describedProps } from './described';
 import { isOwnEnter } from './ime';
 import { pageErrorProps } from './pageError';
 import { FieldLabel, FieldNotes } from './FieldShell';
+import { useHintCut } from './hintFit';
 import { useWipeOn } from './wipe';
 
 /** A field's width: a fixed size from the --field-w-* scale, or `full`, the whole line. `fill` and `grow` share a wrapping
@@ -189,7 +190,7 @@ export function RuleChecklist({ rules, label, className }: { rules: readonly Fie
 }
 
 export interface SearchFieldProps extends Omit<AriaSearchFieldProps, 'className' | 'style' | 'children'> {
-  /** Hint shown while the field is empty. */
+  /** Hint shown while the field is empty. In a toolbar too tight for it the field shows "Search" instead. */
   placeholder?: string;
   /** Accessible name; defaults to "Search". */
   label?: string;
@@ -206,10 +207,14 @@ export interface SearchFieldProps extends Omit<AriaSearchFieldProps, 'className'
 /** Collect a search query with a clear action. */
 export function SearchField({ placeholder, label, className, size = 'md', width, inputRef, ...rest }: SearchFieldProps) {
   const t = useStrings(kitStrings);
+  const input = useRef<HTMLInputElement | null>(null);
+  useImperativeHandle(inputRef, () => input.current as HTMLInputElement, []);
+  // A toolbar field too short for the page's words shows the one word "Search", never half of them.
+  const cut = useHintCut(input, size === 'toolbar' ? placeholder : undefined);
   return (
     <AriaSearchField data-field-control="" {...rest} aria-label={label ?? t('search.label')} className={cx(s.search, size === 'toolbar' && s.search_toolbar, fieldWidthClass(width), className)}>
       <Icon name="search" size="sm" className={s.searchIcon} />
-      <Input ref={inputRef} className={cx(b.box, s.searchInput)} placeholder={placeholder ?? t('search.placeholder')} />
+      <Input ref={input} className={cx(b.box, s.searchInput)} placeholder={cut || placeholder === undefined ? t('search.placeholder') : placeholder} />
       {/* The kit's IconButton xs: 24 drawn, the kit's own 44 press on a coarse pointer. RAC's SearchField reaches it
           through its button context (press clears, out of the tab order). */}
       <IconButton icon="x" size="xs" label={t('search.clear')} className={s.searchClear} />

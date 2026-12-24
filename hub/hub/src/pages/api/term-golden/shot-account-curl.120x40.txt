@@ -5,21 +5,21 @@
  Bots                  │
  Email               3 │  ── How to call it ───────────────────────────────────────────────────────────────────────────
  Domains               │  (•) cURL  ( ) JavaScript  ( ) Python (requests)  ( ) CLI
- Board                 │   cURL example                                                                         ⧉ copy
+ Board                 │   cURL example                                                                         [copy]
  Demo                  │   curl -X GET 'https://api.hoody.com/api/v1/auth/tokens' \
  Vault                 │     -H "Authorization: Bearer $HOODY_TOKEN"
                        │
 On atlas ▾             │  ── About this endpoint ───────────────────────────────────────────────────── [Create a key] ─
- Programs              │  Operation ID                                                       api_listAuthTokens  ⧉ copy
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │  Service                                                                           Account API
- Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Tunnels               │  Docs                                                https://docs.hoody.com/api/auth-tokens/ ⇗
- Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │
- VMs                   │  Authorisation  Set HOODY_TOKEN to a key from Keys and tokens. Grant only the rights this call
-                       │                 needs.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │  Operation ID   api_listAuthTokens  [copy]
+ Schedules             │  Service        Account API
+ Scripts               │  Docs           https://docs.hoody.com/api/auth-tokens/ ⇗
+ Logs                  │  Authorisation  Set HOODY_TOKEN to a key from Keys and tokens. Grant only the rights this call
+ Tunnels               │                 needs.
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
                        │
                        │
                        │

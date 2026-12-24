@@ -13,7 +13,7 @@ import { ComputerSwitcher, PhoneContext } from './Switchers';
 
 // A token session has no account capability: no Get a computer (the classic Hub's link included).
 const cap = vi.hoisted(() => ({ account: true }));
-vi.mock('@core', () => ({ useCan: () => cap.account }));
+vi.mock('@core', () => ({ useCan: () => cap.account, computerColor: () => null }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const R1 = '6a00000000000000000000c1';
@@ -97,6 +97,7 @@ describe('computer switcher: a list it does not know is never "none"', () => {
     expect(trigger()).toHaveTextContent('alpha');
     expect(trigger()).not.toHaveTextContent('Computers not loaded');
     await press(trigger());
+    // A: the letter mark of a computer without a colour (hidden from a screen reader).
     expect(menuItems()).toEqual(['All computers', 'alphaRunning', 'Get a computer']);
   });
 

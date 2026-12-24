@@ -2,7 +2,8 @@
 // only while a gate card is parked (engine.ts reconcileApproverHandle), and the agent grants it for a LIVE chat only, so a sleeping chat
 // has none. While it sleeps the missing lease does not hold Send back (as the attachment lease): the message wakes the chat (the shared
 // wake, POST /sessions with `attach`, approval not asserted) and goes as one turn; a gate the turn parks takes the lease the normal way.
-// Awake, nothing changes: a Strict chat without its lease still waits for it (custody rules unchanged).
+// Awake with nothing waiting it is the same: there is no lease to hold, and the agent asks for one on decisions only. While a card
+// waits, no message and no decision leaves without the lease: active.everyGate.test.ts, with the lease in every other state.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetApproversForTests } from '@kit/agent/approver-live';
@@ -70,10 +71,20 @@ describe('a Strict chat asleep on the computer', () => {
     expect(u).toMatchObject({ state: 'notSent', reason: 'ask.attachFailed' });
   });
 
-  it('awake, a Strict chat without its lease still waits for it (unchanged)', async () => {
-    const { src } = await strictChat(false);
-    const c = src.can('send');
-    expect(c.ok).toBe(false);
-    expect(c.ok ? null : c.missing).toEqual(['approver']);
+  it('awake with nothing waiting, the next message goes without the lease, as one turn, and the chat stays Strict', async () => {
+    const { eng, sid, src } = await strictChat(false);
+    // The page gave the lease back with the last card, so waiting for it here would hold every later message back for good.
+    expect(src.snapshot().gates).toEqual([]);
+    expect(src.can('send')).toEqual({ ok: true });
+    const a0 = count('attach'), t0 = count('turn');
+    const out = src.send({ text: 'TEST TYPING' });
+    await w!.flush(3000);
+    await out;
+    expect(count('attach') - a0, 'nothing to wake').toBe(0);
+    const turns = w!.agent.log.filter((x) => x[0] === 'turn').slice(t0);
+    expect(turns, 'one turn, asserting no approval').toHaveLength(1);
+    expect(turns[0]![1]).toEqual([sid, 'TEST TYPING', expect.any(String)]);
+    expect(eng.activation().strict).toBe(true);
+    expect(src.can('autoApproveTurn')).toEqual({ ok: false, reason: 'strict_refuses_automatic' });
   });
 });

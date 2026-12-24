@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Edit night-sweep                                                                     [× Close]
  Computers             │ Runs a command on a timer.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ ─────────────────
  Logs                  │ │ Custom ▾
  Tunnels               │
  Notes                 │ Cron expression
- AI                    │ ┃ 0 24 * * *
+ AI    Waiting for you │ ┃ 0 24 * * *
  VMs                   │ ✗ Hour must be 0 to 23.
                        │
                        │

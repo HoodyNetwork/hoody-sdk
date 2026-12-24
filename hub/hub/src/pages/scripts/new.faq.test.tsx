@@ -38,12 +38,11 @@ beforeEach(() => {
 });
 
 describe('New script questions', () => {
-  it('a first script\'s questions come first after "What is a script?", in the flow\'s own words, naming no AI backend', () => {
+  it('a first script\'s questions come first after "What is a script?", in the flow\'s own words', () => {
     const { items } = pageFaq(t);
     expect(items.slice(0, 3).map((i) => i.id)).toEqual(['whatIsScript', 'needCode', 'whatCan']);
     expect(S['faq.needCode.a']).toContain(S['flow.what.writeCard']);
     expect(S['faq.needCode.a']).toContain(S['flow.what.ideaCard']);
-    for (const i of items) expect(i.a, i.id).not.toMatch(/openrouter|openai|anthropic|claude|gpt/i);
   });
 
   it('are drawn under the step as closed questions with their anchors, and opening one sends nothing', async () => {

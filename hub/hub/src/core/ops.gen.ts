@@ -25,10 +25,12 @@ export type OperationId =
   | 'bulkDeleteEvents'
   | 'bulkSetComputerEnvVars'
   | 'bulkSetComputerEnvVarsPatch'
+  | 'cancelAddressMove'
   | 'cancelDomainTransferCodeRequest'
   | 'cancelEmailChange'
   | 'cancelMailSend'
   | 'cancelSubserverSubscription'
+  | 'checkAddressAvailability'
   | 'checkDomainAvailability'
   | 'checkMailAddress'
   | 'checkMailDomain'
@@ -45,6 +47,7 @@ export type OperationId =
   | 'confirmEmailChange'
   | 'copyAuthToken'
   | 'copyComputer'
+  | 'createAddress'
   | 'createAuthToken'
   | 'createBotPeer'
   | 'createBotUrl'
@@ -67,6 +70,7 @@ export type OperationId =
   | 'createStorageShare'
   | 'createSupportTicket'
   | 'createUserPool'
+  | 'deleteAddress'
   | 'deleteAuthToken'
   | 'deleteBotPeer'
   | 'deleteBotUrl'
@@ -111,6 +115,8 @@ export type OperationId =
   | 'get2faStatus'
   | 'getAbuseNotice'
   | 'getActivityStats'
+  | 'getAddress'
+  | 'getAddressLimits'
   | 'getAllIncomingShares'
   | 'getApiStatus'
   | 'getAuthTokenById'
@@ -120,6 +126,7 @@ export type OperationId =
   | 'getBotUrl'
   | 'getCardPaymentIntent'
   | 'getComputerById'
+  | 'getComputerEffectiveProxyPermissions'
   | 'getComputerNetworkConfig'
   | 'getComputerProxyHook'
   | 'getComputerProxyPermissions'
@@ -195,6 +202,7 @@ export type OperationId =
   | 'getUserAggregateBalances'
   | 'getUserAiBalance'
   | 'getUserAiFeeHistory'
+  | 'getUserBillingProfile'
   | 'getUserById'
   | 'getUserGeneralBalance'
   | 'getUserInvoiceById'
@@ -215,6 +223,7 @@ export type OperationId =
   | 'joinReferralProgram'
   | 'listAbuseNotices'
   | 'listActivityLogs'
+  | 'listAddresses'
   | 'listAiModels'
   | 'listAllStorageShares'
   | 'listAuthTokenPermissionTemplates'
@@ -324,6 +333,7 @@ export type OperationId =
   | 'regenerateBackupCodes'
   | 'registerDomain'
   | 'reissueBotPeerKey'
+  | 'reissueUserInvoice'
   | 'rejectPoolInvitation'
   | 'releaseMyReferralCode'
   | 'removeComputerAuthGroup'
@@ -344,6 +354,7 @@ export type OperationId =
   | 'removeProjectPermission'
   | 'removeProjectProgramPermission'
   | 'removeRealmFromAuthToken'
+  | 'renameServer'
   | 'renewDomain'
   | 'rentServer'
   | 'replaceComputerProxyPermissions'
@@ -428,6 +439,8 @@ export type OperationId =
   | 'setSubserverSubscriptionBillingTermPatch'
   | 'setTokenGate'
   | 'setTokenGatePatch'
+  | 'setUserRentalAutoRenew'
+  | 'setUserRentalAutoRenewPatch'
   | 'setVaultKey'
   | 'setVaultKeyPatch'
   | 'setup2fa'
@@ -435,6 +448,7 @@ export type OperationId =
   | 'stageMailAttachment'
   | 'startComputerNetwork'
   | 'stopComputerNetwork'
+  | 'suggestAddress'
   | 'suggestBotUrlLabel'
   | 'syncComputer'
   | 'testMailAiFilter'
@@ -445,6 +459,7 @@ export type OperationId =
   | 'transferUserBalanceToAi'
   | 'undoTwoFactorEnrollment'
   | 'unpointDomain'
+  | 'updateAddress'
   | 'updateAuthToken'
   | 'updateAuthTokenPatch'
   | 'updateBotUrl'
@@ -485,6 +500,7 @@ export type OperationId =
   | 'updateSnapshotAliasPatch'
   | 'updateStorageShare'
   | 'updateUser'
+  | 'updateUserBillingProfile'
   | 'updateUserPatch'
   | 'updateUserPool'
   | 'updateUserPoolPatch'
@@ -497,7 +513,7 @@ export type OperationId =
   | 'waitlistJoin';
 
 /** sha256 of the sorted [operationId, METHOD, path] triples this file was generated from. */
-export const OPS_INPUT_SHA = '1a5060809290c1713fb1d89e6c08ef03e62b033c0a071bf926c8ef509fecbe9c';
+export const OPS_INPUT_SHA = '95a0a8187c0e5a9e5f0a93b2d1ca18f8a8a2cb13f8cffbfa690b2970822f4b03';
 
 type OpsTable = Readonly<Record<OperationId, readonly (readonly [OpMethod, string])[]>>;
 
@@ -523,10 +539,12 @@ const TABLE: OpsTable = {
   bulkDeleteEvents: [['DELETE', '/api/v1/events']],
   bulkSetComputerEnvVars: [['PUT', '/api/v1/computers/{id}/env']],
   bulkSetComputerEnvVarsPatch: [['PATCH', '/api/v1/computers/{id}/env']],
+  cancelAddressMove: [['POST', '/api/v1/addresses/{id}/cancel-move']],
   cancelDomainTransferCodeRequest: [['DELETE', '/api/v1/domains/{domain}/transfer-code-request']],
   cancelEmailChange: [['DELETE', '/api/v1/users/me/email-change']],
   cancelMailSend: [['POST', '/api/v1/mail/sends/{id}/cancel']],
   cancelSubserverSubscription: [['POST', '/api/v1/subserver-subscriptions/{id}/cancel']],
+  checkAddressAvailability: [['GET', '/api/v1/addresses/availability']],
   checkDomainAvailability: [['GET', '/api/v1/domains/check']],
   checkMailAddress: [['GET', '/api/v1/mail/addresses/check']],
   checkMailDomain: [['POST', '/api/v1/mail/domains/{id}/check']],
@@ -543,6 +561,7 @@ const TABLE: OpsTable = {
   confirmEmailChange: [['POST', '/api/v1/auth/email-change/confirm']],
   copyAuthToken: [['POST', '/api/v1/auth/tokens/{id}/copy']],
   copyComputer: [['POST', '/api/v1/computers/{id}/copy']],
+  createAddress: [['POST', '/api/v1/addresses']],
   createAuthToken: [['POST', '/api/v1/auth/tokens']],
   createBotPeer: [['POST', '/api/v1/bot-peers']],
   createBotUrl: [['POST', '/api/v1/bot-urls']],
@@ -565,6 +584,7 @@ const TABLE: OpsTable = {
   createStorageShare: [['POST', '/api/v1/computers/{id}/storage/shares']],
   createSupportTicket: [['POST', '/api/v1/support/tickets']],
   createUserPool: [['POST', '/api/v1/pools']],
+  deleteAddress: [['DELETE', '/api/v1/addresses/{id}']],
   deleteAuthToken: [['DELETE', '/api/v1/auth/tokens/{id}']],
   deleteBotPeer: [['DELETE', '/api/v1/bot-peers/{id}']],
   deleteBotUrl: [['DELETE', '/api/v1/bot-urls/{id}']],
@@ -609,6 +629,8 @@ const TABLE: OpsTable = {
   get2faStatus: [['GET', '/api/v1/users/auth/2fa/status']],
   getAbuseNotice: [['GET', '/api/v1/abuse-notices/{id}']],
   getActivityStats: [['GET', '/api/v1/users/auth/activity/stats']],
+  getAddress: [['GET', '/api/v1/addresses/{id}']],
+  getAddressLimits: [['GET', '/api/v1/addresses/limits']],
   getAllIncomingShares: [['GET', '/api/v1/storage/incoming']],
   getApiStatus: [['GET', '/api/v1/status']],
   getAuthTokenById: [['GET', '/api/v1/auth/tokens/{id}']],
@@ -618,6 +640,7 @@ const TABLE: OpsTable = {
   getBotUrl: [['GET', '/api/v1/bot-urls/{id}']],
   getCardPaymentIntent: [['GET', '/api/v1/wallet/payments/card/intents/{id}']],
   getComputerById: [['GET', '/api/v1/computers/{id}']],
+  getComputerEffectiveProxyPermissions: [['GET', '/api/v1/computers/{id}/proxy/permissions/effective']],
   getComputerNetworkConfig: [['GET', '/api/v1/computers/{id}/network']],
   getComputerProxyHook: [['GET', '/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}']],
   getComputerProxyPermissions: [['GET', '/api/v1/computers/{id}/proxy/permissions']],
@@ -693,6 +716,7 @@ const TABLE: OpsTable = {
   getUserAggregateBalances: [['GET', '/api/v1/wallet/balances']],
   getUserAiBalance: [['GET', '/api/v1/wallet/balances/ai']],
   getUserAiFeeHistory: [['GET', '/api/v1/wallet/ai-fee-history']],
+  getUserBillingProfile: [['GET', '/api/v1/wallet/billing-profile']],
   getUserById: [['GET', '/api/v1/users/{id}']],
   getUserGeneralBalance: [['GET', '/api/v1/wallet/balances/general']],
   getUserInvoiceById: [['GET', '/api/v1/wallet/invoices/{id}']],
@@ -713,6 +737,7 @@ const TABLE: OpsTable = {
   joinReferralProgram: [['POST', '/api/v1/referrals/me']],
   listAbuseNotices: [['GET', '/api/v1/abuse-notices']],
   listActivityLogs: [['GET', '/api/v1/users/auth/activity']],
+  listAddresses: [['GET', '/api/v1/addresses']],
   listAiModels: [['GET', '/api/v1/ai/models']],
   listAllStorageShares: [['GET', '/api/v1/storage/shares']],
   listAuthTokenPermissionTemplates: [['GET', '/api/v1/auth/tokens/templates']],
@@ -822,6 +847,7 @@ const TABLE: OpsTable = {
   regenerateBackupCodes: [['POST', '/api/v1/users/auth/2fa/backup-codes/regenerate']],
   registerDomain: [['POST', '/api/v1/domains']],
   reissueBotPeerKey: [['POST', '/api/v1/bot-peers/{id}/key']],
+  reissueUserInvoice: [['POST', '/api/v1/wallet/invoices/{id}/reissue']],
   rejectPoolInvitation: [['POST', '/api/v1/pools/{id}/reject']],
   releaseMyReferralCode: [['DELETE', '/api/v1/referrals/me/codes/{code}']],
   removeComputerAuthGroup: [['DELETE', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}']],
@@ -842,6 +868,7 @@ const TABLE: OpsTable = {
   removeProjectPermission: [['DELETE', '/api/v1/projects/{id}/permissions/{permissionId}']],
   removeProjectProgramPermission: [['DELETE', '/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}/{program}']],
   removeRealmFromAuthToken: [['POST', '/api/v1/auth/tokens/{id}/remove-realm']],
+  renameServer: [['PATCH', '/api/v1/servers/{id}/display-name']],
   renewDomain: [['POST', '/api/v1/domains/{domain}/renew']],
   rentServer: [['POST', '/api/v1/servers/{id}/rent']],
   replaceComputerProxyPermissions: [['PUT', '/api/v1/computers/{id}/proxy/permissions']],
@@ -926,6 +953,8 @@ const TABLE: OpsTable = {
   setSubserverSubscriptionBillingTermPatch: [['PATCH', '/api/v1/subserver-subscriptions/{id}/billing-term']],
   setTokenGate: [['PUT', '/api/v1/users/auth/2fa/token-gate']],
   setTokenGatePatch: [['PATCH', '/api/v1/users/auth/2fa/token-gate']],
+  setUserRentalAutoRenew: [['PUT', '/api/v1/rentals/{id}/auto-renew']],
+  setUserRentalAutoRenewPatch: [['PATCH', '/api/v1/rentals/{id}/auto-renew']],
   setVaultKey: [['PUT', '/api/v1/vault/keys/{key}']],
   setVaultKeyPatch: [['PATCH', '/api/v1/vault/keys/{key}']],
   setup2fa: [['POST', '/api/v1/users/auth/2fa/setup']],
@@ -933,6 +962,7 @@ const TABLE: OpsTable = {
   stageMailAttachment: [['POST', '/api/v1/mail/mailboxes/{id}/attachments']],
   startComputerNetwork: [['POST', '/api/v1/computers/{id}/network/start']],
   stopComputerNetwork: [['POST', '/api/v1/computers/{id}/network/stop']],
+  suggestAddress: [['GET', '/api/v1/addresses/suggest']],
   suggestBotUrlLabel: [['GET', '/api/v1/bot-urls/suggest-label']],
   syncComputer: [['POST', '/api/v1/computers/{id}/sync']],
   testMailAiFilter: [['POST', '/api/v1/mail/mailboxes/{id}/ai-filter/test']],
@@ -943,6 +973,7 @@ const TABLE: OpsTable = {
   transferUserBalanceToAi: [['POST', '/api/v1/wallet/transfers']],
   undoTwoFactorEnrollment: [['POST', '/api/v1/auth/two-factor/undo']],
   unpointDomain: [['POST', '/api/v1/domains/{domain}/unpoint']],
+  updateAddress: [['PATCH', '/api/v1/addresses/{id}']],
   updateAuthToken: [['PUT', '/api/v1/auth/tokens/{id}']],
   updateAuthTokenPatch: [['PATCH', '/api/v1/auth/tokens/{id}']],
   updateBotUrl: [['PATCH', '/api/v1/bot-urls/{id}']],
@@ -983,6 +1014,7 @@ const TABLE: OpsTable = {
   updateSnapshotAliasPatch: [['PATCH', '/api/v1/computers/{id}/snapshots/{name}/alias']],
   updateStorageShare: [['PATCH', '/api/v1/computers/{id}/storage/shares/{shareId}']],
   updateUser: [['PUT', '/api/v1/users/{id}']],
+  updateUserBillingProfile: [['PATCH', '/api/v1/wallet/billing-profile']],
   updateUserPatch: [['PATCH', '/api/v1/users/{id}']],
   updateUserPool: [['PUT', '/api/v1/pools/{id}']],
   updateUserPoolPatch: [['PATCH', '/api/v1/pools/{id}']],

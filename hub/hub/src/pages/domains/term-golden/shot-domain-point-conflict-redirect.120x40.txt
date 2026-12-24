@@ -16,7 +16,7 @@ On atlas ▾             │  ── Point at a computer ───────�
  Logs                  │
  Tunnels               │  Port
  Notes                 │  │ [−] 80                                                                                  [+]
- AI                    │  Usually 80 or 3000.
+ AI    Waiting for you │  Usually 80 or 3000.
  VMs                   │
                        │  [x] Also send acme-storefront.com to www.acme-storefront.com
                        │
@@ -27,8 +27,8 @@ On atlas ▾             │  ── Point at a computer ───────�
 Account                │      www
  Plans & Billing       │      Type   A
  Referrals             │      Value  192.0.2.44
- Keys and tokens       │  Choose a computer first.                                                        Point domain
- API                   │
+ Keys and tokens       │
+ API                   │  Choose a computer first.                                                        Point domain
  Notifications      26 │
  Account               │
                        │

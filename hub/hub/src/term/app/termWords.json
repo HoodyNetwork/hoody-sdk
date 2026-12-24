@@ -194,6 +194,9 @@
     "build.discardRefused": "This build changed in another Hub, so it wasn't discarded. Its row shows where it is now.",
     "flow.built.refused.stale": "This draft changed in another Hub. Open it again to go on.",
     "flow.live.elsewhere": "Another Hub is making this draft live now.",
+    "flow.live.linkNotHere": "This Hub didn't make a public link. To share this script, make a link from its Overview.",
+    "flow.live.linkNotHereIdea": "This Hub didn't make a public link. The script's Overview says whether a script made from an idea can have one there.",
+    "flow.live.linkNoneHere": "None from this Hub",
     "ai.err.map_lost": "This fix was asked for in another Hub or before you quit the Hub, so its answer can't be put back together here. Nothing was applied. Ask for the fix again.",
     "group.problem.unreachable": "Did not answer. Check that it is running, then open the page again.",
     "overview.schedWhy.unknown": "Can't tell who owns this script yet, so the schedule can't be changed. Open the page again to try again.",
@@ -254,6 +257,8 @@
     "look.body": "Light or dark follows your terminal's background, read once when the Hub starts. If the terminal does not report it in time and COLORFGBG does not name it, the Hub uses dark.",
     "build.find": "These steps are for the web Hub, since a terminal has no developer tools. To find the call behind something the Hub shows, do it in the web Hub with the Network tab open, then give your agent the method and address.",
     "recipe.3.body": "Name a realm, then pick it from the realm menu at the top (Alt+R). Everything here follows it.",
+    "recipe.4": "Jump to any page or setting",
+    "recipe.4.body": "Press Ctrl+K and type part of its name.",
     "realms.lede": "One realm per client, project or experiment. Pick a realm from the realm menu at the top (Alt+R) and every list and new thing follows it. Keys can be limited to one realm, so an agent you connect for a client sees only that client.",
     "top.sdk.desc": "Opens outside the Hub",
     "top.docs.desc": "Opens outside the Hub",
@@ -288,17 +293,17 @@
   "pages/notifications/strings.en.json": {
     "an.notSent": "Nothing was sent: this device couldn't keep track of the reply. Try again.",
     "an.held.elsewhere": "Another Hub on this device is still sending it. Wait for it, or check again.",
+    "an.held.tipElsewhere": "Check again reads this notice's messages and never resends. Another Hub on this device is still sending it; wait for it or check again.",
     "h.browser.what": "Alerts are optional, and they are turned on in the Hub on the web.",
     "h.where.bell.h": "The count",
     "h.where.bell.more": "How the count works",
     "faq.bellInbox.q": "How do the count and the Inbox work?",
-    "faq.bellInbox.a": "The number beside Notifications in the sidebar counts your unread notices. The Hub checks for new ones from time to time while it is open and in front. Every notice stays in the Inbox until you mark it read. Read notices move to the Archive.",
+    "faq.bellInbox.a": "The number beside Notifications in the sidebar counts your unread notices. The Hub checks for new ones from time to time while it is open and in front. Every notice stays in the Inbox. One you have read loses its dot and its bold words, and Filters shows only the unread ones.",
     "faq.timing.a": "New notices may take a while to appear. The Hub checks from time to time while it is open and in front.",
     "faq.browser.a": "These alerts are part of the Hub on the web; the Hub in a terminal shows none. There, an alert is a pop-up about a new notice. It works only while the web Hub is open in a tab you are not looking at, in the place where you turned it on. An alert shows a short title and a fixed line to open the Hub, never the notice's message. Alerts are optional and are turned on in the web Hub, separately in each place you use it: turning them on in one does nothing for the others. You may be asked for permission when you turn them on. Other Hub activity, such as a Bot waiting for you, can use the same alerts."
   },
   "pages/computers/strings.en.json": {
     "faq.snapshotsAndBackups.a": "A snapshot saves the whole computer as it is now, kept by Hoody, and you can start a new computer from any of them. A zip backup downloads chosen folders of the computer to your device as .zip files, one per folder; the download goes straight from the computer and runs outside the Hub. Restoring a snapshot puts the computer back to how it was when the snapshot was taken, and files and settings changed since then are lost.",
-    "current.ask.body": "The top bar then shows {{name}}. Pages that work on one computer at a time work on it. Nothing on {{name}} changes. This Hub keeps the choice until you quit it.",
     "access.unchecked.body": "We couldn't check who can reach {{name}} just now. Open the page again to try again.",
     "colour.tip": "This computer's colour. It marks the computer in tabs, lists and Boards. Press to change.",
     "desktop.listDown": "Couldn't read which desktops this computer has, so only the ones this Hub knows are listed.",
@@ -336,6 +341,10 @@
     "subs.accountChanged": "You signed in to a different account in another Hub, so nothing here was loaded or changed. Quit the Hub and start it again to continue.",
     "band.notSaved": "This device would not save this, so only this Hub remembers it: keep it open until you have checked.",
     "top.notSaved": "Keep this Hub open until you have checked. This device would not save this payment, so only this Hub remembers it.",
+    "inc.computersBody": "Each with its own files and network, running even when you quit the Hub.",
+    "inc.sshBody": "SSH with your key, a terminal on the web, or the Hoody CLI.",
+    "faq.planRun.a": "Every plan, Free too, gives you full Linux computers that keep running when you quit the Hub.\n\n- Docker, Podman, Kubernetes and nearly any tool like them\n- As many sites as your computers can run, on your own domains, HTTPS included\n- Bots you share by link: people chat on the web, agents call them by API or MCP\n- The Hoody Kit: built-in tools for you and your AI, each at its own URL\n\nConnect by SSH with your key (SFTP works too), in a terminal on the web, or with the Hoody CLI.",
+    "faq.planRun.a.shared": "Run full Linux computers on a shared plan or bare metal. They keep running when you quit the Hub. Connect by SSH, on the web or with the Hoody CLI.",
     "band.forgetRefused": "Couldn't stop tracking it. It is still being sent, or another Hub changed it. Check again first.",
     "faq.retrySafe.a": "When the Hub can't confirm a purchase, payment or upgrade, it asks you to check first (Servers for a purchase). Send the same request again repeats that request, so it is never charged twice. A rental is different: Check again on an unconfirmed rental only reads it back, and renting again anyway can give you two servers and two charges. Start a new purchase on an unconfirmed reservation can charge twice too. The Hub asks you to confirm both first. If this device can't save a new request, it is not sent; if it can't stop two Hubs paying twice, the Hub asks you to pay on the web."
   },
@@ -350,7 +359,6 @@
     "st.loadFailed": "This part couldn't load. Open the page again and try again."
   },
   "pages/apps/strings.en.json": {
-    "launch.subtitle": "Start a program on {{computer}}. It opens in a window, a terminal or a web page.",
     "cat.data.desc": "Notebooks for code and data in a web page.",
     "gh.block.storage": "This device couldn't keep a record of the run, so nothing was sent. Try again.",
     "gh.unreadableBody": "This device kept a record of it that the Hub can't read. Stop tracking it to start a new run.",
@@ -402,6 +410,7 @@
     "tile.blockedBody": "{{host}} can't be shown inside the Hub. Open it outside the Hub, or copy its link."
   },
   "pages/notes/strings.en.json": {
+    "action.openNote": "Open outside the Hub",
     "action.openNoteTab": "Open outside the Hub",
     "note.cantShow": "This note cannot be shown here. Open it outside the Hub.",
     "toast.holdNotKept": "The Hub could not remember the pending note. Stay on this page until it is confirmed.",
@@ -412,6 +421,7 @@
     "address.aliasLink": "{{name}}: alias of port {{port}} (opens outside the Hub)"
   },
   "pages/vms/strings.en.json": {
+    "create.held.elsewhere": "It was sent from another page of this Hub or another Hub, so only that one can stop tracking it.",
     "faq.screen.a": "Give the VM a screen in its settings, start it, then open its Screen tab. You can also open the screen outside the Hub. Copy and paste between this device and a VM does not work; type the text, or send a line to its console from the Logs tab.",
     "screen.none.framed": "The screen is not shown inside another page. Open its address outside the Hub."
   },
@@ -445,15 +455,26 @@
     "prog.tooBig": "This program's output is too large to show here. Export it from Logs in the web Hub."
   },
   "pages/home/strings.en.json": {
-    "needs.scope.account": "(sent from this Hub)"
+    "needs.scope.account": "(sent from this Hub)",
+    "setup.waiting.body": "We'll add it to your account as soon as one is available. You can quit the Hub.",
+    "setup.checkReview.body": "The team will post the result here in the Hub. You can quit the Hub."
+  },
+  "pages/domains/strings.en.json": {
+    "dns.exportTerminal": "Saving a file works in the web Hub. Or leave the Hub and run: hoody domains dns export {{domain}}",
+    "code.refusal.byRequest": "For this domain we get the transfer code for you: close this and request it on Transfer."
   },
   "pages/programs/sandbox/strings.en.json": {
     "sb.out.elsewhere": "A sandbox change for this program is waiting on another page of this Hub or in another Hub. Check it there.",
     "np.out.storage": "The Hub can't keep track of the send, so nothing was sent."
   },
+  "kit/data/GroupNotes.strings.en.json": {
+    "read.permission": "This sign-in's access key doesn't allow this. Ask whoever gave you the key for access. If the key is yours, leave the Hub, run hoody login with your account, then run hoody hub again."
+  },
   "kit/states/strings.en.json": {
+    "err.billingDetailsChanged": "Your billing details were changed somewhere else. Close and open them again, check them, then save again.",
+    "err.tokenLacks": "This sign-in can't {{do}}. Ask whoever gave you its access key for “{{right}}”. If the key is yours, leave the Hub, run hoody login with your account, then run hoody hub again.",
     "err.signedOut": "Your sign-in ended. Leave the Hub, run hoody login, then run hoody hub again.",
-    "err.tokenSession": "Signed in with an access token, the Hub can't do this. Leave the Hub, run hoody login with your account, then run hoody hub again."
+    "err.tokenSession": "An access key can't do this in the Hub. Ask whoever gave you the key to do it. If the key is yours, leave the Hub, run hoody login with your account, then run hoody hub again."
   },
   "pages/computers/parts/ExitIp.strings.en.json": {
     "exit.held.elsewhere": "It was sent from another page of this Hub; it is settled there."

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Edit Personal                                                                        [× Close]
  Computers             │ Your existing domains won't change.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ prove a domain is yours. The owner email usually ha
  Logs                  │ │ Ada                                                                                        █
  Tunnels               │                                                                                              █
  Notes                 │ Last name                                                                                    █
- AI                    │ │ Example                                                                                    █
+ AI    Waiting for you │ │ Example                                                                                    █
  VMs                   │                                                                                              █
                        │ Organisation (optional)                                                                      █
                        │ │ ___________________________________________________________________________________________█

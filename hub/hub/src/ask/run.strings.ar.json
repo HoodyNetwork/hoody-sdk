@@ -1,0 +1,18 @@
+{
+  "run.on": "سير العمل {{name}} قيد التشغيل",
+  "run.step": "سير العمل {{name}} · {{step}}",
+  "run.stepOf": "سير العمل {{name}} · الخطوة {{n}} من {{total}}: {{step}}",
+  "run.completed": "انتهى سير العمل {{name}}",
+  "run.completedIn": "انتهى سير العمل {{name}} خلال {{time}}",
+  "run.failed": "فشل سير العمل {{name}}",
+  "run.failedAfter": "فشل سير العمل {{name}} بعد {{time}}",
+  "run.cancelled": "تم إيقاف سير العمل {{name}}",
+  "run.cancelledAfter": "تم إيقاف سير العمل {{name}} بعد {{time}}",
+  "run.ended": "لم يعد سير العمل {{name}} قيد التشغيل",
+  "run.now": "جارٍ تشغيل {{name}}",
+  "run.nowOf": "جارٍ تشغيل {{name}}، الخطوة {{n}} من {{total}}",
+  "run.open": "افتح التشغيل",
+  "run.output": "المخرجات",
+  "flow.saved": "تم حفظ سير العمل {{name}}",
+  "flow.open": "افتح سير العمل"
+}

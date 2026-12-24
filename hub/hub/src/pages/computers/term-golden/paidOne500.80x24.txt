@@ -1,24 +1,24 @@
  Bright Lynx                                                          [× Close]
  Frankfurt · Shared hardware · Payment overdue
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │                                                                           │█
- │     ◷   This server                                                       │█
- │         Payment overdue                                                   │█
- │                                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘▀
+ This server                                                                  █
+ Showing what the Servers list knows. More detail could not be                █
+ read.                                                                        █
+                                                                              █
+ ── Computers on this server ─────────────────────────────────────────────────█
+ █ borealis › ● Running   █ ember › ✗ Failed                                  █
+                                                                              █
+ ── About this server ────────────────────────────────────────────────────────█
+ Technical name                                                   fra-7 [copy]█
+ Server ID       5e00…0007 [copy]
+ Plan            Paid
+ Place           DE Frankfurt
+ Status          ✗ Payment overdue
 
- Showing what the Servers list knows. More detail could not be read.
-
- ── About this server ────────────────────────────────────────────────────────
- Technical name                                                   fra-7 ⧉ copy
- ─────────────────────────────────────────────────────────────────────────────
- Server ID                                                         5e00…0007 ⧉
- ─────────────────────────────────────────────────────────────────────────────
- Plan                                                                     Paid
- ─────────────────────────────────────────────────────────────────────────────
- Place                                                            DE Frankfurt
- ─────────────────────────────────────────────────────────────────────────────
- Status                                                      ✗ Payment overdue
+ ── Plan limits ──────────────────────────────────────────────────────────────
+ What the Medium plan gives this server.
+ Computers               8
+ vCPU                    4
+ Memory                  8 GB
  ──────────────────────────────────────────────────────────────────────────────
  Unpaid since Oct 20, 2026 · $12.00/mo                                 Pay now

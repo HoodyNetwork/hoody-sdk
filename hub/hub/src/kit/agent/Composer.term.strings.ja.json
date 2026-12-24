@@ -1,5 +1,9 @@
 {
-  "keys": "Enter：送信・Alt+EnterまたはCtrl+J：改行・/：コマンド・@：ファイル・PgUp：スクロール",
+  "keys.send": "Enter：送信",
+  "keys.newLine": "Alt+EnterまたはCtrl+J：改行",
+  "keys.commands": "/：コマンド",
+  "keys.files": "@：ファイル",
+  "keys.scroll": "PgUp：スクロール",
   "attach": "ファイルを添付",
   "pathLabel": "ファイルのパス：",
   "remove": "添付を解除",

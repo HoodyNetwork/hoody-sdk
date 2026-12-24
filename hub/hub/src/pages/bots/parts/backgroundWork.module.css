@@ -1,0 +1,12 @@
+/* BackgroundWork: layout only. The line holds the pill-as-a-button at its own width, at the start of the dock's column (the
+   message bar's start). With nothing at work it has no box at all, so the dock keeps no gap for it; its status region is out
+   of the flow either way. */
+.line {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.line[data-idle] {
+  display: contents;
+}

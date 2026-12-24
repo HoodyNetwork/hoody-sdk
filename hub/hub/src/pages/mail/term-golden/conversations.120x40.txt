@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Email                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  │ Mail ▾
+ Computers             │  ‹ Mail  Esc
+ Files                 │  Quick test                                                                                [⋯]
+ Bots                  │  Acme client, Ada │ 2 emails
+▌Email               3 │
+ Domains               │
+ Board                 │      A  Acme client                                            Oct 23, 2026, 8:51 AM [Reply]
+ Demo                  │         billing@acme.example.test
+ Vault                 │        ● First email from this sender
+                       │
+On atlas ▾             │        test
+ Programs              │
+ Schedules             │        ⇗ The formatted view of an email needs a browser.  [c Copy link] [r QR code]
+ Scripts               │        https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/mail?
+ Logs                  │        sel=7b00…0001%2Ft0900
+ Tunnels               │
+ Notes                 │        ▸ Details
+ AI    Waiting for you │
+ VMs                   │
+                       │      A  me to billing@acme.example.test                                Oct 23, 2026, 8:58 AM
+                       │        Got it, thanks. I will look at it this afternoon.
+                       │
+                       │        Ada
+                       │
+                       │
+Account                │    Selected email · Acme client · Oct 23, 2026, 8:51 AM
+ Plans & Billing       │     Reply  [Forward]                                     [Archive selected] [Trash selected]
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

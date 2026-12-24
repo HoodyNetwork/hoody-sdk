@@ -17,6 +17,7 @@ import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { useRouter } from '@tanstack/react-router';
 import { Button, IconButton, cx } from '../controls/Button';
 import { CardScopeReset } from '../layouts/CardEdge';
+import { useHeadingLevel } from '../layouts/anatomy/Heading';
 import { useStrings } from '../strings';
 import { OverlayClosedNotice, useCloseOnContextEnd, useFocusReturn, useIsPhone, useOverlayStack, useScrollReach } from './shared';
 import strings from './strings.en.json';
@@ -123,6 +124,20 @@ export interface DrawerProps {
   className?: string;
   /** The overlay's name: `data-hub-overlay` on the open drawer's dialog element (see DialogProps.overlayId). */
   overlayId?: string;
+  /**
+   * `side` (default): the modal side panel. `inline`: the same head, body, footer, dirty guard (the ask in the footer,
+   * Back and leaving included) and busy hold, drawn in the page's flow as a card where the caller puts it: no scrim, no
+   * focus trap, no scroll lock and no resize (the page around it stays usable); Escape inside the card closes it as × does.
+   * For a form that answers what stands above it (Mail's reply at the end of its conversation). A `topNote` change brings
+   * the card's top into view. The terminal build always draws the side panel.
+   */
+  placement?: 'side' | 'inline';
+  /**
+   * Search parameters whose same-page change counts as leaving the form while it holds changes or a change runs: the
+   * change waits for the Discard question (refused while busy), as Back does. For an inline form whose page can pick
+   * another item under it (Mail's `sel` and `m`).
+   */
+  guardParams?: readonly string[];
   /** Content supplied by the caller. */
   children: ReactNode;
 }
@@ -177,11 +192,19 @@ function DrawerView({
   topNote,
   className,
   overlayId,
+  placement = 'side',
+  guardParams,
   children,
 }: DrawerProps) {
   const t = useStrings(strings);
-  const phone = useIsPhone();
+  const inline = placement === 'inline';
+  // An inline card lays out by its own width, never as a phone's full-screen sheet (Drawer.module.css .inline).
+  const phone = useIsPhone() && !inline;
+  // An inline card's title is one level below the region it sits in (a detail pane's h2 makes it an h3).
+  const inlineLevel = Math.min(6, useHeadingLevel() + 1);
   const subtitleId = useId();
+  const titleId = useId();
+  const inlineRef = useRef<HTMLElement>(null);
   const resize = useDrawerWidth(isOpen, size, resizeKey);
   const [ask, setAskState] = useState<Ask | null>(null);
   // Focus before the ask, restored by Keep editing (the ask's buttons leave the DOM).
@@ -199,8 +222,11 @@ function DrawerView({
   useEffect(() => {
     if (topNoteSeen.current === topNote) return;
     topNoteSeen.current = topNote;
-    if (topNote !== null && topNote !== undefined && bodyRef.current) bodyRef.current.scrollTop = 0;
-  }, [topNote]);
+    if (topNote === null || topNote === undefined) return;
+    // Inline, the card's top comes into view (it scrolls with the page); a side panel's body goes back to its top.
+    if (inline) inlineRef.current?.scrollIntoView?.({ block: 'start' });
+    else if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [topNote, inline]);
   // A body that scrolls with nothing focusable inside (every field disabled while a save is pending) takes
   // keyboard focus itself, so it can still be scrolled from the keyboard (axe scrollable-region-focusable).
   const bodyReach = useScrollReach(bodyRef, isOpen);
@@ -238,7 +264,25 @@ function DrawerView({
   // applied), so closing or leaving never asks; the footer's leave toast fires once, on the real close.
   const asks = dirty && !reported.pending;
   asksRef.current = asks;
-  useOverlayStack('drawer', isOpen);
+  // An inline card is no overlay: it stacks on nothing and closes no popover when it opens.
+  useOverlayStack('drawer', isOpen && !inline);
+  // Inline, opening brings the card's top into view and puts focus in its first field still to fill (a reply's
+  // message, a forward's To), else on the card itself; a side panel's dialog places its own focus.
+  useEffect(() => {
+    if (!inline || !isOpen) return;
+    const frame = window.requestAnimationFrame(() => {
+      const card = inlineRef.current;
+      if (!card) return;
+      card.scrollIntoView?.({ block: 'start' });
+      const fields = card.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-drawer-body] textarea, [data-drawer-body] input:not([type="hidden"], [type="checkbox"], [type="radio"])');
+      const next = [...fields].find((f) => !f.readOnly && !f.disabled && f.value === '');
+      (next ?? card).focus({ preventScroll: true });
+      // On a short view the field can sit under the sticky footer: brought just into view (its scroll margin clears
+      // the footer), the card's top moving only as far as that needs.
+      next?.scrollIntoView?.({ block: 'nearest' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [inline, isOpen]);
   useFocusReturn(isOpen, returnFocus, closeFocus);
   // A leave question withdrawn with no answer (the drawer closed, or nothing left to discard) tells the router's guard
   // so (reset): left untold, the step it holds never settles and the app stops following the browser's address.
@@ -270,7 +314,8 @@ function DrawerView({
   const [escRefused, setEscRefused] = useState(false);
   if (escRefused && (!busy || !isOpen)) setEscRefused(false);
   useEffect(() => {
-    if (!isOpen || !busy) return;
+    // Inline, Escape outside the card belongs to the page; the card's own Escape is refused while busy (requestClose).
+    if (!isOpen || !busy || inline) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const shell = bodyRef.current?.closest('[role="dialog"]');
@@ -280,7 +325,7 @@ function DrawerView({
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [isOpen, busy]);
+  }, [isOpen, busy, inline]);
   // A change that starts while a leave-ask is open withdraws it: Discard must not unmount a running change.
   useEffect(() => {
     if (busy && ask?.kind === 'nav') {
@@ -339,7 +384,8 @@ function DrawerView({
     setAsk(null);
     const back = beforeAsk.current;
     window.requestAnimationFrame(() => {
-      if (back instanceof HTMLElement && back.isConnected && bodyRef.current?.closest('[role="dialog"]')?.contains(back)) back.focus();
+      const box = inline ? inlineRef.current : bodyRef.current?.closest('[role="dialog"]');
+      if (back instanceof HTMLElement && back.isConnected && box?.contains(back)) back.focus();
       else bodyRef.current?.querySelector<HTMLElement>('input, textarea, select, button, [tabindex="0"]')?.focus();
     });
   };
@@ -351,30 +397,41 @@ function DrawerView({
   // popover or nested dialog is left alone.
   useEffect(() => {
     if (!isOpen) return;
-    const root = bodyRef.current?.closest<HTMLElement>('[role="dialog"]');
+    const root = inline ? inlineRef.current : bodyRef.current?.closest<HTMLElement>('[role="dialog"]');
     if (!root) return;
     let frame = 0;
+    // Inline, the page around the card is the person's to click: focus is rescued only when it was in the card and the
+    // control that held it went away or turned off, never when it simply left the card.
+    let lastIn: Element | null = null;
+    const track = (e: FocusEvent) => {
+      lastIn = e.target instanceof Element ? e.target : null;
+    };
     const rescue = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
         const active = document.activeElement;
         if (!root.isConnected) return;
-        const lost = !active || active === document.body || !active.isConnected || (root.contains(active) && active.matches(':disabled'));
+        const off = active !== null && root.contains(active) && active.matches(':disabled');
+        const lost = inline
+          ? off || (lastIn !== null && !lastIn.isConnected && (!active || active === document.body))
+          : !active || active === document.body || !active.isConnected || off;
         if (!lost) return;
         const body = root.querySelector<HTMLElement>('[data-drawer-body][tabindex="0"]');
-        (body ?? root).focus();
+        (body ?? root).focus({ preventScroll: inline });
       });
     };
-    rescue();
+    if (!inline) rescue();
     const watch = new MutationObserver(rescue);
     watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'tabindex'] });
     root.addEventListener('focusout', rescue);
+    root.addEventListener('focusin', track);
     return () => {
       window.cancelAnimationFrame(frame);
       watch.disconnect();
       root.removeEventListener('focusout', rescue);
+      root.removeEventListener('focusin', track);
     };
-  }, [isOpen]);
+  }, [isOpen, inline]);
 
   const api = useMemo<DrawerApi>(() => ({ requestClose, dirty, busy, reportOutcome }), [requestClose, dirty, busy, reportOutcome]);
   const mirrored = footPrimary ? primaryOnPhone : undefined;
@@ -389,7 +446,125 @@ function DrawerView({
   // buttons are already stretched, so a measure would read the stretched widths as the need and never let go.
   // `hasFooter` in it: a footer that first appears after opening (a primary passed once data loads) turns it on, so it
   // is measured and watched from then on.
-  const footStack = useFootStack(footRef, hasFooter && isOpen && !phone && footer === undefined && !ask && resize.shown >= NARROW_BELOW && !footPrimary);
+  const footStack = useFootStack(footRef, !inline && hasFooter && isOpen && !phone && footer === undefined && !ask && resize.shown >= NARROW_BELOW && !footPrimary);
+  // Inline, the sticky footer meets the visible bottom of the box that scrolls the card (a sticky box stops short of its
+  // scroll box's end padding, which would leave the form showing under it): `--inline-foot-under` is that padding. A
+  // field brought into view keeps clear of the footer: `--inline-foot-h` is the footer's own height.
+  useLayoutEffect(() => {
+    const card = inlineRef.current;
+    if (!inline || !isOpen || !card) return;
+    let box: HTMLElement | null = card.parentElement;
+    while (box && box !== document.body && !/^(auto|scroll)$/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    const scroller = box && box !== document.body ? box : null;
+    const measure = () => {
+      card.style.setProperty('--inline-foot-under', `${scroller ? Number.parseFloat(getComputedStyle(scroller).paddingBlockEnd) || 0 : 0}px`);
+      card.style.setProperty('--inline-foot-h', `${footRef.current?.offsetHeight ?? 0}px`);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(measure);
+    if (scroller) watch.observe(scroller);
+    if (footRef.current) watch.observe(footRef.current);
+    return () => watch.disconnect();
+  }, [inline, isOpen, ask, hasFooter]);
+
+  // The parts both placements share: the leave guard, the head, the body, the refusal line and the footer (or the ask).
+  const guard = hasRouter && isOpen && (dirty || busy) && <NavGuard onBlock={onNavBlock} {...(guardParams ? { params: guardParams } : {})} />;
+  const close = (
+    <IconButton
+      icon="x"
+      label={t('close')}
+      shortcut="Esc"
+      className={s.close}
+      isDisabled={busy}
+      disabledReason={busy ? t('busyHint') : undefined}
+      onPress={requestClose}
+    />
+  );
+  const rest = (
+    <>
+      <div ref={bodyRef} className={s.body} data-drawer-body="" data-parts="" data-foot-primary={footPrimary ? '' : undefined} {...(bodyReach ? { tabIndex: 0 } : {})}>
+        {children}
+      </div>
+      {(busyRefused || escRefused) && (
+        <p className={s.askText} role="status">
+          {busyRefused ? t('busyLeave') : t('busyHint')}
+        </p>
+      )}
+      {ask && !busy ? (
+        <AskFooter
+          key={askPulse}
+          text={discardText ?? t('discardAsk')}
+          keepLabel={t('keepEditing')}
+          discardLabel={discardLabel ?? t('discard')}
+          onKeep={keep}
+          onDiscard={discard}
+        />
+      ) : (
+        hasFooter && (
+          <footer ref={footRef} className={cx(s.foot, footRow.row)}>
+            {footer ?? (
+              <>
+                <div className={s.outcome}>
+                  {drawsSomething(outcome) ? outcome :
+                    (!reasonAtField && reason !== undefined && reason !== null && (
+                      <p className={s.reason} data-drawer-reason="">
+                        {reasonIcon ? <PanelHint icon={reasonIcon}>{reason}</PanelHint> : reason}
+                      </p>
+                    ))}
+                </div>
+                {secondary}
+                {showCancel && <DrawerCancel {...(cancelLabel ? { label: cancelLabel } : {})} />}
+                {primary ?? mirrored}
+              </>
+            )}
+          </footer>
+        )
+      )}
+    </>
+  );
+
+  if (inline) {
+    if (!isOpen) return null;
+    // A region named by its title, in the page's flow (Drawer.module.css .inline): no scrim, no trap, no resize.
+    return (
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape anywhere in the card's fields closes the card, as the side panel's dialog does
+      <section
+        ref={inlineRef}
+        tabIndex={-1}
+        className={cx(s.inline, className)}
+        data-hub-overlay={overlayId}
+        data-drawer-inline=""
+        aria-labelledby={titleId}
+        aria-describedby={subtitle ? subtitleId : undefined}
+        aria-busy={busy || undefined}
+        onKeyDown={(e) => {
+          // Escape in the card closes the card (asking first when it holds changes), never the page around it; a
+          // picker or dialog that handled it first has marked it.
+          if (e.key !== 'Escape' || e.defaultPrevented || e.nativeEvent.isComposing) return;
+          e.preventDefault();
+          e.stopPropagation();
+          requestClose();
+        }}
+      >
+        <DrawerContext.Provider value={api}>
+          <CardScopeReset>
+            {guard}
+            <header className={s.head}>
+              <Heading level={inlineLevel} id={titleId} className={s.title}>{title}</Heading>
+              {subtitle && <p id={subtitleId} className={s.subtitle}>{subtitle}</p>}
+              <div className={s.trail}>
+                {actions}
+                {close}
+              </div>
+            </header>
+            <PanelTabs>{tabs}</PanelTabs>
+            {rest}
+          </CardScopeReset>
+        </DrawerContext.Provider>
+      </section>
+    );
+  }
 
   return (
     <ModalOverlay
@@ -406,12 +581,12 @@ function DrawerView({
         {...(!phone && resize.stored !== null ? { style: { '--drawer-w': `${resize.stored}px` } as CSSProperties } : {})}
       >
         <OverlayClosedNotice />
-        <Dialog className={s.dialog} data-hub-overlay={overlayId} aria-label={title} aria-describedby={subtitle ? subtitleId : undefined} aria-busy={busy || undefined}>
+        <Dialog className={s.dialog} data-acts="" data-hub-overlay={overlayId} aria-label={title} aria-describedby={subtitle ? subtitleId : undefined} aria-busy={busy || undefined}>
           <DrawerContext.Provider value={api}>
             <CardScopeReset>
               {/* Inside the dialog, so it is part of the named dialog; absolutely placed on the drawer's inline-start edge. */}
               {!phone && <DrawerResizer resize={resize} label={t('resize')} valueText={t('resizeValue', { width: resize.shown })} />}
-              {hasRouter && isOpen && (dirty || busy) && <NavGuard onBlock={onNavBlock} />}
+              {guard}
               {/* One grid with fixed slots (Drawer.module.css .head): [leading | title, subtitle | actions, ×]. At most one
                   leading control, never two back-looking arrows: a sub-flow's way back when there is one (the × then
                   closes, a phone too), else on a phone the arrow that closes. One close control in the DOM, never two of
@@ -430,59 +605,12 @@ function DrawerView({
                 {(actions || !phone || onBack) && (
                   <div className={s.trail}>
                     {actions}
-                    {(!phone || onBack) && (
-                      <IconButton
-                        icon="x"
-                        label={t('close')}
-                        shortcut="Esc"
-                        className={s.close}
-                        isDisabled={busy}
-                        disabledReason={busy ? t('busyHint') : undefined}
-                        onPress={requestClose}
-                      />
-                    )}
+                    {(!phone || onBack) && close}
                   </div>
                 )}
               </header>
               <PanelTabs>{tabs}</PanelTabs>
-              <div ref={bodyRef} className={s.body} data-drawer-body="" data-foot-primary={footPrimary ? '' : undefined} {...(bodyReach ? { tabIndex: 0 } : {})}>
-                {children}
-              </div>
-              {(busyRefused || escRefused) && (
-                <p className={s.askText} role="status">
-                  {busyRefused ? t('busyLeave') : t('busyHint')}
-                </p>
-              )}
-              {ask && !busy ? (
-                <AskFooter
-                  key={askPulse}
-                  text={discardText ?? t('discardAsk')}
-                  keepLabel={t('keepEditing')}
-                  discardLabel={discardLabel ?? t('discard')}
-                  onKeep={keep}
-                  onDiscard={discard}
-                />
-              ) : (
-                hasFooter && (
-                  <footer ref={footRef} className={cx(s.foot, footRow.row)}>
-                    {footer ?? (
-                      <>
-                        <div className={s.outcome}>
-                          {drawsSomething(outcome) ? outcome :
-                            (!reasonAtField && reason !== undefined && reason !== null && (
-                              <p className={s.reason} data-drawer-reason="">
-                                {reasonIcon ? <PanelHint icon={reasonIcon}>{reason}</PanelHint> : reason}
-                              </p>
-                            ))}
-                        </div>
-                        {secondary}
-                        {showCancel && <DrawerCancel {...(cancelLabel ? { label: cancelLabel } : {})} />}
-                        {primary ?? mirrored}
-                      </>
-                    )}
-                  </footer>
-                )
-              )}
+              {rest}
             </CardScopeReset>
           </DrawerContext.Provider>
         </Dialog>

@@ -16,7 +16,7 @@ On atlas ▾             │      Writes a summary of the day.             Last 
  Logs                  │      Sends a push notification.               Last run succeeded                             █
  Tunnels               │      Old report                               ● Turned off         /old-report              ⋯█
  Notes                 │      Turned off while we move to the digest.                                                 █
- AI                    │      Order status                             ✗ Failing            /orders/:id              ⋯█
+ AI    Waiting for you │      Order status                             ✗ Failing            /orders/:id              ⋯█
  VMs                   │      Look up one order by its id.             Last run failed                                █
                        │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯█
                        │      Receives payment events.                 Last run succeeded                             █

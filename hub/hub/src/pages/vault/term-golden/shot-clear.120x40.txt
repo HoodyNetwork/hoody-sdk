@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
  Computers             │  Tokens, passwords and settings your tools and agents read by name. The
  Files                 │  list shows only names.
@@ -16,7 +16,7 @@ On atlas ▾             │ │ Every entry of Personal is removed. Entries of 
  Logs                  │ │                                                                    │
  Tunnels               │ │ Type Personal to confirm                                           │
  Notes                 │ │ ┌────────────────────────────────────────────────────────────────┐ │
- AI                    │ │ │                                                                │ │
+ AI    Waiting for you │ │ │                                                                │ │
  VMs                   │ │ └────────────────────────────────────────────────────────────────┘ │
                        │ │                                                                    │
                        │ │                                            [Cancel]  [Clear vault] │

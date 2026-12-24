@@ -4,7 +4,9 @@
 // declarations; this reads what the browser computes where the specimens are drawn, the compact area's own
 // redeclaration included.
 import { expect, test } from '@playwright/test';
-import { gotoHub } from '@app/e2e';
+import { gotoHub, storedLook } from '@app/e2e';
+
+test.use(storedLook('hoody')); // 40 px is this look's control height
 
 /** Role token -> the token it aliases, read as a length (width) or a colour. */
 const LENGTHS: [string, string][] = [

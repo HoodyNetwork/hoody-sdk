@@ -42,7 +42,7 @@ import { focusInk } from '@term/kit';
 
 export { BOT_LOGO_PATH, KEY_PATH, LOGO_PATH } from './qr';
 export type { QrReachKind } from './qr';
-export type { QrButtonProps, QrCodeProps, QrImageProps, QrLogoKind, QrPanelProps, QrReach, QrSecretProps } from './Qr';
+export type { QrButtonProps, QrCodeProps, QrImageProps, QrLogoKind, QrPanelProps, QrReach, QrSecretProps, QrSize } from './Qr';
 
 const SecretNote = createContext<string | null>(null);
 /** Inside QrButton's dialog, which already draws the title and closes on Esc: the panel leaves its own head out. */
@@ -345,7 +345,7 @@ export const QrPanel: typeof Web.QrPanel = ({ url, name, secret = true, keyed = 
 };
 
 /** Terminal QrButton — open the QR view for a value. */
-export const QrButton: typeof Web.QrButton = ({ url, name, secret = true, keyed = secret, reach, resetKey, openRef, logo = 'hoody' }) => {
+export const QrButton: typeof Web.QrButton = ({ url, name, secret = true, keyed = secret, reach, resetKey, openRef, anchor, logo = 'hoody' }) => {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -381,15 +381,18 @@ export const QrButton: typeof Web.QrButton = ({ url, name, secret = true, keyed 
   const live = open && shown.current !== undefined ? shown.current : undefined;
   return (
     <>
-      <Pressable
-        dir="row"
-        shrink={0}
-        onPress={() => (open ? close() : show())}
-        disabled={!available}
-        sem={{ role: 'button', name: label, expanded: open, ...(available ? {} : { disabled: true, disabledReason: t('qr.unavailable') }) }}
-      >
-        {({ focused }) => <Text colour={available ? 'ink' : 'faint'} {...focusInk(focused)}>[QR]</Text>}
-      </Pressable>
+      {/* With an `anchor` there is no button: a row's menu opens the view through `openRef`. */}
+      {anchor ? null : (
+        <Pressable
+          dir="row"
+          shrink={0}
+          onPress={() => (open ? close() : show())}
+          disabled={!available}
+          sem={{ role: 'button', name: label, expanded: open, ...(available ? {} : { disabled: true, disabledReason: t('qr.unavailable') }) }}
+        >
+          {({ focused }) => <Text colour={available ? 'ink' : 'faint'} {...focusInk(focused)}>[QR]</Text>}
+        </Pressable>
+      )}
       <Dialog isOpen={live !== undefined} onOpenChange={(o) => !o && close()} title={t('qr.title', { name })} size="xl" cancelLabel={t('qr.close')}>
         {live !== undefined && (
           <InDialog.Provider value>

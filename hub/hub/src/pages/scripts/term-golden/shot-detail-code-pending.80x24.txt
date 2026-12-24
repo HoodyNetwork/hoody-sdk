@@ -1,23 +1,23 @@
- ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
  Weather lookup  ● Working                                                  [⋯]
  /weather  ·  atlas
-
   Overview   Code   Test   Settings
  ───────────━━━━━━─────────────────────────────────────────────────────────────
+  5 │   const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?
+ format=j1`);
   6 │   return Response.json(await res.json());
   7 │ }
-  8 │
-
-
- Versions                                                                     ▄
+  8 │                                                                         ▄
+                                                                              █
+                                                                              █
+ Versions                                                                     █
  Every save is kept, newest first. Restore puts an older one back as a new    █
  save.                                                                        █
  20 days ago                                                         [Preview]█
    Oct 22, 2026, 9:12 AM · 1.8 KB                                             █
  23 days ago                                                         [Preview]█
-   Oct 19, 2026, 4:40 PM · 1.8 KB                                             █
- 27 days ago                                                         [Preview]▀
+   Oct 19, 2026, 4:40 PM · 1.8 KB
  ──────────────────────────────────────────────────────────────────────────────
  ◷ Saving may have gone through [Check again]
                                               [▷ Try it]  [✦ Ask the assistant]

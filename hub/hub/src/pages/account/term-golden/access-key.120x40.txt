@@ -2,7 +2,7 @@
  Home                  │  Account
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
- Bots                  │  ── Shared-access session ─────────────────────────────────────────────────────────────────
+ Bots                  │  ── Signed in with an access key ──────────────────────────────────────────────────────────
  Email                 │
  Domains               │  · Account settings stay with the account
  Board                 │    Sign in to the account itself to see or change its sign-in and security.
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

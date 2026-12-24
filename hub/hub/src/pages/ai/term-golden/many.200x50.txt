@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │   New chat                                │
  Computers             │  / Search        Filters ▾                │
  Files                 │  5 chats                                  │
@@ -11,15 +11,15 @@
                        │                                           │                   ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
 On atlas ▾             │  ▾ Today · 2                              │                   │ Ask anything, or describe a task…                                                           │
  Programs              │        Fix the failing checkout tests   ⋯ │                   └─────────────────────────────────────────────────────────────────────────────────────────────┘
- Schedules             │        2 minutes ago                      │                   [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                    [Send ↵]
- Scripts               │       Review the release notes          ⋯ │                   Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+ Schedules             │        2 minutes ago                      │                   [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]              [Send ↵]
+ Scripts               │       Review the release notes          ⋯ │                   Enter send · Alt+Enter or Ctrl+J new line · / commands · PgUp scroll
  Logs                  │       3 hours ago ·  Claude Code          │
  Tunnels               │                                           │                   ┌─────────────────────────────┐ ┌─────────────────────────────┐ ┌─────────────────────────────┐
  Notes                 │  ▾ Yesterday · 1                          │                   │                             │ │                             │ │                             │
-▌AI                    │       Answer the support ticket         ⋯ │                   │   ✓                         │ │   ✦                     →   │ │   →                         │
+▌AI    Waiting for you │       Answer the support ticket         ⋯ │                   │   ✓                         │ │   ✦                     →   │ │   →                         │
  VMs                   │       yesterday ·  Bot support-desk       │                   │   Work on this computer     │ │   Just chat                 │ │   Work in a folder          │
-                       │                                           │                   │   Start with the General    │ │   Start a chat with the     │ │   Pick a project folder:    │
-                       │  ▾ Older · 1                              │                   │   agent on atlas.           │ │   Just chat agent.          │ │   its chats, edits and      │
+                       │                                           │                   │   Give the agent a task     │ │   Ask questions and get     │ │   Pick a project folder:    │
+                       │  ▾ Older · 1                              │                   │   on atlas.                 │ │   answers.                  │ │   its chats, edits and      │
                        │       Plan the backup job               ⋯ │                   │                             │ │                             │ │   repository in one         │
                        │       last month                          │                   │                             │ │                             │ │   place.                    │
                        │                                           │                   │                             │ │                             │ │                             │
@@ -28,7 +28,7 @@ On atlas ▾             │  ▾ Today · 2                              │   
                        │                                           │                   │                                                                                             │
                        │                                           │                   │   Do it every day                                                                           │
                        │                                           │                   │   Ask your agent on atlas: "Schedule every morning at 8, check my backups and tell me if    │
-                       │                                           │                   │   one failed". Or keep a TODO.                                                              │
+                       │                                           │                   │   one failed".                                                                              │
                        │                                           │                   │   Ask the agent New TODO                                                                    │
                        │                                           │                   │                                                                                             │
                        │                                           │                   └─────────────────────────────────────────────────────────────────────────────────────────────┘

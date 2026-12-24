@@ -1,0 +1,15 @@
+{
+ "runtimeJsonBytes": 10902,
+ "pages": 28,
+ "navEntries": 24,
+ "commandDestinations": 42,
+ "destinationIds": 66,
+ "destinationIdsBytes": 856,
+ "labelKeys": 70,
+ "labelKeysBytes": 1226,
+ "navIconsUsed": 23,
+ "navIconsUsedBytes": 306,
+ "iconNames": 140,
+ "iconNamesBytes": 1417,
+ "widgets": 5
+}

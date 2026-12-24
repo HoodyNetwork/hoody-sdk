@@ -1,9 +1,9 @@
 // Fake-API states of the onboarding page for hub:dev, hub:shots, tests and specs, in core's format: the answers of
 // the routes the page reads, built from the one fixture world (Ada and her computer atlas).
-import { answers, containersRoute, defineFixtures, fixtureWorld, reply, setupFixtures, subsListRoute, type FixtureRule } from '@core';
+import { answers, commerce, containersRoute, defineFixtures, fixtureWorld, reply, setupFixtures, subsListRoute, type FixtureRule } from '@core';
 import { WORDED } from './questions';
 import { routes } from './routes';
-import { optionRules, plansRule } from './fixtures.links';
+import { PRE_ORDERS, STOCK, marketRules, optionRules, plansRule } from './fixtures.links';
 export { PLANS, plansRule } from './fixtures.links';
 
 const W = fixtureWorld;
@@ -65,6 +65,8 @@ export default defineFixtures({
     longName: [list([{ ...raw('running'), name: 'atlasworkstation'.repeat(7).slice(0, 100) }]), ...answeredTwo],
     // The computer runs and every question was skipped.
     readySkipped: [list([raw('running')]), ...skippedAll],
+    // The computer runs and question 1 names another first step than the list's own first.
+    readyDev: [list([raw('running')]), ...asked([stored('first_goal', ['dev_env']), stored('main_users'), stored('found_via'), stored('ai_access')])],
     // A row exists and is coming up (Start computer).
     making: [list([raw('claiming')]), ...quiet],
     // A row exists and is still being added (Add computer), the questions still to ask.
@@ -94,6 +96,12 @@ export default defineFixtures({
     invite: none('invite'),
     inviteFailed: none('invite', { signupCodeFailed: true }),
     inviteTrouble: none('invite'),
+    // The two paid offers (Offers.tsx): both reads refused; nothing on sale; the cheapest machine a pre-order with a
+    // setup fee and two days to delivery; the cheapest machine on sale (its renewals cost the list price).
+    offersUnread: [reply(commerce.commerceRoutes.plansRoute, answers.refused(500, 'SERVER_ERROR')), reply(commerce.commerceRoutes.stockRoute, answers.refused(500, 'SERVER_ERROR')), ...none('invite')],
+    offersNone: [plansRule([]), ...marketRules([], []), ...none('invite')],
+    offersFee: [...marketRules([], PRE_ORDERS.map((o) => ({ ...o, setup_fee_cents: 2500 }))), ...none('invite')],
+    offersSale: [...marketRules(STOCK.map((m) => ({ ...m, pricing: { price_tiers: { 30: { ...m.pricing.price_tiers[30], list_price: '79.00' } } } })), []), ...none('invite')],
     held: none('held'),
     heldNoTime: none('held', { releaseAt: null }),
     heldEnded: none('held', { releaseAt: '2020-01-01T00:00:00.000Z' }),

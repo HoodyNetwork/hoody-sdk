@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Address of the owner of ada.dev                                                      [× Close]
  Computers             │ Only the address and phone change.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │ Street address
  Tunnels               │ │ 100 King Street West
  Notes                 │
- AI                    │ Address line 2 (optional)
+ AI    Waiting for you │ Address line 2 (optional)
  VMs                   │ │ ____________________________________________________________________________________________
                        │
                        │ City

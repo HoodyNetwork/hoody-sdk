@@ -96,6 +96,7 @@ export function PhoneField({ value, onChange, country, errorMessage, problem, fo
   const phoneCountry = picked ?? (mainCallingCode(address) ? address : null);
   const codeOf = (c: string | null, hint: string | null): string | null => (c === null ? null : hint && callingCodes(c).includes(hint) ? hint : mainCallingCode(c));
   const code = codeOf(phoneCountry, codeHint);
+  const dial = `+${code ?? ''}`;
   const stored = (typed: string, c: string | null): string => {
     if (typedInternational(typed)) return internationalPhone(typed)?.phone ?? typed.replace(/\s+/g, '');
     if (c === null) return typed.replace(/\s+/g, '');
@@ -143,12 +144,13 @@ export function PhoneField({ value, onChange, country, errorMessage, problem, fo
   const trigger = (
     <Button
       variant="ghost"
+      data-bare-words=""
       size="sm"
       literal
       iconEnd="chevron-down"
       aria-label={shownCountry && code ? t('contact.f.phoneCodeName', { country: shownCountry.name, code }) : t('contact.f.phoneCode')}
     >
-      {phoneCountry && code ? <CountryFlag code={phoneCountry}>+{code}</CountryFlag> : t('contact.f.phoneCodeShort')}
+      {phoneCountry && code ? <CountryFlag code={phoneCountry}>{dial}</CountryFlag> : t('contact.f.phoneCodeShort')}
     </Button>
   );
   return (

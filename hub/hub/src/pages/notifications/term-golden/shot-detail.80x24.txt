@@ -1,14 +1,14 @@
- ≡  ▐━┓ HOODY  Notifications               ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Inbox 25   Notices   Get notified
- ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Notifications  !            ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notifications  Esc
  Computer atlas stopped  ✗ Error
  Computers 19 days ago Read
-
  atlas stopped after running out of memory. Start it again from Computers, or
  open the logs to see what happened.
 
   Open Computers
+
+
+
 
 
 

@@ -14,5 +14,9 @@
   "head.change": "Ubah",
   "head.model": "Model: {{name}}. Ubah model atau upaya penalaran",
   "head.model.unnamed": "Hoody AI",
-  "head.meta": "Tempat chat ini berjalan"
+  "head.meta": "Tempat chat ini berjalan",
+  "head.computerState.running": ", berjalan",
+  "head.computerState.stopped": ", berhenti",
+  "head.computerState.starting": ", sedang dimulai",
+  "head.computerState.attention": ", perlu perhatian"
 }

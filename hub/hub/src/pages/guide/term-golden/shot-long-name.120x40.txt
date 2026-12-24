@@ -4,37 +4,37 @@
  Files                 │  link.
  Bots                  │
  Email               3 │                            ── Every link ────────────────────────────────────────────────────
- Domains               │  │ Ask your agent          Every program of the picked computer has its own address. Anyone
- Board                 │  │ Connect                 with an address can reach that program, so share them only with
- Demo                  │  │ Skills                  people you have given access to. Who can open a link is set in
- Vault                 │  │ Build your own          each program's link settings. Other programs follow the same
-                       │  │▌Every link              pattern, for example -run-1 and -tunnel-1.
-On a-computer-with-a-r…│  │ Bots                    Terminal
- Programs              │  │ Tools                   https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid ⧉ copy
- Schedules             │  │ Try this                [Open Terminal]
- Scripts               │  │ Realms                  Display https://6a00…0001-c0a7…00a1-display-1.n12.fixture.invalid
- Logs                  │  │ Topics                  ⧉ copy [Open Display]
- Tunnels               │  │ Keyboard                Files https://6a00…0001-c0a7…00a1-files-1.n12.fixture.invalid
- Notes                 │  │ Look                    ⧉ copy [Open Files]                                               █
- AI                    │                            Browser https://6a00…0001-c0a7…00a1-browser-1.n12.fixture.invalid █
- VMs                   │   [j] [k] move between     ⧉ copy [Open Browser]                                             ▀
-                       │   sections                 Code https://6a00…0001-c0a7…00a1-code-1.n12.fixture.invalid ⧉ copy
+ Domains               │  │ Ask your agent          Every program of the picked computer has its own address. Unless
+ Board                 │  │ Connect                 access rules say otherwise, anyone with one address can open it
+ Demo                  │  │ Skills                  and work out the others, so share them only with people you trust
+ Vault                 │  │ Build your own          with this computer. You choose who can open them in the computer's
+                       │  │▌Every link              Permissions tab. Other programs follow the same pattern, for
+On a-computer-with-a-r…│  │ Bots                    example -run-1 and -tunnel-1.
+ Programs              │  │ Tools                   Terminal
+ Schedules             │  │ Try this                https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid [copy]
+ Scripts               │  │ Realms                  [Open Terminal]
+ Logs                  │  │ Topics                  Desktop https://6a00…0001-c0a7…00a1-display-1.n12.fixture.invalid
+ Tunnels               │  │ Keyboard                [copy] [Open Desktop]
+ Notes                 │  │ Look                    Files https://6a00…0001-c0a7…00a1-files-1.n12.fixture.invalid     █
+ AI    Waiting for you │                            [copy] [Open Files]                                               █
+ VMs                   │   [j] [k] move between     Browser https://6a00…0001-c0a7…00a1-browser-1.n12.fixture.invalid ▀
+                       │   sections                 [copy] [Open Browser]
+                       │                            Code https://6a00…0001-c0a7…00a1-code-1.n12.fixture.invalid [copy]
                        │                            [Open Code]
                        │                            Notes https://6a00…0001-c0a7…00a1-notes-1.n12.fixture.invalid
-                       │                            ⧉ copy [Open Notes]
+                       │                            [copy] [Open Notes]
                        │                            Workspaces
-                       │                            https://6a00…0001-c0a7…00a1-workspaces-1.n12.fixture.invalid
-Account                │                            ⧉ copy [Open Workspaces]
- Plans & Billing       │                            SQLite https://6a00…0001-c0a7…00a1-sqlite-1.n12.fixture.invalid
- Referrals             │                            ⧉ copy [Open SQLite]
- Keys and tokens       │                            Pipe https://6a00…0001-c0a7…00a1-pipe-1.n12.fixture.invalid ⧉ copy
- API                   │                            [Open Pipe]
- Notifications      26 │                            Cron https://6a00…0001-c0a7…00a1-cron-1.n12.fixture.invalid ⧉ copy
- Account               │                            [Open Cron]
-                       │                            Notifications
- + Rent servers        │                            https://6a00…0001-c0a7…00a1-notifications-1.n12.fixture.invalid
-▌Guide                 │                            ⧉ copy [Open Notifications]
- Support             2 │                            Exec
-                       │                            https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/api/hello
-hub.example.test       │                            ⧉ copy [Open Exec]
+Account                │                            https://6a00…0001-c0a7…00a1-workspaces-1.n12.fixture.invalid
+ Plans & Billing       │                            [copy] [Open Workspaces]
+ Referrals             │                            SQLite https://6a00…0001-c0a7…00a1-sqlite-1.n12.fixture.invalid
+ Keys and tokens       │                            [copy] [Open SQLite]
+ API                   │                            Pipe https://6a00…0001-c0a7…00a1-pipe-1.n12.fixture.invalid [copy]
+ Notifications      26 │                            [Open Pipe]
+ Account               │                            Cron https://6a00…0001-c0a7…00a1-cron-1.n12.fixture.invalid [copy]
+                       │                            [Open Cron]
+ + Rent servers        │                            Notifications
+▌Guide                 │                            https://6a00…0001-c0a7…00a1-notifications-1.n12.fixture.invalid
+ Support             2 │                            [copy] [Open Notifications]
+                       │                            Exec
+hub.example.test       │                            https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/api/hello
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

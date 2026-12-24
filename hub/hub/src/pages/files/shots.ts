@@ -174,7 +174,7 @@ export default [
   link('link-held', 'linkLost', [{ click: 'role=dialog >> role=button[name="Download"]' }, { waitFor: 'text=may have been accepted' }]),
   link('link-ended', 'linkFails', [{ click: 'role=dialog >> role=button[name="Download"]' }, { waitFor: 'text=The download of big.iso into tmp failed.' }]),
   // The Transfers tab, quiet and with a link download running.
-  { name: 'transfers-quiet', path: `${A}&ap=%2Ftmp&tab=transfers`, act: [{ waitFor: 'text=Nothing is moving on atlas.' }] },
+  { name: 'transfers-quiet', path: `${A}&ap=%2Ftmp&tab=transfers`, act: [{ waitFor: 'text=Nothing is moving' }] },
   { name: 'transfers-running', state: 'linkRunning', path: `${A}&ap=%2Ftmp`, act: [
     MORE, { click: 'role=menuitem[name=/^Download from link/]' }, DIALOG, { fill: 'role=dialog >> role=textbox[name="Link"]', text: 'https://downloads.example/big.iso' },
     { click: 'role=dialog >> role=button[name="Download"]' }, { click: 'role=tab[name="Transfers"]' }, { waitFor: 'text=big.iso → tmp' },

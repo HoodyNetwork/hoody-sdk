@@ -179,7 +179,7 @@ test("@page the pager moves to page 2, keeps ?page and shows the next rows", asy
     .getByRole("button", { name: "Next page" })
     .click();
   await expect(page).toHaveURL(/[?&]page=2/);
-  await expect(dataRows(page).first()).not.toHaveText(first);
+  await expect(dataRows(page).first()).not.toHaveText(first, { useInnerText: true });
   await page.goBack();
   await expect(page).not.toHaveURL(/[?&]page=/);
 });
@@ -199,7 +199,7 @@ test("@reload chip, sort, page and the open key survive a reload, the search doe
   await page.locator("#hub-main").waitFor();
   await expect(page).toHaveURL(/sort=-name/);
   await expect(page).toHaveURL(/page=2/);
-  await expect(firstCell()).toHaveText(before);
+  await expect(firstCell()).toHaveText(before, { useInnerText: true });
   const header = table(page).getByRole("columnheader", {
     name: strings["col.name"],
   });

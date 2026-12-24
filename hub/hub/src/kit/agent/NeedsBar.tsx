@@ -20,16 +20,19 @@ export interface NeedsBarProps {
   onShow: () => void;
   /** The host's control after Show (the running turn's Stop, while this bar stands in for the working bar). */
   end?: ReactNode;
+  /** In a host's dock that sets the gaps between its rows (the Bot chat on the web): the column's whole width, no outer
+   *  inset or margin of its own. */
+  flush?: boolean;
 }
 
 /** Summarise outstanding requests that need a decision. */
-export function NeedsBar({ gates, onShow, end }: NeedsBarProps) {
+export function NeedsBar({ gates, onShow, end, flush = false }: NeedsBarProps) {
   const t = useStrings(strings);
   const first = gates[0];
   if (!first) return null;
   const more = gates.length - 1;
   return (
-    <div className={s.bar} role="region" aria-label={t('needs.aria')} data-needs-bar>
+    <div className={flush ? `${s.bar} ${s.flush}` : s.bar} role="region" aria-label={t('needs.aria')} data-needs-bar>
       {/* What waits, as one group: a row beside the buttons, or (a narrow conversation) the label over the request, so the
           buttons never go to a row of their own. */}
       <span className={s.text}>
@@ -38,7 +41,7 @@ export function NeedsBar({ gates, onShow, end }: NeedsBarProps) {
         {more > 0 && <span className={s.more}>{t('needs.more', { n: more })}</span>}
       </span>
       <Button size="sm" variant="secondary" onPress={onShow}>{t('needs.show')}</Button>
-      {end}
+      {end && <span className={s.end}>{end}</span>}
     </div>
   );
 }

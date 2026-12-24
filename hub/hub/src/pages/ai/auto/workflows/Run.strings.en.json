@@ -1,5 +1,5 @@
 {
-  "run.menu": "Run…",
+  "run.button": "Run",
   "run.title": "Run {{name}}",
   "run.subtitle": "On {{computer}}. It opens a new chat and costs what its model calls cost.",
   "run.problem": "Fill in {{name}}.",
@@ -9,7 +9,9 @@
   "run.out.sending": "Starting {{name}}…",
   "run.out.started": "{{name}} started in a new chat. A question it asks waits there; if nobody has the chat or this page open, it may stop about 5 minutes after it starts waiting.",
   "run.out.picked": "You marked this run as the one you started.",
-  "run.open": "Open its chat",
+  "run.close": "Close",
+  "run.open": "Open chat",
+  "run.openRun": "Open run",
   "run.out.spendCap": "A spending limit stopped this run before it began, or the agent's spending-limit file could not be read. Nothing started and nothing was spent.",
   "run.out.notFound": "{{name}} is no longer on {{computer}}. Nothing started.",
   "run.out.busy": "The agent was busy and did not start it. Nothing started; you can try again.",

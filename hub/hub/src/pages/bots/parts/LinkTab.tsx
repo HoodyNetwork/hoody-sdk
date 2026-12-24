@@ -25,17 +25,20 @@ import {
   openOutside,
 } from '@kit';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { heldAttempt, useBotAction, type BotLink, type BotView, type Change, type LinkKey, type LinkOffer, type MintResult } from '../data';
+import { heldAttempt, useBotAction, type BotLink, type BotView, type Change, type KeyAccessCap, type LinkKey, type LinkOffer, type MintResult } from '../data';
 import { useLinkCarriesPairs } from '../peers.store';
-import { KEYS_MAX, botOrigin, keyStateOf, linkAddresses, lockNote, type AddressKind } from '../logic';
+import { KEYS_MAX, botOrigin, keyStateOf, linkAddresses, lockNote, undecidedKeys, type AddressKind } from '../logic';
 import strings from '../strings.en.json';
 import { HeldDangerConfirm, dialogOutcome } from './Bits';
 import { KeyShare, issueKey } from './KeyShare';
 import { DoorDrawer, type Door } from './LinkDoor';
 import { useLinkReadyState } from './LinkReady';
+import { FACTS_IN_CELL, rowFactFields } from './RowFacts';
 import { cancelJob, focusAfterDialogs, type KeysCue } from './keysCue';
 import { launcherSaveOrigin, saveLauncher } from './launcher';
+import { OldKeys, type KeyChange } from './link/KeyAccess';
 import { LinkSetup } from './link/LinkSetup';
+import accessWords from './link/Access.strings.en.json';
 import words from './link/Link.strings.en.json';
 import l from './link.module.css';
 import s from './pane.module.css';
@@ -66,7 +69,9 @@ interface Props {
    *  address line says nothing while so (LinkReady `held`; this tab's own switches and Panic count too). */
   linkHeld?: boolean;
   rotate: Change<MintResult, { keyId: string }>;
-  keyChange: Change<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit' }>;
+  keyChange: KeyChange;
+  /** Whether this Bot's computer takes a key that can only chat (the notice about older keys waits for a yes). */
+  accessCap?: KeyAccessCap;
   onOpenLinkDrawer: () => void;
   onOpenLimits: () => void;
   onOpenRepoint: () => void;
@@ -131,6 +136,7 @@ export function HeldLinkDeletes({ botKey, uid, ids }: { botKey: string; uid: str
 export function LinkTab(p: Props) {
   const t = useStrings(strings);
   const w = useStrings(words);
+  const a = useStrings(accessWords);
   const { link, offer, bot } = p;
   // Turning the link off also pauses the questions of the owner's other Bots it answers (the permissions that are on).
   const offPausesPeers = useLinkCarriesPairs(p.botKey, link?.id ?? null);
@@ -275,6 +281,7 @@ export function LinkTab(p: Props) {
                 <span className={l.keyStatus}>{t(`keys.state.${state}`)}</span>
               </span>
               <span className={l.keyFacts}>
+                {k.access && <span data-key-access={k.access}>{a(`can.${k.access}`)}</span>}
                 <span>{k.allowlist.length ? w('key.ipCount', { count: k.allowlist.length }) : w('key.ip')}</span>
                 <span>{expiry}</span>
                 {k.notes && <span><bdi>{k.notes}</bdi></span>}
@@ -284,7 +291,7 @@ export function LinkTab(p: Props) {
         },
       }),
     ],
-    [t, w, now],
+    [t, w, a, now],
   );
 
   const doorColumns = useMemo(
@@ -296,13 +303,22 @@ export function LinkTab(p: Props) {
           <div className={l.doorRow}>
             <div className={l.doorHead}>
               <span className={l.name}>{t(`addr.kind.${d.id}`)}</span>
-              <RowNote>{t(`addr.works.${d.id}`)}</RowNote>
+              {FACTS_IN_CELL && <RowNote>{t(`addr.works.${d.id}`)}</RowNote>}
             </div>
-            <span dir="ltr" className={l.endpoint}>{d.value}</span>
-            <RowNote><bdi>{w(`use.${d.id}`)}</bdi></RowNote>
+            {FACTS_IN_CELL && (
+              <>
+                <span dir="ltr" className={l.endpoint}>{d.value}</span>
+                <RowNote><bdi>{w(`use.${d.id}`)}</bdi></RowNote>
+              </>
+            )}
           </div>
         ),
       }),
+      ...rowFactFields<Door>([
+        { id: 'address', cell: (d) => <span dir="ltr" className={l.endpoint}>{d.value}</span> },
+        // One fact, so it starts a line of its own under a long address and never stands beside half of one.
+        { id: 'use', cell: (d) => <RowNote>{t(`addr.works.${d.id}`)} · <bdi>{w(`use.${d.id}`)}</bdi></RowNote> },
+      ]),
     ],
     [t, w],
   );
@@ -351,6 +367,8 @@ export function LinkTab(p: Props) {
     <>
       {!link.keysKnown && <Band size="table" /* noDetails: the agent's answer held no key list, not a rejection */>{t('keys.unknown')}</Band>}
       {!link.visitors && <Band size="table" /* noDetails: the link's own visitors setting, said in words; the keys stay saved */>{t('keys.visitorsOff')}</Band>}
+      {p.accessCap === false && keyRows.some((k) => k.access === 'chat') ? <Band tone="warn" live="off" size="table" /* noDetails: the computer's agent is older; the page sent nothing that was refused */>{a('chat.agentOld')}</Band> : null}
+      {link.keysKnown && link.keyAccess === true ? <OldKeys key={link.id} keys={undecidedKeys(keyRows, now)} cap={p.accessCap} change={p.keyChange} /> : null}
       {p.rotate.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('secret.unknown')} body={t('secret.unknownBody')} attempt={heldAttempt(p.rotate)} onCheck={() => p.rotate.readBack()} onDismiss={() => p.rotate.dismiss()} />}
       {refused?.what === 'key' && p.keyChange.outcome !== 'pending' && <OutcomeBanner kind={refused.kind} error={{ outcome: refused.kind, code: refused.code }} attempt={refused} onDismiss={() => setRefused(null)} />}
       {p.keyChange.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('keys.notConfirmed')} attempt={heldAttempt(p.keyChange)} onCheck={() => p.keyChange.readBack()} onDismiss={() => p.keyChange.dismiss()} />}

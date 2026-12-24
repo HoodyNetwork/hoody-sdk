@@ -34,8 +34,9 @@ describe('a stable search and filters for the data view', () => {
     for (const c of seen.calls) if (Array.isArray(c.rows) && c.rows.length > 0) byRows.set(c.rows, [...(byRows.get(c.rows) ?? []), c]);
     const same = [...byRows.values()].sort((a, b) => b.length - a.length)[0] ?? [];
     expect(same.length).toBeGreaterThan(3);
-    expect(new Set(same.map((c) => c.filters)).size, 'filters').toBe(1);
-    // The search reads the folds, so it is made again when they change (the first keystroke unfolds them), never per render.
+    // Both read the folds (a fold counts as unread while any notice in it is), so they are made again when the folds
+    // change (the first keystroke unfolds them), never per render.
+    expect(new Set(same.map((c) => c.filters)).size, 'filters').toBeLessThanOrEqual(2);
     expect(new Set(same.map((c) => c.search)).size, 'search').toBeLessThanOrEqual(2);
   }, 30_000);
 });

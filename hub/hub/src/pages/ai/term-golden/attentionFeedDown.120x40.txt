@@ -16,7 +16,7 @@ On atlas ▾             │        Build the status page                       
  Logs                  │       Review the release notes                                                               ⋯
  Tunnels               │       3 hours ago ·  Claude Code
  Notes                 │
-▌AI                    │  ▾ Yesterday · 1
+▌AI    Waiting for you │  ▾ Yesterday · 1
  VMs                   │       Answer the support ticket                                                              ⋯
                        │       yesterday ·  Bot support-desk
                        │

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Recently deleted                                                                     [× Close]
  Computers             │ Deleted scripts are kept for a while. Restore brings one back at its old
  Files                 │ address.
@@ -16,7 +16,7 @@ On atlas ▾             │ Report                                             
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

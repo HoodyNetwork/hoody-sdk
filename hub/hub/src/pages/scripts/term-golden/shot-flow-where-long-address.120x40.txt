@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  New script
  Computers             │
  Files                 │  ✓1 What it does  ▌2 Where it answers   3 Write it   4 Check it   5 Make it live
@@ -10,13 +10,13 @@
  Vault                 │  │ ● atlas ▾
                        │  Address
 On atlas ▾             │  ┃ rs/archive/2026/customers/with-a-very-long-name/invoices/and-receipts-for-the-year   ✓ Free
- Programs              │  https://atlas-exec-1.cloud.example.test/orders/archive/2026/customers/with-a-very-   ⧉ copy ⓘ
+ Programs              │  https://atlas-exec-1.cloud.example.test/orders/archive/2026/customers/with-a-very-   [copy] ⓘ
  Schedules             │  long-name/invoices/and-receipts-for-the-year
 ▌Scripts               │  When it runs
  Logs                  │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
  Tunnels               │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │
  Notes                 │  │     It runs each time someone or a program │ │     It also runs by itself at the times    │
- AI                    │  │     calls its address.                     │ │     you set, and still answers its         │
+ AI    Waiting for you │  │     calls its address.                     │ │     you set, and still answers its         │
  VMs                   │  │                                            │ │     address.                               │
                        │  └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
                        │  [□ off] Also make a public link

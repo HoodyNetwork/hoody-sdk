@@ -16,7 +16,7 @@ On atlas ▾             │    [+ New Bot]  How to connect  What a Bot can do
  Logs                  │
  Tunnels               │
  Notes                 │  Questions
- AI                    │  ▸ What is a Bot, and where does it run?
+ AI    Waiting for you │  ▸ What is a Bot, and where does it run?
  VMs                   │  ▸ What is the default Bot of a realm?
                        │  ▸ What is a link, and what do keys do?
                        │  ▸ What do Other websites (CORS) and the call limits mean?

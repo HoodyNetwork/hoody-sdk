@@ -16,23 +16,23 @@ On atlas ▾             │    This Hub cannot read what its VM program
  Logs                  │
  Tunnels               │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Notes                 │  VMs need a bare-metal server, with KVM on for the computer.
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI    Waiting for you │  ─────────────────────────────────────────────────────────────────────────────────────────────
 ▌VMs                   │
-                       │  Run VMs on this computer        [■ on ]
-                       │  Bare metal · KVM is on for
-                       │  this computer.
+                       │  Run VMs on this computer                                                             [■ on ]
+                       │  Bare metal · KVM is on for this computer.
                        │
                        │
                        │
-Account                │
- Plans & Billing       │  Questions
- Referrals             │  ▸ What is a VM?
- Keys and tokens       │  ▸ Why can't my computer run VMs?
- API                   │  ▸ How do I see a VM's screen?
- Notifications      26 │  ▸ How do I install Windows?
- Account               │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
- + Rent servers        │  ▸ Is the console line a terminal?
+                       │
+Account                │  Questions
+ Plans & Billing       │  ▸ What is a VM?
+ Referrals             │  ▸ Why can't my computer run VMs?
+ Keys and tokens       │  ▸ How do I see a VM's screen?
+ API                   │  ▸ How do I install Windows?
+ Notifications      26 │  ▸ How do I reach a website that runs in a VM?
+ Account               │  ▸ Why did my VM stop or not start?
+                       │  ▸ Is the console line a terminal?
+ + Rent servers        │
  Guide                 │
  Support             2 │
                        │

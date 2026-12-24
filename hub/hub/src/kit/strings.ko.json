@@ -119,6 +119,7 @@
   "select.search": "검색…",
   "select.more_other": "일치하는 항목이 {{count}}개 더 있어요. 검색어를 입력해 목록을 추리세요.",
   "faq.title": "질문",
+  "faq.all": "질문 {{total}}개 모두 보기",
   "faq.peek": "답변",
   "upgrade.near": "{{label}}: 잔여량 부족",
   "upgrade.full": "{{label}}: 한도 도달",

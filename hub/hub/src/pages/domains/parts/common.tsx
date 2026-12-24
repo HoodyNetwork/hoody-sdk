@@ -1,15 +1,52 @@
-// What every Domains screen shares: the view switch between the four lists, the words for each status the API sends,
+// What every Domains screen shares: the view switch between the lists, the words for each status the API sends,
 // the refusal sentences, the "not available yet" rule for a value the API has not got, and the band of a write that
 // may have gone through (Check again only reads; Stop tracking is warned).
-import { useCan, type HeldRow } from '@core';
-import { Band, HeldBand, PageLinkTo, StatusPill, byLocale, formatDate, useGo, useStrings, type PageViews, type Tone } from '@kit';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { hostEnv, useCan, type HeldRow } from '@core';
+import { Band, Button, HeldBand, PageLinkTo, StatusPill, byLocale, formatDate, useGo, useStrings, type PageViews, type Tone } from '@kit';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { links as supportLinks } from '../../support/links';
+import { useAddressesShown } from '../addresses/limits';
+import addressStrings from '../addresses/strings.en.json';
 import { unprovableHold, type Write, type WriteResult } from '../data';
 import { cents, confirmingAt, daysUntil, pillOf, renewJumps, stillConfirming, type CheckStatus, type Domain, type DomainStatus, type VerificationStatus } from '../logic';
 import strings from '../strings.en.json';
 
 export type T = ReturnType<typeof useStrings<typeof strings>>;
+
+/** An acceptance of the registration agreement belongs to one owner and one agreement. Another owner, or a read that names
+ *  another address (or none any more), takes it back, for good: the first one chosen again is asked again. A read again
+ *  that names the same address changes nothing.
+ *  `owner`: who is shown, down to the revision or the typed details (null: nobody yet). `url`: null: the read names no
+ *  agreement; undefined: not read yet. `settled`: the last read of it is in and did not fail; until then the box can't be
+ *  ticked. `kept`: a send is held with what it was sent with, so nothing is taken back meanwhile. */
+export function useAcceptance({ owner, url, settled, kept = false }: { owner: string | null; url: string | null | undefined; settled: boolean; kept?: boolean }) {
+  const [given, setGiven] = useState<{ owner: string; url: string | null } | null>(null);
+  const gone = given !== null && !kept && (given.owner !== owner || (url !== undefined && given.url !== url));
+  if (gone) setGiven(null);
+  const can = settled && owner !== null && url !== undefined;
+  return { agreed: given !== null && !gone, can, accept: (on: boolean) => setGiven(on && can ? { owner, url } : null) };
+}
+
+/** For a button that goes away with what it was about (Check again, once the answer is in): its ref. When it goes while it
+ *  has the focus, `to` places the focus on; a person who has moved on keeps theirs. Web only: a terminal moves the focus
+ *  itself. */
+export function useFocusHandOff(to: () => void): (el: HTMLButtonElement | null) => void {
+  const button = useRef<HTMLButtonElement | null>(null);
+  const had = useRef(false);
+  const ref = useCallback((el: HTMLButtonElement | null) => {
+    // Taken off (null) just before the button leaves the page, so it still has the focus here; a ref only set anew
+    // gives the button back at once.
+    had.current = el === null && button.current !== null && hostEnv().browserPage === true && document.activeElement === button.current;
+    button.current = el;
+  }, []);
+  // After every render, before the page is drawn: nothing else takes the focus in between.
+  useLayoutEffect(() => {
+    if (!had.current) return;
+    had.current = false;
+    to();
+  });
+  return ref;
+}
 
 /** The longest delay a timer takes (a longer one fires at once). */
 export const MAX_TIMER_MS = 2_147_483_647;
@@ -71,18 +108,20 @@ export function ThenPrice({ first, renew }: { first: number | null | undefined; 
   return renewJumps(first, renew) ? <StatusPill plain dot tone="warn" tip={t('price.renewJumpTip')}>{p}</StatusPill> : <>{p}</>;
 }
 
-/** The four lists of the page, as one view switch. */
-export type View = 'list' | 'find' | 'prices' | 'contacts';
-const VIEW_PATH: Readonly<Record<View, string>> = { list: '/domains', find: '/domains/new', prices: '/domains/tlds', contacts: '/domains/contacts' };
+/** The lists of the page, as one view switch: Free addresses only while the API has them. */
+export type View = 'list' | 'addresses' | 'find' | 'prices' | 'contacts';
+const VIEW_PATH: Readonly<Record<View, string>> = { list: '/domains', addresses: '/domains/addresses', find: '/domains/new', prices: '/domains/tlds', contacts: '/domains/contacts' };
 export function useViews(value: View): PageViews<View> {
   const t = useStrings(strings);
+  const a = useStrings(addressStrings);
   const go = useGo();
-  return {
-    label: t('views'),
-    value,
-    items: (['list', 'find', 'prices', 'contacts'] as const).map((id) => ({ id, label: t(`view.${id}`) })),
-    onChange: (id) => go(VIEW_PATH[id]),
-  };
+  const { shown: addresses } = useAddressesShown();
+  const items: PageViews<View>['items'] = [
+    { id: 'list', label: t('view.list') },
+    ...(addresses ? [{ id: 'addresses' as const, label: a('title') }] : []),
+    ...(['find', 'prices', 'contacts'] as const).map((id) => ({ id, label: t(`view.${id}`) })),
+  ];
+  return { label: t('views'), value, items, onChange: (id) => go(VIEW_PATH[id]) };
 }
 
 /** Domains are the account's own: a session on an access key does not reach them. */
@@ -165,6 +204,8 @@ export interface Refused {
   readonly r: WriteResult;
   /** The page's own sentence for this refusal, when its code's shared one does not fit (said instead of it). */
   readonly text?: string;
+  /** Where to go from it. */
+  readonly go?: { readonly label: string; readonly onPress: () => void };
 }
 
 /** The last refusal of a screen or a form, shown in place by RefusalBand until dismissed or replaced. */
@@ -206,7 +247,7 @@ export function RefusalBand({ refused, onDismiss }: { refused: Refused | null; o
       icon="warn"
       error={refused.r}
       onDismiss={onDismiss}
-      actions={code && ASKS_SUPPORT.has(code) ? <PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo> : undefined}
+      actions={refused.go ? <Button literal variant="secondary" size="sm" onPress={refused.go.onPress}>{refused.go.label}</Button> : code && ASKS_SUPPORT.has(code) ? <PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo> : undefined}
     >
       {wait === null ? said : waitKey ? t(waitKey, { count: wait }) : t('refusal.withWait', { text: said, count: wait })}
     </Band>

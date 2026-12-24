@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains                                                 + Get a free address  █
+ A free address opens one app or script on your computer, at a short name      █
+ you choose. HTTPS is included.                                                █
+  Your domains   Free addresses   Find a domain   Prices   Contacts            █
+ ───────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────── █
+ │ i You have 4 addresses, more than your plan includes (1). They   See plans  █
+ │   all keep working, but you can't add another.                              █
+ Addresses              Changes left             New names left                █
+ 4 of 1                 21                       8                             █
+ Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days          █
+ ── Your free addresses ────────────────────────────────────────────────────── █
+ / Search addresses     Filters ▾     4 addresses  [↻ Refresh]  View options ▾ █
+ ▌ corner-bakery.link.example                                ● Live          ⋯ █
+   App on port 3000, on atlas                                                  █
+   still-river-falcon-42.link.example                        ● Getting ready ⋯ █
+   App on port 8001, on atlas                                                  █
+   This page shows it as soon as it's ready.                                   ▀
+   team-dashboard.link.example                               ● Moving        ⋯
+   App on port 8443, on atlas
+   Moving to atlas. It opens on cedar until atlas is ready.
+   signup-form.link.example                                  ● Live          ⋯
+   Script /hooks/signup, on cedar
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,24 @@
+ Get a free address                                                   [× Close]
+ Anyone with the address can open it.
+ ──────────────────────────────────────────────────────────────────────────────
+ Computer
+ │ ● atlas ▾
+
+ What it opens
+ │ Another app, by port ▾
+
+ Port the app listens on
+ ┃ 8501
+ ✗ A built-in program of the computer uses this port, so an address can't open
+   it. Run your app on another port, for example 3000.
+
+ [ ] The app serves HTTPS itself
+
+ Name
+ │ amber-falcon-river-42                                          [Random name]
+ amber-falcon-river-42.link.example is free.
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Use another port.                                   [Cancel]   Create address

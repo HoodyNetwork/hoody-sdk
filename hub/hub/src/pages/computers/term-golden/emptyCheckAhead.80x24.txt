@@ -3,22 +3,22 @@
  Your computers: start them, open a terminal, and manage access.
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
- · Complete the check for your free server                                    █
-   We're adding free servers. Complete a short check to get in line for       █
-   one.                                                                       █
-   [↻ Check again]                                                            █
+ ── Complete the check for your free server ──────────────────────────────────█
+ We're adding free servers. Complete a short check to get in line for one.    █
+                                                                              █
+ [↻ Check again]                                                              █
                                                                               █
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ ⇗ The free-server check runs in a web browser. When it's done, press      │█
- │ Check again.                                                              │█
- │ Open the free-server check on the web:                                    │█
- │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1          │█
- │ [c Copy link] [r QR code]                                                 │█
- └───────────────────────────────────────────────────────────────────────────┘█
+ │ Check again.                                                              │▀
+ │ Open the free-server check on the web:                                    │
+ │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1          │
+ │ [c Copy link] [r QR code]                                                 │
+ └───────────────────────────────────────────────────────────────────────────┘
 
- Questions
- ▸ What does a new computer come with?
- ▸ What are realms and projects?
- ▸ What does First project mean?
- ▸ How do People and Access rules work together?
+ Prefer a paid server?
+
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses
+
+ ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -250,7 +250,6 @@ describe('standalone mode', () => {
 
 describe('the origins the file is built with', () => {
   it('are plain literals on the API host stem, each written once', () => {
-    // A published shared.js has no second origin: the release removes it with the local-build part.
     const names = ['STANDALONE_ORIGIN'];
     for (const name of names) {
       const found = [...sharedSource.matchAll(new RegExp(`^var ${name} = '([^']*)';$`, 'gm'))].map((m) => m[1] ?? '');

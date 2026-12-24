@@ -65,5 +65,19 @@
   "provided.reason.paused": "已暂停",
   "provided.reason.retired": "已停止提供",
   "provided.reason.unavailable": "此处不可用",
-  "provided.reason.other": "不可用"
+  "provided.reason.other": "不可用",
+  "tip.pending_proof": "Hoody 还没有找到证明此域名归你所有的 DNS 记录。",
+  "tip.verified": "所有权已验证，但邮件设置尚未完成。",
+  "tip.active": "Hoody 已找到此域名收发邮件所需的全部 DNS 记录。",
+  "tip.failing": "上次检查 DNS 记录失败，邮件可能会无法送达。",
+  "tip.review": "Hoody 客户支持正在审核此域名。目前你无需操作。",
+  "tip.lost": "其他人已证明拥有此域名，因此它的地址已停用。",
+  "tip.suspended": "Hoody 客户支持已暂停此域名。它的地址暂时无法接收或发送邮件。",
+  "tip.other": "Hub 无法识别此域名的当前状态。",
+  "reduced.proveTitle": "验证你的域名",
+  "reduced.title": "域名设置详情",
+  "reduced.prove": "添加一条 DNS 记录即可证明 {{domain}} 归你所有。以整个账号（而非单个领域）登录后，即可看到步骤和记录。",
+  "reduced.where": "当前登录只覆盖一个领域。以整个账号登录后，即可看到此域名的设置步骤和 DNS 记录。",
+  "reduced.proveAll": "添加一条 DNS 记录即可证明 {{domain}} 归你所有。步骤和记录显示在“所有领域”视图中。",
+  "reduced.whereAll": "此视图只显示一个领域。此域名的设置步骤和 DNS 记录显示在“所有领域”视图中。"
 }

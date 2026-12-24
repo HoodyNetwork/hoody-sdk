@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add funds                                                                            [× Close]
  Computers             │ Waiting to confirm your last request.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ │                                                
  Logs                  │ │                                                                                            │
  Tunnels               │ └────────────────────────────────────────────────────────────────────────────────────────────┘
  Notes                 │
- AI                    │ Don't start a new payment yet. Sending the same request again opens the same payment page, not
+ AI    Waiting for you │ Don't start a new payment yet. Sending the same request again opens the same payment page, not
  VMs                   │ a second one.
                        │
                        │ ▸ How does adding funds work?

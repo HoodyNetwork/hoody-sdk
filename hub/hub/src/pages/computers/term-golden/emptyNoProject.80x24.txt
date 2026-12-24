@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
+ Computers                                                [Use with your agent]
+ Projects group your computers. Each computer is in one project.
+  Computers   Servers   Projects
+ ──────────────────────━━━━━━━━━━──────────────────────────────────────────────
+ ── Get your own computers and Bots ──────────────────────────────────────────█
+ Pick a shared plan, or a whole machine for you alone.                        █
+                                                                              █
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses                 █
+                                                                              █
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────┐█
+ ┃ Shared plan                 · Plus ┃  │ Bare metal     · Instant delivery │█
+ ┃ Your own Computers+Bots on a       ┃  │ A whole machine for you alone.    │█
+ ┃ shared machine.                    ┃  │ From $29.90 / month               │▀
+ ┃ From $10 / month                   ┃  │ For 30 days, paid from your       │
+ ┃ Paid monthly from your wallet      ┃  │ wallet                            │
+ ┃  Get a shared plan                 ┃  │ [Rent a whole machine]            │
+ ┃ vCPU cores                       3 ┃  │ Cores                           4 │
+ ┃ Memory                        6 GB ┃  │ Memory                      32 GB │
+ ┃ Disk                         75 GB ┃  │ Disk                2x 480 GB SSD │
+ ┃ Computers                 Up to 12 ┃  │ Location           CA Beauharnois │
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────┘
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

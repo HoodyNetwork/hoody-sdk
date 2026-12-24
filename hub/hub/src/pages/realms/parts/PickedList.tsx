@@ -1,5 +1,5 @@
 // Show the selected computers in table order. The summary can start with a short list and expand in the page.
-import { ComputerMark, TextButton, useStrings } from '@kit';
+import { Button, ComputerMark, Row, useStrings } from '@kit';
 import { useId, useState } from 'react';
 import strings from '../strings.en.json';
 import css from '../view.module.css';
@@ -28,9 +28,11 @@ export function PickedList({ count, label, items, preview = items.length }: Pick
         {shown.map((r) => <li key={r.id}><ComputerMark color={r.color} />{r.name}</li>)}
       </ul>
       {long && (
-        <TextButton aria-expanded={expanded} aria-controls={listId} onPress={() => setExpanded((open) => !open)}>
-          {t(expanded ? 'summary.less' : 'summary.more')}
-        </TextButton>
+        <Row>
+          <Button variant="ghost" size="sm" aria-expanded={expanded} aria-controls={listId} onPress={() => setExpanded((open) => !open)}>
+            {t(expanded ? 'summary.less' : 'summary.more')}
+          </Button>
+        </Row>
       )}
     </>
   );

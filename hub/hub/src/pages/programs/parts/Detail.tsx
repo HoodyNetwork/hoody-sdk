@@ -3,7 +3,7 @@
 // aliases, with Start a port as its primary) and the Sandbox.
 import type { AliasRow } from '@core';
 import {
-  AnatomySection, Band, Button, CardScope, ConfirmDialog, DetailFooter, DetailPage, Facts, InfoTip, SettingRow, Stack, StatusPill, Switch, TextButton, When, useDetailPane, useStrings, type FaqItem, type MenuEntry, type Translate,
+  AnatomySection, Band, Button, CardScope, ConfirmDialog, DetailFooter, DetailPage, Facts, InfoTip, SettingRow, Stack, StatusPill, Switch, TextButton, When, placed, useDetailPane, usePageArrangement, useStrings, type FaqItem, type MenuEntry, type Translate,
 } from '@kit';
 import { useId } from 'react';
 import { type Action, type Row as ProgramRow, ask, duration, tone } from '../logic';
@@ -124,6 +124,11 @@ export function ProgramFooter({ row, op, onAct, remove, edit, waitId }: ProgramF
 /** Show the program’s state, available actions, ports and sandbox policy. */
 export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAct, onConfirm, onCancelConfirm, onCheck, onDismiss, onLogs, onRefresh, senderPath, addressOf, onAlias, aliases, aliasesFailed, aliasesLoading = false, remove, computer = '', edit, waitId: givenWaitId }: DetailProps) {
   const t = useStrings(strings);
+  // The theme's arrangement of the program's detail (running/main, nest `detail`): its body (program-main: At a glance,
+  // Ports, Sandbox) and its own footer (program-actions) are blocks it may leave out. The notes about a change that may
+  // have gone through, the problem line and the dialogs always draw. FULL draws everything, as before.
+  const detailArr = usePageArrangement('programs').screen('running', 'main')?.nested.detail;
+  const showMain = placed(detailArr, 'programs.program-main');
   // A removal of the program that is being sent or is not known yet holds its other actions, as a held change does.
   const rmAttempt = remove?.attempt(row.key);
   const edAttempt = edit?.attempt(row.key);
@@ -212,6 +217,8 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
       // In a list's pane the host passes ProgramFooter as the pane's detailFooter (a bar under the scrolling detail). A
       // host with no pane (the details alone) has no such slot: the details draw the same footer themselves.
       {...(!pane && hasProgramFooter(row) ? { footer: <ProgramFooter row={row} op={op} onAct={onAct} remove={remove} edit={edit} waitId={waitId} /> } : {})}
+      arrangement={detailArr}
+      blocks={{ footer: 'programs.program-actions' }}
     >
       <CardScope panelSections>
       <Stack gap={4}>
@@ -260,6 +267,8 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
           <RemoveNote attempt={rmAttempt} onCheck={(a) => remove.check(row.key, a)} onDismiss={(a) => remove.dismiss(row.key, a)} />
         ) : null}
         {op && op.status !== 'working' && <OpNote op={op} name={nameText} onCheck={(o) => onCheck(row, o)} onDismiss={(o) => onDismiss(row, o)} {...(senderPath ? { senderPath } : {})} />}
+        {showMain ? (
+        <>
         <AnatomySection id="glance" title={t('detail.glance')} headless={row.scope === 'temporary'}>
           <Facts layout="spec" columns={1} items={facts} label={t('detail.facts')} />
           {showStartup && row.can.boot ? <SettingRow fact label={t('fact.startup')}>{startup}</SettingRow> : null}
@@ -279,6 +288,8 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
           aliasesLoading={aliasesLoading}
         />
         <SandboxPanel key={`sandbox|${row.key}`} row={row} onRestart={() => onAct(row, 'restart', { port: null, range: all })} restartHeld={off} />
+        </>
+        ) : null}
       </Stack>
       </CardScope>
     </DetailPage>

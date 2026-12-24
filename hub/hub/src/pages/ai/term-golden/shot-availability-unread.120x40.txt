@@ -7,7 +7,7 @@
  Domains               │    Choose a shared plan to get started, or rent a whole server with bare
  Board                 │    metal.
  Demo                  │
- Vault                 │     View shared plans  [Bare metal] [Add funds]  Try again
+ Vault                 │     View shared plans   Bare metal  Add funds  Try again
                        │    Adding funds tops up your wallet. Choose a server separately.
 On this computer       │
  Programs              │

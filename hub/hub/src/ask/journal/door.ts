@@ -312,7 +312,7 @@ function ticketOf(a: readonly unknown[]): Rec | null {
 const MEMBERS: Record<keyof AgentIO, true> = {
   health: true, version: true, authStatus: true, probe: true, signIn: true, sessions: true, create: true, attach: true, turn: true,
   turns: true, receipt: true, command: true, interrupt: true, stop: true, commandGet: true, withdraw: true, acpDefault: true, createKeyGet: true, createKeyRetire: true, turnByKey: true,
-  turnKeyRetire: true, commandByKey: true, commandKeyRetire: true, state: true, claudeCode: true, replay: true, transcript: true, confirm: true, answer: true,
+  turnKeyRetire: true, commandByKey: true, commandKeyRetire: true, state: true, claudeCode: true, delegated: true, replay: true, transcript: true, confirm: true, answer: true,
   approval: true, yolo: true, cancel: true, reviewReports: true, cancelTask: true, stream: true, computer: true, start: true, alive: true, replaceLogin: true, signInState: true, owner: true,
 };
 /** The engine's only io. A journaled method needs its ticket and a matching call; every other member of AgentIO passes through,

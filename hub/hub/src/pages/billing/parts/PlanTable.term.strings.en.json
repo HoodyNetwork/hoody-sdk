@@ -1,0 +1,17 @@
+{
+  "table.buy": "You buy",
+  "table.item": "{{plan}}, a separate server",
+  "table.pay": "You pay",
+  "table.month": "{{amount}} each month",
+  "table.each_one": "{{amount}} every {{count}} month at today's rate",
+  "table.each_other": "{{amount}} every {{count}} months at today's rate",
+  "table.eachYear": "{{amount}} each year at today's rate",
+  "table.fromWallet": "{{price}}, from your wallet",
+  "table.wallet": "Wallet balance",
+  "table.now": "{{now}} now",
+  "table.nowAfter": "{{now}} now, {{after}} after",
+  "table.nowShort": "{{now}} now, short by {{short}}",
+  "table.credit": "Referral credit",
+  "table.creditFirst": "{{amount}}, used first",
+  "table.short": "Short by"
+}

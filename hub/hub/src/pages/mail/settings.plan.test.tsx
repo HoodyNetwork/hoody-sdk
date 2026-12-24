@@ -1,6 +1,6 @@
 // Mailbox settings follow the plan and the key's send right before a press, as the API does:
 //   - the AI filter's Test is off when the plan has no AI filter (the API refuses the test then);
-//   - Save with the outgoing filter on needs a key that may send, whether the save turns it on or keeps it on;
+//   - a save that changes what the outgoing filter does needs a key that may send; one of the incoming settings does not;
 //   - the plus-addressing switch stays off when the plan leaves plus addressing out (turning it off stays possible).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -53,11 +53,47 @@ describe('the AI filter section follows the plan and the send right', () => {
     gate.send = false;
     await renderPage(page, { path: PATH, rules: [filter({ enabled_out: true })] });
     const section = (await screen.findByRole('heading', { name: strings['aifilter.title'] }, WAIT)).closest('section') as HTMLElement;
-    const rulesBox = await within(section).findByRole('textbox', { name: new RegExp(strings['aifilter.rulesIn']) }, WAIT);
-    await userEvent.type(rulesBox, 'Keep receipts');
+    const rulesBox = await within(section).findByRole('textbox', { name: new RegExp(strings['aifilter.rulesOut']) }, WAIT);
+    await userEvent.type(rulesBox, 'No ads');
     const save = await within(section).findByRole('button', { name: strings['box.save'] }, WAIT);
     await waitFor(() => expect(save).toHaveAccessibleDescription(strings['tok.send']), WAIT);
     expect(save.getAttribute('aria-disabled')).toBe('true');
+    cleanup();
+  });
+
+  it('turning the outgoing filter off needs the send right too: Save is off with the reason, nothing is sent, and Discard turns it back on', async () => {
+    gate.send = false;
+    const bodies: unknown[] = [];
+    const set = reply(routes.aiFilterSet, (r) => { bodies.push(r.body); return answers.refused(403, 'FORBIDDEN'); });
+    await renderPage(page, { path: PATH, rules: [set, filter({ enabled_out: true })] });
+    const section = (await screen.findByRole('heading', { name: strings['aifilter.title'] }, WAIT)).closest('section') as HTMLElement;
+    const out = () => within(section).getByRole('switch', { name: strings['aifilter.out'] });
+    await waitFor(() => expect(out()).toBeChecked(), WAIT);
+    await userEvent.click(out());
+    await waitFor(() => expect(out()).not.toBeChecked(), WAIT);
+    const save = await within(section).findByRole('button', { name: strings['box.save'] }, WAIT);
+    await waitFor(() => expect(save).toHaveAccessibleDescription(strings['tok.send']), WAIT);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    await userEvent.click(save);
+    expect(bodies).toEqual([]);
+    await userEvent.click(within(section).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(out()).toBeChecked(), WAIT);
+    expect(bodies).toEqual([]);
+    cleanup();
+  });
+
+  it('the incoming rules never need the send right, also with the outgoing filter on', async () => {
+    gate.send = false;
+    const bodies: unknown[] = [];
+    const set = reply(routes.aiFilterSet, (r) => {
+      bodies.push(r.body);
+      return answers.ok({ mailbox_id: MB_MAIN, enabled_in: false, enabled_out: true, model: 'hoody-ai/hoody-free', rules_in: 'Keep receipts', rules_out: '', strict_mode: false, updated_at: NOW });
+    });
+    await renderPage(page, { path: PATH, rules: [set, filter({ enabled_out: true })] });
+    const section = (await screen.findByRole('heading', { name: strings['aifilter.title'] }, WAIT)).closest('section') as HTMLElement;
+    await userEvent.type(await within(section).findByRole('textbox', { name: new RegExp(strings['aifilter.rulesIn']) }, WAIT), 'Keep receipts');
+    await userEvent.click(await within(section).findByRole('button', { name: strings['box.save'] }, WAIT));
+    await waitFor(() => expect(bodies).toEqual([{ rules_in: 'Keep receipts' }]), WAIT);
     cleanup();
   });
 });

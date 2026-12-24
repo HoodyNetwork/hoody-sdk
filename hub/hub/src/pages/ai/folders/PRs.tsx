@@ -6,7 +6,7 @@
 // confirmed in the Hub, naming what they do. Account failures use the shared typed words (Repository.tsx AccountFailure).
 import { asUnknown, errorInfo, type HeldChange, type Outcome } from '@core';
 import {
-  ConfirmDialog, DataTable, Dialog, EmptyState, ErrorState, Facts, Link, OutcomeBanner, RadioGroup, Skeleton, Stack, Tag, TextField,
+  ComputerReads, ConfirmDialog, DataTable, Dialog, EmptyState, ErrorState, Facts, Link, OutcomeBanner, RadioGroup, Skeleton, Stack, Tag, TextField,
   createColumnHelper, useStrings, type RowActionEntry,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
@@ -43,7 +43,16 @@ function NoList({ identity, at, names }: { identity: ReturnType<typeof useRepoId
   const account = accountOf(identity.error);
   if (account) return <AccountFailure kind={account} at={at} names={names} onRetry={() => void identity.refetch()} size="sm" />;
   if (identity.error) {
-    return <ErrorState title={t('identity.failed.title')} body={t('identity.failed.body')} error={identity.error} onRetry={() => void identity.refetch()} retrying={identity.isFetching} />;
+    // What the folder needs is said only when gh itself could not name the repository; any other failure (no answer, the
+    // computer's own password or access settings, a slow computer) keeps the kit's words for a computer's read.
+    const { code, status } = errorInfo(identity.error);
+    const needs = (code === 'no_remote' || code === 'git_command_failed') && status !== 503;
+    return (
+      <ComputerReads
+        {...(needs ? { words: { unknown: t('identity.failed.body') } } : {})}
+        failures={[{ id: 'repository', context: t('identity.failed.title'), at: identity.errorUpdatedAt, retry: identity.refetch, busy: identity.isFetching, ...(needs ? { reason: 'unknown' as const } : {}), error: identity.error }]}
+      />
+    );
   }
   return <Skeleton variant="table" rows={3} columns={3} />;
 }

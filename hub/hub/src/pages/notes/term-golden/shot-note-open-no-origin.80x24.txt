@@ -1,8 +1,7 @@
- ≡  ▐━┓ HOODY  Notes                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Notes  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notes  Esc
  Weekly plan                                       [⇗ Open outside the Hub] [⋯]
  atlas · Work · Changed 12 minutes ago
-
   ┌──────────────────────────────────────────────────────────────────────────┐
   │ ⇗ A note is a page of the Notes program, which a terminal cannot draw.   │
   │ The button above opens the note itself.                                  │
@@ -10,6 +9,7 @@
   │ /auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notes                     │
   │ [c Copy link]                                                            │
   └──────────────────────────────────────────────────────────────────────────┘
+
 
 
 

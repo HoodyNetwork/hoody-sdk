@@ -1,5 +1,5 @@
-// The Bot page puts the keyboard on a waiting Bot's approval card (its Allow once) only while nobody holds it: opening a waiting Bot lands
-// on the card, but a card that arrives while the person types (the Activity composer, any field) or has a dialog open
+// The Bot page puts the keyboard on a waiting Bot's approval card (the card itself: typed words decide nothing) only while nobody holds
+// it: opening a waiting Bot lands on the card, but a card that arrives while the person types (the Activity composer, any field) or has a dialog open
 // leaves their focus where it is, so the rest of their letters never fall through to page shortcuts (s opened Settings).
 import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
@@ -9,12 +9,14 @@ import type { BotView } from './data';
 import page from './page';
 import S from './strings.en.json';
 import K from '@kit/agent/Conversation.strings.en.json';
+import { withGateArm } from '@kit/agent/gateArm';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
+const SUPPORT = 'c-atlas~a1b2c3d4e5f60718293a4b5c~support';
 const at = `/bots?sel=${encodeURIComponent(CHIEF)}`;
 
 // `hidden`: while true, the view read of CHIEF has no gate (it has not arrived yet); `arrive()` brings it in.
-// `replace()` swaps the gate for a newer one (another id) with no empty read between.
+// `replace()` swaps the gate for a newer one (another id) with no empty read between. `both`: SUPPORT waits too, its gate with the same number.
 const W = vi.hoisted(() => {
   const subs = new Set<() => void>();
   const tell = () => {
@@ -23,6 +25,7 @@ const W = vi.hoisted(() => {
   return {
     hidden: false,
     gateId: '',
+    both: false,
     subs,
     arrive() {
       this.hidden = false;
@@ -50,12 +53,14 @@ vi.mock('@app/fixtures', async (orig) => {
               W.subs.add(f);
               return () => W.subs.delete(f);
             },
-            () => `${W.hidden}:${W.gateId}`,
+            () => `${W.hidden}:${W.gateId}:${W.both ? 'both' : ''}`,
           );
-          if (pageId !== 'bots' || key !== 'view' || snap === 'false:' || !r.data) return r;
+          if (pageId !== 'bots' || key !== 'view' || snap === 'false::' || !r.data) return r;
           const views = r.data as unknown as Record<string, BotView>;
           const v = views[CHIEF];
           if (!v) return r;
+          const other = views[SUPPORT];
+          if (W.both && other) return { ...r, data: { ...views, [SUPPORT]: { ...other, gate: v.gate } } as unknown as T };
           const gate = W.hidden ? null : v.gate && W.gateId ? { ...v.gate, id: W.gateId } : v.gate;
           return { ...r, data: { ...views, [CHIEF]: { ...v, gate } } as unknown as T };
         },
@@ -71,6 +76,7 @@ const extra: Element[] = [];
 beforeEach(() => {
   W.hidden = false;
   W.gateId = '';
+  W.both = false;
   for (const el of extra.splice(0)) el.remove();
 });
 /** The page's own slot (data-hub-page), as the shell's page host draws it. */
@@ -87,7 +93,6 @@ function addToDocument(html: string, into: HTMLElement = document.body): HTMLEle
 const focusCalls = () => vi.spyOn(HTMLElement.prototype, 'focus').mock.contexts;
 
 const card = () => screen.findByRole('region', { name: K['agent.needsApproval'] });
-/** The card's primary control, where the page puts the keyboard (the kit rule: the first enabled control, not the card). */
 const allow = () => screen.findByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) });
 /** focus() was called on the card or anything in it. */
 const touched = (calls: unknown[], c: HTMLElement) => calls.some((el) => el instanceof Node && c.contains(el));
@@ -99,22 +104,32 @@ const settle = () => act(() => new Promise((r) => window.setTimeout(r, 300)));
 describe('the approval card and the keyboard', () => {
   it('opening a Bot that waits for you puts the keyboard on its card', async () => {
     await renderPage(page, { state: 'waitingApprove', path: at });
-    await card();
-    const a = await allow();
-    await waitFor(() => expect(a).toHaveFocus());
+    const c = await card();
+    await waitFor(() => expect(c).toHaveFocus());
+  });
+
+  it('words typed on opening a waiting Bot allow nothing, open nothing and stay with the card', async () => {
+    await renderPage(page, { state: 'waitingApprove', path: at });
+    const c = await card();
+    await waitFor(() => expect(c).toHaveFocus());
+    await userEvent.keyboard('yes, but not now');
+    await settle();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await card()).toHaveFocus();
+    expect(await allow()).toBeEnabled();
   });
 
   it('opening a waiting Bot from the list with the pointer puts the keyboard on its card', async () => {
     await renderPage(page, { state: 'waitingApprove', path: '/bots' });
     await userEvent.click(await listRow());
-    await waitFor(async () => expect(await allow()).toHaveFocus());
+    await waitFor(async () => expect(await card()).toHaveFocus());
   });
 
   it('opening a waiting Bot from the list with Enter puts the keyboard on its card', async () => {
     await renderPage(page, { state: 'waitingApprove', path: '/bots' });
     (await listRow()).focus();
     await userEvent.keyboard('{Enter}');
-    await waitFor(async () => expect(await allow()).toHaveFocus());
+    await waitFor(async () => expect(await card()).toHaveFocus());
   });
 
   it('a card that arrives while the person types in the composer leaves their focus there, and every letter in the box', async () => {
@@ -133,11 +148,24 @@ describe('the approval card and the keyboard', () => {
     expect(screen.queryByRole('dialog', { name: /settings/i })).toBeNull();
   });
 
+  it('a card that arrives while the box, still empty, has the keyboard from opening the Bot leaves it there: a key on its way presses nothing', async () => {
+    W.hidden = true;
+    await renderPage(page, { state: 'waitingApprove', path: at });
+    const box = await screen.findByRole('textbox', { name: S['say.label'] });
+    await waitFor(() => expect(box).toHaveFocus());
+    const calls = focusCalls();
+    act(() => W.arrive());
+    const c = await card();
+    await settle();
+    expect(box).toHaveFocus();
+    expect(touched(calls, c)).toBe(false);
+  });
+
   it('a card that arrives while a dialog is open leaves the focus in the dialog', async () => {
     W.hidden = true;
     await renderPage(page, { state: 'waitingApprove', path: at });
-    await userEvent.click(await screen.findByRole('button', { name: S['bot.more'] }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${S['bot.settingsButton']}`) }));
+    // A running Bot with no card yet, on the Activity tab: Bot settings is the header's main button (Stop is the activity line's).
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${S['bot.settingsButton']}`) }));
     const dlg = await screen.findByRole('dialog');
     const inside = document.activeElement;
     expect(dlg.contains(inside)).toBe(true);
@@ -203,19 +231,57 @@ describe('the approval card and the keyboard', () => {
   it('a newer gate takes the keyboard over from the card it replaces, and leaves focus held elsewhere', async () => {
     await renderPage(page, { state: 'waitingApprove', path: at });
     const old = await card();
-    const oldAllow = await allow();
-    await waitFor(() => expect(oldAllow).toHaveFocus());
+    // The person had moved to Allow once of the old card: the new one gets the keyboard itself, not its Allow once.
+    (await allow()).focus();
     act(() => W.replace('gate-2'));
     await waitFor(async () => {
       const next = await card();
       expect(next).not.toBe(old);
-      expect(await allow()).toHaveFocus();
+      expect(next).toHaveFocus();
     });
     // Focus on another control of the page stays there when the gate is replaced again.
-    const stop = screen.getByRole('button', { name: S['bot.stop'] });
+    const stop = screen.getByRole('button', { name: 'Stop Chief' });
     stop.focus();
     act(() => W.replace('gate-3'));
     await settle();
     expect(stop).toHaveFocus();
+  });
+
+  it('a press on its way to one gate does not answer the one that took its place; a moment later a press does', async () => {
+    let now = 10_000;
+    const back = withGateArm(600, () => now);
+    try {
+      await renderPage(page, { state: 'waitingApprove', path: at });
+      await card();
+      now += 5_000;
+      act(() => W.replace('gate-2'));
+      now += 100;
+      await userEvent.click(await allow());
+      await settle();
+      expect(await allow()).toBeEnabled();
+      now += 600;
+      await userEvent.click(await allow());
+      await waitFor(() => expect(screen.queryAllByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) }).filter((b) => !(b as HTMLButtonElement).disabled)).toEqual([]));
+    } finally { back(); }
+  });
+
+  // Each Bot counts its approvals from 1. The card stands above the tabs on every tab but Activity, so it would stay in place.
+  it('another Bot whose approval has the same number gets its own card, and a press on its way to the first does not answer it', async () => {
+    let now = 10_000;
+    const back = withGateArm(600, () => now);
+    W.both = true;
+    try {
+      const { router } = await renderPage(page, { state: 'waitingApprove', path: `${at}&tab=work` });
+      const first = await allow();
+      now += 5_000;
+      await act(async () => { router.history.push(`/bots?sel=${encodeURIComponent(SUPPORT)}&tab=work`); });
+      await waitFor(() => expect(first).not.toBeInTheDocument());
+      await userEvent.click(await allow());
+      await settle();
+      expect(await allow()).toBeEnabled();
+      now += 600;
+      await userEvent.click(await allow());
+      await waitFor(() => expect(screen.queryAllByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) }).filter((b) => !(b as HTMLButtonElement).disabled)).toEqual([]));
+    } finally { back(); }
   });
 });

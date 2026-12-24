@@ -3,9 +3,9 @@
 // retry of the walk; a computer no page holds is not known to be gone (pages are read at different moments).
 import { CoreQueryProvider, answers, computersPage, containersRoute, reply, type FixtureRule } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderHook, renderPage, screen, userEvent, within } from '@app/testing';
+import { renderHook, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { computers } from './fixtures';
-import { handleOf } from './logic';
+import { handleOf, selOf } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 import stateStrings from '@kit/states/strings.en.json';
@@ -63,7 +63,7 @@ describe('computers: a realm past one API page', () => {
     expect(screen.queryByRole('heading', { level: 2, name: twin.name })).toBeNull();
     expect(r.router.state.location.search).toMatchObject({ sel: handleOf(last) });
     expect(await screen.findByRole('heading', { name: last.name }, { timeout: 15000 })).toBeInTheDocument();
-    expect(r.router.state.location.search).toMatchObject({ sel: handleOf(last) });
+    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ sel: selOf(last) }));
   }, 40000);
 
   it('a second page that fails puts its Details in the detail too (the one-pane layout hides the list band)', async () => {

@@ -41,7 +41,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { EXPLAIN_ALL_MAX, refreshAccess, useAccessMany, useAccessOwn, useComputers, useAccessRules, useAccessScope, useClearAccess, useMyIp, useProjectRules, useProjects, useSetAccess } from '../data';
 import { pageFaq } from '../faq';
 import { links } from '../links';
-import { access as accessOf, ACCESS_PROGRAMS, type AccessProgram, bucket, handleOf, maskUrl, SLUG } from '../logic';
+import { access as accessOf, ACCESS_PROGRAMS, type AccessProgram, bucket, maskUrl, selOf, SLUG } from '../logic';
 import pageStrings from '../strings.en.json';
 import type { Computer, Project } from '../types';
 import { type AccessMode, type AccessRules, type AdvancedWhy, type AccessWrite, type AgentQuestion, askNote, bodyFor, CHANGE_MAX, changeProblem, changeStart, type ClearWrite, clearHeldLine, coversIp, heldRanges, IPS_MAX, ipsText, parseIps, readsAs, sameRanges, shownRange, V4, type OwnState, EXPLAIN_ALL_QUESTION, EXPLAIN_QUESTION, explainAllStart, explainProjectStart, explainStart, maskSeenIds, realmSnapshotParts, snapshotParts, type RealmItem, type Grant, modeOf, type ProjectSnapshotComputer, projectRulesOf, type ProjectRules, summaryOf, type Want } from './access.logic';
@@ -1304,7 +1304,7 @@ export function AccessDrawer({ c, isOpen, onClose, onLanded }: { c: Computer; is
     if (row === null) { setAs({ id: c.id, drawer: true }); return; }
     onClose();
     onLanded?.();
-    go(links.permissions(handleOf(row)));
+    go(links.permissions(selOf(row)));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [isOpen, row === undefined ? 0 : row === null ? 1 : 2, c.id, decided]);
   // Until the list is read there is no telling which it is: nothing shows.

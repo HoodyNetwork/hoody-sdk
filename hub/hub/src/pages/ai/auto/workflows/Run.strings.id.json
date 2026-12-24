@@ -1,5 +1,5 @@
 {
-  "run.menu": "Jalankan...",
+  "run.button": "Jalankan",
   "run.title": "Jalankan {{name}}",
   "run.subtitle": "Di {{computer}}. Eksekusi membuka chat baru dan biayanya sesuai biaya pemanggilan model.",
   "run.problem": "Isi {{name}}.",
@@ -9,7 +9,9 @@
   "run.out.sending": "Memulai {{name}}...",
   "run.out.started": "{{name}} dimulai di chat baru. Pertanyaan yang diajukan menunggu jawaban di sana. Jika tidak ada yang membuka chat atau halaman ini, eksekusi dapat berhenti sekitar 5 menit setelah mulai menunggu.",
   "run.out.picked": "Anda menandai eksekusi ini sebagai yang Anda mulai.",
-  "run.open": "Buka chat eksekusi",
+  "run.close": "Tutup",
+  "run.open": "Buka chat",
+  "run.openRun": "Buka eksekusi",
   "run.out.spendCap": "Batas pengeluaran mencegah eksekusi dimulai, atau file batas pengeluaran agen gagal dibaca. Tidak ada yang dimulai dan tidak ada biaya.",
   "run.out.notFound": "{{name}} sudah tidak ada di {{computer}}. Tidak ada yang dimulai.",
   "run.out.busy": "Agen sedang sibuk sehingga tidak memulai eksekusi. Tidak ada yang dimulai. Anda dapat mencoba lagi.",

@@ -58,9 +58,12 @@ async function open(fx: string, path: string, o: { cols?: number; rows?: number;
 const appsTab = (): SemNode | undefined => flat(tree()).find((n) => n.role === 'tab' && n.name === programs['tab.apps']);
 const launcher = (): SemNode | undefined => dialog(strings['launch.title']);
 const JUPYTER = 'JupyterLab';
-/** JupyterLab's row in Launch an app's found apps (its "Ready to install" chip; the row of the same name under Opened
- *  recently is another list), with its ⋯ (Options); none while the drawer is closed. */
-const findRow = (): SemNode | undefined => { const d = launcher(); return d ? rows(JUPYTER, d).find((r) => r.name.includes(strings['src.catalogue']) && inside(r, 'button', kit['table.rowActions']) !== undefined) : undefined; };
+/** What the catalogue says of JupyterLab (fixtures.ts): on its row under "Ready to install", which names the source once
+ *  for all its rows. */
+const JUPYTER_ABOUT = 'Notebooks in the browser';
+/** JupyterLab's row in Launch an app's found apps (the row of the same name under Opened recently is another list), with
+ *  its ⋯ (Options); none while the drawer is closed. */
+const findRow = (): SemNode | undefined => { const d = launcher(); return d && says(strings['src.catalogue']) ? rows(JUPYTER, d).find((r) => r.name.includes(JUPYTER_ABOUT) && inside(r, 'button', kit['table.rowActions']) !== undefined) : undefined; };
 /** The drawer's one primary: opens the picked row. */
 const openApp = (): SemNode | undefined => inside(launcher(), 'button', strings['pick.open']);
 

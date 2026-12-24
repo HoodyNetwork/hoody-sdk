@@ -17,8 +17,8 @@
  [ ] Sun  [x] Mon  [ ] Tue  [ ] Wed  [ ] Thu  [ ] Fri  [ ] Sat                █
                                                                               █
  Next runs                                                                    █
- Every Monday at 03:30 Times are in the computer's time zone.
- in 3 days                                                       Oct 26, 03:30
- ─────────────────────────────────────────────────────────────────────────────
- in 10 days                                                       Nov 2, 03:30
- ─────────────────────────────────────────────────────────────────────────────
+ Times are in the computer's time zone.                                       █
+ Every Monday at 03:30                                                        █
+ in 3 days   Oct 26, 03:30                                                    █
+ in 10 days  Nov 2, 03:30
+ in 17 days  Nov 9, 03:30

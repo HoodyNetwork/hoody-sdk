@@ -2,7 +2,7 @@
 // the shown screen. Narrow, one at a time: the section strip above the screen. Each screen is one part; the compose
 // drawer and the held-send bands live here so a send that may have gone through stays in reach from every screen.
 import {
-  ContentRegion, DetailPage, Link, formatNumber, ListDetailPage, PaneSeparator, RailFrame, RailNav, RailPane, Select, TablePage, matchScreen, useContainerNarrow, useElementWidth,
+  ContentRegion, DetailPage, ListDetailPage, PaneSeparator, RailFrame, RailNav, RailPane, Select, TablePage, matchScreen, useContainerNarrow, useElementWidth,
   useDrawerParam, useGo, usePaneWidth, useSearchParam, useSubPath, useStrings, Button, type PaneRange, type RailNavItem,
 } from '@kit';
 import { use, useEffect, useMemo, useRef, type FulfilledReactPromise, type PendingReactPromise, type RejectedReactPromise } from 'react';
@@ -10,8 +10,8 @@ import { heldEverywhere, sendingMode } from './logic';
 import { ONE_PANE_MAX_PX } from './onePane';
 import { DomainsFailed, NotYetState, composeWait, domainsDown, mailNotYet, receiveOnlyText, sectionStrip, sharedToSendFrom, useFreeServerWay, useMailCtx } from './parts/common';
 import { sendOff } from './parts/access.pure';
-import { ComposeHost } from './parts/Compose';
-import { MailIdentity } from './parts/MailIdentity';
+import { ComposeHost, ComposeScope } from './parts/Compose';
+import { MailboxRail } from './parts/MailboxRail';
 import s from './parts/MailList.module.css';
 import { MailList } from './parts/MailList';
 import { useRegionHeight } from './regionHeight';
@@ -225,7 +225,8 @@ export default function MailPage() {
   const handle = <PaneSeparator value={railShown} range={range} onChange={setRailW} dir={1} label={t('resize')} />;
   const fill = screen.id === 'mail' || screen.id === 'addresses' || screen.id === 'domains' || screen.id === 'hooks' || screen.id === 'senders' || screen.id === 'forwarding';
   return (
-    <>
+    // The page's sends live above the screens: the compose drawer and the reader's inline reply share them.
+    <ComposeScope>
       <RailFrame ref={layoutRef} width={railShown} regionHeight={height === null ? null : Number(height)} single={noRail} fill={fill}>
         {!noRail && (
           <RailPane
@@ -242,18 +243,7 @@ export default function MailPage() {
             handle={handle}
           >
             {ctx.canRead && ctx.mailboxes?.some((m) => m.address) && (
-              <div className={s.mailboxes} role="group" aria-label={t('rail.inboxes')}>
-                <bdi className={s.caption}>{t('rail.inboxes')}</bdi>
-                {ctx.mailboxes.map((m) => m.address && (
-                  <Link key={m.id} className={s.mailbox} variant="plain" href={`/mail?mb=${encodeURIComponent(m.id)}`}
-                    aria-current={section === 'mail' && mailbox === m.id && !boxP ? 'page' : undefined}
-                    aria-label={m.unread.inbox ? t('navCount.label', { name: m.address, count: m.unread.inbox }) : m.address}>
-                    <MailIdentity small address={m.address} name={m.displayName} />
-                    <bdi className={s.mailboxName}>{m.address.split(/(?=@)/).map((part, index) => <span key={index}>{index > 0 && <wbr />}{part}</span>)}</bdi>
-                    {m.unread.inbox > 0 && <bdi className={s.number}>{formatNumber(m.unread.inbox)}</bdi>}
-                  </Link>
-                ))}
-              </div>
+              <MailboxRail mailboxes={ctx.mailboxes} open={section === 'mail' && !boxP ? mailbox : undefined} />
             )}
           </RailPane>
         )}
@@ -276,6 +266,6 @@ export default function MailPage() {
       </RailFrame>
       {/* Not offered yet, or a key that can't read email: nothing to write from (the screen says why); no drawer. */}
       {!notYet && ctx.canRead && <ComposeHost onMail={screen.id === 'mail'} />}
-    </>
+    </ComposeScope>
   );
 }

@@ -2,39 +2,39 @@
  Home                  │  ‹ Programs  Esc
  Computers             │  hoody-agent  ● Running                                                   + Launch an app  [⋯]
  Files                 │
- Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Email               3 │  Kind                                                                        System program ⓘ█
- Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Board                 │  Up                                                                                    5 days█
- Demo                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Vault                 │  Restarts                                                       Starts again whenever it ends█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
-▌Programs              │                                                                                              █
- Schedules             │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
- Scripts               │  No alias for system programs: their address still shows which computer                      █
- Logs                  │  they run on.                                                                                █
- Tunnels               │  15000 ✓ Running                                                                          [⋯]█
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │  ── Sandbox ─────────────────────────────────────────────────────────────────────────────────█
-                       │  Limits what this program can reach: files, network and resources.                           █
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ RIGHT NOW                                                                                │█
-                       │  │ System programs keep the sandbox they ship with. You can view it                         │█
-                       │  │ here but not change it.                                                                  │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
-Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │  Saved policy                                                                                █
- Keys and tokens       │  None                                                                                        █
- API                   │                                                                                              █
- Notifications      26 │  Used at next start                                                                   Nothing█
- Account               │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  Inbound firewall now                                                        No inbound rules█
- + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Guide                 │  Running program  Not reported. The computer does not say whether the running program is the
- Support             2 │                   sandboxed one: a policy applies when the program starts.
+ Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
+ Email               3 │  Kind      System program ⓘ
+ Domains               │  Up        5 days
+ Board                 │  Restarts  Starts again whenever it ends
+ Demo                  │
+ Vault                 │
+                       │  ── Ports ────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  No alias for system programs: their address still shows which computer
+▌Programs              │  they run on.
+ Schedules             │  15000 ✓ Running                                                                           [⋯]
+ Scripts               │
+ Logs                  │
+ Tunnels               │  ── Sandbox ──────────────────────────────────────────────────────────────────────────────────
+ Notes                 │  Limits what this program can reach: files, network and resources.
+ AI    Waiting for you │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ VMs                   │  │ RIGHT NOW                                                                                 │
+                       │  │ System programs keep the sandbox they ship with. You can view it                          │
+                       │  │ here but not change it.                                                                   │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+                       │
+                       │  Saved policy
+Account                │  None
+ Plans & Billing       │
+ Referrals             │  Used at next start    Nothing
+ Keys and tokens       │  Inbound firewall now  No inbound rules
+ API                   │  Running program       Not reported. The computer does not say whether the running program is
+ Notifications      26 │                        the sandboxed one: a policy applies when the program starts.
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

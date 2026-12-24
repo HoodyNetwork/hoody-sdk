@@ -16,7 +16,7 @@ On atlas ▾             │    H harbor-2                                  ✗ 
  Logs                  │    D delta-4                                   ✗ Failed              Dara Novak                                      Oct 11, 2026, 3:00 AM                          29 GB   ⋯█
  Tunnels               │    I iris-4                                    ✗ Failed              Ana Ruiz                                        Oct 9, 2026, 4:00 PM                           33 GB   ⋯█
  Notes                 │    B boreal-5                                  ✗ Failed              Ben Okafor                                      Oct 8, 2026, 5:00 AM                           37 GB   ⋯█
- AI                    │    G granite-5                                 ✗ Failed              Chen Wei                                        Oct 6, 2026, 6:00 PM                           40 GB   ⋯█
+ AI    Waiting for you │    G granite-5                                 ✗ Failed              Chen Wei                                        Oct 6, 2026, 6:00 PM                           40 GB   ⋯█
  VMs                   │    L lumen-5                                   ✗ Failed              Dara Novak                                      Oct 5, 2026, 7:00 AM                           44 GB   ⋯█
                        │    E ember-6                                   ✗ Failed              Ana Ruiz                                        Oct 3, 2026, 8:00 PM                           48 GB   ⋯█
                        │    J juniper-6                                 ✗ Failed              Ben Okafor                                      Oct 2, 2026, 9:00 AM                           51 GB   ⋯█

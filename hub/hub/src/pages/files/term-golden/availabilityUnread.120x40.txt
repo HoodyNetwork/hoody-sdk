@@ -6,7 +6,7 @@
  Email                 │
  Domains               │  Files are stored on a computer.
  Board                 │  We couldn’t check Free plan availability.
- Demo                  │  [View shared plans] [Bare metal] [Add funds]
+ Demo                  │  [View shared plans]  Bare metal  Add funds
  Vault                 │  Adding funds tops up your wallet. Choose a server separately.
                        │  Try again
 On this computer       │

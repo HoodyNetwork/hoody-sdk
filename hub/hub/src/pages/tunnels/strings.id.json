@@ -54,6 +54,7 @@
   "count_other": "{{count}} entri",
   "noMatch": "Tidak ada koneksi yang cocok",
   "access.line": "Siapa pun yang memiliki alamat dapat membukanya, kecuali jika pengaturan akses komputer ini membatasi akses.",
+  "access.who": "Siapa yang dapat membuka",
   "access.settings": "Pengaturan akses",
   "access.keys": "Kunci",
   "pull.line": "Program di komputer ini memakai alamat privat ini untuk mengakses layanan di perangkat Anda.",

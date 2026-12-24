@@ -1,5 +1,5 @@
 {
-  "run.menu": "Ejecutar…",
+  "run.button": "Ejecutar",
   "run.title": "Ejecutar {{name}}",
   "run.subtitle": "En {{computer}}. Abre un chat nuevo y pagas el costo de las llamadas a modelos.",
   "run.problem": "Completa {{name}}.",
@@ -9,7 +9,9 @@
   "run.out.sending": "Iniciando {{name}}…",
   "run.out.started": "{{name}} se inició en un chat nuevo. Si hace una pregunta, esta queda pendiente en ese chat. Si nadie tiene abierto el chat ni esta página, la ejecución puede detenerse unos 5 minutos después de que la pregunta empiece a esperar.",
   "run.out.picked": "Marcaste esta ejecución como la que iniciaste.",
-  "run.open": "Abrir su chat",
+  "run.close": "Cerrar",
+  "run.open": "Abrir chat",
+  "run.openRun": "Abrir la ejecución",
   "run.out.spendCap": "Un límite de gasto impidió que empezara la ejecución o no se pudo leer el archivo del límite de gasto del agente. No se inició nada ni se hizo ningún gasto.",
   "run.out.notFound": "{{name}} ya no está en {{computer}}. No se inició nada.",
   "run.out.busy": "El agente estaba ocupado y no inició la ejecución. No se inició nada. Puedes reintentar.",

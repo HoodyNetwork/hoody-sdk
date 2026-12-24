@@ -37,6 +37,8 @@ export interface FilesComputer {
   readonly server_name: string;
   readonly placement?: ServerPresentation;
   readonly status: string;
+  /** Its server ended (the status then reads `stopped`): nothing starts it again. */
+  readonly server_expired?: boolean;
   readonly realm_ids?: readonly string[];
   /** Where it runs, for the computer picker: its server's city and two-letter country, when the API says. */
   readonly city?: string;
@@ -66,7 +68,7 @@ export function computerOf(raw: unknown): FilesComputer | null {
   const rules: Rules = scope === 'computer' || scope === 'project' || scope === 'both' ? 'set' : scope === 'none' ? 'open' : scope === 'unknown' || typeof has !== 'boolean' ? 'unknown' : has ? 'set' : 'open';
   return {
     id, name: str(c.name) || id.slice(-4), project_id: str(c.project_id), server_name: routingNode(c), placement: computerPresentation(c), status: str(c.status),
-    ...(realms ? { realm_ids: realms } : {}), rules, ...(typeof c.color === 'string' ? { color: c.color } : {}),
+    ...(c.server_expired === true ? { server_expired: true } : {}), ...(realms ? { realm_ids: realms } : {}), rules, ...(typeof c.color === 'string' ? { color: c.color } : {}),
     ...(city ? { city } : {}), ...(country ? { country } : {}),
   };
 }
@@ -83,18 +85,30 @@ export interface FilesComputers {
   readonly capped: boolean;
   /** Every page is in, but a list read in several pages never proves a computer is gone. */
   readonly unproven: boolean;
+  /** The list was read to its end once in this realm view: a later refresh that fails keeps that, so it closes no open folder. */
+  readonly ended?: boolean;
+  /** Computers listed on a page that is unreadable for another of its rows: never shown, but a second match of a name counts. */
+  readonly doubtful?: readonly FilesComputer[];
   readonly loading: boolean;
   retry(): void;
 }
 
 export function useFilesComputers(): FilesComputers {
   const q = useComputersAll();
-  const realm = useCore().realm;
+  const { account, realm, gen } = useCore();
+  const scope = `${account ?? ''}|${realm}|${gen}`;
+  const endedIn = useRef('');
+  if (q.complete || q.unproven) endedIn.current = scope;
+  const ended = endedIn.current === scope;
+  // Offline, a page still to come is not being read: that is a list that did not load, never one that keeps loading.
+  const held = q.paused && q.more;
   return useMemo(() => {
-    const all = q.rows ? q.rows.map(computerOf).filter((c): c is FilesComputer => c !== null) : null;
-    const rows = all ? all.filter((c) => pickComputer([c], { realm, remembered: c.id }) === c) : null;
-    return { rows, failed: q.failed, error: q.error, complete: q.complete, more: q.more, capped: q.capped, unproven: q.unproven, loading: q.loading, retry: q.retry };
-  }, [q.rows, q.failed, q.error, q.complete, q.more, q.capped, q.unproven, q.loading, q.retry, realm]);
+    const mine = (list: readonly unknown[]) => list.map(computerOf).filter((c): c is FilesComputer => c !== null && pickComputer([c], { realm, remembered: c.id }) === c);
+    return {
+      rows: q.rows ? mine(q.rows) : null, failed: q.failed || held, error: q.error, complete: q.complete, more: q.more && !held, capped: q.capped, unproven: q.unproven,
+      ended, doubtful: mine(q.doubtful), loading: q.loading, retry: q.retry,
+    };
+  }, [q.rows, q.doubtful, q.failed, q.error, q.complete, q.more, q.capped, q.unproven, q.loading, q.retry, held, ended, realm]);
 }
 
 /** running | stopped (paused too) | starting | attention: core's four buckets. */

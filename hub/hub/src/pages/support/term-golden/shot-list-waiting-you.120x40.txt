@@ -3,10 +3,10 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects          ( ) All  (•) Waiting for you  ( ) Waiting for support  ( ) Closed
- Email               3 │  1 ticket  [↻ Refresh]  View options ▾
+ Email               3 │  1 ticket  [Mark every ticket read (2)]  [↻ Refresh]  View options ▾
  Domains               │
- Board                 │    Subject                                 Category        Last message  Status
- Demo                  │  ▌•• Computer will not start after resize  Computers         9 days ago  ! Waiting for you
+ Board                 │     Subject                               Category        Last message  Status
+ Demo                  │  ▌• Computer will not start after resize  Computers         9 days ago  ! Waiting for you
  Vault                 │
                        │
 On atlas ▾             │  Questions
@@ -16,7 +16,7 @@ On atlas ▾             │  Questions
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

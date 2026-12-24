@@ -16,7 +16,7 @@ On atlas ▾             │  https://t.me/hoody/5
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

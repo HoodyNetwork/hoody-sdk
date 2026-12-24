@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
@@ -9,32 +9,32 @@
  Demo                  │
  Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
-On atlas ▾             │ Name                            │ plucky-ruby-cobra   [Suggest another name]
- Programs              │ Leave this blank to use the
- Schedules             │ suggested name.
+On atlas ▾             │ Name                                      │ plucky-ruby-cobra   [Suggest another name]
+ Programs              │ Leave this blank to use the suggested
+ Schedules             │ name.
  Scripts               │
- Logs                  │ Colour                          (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
- Tunnels               │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
- Notes                 │                                 Hex code
- AI                    │                                 │ #FF6B6B                      ████
- VMs                   │
-                       │ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64 GB RAM · 1 TB disk
-                       │ Your computers on this server        Swift Otter
-                       │ share its cores, memory and      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk
-                       │ disk.                                Bright Lynx
-                       │                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk
-                       │                                      Vivid Hawk
-Account                │                                 [+ Get a new server]
- Plans & Billing       │
- Referrals             │ Project and realm               │ █ Home base ▾
- Keys and tokens       │ Project access rules apply.     [+ New project in this realm]
- API                   │                                 Realm  █   Personal
- Notifications      26 │                                        Added automatically
- Account               │
+ Logs                  │ Colour                                    (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
+ Tunnels               │                                           ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum
+ Notes                 │                                           ( ) ██ Mint  ( ) ██ Sunflower
+ AI    Waiting for you │                                           Hex code
+ VMs                   │                                           │ #FF6B6B                      ████
+                       │
+                       │ Where it runs                              (•) SG Singapore · 16 dedicated cores · 64 GB RAM…
+                       │ Your computers on this server share its        Swift Otter
+                       │ cores, memory and disk.                    ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk
+                       │                                                Bright Lynx
+                       │                                            ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk
+Account                │                                                Vivid Hawk
+ Plans & Billing       │                                           [+ Get a new server]
+ Referrals             │
+ Keys and tokens       │ Project and realm                         │ █ Home base ▾
+ API                   │ Its people and rules apply.               [+ New project in this realm]
+ Notifications      26 │                                           Realm  █   Personal
+ Account               │                                                  Added automatically
                        │
  + Rent servers        │
- Guide                 │ ▸ More options  1 option changed
- Support             2 │
+ Guide                 │
+ Support             2 │ ▸ More options  1 option changed
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Check the SSH key                                                      [Cancel]  Get computer
  Page shortcuts paused

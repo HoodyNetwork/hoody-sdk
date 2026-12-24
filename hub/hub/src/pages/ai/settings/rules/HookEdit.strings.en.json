@@ -39,6 +39,7 @@
   "save.replace": "Replace hook",
   "save.need": "A field this hook needs is empty or wrong. Check the fields above first.",
   "close": "Close",
+  "backToForm": "Back to the form",
   "test": "Test…",
   "test.title": "Run this command now?",
   "test.runs": "Runs {{command}} on {{computer}} now, as you.",

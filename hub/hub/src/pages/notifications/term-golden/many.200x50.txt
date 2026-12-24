@@ -4,9 +4,9 @@
  Files                 │   Inbox 26   Notices   Get notified
  Bots                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  / Search                        Filters ▾                                                26 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ Domains               │  / Search                        Filters ▾                                                  66 notices  [Show oldest first]  [Mark all read (26)]  [↻ Refresh]  View options ▾
  Board                 │
- Demo                  │  ▾ Needs you · 10 Mark all read                                                                                                                                              █
+ Demo                  │  ▾ Needs you · 10                                                                                                                                                            █
  Vault                 │  ▌•   Computer atlas stopped                                                                                                                   19 days ago [Open Computers] ⋯█
                        │       ✗ Error  atlas stopped after running out of memory. Start it again from Computers, or open the logs to see what happened.                                              █
 On atlas ▾             │                                                                                                                                                                              █
@@ -16,7 +16,7 @@ On atlas ▾             │                                                    
  Logs                  │   •   Storage share granite expires tomorrow                                                                                                   19 days ago [Open Computers] ⋯█
  Tunnels               │       ! Warning  The share "granite" expires tomorrow.                                                                                                                       █
  Notes                 │                                                                                                                                                                              █
- AI                    │   •   Computer golden-gazelle stopped                                                                                                          20 days ago [Open Computers] ⋯█
+ AI    Waiting for you │   •   Computer golden-gazelle stopped                                                                                                          20 days ago [Open Computers] ⋯█
  VMs                   │       ✗ Error  golden-gazelle stopped after running out of memory. Start it again from Computers, or open the logs to see what happened.                                     █
                        │                                                                                                                                                                              █
                        │   •   Server proud-koala rental ends in 3 days                                                                                                 20 days ago   [Open Billing] ⋯█
@@ -37,7 +37,7 @@ On atlas ▾             │                                                    
 Account                │   •   Computer happy-finch stopped                                                                                                             20 days ago [Open Computers] ⋯░
  Plans & Billing       │       ✗ Error  happy-finch stopped after running out of memory. Start it again from Computers, or open the logs to see what happened.                                        ░
  Referrals             │                                                                                                                                                                              ░
- Keys and tokens       │  ▾ Earlier · 16                                                                                                                                                              ░
+ Keys and tokens       │  ▾ Earlier · 56                                                                                                                                                              ░
  API                   │   •   Payment received for borealis                                                                                                            19 days ago   [Open Billing] ⋯░
 ▌Notifications      26 │       Your payment for borealis was received. Your wallet balance is now $34.50.                                                                                             ░
  Account               │                                                                                                                                                                              ░
@@ -46,5 +46,5 @@ Account                │   •   Computer happy-finch stopped                 
  Guide                 │                                                                                                                                                                              ░
  Support             2 │   •   Planned maintenance for ember                                                                                                            19 days ago                  ⋯░
                        │        From Hoody   The server for ember restarts between 02:00 and 02:30 UTC. Computers on it are unavailable for about ten minutes.                                        ░
-hub.example.test       │  1–25 of 26 ‹ ›
+hub.example.test       │  1–25 of 66 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

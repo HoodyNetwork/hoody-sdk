@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { BrandMark } from '../data/BrandMark';
 import { Picture } from '../data/Picture';
 import { ComputerMark } from '../data/ComputerMark';
+import { ComputerLetter, ComputerRow, ComputerRows, ComputerStatePill, type ComputerRowItem } from '../data/ComputerRow';
 import { Facts, StatusToggle, Tag } from '../data/Display';
 import { ProblemList } from '../data/ProblemList';
 import { ApprovalModePieces } from './approvalMode';
@@ -11,6 +12,7 @@ import { AskAgentPieces } from './askAgent';
 import { GlancePieces } from './glance';
 import { WorkCellsPieces } from './workCells';
 import { LedgerPieces } from './ledger';
+import { PurchasePieces } from './purchase';
 import { DraftyPieces } from './drafty';
 import { IpInfoPieces } from './ipInfo';
 import { ComputerPickerPieces } from './computerPicker';
@@ -92,6 +94,16 @@ function PathSpecimen() {
 const MARKS = ['#3B82F6', '#FFFFFF', '#111111', '#EDEAEA', 'red;x:url()'];
 /** The ordinary sample colour, for other gallery specimens that draw a computer's mark (a detail header's leading). */
 export const SAMPLE_MARK = MARKS[0]!;
+/** One computer for each state a row can show, with made-up names and places. */
+const ROWS: readonly ComputerRowItem[] = [
+  { id: 'atlas', name: 'atlas', color: MARKS[0], state: 'running', place: 'Singapore · sg-2', flag: 'SG' },
+  { id: 'borealis', name: 'borealis', color: MARKS[1], state: 'starting', place: 'Frankfurt · de-1', flag: 'DE' },
+  { id: 'cedar', name: 'cedar', color: MARKS[2], state: 'stopped' },
+  { id: 'dune', name: 'dune', state: 'paused' },
+  { id: 'ember', name: 'ember', color: MARKS[4], state: 'failed' },
+  { id: 'fjord', name: 'fjord', state: 'unknown' },
+  { id: 'granite', name: 'granite', state: 'expired' },
+];
 // Made-up sample (gallery only; never a real credential).
 const SAMPLE_TOKEN = 'hk_demo_7c2e5b8d1a0f4e6c';
 const SAMPLE_HOST = 'atlas.example.net';
@@ -139,9 +151,11 @@ export function Kit3Pieces() {
   const [, setRetries] = useState(0);
   // ?part=ledgers shows the ledger pieces alone (StaticTable, ActionCards), so a shot frames them without the skeletons.
   // ?part=approval shows the approval-mode chip and its confirm alone (approvalMode.tsx).
+  // ?part=purchase shows the shared purchase parts alone (purchase.tsx).
   const [part] = useSearchParam('part');
   if (part === 'ledgers') return <LedgerPieces />;
   if (part === 'approval') return <ApprovalModePieces />;
+  if (part === 'purchase') return <PurchasePieces />;
   return (
     <Stack gap={5}>
       <Panel title={t('copy.title')}>
@@ -223,6 +237,14 @@ export function Kit3Pieces() {
               </Row>
             </div>
           ))}
+          {/* The one computer row with every state (its words come from the kit), a large letter as a card's head draws
+              it, and a row and a state on their own. */}
+          <ComputerRows label={t('mark.title')} computers={ROWS} />
+          <Row gap={2}>
+            <ComputerLetter name="atlas" color={SAMPLE_MARK} size="lg" />
+            <ComputerStatePill state="running" live />
+          </Row>
+          <ComputerRow computer={{ name: 'atlas', color: SAMPLE_MARK, state: 'running', place: 'Singapore · sg-2', flag: 'SG' }} />
         </Stack>
       </Panel>
       <AnatomySection id="brand-mark" title={t('brand.title')}>
@@ -329,6 +351,7 @@ export function Kit3Pieces() {
       <GlancePieces />
       <WorkCellsPieces />
       <LedgerPieces />
+      <PurchasePieces />
       <DraftyPieces />
       <IpInfoPieces />
       <Panel title={t('tag.title')}>

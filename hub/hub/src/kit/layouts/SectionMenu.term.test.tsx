@@ -5,8 +5,9 @@ import { afterEach, expect, test } from 'bun:test';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
-import { Box, FocusRoot } from '../../term/prim';
+import { Box, FocusRoot, Text } from '../../term/prim';
 import { focusedNode, getByRole, semanticsOf } from '../../term/prim/semantics';
+import { PanelSections } from './PanelSections';
 import { SectionMenuItem, SectionMenuList } from './SectionMenu';
 
 let t: TestTerm | null = null;
@@ -94,6 +95,67 @@ test('link items: read as links, the shown page current as "page"; Enter goes to
   t.mockInput.pressEnter();
   await t.settle();
   expect(navs).toEqual(['/guide/keys']);
+});
+
+/** PanelSections' use (a Bot's Settings, a chat app's sections), with a field in each section. */
+function Sections({ log }: { log: string[] }) {
+  const [at, setAt] = useState<'model' | 'voice' | 'helpers'>('model');
+  return (
+    <PanelSections
+      label="Settings sections" selectedKey={at} onSelect={(id) => { log.push(id); setAt(id); }}
+      items={[
+        { id: 'model', label: 'Model' },
+        { id: 'voice', label: 'Voice', state: 'Unsaved changes' },
+        { id: 'helpers', label: 'Helpers', isDisabled: true, disabledReason: 'Save the model first' },
+      ]}
+    >
+      <Text>{`fields of ${at}`}</Text>
+    </PanelSections>
+  );
+}
+
+// The list said "▾" (press to open) and stood open under it all the same: 18 of a Bot's Settings' 24 rows at 80x24, no
+// field on the first screen, and a press only turned the arrow. The list dropped `hidden`, and an item its `state`.
+test('narrow: the section list is closed until its button opens it; a pick closes it again and keeps the focus on the button', async () => {
+  const log: string[] = [];
+  t = await drawTest(<FocusRoot><Sections log={log} /></FocusRoot>, { width: 78, height: 16 });
+  let f = await t.settle();
+  expect(line(f, 'Settings sections')).toMatch(/Model\s*▾/);
+  expect(f).toContain('fields of model');
+  expect(f).not.toContain('Voice');
+  expect(f).not.toContain('Helpers');
+  t.mockInput.pressTab();
+  await t.settle();
+  t.mockInput.pressEnter();
+  f = await t.settle();
+  expect(line(f, 'Model ')).toBeTruthy();
+  expect(f).toContain('▌Model');
+  // A section's own state stands with it: unsaved, or why it is off.
+  const rows = f.split('\n').map((l) => l.trim().replace(/\s+/g, ' '));
+  expect(rows.join('\n')).toContain('Voice\n│ Unsaved changes');
+  expect(rows.join('\n')).toContain('Helpers\n│ Save the model first');
+  expect(getByRole(tree(), 'button', { name: 'Voice' }).description).toBe('Unsaved changes');
+  t.mockInput.pressTab();
+  await t.settle();
+  t.mockInput.pressTab();
+  await t.settle();
+  expect(focusedNode(tree())?.name).toBe('Voice');
+  t.mockInput.pressEnter();
+  f = await t.settle();
+  expect(log).toEqual(['voice']);
+  expect(f).toContain('fields of voice');
+  expect(line(f, 'Settings sections')).toMatch(/Voice\s*▾/);
+  expect(f).not.toContain('Helpers');
+  expect(focusedNode(tree())?.name).toContain('Settings sections');
+});
+
+test('wide: the rail beside the section stays open, with no button', async () => {
+  t = await drawTest(<FocusRoot><Sections log={[]} /></FocusRoot>, { width: 120, height: 16 });
+  const f = await t.settle();
+  expect(f).toContain('▌Model');
+  expect(f).toContain('Voice');
+  expect(f).toContain('Helpers');
+  expect(f).not.toContain('▾');
 });
 
 // A label wider than the menu wraps under itself instead of ending mid-word; the item has no trailing cell (the focus

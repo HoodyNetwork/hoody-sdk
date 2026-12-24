@@ -203,5 +203,7 @@
   "wait.hours_other": "{{count}} jam",
   "field.help": "{{counter}} · {{hint}}",
   "count_other": "{{count}} tiket",
-  "countMore_other": "{{count}} dimuat, masih ada lagi"
+  "countMore_other": "{{count}} dimuat, masih ada lagi",
+  "markAll.failed": "Tidak semua tiket dapat ditandai sudah dibaca",
+  "markAll.every": "Tandai semua tiket sudah dibaca"
 }

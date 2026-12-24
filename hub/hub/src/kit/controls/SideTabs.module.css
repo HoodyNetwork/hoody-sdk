@@ -43,7 +43,7 @@
 }
 
 .row[data-picked] {
-  box-shadow: inset var(--bar-offset, var(--plate-pick-bar)) 0 0 var(--hx-plate-pick-bar);
+  box-shadow: inset var(--bar-offset, var(--plate-pick-bar)) 0 0 var(--hx-selected-bar);
   color: var(--hx-plate-pick-text);
   font-weight: var(--fw-semibold);
 }
@@ -53,7 +53,7 @@
 }
 
 .row[data-picked][data-focus-visible] {
-  box-shadow: inset var(--bar-offset, var(--plate-pick-bar)) 0 0 var(--hx-plate-pick-bar), var(--focus-ring);
+  box-shadow: inset var(--bar-offset, var(--plate-pick-bar)) 0 0 var(--hx-selected-bar), var(--focus-ring);
 }
 
 /* Forced colours replace the inset bar with a real start border. */

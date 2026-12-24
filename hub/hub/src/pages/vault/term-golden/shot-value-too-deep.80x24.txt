@@ -1,16 +1,6 @@
- ≡  ▐━┓ HOODY  Vault                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Vault  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Vault  Esc
- deep.config                                       ⧉ copy [✎ Replace value] [⋯]
-
-
- About this entry
- Belongs to                    Personal   Updated                   19 days ago
- ──────────────────────────────────────   ─────────────────────────────────────
- Size                             201 B   Created                   22 days ago
- ──────────────────────────────────────   ─────────────────────────────────────
-
- Encryption                      Not marked as encrypted               Encrypt…
-
+ deep.config                                       [copy] [✎ Replace value] [⋯]
  Value
  │ [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
    [[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
@@ -19,6 +9,16 @@
  Shown as stored: too large or too deeply nested to format here.
 
  ▸ How is the value read, and what about encrypted values?
+
+
+ About this entry
+ Belongs to  Personal                     Updated     19 days ago
+ Size        201 B                        Created     22 days ago
+
+ Encryption                          Not marked as encrypted          Encrypt…
+
+
+
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

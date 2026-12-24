@@ -3,6 +3,7 @@
 import { createElement, type ReactElement } from 'react';
 import { copiesOf, drawTest, type TestTerm } from '../prim/testing';
 import { FocusRoot } from '../prim/focus';
+import { holdArrivalOff } from '../prim/arrival';
 import { OverlayHost } from '../prim/Overlay';
 import { act, focusedNode, getByRef, queryAllByRole, queryAllByText, semanticsOf, semText, sendKeys, SemActionError, type Role, type SemNode, type SemRoot } from '../prim/semantics';
 import { ScenarioError, type Driver, type NodeInfo, type Session } from './run';
@@ -57,7 +58,11 @@ export function termDriver(size: { width: number; height: number } = { width: 80
       trackTimers({ holdLong: process.env.TERM_HOLD_LONG !== '0' });
       resetTimerLedger();
       const opened: string[] = [];
-      const restoreHost = hostFor(o, opened);
+      const endHost = hostFor(o, opened);
+      // A case's steps run at machine speed and each stands for a separate press, as in a page session of the gates: the
+      // arrival guard cannot tell them from a held key (prim/arrival.ts; its own test is test/focus-arrival.term.test.tsx).
+      const guardBack = holdArrivalOff();
+      const restoreHost = (): void => { guardBack(); endHost(); };
       // Core signed in as the fixture session, as the web side's test setup gives every case (app/test-setup.ts): a
       // component that binds its work to the signed-in context (a setup step's scope) mounts as on the web instead of
       // reaching for shared.js, which a terminal never loads. No network: the fixture transport answers. Left installed at
@@ -69,6 +74,9 @@ export function termDriver(size: { width: number; height: number } = { width: 80
       // exitOnCtrlC false: a `{key: 'ctrl+c'}` step is the component's key (copy, interrupt), not the end of the renderer.
       let t: TestTerm;
       try { t = await drawTest(createElement(FocusRoot, null, createElement(OverlayHost, null, routedEl(el, o.at, (r) => { router = r; }))), { ...size, exitOnCtrlC: false } as typeof size); } catch (e) { restoreHost(); throw e; }
+      // A terminal that takes every copy, as the web driver's clipboard does (web-driver.ts): the test renderer has no
+      // terminal behind it and refuses each one, which a component rightly answers with "Couldn't copy".
+      (t.renderer as unknown as { copyToClipboardOSC52(text: string): boolean }).copyToClipboardOSC52 = () => true;
       const copied = copiesOf(t.renderer);
       const settle = async (): Promise<void> => {
         const qc = (router as RouterSeen | null)?.queryClient;
@@ -78,7 +86,8 @@ export function termDriver(size: { width: number; height: number } = { width: 80
         const p = r.pending;
         still = r.settled || (!p.queries.length && !p.mutations && !p.views && !p.timers.length && !p.immediates) ? null : pendingText(p);
       };
-      await settle();
+      // Nobody holds a session whose first settle failed: what the mount switched is put back here.
+      try { await settle(); } catch (e) { t.renderer.destroy(); restoreHost(); throw e; }
       const root = (): SemRoot => ({ root: t.renderer.root, stdin: t.renderer.stdin as unknown as SemRoot['stdin'] });
       const tree = (): SemNode[] => semanticsOf(root());
       const findAll = (target: Exclude<Target, 'focused'>, tr = tree()): SemNode[] =>

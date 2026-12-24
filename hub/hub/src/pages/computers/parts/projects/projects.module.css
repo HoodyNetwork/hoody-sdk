@@ -68,8 +68,7 @@
 }
 
 .cardHeadBand,
-.summary,
-.machine {
+.summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -148,23 +147,6 @@
   min-block-size: var(--ctl-h-sm);
   padding-block-end: var(--sp-2);
   font-weight: var(--fw-semibold);
-}
-
-.machine {
-  min-block-size: var(--sp-7);
-}
-
-.machine + .machine {
-  border-block-start: var(--bw) solid var(--hx-line-2);
-}
-
-.computer {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-inline-size: 0;
-  font-weight: var(--fw-semibold);
-  overflow-wrap: anywhere;
 }
 
 .more {

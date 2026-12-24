@@ -6,19 +6,19 @@
  · You have no computers yet                                                  █
    A computer runs your programs, files and Bots.                             █
    Get one to start.                                                          █
-    Get a computer                                                            █
+   [Get a computer]                                                           █
                                                                               █
- ── Bots ───────────────── View all › ─ ── Billing ────────────── View all › ─█
-   Chief · atlas               [Review] $42.50                                █
-   ◆ Waiting for you                    Wallet balance                        █
-   Support · atlas            ✓ Working                                       █
-   Digest · atlas  i 2 messages waiting Plan subscriptions                    █
-   Ledger · cinder             ! Paused   Bright Lynx                ✗ On hold█
-   Scout · cinder                · Idle ✓ Swift Otter        Renews in 11 days
-                                        ✓ Calm Falcon          Ends in 24 days
- ── Notifications ──────── View all › ─ ── Email ──────────────── View all › ─
- ✗ Computer atlas stopped   19 days ago 3
- ✓ Payment received for borealis        unread
-   19 days ago                          12 of 100
- ! Server cedar rental ends in 3 days   sent today
+ ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
+ 1 Claim your server                                                          █
+   Your free server is ready. Claim it to start setting up your first         █
+   computer.                                                                  █
+    Claim free server
+ 2 Open your computer  After your server is there
+ 3 Make your first Bot  The last step
+ ── Bots ───────────────── View all › ─ ── Billing ────────────── View all › ─
+   Chief · atlas               [Review] $42.50
+   ◆ Waiting for you                    Wallet balance
+   Support · atlas            ✓ Working
+   Digest · atlas  i 2 messages waiting Plan subscriptions
+   Ledger · cinder             ! Paused   Bright Lynx                ✗ On hold
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

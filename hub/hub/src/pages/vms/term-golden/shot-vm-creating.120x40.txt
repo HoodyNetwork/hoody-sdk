@@ -5,8 +5,8 @@
  Bots                  │
  Email               3 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
  Domains               │  This VM is being created. Its settings show once it exists.
- Board                 │  Creating             ████░░░░░░ 8 GB of 20 GB
- Demo                  │  ─────────────────────────────────────────────
+ Board                 │  Creating  ████░░░░░░ 8 GB of 20 GB
+ Demo                  │
  Vault                 │
                        │
 On atlas ▾             │
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
 ▌VMs                   │
                        │
                        │

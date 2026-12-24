@@ -8,33 +8,33 @@
  Board                 │                                                                                              █
  Demo                  │  Address                                                                                     █
  Vault                 │  People and programs call your script at this address.                                       █
-                       │  https://atlas-exec-1.cloud.example.test/weather ⧉ copy ⓘ                                    █
+                       │  https://atlas-exec-1.cloud.example.test/weather [copy] ⓘ                                    █
 On atlas ▾             │                                                                                              █
- Programs              │  Computer                                atlas   Schedule                                None█
- Schedules             │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
-▌Scripts               │  File                               weather.ts   Key             Open to anyone with the link█
- Logs                  │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
- Tunnels               │                                                                                              █
- Notes                 │                                                                                              █
- AI                    │  Last 24 hours                                                        [Open failures in Logs]█
- VMs                   │   Calls                          Failed                         Typical time                 █
-                       │   412                            ✗ 3                            38 ms                        █
-                       │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
+ Programs              │  Computer  atlas                                 Schedule  None                              █
+ Schedules             │  File      weather.ts                            Key       Open to anyone with the link      █
+▌Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │  Last 24 hours                                                        [Open failures in Logs]█
+ Notes                 │   Calls                          Failed                         Typical time                 █
+ AI    Waiting for you │   412                            ✗ 3                            38 ms                        █
+ VMs                   │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
                        │                                                                                              █
                        │                                                                                              █
                        │  Schedule                                                                    [◷ Set schedule]█
-                       │  Runs                                      No schedule. It runs only when something calls it.█
-Account                │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Plans & Billing       │                                                                                              █
+                       │  Runs  No schedule. It runs only when something calls it.                                    █
+                       │                                                                                              █
+                       │                                                                                              █
+Account                │  Public links                                                                                █
+ Plans & Billing       │  A link anyone can open, without signing in, that runs this script.                          █
  Referrals             │                                                                                              █
- Keys and tokens       │  Public links                                                                                █
- API                   │  A link anyone can open, without signing in, that runs this script.                          ▀
- Notifications      26 │
- Account               │  [+ Make a link]
-                       │  ▸ Who can open a public link?
- + Rent servers        │  atlas-1.cloud.example.test                                   [■ on ] On ⧉ copy [Remove link]
- Guide                 │  /weather
- Support             2 │
+ Keys and tokens       │  [+ Make a link]                                                                             █
+ API                   │  ▸ Who can open a public link?                                                               █
+ Notifications      26 │  atlas-1.cloud.example.test                                   [■ on ] On [copy] [Remove link]█
+ Account               │  /weather                                                                                    ▀
+                       │
+ + Rent servers        │  ── Run it from a terminal ⓘ ────────────────────────────────────  ⇗ Test it in a terminal  ─
+ Guide                 │  Call this script with the hoody CLI or curl.
+ Support             2 │  i The Hub can't see every script the hoody CLI can. Before you rely on this command, check
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                              [▷ Try it]  [✦ Ask the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

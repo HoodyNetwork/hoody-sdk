@@ -14,6 +14,7 @@ import { ComputerCard } from './parts/ComputerCard';
 import { CreateDrawer } from './parts/CreateDrawer';
 import { Overview } from './parts/Overview';
 import { StatStrip } from './parts/StatStrip';
+import { CPU_UPGRADE_READS } from './parts/upgrade';
 import strings from './strings.en.json';
 import type { Computer, Server, Usage } from './types';
 import type { useServerOf as UseServerOf } from './parts/useServerOf';
@@ -74,7 +75,8 @@ afterEach(() => {
 const T = 8000;
 const PAGE_T = 25000;
 const srv = (x: Partial<Server>): Server => ({ id: 's1', name: 'node-1', place: '', cpu: 4, ram: 8, disk: 100, free: false, days: 30, status: 'active', cap: { used: 1, max: 4 }, kind: 'subserver', ...x });
-const use = (pct: number): Usage => ({ cpu: pct, mem: { used: 1, total: 8 }, disk: { used: 1, total: 100 }, at: '2026-11-03T00:00:00Z' });
+/** A sample whose CPU was at `pct` in the last `reads` reads (by default long enough for the upgrade). */
+const use = (pct: number, reads = CPU_UPGRADE_READS): Usage => ({ cpu: pct, cpuHighReads: pct >= 75 ? reads : 0, mem: { used: 1, total: 8 }, disk: { used: 1, total: 100 }, at: '2026-11-03T00:00:00Z' });
 const link = (label: string) => screen.queryByRole('link', { name: new RegExp(label) });
 const room = () => link(strings['srv.upgrade']);
 const power = () => link(strings['ov.upgrade']);
@@ -136,6 +138,24 @@ describe('the Overview, one place only', () => {
     expect(within(usageSection()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'near');
     expect(within(sizeRow()).queryByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toBeNull();
     expect(screen.getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveLength(1);
+  });
+
+  it('a CPU peak seen in fewer reads: the tile shows it, the link stays quiet beside Size', async () => {
+    world.server = srv({ free: true, kind: 'free' });
+    world.usage = use(80, CPU_UPGRADE_READS - 1);
+    await mount(overview(true));
+    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    expect(within(usageSection()).getByText('80%')).toBeInTheDocument();
+    expect(within(sizeRow()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'quiet');
+    expect(screen.getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveLength(1);
+  });
+
+  it('memory at 75 % or more needs no second read', async () => {
+    world.server = srv({});
+    world.usage = { ...use(10), mem: { used: 7, total: 8 } };
+    await mount(overview(true));
+    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    expect(within(usageSection()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'near');
   });
 
   it('a free slice with the usage tiles shown, all below 75 %: still beside Size, not under the tiles', async () => {
@@ -204,6 +224,13 @@ describe('a computer card only near or full', () => {
     const art = await screen.findByRole('article', { name: c.name }, { timeout: T });
     expect(within(art).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'near');
     expect(within(art).getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveLength(1);
+  });
+
+  it('a CPU peak seen in fewer reads: the bar shows it, no link', async () => {
+    await mount(card(use(100, CPU_UPGRADE_READS - 1), srv({ free: true, kind: 'free' })));
+    const art = await screen.findByRole('article', { name: c.name }, { timeout: T });
+    expect(within(art).getByText('100%')).toBeInTheDocument();
+    expect(power()).toBeNull();
   });
 
   it('a free slice below 75 % gets none (never quiet on a card)', async () => {

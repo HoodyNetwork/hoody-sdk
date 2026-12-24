@@ -16,7 +16,7 @@ const SRC = join(HUB, 'src');
 /** The membership: a name joins an entry only together with this list, and only if the closure stays clean. */
 const MEMBERS: Record<string, readonly string[]> = {
   'kit/pure.ts': [
-    'agentSignedOut', 'bytesToGb', 'bytesToMemoryGb', 'codeLangOfPath', 'countryFlag', 'formatDate', 'formatDateTime', 'formatMemory', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage', 'formatTime',
+    'agentSignedOut', 'bytesToGb', 'bytesToMemoryGb', 'cityAndCountry', 'codeLangOfPath', 'countryFlag', 'formatDate', 'formatDateTime', 'formatMemory', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage', 'formatTime',
     'hubDir', 'hubLocale', 'ipDetailsFrom', 'makeT', 'matchesSearch', 'normalizeHexColor', 'platformHosts', 'platformText', 'type IpDetails', 'type PlatformHosts',
     // Bots voice: the Talk machine, for pages/bots/voice (pending.ts, runner.ts).
     'VOICE_NOTES_CAP', 'VOICE_NOTE_TTL_MS', 'voiceInitial', 'voicePendingOf', 'voiceRestorePending', 'voiceStep',

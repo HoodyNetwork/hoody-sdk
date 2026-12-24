@@ -1,6 +1,6 @@
 // The Your computer card on the terminal Home (this page's widget.tsx, its strip in parts/ProgramStrip.term.tsx): each
 // program is one line, its name then its actions, and every actions row is whole and starts at the same column. The
-// web's five cells side by side cut "⧉ copy [QR] [Put Agent on Board]" at both ends at 120 and 200 columns, and its
+// web's five cells side by side cut "[copy] [QR] [Put Agent on Board]" at both ends at 120 and 200 columns, and its
 // narrow rows (80 columns) put each row's actions after its own name: Agent's at another column than Terminal's.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
@@ -52,12 +52,12 @@ for (const cols of [80, 120, 200] as const) {
     const card = lines.slice(top, foot);
     const xs = NAMES.map((name) => {
       const line = card.find((l) => l.includes(`[Put ${name} on Board]`)) ?? '';
-      expect(line).toContain(`⧉ copy [QR] [Put ${name} on Board]`);
+      expect(line).toContain(`[copy] [QR] [Put ${name} on Board]`);
       // Its name is on the same line, before its actions: the actions are the first copy after the name (a card
       // beside this one may hold a copy button of its own on the same line).
       const at = line.indexOf(`${name} ⇗`);
       expect(at).toBeGreaterThan(-1);
-      const x = line.indexOf('⧉ copy', at);
+      const x = line.indexOf('[copy]', at);
       expect(x).toBeGreaterThan(at);
       return x;
     });

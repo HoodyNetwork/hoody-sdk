@@ -1,16 +1,18 @@
 // Installable: the Hub installs as an app. index.html names the web manifest, the theme
-// colours (the kit's page ground, light and dark) and the iOS home-screen lines; the manifest opens the Hub
+// colours (the default look's page ground, light and dark) and the iOS home-screen lines; the manifest opens the Hub
 // (/auth/home) in a standalone window whose scope keeps the sign-in pages beside it (/auth/); icons
 // 192 and 512 exist for both purposes, checked in as PNGs of their stated size. No service worker.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import indexHtml from '../../index.html?raw';
+import standaloneHtml from '../standalone/hub.html?raw';
 import { describe, expect, it } from 'vitest';
+import { tokenMap } from '../app/conformance/lookTokens';
 import { siblingPath } from '../core/test/monorepo';
+import { DEFAULT_LOOK } from './looks';
 
 const PWA = join(__dirname, '../../../public/auth/pwa/');
-const tokens = readFileSync(join(__dirname, '../kit/tokens.css'), 'utf8');
 const MANIFEST_URL = '/auth/pwa/manifest.webmanifest';
 const HUB_ROUTE = '/auth/home';
 /** A checkout that holds the API server's code: the /auth/ static server is installed there, not in the Hub package.
@@ -23,8 +25,8 @@ interface Manifest { name: string; short_name: string; start_url: string; scope:
 const manifest = (): Manifest => JSON.parse(readFileSync(`${PWA}manifest.webmanifest`, 'utf8')) as Manifest;
 const head = new DOMParser().parseFromString(indexHtml, 'text/html').head;
 const metas = (name: string) => [...head.querySelectorAll<HTMLMetaElement>(`meta[name="${name}"]`)];
-/** The first --hx-bg in tokens.css is the light ground, the second the dark one. */
-const grounds = [...tokens.matchAll(/--hx-bg:\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => m[1]!.toLowerCase());
+/** The default look's page ground, which the page a new visitor gets stands on: light, then dark. */
+const grounds = (['light', 'dark'] as const).map((mode) => tokenMap(DEFAULT_LOOK, mode).get('--hx-bg')?.toLowerCase());
 
 /** Width and height from a PNG's IHDR, or null when the bytes are not a PNG. */
 function pngSize(bytes: Buffer): [number, number] | null {
@@ -38,9 +40,16 @@ describe('index.html: install lines', () => {
     expect(head.querySelector('link[rel="manifest"]')?.getAttribute('href')).toBe(MANIFEST_URL);
   });
 
-  it('theme-color follows the kit page ground, light and dark', () => {
-    expect(grounds).toHaveLength(2);
+  it('theme-color follows the default look\'s page ground, light and dark', () => {
+    for (const g of grounds) expect(g).toMatch(/^#[0-9a-f]{6}$/);
+    expect(grounds[0]).not.toBe(grounds[1]);
     const byMedia = Object.fromEntries(metas('theme-color').map((m) => [m.getAttribute('media'), m.content.toLowerCase()]));
+    expect(byMedia).toEqual({ '(prefers-color-scheme: light)': grounds[0], '(prefers-color-scheme: dark)': grounds[1] });
+  });
+
+  it('the one-file Hub (standalone/hub.html) carries the same theme-color lines', () => {
+    const own = new DOMParser().parseFromString(standaloneHtml, 'text/html').head;
+    const byMedia = Object.fromEntries([...own.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => [m.getAttribute('media'), m.content.toLowerCase()]));
     expect(byMedia).toEqual({ '(prefers-color-scheme: light)': grounds[0], '(prefers-color-scheme: dark)': grounds[1] });
   });
 
@@ -71,7 +80,7 @@ describe('the web manifest', () => {
     expect(MANIFEST_URL.startsWith(m.scope)).toBe(true);
   });
 
-  it('colours match the dark ground the icon is drawn on', () => {
+  it('colours match the dark page ground, so the splash and title bar run into the page', () => {
     const m = manifest();
     expect(m.background_color.toLowerCase()).toBe(grounds[1]);
     expect(m.theme_color.toLowerCase()).toBe(grounds[1]);

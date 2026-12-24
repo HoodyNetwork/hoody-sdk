@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -9,31 +9,31 @@
  Demo                  │ │ Settings                  │   group, when it asks to join.
  Vault                 │                             │   ! Updates are not sent: this app    [Make Ana the home chat]
                        │                             │     has no home chat.
-On atlas ▾             │                             │     Ana ● Approved…                                          ⋯
- Programs              │                             │
+On atlas ▾             │                             │     Ana                                                      ⋯
+ Programs              │                             │     ● Approved · Direct message
  Schedules             │                             │
  Scripts               │                             │
- Logs                  │                             │   ▾ Add the Bot to a group
- Tunnels               │                             │     IN THE CHAT APP ──────────────────────────────────────────
- Notes                 │                             │     01  Send /setprivacy ⧉ copy to @BotFather and choose
- AI                    │                             │         Disable
- VMs                   │                             │         It then sees messages that mention it. Making it an
+ Logs                  │                             │
+ Tunnels               │                             │   ▾ Add the Bot to a group
+ Notes                 │                             │     IN THE CHAT APP ──────────────────────────────────────────
+ AI    Waiting for you │                             │     01  Send /setprivacy [copy] to @BotFather and choose
+ VMs                   │                             │         Disable
+                       │                             │         It then sees messages that mention it. Making it an
                        │                             │         admin of the group works too.
                        │                             │     02  Add your bot to the group
-                       │                             │         Its name is @atlas_support_bot ⧉ copy. In the group’s
+                       │                             │         Its name is @atlas_support_bot [copy]. In the group’s
                        │                             │         info, choose Add members.
-                       │                             │     03  Send /bind ⧉ copy in the group
-                       │                             │         You, or someone with “Stop and steer work”.
-Account                │                             │
- Plans & Billing       │                             │     BACK HERE ────────────────────────────────────────────────
- Referrals             │                             │     04  Approve it below once it shows as “Asks to be
- Keys and tokens       │                             │         approved”
- API                   │                             │         Or approve it in your private chat with the Bot: it
- Notifications      26 │                             │         sends you an approval card there.
- Account               │                             │
-                       │                             │     ▸ What does it read in the group?
- + Rent servers        │                             │
- Guide                 │
+                       │                             │     03  Send /bind [copy] in the group
+Account                │                             │         You, or someone with “Stop and steer work”.
+ Plans & Billing       │                             │
+ Referrals             │                             │     BACK HERE ────────────────────────────────────────────────
+ Keys and tokens       │                             │     04  Approve it below once it shows as “Asks to be
+ API                   │                             │         approved”
+ Notifications      26 │                             │         Or approve it in your private chat with the Bot: it
+ Account               │                             │         sends you an approval card there.
+                       │                             │
+ + Rent servers        │                             │     ▸ What does it read in the group?
+ Guide                 │                             │
  Support             2 │
                        │
 hub.example.test       │

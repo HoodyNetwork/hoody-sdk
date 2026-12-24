@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,16 +16,16 @@ On atlas ▾             │ │▌Guardrails and limits     │   ── Task r
  Logs                  │                             │   already running keep the          Stay inside the shop
  Tunnels               │                             │   limits they started with.         repository.
  Notes                 │                             │
- AI                    │                             │   Check
+ AI    Waiting for you │                             │   Check
  VMs                   │                             │   Work that may break a rule is refused, and so is work that
                        │                             │   can't be checked.
                        │                             │   (•) Strict (recommended)  ( ) Lenient  ( ) Off
                        │                             │
                        │                             │   ── Where tasks can run ─────────────────────────────────────
                        │                             │
-                       │                             │   Tasks may use any computer      [■ on ]
-Account                │                             │   Turn it off to limit its tasks
- Plans & Billing       │                             │   to the computers you list.
+                       │                             │   Tasks may use any computer                          [■ on ]
+Account                │                             │   Turn it off to limit its tasks to the computers
+ Plans & Billing       │                             │   you list.
  Referrals             │                             │
  Keys and tokens       │                             │
  API                   │                             │

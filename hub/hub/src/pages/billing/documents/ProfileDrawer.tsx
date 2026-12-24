@@ -5,7 +5,7 @@
 // another writer's other fields stay). Save is off while the details are read again; a read that fails or shows no newer
 // revision compares nothing and offers Try again, which only reads. A save whose answer is lost
 // closes the drawer and becomes the view's held band (Check again reads; never resent).
-import { Band, Button, Drawer, Facts, Form, FormSection, RadioGroup, Select, Stack, TextField, flagged, hubLocale, useStrings } from '@kit';
+import { Band, Button, Drawer, Facts, Form, FormSection, RadioGroup, RowNote, Select, Stack, TextField, flagged, hubLocale, useStrings } from '@kit';
 import { useMemo, useState } from 'react';
 import strings from '../strings.en.json';
 import { kitSpeaks, useSaveProfile } from './data';
@@ -201,7 +201,9 @@ export function ProfileDrawer({ view, onClose, onReload, off }: ProfileDrawerPro
               }))}
             />
           ) : null}
-          <FormSection title={t('doc.edit.g.identity')} description={t('doc.edit.note')}>
+          {/* About the whole form, so it stands before the first part: all four parts are named alike. */}
+          <RowNote>{t('doc.edit.note')}</RowNote>
+          <FormSection title={t('doc.edit.g.identity')}>
             <RadioGroup
               label={t('doc.f.buyer_type')}
               orientation="horizontal"

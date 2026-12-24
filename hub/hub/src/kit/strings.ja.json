@@ -119,6 +119,7 @@
   "select.search": "検索…",
   "select.more_other": "ほかに{{count}}件一致しました。入力して絞り込んでください。",
   "faq.title": "質問",
+  "faq.all": "{{total}}件の質問をすべて表示",
   "faq.peek": "回答",
   "upgrade.near": "残りわずか：{{label}}",
   "upgrade.full": "上限に到達：{{label}}",

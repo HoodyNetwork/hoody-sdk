@@ -288,6 +288,9 @@ export interface ComboboxProps<V extends string> extends Omit<SelectProps<V>, 't
    *  `errorMessage` can say what is wrong with it. An option highlighted is still picked through `onChange`. The list
    *  opens on typing, the arrows, the show button or a press on the field, not with the focus. */
   onCommitText?: (text: string) => boolean;
+  /** The field's text each time it changes, by typing or by the field itself (emptied after an entry, put back to the
+   *  pick): what is typed but not handed over yet. */
+  onInputText?: (text: string) => void;
 }
 
 const MemoCombo = memo(ComboField, sameListProps);
@@ -295,7 +298,7 @@ MemoCombo.displayName = 'Combobox';
 /** Filter a list from its editable field and commit one of the caller's values. */
 export const Combobox = MemoCombo as typeof ComboField;
 
-function ComboField<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, emptyText, width, inputRef, onCommitText, indicator, ...rest }: ComboboxProps<V>) {
+function ComboField<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, emptyText, width, inputRef, onCommitText, onInputText, indicator, ...rest }: ComboboxProps<V>) {
   const t = useStrings(kitStrings);
   const isDisabled = useFieldLock(rest.isDisabled);
   const disabledKeys = useDisabledKeys(options);
@@ -332,7 +335,7 @@ function ComboField<V extends string>({ label, description, errorMessage, classN
       {...rest}
       {...describedProps(description)}
       items={shown}
-      onInputChange={setText}
+      onInputChange={(next) => { setText(next); onInputText?.(next); }}
       onOpenChange={(open) => {
         if (open) reported.current = value;
       }}

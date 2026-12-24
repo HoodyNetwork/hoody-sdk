@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New email                                                                            [× Close]
  Computers             │ A plain text email.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,23 +16,23 @@ On atlas ▾             │ │ _______________________________________________
  Logs                  │ Subject (read only)                                                                          █
  Tunnels               │ │ ___________________________________________________________________________________________█
  Notes                 │                                                                                              █
- AI                    │ Message (read only)                                                                          █
+ AI    Waiting for you │ Message (read only)                                                                          █
  VMs                   │ │ Write your message…                                                                       │█
                        │                                                                                              █
                        │ [Attach files]                                                                               █
                        │                                                                                              █
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-                       │ Add my signature                [■ on ]                                                      █
-Account                │ Adds your mailbox signature at                                                               █
- Plans & Billing       │ the end of this message.                                                                     █
+                       │ Add my signature                                                                     [■ on ] █
+Account                │ Adds your mailbox signature at the end of this message.                                      █
+ Plans & Billing       │                                                                                              █
  Referrals             │                                                                                              █
  Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Account               │                                                                                              █
-                       │ Add an unsubscribe link         [□ off]
- + Rent servers        │ For newsletters.
+ API                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │                                                                                              █
+ Account               │ Add an unsubscribe link                                                              [□ off] █
+                       │ For newsletters.                                                                             █
+ + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────

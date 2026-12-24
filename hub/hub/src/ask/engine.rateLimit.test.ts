@@ -1,6 +1,6 @@
 // The engine keeps the account's usage-limit reading from event.rate_limit and
 // from event.replay's rate_limit, live or read back through /replay. A reading replaces the one held only when it supersedes it
-// (protocol.RateLimitSupersedes: another epoch, or a greater rev in the same one), so an older frame never puts an older reading
+// (another epoch, or a greater rev in the same one), so an older frame never puts an older reading
 // back; a replay without the field says nothing; and the reading is account state, kept across a new incarnation and a lagged
 // stream (nothing clears it: the chip ages each window out at its reset). It belongs to its session: another conversation
 // opened in the slot starts with none.

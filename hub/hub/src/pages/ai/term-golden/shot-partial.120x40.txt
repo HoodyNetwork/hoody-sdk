@@ -14,27 +14,27 @@ On atlas ▾             │  ✗ Could not read Claude Code · [Try again]
  Schedules             │
  Scripts               │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
  Logs                  │  Use your own Antigravity sign-in on this computer.
- Tunnels               │  ✗ Could not read Antigravity · [Try again]                                               ▄
+ Tunnels               │  ✗ Could not read Antigravity · [Try again]                                               █
  Notes                 │                                                                                           █
-▌AI                    │                                                                                           █
+▌AI    Waiting for you │                                                                                           █
  VMs                   │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────█
                        │  Each server you own has its own Hoody AI allowance, shared by every                      █
                        │  computer on it.                                                                          █
                        │                                                                                           █
                        │  Your servers                                                                             █
-                       │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]█
-                       │                                                                                           █
-Account                │    Server                Chat           Quick decisions    Web search     Speech
- Plans & Billing       │    Vivid Hawk             30% ███░░░░░…  10% █░░░░░░░░░      0% ░░░░░░░░… Not on this
- Referrals             │                                                                           server
- Keys and tokens       │    Bright Lynx           100% ████████…  80% ████████░░ !   50% █████░░░…   0% ░░░░░░░░…
- API                   │    Swift Otter
- Notifications      26 │    Can't read it now.
- Account               │    Try again
+                       │  / Search                                         3 servers  [Wallet & usage]  [↻ Refresh]█
                        │
- + Rent servers        │  AI credit
- Guide                 │  $4.20 credit left
- Support               │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.
-                       │  See server plans
-hub.example.test       │
+Account                │    Server            Chat             Quick decisions  Web search       Speech
+ Plans & Billing       │    Vivid Hawk         30% ███░░░░░     10% █░░░░░░░      0% ░░░░░░░░    Not on this
+ Referrals             │                                                                         server
+ Keys and tokens       │    Bright Lynx       100% ████████ ✗   80% ███████░ !   50% ████░░░░      0% ░░░░░░░░
+ API                   │    Swift Otter
+ Notifications      26 │    Can't read it
+ Account               │    now.
+                       │    Try again
+ + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │
+ Support               │  AI credit                                  $4.20 credit left          [See server plans]
+                       │  Paid AI uses your AI credit. Adding funds
+hub.example.test       │  tops up your wallet separately.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,9 @@
+{
+  "buy.item": "구매 항목",
+  "buy.pay": "지금 결제할 금액",
+  "buy.lines": "가격과 지갑",
+  "buy.walletNow": "현재 지갑 잔액",
+  "buy.walletAfter": "결제 후 지갑 잔액",
+  "buy.short": "부족 금액",
+  "buy.done": "완료"
+}

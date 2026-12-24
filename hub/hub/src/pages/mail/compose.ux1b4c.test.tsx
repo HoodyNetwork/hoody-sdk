@@ -1,8 +1,8 @@
 // Compose: a typed outside address, the outgoing filter switch, and a recovered send's block band.
 //   - under Hoody-only sending, an outside address still being typed (it counts and goes) is said
 //     under its field, as a chip is.
-//   - Turn off outgoing filter sends only the two switches (never the cached model and rules), and its
-//     proof checks only that the outgoing filter reads off.
+//   - Turn off outgoing filter sends only that switch (never the incoming one, the model or the rules), and
+//     its proof checks only that the outgoing filter reads off.
 //   - Check again's send-by-key proof keeps the send's id, so a recovered send blocked by the AI
 //     filter allowance gets the Turn off outgoing filter band, not the generic one.
 import { afterEach, describe, expect, it } from 'vitest';
@@ -59,7 +59,7 @@ describe('a typed outside address under Hoody-only sending', () => {
 });
 
 describe('Turn off outgoing filter', () => {
-  it('sends only enabled_in and enabled_out:false (the model and rules set elsewhere are kept)', async () => {
+  it('sends only enabled_out:false (the incoming switch, the model and the rules set elsewhere are kept)', async () => {
     const user = userEvent.setup();
     const bodies: unknown[] = [];
     const set = reply(routes.aiFilterSet, (r) => {
@@ -75,7 +75,7 @@ describe('Turn off outgoing filter', () => {
     await waitFor(() => expect(isOn(off)).toBe(true), WAIT);
     await user.click(off);
     await waitFor(() => expect(bodies.length).toBe(1), WAIT);
-    expect(bodies[0]).toEqual({ enabled_in: true, enabled_out: false });
+    expect(bodies[0]).toEqual({ enabled_out: false });
     await waitFor(() => expect(within(d).queryByText(strings['send.blocked.ai_filter_quota'])).toBeNull(), WAIT);
   });
 
@@ -83,7 +83,7 @@ describe('Turn off outgoing filter', () => {
     const ch = mailTable.changes?.aiFilterOutOff as { identity?: (v: unknown) => unknown; proves?: (i: unknown, a: readonly (readonly unknown[])[]) => unknown } | undefined;
     expect(ch?.identity).toBeTypeOf('function');
     expect(ch?.proves).toBeTypeOf('function');
-    const id = ch!.identity!({ mb: MB_MAIN, enabledIn: true });
+    const id = ch!.identity!({ mb: MB_MAIN });
     const row = (of: string, enabledOut: boolean) => ({ of, enabledIn: false, enabledOut, model: 'any/other', rulesIn: 'changed', rulesOut: 'changed', strict: true });
     expect(ch!.proves!(id, [[row(MB_MAIN, false)]])).toBe('applied');
     expect(ch!.proves!(id, [[row(MB_MAIN, true)]])).toBeUndefined();

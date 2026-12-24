@@ -15,17 +15,19 @@ export type { SectionMenuItemProps } from './SectionMenu';
  *  handler reading preventDefault, button or detail sees what a raw <button> or <a> press gives it. */
 const click = (): TermEvent => pressEvent(null);
 
-/** Terminal SectionMenuList — collect a section’s overflow actions. */
-export const SectionMenuList: typeof Web.SectionMenuList = ({ children }) => (
-  <Box dir="column" border={['left']} borderColour="line" shrink={0}>{children}</Box>
+/** Terminal SectionMenuList — collect a section’s overflow actions. `hidden` (PanelSections' list while its button is
+ *  closed, below 700 px) draws nothing, as on the web. */
+export const SectionMenuList: typeof Web.SectionMenuList = ({ children, hidden }) => (
+  hidden ? <></> : <Box dir="column" border={['left']} borderColour="line" shrink={0}>{children}</Box>
 );
 
 /** Terminal SectionMenuItem — expose a section action in the overflow menu. */
 export const SectionMenuItem: typeof Web.SectionMenuItem = (p) => {
   const go = useGoTerm();
   // Every prop is read by name (never through a cast of the whole props object), so the contract and its mutants see
-  // exactly which ones this item honours: current, children, href, onClick, aria-current, aria-label and (a button's) disabled.
-  const { current, children, href, onClick } = p;
+  // exactly which ones this item honours: current, children, state, href, onClick, aria-current, aria-label and (a
+  // button's) disabled. `state` (unsaved, saving, or why the section is off) stands under the label, as on the web.
+  const { current, children, state, href, onClick } = p;
   // aria-current's own token when the caller names one ('page' for a link to the shown screen), as the web reads it.
   const ariaCurrent = p['aria-current'];
   // The accessible name: aria-label when the caller gives one (an item whose children are not plain text), else the text.
@@ -41,14 +43,17 @@ export const SectionMenuItem: typeof Web.SectionMenuItem = (p) => {
   };
   return (
     <Pressable dir="row" disabled={disabled} hoverFill onPress={press}
-      sem={{ role: typeof href === 'string' ? 'link' : 'button', ...(name !== undefined ? { name } : {}), ...(current ? { current: currentState } : {}) }}>
-      {({ focused }) => (
-        <>
-          <Text shrink={0} colour={disabled ? 'faint' : current ? 'ink' : 'muted'} bold={current} {...focusInk(focused)}>{current ? '▌' : ' '}</Text>
-          {/* A label wider than the menu wraps under itself (two lines at most), never cut mid-word. */}
-          <Text maxLines={2} shrink={1} colour={disabled ? 'faint' : current ? 'ink' : 'muted'} bold={current} {...focusInk(focused)}>{children as ReactNode}{' '}</Text>
-        </>
-      )}
+      sem={{ role: typeof href === 'string' ? 'link' : 'button', ...(name !== undefined ? { name } : {}), ...(state ? { description: state } : {}), ...(current ? { current: currentState } : {}) }}>
+      {({ focused }) => {
+        // A label wider than the menu wraps under itself (two lines at most), never cut mid-word.
+        const words = <Text maxLines={2} shrink={1} colour={disabled ? 'faint' : current ? 'ink' : 'muted'} bold={current} {...focusInk(focused)}>{children as ReactNode}{' '}</Text>;
+        return (
+          <>
+            <Text shrink={0} colour={disabled ? 'faint' : current ? 'ink' : 'muted'} bold={current} {...focusInk(focused)}>{current ? '▌' : ' '}</Text>
+            {state ? <Box dir="column" shrink={1}>{words}<Text colour="warn" {...focusInk(focused)}>{state}</Text></Box> : words}
+          </>
+        );
+      }}
     </Pressable>
   );
 };

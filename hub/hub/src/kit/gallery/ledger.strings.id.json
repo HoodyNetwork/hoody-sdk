@@ -31,5 +31,6 @@
   "cards.recipeBody": "Skrip memeriksa halaman setiap jam dan memberi tahu Anda saat halaman berubah.",
   "cards.open": "Buka",
   "cards.docs": "Docs",
-  "cards.try": "Coba"
+  "cards.try": "Coba",
+  "rows.label": "Tempat yang bisa dituju"
 }

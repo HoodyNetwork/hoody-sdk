@@ -4,12 +4,12 @@
 // re-reads every 30 s; once more pages are shown, Refresh reads them again from the first page (old cursors would leave
 // gaps). Bulk actions act on messages: a conversation row is read for its messages in the folder shown, sent in batches
 // of at most 500, and every message the API did not change is named. The reader is the detail of the selected row.
-import { hostEnv, useMailSummary } from '@core';
+import { alive, capture, hostEnv, onBump, useMailSummary } from '@core';
 import {
-  Band, Button, ConfirmDialog, DataTable, Icon, ListDetailPage, MarkCell, PageLinkTo, RowNote, SrOnly, StatusPill, Tag, When, byLocale, createColumnHelper, formatNumber, useContainerNarrow, useNow, formatDate, formatTime, showErrorToast, showToast,
-  useDataView, useGo, usePageShown, useSearchParam, useStrings, type FilterOption, type ViewFilter,
+  Band, Button, ConfirmDialog, DataTable, Icon, ListDetailPage, MarkCell, MessageLineFit, PageLinkTo, RowNote, SrOnly, StatusPill, Tag, UnreadMark, When, byLocale, closeToast, createColumnHelper, formatNumber, messageColumns, messageRowMark, useContainerNarrow, useNow, formatDate, formatTime, showErrorToast, showToast,
+  useDataView, useGo, usePageShown, useSearchParam, useStrings, type FilterOption, type RowActionEntry, type ToastAction, type ViewFilter,
 } from '@kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_PAGES_MAX, ThreadIncomplete, batchesOf, messagesBySource, source, useAllPages, useJoinedPages, useWrite, type ListParams, type MsgRef, type MsgSet } from '../data';
 import {
   FOLDERS, SEND_STATES, arrivalOf, arrivalShown, batchNeeds, deliveredInternally, mailboxToShow, parseSummary, recipientParts, senderParts, senderText, sendingMode, sendTone, heldEverywhere, type Address, type Arrival, type BatchAction, type BatchItemResult, type Domain, type Folder, type ListAction,
@@ -22,15 +22,18 @@ import { manageOff, sendOff } from './access.pure';
 import { FirstMailboxState, HeldWrites, LimitBand, NotYetState, ReceiveOnlyBand, StoppedBand, mailNotYet, receiveOnlyText, roleAllows, sharedToSendFrom, susText, tell, useFreeServerWay, useMailCtx } from './common';
 import { MailIdentity } from './MailIdentity';
 import s from './MailList.module.css';
+import { unreadMessages } from './markAll';
+import { useOpenedRows } from './openedRows';
 import { Reader } from './Reader';
 import { useCanUpgradePlan } from './upgrade';
 
 const col = createColumnHelper<MessageRow>();
 
-// A row's time: the clock time for mail from today, else the date, so neighbouring rows read apart.
-/** An unread email's row: the kit's unread mark (ink bar and wash), as Support and Notifications mark theirs; the accent
- *  wash stays for what needs the person's action. Module level, so the list never gets a new function per render. */
-const unreadMark = (r: MessageRow) => (r.unread ? 'ink' as const : false);
+/** An unread email's row in a terminal: the table's own mark, as Support and Notifications mark theirs (on the web the
+ *  row's dot says it). Module level, so the list never gets a new function per render. */
+const unreadMark = (r: MessageRow) => messageRowMark(r.unread);
+/** A row the person opened, as the list shows it once it is read. */
+const asRead = (r: MessageRow): MessageRow => ({ ...r, unread: false });
 
 /** Fit measures the regular cell font; an unread row draws its date semibold, about 7% wider ("Oct 23, 2025" +6 px). */
 const UNREAD_ROOM = 8;
@@ -44,6 +47,7 @@ const SENDER_BOLD_ROOM = 20;
 /** How long before a Sent row's time its send may have been made (ms): the Delivery read looks no further back for it. */
 const SEND_COPY_SLACK = 24 * 60 * 60 * 1000;
 
+// A row's time in the table: the clock time for mail from today, else the date, so neighbouring rows read apart.
 function whenText(at: MessageRow['at']): string {
   const d = new Date(at), now = new Date();
   return d.toDateString() === now.toDateString() ? formatTime(d) : formatDate(d);
@@ -106,7 +110,6 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   const now = useNow(visible, 60_000);
   const narrow = useContainerNarrow(660);
   const [selectedMail] = useSearchParam('sel');
-  const compact = narrow || selectedMail !== undefined;
   const [table, setTable] = useState(false);
   const web = hostEnv().browserPage === true;
   // Tags belong to one mailbox: read for the chosen mailbox, or the only one; with several and none chosen, none.
@@ -155,6 +158,14 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
     const first = p.bcc ? t('list.bccFirst', { first: p.first }) : p.first;
     return p.others > 0 ? t('list.fromMore', { first, others: String(p.others) }) : first;
   }, [t]);
+  // The second line of a list row: the sender, always with the address (a name alone can pretend), or in
+  // Sent "To …", so the address there never reads as a sender's; then how many others.
+  const whoText = useMemo(() => (r: MessageRow) => {
+    const p = inSent ? recipientParts(r) : senderParts(r);
+    const who = !inSent ? (r.fromName ? `${r.fromName} <${r.from}>` : r.from)
+      : p ? t('reader.sentTo', { who: 'bcc' in p && p.bcc ? t('list.bccFirst', { first: p.first }) : p.first }) : t('list.toUnknown');
+    return p && p.others > 0 ? fromMore(who, p.others) : who;
+  }, [t, inSent, fromMore]);
   // Received mail: where each email reached the person, from the row's recipients (To before Cc, at most three): one of
   // its mailbox's own addresses, or a made-up name on a catch-all domain (the account's subdomain while its catch-all is
   // on, a custom domain with the catch-all on). Said only when it tells something: a catch-all name, or an address that
@@ -206,51 +217,66 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
     const arrivalText = (r: MessageRow): string => arrivalFor(r)?.address ?? '';
     // The To column and a list row's tags (the +tag, then the Catch-all tag) only while an arrival can be said.
     const listTags = !inSent && arrivalsPossible;
-    const tagsText = (r: MessageRow): string =>
-      [r.tag ? t('tag', { tag: r.tag }) : '', arrivalFor(r)?.catchAll ? t('arrival.catchAll') : ''].filter(Boolean).join(' ');
-    const tagsCell = (r: MessageRow) => {
-      const plus = r.tag ? <Tag tone="neutral">{t('tag', { tag: r.tag })}</Tag> : null;
-      const caught = arrivalFor(r)?.catchAll ? <Tag tone="neutral">{t('arrival.catchAll')}</Tag> : null;
-      return plus && caught ? <MarkCell gutter={false} weight="quiet" after={caught} keepAfter>{plus}</MarkCell> : (plus ?? caught);
+    // How many emails the conversation has, and when the last one came.
+    const split = web && selectedMail !== undefined;
+    const emailTime = (r: MessageRow) => {
+      const count = r.count ?? 1;
+      return (
+        <span className={s.time}>
+          {count > 1 && <span className={s.thread}>
+            <Icon name="message" size="sm" /><bdi aria-hidden="true">{formatNumber(count)}</bdi><SrOnly>{t('reader.count', { count })}</SrOnly>
+          </span>}
+          <When at={r.at} text={compactTime(r.at, now)} />
+        </span>
+      );
     };
     return [
-      // The wide table remains available for column preferences and quick checkbox selection.
-      // A separate lead aligns both lines with the sender, including when selection replaces the mark.
-      col.display({
-        id: 'identityMark', meta: { table: false, list: 'lead' },
-        cell: ({ row: { original: r } }) => (
-          <MailIdentity address={inSent ? recipientParts(r)?.first ?? '' : r.from} name={inSent ? undefined : r.fromName} small />
-        ),
-      }),
-      col.accessor((r) => inSent ? toText(r) : senderText(r, fromMore), {
-        id: 'identity', header: t(inSent ? 'col.to' : 'col.from'), enableSorting: false,
-        meta: { table: false, list: 'primary' },
-        cell: ({ row: { original: r } }) => {
-          const p = inSent ? recipientParts(r) : senderParts(r);
-          const address = inSent ? p?.first ?? '' : r.from;
-          const title = inSent
-            ? p ? t('reader.sentTo', { who: 'bcc' in p && p.bcc ? t('list.bccFirst', { first: p.first }) : p.first }) : t('list.toUnknown')
-            : r.fromName || address;
-          return (
-            <span className={s.sender} data-compact={compact || undefined} data-unread={r.unread || undefined}>
-              <bdi className={s.name}>{title}</bdi>
-              {!inSent && r.fromName && <bdi className={s.address}>{address}</bdi>}
-              {p && p.others > 0 && <bdi className={s.others}>{t('list.others', { others: String(p.others) })}</bdi>}
-              {r.unread && <span className={s.unread}><Icon name="mail" size="sm" /><SrOnly>{t('col.unreadMark')}</SrOnly></span>}
-            </span>
-          );
+      // The list: the kit's message row, as every message list. The subject with what belongs to the email (files, its
+      // tags, its delivery), then who it is from (or went to) and how it starts.
+      ...messageColumns<MessageRow>({
+        listOnly: true,
+        beside: split,
+        whenMiddle: true,
+        labels: { mark: t('col.sender'), title: t('col.subject'), line: t(inSent ? 'col.to' : 'col.from'), when: t('col.when') },
+        unread: (r) => r.unread,
+        unreadLabel: t('col.unreadMark'),
+        open: (r) => (threads ? `${r.mailboxId}/${r.threadId}` : r.key) === selectedMail,
+        mark: (r) => <MailIdentity address={inSent ? recipientParts(r)?.first ?? '' : r.from} name={inSent ? undefined : r.fromName} small />,
+        title: (r) => r.subject || t('reader.noSubject'),
+        marks: (r) => {
+          const send = r.sendId ? sendById.get(r.sendId) : undefined;
+          return [
+            r.attachments && <Icon key="files" name="paperclip" size="sm" label={t('col.attMark')} />,
+            !threads && r.tag && <Tag key="tag" tone="neutral">{t('tag', { tag: r.tag })}</Tag>,
+            !threads && listTags && arrivalFor(r)?.catchAll && <Tag key="catchAll" tone="neutral">{t('arrival.catchAll')}</Tag>,
+            inSent && send && <SendPill key="delivery" send={send} />,
+          ].filter(Boolean);
         },
+        line: (r) => {
+          // Beside an open email: the name gives way, the address never does, and the preview takes the room left.
+          if (split) {
+            const named = !inSent && Boolean(r.fromName), others = senderParts(r).others;
+            const address = `<${r.from}>`;
+            return (
+              <MessageLineFit
+                gives={named ? r.fromName ?? undefined : undefined}
+                keeps={named ? <><bdi>{address}</bdi>{others > 0 && <> <bdi dir="ltr">{t('list.others', { others: String(others) })}</bdi></>}</> : <bdi>{whoText(r)}</bdi>}
+                rest={r.snippet}
+              />
+            );
+          }
+          if (!r.snippet) return whoText(r);
+          if (!web) return `${t('list.who', { who: whoText(r) })} ${r.snippet}`;
+          // The name and the preview each in their own direction; what stands between them is the page's.
+          const [before, after] = t('list.who', { who: '\n' }).split('\n');
+          return <><span>{before}<bdi>{whoText(r)}</bdi>{after}</span> <bdi>{r.snippet}</bdi></>;
+        },
+        lineEndsIn: (r) => r.snippet || undefined,
+        lineText: (r) => (r.snippet ? `${t('list.who', { who: whoText(r) })} ${r.snippet}` : whoText(r)),
+        when: emailTime,
+        whenValue: (r) => r.at,
       }),
-      col.accessor('snippet', {
-        header: t('col.subject'), enableSorting: false, meta: { table: false, list: 'meta', listWraps: true },
-        cell: ({ row: { original: r } }) => (
-          <span className={s.preview} data-compact={compact || undefined} data-unread={r.unread || undefined}>
-            <bdi className={s.subject}>{r.subject || t('reader.noSubject')}</bdi>
-            {r.attachments && <Icon name="paperclip" size="sm" label={t('col.attMark')} />}
-            {r.snippet && <bdi className={s.snippet}>{r.snippet}</bdi>}
-          </span>
-        ),
-      }),
+      // The table view, and a wide terminal: one line per email.
       ...(inSent ? [col.accessor((r) => toText(r), {
         id: 'to', header: t('col.to'), meta: { size: 'fit', minWidth: 160, maxWidth: 280, priority: 1, list: false, fitText: (r) => toText(r), fitPad: AFTER_GAP + SENDER_BOLD_ROOM },
         cell: (c) => {
@@ -259,66 +285,46 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
           return <MarkCell gutter={false} weight={r.unread ? 'strong' : 'quiet'} after={p.others > 0 ? t('list.others', { others: String(p.others) }) : undefined} keepAfter={p.others > 0}>{p.bcc ? t('list.bccFirst', { first: p.first }) : p.first}</MarkCell>;
         },
       })] : [col.accessor((r) => senderText(r, fromMore), {
-        id: 'from', header: t('col.from'), meta: { size: 'fit', minWidth: 160, maxWidth: 280, priority: 1, list: false, fitText: (r) => senderText(r, fromMore), fitPad: AFTER_GAP + SENDER_BOLD_ROOM + 24 },
+        // The last term is the unread dot's gutter with its gap (MarkCell: 16 px and 4 px): any more is taken from the subject.
+        id: 'from', header: t('col.from'), meta: { size: 'fit', minWidth: 160, maxWidth: 280, priority: 1, list: false, fitText: (r) => senderText(r, fromMore), fitPad: AFTER_GAP + SENDER_BOLD_ROOM + (web ? 20 : 24) },
         cell: (c) => {
           const r = c.row.original, p = senderParts(r);
-          const after = p.others > 0 || r.unread ? (
-            <>
-              {p.others > 0 ? t('list.others', { others: String(p.others) }) : null}
-              {p.others > 0 && r.unread ? '\u00a0' : null}
-              {r.unread ? <><Icon name="mail" size="sm" /><SrOnly>{t('col.unreadMark')}</SrOnly></> : null}
-            </>
-          ) : undefined;
-          return <MarkCell gutter={false} weight={r.unread ? 'strong' : 'quiet'} after={after} keepAfter={p.others > 0}>{p.first}</MarkCell>;
+          return (
+            // The unread dot keeps one start gutter across rows. In a terminal it is the table's own row mark.
+            <MarkCell mark={web ? <UnreadMark unread={r.unread} label={t('col.unreadMark')} /> : undefined} gutter={web} weight={r.unread ? 'strong' : 'quiet'} after={p.others > 0 ? t('list.others', { others: String(p.others) }) : undefined} keepAfter={p.others > 0}>
+              {p.first}
+            </MarkCell>
+          );
         },
       })]),
       col.accessor((r) => r.subject || t('reader.noSubject'), {
-        id: 'subject', header: t('col.subject'), meta: { size: 'fill', grow: 3, minWidth: 200, priority: 1, list: false },
+        // A little less in a terminal: at 120 columns beside the rail, a row with its ⋯ menu still has its time.
+        id: 'subject', header: t('col.subject'), meta: { size: 'fill', grow: 3, minWidth: web ? 200 : 176, priority: 1, list: false },
         cell: (c) => <MarkCell gutter={false} weight={c.row.original.unread ? 'strong' : 'quiet'} after={c.row.original.attachments ? <Icon name="paperclip" size="sm" label={t('col.attMark')} /> : undefined} keepAfter>{c.getValue()}</MarkCell>,
       }),
       // A conversation row carries no +tag (its emails may have several): the column is for single emails.
-      // A list row (the phone, the list beside a reader) draws the +tag and a catch-all arrival's tag in one place, the
-      // +tag first: while the To column is there, the table keeps its Tag column and a list row its tags column.
-      ...(threads ? [] : [col.accessor('tag', { header: t('col.tag'), meta: { size: 'fit', maxWidth: 140, priority: 3, list: listTags ? false : 'meta', fitText: (r) => (r.tag ? t('tag', { tag: r.tag }) : '') }, cell: (c) => (c.getValue() ? <Tag tone="neutral">{t('tag', { tag: c.getValue() ?? '' })}</Tag> : null) })]),
-      ...(threads || !listTags ? [] : [col.accessor((r) => tagsText(r), {
-        id: 'tags', header: t('col.tag'), enableSorting: false, meta: { table: false, size: 'fit', maxWidth: 140, priority: 3, list: 'meta', fitText: (r) => tagsText(r) },
-        cell: (c) => tagsCell(c.row.original),
-      })]),
+      ...(threads ? [] : [col.accessor('tag', { header: t('col.tag'), meta: { size: 'fit', maxWidth: 140, priority: 3, list: false, fitText: (r) => (r.tag ? t('tag', { tag: r.tag }) : '') }, cell: (c) => (c.getValue() ? <Tag tone="neutral">{t('tag', { tag: c.getValue() ?? '' })}</Tag> : null) })]),
       // Where it reached the person (received mail only): the table's fitted To column, blank where it says nothing new.
       // A list row has no room for it: a catch-all arrival shows there as its plain tag alone, after the +tag (no control
-      // inside a row; the name it came to is in the reader); any other row stays as it was.
+      // inside a row; the name it came to is in the reader).
       ...(!listTags ? [] : [
         col.accessor((r) => arrivalText(r), { id: 'arrival', header: t('col.to'), enableSorting: false, meta: { size: 'fit', maxWidth: 240, priority: 3, list: false, fitText: (r) => arrivalText(r) }, cell: (c) => arrivalCell(arrivalFor(c.row.original)) }),
       ]),
       ...(threads ? [col.accessor((r) => r.count ?? 1, { id: 'count', header: t('col.count'), meta: { size: 'fit', mono: true, priority: 4, align: 'end', list: false, fitText: (r) => ((r.count ?? 1) > 1 ? String(r.count ?? 1) : '') }, cell: (c) => (c.getValue() > 1 ? String(c.getValue()) : '') })] : []),
       ...(inSent
         ? [col.accessor((r) => r.sendId ?? '', {
-            // In the list the delivery status follows the subject and preview.
-            id: 'delivery', header: t('col.delivery'), meta: { width: '120px', priority: 3, list: 'meta' },
+            // In the list the delivery status follows the subject.
+            id: 'delivery', header: t('col.delivery'), meta: { width: '120px', priority: 3, list: false },
             cell: (c) => { const s = sendById.get(c.getValue()); return s ? <SendPill send={s} /> : null; },
           })]
         : []),
       // The time steps down on read rows with the sender and the subject. Kept with them (priority 1): an Inbox with no
       // dates (a terminal's narrow content beside the rail) is worse than a shorter subject.
-      col.accessor((r) => r.at, {
-        id: 'relative', header: t('col.when'), enableSorting: false, meta: { table: false, list: 'tail' },
-        cell: (c) => {
-          const count = c.row.original.count ?? 1;
-          return (
-            <span className={s.time}>
-              {count > 1 && <span className={s.thread}>
-                <Icon name="message" size="sm" /><bdi aria-hidden="true">{formatNumber(count)}</bdi><SrOnly>{t('reader.count', { count })}</SrOnly>
-              </span>}
-              <When at={c.getValue()} text={compactTime(c.getValue(), now)} />
-            </span>
-          );
-        },
-      }),
       col.accessor('at', { header: t('col.when'), meta: { size: 'fit', minWidth: 104, align: 'end', priority: 1, list: false, fitText: (r) => whenText(r.at), fitPad: UNREAD_ROOM }, cell: (c) => <MarkCell gutter={false} weight={c.row.original.unread ? 'strong' : 'quiet'}>{whenText(c.getValue())}</MarkCell> }),
     ];
-  }, [t, inSent, sendById, threads, fromMore, toText, now, compact, arrivalFor, arrivalsPossible]);
+  }, [t, inSent, sendById, threads, fromMore, toText, whoText, now, web, selectedMail, arrivalFor, arrivalsPossible]);
   // A row's id: its conversation, or its email.
-  const rowKey = (r: MessageRow) => (threads ? `${r.mailboxId}/${r.threadId}` : r.key);
+  const rowKey = useCallback((r: MessageRow) => (threads ? `${r.mailboxId}/${r.threadId}` : r.key), [threads]);
   const view = useDataView<MessageRow>({
     rows: rowsSeen,
     context: viewKey,
@@ -428,7 +434,7 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   const preview = source.useQuery<Paged<MessageRow>, ListParams>('messages', params, { enabled: previewsOn });
   const previewRows = previewsOn && !preview.error ? preview.data?.items : undefined;
   // A row seen on two pages (the list moved under its cursors after a write) is shown once.
-  const rows = useMemo(() => {
+  const listed = useMemo(() => {
     const seen = new Set<string>();
     return withPreviews(joined, previewRows)?.filter((r) => {
       const k = threads ? `${r.mailboxId}/${r.threadId}` : r.key;
@@ -437,6 +443,8 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
       return true;
     });
   }, [joined, threads, previewRows]);
+  // Under "Unread" an email opened from the list keeps its place, as read.
+  const { rows, forget, reset: forgetOpened } = useOpenedRows(listed, { on: f.unread === '1', list: base, openId: selectedMail, idOf: rowKey, asRead });
   // So many accounts share their mail with this person that one list of all of them is too long (400
   // MAIL_LIST_CHOOSE_MAILBOX): no failure, the list asks for a mailbox instead.
   const chooseBox = first?.error?.code === 'MAIL_LIST_CHOOSE_MAILBOX';
@@ -533,6 +541,20 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
     setRestarted(null);
     toFirst();
   };
+  // A long run (Mark all read sends one batch after another) can end when the person is in another folder already: that
+  // list is read again where it stands, and only the list the run began in starts again from page 1.
+  const shownList = useRef({ base, refresh, first });
+  shownList.current = { base, refresh, first };
+  const refreshAfterRun = () => {
+    const now = shownList.current;
+    if (now.base === base) now.refresh();
+    else void now.first?.refetch();
+  };
+  // The person's own Refresh asks for the list as it is now: rows kept because they were opened go, but the open one.
+  const refreshAll = () => {
+    forgetOpened();
+    refresh();
+  };
   // With nothing shown, a later page that failed is the list's error (its Try again starts again from page 1); with
   // rows shown it is the band above them.
   const listError = chooseBox ? undefined : (first?.error ?? (rows !== undefined && rows.length === 0 ? laterFailed?.error : undefined));
@@ -542,24 +564,65 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   const batch = useWrite<{ items: readonly MsgRef[]; action: BatchAction }, readonly BatchItemResult[]>('batch');
   // Move to Inbox has no batch action: each message's own folder change.
   const moveOne = useWrite<MsgSet>('messageSet');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyShown] = useState(false);
+  // The same, known at once: a message's Try again is no control of the list, so nothing turns it off while a run goes on.
+  const running = useRef(false);
+  const setBusy = (on: boolean) => { running.current = on; setBusyShown(on); };
   // Delete forever: the exact messages, resolved before the dialog asks; only that set is sent.
   const [confirmPurge, setConfirmPurge] = useState<{ ref: MsgRef; row: MessageRow }[] | null>(null);
+  // A message whose Try again starts a run of this list (`say` shows it and gives its key). Pressed while another run goes
+  // on it starts nothing beside that one: the same message comes once more. One message starts one run, however often it
+  // is pressed, and only for the account and realm it was said in: a switch takes it away, and so does the end of this
+  // list (another screen or page), whose rows and question it needs. A failure that arrives after that end is still said,
+  // without Try again (`retry` is undefined).
+  const said = useRef(new Set<() => void>());
+  const gone = useRef(false);
+  useEffect(() => {
+    const open = said.current;
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      for (const away of [...open]) away();
+    };
+  }, []);
+  const sayWithRetry = (say: (retry: ToastAction | undefined) => string,again: () => void) => {
+    if (gone.current) { say(undefined); return; }
+    const at = capture();
+    const show = () => {
+      let used = false;
+      const press = () => {
+        if (used || !alive(at)) return;
+        used = true;
+        forgetIt();
+        if (running.current) show();
+        else again();
+      };
+      const key = say({ label: t('list.moreAgain'), onAction: press });
+      const away = () => { forgetIt(); closeToast(key); };
+      const stop = onBump(away);
+      const forgetIt = () => { stop(); said.current.delete(away); };
+      said.current.add(away);
+    };
+    show();
+  };
   // A failed read of the selection changes nothing: Try again runs the same action on the same selection.
   const resolve = async (sel: MessageRow[], again: () => void): Promise<{ ref: MsgRef; row: MessageRow }[] | null> => {
+    const began = capture();
     try {
       return await messagesBySource(sel, folder, threads);
     } catch (e) {
+      if (!alive(began)) return null;
       // A conversation read only in part: nothing is changed (acting on part of it would leave the rest behind).
       if (e instanceof ThreadIncomplete) {
-        showErrorToast(t('bulk.threadIncomplete'), e.failure ?? e, { retry: { label: t('list.moreAgain'), onAction: again }, change: false });
+        sayWithRetry((retry) => showErrorToast(t('bulk.threadIncomplete'), e.failure ?? e, { retry, change: false }), again);
         return null;
       }
-      showErrorToast(t('bulk.failed'), e, { retry: { label: t('list.moreAgain'), onAction: again }, change: false });
+      sayWithRetry((retry) => showErrorToast(t('bulk.failed'), e, { retry, change: false }), again);
       return null;
     }
   };
   const askPurge = async (sel: MessageRow[]) => {
+    if (running.current) return;
     setBusy(true);
     try {
       const found = await resolve(sel, () => void askPurge(sel));
@@ -573,10 +636,13 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
       setBusy(false);
     }
   };
-  const runBulk = async (sel: MessageRow[], action: ListAction, frozen?: { ref: MsgRef; row: MessageRow }[]) => {
+  // `picks`: whether the action was for the picked rows (their picks end with it). One row's own action and Mark all read
+  // leave the picks as they are, but for a row that left the folder.
+  const runBulk = async (sel: MessageRow[], action: ListAction, frozen?: { ref: MsgRef; row: MessageRow }[], picks = true) => {
+    if (running.current) return;
     setBusy(true);
     try {
-      const found = frozen ?? (await resolve(sel, () => void runBulk(sel, action)));
+      const found = frozen ?? (await resolve(sel, () => void runBulk(sel, action, undefined, picks)));
       if (found === null) return;
       const items = found.map((x) => x.ref);
       if (items.length === 0) {
@@ -589,6 +655,8 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
       let unsure = false;
       // The account's write limit answered (429): the rest was not sent, and the toast says to try again in a minute.
       let limited = false;
+      // Several batches, and one of them did not go through: how many emails are changed, not changed and not confirmed.
+      let stopped: { done: number; left: number; open: number } | null = null;
       if (action === 'inbox') {
         // One message at a time: a refused one is counted and named like a batch item; an answer that never came (or a
         // prompt closed) stops here and says so. The write limit stops it too: every further write would be refused
@@ -612,6 +680,8 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
           const r = await batch.run({ items: part, action });
           if (!tell(t, t('bulk.failed'), r)) {
             unsure = true;
+            const open = r.outcome === 'pending' && !r.cancelled ? part.length : 0;
+            if (done + failed.length > 0 && r.outcome !== 'stale') stopped = { done, left: items.length - done - open, open };
             break;
           }
           const answer = r.data ?? [];
@@ -621,20 +691,30 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
       }
       // Each failure is named by the row the person selected (its conversation, in conversation view).
       const failedRows = new Set(failed.map((f) => found.find((x) => x.ref.mb === f.mailboxId && x.ref.mid === f.messageId)?.row).filter((r): r is MessageRow => r !== undefined));
-      if (failed.length > 0) {
+      if (stopped) {
+        showToast({
+          id: 'mail-bulk-partial', tone: 'warn', title: t('bulk.stopped', { done: formatNumber(stopped.done), left: formatNumber(stopped.left) }),
+          ...(stopped.open > 0 ? { body: t('bulk.stoppedOpen', { n: formatNumber(stopped.open) }) } : {}) /* noDetails: the failed request has its own toast beside this one */,
+        });
+      } else if (failed.length > 0) {
         const subjects = Array.from(new Set([...failedRows].map((r) => r.subject || t('reader.noSubject')))).slice(0, 3);
         showToast({ id: 'mail-bulk-partial', tone: 'warn', title: t('bulk.partial', { count: failed.length, total: done + failed.length }), body: t(limited ? 'bulk.partialLater' : 'bulk.partialWhich', { list: subjects.join(', ') }) /* noDetails: each message the API did not change is counted; its reason is per message */ });
       }
       if (!unsure) {
         // Done: the picks end, except the rows that failed (picked still, so Try again is one press); with none left the
         // list leaves selecting mode. The open email moved away from this folder: its Reader closes.
-        view.setSelected(new Set([...failedRows].map(rowKey)));
         const moved = action !== 'read' && action !== 'unread';
+        if (picks) view.setSelected(new Set([...failedRows].map(rowKey)));
+        else if (moved) {
+          const gone = new Set(found.filter((x) => !failedRows.has(x.row)).map((x) => rowKey(x.row)));
+          if ([...view.selected].some((id) => gone.has(id))) view.setSelected(new Set([...view.selected].filter((id) => !gone.has(id))));
+        }
         const openId = view.activeId;
+        if (moved || action === 'unread') for (const x of found) if (!failedRows.has(x.row)) forget(rowKey(x.row));
         if (moved && openId !== undefined && found.some((x) => rowKey(x.row) === openId && !failedRows.has(x.row))) openRow(undefined);
       }
       summary.refetch();
-      refresh();
+      refreshAfterRun();
     } finally {
       setBusy(false);
     }
@@ -656,6 +736,12 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
     return why === undefined && !busy ? {} : { isDisabled: true, ...(why !== undefined ? { disabledReason: why } : {}) };
   };
 
+  // Archive in every row's ⋯ menu (and by its key). In the wide list it is also a word on the row under the pointer or
+  // with the keyboard focus. Beside an open email no row has the word: it stands in the open email's header (Reader).
+  const rowActions = box !== 'inbox' ? undefined : (r: MessageRow): readonly RowActionEntry[] => [
+    { id: 'archive', label: t('reader.archive'), key: 'e', onPoint: web && !narrow && selectedMail === undefined, ...off([r], 'archive'), onAction: () => void runBulk([r], 'archive', undefined, false) },
+  ];
+
   const mode = sendingMode(ctx.usage);
   // As the rail's Compose says it (view.tsx): the account and the key, then the plan, the paused sending, reply-only.
   // The person's own sending mode and holds count on every mailbox, a shared one included (the API checks both).
@@ -666,9 +752,37 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   const fullBoxes = (ctx.mailboxes ?? []).filter((m) => m.storageUsed !== null && m.storageUsed >= m.storageMax);
   const firstUse = ctx.mailboxes !== undefined && ctx.mailboxes.length === 0;
   const selected = view.activeId;
-  // Keep the cursor stream intact. The Inbox rail divides the loaded rows by read state,
-  // newest first inside each section, without changing conversation membership.
-  const groupInbox = web && compact && box === 'inbox';
+  // Mark all read: every unread email of the folder shown, in the chosen mailbox or in every one whose email this person
+  // may change. The number is the API's own count (it counts the Inbox, Held and Spam; other folders have no button).
+  const counted = box === 'inbox' || box === 'held' || box === 'spam' ? box : null;
+  const unreadIn = counted === null ? [] : (sum?.mailboxes ?? []).filter((m) => m[counted] > 0 && (!f.mb || m.id === f.mb) && roleAllows(roleOf(m.id), 'edit'));
+  const unreadCount = counted === null ? 0 : unreadIn.reduce((n, m) => n + m[counted], 0);
+  // Words that reach further than the rows in sight, while a search or a filter hides some of them.
+  const hidesSome = Boolean(view.query.q || f.tag || f.att);
+  const markAll = async () => {
+    if (running.current) return;
+    setBusy(true);
+    // The press belongs to the account shown now: after a switch nothing more is read, sent or said.
+    const pressed = capture();
+    let found: { ref: MsgRef; row: MessageRow }[];
+    try {
+      found = await unreadMessages(unreadIn.map((m) => m.id), box, pressed);
+    } catch (e) {
+      if (!alive(pressed)) return;
+      sayWithRetry((retry) => showErrorToast(t('bulk.failed'), e, { retry, change: false }), () => void markAll());
+      return;
+    } finally {
+      setBusy(false);
+    }
+    if (!alive(pressed)) return;
+    // Read elsewhere meanwhile: nothing is left to send, only the number is old.
+    if (found.length === 0) {
+      summary.refetch();
+      refreshAfterRun();
+      return;
+    }
+    await runBulk([], 'read', found, false);
+  };
   const selRow = rowsSeen?.find((r) => (threads ? `${r.mailboxId}/${r.threadId}` : r.key) === selected);
 
   const canUpgrade = useCanUpgradePlan();
@@ -777,9 +891,8 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
         list={
           <DataTable
             label={t('tab.mail')}
-            groupBy={groupInbox ? (row) => row.unread ? 'unread' : 'read' : undefined}
-            groups={groupInbox ? [{ id: 'unread', label: t('filter.unread') }, { id: 'read', label: t('group.read') }] : undefined}
-            attentionGroup="unread"
+            markAll={{ count: unreadCount, label: hidesSome ? t('markAll.folder', { folder: t(`box.${box}`) }) : undefined, busy, ...off([], 'read'), onPress: () => void markAll() }}
+            actions={rowActions}
             presentation={web && !table ? 'list' : 'auto'}
             toolbarActions={web && !narrow && !selected ? [
               { id: 'table', label: t('list.table'), selected: table, onSelectedChange: setTable },
@@ -788,7 +901,7 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
             columns={columns}
             view={view}
             onRetry={refresh}
-            onRefresh={refresh}
+            onRefresh={refreshAll}
             // With another filter or a search on, the list still asks for a mailbox (the Mailbox filter is in the toolbar).
             noMatch={chooseBox ? t('list.chooseTitle') : keep ? t('list.keepTitle') : t('list.noMatchIn', { folder: t(`box.${box}`) })}
             // The search looks in the open folder only: its box says which.
@@ -834,7 +947,9 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
             sortParam={false}
           />
         }
-        detail={selected === undefined ? null : <Reader key={selected} id={selected} row={selRow} threads={threads} folder={box} onClose={() => openRow(undefined)} />}
+        // The reader closes itself only when its email left this list (moved, deleted, unread again, not there any more);
+        // the person's own Close is the layout's.
+        detail={selected === undefined ? null : <Reader key={selected} id={selected} row={selRow} threads={threads} folder={box} onClose={() => { forget(selected); openRow(undefined); }} />}
         onClose={() => openRow(undefined)}
       />
       <ConfirmDialog
@@ -846,7 +961,12 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
         title={t('bulk.purgeTitle', { count: confirmPurge?.length ?? 0 })}
         confirmLabel={t('bulk.delete_forever')}
         body={t('bulk.purgeBody')}
+        // A run started from a message while this asks: the question stays, and its button waits for that run. Not while the
+        // question leaves after its own yes: that run is the one it asked for.
+        confirmDisabled={busy && confirmPurge !== null}
+        confirmDisabledReason={t('bulk.wait')}
         onConfirm={() => {
+          if (running.current) return;
           const frozen = confirmPurge ?? [];
           setConfirmPurge(null);
           void runBulk([], 'delete_forever', frozen);

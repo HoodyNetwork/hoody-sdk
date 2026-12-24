@@ -16,4 +16,5 @@ export const holdsFocus: typeof Web.holdsFocus = () => false;
 export const detailsPanel: typeof Web.detailsPanel = () => null;
 export const detailsToggle: typeof Web.detailsToggle = () => null;
 export const onDocumentFocus: typeof Web.onDocumentFocus = () => () => {};
+export const focusSearchNear: typeof Web.focusSearchNear = () => {};
 export const takesKeyboard: typeof Web.takesKeyboard = (want) => want;

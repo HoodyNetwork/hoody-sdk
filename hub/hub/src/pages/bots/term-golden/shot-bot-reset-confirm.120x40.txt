@@ -1,36 +1,36 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Bots  Esc
- Computers             │  Chief  ● Idle                                                       [Settings] [Details] [⋯]
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ Computers             │  Chief  ! 1 task needs approval · 1 working                          [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
  Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │    │ The model provider stopped the answer. Earlier steps may have completed.
- Demo                  │    │ ┌──────────────────────────────────────────────────────────┐
- Vault                 │      │ Restart the conversation with Chief?               Esc × │
-                       │    │ │ ──────────────────────────────────────────────────────── │              19 days ago
-On atlas ▾             │    │ │ The Bot starts a new conversation. The messages move to  │
- Programs              │      │ its archive.                                             │
- Schedules             │      │                                                          │Direct message 19 days ago
- Scripts               │      │ • Tasks it started keep running.                         │eploy of the shop failed?
- Logs                  │      │                                                          │
- Tunnels               │    Ch│                     [Cancel]   Restart the conversation  │
- Notes                 │    I └──────────────────────────────────────────────────────────┘w.                          █
- AI                    │                                                                                              █
- VMs                   │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago   █
-                       │    │ Task "Read deploy log" started on atlas.                                                █
-                       │    │ ▸ Advanced details                                                                      █
+ Board                 │
+ Demo                  │    │ ┌──────────────────────────────────────────────────────────┐              19 days ago
+ Vault                 │    │ │ Restart the conversation with Chief?               Esc × │
+                       │      │ ──────────────────────────────────────────────────────── │
+On atlas ▾             │      │ The Bot starts a new conversation. The messages move to  │message 19 days ago [Copy]
+ Programs              │      │ its archive.                                             │eploy of the shop failed?
+ Schedules             │      │                                                          │
+ Scripts               │    Ch│ • Tasks it started keep running.                         │
+ Logs                  │    I │                                                          │w.
+ Tunnels               │      │                     [Cancel]   Restart the conversation  │
+ Notes                 │    │ └──────────────────────────────────────────────────────────┘              19 days ago
+ AI    Waiting for you │    │ Task "Read deploy log" started on atlas.                                                █
+ VMs                   │    │ ▸ Advanced details                                                                      █
                        │                                                                                              █
                        │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago   █
                        │    │ The deploy failed because the build step ran out of memory. I suggest raising the       █
                        │    │ limit to 2 GB.                                                                          █
-Account                │                                                                                              █
- Plans & Billing       │                                                                  Direct message 19 days ago  █
- Referrals             │                                            Do that, but ask me before restarting anything.   █
- Keys and tokens       │                                                                                              █
- API                   │    Chief 19 days ago                                                                         █
- Notifications      26 │    Understood. I will change the limit and ask before any restart.                           █
- Account               │                                                                                              █
+                       │                                                                                              █
+                       │                                                           Direct message 19 days ago [Copy]  █
+Account                │                                            Do that, but ask me before restarting anything.   █
+ Plans & Billing       │                                                                                              █
+ Referrals             │    Chief 19 days ago [Copy]                                                                  █
+ Keys and tokens       │    Understood. I will change the limit and ask before any restart.                           █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │    ! 1 task needs approval · 1 working                                                       █
                        │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
  + Rent servers        │    │ Message the Bot                                                                      │  █
  Guide                 │    └──────────────────────────────────────────────────────────────────────────────────────┘  █

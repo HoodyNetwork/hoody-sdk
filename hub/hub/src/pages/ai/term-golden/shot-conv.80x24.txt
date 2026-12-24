@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  AI                          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  [Back to chats] Plan the backup job                       · Idle [⋯] [Details]
  atlas · Personal  /home/ada
- [Hoody Free]
+ [Hoody Free ▂▄___]
 ────────────────────────────────────────────────────────────────────────────────
-
- ⧉ Copy [⋯]
-
-
- │ You
  │ Run it once now
+
+ ✦ Agent on atlas
+ ▸ 3 steps ✗ Failed
+
+ This conversation got too long for the model. Start a new one, or pick a
+ model that can hold more.
                                                                                ▄
- ✦ Agent on atlas                                                              █
- ▸ 3 steps ✗ Failed                                                            █
+ Open AI models                                                                █
                                                                                █
- [response failed: context_overflow]                                           █
+ ▸ Original message                                                            █
                                                                                █
- ⧉ Copy [⋯]                                                                    █
+ [Copy] [⋯]                                                                    █
                                                                                █
  ┌────────────────────────────────────────────────────────────────────────────┐
- │ Message your agent                                                         │
+ │ Message your agent on atlas…                                               │
  └────────────────────────────────────────────────────────────────────────────┘
- [+]  [/ Commands]  [Ask when needed]                             [Send ↵]  [▾]
+ [+]  [/ Commands]  [Ask when needed] [Review off]                [Send ↵]  [▾]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -10,16 +10,19 @@
 //   - PickerPopover: the kit Popover (overlay Layer) at its width, anchored to the trigger and clamped to the screen;
 //     a narrow terminal keeps it anchored (no phone sheet: Popover.term's rule).
 //   - RealmChip: the realm's colour as a swatch (prim FieldSwatch; nothing in mono) and its name, never one alone.
-//   - A row: state dot ● running / ○ not (the state word is drawn for every state but running, so the dot is never the
-//     only sign), the computer's colour (ComputerMark), its country as letters (never the emoji flag), the name, then
-//     the place and realm at the line's end.
+//   - A row is the Hub's one computer row (data/ComputerRow): the computer's colour, its name, then at the line's end its
+//     country as letters (never the emoji flag), where it runs (its server's name), its realm and its state in words,
+//     running included. The trigger has room for one mark only: ● running, ○ not, with the word in its name.
 import { isValidElement, useContext, useEffect, useState, type ReactNode } from 'react';
 import type * as Web from './ComputerPicker';
 import { Box, Pressable, Text, useBoxSize } from '../../term/prim';
-import { cellWidth } from '../../term/prim/TableCells';
+import { cellWidth, cutCells } from '../../term/prim/TableCells';
 import { FieldSwatch } from '../../term/prim/FieldSwatch';
 import { realmHex } from '../../term/shell/realmColour';
+import { ComputerLetter, ComputerStatePill, useComputerStateWord } from '../data/ComputerRow';
+import { TEXT_MIN } from '../data/ComputerRow.pure';
 import { ComputerMark } from '../data/ComputerMark';
+import { StatusPill } from '../data/Display';
 import { CountryFlag } from '../controls/CountryFlag';
 import { ControlRow } from '../forms/termField';
 import { useFieldLock } from '../forms/lock';
@@ -131,22 +134,78 @@ export const RealmChip: typeof Web.RealmChip = ({ realm }) => {
  *  nothing for a colour that is not a hex). */
 export const ColourSquare: typeof Web.ColourSquare = ({ color }) => <FieldSwatch value={color} cells={1} />;
 
+/** The trigger's lead. One name stands there, so there is no column to keep: a computer without a colour draws no letter
+ *  and leaves its two cells to the name. */
 function Lead({ c }: { c: Web.ComputerChoice }) {
   const code = flagCode(c.flag);
+  // The dot says what the state's word says: an expired server's computer may still report that it runs.
+  const running = c.shown ? c.shown === 'running' : c.running;
   return (
     <Box dir="row" gap={1} shrink={0}>
-      <Text colour={c.running ? 'ok' : 'faint'}>{c.running ? '●' : '○'}</Text>
+      <Text colour={running ? 'ok' : 'faint'}>{running ? '●' : '○'}</Text>
       <ComputerMark color={c.color} />
       {code ? <CountryFlag code={code} /> : null}
     </Box>
   );
 }
 
-function Aside({ c, underRealm }: { c: Web.ComputerChoice; underRealm?: boolean }) {
+/** The cells between two parts of a row's end. */
+const GAP = 2;
+
+/** The cells the place and the realm get in `room` cells (each takes its gap with it). The place gives way first, from
+ *  its end: the server's name, then the city, its country letters last. The realm still tells two computers of one name
+ *  apart, so it stays whole until the place is down to TEXT_MIN. 0: not drawn. */
+function endCells(room: number, place: number, realm: number, realmMin: number): { place: number; realm: number } {
+  const beside = realm ? realm + GAP : 0;
+  const least = Math.min(place, TEXT_MIN);
+  const left = Math.min(place, room - beside - GAP);
+  if (place && left >= least) return { place: left, realm };
+  const kept = room - (place ? least + GAP : 0) - GAP;
+  if (realm && kept >= Math.min(realm, realmMin)) return { place: least, realm: Math.min(realm, kept) };
+  const alone = Math.min(realm, room - GAP);
+  return { place: 0, realm: realm && alone >= Math.min(realm, realmMin) ? alone : 0 };
+}
+
+/** The widest place, realm and state of a list, in cells. */
+interface Columns { place: number; realm: number; state: number }
+
+/** Where a computer runs as its row says it: the country's letters, then the place. */
+function placeOf(c: Web.ComputerChoice): string {
+  const code = flagCode(c.flag);
+  return c.place ? (code ? `${code} ${c.place}` : c.place) : '';
+}
+
+const widest = (cells: readonly number[]) => Math.max(0, ...cells);
+
+/** A row's end: the place, the realm, the state. The state always stays whole; the place and the realm share the cells
+ *  the name leaves (endCells). They are counted out here and not left to the layout's own shrinking: with a part that
+ *  has to give up more than it has, that sometimes shrank nothing, and the state fell off the row's end.
+ *  `columns`: the widest place, realm and state of the list in cells, so each starts in one column down the list; a row
+ *  too short for them cuts its own. */
+function Aside({ c, underRealm, columns }: { c: Web.ComputerChoice; underRealm?: boolean; columns: Columns }) {
+  const [size, onSize] = useBoxSize();
+  const width = columns.state;
+  const place = placeOf(c);
+  const realm = c.realm && !underRealm ? c.realm : undefined;
+  const hex = realm ? realmHex(realm.color) : undefined;
+  const mark = hex ? 2 : 0;
+  const room = (size?.width ?? 0) - width;
+  const inColumns = endCells(room, place ? columns.place : 0, realm ? columns.realm : 0, mark + TEXT_MIN);
+  // Too short a row for the columns: its own words count then, never a place cut for blanks after a short realm.
+  const fit = inColumns.place < cellWidth(place) ? endCells(room, cellWidth(place), realm ? mark + cellWidth(realm.name) : 0, mark + TEXT_MIN) : inColumns;
   return (
-    <Box dir="row" gap={2} shrink={0}>
-      {c.place ? <Text truncate colour="muted">{c.place}</Text> : null}
-      {c.realm && !underRealm ? <RealmChip realm={c.realm} /> : null}
+    // A basis of nothing: the box takes what the name leaves, never what it holds, so its width does not depend on the cut.
+    <Box dir="row" gap={GAP} grow={1} basis={0} shrink={1} minWidth={width} justify="end" onSize={onSize}>
+      {fit.place ? <Box shrink={0} minWidth={fit.place}><Text shrink={0} colour="muted">{cutCells(place, fit.place, 'end')}</Text></Box> : null}
+      {realm && fit.realm ? (
+        <Box dir="row" gap={1} shrink={0} minWidth={fit.realm}>
+          {hex ? <FieldSwatch value={hex} cells={1} /> : null}
+          <Text shrink={0} colour="muted">{cutCells(realm.name, fit.realm - mark, 'end')}</Text>
+        </Box>
+      ) : null}
+      <Box shrink={0} minWidth={width}>
+        {c.shown ? <ComputerStatePill state={c.shown} /> : c.state ? <StatusPill tone={kindOf(c) === 'running' ? 'ok' : 'neutral'} dot>{c.state}</StatusPill> : null}
+      </Box>
     </Box>
   );
 }
@@ -160,15 +219,22 @@ export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, va
   const current = shell.realms.find((r) => r.id === shell.realmId)?.name;
   const picked = computers?.find((c) => c.id === value);
   const groupWords = { notRunning: t('notRunning'), noRealm: t('noRealm') };
-  const items: PickerItem[] | undefined = computers && arrangeComputers(computers, current, groupWords).map(({ c, group, groupLabel, underRealm }) => ({
+  const word = useComputerStateWord();
+  const wordOf = (c: Web.ComputerChoice) => (c.shown ? word(c.shown) : c.state);
+  const rows = computers && arrangeComputers(computers, current, groupWords);
+  const columns: Columns = {
+    place: widest((computers ?? []).map((c) => cellWidth(placeOf(c)))),
+    // Only the realms a row draws: under its realm's heading a row draws none.
+    realm: widest((rows ?? []).map(({ c, underRealm }) => (c.realm && !underRealm ? (realmHex(c.realm.color) ? 2 : 0) + cellWidth(c.realm.name) : 0))),
+    state: widest((computers ?? []).map((c) => { const w = wordOf(c); return w ? 2 + cellWidth(w) : 0; })),
+  };
+  const items: PickerItem[] | undefined = rows?.map(({ c, group, groupLabel, underRealm }) => ({
     id: c.id,
     label: c.name,
-    // Every state but running is drawn after the name; a running row's state is still in its text (its name).
-    ...(c.state && kindOf(c) !== 'running' ? { note: c.state } : {}),
-    aside: <Aside c={c} underRealm={underRealm} />,
-    keywords: [c.place, c.realm?.name, c.state].filter((w): w is string => !!w),
+    aside: <Aside c={c} underRealm={underRealm} columns={columns} />,
+    keywords: [c.place, c.realm?.name, wordOf(c)].filter((w): w is string => !!w),
     ...(group ? { group, groupLabel } : {}),
-    lead: <Lead c={c} />,
+    lead: <ComputerLetter name={c.name} color={c.color} />,
     isDisabled: !!c.disabledReason,
     disabledReason: c.disabledReason,
   }));
@@ -179,7 +245,7 @@ export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, va
       lead={picked ? <Lead c={picked} /> : undefined}
       text={picked ? picked.name : !computers ? t(failed ? 'failed' : 'loading') : placeholder ?? t('placeholder')}
       placeholder={!picked}
-      spoken={picked?.state}
+      spoken={picked && wordOf(picked)}
       tail={picked?.realm ? <RealmChip realm={picked.realm} /> : undefined}
     />
   );

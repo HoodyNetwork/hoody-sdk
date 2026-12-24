@@ -16,7 +16,7 @@ import { ComputerSwitcher } from './Switchers';
 
 // A token session has no account capability, so no Get a computer link: a known-empty list then hides the switcher.
 const cap = vi.hoisted(() => ({ account: true }));
-vi.mock('@core', () => ({ useCan: () => cap.account }));
+vi.mock('@core', () => ({ useCan: () => cap.account, computerColor: () => null }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const locationLabel = flagged('🇸🇬', 'Singapore · sg-2');
@@ -63,7 +63,7 @@ describe('computer trigger tooltip', () => {
     mount({ realmId: 'all', computerId: TWO });
     await focusTrigger();
     await waitFor(() => expect(tip()).not.toBeNull());
-    expect(lines()).toEqual(['box-two', 'Not running']);
+    expect(lines()).toEqual(['box-two', 'Stopped']);
   });
 
   it('no computer shown (All computers): no tooltip', async () => {

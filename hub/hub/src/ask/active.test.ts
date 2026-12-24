@@ -244,17 +244,12 @@ describe('readiness: the facts the table reads come from the live leases and the
     expect((w!.agent as any).turns?.length).toBe(before);
   });
 
-  it('a Strict chat needs a HELD approver lease: none, elsewhere or expired refuse; held allows', async () => {
+  it('a Strict chat with nothing waiting takes a message whatever the approver lease (its cards: active.everyGate.test.ts)', async () => {
     const { eng, sid } = await chat({}, 'always');
-    for (const phase of ['none', 'acquiring', 'elsewhere', 'expired', 'failing', 'gone'] as const) {
+    for (const phase of ['none', 'acquiring', 'elsewhere', 'expired', 'failing', 'gone', 'held'] as const) {
       const { d } = deps(w!, { approver: { phase } });
-      const src = engineActive(handleOf(eng), REF(sid), host, d);
-      const c = src.can('send');
-      expect(c.ok, phase).toBe(false);
-      expect((c as { missing?: string[] }).missing, phase).toEqual(['approver']);
+      expect(engineActive(handleOf(eng), REF(sid), host, d).can('send'), phase).toEqual({ ok: true });
     }
-    const { d } = deps(w!, { approver: { phase: 'held' } });
-    expect(engineActive(handleOf(eng), REF(sid), host, d).can('send')).toEqual({ ok: true });
   });
 
   it('the attachment hold is pinned on subscribe, closed once on release, and the engine goes once', async () => {
@@ -276,11 +271,12 @@ describe('readiness: the facts the table reads come from the live leases and the
     const { eng, sid } = await chat({}, 'always');
     const x = deps(w!, { approver: { phase: 'none' } });
     const src = engineActive(handleOf(eng), REF(sid), host, x.d);
-    const seen: boolean[] = [];
-    const off = src.subscribe(() => seen.push(src.can('send').ok));
+    const seen: string[] = [];
+    const off = src.subscribe(() => seen.push(src.snapshot().facts.prereq.approver));
+    expect(src.snapshot().facts.prereq.approver).toBe('missing');
     x.k.approver = { phase: 'held' };
     x.fireApprover();
-    expect(seen.at(-1)).toBe(true);
+    expect(seen.at(-1)).toBe('held');
     off();
   });
 });
@@ -841,7 +837,7 @@ describe('engine.activation(): the facts a host reads, read only', () => {
     expect(bare.activation().strict).toBe(false);
   });
 
-  it('a chat whose mode was not read cannot send around the approver lease (the table sees Strict)', async () => {
+  it('a chat whose mode was not read is seen as Strict: no automatic answers; a plain message needs no approvals while nothing waits', async () => {
     w = world({ script: [scripts.dashboard] });
     (w.agent as any).approval = () => new Promise(() => undefined);
     const first = await w.dock();
@@ -854,7 +850,9 @@ describe('engine.activation(): the facts a host reads, read only', () => {
     const { d } = deps(w!, { approver: { phase: 'none' } });
     const src = engineActive(handleOf(eng), REF(first.record!.s!), host, d);
     expect(src.snapshot().facts.approval).toBe('always');
-    expect(src.can('send')).toMatchObject({ ok: false, reason: 'prerequisites', missing: ['approver'] });
+    expect(src.can('send')).toEqual({ ok: true });
+    expect(src.can('autoApproveTurn')).toEqual({ ok: false, reason: 'strict_refuses_automatic' });
+    expect(src.can('setYolo')).toEqual({ ok: false, reason: 'strict_refuses_automatic' });
   });
 });
 

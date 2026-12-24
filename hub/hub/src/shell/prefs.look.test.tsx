@@ -1,6 +1,6 @@
 // The Hub's look (shell/looks.ts, "Style" in the account menu). Nothing saved, or anything that is no offered look,
-// is the default, hoody, which sets no attribute. fouc.js draws a saved look as data-hx-look before the first paint
-// and prefs.ts draws the same after it; the pick is saved in localStorage only (hub_look_v1), never a cookie, and is
+// is the default, studio; hoody, the base look, sets no attribute. fouc.js draws either as data-hx-look before the first
+// paint and prefs.ts draws the same after it; the pick is saved in localStorage only (hub_look_v1), never a cookie, and is
 // independent of Light / Dark / System. The account menu offers the looks once there is one besides the default: one
 // Style row under the theme rows, naming the current look, opens them as checked items (a submenu; below 640 px, a
 // phone too, in place of the menu's rows with Back first). A look held back (Fresh) is offered in a fixture build only.
@@ -37,13 +37,17 @@ function device(dark: boolean) {
 }
 /** The real fouc.js, as the page runs it. */
 const fouc = () => new Function(foucSource as string)();
-/** fouc.js with its list of looks on offer replaced (as a later change that ships those looks writes it). */
+/** fouc.js with its list of looks on offer replaced (as a later change that ships those looks writes it); the first one is
+ *  the default. */
 const FOUC_LIST = /^ {2}var looks = \[[^\]\n]*\];$/m;
 function foucWith(looks: readonly string[]) {
   expect(foucSource).toMatch(FOUC_LIST);
   new Function((foucSource as string).replace(FOUC_LIST, `  var looks = ${JSON.stringify(looks)};`))();
 }
+/** Every look but the base one, the default (studio) first: the looks that set an attribute. */
 const OTHERS = LOOK_NAMES.filter((l) => l !== 'hoody');
+/** The look the attribute names: hoody, the base look, sets none. */
+const named = () => look() ?? 'hoody';
 /** Stored values that name no look. */
 const JUNK = ['Console', 'console ', 'neon', '', '<b>', 'paper|x', 'hasOwnProperty', 'toString'];
 /** Offers the given looks (the default first) in place of the real list. */
@@ -105,27 +109,33 @@ afterEach(() => {
 });
 
 describe('fouc.js: the look at the first paint', () => {
-  it('nothing saved draws no attribute (the default look)', () => {
+  it('nothing saved draws the default, studio', () => {
+    expect(OTHERS[0]).toBe('studio');
     fouc();
-    expect(look()).toBeNull();
+    expect(look()).toBe('studio');
   });
   it.each(OTHERS)('a saved %s, once offered, draws it', (name) => {
     localStorage.setItem(KEY, name);
     foucWith(OTHERS);
     expect(look()).toBe(name);
   });
-  it('a saved hoody, or anything else, draws no attribute', () => {
-    for (const v of ['hoody', ...JUNK]) {
+  it('a saved hoody draws no attribute: who picked it keeps it', () => {
+    localStorage.setItem(KEY, 'hoody');
+    foucWith(OTHERS);
+    expect(look()).toBeNull();
+  });
+  it('anything else saved draws the default', () => {
+    for (const v of JUNK) {
       root.removeAttribute('data-hx-look');
       localStorage.setItem(KEY, v);
       foucWith(OTHERS);
-      expect(look(), v).toBeNull();
+      expect(look(), v).toBe('studio');
     }
   });
-  it('a saved look that is named but not offered draws no attribute', () => {
+  it('a saved look that is named but not offered draws the default', () => {
     localStorage.setItem(KEY, 'paper');
-    foucWith(['console']);
-    expect(look()).toBeNull();
+    foucWith(['studio', 'console']);
+    expect(look()).toBe('studio');
   });
   it('the real fouc.js draws exactly the looks a built Hub offers today, for every named value and junk', () => {
     const { lookOf } = built();
@@ -133,46 +143,55 @@ describe('fouc.js: the look at the first paint', () => {
       root.removeAttribute('data-hx-look');
       localStorage.setItem(KEY, v);
       fouc();
-      expect(look(), `stored "${v}"`).toBe(lookOf(v) === 'hoody' ? null : v);
+      expect(named(), `stored "${v}"`).toBe(lookOf(v));
     }
   });
-  it('a saved Fresh (held back while it is redone) draws no attribute: no flash of it before the bundle', () => {
+  it('a saved Fresh (held back while it is redone) draws the default: no flash of it before the bundle', () => {
     localStorage.setItem(KEY, 'fresh');
     fouc();
-    expect(look()).toBeNull();
+    expect(look()).toBe('studio');
   });
-  it('refused storage draws no attribute, and the theme still follows the device', () => {
+  it('refused storage draws the default, and the theme still follows the device', () => {
     device(true);
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
     fouc();
-    expect(look()).toBeNull();
+    expect(look()).toBe('studio');
     expect(root.getAttribute('data-hx-theme')).toBe('dark');
   });
 });
 
 describe('prefs.ts: the look after load', () => {
-  it('nothing saved: the default, no attribute', async () => {
+  it('nothing saved: the default, studio, and nothing is stored for it', async () => {
+    const p = await loadPrefs();
+    expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe('studio');
+    p.applyTheme();
+    expect(look()).toBe('studio');
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+  it('a saved hoody is drawn without an attribute, over whatever stood there', async () => {
+    localStorage.setItem(KEY, 'hoody');
     const p = await loadPrefs();
     expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe('hoody');
+    root.setAttribute('data-hx-look', 'studio');
     p.applyTheme();
     expect(look()).toBeNull();
   });
   it('a saved look that is not offered reads as the default and is not drawn', async () => {
-    offer(['hoody']);
+    offer(['studio', 'hoody']);
     localStorage.setItem(KEY, 'paper');
     const p = await loadPrefs();
-    expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe('hoody');
+    expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe('studio');
     root.setAttribute('data-hx-look', 'paper');
     p.applyTheme();
-    expect(look()).toBeNull();
+    expect(look()).toBe('studio');
   });
   it('a saved value that names no look reads as the default and is not drawn', async () => {
     localStorage.setItem(KEY, 'neon');
     const p = await loadPrefs();
-    expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe('hoody');
+    expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe('studio');
     root.setAttribute('data-hx-look', 'neon');
     p.applyTheme();
-    expect(look()).toBeNull();
+    expect(look()).toBe('studio');
   });
   it('fouc.js and prefs.ts draw the same look for every stored value (every look offered)', async () => {
     offerAll();
@@ -200,7 +219,7 @@ describe('prefs.ts: the look after load', () => {
       expect(renderHook(() => p.useShellPrefs()).result.current.look, v).toBe(first ?? 'hoody');
     }
   });
-  it('setLook saves the look in localStorage only and draws it at once; the default removes the attribute', async () => {
+  it('setLook saves the look in localStorage only and draws it at once; hoody is saved too and removes the attribute', async () => {
     offerAll();
     const p = await loadPrefs();
     const hook = renderHook(() => p.useShellPrefs());
@@ -212,14 +231,18 @@ describe('prefs.ts: the look after load', () => {
     expect(localStorage.getItem(KEY)).toBe('hoody');
     expect(look()).toBeNull();
     expect(hook.result.current.look).toBe('hoody');
+    // The next load draws it again: a picked hoody is never read as "nothing saved".
+    fouc();
+    expect(look()).toBeNull();
+    expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe('hoody');
   });
   it('a look not offered is the default when picked', async () => {
-    offer(['hoody']);
+    offer(['studio', 'hoody']);
     const p = await loadPrefs();
     const hook = renderHook(() => p.useShellPrefs());
     act(() => hook.result.current.setLook('swiss'));
-    expect(localStorage.getItem(KEY)).toBe('hoody');
-    expect(look()).toBeNull();
+    expect(localStorage.getItem(KEY)).toBe('studio');
+    expect(look()).toBe('studio');
   });
   it('a look pick writes the look key only: the sidebar choice another tab saved stays', async () => {
     offerAll();
@@ -259,12 +282,12 @@ describe('prefs.ts: the look after load', () => {
     localStorage.setItem(KEY, newest);
     offerAll();
     foucWith(OTHERS.filter((l) => l !== newest));
-    expect(look()).toBeNull();
+    expect(look()).toBe('studio');
     const p = await loadPrefs();
     expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe(newest);
     p.startPrefs({ fixtures: false, theme: null });
     expect(look()).toBe(newest);
-    // The default saved: a stale attribute goes.
+    // The base look saved: a stale attribute goes.
     root.setAttribute('data-hx-look', 'console');
     localStorage.setItem(KEY, 'hoody');
     (await loadPrefs()).startPrefs({ fixtures: false, theme: null });
@@ -312,9 +335,9 @@ describe('a held look: kept, offered only in a fixture build', () => {
     // A cached fouc.js from before the hold drew it.
     root.setAttribute('data-hx-look', 'fresh');
     const p = await loadPrefs();
-    expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe('hoody');
+    expect(renderHook(() => p.useShellPrefs()).result.current.look).toBe('studio');
     p.startPrefs({ fixtures: false, theme: null });
-    expect(look()).toBeNull();
+    expect(look()).toBe('studio');
     expect(localStorage.getItem(KEY)).toBe('fresh');
   });
   it('a built Hub turns a pick of Fresh into the default', async () => {
@@ -322,8 +345,8 @@ describe('a held look: kept, offered only in a fixture build', () => {
     const p = await loadPrefs();
     const hook = renderHook(() => p.useShellPrefs());
     act(() => hook.result.current.setLook('fresh'));
-    expect(hook.result.current.look).toBe('hoody');
-    expect(look()).toBeNull();
+    expect(hook.result.current.look).toBe('studio');
+    expect(look()).toBe('studio');
   });
   // A guard, not a proof of the hold: a fixture build drew a saved Fresh before Fresh was held back too, and must still.
   it('guard: a fixture build still draws a saved Fresh, from startPrefs, with or without ?theme=', async () => {
@@ -381,7 +404,8 @@ describe('the account menu: Style', () => {
     );
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Account menu' })); });
   }
-  const LABEL = { hoody: strings['look.hoody'], console: strings['look.console'], paper: strings['look.paper'], aurora: strings['look.aurora'], swiss: strings['look.swiss'], studio: strings['look.studio'], fresh: strings['look.fresh'] } as const;
+  // In the menu's order: the default first, then the base look.
+  const LABEL = { studio: strings['look.studio'], hoody: strings['look.hoody'], console: strings['look.console'], paper: strings['look.paper'], aurora: strings['look.aurora'], swiss: strings['look.swiss'], fresh: strings['look.fresh'] } as const;
   const item = (name: keyof typeof LABEL) => screen.getByRole('menuitemradio', { name: LABEL[name] });
   // The account menu's Style row: named "Style", the current look's name its description.
   const styleRow = () => screen.getByRole('menuitem', { name: strings['account.style'] });
@@ -431,7 +455,7 @@ describe('the account menu: Style', () => {
 
   it('with the default alone, the menu has no Style row (the theme rows as before)', async () => {
     vi.doMock('@core', () => ({ useCan: () => true }));
-    offer(['hoody']);
+    offer(['studio']);
     await loadPrefs();
     await mount();
     expect(screen.queryByText(strings['account.style'])).toBeNull();
@@ -447,8 +471,8 @@ describe('the account menu: Style', () => {
     const rows = rowsOf(accountMenu());
     const system = rows.findIndex((r) => r.textContent === strings['theme.system']);
     expect(rows[system + 1]).toBe(styleRow());
-    expect(styleRow()).toHaveTextContent(`${strings['account.style']}${LABEL.hoody}`);
-    expect(styleRow()).toHaveAccessibleDescription(LABEL.hoody);
+    expect(styleRow()).toHaveTextContent(`${strings['account.style']}${LABEL.studio}`);
+    expect(styleRow()).toHaveAccessibleDescription(LABEL.studio);
     expect(styleRow()).toHaveAttribute('aria-haspopup', 'menu');
     expect(styleRow()).toHaveAttribute('aria-expanded', 'false');
     // Its icon first, like the theme rows (Light, Dark, System), so the names line up; the chevron last.
@@ -465,9 +489,9 @@ describe('the account menu: Style', () => {
     await act(async () => { fireEvent.click(styleRow()); });
     expect(styleRow()).toHaveAttribute('aria-expanded', 'true');
     expect(within(styleMenu()).getAllByRole('menuitemradio').map((e) => e.textContent)).toEqual(Object.values(LABEL));
-    expect(item('hoody')).toHaveAttribute('aria-checked', 'true');
-    expect(item('hoody').querySelectorAll('svg')).toHaveLength(2);
-    for (const n of LOOK_NAMES.filter((l) => l !== 'hoody')) {
+    expect(item('studio')).toHaveAttribute('aria-checked', 'true');
+    expect(item('studio').querySelectorAll('svg')).toHaveLength(2);
+    for (const n of LOOK_NAMES.filter((l) => l !== 'studio')) {
       expect(item(n)).toHaveAttribute('aria-checked', 'false');
       expect(item(n).querySelectorAll('svg'), n).toHaveLength(1);
     }
@@ -509,7 +533,10 @@ describe('the account menu: Style', () => {
     await settle();
     expect(styleRow()).toHaveAttribute('aria-expanded', 'true');
     inSubmenu();
-    act(() => item('hoody').focus());
+    // From the checked look (the default) down past Hoody to the third row.
+    act(() => item('studio').focus());
+    await press('ArrowDown');
+    expect(document.activeElement).toBe(item('hoody'));
     await press('ArrowDown');
     expect(document.activeElement).toBe(item('console'));
     await press('Enter');
@@ -548,7 +575,7 @@ describe('the account menu: Style', () => {
       offerAll();
       await loadPrefs();
       await mount();
-      expect(styleRow()).toHaveTextContent(`${strings['account.style']}${LABEL.hoody}`);
+      expect(styleRow()).toHaveTextContent(`${strings['account.style']}${LABEL.studio}`);
       // It says it opens a list of its own, as the submenu's row does.
       expect(styleRow()).toHaveAttribute('aria-haspopup', 'menu');
       expect(styleRow()).toHaveAttribute('aria-expanded', 'false');
@@ -559,7 +586,7 @@ describe('the account menu: Style', () => {
       const rows = rowsOf(styleMenu());
       expect(rows.map((r) => r.textContent)).toEqual([kitStrings['action.back'], ...Object.values(LABEL)]);
       expect(document.activeElement).toBe(rows[0]);
-      expect(item('hoody')).toHaveAttribute('aria-checked', 'true');
+      expect(item('studio')).toHaveAttribute('aria-checked', 'true');
       expect(item('paper')).toHaveAttribute('aria-checked', 'false');
       expect(screen.queryByRole('menuitem', { name: strings['account.signOut'] })).toBeNull();
       await act(async () => { fireEvent.click(rows[0]!); });

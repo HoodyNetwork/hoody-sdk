@@ -12,11 +12,11 @@
 On atlas ▾             │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
  Programs              │  │                                           │  │   Rental ends Nov 14, 2026                │█
  Schedules             │  │                                           │  │                                           │█
- Scripts               │  │   Use your balance for servers and        │  │ S Swift Otter                             │█
- Logs                  │  │   renewals.                               │  │   Renews Nov 22, 2026                     │█
- Tunnels               │  │   Review AI usage Reservation history     │  │                                           │▀
- Notes                 │  └───────────────────────────────────────────┘  │ Manage servers and renewals               │
- AI                    │                                                 └───────────────────────────────────────────┘
+ Scripts               │  │   Pays for servers and domains. Bonus     │  │ S Swift Otter                             │█
+ Logs                  │  │   and Referral credit normally pay for    │  │   Renews Nov 22, 2026                     │█
+ Tunnels               │  │   servers only.                           │  │                                           │█
+ Notes                 │  │   Review AI usage Your reservations       │  │ Manage servers and renewals               │
+ AI    Waiting for you │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
  VMs                   │
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
                        │  │  GitHub bonus                                                                            │
@@ -32,9 +32,9 @@ Account                │
  Notifications      26 │
  Account               │
                        │  Your servers
- + Rent servers        │  Dedicated servers don’t auto-renew. Choose Exten┌────────────────────────────────────── F6 ─┐
- Guide                 │  your wallet. Adding funds alone won’t extend it.│ ✓ Extended. Swift Otter is now  × Dismiss │
- Support             2 │  renewal we use referral credit, then your wallet│   rented until Dec 12, 2026,              │
-                       │  the server stops.                               │   and $35.00 was charged.                 │
-hub.example.test       │  What happens when auto-renew is off             └───────────────────────────────────────────┘
+ + Rent servers        │  Bare-metal servers end on the date shown unless ┌────────────────────────────────────── F6 ─┐
+ Guide                 │  doesn't extend them. Auto-renew is free to turn │ ✓ Extended. Swift Otter is now  × Dismiss │
+ Support             2 │  wallet, never your card. If it is off or the bal│   rented until Dec 12, 2026,              │
+                       │  date shown.                                     │   and $35.00 was charged.                 │
+hub.example.test       │  How to cancel a server                          └───────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

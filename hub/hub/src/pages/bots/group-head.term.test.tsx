@@ -18,8 +18,8 @@ async function headOf(p: PageSession, name: string): Promise<string> {
   for (let i = 0; i < 6; i++) {
     const head = text.split('\n').find((l) => l.includes(name) && !l.includes(`${name}:`));
     if (head !== undefined) return head;
-    p.keys.press('pagedown');
-    text = await p.settle();
+    await p.keys.press('pagedown'); // waited for: one still drawing when the test closes the screen is an error of its own
+    text = p.frame;
   }
   return '';
 }

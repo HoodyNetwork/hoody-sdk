@@ -1,0 +1,9 @@
+{
+  "buy.item": "購入するもの",
+  "buy.pay": "今回のお支払い",
+  "buy.lines": "価格とウォレット",
+  "buy.walletNow": "現在のウォレット残高",
+  "buy.walletAfter": "支払い後のウォレット残高",
+  "buy.short": "不足額",
+  "buy.done": "完了"
+}

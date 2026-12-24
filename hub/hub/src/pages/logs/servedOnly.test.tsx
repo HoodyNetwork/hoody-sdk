@@ -21,8 +21,8 @@ const computer: Computer = { id: 'c0a7150000000000000000a1', projectId: '6a00000
 const worldOf = (state: keyof typeof fixtures.states): World => (fixtures.states[state] as { world: { data: World } }).world.data;
 const store = () => { let p = {}; return { read: () => p, write: (n: object) => { p = n; return true; } }; };
 const TITLE = 'Visits, Bots and proxy decisions open in your Hoody Hub online.';
-/** The served Hub's route of DEFAULT_VIEW on `computer` (handle = name + last four of the id). */
-const HERE = '/logs?computer=atlas.00a1';
+/** The served Hub's route of DEFAULT_VIEW on `computer` (core computerSel: its name and the last 12 characters of its id). */
+const HERE = '/logs?computer=atlas.0000000000a1';
 
 function open(world: World, fileOrigin: (() => boolean) | undefined, initial: ViewState = DEFAULT_VIEW): Logs {
   const l = createLogs({ api: fixtureApi({ ...world, delayMs: 0 }), computer, initial, prefs: store(), t: tx, visible: () => true, online: () => true, ...(fileOrigin ? { fileOrigin } : {}) });
@@ -49,8 +49,8 @@ describe('servedOnlyOf', () => {
   it('the hand-off route keeps the computer and the view, never the search text', () => {
     expect(servedRoute(DEFAULT_VIEW, computer)).toBe(HERE);
     const v: ViewState = { ...DEFAULT_VIEW, source: 'visits', severity: 'failed', window: '24h', search: 'token=abc' };
-    expect(servedRoute(v, computer)).toBe('/logs?computer=atlas.00a1&src=visits&sev=failed&win=24h');
-    expect(servedRoute(DEFAULT_VIEW, { ...computer, name: 'my box' })).toBe('/logs?computer=my%20box.00a1');
+    expect(servedRoute(v, computer)).toBe('/logs?computer=atlas.0000000000a1&src=visits&sev=failed&win=24h');
+    expect(servedRoute(DEFAULT_VIEW, { ...computer, name: 'my box' })).toBe('/logs?computer=my%20box.0000000000a1');
   });
 
   it('a page not opened from a file keeps "blocked"', () => {
@@ -92,7 +92,7 @@ describe('the controller on a page opened from a file', () => {
     const view: ViewState = { ...DEFAULT_VIEW, source: 'bots', window: '24h' };
     const l = open(worldOf('blocked'), () => true, view);
     const s = await until(l, (x) => !!x.err);
-    expect(s.err).toEqual({ code: 'servedOnly', route: '/logs?computer=atlas.00a1&src=bots&win=24h' });
+    expect(s.err).toEqual({ code: 'servedOnly', route: '/logs?computer=atlas.0000000000a1&src=bots&win=24h' });
     l.dispose();
   });
 
@@ -150,7 +150,7 @@ describe('the hand-off on screen', () => {
 
   it('the list area says where the records open, with one way to the served Hub and no Try again', () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
-    render(<StateBox t={t} err={{ code: 'servedOnly', route: '/logs?computer=atlas.00a1&src=visits' }} onRetry={() => {}} />);
+    render(<StateBox t={t} err={{ code: 'servedOnly', route: '/logs?computer=atlas.0000000000a1&src=visits' }} onRetry={() => {}} />);
     expect(screen.getByText(TITLE)).toBeTruthy();
     expect(screen.getByText(table['st.servedOnlyWhy']!)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
@@ -158,7 +158,7 @@ describe('the hand-off on screen', () => {
     expect(screen.queryByText("The Hub could not reach this computer's logs.")).toBeNull();
     screen.getByRole('button', { name: 'Open your Hoody Hub' }).click();
     expect(opened).toHaveBeenCalledTimes(1);
-    expect(opened.mock.calls[0]![0]).toBe(servedHubUrl('/logs?computer=atlas.00a1&src=visits'));
+    expect(opened.mock.calls[0]![0]).toBe(servedHubUrl('/logs?computer=atlas.0000000000a1&src=visits'));
   });
 
   it('blocked keeps its own words and its Why?', () => {

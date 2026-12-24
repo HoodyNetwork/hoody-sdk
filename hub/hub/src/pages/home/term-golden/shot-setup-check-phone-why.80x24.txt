@@ -2,13 +2,17 @@
  Welcome, Ada
  ■ All realms
 
+ ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
+ 1 Claim your server                                                          █
+ 2 Open your computer  After your server is there                             █
+ 3 Make your first Bot  The last step                                         █
  ── Finish the check on a phone ──────────────────────────────────────────────█
- Open the check on your phone, or open it here and scan the code with         █
- your phone’s camera.                                                         █
-                                                                              █
- ⇗ A short check in a browser is needed to claim your free server. Open       █
- the Hub in a browser and sign in.                                            █
- [c Copy link] [r QR code]                                                    █
+ Open the check on your phone, or open it here and scan the code with
+ your phone’s camera.
+
+ ⇗ A short check in a browser is needed to claim your free server. Open
+ the Hub in a browser and sign in.
+ [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=all#/home?setup=1
 
  ▾ Why do we ask this?
@@ -16,9 +20,5 @@
    number needed.
    Learn more
 
- Choose a shared plan to get started, or rent a whole server with bare
- metal.
- [View shared plans] [Bare metal] [Add funds]
- Adding funds tops up your wallet. Choose a server separately.
- ─────────────────────────────────────────────────────────────────────────────
+ Prefer a paid server?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

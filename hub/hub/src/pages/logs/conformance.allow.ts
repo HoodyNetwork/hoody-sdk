@@ -31,9 +31,6 @@ export const allow: PageAllow = {
     'scrub.ts': 4,
     'view.tsx': 1, // lazy chunk: the detector cannot follow kit lazyPanel (same as vms)
   },
-  'layout.manifest': {
-    'page.ts': 1,
-  },
   'layout.overlayId': {
     'parts/Dialogs.tsx': 2,
     'parts/ExplainDrawer.tsx': 1,
@@ -54,7 +51,7 @@ export const allow: PageAllow = {
   },
   'layout.text': {
     'parts/ExplainDrawer.tsx': 4,
-    'parts/LogList.tsx': 3,
+    'parts/LogList.tsx': 2,
     'parts/ProgramOutput.tsx': 1,
   },
   // layout:end
@@ -64,10 +61,10 @@ export const allow: PageAllow = {
   },
   'ui.nativeTitle': {
     'parts/IpBadge.tsx': 1,
-    'parts/LogList.tsx': 2,
+    'parts/LogList.tsx': 1,
   },
   'ui.pageLook': {
-    'parts/Logs.module.css': 46,
+    'parts/Logs.module.css': 42, // the strip's heading button starts on the rows' edge (kit Button --words-start)
   },
   'ui.rawControl': {
     'parts/LogList.tsx': 1,

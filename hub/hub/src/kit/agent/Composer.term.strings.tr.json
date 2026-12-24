@@ -1,5 +1,9 @@
 {
-  "keys": "Enter gönder · Alt+Enter veya Ctrl+J yeni satır · / komutlar · @ dosyalar · PgUp kaydır",
+  "keys.send": "Enter gönder",
+  "keys.newLine": "Alt+Enter veya Ctrl+J yeni satır",
+  "keys.commands": "/ komutlar",
+  "keys.files": "@ dosyalar",
+  "keys.scroll": "PgUp kaydır",
   "attach": "Dosya ekle",
   "pathLabel": "Dosya yolu:",
   "remove": "Kaldır",

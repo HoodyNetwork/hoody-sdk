@@ -20,6 +20,8 @@ export const allow: PageAllow = {
   },
   'layout.slot': {
     'view.tsx': 1, // anatomy-wrapper-root-check: a page-local wrapper in a slot is judged by what it renders
+    // The free addresses are one AnatomySection loaded lazily (its Suspense is not read in a pane slot); the other is the InfoTip beside a port.
+    'parts/PortsTab.tsx': 2,
     'sandbox/SandboxEditor.tsx overlay:programs-sandbox-remove': 1,
   },
   'layout.state': {

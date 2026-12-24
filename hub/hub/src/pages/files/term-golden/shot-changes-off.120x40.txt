@@ -16,7 +16,7 @@ On atlas ▾             │  ▌ Folder caf� · Can't act on this            
  Logs                  │    File hosts-link                          220 B  Oct 23, 2025, 3:13 AM    File             ⋯
  Tunnels               │    Text document notes.txt                 1.2 KB  Oct 23, 2025, 6:13 AM    Text document    ⋯
  Notes                 │    PDF report.pdf                          482 KB  Oct 23, 2025, 5:13 AM    PDF              ⋯
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │  Questions
                        │  ▸ How do I open a computer's files on my own device?

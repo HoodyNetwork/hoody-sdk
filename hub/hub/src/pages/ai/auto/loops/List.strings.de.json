@@ -39,7 +39,6 @@
   "empty.title": "Keine Loops auf {{computer}}",
   "empty.body": "Starte einen Loop in einem Chat. Er wiederholt dort einen Prompt in festen Abständen.",
   "error.title": "Loops konnten nicht gelesen werden",
-  "error.body": "Der Agent auf {{computer}} hat nicht geantwortet. Versuche es erneut.",
   "d.prompt": "Prompt",
   "d.started": "Gestartet",
   "d.lastRun": "Letzte Ausführung",

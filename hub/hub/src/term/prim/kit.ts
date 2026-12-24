@@ -6,15 +6,16 @@
 // text from `@term/prim` and the rest from here (no name is in both).
 export { Pressable, type PressableProps } from './Pressable';
 export { Scroll, type ScrollProps } from './Scroll';
+export { useBodyKeys, useMoreBelow } from './bodyKeys';
 export { Compose, type ComposeHandle, type ComposeProps } from './Compose';
-export { useFocusable, useKeys, isPressKey, useFocusControl, useFocusedNode, type Focusable, type Key, type KeyHandler, type FocusControl, type FocusId } from './focus';
+export { NoTabStops, useFocusable, useKeys, isPressKey, useFocusControl, useFocusedNode, type Focusable, type Key, type KeyHandler, type FocusControl, type FocusId } from './focus';
 export { focusInk } from './FocusInk';
 export { useHoverFill } from './Hover';
 export { colourTier, type Colour, type ColourTier, type Tone } from './tokens';
 export { usePaneSize, PaneSize, type PaneDims, type PaneSizeProps } from './size';
 export { safeText } from './safe';
 export { wrapCells } from './TableCells';
-export { mergeRefs, useSem } from './semantics';
+export { mergeRefs, registerInlineIdText, useSem } from './semantics';
 // The engine's renderables, as types only (a ref's type: a kit file never calls the engine).
 export type { BoxRenderable, ScrollBoxRenderable } from './otui';
 // The one visual language (look.ts) and the prims that draw it: a folder strip's tab and rule row.

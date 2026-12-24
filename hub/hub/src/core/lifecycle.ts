@@ -57,7 +57,7 @@ import type { HoldRef } from './change-store';
 import { changeHoldRefs, forgetAccountChanges } from './changes';
 import { bump, identity, initCore, loggingOut, page, setIdentity, snapshot, startLoggingOut, tokenSession } from './ctx';
 import { clearSignOutPlaintext, cryptWritesSettled, signOutAsked } from './cryptStore';
-import { endAccount, hookPurge, initRealm, load, pin, wipe } from './realm';
+import { endAccount, hookPurge, initRealm, load, onAuthPurge, pin, wipe } from './realm';
 import { defineRoute } from './routes';
 import { dropScriptAsks, type ScriptAsk, type ScriptAskWrite } from './script-asks';
 import { holdTabLock, resetTabLock } from './tab-lock';
@@ -65,6 +65,7 @@ import { hostEnv, localStore, sessionStore } from './host-env';
 import { isStandalone } from './origin';
 import { holds, onBeforeAuthPurge, readPage, sessionUid, shared, tokenRealmOf, type PageIdentity } from './session';
 import { bootToken, tokenRefused, type TokenEnd, type TokenNotice } from './token';
+import { forgetReadyThemes, projectReadyTheme } from './hubReadyTheme';
 
 export const meRoute = defineRoute<{ data?: { id?: unknown; email?: string; username?: string; alias?: unknown; onboarding?: unknown; is_banned?: unknown } }>({ method: 'GET', path: '/users/auth/me', scope: 'base' });
 
@@ -144,6 +145,8 @@ export function superseded(): void {
   if (leaving) return;
   leaving = true;
   const left = !!sessionUid(null);
+  // The ready-made theme's seen revisions go with the account (a sign-out, or another account signed in).
+  forgetReadyThemes();
   endAccount(left ? 'account' : 'signout');
   leave(left ? 'here' : 'login');
 }
@@ -201,7 +204,6 @@ export type BootResult =
   | { state: 'failed'; error: HubError }
   | { state: 'leaving' };
 
-let operatorBoot = false;
 
 /** First boot: identity, realm, watchers. */
 export function initLive(): void {
@@ -211,11 +213,61 @@ export function initLive(): void {
   const tr = tokenRealmOf(pg);
   initCore({ page: pg, tokenRealm: tr });
   if (pg && pg.kind === 'token' && tr) pin(tr);
-  if (!operatorBoot) initRealm();
+    initRealm();
   setBannedHandler(suspend);
   setTokenRefusal(pg && pg.kind === 'token' ? tokenRefused : null);
   if (!watching) { watching = true; hostEnv().onExternalChange((_area, key) => { onStorage(key); }); }
+  // Not in a Hub built without ready-made themes (__HUB_READY_THEMES__ off): no focus or online re-read is wired.
+  if (!themeWired && __HUB_READY_THEMES__) {
+    themeWired = true;
+    // Any purge (a refresh that failed after boot, another tab's sign-out) forgets the ready-made theme's seen revisions.
+    onAuthPurge(() => { forgetReadyThemes(); });
+    // A token session re-reads its account's ready-made theme when the page comes back (focus) or the network does.
+    hostEnv().onLifecycle('focus', () => { void rereadReadyTheme(); });
+    hostEnv().onLifecycle('online', () => { void rereadReadyTheme(); });
+  }
   holdTabLock();
+}
+let themeWired = false;
+
+/** At least this long between two of a token session's theme-only /auth/me re-reads. */
+export const READY_THEME_REREAD_MS = 15_000;
+let themeRead: Promise<void> | null = null;
+let themeReadAt = Number.NEGATIVE_INFINITY;
+/** The last /auth/me answer named the theme. False before the boot has its owner, for an API without the fields, and for
+ *  a token without account read: nothing is asked again then. */
+let themeGiven = false;
+/** Projects a token session's /auth/me answer, read at `at`; the wait before the next read counts from it. */
+function tokenTheme(account: string, me: unknown, at: number): void {
+  themeReadAt = at;
+  themeGiven = projectReadyTheme(account, me).kind !== 'absent';
+}
+/**
+ * A token session's theme-only re-read of GET /users/auth/me: the answer goes through projectReadyTheme
+ * (parseReadyTheme, the seen-revision keeper: a stale rev changes nothing; a token without account read gives absent),
+ * never through setIdentity. One request in flight (a second call gets the same promise) and at least
+ * READY_THEME_REREAD_MS between two, the boot's own read included; an answer for another account than the one shown is
+ * ignored. Not a token session, no theme in the last answer, or the page leaving: nothing (null).
+ */
+export function rereadReadyTheme(now: number = Date.now()): Promise<void> | null {
+  if (!__HUB_READY_THEMES__) return null;
+  if (themeRead) return themeRead;
+  if (leaving || !themeGiven || !tokenSession()) return null;
+  if (now - themeReadAt < READY_THEME_REREAD_MS) return null;
+  themeReadAt = now;
+  const shown = identity()?.id ?? null;
+  themeRead = api(meRoute)
+    .then(
+      (me) => {
+        const d = (me && me.data) || {};
+        const account = d.id != null ? String(d.id) : null;
+        if (!account || account !== shown || leaving) return; // only for the account this page shows
+        tokenTheme(account, me, now);
+      },
+      () => { /* a failed re-read changes nothing; the next focus or online event tries again */ },
+    )
+    .finally(() => { themeRead = null; });
+  return themeRead;
 }
 
 /** The boot's realm list read. Nobody has to await it, so its failure is marked handled here; a caller that awaits
@@ -237,6 +289,8 @@ export async function bootLive(): Promise<BootResult> {
     const alias = typeof d.alias === 'string' ? d.alias.trim() : '';
     setIdentity({ id: d.id != null ? String(d.id) : null, email: d.email, username: d.username, ...(alias ? { alias } : {}), onboarding: d.onboarding, banned });
     if (banned) return { state: 'banned' };
+    // The account's ready-made theme from the same answer (hubReadyTheme.ts); never throws, never fails the boot.
+    projectReadyTheme(d.id != null ? String(d.id) : null, me);
     return { state: 'ready', realms: bootRealms() };
   } catch (err) {
     const e = err as HubError;
@@ -275,6 +329,7 @@ export function endTokenSession(reason: TokenEnd | 'leave' | 'offline'): void {
   if (tokenEnding) return;
   tokenEnding = true;
   startLoggingOut();
+  forgetReadyThemes();
   endAccount(reason === 'superseded' ? 'account' : 'logout');
   let res: 'purged' | 'kept' | 'failed' = 'kept';
   // Only the person's Leave is a sign-out; every other end is the session expiring (unresolved holds stay).
@@ -293,6 +348,9 @@ function bootTokenSession(): Promise<BootResult> {
   if (!pg) return Promise.resolve({ state: 'leaving' });
   return new Promise<BootResult>((resolve) => {
     bootSettle = resolve;
+    // The /auth/me answer the identity came from: its ready-made theme is projected only once started() has the
+    // record's owner (token.ts checks the answer's id against the page before calling it), never for another account.
+    let meBody: unknown = null;
     void bootToken({
       page: pg,
       realm: tokenRealmOf(pg) || 'all',
@@ -300,11 +358,16 @@ function bootTokenSession(): Promise<BootResult> {
       panel: (kind, retryAfterS) => tokenPanel({ panel: kind, retryAfterS }),
       notice: (n) => emit({ kind: 'token-notice', ...n }),
       me: () => api(meRoute).then((me) => {
+        meBody = me;
         const d = (me && me.data) || {};
         return { id: d.id != null ? String(d.id) : '', username: typeof d.username === 'string' ? d.username : '' };
       }, (e: unknown) => ({ failed: e as HubError })),
       started: (id) => {
         setIdentity({ id: id.id, username: id.username, banned: false });
+        // Theme-only use of the same answer (identity comes from here, never from the theme); absent for a token
+        // without account read.
+        tokenTheme(id.id, meBody, Date.now());
+        meBody = null;
         settleBoot({ state: 'ready', realms: bootRealms() });
       },
       shown: () => identity()?.username || '',
@@ -387,6 +450,7 @@ export function logout(o: { minWaitMs?: number; endMs?: number; writesMs?: numbe
   try { unreadable = !storageReadable(); } catch { unreadable = true; }
   const outgoing = tokenSession() || unreadable || s.holdsSession(pg) || !!s.holdsRemnantOf?.(pg) ? pg : null;
   const open = openMutations();
+  forgetReadyThemes();
   endAccount('logout');
   for (const c of open) notifyPending(c, true);
   let done = false, ended = false, minWait = !open.length, written = false;
@@ -575,7 +639,6 @@ export async function signOutForgettingAsks(
 
 /** The lifecycle back to its boot state (session disposal, dispose.ts; tests). */
 export function resetLifecycle(): void {
-  operatorBoot = false;
   sessionEpoch++;
   if (logoutTimer !== null) { clearTimeout(logoutTimer); logoutTimer = null; }
   leaving = false;
@@ -584,5 +647,8 @@ export function resetLifecycle(): void {
   purgeFollowed = false;
   bootSettle = null;
   listeners.clear();
+  themeRead = null;
+  themeReadAt = Number.NEGATIVE_INFINITY;
+  themeGiven = false;
   resetTabLock();
 }

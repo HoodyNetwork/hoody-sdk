@@ -59,14 +59,16 @@ const focusedAt = (rows: number): string => {
 };
 
 test('Enter on a #hash FAQ link moves the focus to the answer it opened, on screen', async () => {
-  s = await renderPage({ page: 'realms', cols: 80, rows: 24 });
-  await s.settle();
-  for (let i = 0; i < 160 && !/More about realms/.test(focusedAt(999)); i++) await s.keys.press('tab');
-  expect(focusedAt(24)).toMatch(/More about realms/);
-  await s.keys.press('enter');
+  s = await renderPage({ page: 'referrals', cols: 80, rows: 24 });
   let frame = await s.settle();
-  for (let i = 0; i < 50 && !frame.includes('What is a realm?'); i++) { await new Promise((r) => setTimeout(r, 100)); frame = await s.settle(); }
-  expect(focusedAt(24)).toMatch(/^button "What is a realm\?/);
+  // The question is far below the link: the jump has to bring it onto the screen.
+  expect(frame).not.toContain('When can I use my credit?');
+  for (let i = 0; i < 160 && !/Why credit is held/.test(focusedAt(999)); i++) await s.keys.press('tab');
+  expect(focusedAt(24)).toMatch(/Why credit is held/);
+  await s.keys.press('enter');
+  frame = await s.settle();
+  for (let i = 0; i < 50 && !frame.includes('When can I use my credit?'); i++) { await new Promise((r) => setTimeout(r, 100)); frame = await s.settle(); }
+  expect(focusedAt(24)).toMatch(/^button "When can I use my credit\?/);
   expect(s.trapsAt).toEqual([]);
   expect(s.failures).toEqual([]);
 }, 120_000);

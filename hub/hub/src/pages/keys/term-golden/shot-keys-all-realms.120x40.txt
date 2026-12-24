@@ -16,7 +16,7 @@ On atlas ▾             │    Name ↑                                      Wo
  Logs                  │      Finance · Only from 2 addresses
  Tunnels               │    H hoody-agent auto 7f3a                     All realms     No end date     ● Active       ⋯
  Notes                 │      Full · Agent sign-in · Can make keys
- AI                    │    H hoody-agent realm Acme client             Acme client    No end date     ● Active       ⋯
+ AI    Waiting for you │    H hoody-agent realm Acme client             Acme client    No end date     ● Active       ⋯
  VMs                   │      Full · Made by the agent · Can make keys
                        │    S sdk-readonly                              All realms     Nov 20, 2026    ● Active       ⋯
                        │      Read only

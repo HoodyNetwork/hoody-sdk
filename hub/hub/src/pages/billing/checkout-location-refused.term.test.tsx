@@ -1,6 +1,6 @@
 // A location the API refuses at the purchase (409 NO_PAID_CAPACITY_IN_REGION, PAID_REGION_UNKNOWN) in a terminal: the
-// drawer says so and the focus goes to the Location choice. The terminal's Select has no ownerDocument: the focus
-// hand-off once threw there, and the page showed "This page could not be drawn".
+// drawer says so and the focus moves to the location question. Moving the focus to it once threw in the terminal (its nodes
+// have no ownerDocument), and the page showed "This page could not be drawn".
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { semanticsOf, type SemNode } from '../../term/prim/semantics';
@@ -40,14 +40,16 @@ for (const [fx, key] of CASES) {
     await p.settle();
     await tabTo(p, 'checkbox');
     await p.keys.press('space');
-    await tabTo(p, 'button', /^Confirm/);
+    await tabTo(p, 'button', /^Buy Plus/);
     await p.keys.press('return');
     const frame = await p.settle();
     expect(p.failures).toEqual([]);
     expect(frame).not.toContain('could not be drawn');
     // The refusal's words, nothing charged; the drawer's borders and wraps aside.
     expect(frame.replace(/[┃│]/g, ' ').replace(/\s+/g, ' ')).toContain(strings[key].split('. ')[0]!);
-    // The Location choice is still on screen and answers the refusal.
-    expect(frame).toContain(strings['loc.auto']);
+    // The choice is still there and answers the refusal: the focus is on it.
+    expect(frame).toContain('Where should your server be?');
+    for (let i = 0; i < 20 && focused(p)?.role !== 'radio' && focused(p)?.role !== 'radiogroup'; i++) await p.settle();
+    expect(['radio', 'radiogroup']).toContain(focused(p)?.role ?? 'nothing');
   }, 240_000);
 }

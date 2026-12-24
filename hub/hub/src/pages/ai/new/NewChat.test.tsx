@@ -533,7 +533,7 @@ describe('Options', () => {
     const drawer = await openModel();
     const cc = await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] });
     expect(cc).not.toBeChecked();
-    expect(cc).toHaveAccessibleDescription(new RegExp(chooserStrings['mc.account.signedOut']));
+    expect(cc).toHaveAccessibleDescription(new RegExp(chooserStrings['mc.account.sign.claude']));
     await userEvent.click(cc);
     await waitFor(() => expect(router.state.location.pathname).toBe('/ai/models'));
     expect(router.state.location.search).toMatchObject({ section: 'claude' });
@@ -666,7 +666,7 @@ describe('states', () => {
     expect(isOff(screen.getByRole('button', { name: /^Model: / }))).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: fill(strings['band.openComputer'], { computer: 'atlas' }) }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
-    expect(router.state.location.search).toMatchObject({ sel: HANDLE });
+    expect(router.state.location.search).toMatchObject({ sel: `atlas.${atlas.id.slice(-12)}` }); // the link names one computer (core computerSel)
   });
 
   it('the agent cannot be read: an error with Try again, never an empty agent list', async () => {
@@ -1026,7 +1026,8 @@ describe('every read: unreadable is unknown, an empty answer is empty', () => {
       await heading();
       const drawer = await openModel();
       const card = await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] });
-      expect(card).toHaveAccessibleDescription(new RegExp(chooserStrings[`mc.account.${view}`]));
+      const said = { signedIn: 'mc.account.in.claude', signedOut: 'mc.account.sign.claude', setup: 'mc.account.setup', unknown: 'mc.account.unknown' } as const;
+      expect(card).toHaveAccessibleDescription(new RegExp(chooserStrings[said[view]]));
       if (view === 'unknown') {
         expect(claudeLines(drawer).unknown).not.toBeNull();
         expect(claudeLines(drawer).again).not.toBeNull();

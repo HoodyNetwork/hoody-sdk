@@ -41,7 +41,7 @@ export const isMark = (r: AskRecord & { xb?: true }): boolean => r.xb === true;
 /** A fork whose create is not settled: its record is create:<k1> and names a fork (a stored identity that could not be read counts). */
 const unresolvedFork = (r: AskRecord & { xb?: true }): boolean => r.s === null && !!r.fk && !isMark(r);
 /** Checks whether two fork identities match. */
-export const sameFk = (a: AskRecord['fk'], b: AskRecord['fk']): boolean => (!a && !b) || (!!a && !!b && a.s === b.s && a.i === b.i && !a.bad === !b.bad);
+export const sameFk = (a: AskRecord['fk'], b: AskRecord['fk']): boolean => (!a && !b) || (!!a && !!b && a.s === b.s && a.i === b.i && a.on === b.on && !a.bad === !b.bad);
 interface RequestResult {
   reason?: 'hook' | 'withdrawn';
   state: 'settled' | 'superseded' | 'dismissed' | 'committed' | 'refused' | 'admitted';
@@ -245,11 +245,11 @@ export class Records {
   }
   /** The unresolved fork of a target (computer, realm, parent, turn) in the same three states as lookupK1. A bad record (its origin could
    *  not be read) is never a target's. */
-  lookupTarget(h: string, realm: string, fk: { s: string; i: number | null }, acct: string): K1Lookup {
+  lookupTarget(h: string, realm: string, fk: { s: string; i: number | null; on?: 'llm' }, acct: string): K1Lookup {
     if (!acct || currentAccount() !== acct) return { t: 'unreadable' };
     const d = this.docSure();
     if (d === null) return { t: 'unreadable' };
-    const r = Object.values(d).find((x) => unresolvedFork(x) && x.h === h && x.r === realm && !x.fk?.bad && x.fk?.s === fk.s && x.fk?.i === fk.i);
+    const r = Object.values(d).find((x) => unresolvedFork(x) && x.h === h && x.r === realm && !x.fk?.bad && x.fk?.s === fk.s && x.fk?.i === fk.i && x.fk?.on === fk.on);
     return r ? { t: 'found', rec: { ...this.attach(h, r), h } } : { t: 'missing' };
   }
   /** Every unresolved fork of the account (any computer, any realm), or null when the document cannot be read or the shown account is not
@@ -315,7 +315,7 @@ export class Records {
         const free = (pred: (x: JRec) => boolean): void => {
           for (const id of Object.keys(d)) { const x = d[id] as JRec; if (unresolvedFork(x) && unsent(x) && pred(x)) { delete d[id]; freed = true; } }
         };
-        const target = (x: JRec): boolean => x.h === h && x.r === probe.r && !x.fk?.bad && x.fk?.s === fk.s && x.fk?.i === fk.i;
+        const target = (x: JRec): boolean => x.h === h && x.r === probe.r && !x.fk?.bad && x.fk?.s === fk.s && x.fk?.i === fk.i && x.fk?.on === fk.on;
         free(target);
         let open = Object.values(d).filter((x) => unresolvedFork(x));
         const same = open.find(target);

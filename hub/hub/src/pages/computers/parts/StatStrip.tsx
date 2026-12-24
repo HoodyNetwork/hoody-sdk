@@ -2,7 +2,7 @@
 // item carries the room upgrade.
 import { Link, StatStrip as KitStatStrip, UpgradeLink, useStrings } from '@kit';
 import { links as billingLinks } from '../../billing/links';
-import { handleOf, serverKey, stateGroup, stripSplit } from '../logic';
+import { selOf, serverKey, stateGroup, stripSplit } from '../logic';
 import { links } from '../links';
 import strings from '../strings.en.json';
 import type { Computer, Server } from '../types';
@@ -15,7 +15,7 @@ export function StatStrip({ computers, servers }: { computers: Computer[]; serve
   // Servers counted by id: a row's server name is the machine's, which every paid plan's server on it shares. A row
   // that names no server of its own (serverKey '') is not a server.
   const names = new Set(computers.map(serverKey).filter((k) => k !== ''));
-  const problems = computers.filter((c) => stateGroup(c.status) === 'problems');
+  const problems = computers.filter((c) => stateGroup(c.status, c.server_expired) === 'problems');
   const single = problems.length === 1 ? problems[0] : undefined;
   // The rows given plus each live paid plan's server (the servers list never holds one), so its slots count too.
   const rows = useStripServers(servers);
@@ -30,7 +30,7 @@ export function StatStrip({ computers, servers }: { computers: Computer[]; serve
           status: 'danger' as const,
           label: t('filter.state.problems'),
           value: problems.length,
-          detail: <Link variant="nav" href={single ? links.item(handleOf(single)) : `${links.list}?state=problems`}>
+          detail: <Link variant="nav" href={single ? links.item(selOf(single)) : `${links.list}?state=problems`}>
             {single ? t('strip.review', { name: single.name }) : t('strip.reviewAll')}
           </Link>,
         }] : []),

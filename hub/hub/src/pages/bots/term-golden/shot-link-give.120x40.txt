@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Give it a link                                                                       [× Close]
  Computers             │ A public address for Chief. People and programs call it with a key.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -13,14 +13,14 @@ On atlas ▾             │ Leave empty to use the suggested one. 8 to 48 lower
  Programs              │
  Schedules             │ ── Browser access ────────────────────────────────────────────────────────────────────────────
  Scripts               │
- Logs                  │ Allow other websites (CORS)     [■ on ]
- Tunnels               │ CORS: lets a page on another
- Notes                 │ website call the link from a
- AI                    │ browser.
+ Logs                  │ Allow other websites (CORS)                                                           [■ on ]
+ Tunnels               │ CORS: lets a page on another website call the link from a browser.
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
-                       │
-                       │
                        │ ▸ When should I turn CORS off?
+                       │
+                       │
                        │
                        │
                        │

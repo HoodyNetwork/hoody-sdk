@@ -7,7 +7,7 @@
  Domains               │    is ready.
  Board                 │
  Demo                  │    [Your reservations]  Refresh
- Vault                 │  Read the 2-minute Guide
+ Vault                 │  Read the Guide
                        │
 On this computer       │
  Programs              │

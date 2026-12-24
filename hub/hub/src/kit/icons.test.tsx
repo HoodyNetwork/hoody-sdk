@@ -188,6 +188,23 @@ describe('the Google mark', () => {
   });
 });
 
+// The mark of the network at x.com. Its name and its shape are not the close sign's (`x`, a stroke icon).
+describe('the X mark', () => {
+  it('is Simple Icons 16.15.0 x.svg unchanged, in the current colour, and never the close sign', () => {
+    const svg = svgOf('x-com');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(svg.getAttribute('class')).toMatch(/\bfilled\b/);
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    const paths = Array.from(svg.querySelectorAll('path'));
+    expect(paths.map((p) => p.getAttribute('d'))).toEqual([
+      'M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z',
+    ]);
+    expect(paths[0]!.getAttribute('fill')).toBeNull();
+    expect(svgOf('x').getAttribute('class')).toMatch(/\bstroke\b/);
+    expect(svgOf('x').querySelector('path')!.getAttribute('d')).not.toBe(paths[0]!.getAttribute('d'));
+  });
+});
+
 describe('action icons stay outlines', () => {
   it.each(['plus', 'x', 'check', 'search', 'chevron-down', 'trash', 'copy', 'database'] as IconName[])('%s keeps the 24-grid stroke', (name) => {
     const svg = svgOf(name);

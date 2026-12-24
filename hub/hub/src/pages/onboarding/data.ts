@@ -2,12 +2,14 @@
 // entry), while that list is empty the account's setup state, and while the person waits in line for a free server
 // the plans on sale (core's plans route, the one Billing reads). The page sends nothing: every action that changes
 // something lives on Home, Computers or Billing (the purchase is Billing's checkout).
-import { computerPresentation, serverDisplay, commerce, commerceRules, computerHandle, computersPage, coreSource, pickComputer, realmSetOf, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
+import { computerPresentation, serverDisplay, commerce, commerceRules, computerSel, computersPage, coreSource, pickComputer, realmSetOf, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
 import { routes } from './routes';
 import { maskId } from '@kit';
 import { useShellData } from '@kit/hooks';
-import { useCallback, useMemo } from 'react';
-import { firstName, phaseOf, workOf, type Reads, type Row } from './logic';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { listingsOf, type Listing } from '../billing/links';
+import { firstName, phaseOf, planOffers, workOf, type Reads, type Row } from './logic';
+import { metalOffer, sharedOffer, type MetalOffer, type OfferRead, type SharedOffer } from './offers';
 
 interface RawComputer {
   id?: unknown;
@@ -40,8 +42,8 @@ export function rowOf(r: unknown): Row | null {
   const x = r as RawComputer;
   if (typeof x.id !== 'string' || !x.id) return null;
   const named = typeof x.name === 'string' && x.name.trim() !== '';
-  // The handle is built as Home and Computers build it; a computer without a name is shown by its masked id.
-  const handle = computerHandle({ id: x.id, name: named ? (x.name as string) : x.id.slice(0, 8) });
+  // The handle names this one computer in a link (core computerSel); a computer without a name is shown by its masked id.
+  const handle = computerSel({ id: x.id, name: named ? (x.name as string) : x.id.slice(0, 8) });
   const phase = phaseOf(x.status);
   const place = placeOf(x);
   return { id: x.id, name: named ? (/^[a-f0-9]{24}$/i.test(x.name as string) ? maskId(x.name as string) : x.name as string) : maskId(x.id), handle, phase, ...(phase === 'making' ? { work: workOf(x.status) } : {}), ...(place ? { place } : {}) };
@@ -147,6 +149,26 @@ const source = coreSource('onboarding', {
 /** The plans on sale (core's plans route, as Billing reads it). Read only while `enabled`: the choice is shown. */
 export const usePlans = (enabled: boolean) => source.useQuery<unknown[]>('plans', undefined, { enabled });
 
+// The bare-metal market, by Billing's own row rule. Both rails: the cheapest machine can be on either.
+const market = coreSource('onboarding-market', {
+  reads: {
+    stock: { route: commerce.commerceRoutes.stockRoute, select: (r) => listingsOf('stock', r) },
+    offers: { route: commerce.commerceRoutes.offersRoute, select: (r) => listingsOf('offer', r) },
+  },
+});
+
+/** The two offers a new account is shown (Offers.tsx), each from its own read; a read that failed over an earlier
+ *  answer counts as failed, so no old price is shown. `shared` and `metal`: which of the two this session may buy. */
+export function useOffers(shared: boolean, metal: boolean): { shared: OfferRead<SharedOffer>; metal: OfferRead<MetalOffer> } {
+  const plans = usePlans(shared);
+  const stock = market.useQuery<Listing[]>('stock', undefined, { enabled: metal });
+  const offers = market.useQuery<Listing[]>('offers', undefined, { enabled: metal });
+  const list = useMemo(() => (plans.data ? planOffers(plans.data) : undefined), [plans.data]);
+  const sharedRead = useMemo(() => sharedOffer({ data: list, isError: plans.isError }), [list, plans.isError]);
+  const metalRead = useMemo(() => metalOffer({ data: stock.data, isError: stock.isError }, { data: offers.data, isError: offers.isError }), [stock.data, stock.isError, offers.data, offers.isError]);
+  return { shared: sharedRead, metal: metalRead };
+}
+
 // The destination pages own the forms. Read just the evidence that their setup links are useful here.
 // A missing count, a conflicting row or an unreadable flag is never permission to make an offer.
 function object(value: unknown): Record<string, unknown> | undefined {
@@ -181,8 +203,24 @@ const options = coreSource('onboarding-options', {
   },
 });
 
+/** How long the list of first steps waits for the reads below: most of its steps need neither. */
+export const OPTIONS_WAIT_MS = 3000;
+
+/** What the account may set up. `waiting`: a first answer is still out (a read that failed once is not waited for, and
+ *  no read longer than OPTIONS_WAIT_MS: its row then joins the list when it answers). */
 export function useOptions(mail: boolean, domains: boolean) {
   const m = options.useQuery<boolean>('mail', undefined, { enabled: mail });
   const d = options.useQuery<ReturnType<typeof domainOption>>('domains', undefined, { enabled: domains });
-  return { mailbox: mail && !m.isError && m.data === true, domain: domains && !d.isError ? d.data : null };
+  const out = (mail && m.isLoading && m.failureCount === 0) || (domains && d.isLoading && d.failureCount === 0);
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!out) return;
+    const timer = setTimeout(() => setLate(true), OPTIONS_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [out]);
+  return {
+    mailbox: mail && !m.isError && m.data === true,
+    domain: domains && !d.isError ? d.data : null,
+    waiting: out && !late,
+  };
 }

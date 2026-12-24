@@ -7,34 +7,34 @@
  Domains               │  │   started.
  Board                 │  │   [Check again]
  Demo                  │
- Vault                 │  Opens in                                                                                  Web
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  Where                                                                          Terminal 15009
-▌Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │  Started                                                                         3 minutes ago
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  Source                                                                                   pkgx
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │  Variables                                                                  DB_PATH, READ_ONLY
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
- VMs                   │  Handle                                                                      a7b8…a7b8  ⧉ copy
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  Opens in   Web
+                       │  Where      Terminal 15009
+On atlas ▾             │  Started    3 minutes ago
+▌Programs              │  Source     pkgx
+ Schedules             │  Variables  DB_PATH, READ_ONLY
+ Scripts               │  Handle     a7b8…a7b8  [copy]
+ Logs                  │
+ Tunnels               │                                                                                        [copy]
+ Notes                 │   $ sqlite_web data.db
+ AI    Waiting for you │
+ VMs                   │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
                        │
-                       │                                                                                        ⧉ copy
-                       │   $ sqlite_web data.db
+                       │  Stop sqlite-web                                                                     [■ Stop]
+                       │  It closes the app and anything unsaved in it. You can open it again later.
                        │
-                       │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
+                       │  This Open may still be going through                                         [Stop tracking]
+                       │  It may still be opening. Opening it again may start a second copy.
 Account                │
- Plans & Billing       │  Stop sqlite-web                 [■ Stop]
- Referrals             │  It closes the app and anything
- Keys and tokens       │  unsaved in it. You can open it
- API                   │  again later.
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
- Account               │  This Open may still be going    [Stop tracking]
-                       │  through
- + Rent servers        │  It may still be opening.
- Guide                 │  Opening it again may start a
- Support             2 │  second copy.
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

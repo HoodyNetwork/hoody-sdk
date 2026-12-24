@@ -34,9 +34,22 @@
   color: var(--hx-feature-ink);
 }
 
+/* A hero sentence on a wide plate is the look's display face (its weight, family and line height) at most at the
+   default look's display size, 34 px: a look whose display is 34 px draws it as it is; a look with a larger display
+   draws the sentence at 34 px, so it never towers over the page title. The wrapper carries the display type, so the
+   heading's 1em is the display size and min() takes the smaller. Narrower plates keep the same face, at most 28 px, then
+   the large text size (a readout's face is for numbers: Studio's is a mono).
+   The 34 and 28 px are lengths, not tokens: no type token names the most a hero may draw, so they are counted in
+   app/conformance/themecoverage.allow.json (css.font-size); a cap token a theme can set is a follow-up. */
+.hero {
+  font: var(--t-display);
+}
+
 .hero [data-hub-heading] {
   margin: 0;
   font: var(--t-display);
+  font-size: min(1em, 34px);
+  line-height: var(--lh-tight); /* a display's own line height is for one line; this sentence often takes two */
   letter-spacing: var(--tracking-title);
   color: var(--hx-feature-ink);
   text-wrap: balance;
@@ -44,7 +57,7 @@
 
 @container (width < 860px) {
   .hero [data-hub-heading] {
-    font: var(--t-readout);
+    font-size: min(1em, 28px);
   }
 }
 
@@ -66,7 +79,7 @@
 /* A reading with explanatory text leads a three-item summary on phones. */
 @container (width < 480px) {
   .hero [data-hub-heading] {
-    font: var(--t-stat);
+    font-size: var(--fs-xl); /* a step under a phone's 22 px page title */
   }
 
   .stat:first-child:nth-last-child(3):has(.detail) {

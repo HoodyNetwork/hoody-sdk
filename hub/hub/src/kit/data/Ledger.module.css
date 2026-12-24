@@ -142,6 +142,7 @@
 
   /* The warning edge, the notice recipe (states/Band.module.css): a transparent start border under the hazard stripe. */
   border-inline-start: var(--bw-notice) solid transparent;
+  border-radius: var(--r-card); /* a supporting plate's corner, never cut (tokens.css corner roles) */
   background: var(--hx-warn-stripe) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--hx-notice-warn);
   color: var(--hx-notice-text);
   font-size: var(--fs-sm);

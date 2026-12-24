@@ -1,0 +1,11 @@
+{
+  "what": "{{name}} · {{term}}",
+  "years": "Kaç yıl için?",
+  "owner": "Kimin adına olacak?",
+  "late": "Geç yenilerseniz",
+  "out": "Bu alan adı için bir sipariş zaten gönderildi. Yanıtını bekleyin.",
+  "mine": "{{name}} zaten hesabınızda. Bu kez ücret alınmadı.",
+  "mineSoon": "{{name}} zaten hesabınıza kaydediliyor. Bu kez ücret alınmadı.",
+  "open": "Alan adını aç",
+  "go": "{{name}} alan adını {{price}} karşılığında satın al"
+}

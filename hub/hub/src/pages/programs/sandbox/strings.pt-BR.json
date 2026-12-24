@@ -235,7 +235,7 @@
   "sb.err.tmpNeedsPrivate": "Ative a pasta temporária própria para definir o tamanho.",
   "np.new": "Novo programa",
   "np.title": "Novo programa",
-  "np.sub": "Use Adicionar programa para salvar ou Executar agora para executar uma única vez.",
+  "np.sub": "Executa um comando seu neste computador, em segundo plano.",
   "np.mode": "Como é executado",
   "np.mode.keep": "Manter",
   "np.mode.keep.d": "Fica salvo neste computador. Inicie quando quiser ou junto com o computador.",

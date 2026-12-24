@@ -881,6 +881,22 @@ export function ShareDrawer({
     const endMs = reviewedEnd;
     const tagKinds = TAG_ORDER.filter((tg) => held.some((r) => tagsOf(r).includes(tg)));
     const cant = cantList(held);
+    const areaName = (area: (typeof AREAS)[number]) => t(`share.area.${area}` as "share.area.computers");
+    const canAreas = AREAS.filter((area) => held.some((r) => areaOf(r) === area)).map((area) => ({
+      area,
+      rights: (
+        <ul className={s.reviewList}>
+          {held
+            .filter((r) => areaOf(r) === area)
+            .map((r) => (
+              <li key={r} className={s.reviewRight}>
+                <bdi>{rightWords(r)}</bdi>
+                {consequence(r)}
+              </li>
+            ))}
+        </ul>
+      ),
+    }));
     // A replacement: what the new share adds and leaves out, against the old one's rights.
     const diff = from ? rightsDiff(from.ticked, held.filter((r) => !SHARE_BASE.includes(r))) : null;
     body = (
@@ -928,23 +944,21 @@ export function ShareDrawer({
             </FormSection>
           )}
           <SubSection title={t("share.rvCan")} state={{ kind: "ready" }}>
-            {AREAS.map((area) => {
-              const rows = held.filter((r) => areaOf(r) === area);
-              if (!rows.length) return null;
-              return (
+            {/* The web shows one ruled row an area: its name, then what they can do. The terminal lists them. */}
+            {hostEnv().browserPage === true ? (
+              <Facts
+                columns={1}
+                label={t("share.rvCan")}
+                items={canAreas.map(({ area, rights }) => ({ label: areaName(area), value: rights }))}
+              />
+            ) : (
+              canAreas.map(({ area, rights }) => (
                 <div key={area} className={s.reviewArea}>
-                  <RowNote>{t(`share.area.${area}` as "share.area.computers")}</RowNote>
-                  <ul className={s.reviewList}>
-                    {rows.map((r) => (
-                      <li key={r} className={s.reviewRight}>
-                        <bdi>{rightWords(r)}</bdi>
-                        {consequence(r)}
-                      </li>
-                    ))}
-                  </ul>
+                  <RowNote>{areaName(area)}</RowNote>
+                  {rights}
                 </div>
-              );
-            })}
+              ))
+            )}
           </SubSection>
           <SubSection title={from ? t("share.rvCantNew") : t("share.rvCant")} description={t("share.cant.never")} state={{ kind: "ready" }}>
             <ul className={s.reviewList}>

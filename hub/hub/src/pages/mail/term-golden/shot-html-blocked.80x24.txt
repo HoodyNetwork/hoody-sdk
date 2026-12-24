@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Email                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Email  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Mail  Esc
- Your invoice for October                                           [Reply] [⋯]
+ Your invoice for October                                                   [⋯]
  Hoody, Acme client │ 2 emails
+ H Hoody att Hello Ada, here is the update you asked for. Everything is ready…█
+                                                                              █
+     A  Acme client                            Oct 23, 2026, 9:00 AM [Reply]  █
+        billing@acme.example.test                                             █
+       Hello Ada,                                                             █
+                                                                              █
+       Here is the update you asked for. Your code is 482913.                 █
+                                                                              █
+       See https://acme.example.test/orders/1042 for the details.             █
+                                                                              █
+       Thanks,                                                                █
+       Acme client                                                            █
+                                                                              █
+       ⇗ The formatted view of an email needs a browser.                      █
+       [c Copy link] [r QR code]
+       https://hub.example.test/auth/home?
+       realm=f1f1…f1f1&computer=c0a7…00a1#/mail?sel=7b00…0001%2Ft0001
 
- HHoodyHello Ada, here is the update you asked for. Everything is ready on ou…█
-                                                                              █
-   A Acme client                                       Oct 23, 2026, 9:00 AM  █
-     billing@acme.example.test                                                █
-                                                                              █
-   Hello Ada,                                                                 █
-                                                                              █
-   Here is the update you asked for. Your code is 482913.                     █
-                                                                              █
-   See https://acme.example.test/orders/1042 for the details.                 █
-                                                                              █
-   Thanks,                                                                    █
-   Acme client                                                                ▀
-
-   ⇗ The formatted view of an email needs a browser.
-   [c Copy link] [r QR code]
-   https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/
-   mail?sel=7b00…0001%2Ft0001
+       https://acme.example.test/orders/1042 ⇗  [copy]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

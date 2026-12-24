@@ -1,6 +1,6 @@
 // ResultRow in the terminal: what a finished turn made, under its last reply, by the web's rules (ResultRow.tsx). `Site atlas
 // · port 3000  Open  ⋯` when the reply links a running web port of yours (siteMark: nothing guessed), and `3 files changed
-// Review` when the turn's edit tools changed files (Review where the chat has Details). Open hands the address outside the
+// Show edits` when the turn's edit tools changed files (Show edits where the chat has Details). Open hands the address outside the
 // Hub (openOutside: the device's browser, else copied and shown with its ids masked); ⋯ holds Copy address and, where the
 // host allows, Put on Board. The address holds the computer's ids, so it is never drawn: only the mark's words are.
 import { useMemo } from 'react';
@@ -47,7 +47,7 @@ export const ResultRow: typeof Web.ResultRow = ({ text, files, onReview }) => {
       {n > 0 ? (
         <Box dir="row" gapX={1} shrink={0}>
           <Text colour="muted">{t(n === 1 ? 'result.file' : 'result.files', { n })}</Text>
-          {onReview ? <TextButton onPress={onReview} aria-label={t('result.reviewName', { n })}>{t('result.review')}</TextButton> : null}
+          {onReview ? <TextButton onPress={onReview} aria-label={t('result.reviewName', { files: t(n === 1 ? 'result.file' : 'result.files', { n }) })}>{t('result.review')}</TextButton> : null}
         </Box>
       ) : null}
     </Box>

@@ -44,6 +44,8 @@ export interface PrOpts {
   /** The folder's repository as the identity read answers it, read at each request (a folder repointed later); in place of
    *  the folder fixtures' ada/shop. */
   identity?: () => { owner: string; repo: string };
+  /** Tests only: the identity read answers with this failure. */
+  identityFails?: FixtureAnswer;
   /** Tests only: the pulls list answers once this settles (a list still on its way). */
   pullsGate?: () => Promise<void>;
   /** Tests only: sees each request as it arrives. */
@@ -56,6 +58,7 @@ const byState = (rows: readonly Record<string, unknown>[], state: string | undef
 export function prRules(o: PrOpts = {}): FixtureRule[] {
   const seen = (r: FixtureRequest) => { o.onSend?.(r); };
   return [
+    ...(o.identityFails ? [reply(repoRoutes.identity, (r) => { seen(r); return o.identityFails!; })] : []),
     ...(o.identity ? [reply(repoRoutes.identity, (r) => { seen(r); const i = o.identity!(); return answers.ok({ status: 'ok', ...i, full_name: `${i.owner}/${i.repo}` }); })] : []),
     reply(prRoutes.pulls, async (r) => { seen(r); if (o.pullsGate) await o.pullsGate(); return answers.ok({ status: 'ok', pulls: byState(o.pulls ? o.pulls() : PULLS, r.query.state) }); }),
     reply(prRoutes.issues, (r) => { seen(r); return answers.ok({ status: 'ok', issues: byState(o.issues ? o.issues() : ISSUES, r.query.state) }); }),

@@ -14,9 +14,9 @@ On atlas ▾             │  └───────────────�
  Schedules             │  For Claude Code, Codex, Cursor or Antigravity.
  Scripts               │   1  Install in your project with Node.js 22.20+
  Logs                  │
- Tunnels               │                                                                                       ⧉ copy █
+ Tunnels               │                                                                                       [copy] ▄
  Notes                 │       $ npx skills add https://hoody.com/SKILLS/SKILL.md                                     █
- AI                    │      [□ off] Include offline docs                                                            █
+ AI    Waiting for you │      [□ off] Include offline docs                                                            █
  VMs                   │                                                                                              █
                        │   2  Create a read-only key                                                                  █
                        │      In “Personal”, select “Choose rights” and tick only “See                                █
@@ -26,13 +26,13 @@ On atlas ▾             │  └───────────────�
                        │                                                                                              █
 Account                │   3  Ask your agent                                                                          █
  Plans & Billing       │                                                                                              █
- Referrals             │                                                                                       ⧉ copy ▀
+ Referrals             │                                                                                       [copy] █
  Keys and tokens       │       Using the Hoody skill, list my Hoody computers and their status.
 ▌API                   │
  Notifications      26 │
  Account               │
                        │  ── API reference ───────────────────────────────────────────────────────────────────────────
- + Rent servers        │  [Browse all 1402 endpoints →]
+ + Rent servers        │  [Browse all 1537 endpoints →]
  Guide                 │
  Support             2 │  Ways to connect  Keys and tokens  Documentation ⇗  SDK on GitHub ⇗  SDK changelog ⇗
                        │  ▸ About the API

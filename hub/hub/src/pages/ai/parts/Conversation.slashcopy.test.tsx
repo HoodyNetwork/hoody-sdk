@@ -67,6 +67,8 @@ async function open(h: Fake, strict = false) {
     );
     await router.load();
   });
+  // The chat opens once its computer is known (the computer list read whole, chatComputer): its composer is there then.
+  await waitFor(() => expect(box()).toBeTruthy());
   return router;
 }
 const box = () => screen.getByRole('textbox', { name: kc['agent.composer'] }) as HTMLTextAreaElement;

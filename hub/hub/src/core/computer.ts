@@ -72,13 +72,28 @@ export function computerHandle(c: { id: string; name: string }): string {
   return `${c.name}.${c.id.slice(-4)}`;
 }
 
-/** The listed computers whose handle (computerHandle) is exactly `handle`. A text that is not a handle (empty, no name
- *  before the dot, a tail other than four characters) names none. */
+/** How a link names ONE computer for certain: its name and the last twelve characters of its id, still never the full id.
+ *  Two computers can have the same computerHandle (one recreated under its name), never the same of this. Links to a
+ *  computer's page, its logs, its schedules and its Bots carry it; what reads them takes a computerHandle too. */
+export function computerSel(c: { id: string; name: string }): string {
+  return `${c.name}.${c.id.slice(-12)}`;
+}
+/** The computerHandle of a computerSel, for the addresses that take only that (a script's key, a Board tile). */
+export function handleOfSel(sel: string): string {
+  const dot = sel.lastIndexOf('.');
+  return dot < 1 ? sel : `${sel.slice(0, dot)}.${sel.slice(dot + 1).slice(-4)}`;
+}
+/** Whether a link's text can name one computer only (computerSel): a computerHandle, four characters after the dot, may name two. */
+export const namesOneComputer = (sel: string): boolean => sel.lastIndexOf('.') > 0 && sel.length - sel.lastIndexOf('.') - 1 > 4;
+
+/** The listed computers a computerHandle or a computerSel names. A computerSel goes by its end alone: a rename since the link was
+ *  made changes nothing. Any other text (empty, no name before the dot, a whole id or another part of one) names none. */
 export function computersByHandle<T extends { id: string; name: string }>(list: readonly T[], handle: string | null | undefined): T[] {
   if (!handle) return [];
   const dot = handle.lastIndexOf('.');
-  if (dot < 1 || handle.length - dot - 1 !== 4) return [];
-  return list.filter((c) => c.id.length >= 4 && computerHandle(c) === handle);
+  const name = handle.slice(0, dot), tail = handle.slice(dot + 1);
+  if (dot < 1) return [];
+  return list.filter((c) => (namesOneComputer(handle) ? c.id.slice(-12) === tail : c.id.length >= 4 && c.id.slice(-4) === tail && c.name === name));
 }
 /** The one listed computer with this handle, only while no other listed computer has it (say a computer recreated under
  *  the same name): a handle two computers share names neither, so nothing opens, reads or changes the wrong one. */
@@ -87,7 +102,7 @@ export function computerByHandle<T extends { id: string; name: string }>(list: r
   return hits.length === 1 ? hits[0] : undefined;
 }
 
-/** Where a computer's page is in the Hub, by its handle (name.last4): the one builder, so kit parts and pages/computers/links.ts agree. */
+/** Where a computer's page is in the Hub, by its computerSel (an older link has its computerHandle): the one builder, so kit parts and pages/computers/links.ts agree. */
 export const computerHref = (handle: string): string => `/computers?sel=${encodeURIComponent(handle)}`;
 
 /** A status word as the API sent it, lower case; anything that is not a string is no status (never coerced: an array or
@@ -115,6 +130,15 @@ export function computerDisplayState(status: unknown): ComputerDisplayState {
   // The server it ran on was reinstalled: its files are gone and nothing can run it again (only Delete is left).
   if (s === 'host_reinstalled') return 'reinstalled';
   return 'attention';
+}
+
+/** How a computer stands for a page that needs it running: its display state, or expired. When the server a computer
+ *  runs on ends, the API writes the status `stopped` and marks the row `server_expired`: only that mark tells it from a
+ *  computer somebody stopped, and nothing can start it again. */
+export type ComputerStanding = ComputerDisplayState | 'expired';
+export function computerStanding(row: { readonly status?: unknown; readonly server_expired?: unknown }): ComputerStanding {
+  const s = computerDisplayState(row.status);
+  return row.server_expired === true && s !== 'gone' && s !== 'reinstalled' ? 'expired' : s;
 }
 
 let remembered: ReturnType<typeof localSetting> | null = null;
@@ -229,7 +253,11 @@ export function containerRowOf(raw: unknown, realms: readonly RealmRow[] | null)
   const id = str(r?.id), name = str(r?.name);
   if (!r || !id || !name) return null;
   const server = rec(r.server);
-  const facts = computerPresentation(r);
+  // The server's facts, by the names the computers list sends (computer.wire.test.ts holds them against the API).
+  const facts = computerPresentation({
+    server_id: r.server_id, server_display_name: r.server_display_name,
+    ...(server ? { server: { display_name: server.display_name, is_free: server.is_free, paid_subserver: server.paid_subserver, city: server.city, specs: server.specs } } : {}),
+  });
   const shown = serverDisplay(facts);
   const flag = str(server?.country), city = shown.includesCity ? undefined : facts.city;
   const host = server || r.server_id || r.server_name || facts.display ? shown.label : undefined;

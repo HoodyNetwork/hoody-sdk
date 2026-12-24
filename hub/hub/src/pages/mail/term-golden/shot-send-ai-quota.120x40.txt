@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New email                                                                            [× Close]
  Computers             │ A plain text email.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ To                                                 
  Logs                  │ [+ Add Cc] [+ Add Bcc]                                                                       █
  Tunnels               │                                                                                              █
  Notes                 │ Subject                                                                                      █
- AI                    │ ┃ Hello                                                                                      █
+ AI    Waiting for you │ ┃ Hello                                                                                      █
  VMs                   │                                                                                              █
                        │ Message                                                                                      █
                        │ │ Write your message…                                                                        █

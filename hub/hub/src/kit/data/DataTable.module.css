@@ -167,6 +167,36 @@
   min-width: var(--toolbar-search-min);
 }
 
+/* While another control can still move, the field keeps the room its own hint needs ("Search support" in every language,
+   up to its basis): a hidden copy of the hint (data-hint), set as the field sets it, is the field's least width, so the
+   row steps down before the words are cut. The page's words decide, not a figure per language. */
+.toolbar .search[data-hint] {
+  --search-least: var(--toolbar-search-min);
+
+  display: grid;
+  grid-template-columns: 100%;
+  min-width: min-content;
+}
+
+.toolbar .search[data-hint]::before {
+  content: attr(data-hint);
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  height: 0;
+  min-width: var(--search-least);
+  max-width: 280px;
+  padding-inline: calc(var(--sp-7) + var(--bw)) calc(var(--sp-2) + var(--bw) + var(--bw));
+  overflow: hidden;
+  visibility: hidden;
+  font-size: var(--fs-md);
+  white-space: nowrap;
+}
+
+.toolbar .search[data-hint] input {
+  grid-area: 1 / 1;
+  min-width: 0; /* the hint's copy alone sets the least width, never the browser's own width of a text field */
+}
+
 /* The toolbar search is a toolbar control (`--tb-ctl-h`), whatever the density, outlined in the field grey. */
 .toolbar .search input {
   height: var(--tb-ctl-h);
@@ -175,15 +205,13 @@
 
 /* Use the narrower search when keeping a switch in view or fitting the last controls on a phone. */
 .toolbar[data-fit='last'] .search,
-.toolbar[data-switch-tight] .search,
-.toolbar[data-select-tight] .search {
+.toolbar[data-switch-tight] .search:not([data-hint]) {
   min-width: var(--toolbar-search-min-tight);
 }
 
-/* Give search the rail's last step before moving the Select icon onto a line of its own. */
-.rail,
-.toolbar[data-select-tight] {
-  --toolbar-search-min-tight: 96px;
+.toolbar[data-switch-tight] .search[data-hint],
+.toolbar:has(> .filtersIcon) .search[data-hint] {
+  --search-least: var(--toolbar-search-min-tight);
 }
 
 /* With a second row the toolbar wraps, and wrapping goes by flex-basis: a 280px basis would push the first row's
@@ -192,14 +220,15 @@
   flex: 1 1 var(--toolbar-search-min-tight);
 }
 
-/* Filters folded to their icon is the last step before the page's end controls take a second row: search gives way to
-   the rail's least width first. On a touch phone the toolbar's icons are 44 px; beside a 144 px search the last of them
-   would take a row of its own (about 50 px of list lost). Search still grows into whatever the icons leave. */
+/* With the filters folded to their icon, search gives way to the rail's least width before anything takes a second row,
+   but never below its own hint while another control can still move. On a touch phone the toolbar's icons are 44 px;
+   beside a 144 px search the last of them would take a row of its own (about 50 px of list lost). Search still grows into
+   whatever the icons leave. */
 .toolbar:has(> .filtersIcon):not(:has(> .toolbarRow2)) {
   --toolbar-search-min-tight: 96px;
 }
 
-.toolbar:has(> .filtersIcon):not(:has(> .toolbarRow2)) .search {
+.toolbar:has(> .filtersIcon):not(:has(> .toolbarRow2)) .search:not([data-hint]) {
   min-width: var(--toolbar-search-min-tight);
 }
 
@@ -211,6 +240,15 @@
   margin-inline-start: auto;
 }
 
+/* A count whose next control would be a switch stands at the start of the free room, by the filters, away from it. */
+.toolbarEnd:has(> [data-count-start]) {
+  flex-grow: 1;
+}
+
+.toolbarEnd > [data-count-start] {
+  margin-inline: var(--sp-2) auto;
+}
+
 .toolbarRow2 {
   display: flex;
   flex-basis: 100%;
@@ -219,6 +257,16 @@
   justify-content: flex-end;
   gap: var(--sp-2);
   white-space: normal;
+}
+
+/* Mark all read and Select stand at the start of the second row, under the search field; the page's end controls keep
+   the end. */
+.row2Start {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-inline-end: auto;
 }
 
 /* The second filter tier (filterBar="tier"): under the toolbar row, which gives it its bottom line. The chips form one
@@ -1078,6 +1126,68 @@ button.tbWords {
   align-items: center;
 }
 
+/* A row's quick word (RowAction `onPoint`): its place is always kept, the word shows under the pointer and with the
+   keyboard focus. Not for focus left by a click, which would show it on a row for no reason one can see. An action
+   that is off shows no word: the ⋯ says why. */
+.rowActionsWrap > .pointWord {
+  visibility: hidden;
+}
+
+.tr:hover .pointWord,
+.tr:focus-visible .pointWord,
+.tr:has(:focus-visible) .pointWord {
+  visibility: visible;
+}
+
+.tr .pointWord:has(button:is(:disabled, [aria-disabled='true'])) {
+  visibility: hidden;
+}
+
+/* The attribute outweighs the flex box every word button gets above. */
+@media (pointer: coarse), (hover: none) {
+  .tr .pointWord,
+  .rowActionsWrap > .pointWord[data-point-word] {
+    display: none;
+  }
+}
+
+/* A status in its own column right before the ⋯ (column meta listAtMenu): it ends at one edge in every row, and DataTable
+   gives every row the widest one's room, so the word buttons before it end at one edge too. That edge is also the end of
+   the toolbar's button before its last icon (Mark all read before Refresh): the room up to the ⋯ makes up for an icon
+   control wider than the ⋯. */
+.listAtMenu {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  margin-inline: var(--sp-2) calc(var(--tb-ctl-h) - max(var(--btn-h-sm), var(--icon-hit)) + var(--sp-2) - var(--sp-half));
+  white-space: nowrap;
+}
+
+/* Before every control of the row, in the row's middle (column meta listMiddle): the room before it is the controls' own. */
+.listMiddle {
+  margin-inline: 0 var(--sp-2);
+}
+
+/* In a pane's row the row's own gap keeps it off the words and the ⋯. */
+.listGrid > .listMiddle {
+  margin-inline: 0;
+}
+
+/* Last in its row: at the row's own edge. */
+.listAtMenu:last-child {
+  margin-inline-end: 0;
+}
+
+/* The free place of a ⋯ on a list row without one: the size of the button it stands for. */
+.menuRoom {
+  flex: none;
+  inline-size: max(var(--btn-h-sm), var(--icon-hit));
+}
+
+.rowActionsWrap[data-row-size='xs'] > .menuRoom {
+  inline-size: var(--ctl-h-xs);
+}
+
 /* The menu stays visible at rest, including on rows that do not show hover actions. */
 .rowMore {
   --ghost-text: var(--hx-ink);
@@ -1229,13 +1339,15 @@ button.tbWords {
 }
 
 .expandedRow > td {
-  padding: 0 0 var(--sp-2);
+  padding: var(--sp-2) 0;
   border-block-end: var(--bw) solid var(--hx-line);
   background: var(--hx-bg);
 }
 
+/* What a row opens to starts under the row's own first words (the cell's pad, the chevron's box, the gap after it) and
+   ends where its last cell does. */
 .expandedBody {
-  padding-inline-start: calc(var(--sp-6) + var(--sp-1));
+  padding-inline: calc(var(--sp-3) + var(--icon-lg) + var(--sp-1)) var(--sp-3);
 }
 
 /* stickyGroups: a group's header row sticks under the column header (in the list presentation, whose header
@@ -1301,12 +1413,16 @@ button.tbWords {
 }
 
 .groupLabel {
+  padding-block: var(--label-pad);
   color: var(--hx-ink);
+  text-box: var(--label-box);
 }
 
 .groupCount {
+  padding-block: var(--label-pad);
   color: var(--hx-faint);
   font: var(--t-small);
+  text-box: var(--label-box);
 }
 
 /* List presentation: 2-line rows, no header, no checkboxes unless selecting.
@@ -1391,6 +1507,18 @@ button.tbWords {
 .listLeadCol[data-meta-wraps] {
   grid-row: 1 / span 2;
   align-self: center;
+}
+
+/* A row whose status has its own column (listAtMenu): lead, name, word button, status and ⋯ stand on one line, the name's
+   first. Each end is one `--sp-5` line high and centres its taller controls on it; they reach into the row's padding. */
+.listGridRows[data-list-one-line] > :is(.listLeadCol, .rowActionsWrap) {
+  align-self: start;
+  block-size: var(--sp-5);
+}
+
+/* A narrow row's status stands on line 1 itself, centred on the same line. */
+.listGridRows[data-list-one-line] > .listLines > .listLine1 > .listStatus {
+  min-block-size: var(--sp-5);
 }
 
 .listGridRows:has(> .listLines > .listLine1 > .listStatus :is(button, a[href], [role='button'])) > .listLeadCol {
@@ -1501,6 +1629,13 @@ button.tbWords {
   align-items: center;
 }
 
+/* A name that is a link is a touch-sized box on a coarse pointer: the state beside it stands on the name's first line. */
+@media (pointer: coarse) {
+  .listLine1:has(> .listPrimary a[href]):not(:has(> .listStatus :is(button, a[href], [role='button']))) {
+    align-items: first baseline;
+  }
+}
+
 /* The meta fields: values keep their own look; fields wrap whole onto more lines, all in sight. The
    run starts one separator's width before the line, so every field's " · " sits before it and a line's first one
    hangs where .listLine2 clips it. */
@@ -1574,6 +1709,12 @@ button.tbWords {
 .listMeta > .listItem[data-meta-wraps] > .listValue {
   display: block;
   flex: 1 1 0;
+}
+
+/* A line that fits itself (MessageLineFit) needs the whole line: what it shows only when there is room (the start of an
+   email) counts nothing for the field's own width, so it would never get any. */
+.listMeta > .listItem[data-meta-wraps]:has(> .listValue [data-message-fit]) {
+  flex-grow: 1;
 }
 
 .listMeta > .listItem[data-meta-wraps] > .listLabel {
@@ -1948,6 +2089,13 @@ button.tbWords {
   padding-inline-start: calc(var(--dt-first-inset, var(--sp-4)) + var(--group-indent));
 }
 
+/* A message list on a phone gives its words the group's indent: the dot starts at the row's own edge. */
+@container content (width < 600px) {
+  .tr > .listCell.groupIndent:has([data-message-lead]) {
+    padding-inline-start: var(--dt-first-inset, var(--sp-4));
+  }
+}
+
 /* Nested groups (TableGroup.parent): a child group's header starts one indent in, under
    its parent's label, and its rows two. */
 .groupRow.groupRowChild > td {
@@ -2099,7 +2247,7 @@ button.tbWords {
   overflow: clip;
   overflow-clip-margin: var(--bw);
   border: var(--bw) solid var(--card-edge);
-  border-radius: var(--r-1);
+  border-radius: var(--r-card); /* a card's corner (tokens.css corner roles); the corner rule sets it too */
   background: var(--card-body);
 }
 
@@ -2108,23 +2256,13 @@ button.tbWords {
 }
 
 /* A page's own card (DataTable cardRender, such as the Computers cards): the wider track (420px), its own gap and
-   padding, and no kit border, radius, background or padding on the row: the page's card draws its own frame
+   padding, and no kit border, background or padding on the row (below): the page's card draws its own frame
    and greys. The row keeps its focus ring. */
 .cardsCustom > tbody {
   /* auto-fill: spare tracks keep a short row at the card width requested by its page. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-track-min, 420px)), 1fr));
   gap: var(--sp-3);
   padding: var(--sp-3) var(--pad-surface) var(--pad-surface);
-}
-
-.cardsCustom .tr,
-.cardsCustom .tr:hover,
-.cardsCustom .selected,
-.cardsCustom .active {
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
 }
 
 /* A picked or open card keeps a visible mark: the selected bar's colour around it (it has no fill of its own). */
@@ -2187,6 +2325,19 @@ button.tbWords {
 
   border-color: var(--card-edge);
   background: var(--hx-selected);
+}
+
+/* A page's own card row draws nothing of the kit's card in any state: after the hover and selected fills above, which
+   have the same weight, so it wins by order (no wash behind the page's card, in its cut or round corners). The row
+   keeps the look's card corner, so its focus ring and the picked mark round with a rounded card. */
+.cardsCustom .tr,
+.cardsCustom .tr:hover,
+.cardsCustom .selected,
+.cardsCustom .active {
+  overflow: visible;
+  border: 0;
+  border-radius: var(--r-card);
+  background: transparent;
 }
 
 .cards .tr:focus-visible {
@@ -2801,11 +2952,17 @@ button.tbWords {
   --band-flush-pad: var(--rail-pad);
   --seg-pad-inline: var(--sp-2);
   --toolbar-search-min: 144px;
+  --toolbar-search-min-tight: 96px;
   --rail-cols: minmax(0, 1fr);
 }
 
 .railLead {
   --rail-cols: var(--rail-lead) minmax(0, 1fr);
+}
+
+/* A message list's lead holds the unread dot and the mark (MessageRows): the column is as wide as both. */
+.railLead:has([data-message-lead='dot']) {
+  --rail-lead: calc(var(--sp-6) + var(--sp-4));
 }
 
 /* The end column exists only when the rows carry actions: an empty one would still take its --rail-gap, and the rows'
@@ -2858,6 +3015,15 @@ button.tbWords {
   align-items: center;
 }
 
+/* A pane as wide as a tablet's page: a date in the row's middle (column meta listMiddle) has its own column before the ⋯. */
+.rail .listGrid:has(> .listMiddle) {
+  grid-template-columns: var(--rail-cols) auto;
+}
+
+.rail.railEnd .listGrid:has(> .listMiddle) {
+  grid-template-columns: var(--rail-cols) minmax(var(--ctl-h-xs), max-content);
+}
+
 .rail .listLead {
   grid-column: 1;
   justify-content: center;
@@ -2883,6 +3049,11 @@ button.tbWords {
 .rail .listLine1 {
   padding-inline-end: 0;
   align-items: center;
+}
+
+/* A message's title may take two lines: its time stands beside the first one, as in the wide list. */
+.rail .listLine1:has(.listPrimary[data-meta-wraps] [data-message-title]) {
+  align-items: flex-start;
 }
 
 .rail .listPrimary {
@@ -2937,8 +3108,9 @@ button.tbWords {
     white-space: nowrap;
   }
 
-  .rail .tr:not(:focus-within) [data-rail-paired] .listPrimary > span > span:last-child > span + span,
-  .rail .tr:not(:focus-within) [data-rail-paired] .listTail > span > span + span {
+  /* Never a pill's own word (Display.tsx data-hx-word): the state would be a bare dot. */
+  .rail .tr:not(:focus-within) [data-rail-paired] .listPrimary > span > span:last-child > span + span:not([data-hx-word]),
+  .rail .tr:not(:focus-within) [data-rail-paired] .listTail > span > span + span:not([data-hx-word]) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -3076,7 +3248,7 @@ button.tbWords {
 
 .rail .groupCount[data-attention] {
   min-inline-size: var(--sp-5);
-  padding: var(--sp-half) var(--sp-1);
+  padding: calc(var(--sp-half) + var(--label-pad)) var(--sp-1);
   border-radius: var(--r-1);
   background: var(--hx-acc);
   box-shadow: inset 0 0 0 var(--bw) var(--hx-count-line);

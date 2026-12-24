@@ -16,7 +16,7 @@ On atlas ▾             │  ▌ Daily digest  Read-only                     �
  Logs                  │    Weather lookup  Read-only                   —                    /weather                 ⋯
  Tunnels               │    Current weather for a city.
  Notes                 │
- AI                    │  ▸ Advanced
+ AI    Waiting for you │  ▸ Advanced
  VMs                   │
                        │
                        │  Questions

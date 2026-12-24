@@ -60,6 +60,7 @@
   "delete.title": "Excluir este chat?",
   "delete.go": "Excluir chat",
   "delete.body": "A exclusão do chat e do histórico é definitiva. Tudo o que estiver em execução no chat para.",
+  "delete.bodyOn": "A exclusão do chat e do histórico em {{computer}} é definitiva. Tudo o que estiver em execução no chat para.",
   "delete.live": "O chat ainda está aberto em outro lugar. Feche o chat lá e selecione Excluir chat de novo.",
   "delete.missing": "Não foi possível localizar este chat para sua conta. Nada foi excluído.",
   "delete.absent": "Não foi mais possível localizar este chat para sua conta. Ele pode ter sido excluído.",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "Desativada para este chat.",
   "autoReview.src.agent.on": "Ativada: o agente do chat a ativa.",
   "autoReview.src.agent.off": "Desativada: o agente do chat a desativa.",
-  "autoReview.src.default": "Desativada: nada a ativa.",
+  "autoReview.src.default": "Desativada. Ative aqui para este chat.",
   "autoReview.dismiss": "Parar de acompanhar",
   "autoReview.dismissWarn": "Só pare de acompanhar se souber que a ação não foi concluída.",
   "reviewNow.title": "Revisar agora",
@@ -118,5 +119,12 @@
   "review.err.other": "O agente não aceitou isto. Nada mudou.",
   "autoReview.src.settings.chatOn": "Desativada neste computador. Desative para limpar o Ativada próprio deste chat.",
   "review.err.changed": "Estas configurações foram alteradas em outro lugar desde que foram lidas. Nada foi alterado: confira e salve de novo.",
-  "review.appliesUnconfirmed": "Já vale; o salvamento não foi confirmado, então um reinício pode desfazê-lo."
+  "review.appliesUnconfirmed": "Já vale; o salvamento não foi confirmado, então um reinício pode desfazê-lo.",
+  "autoReview.nowUnsaved": "Salve a chave primeiro ou deixe-a como estava.",
+  "autoReview.nowWaits": "Espere a alteração da chave ser concluída.",
+  "chip.on": "Com revisão",
+  "chip.off": "Sem revisão",
+  "chip.blocked": "Revisão bloqueada",
+  "chip.unknown": "Revisão",
+  "chip.name": "{{state}}: revisão automática do trabalho do agente"
 }

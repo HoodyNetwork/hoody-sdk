@@ -123,8 +123,9 @@ describe('the Apps table', () => {
       const cells = t.getByRole('row', { name: new RegExp(w.label) }).querySelectorAll('td');
       const text = [...cells].map((c) => c.textContent?.trim());
       expect(text.slice(0, 6)).toEqual([w.label, strings[`chan.kind.${w.kind}`], strings[`chan.state.${w.state}`], w.people, w.chats, w.needs]);
-      // rule 19: the app's own mark right before its name
-      expect(cells[1]?.querySelector('svg')?.nextSibling?.textContent?.trim()).toBe(strings[`chan.kind.${w.kind}`]);
+      // rule 19: the app's own mark at the row's start, once, right before the connection's name
+      expect(cells[0]?.querySelector('svg')?.nextSibling?.textContent?.trim()).toBe(w.label);
+      expect(cells[1]?.querySelector('svg')).toBeNull();
     }
     // The rows carry no meta line (the section's counts line above the table is its own).
     expect(t.queryByText(/people · /)).toBeNull();
@@ -219,10 +220,11 @@ describe('the Apps head', () => {
     await waitFor(() => expect(W.sent.filter((x) => x.key === 'channelsPause').map((x) => x.vars.paused)).toEqual([false]));
   });
 
-  it('with no apps: Add a chat app only in the empty state, never twice', async () => {
+  it('with no apps: each app has its own Set up, and no Add a chat app beside them', async () => {
     await apps('noChannels');
     await screen.findByText(strings['chan.empty']);
-    expect(screen.getAllByRole('button', { name: strings['chan.add'] })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Set up / })).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: strings['chan.add'] })).toBeNull();
     expect(screen.queryByRole('button', { name: strings['chan.pauseAll'] })).toBeNull();
   });
 });

@@ -2,7 +2,7 @@
 // (split out of Bits.tsx so the terminal build shares them; Bits.tsx re-exports them).
 import { followPageLink, useGo, usePageLink, type OutcomeLike, type Tone } from '@kit';
 import { useCallback } from 'react';
-import { computerHandle } from '@core';
+import { computerSel } from '@core';
 import { links as computerLinks } from '../../computers/links';
 import { logsLinkFor } from '../../logs/links';
 import type { BotStatus, Change, Computer } from '../data';
@@ -34,7 +34,7 @@ export function useComputerGoes(): (computer: Computer | undefined) => { openCom
   return useCallback(
     (computer) => {
       if (!computer) return {};
-      const handle = computerHandle(computer);
+      const handle = computerSel(computer);
       return {
         ...(computersLink ? { openComputer: () => (computersLink.kind === 'hub' ? go(computerLinks.item(handle)) : followPageLink(computersLink, go)) } : {}),
         ...(logsLink ? { openLogs: () => (logsLink.kind === 'hub' ? go(logsLinkFor({ computer: handle, source: 'bots' })) : followPageLink(logsLink, go)) } : {}),

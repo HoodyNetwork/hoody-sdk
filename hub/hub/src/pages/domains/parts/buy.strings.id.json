@@ -1,0 +1,11 @@
+{
+  "what": "{{name}} · {{term}}",
+  "years": "Berapa tahun?",
+  "owner": "Siapa pemiliknya?",
+  "late": "Jika Anda terlambat memperpanjang",
+  "out": "Pesanan untuk domain ini sudah dalam proses. Tunggu jawabannya.",
+  "mine": "{{name}} sudah ada di akun Anda. Kali ini tidak ada biaya yang ditagih.",
+  "mineSoon": "{{name}} sudah sedang didaftarkan di akun Anda. Kali ini tidak ada biaya yang ditagih.",
+  "open": "Buka domain",
+  "go": "Beli {{name}} seharga {{price}}"
+}

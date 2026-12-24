@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › atlas-notes.org
  atlas-notes.org  ● Registering
  │ ◷ Registering atlas-notes.org. Some registries take a few   [↻ Check again]
@@ -9,16 +9,16 @@
                                                                               █
  Renewal                                                                      █
  Details show once registration finishes.                                     █
- Auto-renew                         On                                        █
- ─────────────────────────────────────                                        █
+ Auto-renew  On                                                               █
                                                                               █
  Nameservers                                                                  █
- Managed by                  Hoody DNS                                        █
- ─────────────────────────────────────                                        ▀
+ Managed by  Hoody DNS                                                        █
+                                                                              █
+ ── Owner · Registration ─────────────────────────────────────────────────────█
+                                                                              █
+ Owner                                                                        █
+ Details show once registration finishes.                                     ▀
+ Country  CA Canada
 
- ── Owner · Registration ─────────────────────────────────────────────────────
-
- Owner
- Details show once registration finishes.
- Country                     CA Canada
+ Registration                                                              [⋯]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

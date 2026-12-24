@@ -1,24 +1,24 @@
  Buy ada-studio.com                                                   [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- Term                                                                         █
- │ 1 year ▾                                                                   █
-                                                                              █
- [x] Renew automatically from my wallet, 35 days before it expires            █
+   You buy                                                                    █
+   ada-studio.com                                                             █
+   Includes Hoody DNS for records and pointing.                               █
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
- Owner                                                                        █
- Use accurate details and an email you can check. You may need to confirm     █
- ownership.                                                                   █
+ How many years?                                                              █
                                                                               █
- Registered to                                                                █
- │ Personal: Ada Example, a**@example.com ▾                                   ▀
+ │ 1 year ▾                                                                   █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Your wallet                                          [Add funds] Check again
+ Paid funds don't cover $18.99 yet.
+
+
+ [x] Renew automatically from my wallet, 35 days before it expires
 
  ─────────────────────────────────────────────────────────────────────────────
- Price
- Includes Hoody DNS for records and pointing.
-
- Due when you                   $18.99   Renew after expiry             $18.99
- register                                ─────────────────────────────────────
- ─────────────────────────────────────   Restore                   Not offered
+ Who will own it?
+ Use accurate details and an email you can check. You may need to confirm
  ──────────────────────────────────────────────────────────────────────────────
- Add funds first.                                    [Cancel]   Buy for $18.99
+ Add funds first.                     [Cancel]   Buy ada-studio.com for $18.99

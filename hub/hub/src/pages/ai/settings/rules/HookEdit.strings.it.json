@@ -38,6 +38,7 @@
   "save.update": "Salva modifiche",
   "save.replace": "Sostituisci hook",
   "save.need": "Un campo richiesto dall'hook è vuoto o non valido. Controlla prima i campi qui sopra.",
+  "backToForm": "Torna al modulo",
   "close": "Chiudi",
   "test": "Prova…",
   "test.title": "Vuoi eseguire il comando ora?",

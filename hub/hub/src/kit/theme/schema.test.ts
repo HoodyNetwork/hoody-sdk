@@ -267,6 +267,8 @@ describe('exact values the corpus does not reach', () => {
       export: { bytes: 2048, depth: 4 },
       proposal: { bytes: 4096, depth: 4 },
       library: { bytes: 24576, depth: 6 },
+      'v3-document': { bytes: 24576, depth: 12 },
+      'v3-proposal': { bytes: 32768, depth: 12 },
     });
   });
 
@@ -325,6 +327,16 @@ describe('visible text', () => {
     expect(S.readExport(exportNamed(ch(0x1d159)))).toEqual({ ok: false, code: 'text', path: 'name' });
     expect(S.readProposal(JSON.stringify({ ...base('proposal'), reason: ch(0x2800) }))).toEqual({ ok: false, code: 'text', path: 'reason' });
     expect(S.themeText(`a${ch(0x2800)}b`, S.NAME_MAX)).toBe(`a${ch(0x2800)}b`);
+  });
+
+  it('the object replacement character and the hieroglyph blanks are not visible characters either', () => {
+    for (const cp of [0xfffc, 0x13441, 0x13442]) {
+      expect(S.readExport(exportNamed(ch(cp))), cp.toString(16)).toEqual({ ok: false, code: 'text', path: 'name' });
+      expect(S.readExport(exportNamed(ch(cp, cp, cp))), cp.toString(16)).toEqual({ ok: false, code: 'text', path: 'name' });
+      expect(S.readProposal(JSON.stringify({ ...base('proposal'), reason: ch(cp) })), cp.toString(16)).toEqual({ ok: false, code: 'text', path: 'reason' });
+      expect(S.themeText(`a${ch(cp)}b`, S.NAME_MAX), cp.toString(16)).toBe(`a${ch(cp)}b`);
+    }
+    expect(S.themeText(ch(0x2800, 0xfffc, 0x13441, 0x13442, 0x1d159), S.NAME_MAX)).toBeNull();
   });
 
   it('a zero-width joiner or non-joiner is kept only between letters', () => {

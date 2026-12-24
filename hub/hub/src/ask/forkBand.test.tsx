@@ -27,7 +27,7 @@ const row = (o: Partial<ForkRow> = {}): ForkRow => ({ k1: 'hx-1', h: 'atlas.1234
 function fakeEng(rows: ForkRow[] | null, check: (k1: string) => Promise<F.ForkOutcome> = async () => ({ k: 'refused', key: 'ask.forkNone', reason: 'none' })) {
   const checkFork = vi.fn(check);
   const hideFork = vi.fn(async () => true);
-  const eng = { record: { s: 's1' }, forkRows: () => rows, checkFork, hideFork, chatRefOf: (sid: string) => ({ computer: 'atlas.1234', realm: 'global', sid }) } as unknown as AskEngine;
+  const eng = { slot: { computer: '64b7f0aa11bb22cc33dd1234' }, record: { s: 's1' }, forkRows: () => rows, checkFork, hideFork, chatRefOf: (sid: string) => ({ computer: 'atlas.1234', realm: 'global', sid }) } as unknown as AskEngine;
   return { eng, checkFork, hideFork };
 }
 /** Another fork view on the page: renders again on every fork change and shows the change count. */
@@ -70,11 +70,12 @@ describe('the chat band', () => {
     const router = await mount(eng);
     await userEvent.click(screen.getByRole('button', { name: fp['fp.check'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/ai/c/sess-9'));
+    expect(router.state.location.search).toEqual({ computer: 'atlas.1234', realm: 'global', idend: '22cc33dd1234' });
   });
   it.each([['none', 'info'], ['gone', 'warn'], ['unconfirmed', 'warn']] as const)('a Check that ends the fork (%s) drops its row and the band, and the result is still said (a toast)', async (reason, tone) => {
     let rows: ForkRow[] = [row()];
     const checkFork = vi.fn(async (): Promise<F.ForkOutcome> => { rows = []; return { k: 'refused', key: 'ask.forkNone', reason }; });
-    const eng = { record: { s: 's1' }, forkRows: () => rows, checkFork, hideFork: vi.fn(), chatRefOf: () => null } as unknown as AskEngine;
+    const eng = { slot: { computer: '64b7f0aa11bb22cc33dd1234' }, record: { s: 's1' }, forkRows: () => rows, checkFork, hideFork: vi.fn(), chatRefOf: () => null } as unknown as AskEngine;
     await mount(eng);
     await userEvent.click(screen.getByRole('button', { name: fp['fp.check'] }));
     await waitFor(() => expect(checkFork).toHaveBeenCalledWith('hx-1'));

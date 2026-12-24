@@ -1,0 +1,17 @@
+{
+  "title": "Acheter une offre",
+  "about": "Vous ajoutez un serveur distinct.",
+  "question": "Où voulez-vous votre serveur ?",
+  "fixed": "L’emplacement d’un serveur ne peut pas être modifié par la suite.",
+  "auto": "Automatique",
+  "autoLine": "Pour le moment : Allemagne. L’emplacement sera fixé à la confirmation.",
+  "one": "Emplacement de votre serveur",
+  "full": "Complet",
+  "germany": "Allemagne",
+  "singapore": "Singapour",
+  "then": "Puis chaque mois",
+  "reason": "Ajoutez d’abord 6,80 $ à votre portefeuille.",
+  "done": "L’offre Plus est à vous",
+  "paid": "Payé jusqu’au 11 décembre.",
+  "in": "Votre nouveau serveur se trouve en Allemagne."
+}

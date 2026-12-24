@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing           ! Wallet $250.00  Low · 1 unpaid server   Add funds
+ Choose a machine by location, hardware and first payment.
+  Plans   Bare metal   Wallet & usage   Documents
+ ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
+ │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
+ (•) Rent a server  ( ) Your reservations  Manage servers and renewals
+ / Search servers       Filters ▾                       12 servers  [↻ Refresh]
+ Whole machines for you alone, from $29.90/month. [Share your specs]
+   Processor                  Cores Location       RAM                   From
+ ▌ Intel Xeon E3-1245 v5      4 / 8 FR Gravelines  32 GB    $12.90 for 7 days █
+   Intel Xeon D-1521          4 / 8 CA Beauharnois 32 GB   $29.90 for 30 days ░
+   Intel Xeon D-1521          4 / 8 CA Beauharnois 32 GB   $29.90 for 30 days ░
+   Intel Core i7-6700         4 / 8 US St. Louis   32 GB   $49.90 for 30 days ░
+
+ Only yours                               No default computer limit
+ No other tenants on the machine          By default, as many as it holds
+
+ Virtual machines                         Managed by Hoody
+ With KVM, inside your computers          Installed, run and updated for you
+
+ Instant when in stock
+ Pre-orders take longer
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

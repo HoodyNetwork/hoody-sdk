@@ -81,6 +81,7 @@ if (process.env.DOMAINS_API_OPENAPI) {
 // file HOODY_API_SPEC names. With neither, the snapshot check is skipped and says so.
 const PUBLIC_SPEC = join(import.meta.dirname, '../../../../../generated/openapi.public.json');
 const API_SPEC = process.env.DOMAINS_API_OPENAPI ?? [PUBLIC_SPEC, process.env.HOODY_API_SPEC].find((f): f is string => !!f && existsSync(f));
+// eslint-disable-next-line no-console -- a skipped check has to say so
 if (!API_SPEC) console.info('contract.test.ts: no API spec (generated/openapi.public.json or HOODY_API_SPEC), so the routes snapshot check is skipped.');
 const C = JSON.parse(readFileSync(FILE, 'utf8')) as { routes: Record<string, RouteSpec> };
 

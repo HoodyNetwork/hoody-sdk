@@ -6,7 +6,7 @@
 // SettingGroup its caller puts around them.
 import { agent, providers } from '@core';
 import { useState, type ReactNode } from 'react';
-import { Band, Button, ChoiceCards, Combobox, PickerPanel, Select, SettingGroup, SettingRow, SettingSwitch, followPageLink, useGo, usePageLink, useStrings, type Option, type PickerItem, type SettingIds } from '@kit';
+import { Band, Button, ChoiceCards, Combobox, PickerPanel, Select, SettingGroup, SettingRow, SettingSwitch, SpeedBars, followPageLink, useGo, usePageLink, useStrings, type Option, type PickerItem, type SettingIds } from '@kit';
 import { ROUTE_THINKING, specLabel, WORKER_EFFORTS, type HelperAgents, type ModelRow, type RouteThinking, type WorkerEffort } from '../data';
 import { agyTypedModelOf, type RoutingForm } from '../logic';
 import strings from '../strings.en.json';
@@ -106,6 +106,7 @@ export function HelperModelPick({ hideModel, onPick, models, model, thinking, on
         {(ids) => onPick ? (
           <Button variant="secondary" aria-label={t('workers.hModel')} aria-describedby={ids.helpId} iconEnd="chevron-right" onPress={onPick} isDisabled={disabled} literal>
             {model ? nameOf(models, model) : t('model.helperDefault')}
+            <SpeedBars spec={model} within />
           </Button>
         ) : (
           <Combobox

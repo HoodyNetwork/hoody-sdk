@@ -16,7 +16,7 @@ On atlas ▾             │                                                    
  Logs                  │  Your own codes                                                                              █
  Tunnels               │  maya-builds  Your own                                                                       █
  Notes                 │                                                                                              █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │  ── Referral credit ─────────────────────────────────────────────────────────────────────────█
                        │  Available                                         $12.40                                    █
                        │    Spent first on servers.                                                                   █
@@ -30,11 +30,11 @@ Account                │  Level  Referrer · 5%                               
  Keys and tokens       │  ── People you invited ──────────────────────────────────────────────────────────────────────
  API                   │  ────────────────────────────────────────────────────────────────────────────────────────────
  Notifications      26 │
- Account               │  Signed up ⓘ                     7
+ Account               │  Signed up                                    7
                        │  used one of your codes
  + Rent servers        │
- Guide                 │  Paying ⓘ                        Fewer than 3
+ Guide                 │  Paying ⓘ                                     Fewer than 3
  Support             2 │  made a qualifying payment
                        │
-hub.example.test       │  Active ⓘ                        Fewer than 3
+hub.example.test       │  Active                                       Fewer than 3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -10,8 +10,10 @@
 //     addressed) and checked by the policy against core's own routing. The body digest is the canonical JSON's.
 //   - Computer legs (kit, agent): no cookie (`credentials: 'omit'` whatever the plan says); the headers are the
 //     plan's, the person's own on a run route, and the lease ticket's at the final stage; the target is the one
-//     captured with the call and must be in the membership table. A body that is neither text nor bytes (a stream, a
-//     form) is refused here: a streamed upload names its source at its own send site, which is not wired yet.
+//     captured with the call and must be in the membership table. A picked file (a Blob on a file route) is read whole
+//     into bytes first, then goes on as bytes; a file that cannot be read, or a call that ended meanwhile, is refused
+//     unsent. Any other body that is neither text nor bytes (a stream, a form) is refused here: a streamed upload names
+//     its source at its own send site, which is not wired yet.
 //   - Row 6, which record: the terminal's own sends (a direct change, a token revoke) hand their record to their own
 //     call (CallInput.bind on that call's CallMeta: never matched by route or computer; a revoke's record also names
 //     the token id its URL ends with); the boot-token mint's record (boot-producer.ts holds it, one at a time). A
@@ -361,7 +363,48 @@ export function liveWire(client: HoodyClient, session: TermSession, fence: Fence
     ).finally(() => { policy.end(adm); claim?.release(); });
   };
 
+  /** A picked file's bytes. The mount's end and the caller's abort settle the read at once; bytes that come after that
+   *  are dropped. Nothing has been sent yet, so every other end than the bytes is an unsent refusal. Not a fence call: a
+   *  read of the person's own file is no answer to wipe, and the mount's end does not wait for it. */
+  const fileBytes = async (file: Blob, signal: AbortSignal | null): Promise<Uint8Array> => {
+    const ended = (): boolean => fence.tripped() || !session.live() || signal?.aborted === true;
+    const cuts = signal ? [fence.signal, signal] : [fence.signal];
+    let onCut = (): void => {};
+    const cut = new Promise<null>((resolve) => { onCut = () => resolve(null); });
+    for (const s of cuts) s.addEventListener('abort', onCut, { once: true });
+    try {
+      if (ended()) throw notSent();
+      const bytes = await Promise.race([file.arrayBuffer().then((b) => new Uint8Array(b), () => { throw ended() ? notSent() : codeRefusal('FILE_UNREADABLE'); }), cut]);
+      // Reading waited: the mount, the session and the caller again before anything is admitted.
+      if (!bytes || ended()) throw notSent();
+      if (bytes.byteLength !== file.size) throw codeRefusal('FILE_CHANGED');
+      return bytes;
+    } finally { for (const s of cuts) s.removeEventListener('abort', onCut); }
+  };
+
   const fetchLeg: Transport['fetch'] = (url, init, meta: CallMeta | undefined) => {
+    const file = init.body;
+    const route: unknown = meta?.route;
+    if (!(file instanceof Blob) || !isDeclared(route) || route.file !== true) return sendLeg(url, init, meta);
+    if (fence.tripped()) return Promise.reject(notSent());
+    // A Hub that may not send at all (locked, read only, no store) says so before the file is read.
+    const early = policy.refuseEarly(route, '2');
+    if (early) return Promise.reject(refused(told(early)));
+    // A failure before any attempt passed the wire check (a file too large to digest, say) sent nothing, and says so.
+    let left = false;
+    return fileBytes(file, init.signal ?? null)
+      .then((bytes) => {
+        // The bytes the record names (hashed before this read), or none: a file changed in between is not sent.
+        const sum = sha(bytes);
+        if (meta?.fileSha256 !== undefined && meta.fileSha256 !== sum) throw codeRefusal('FILE_CHANGED');
+        return sendLeg(url, { ...init, body: bytes as BodyInit }, meta, { sum, onWire: () => { left = true; } });
+      })
+      .catch((e: unknown) => { throw left || (isObj(e) && e.notSent === true) ? e : codeRefusal('NOT_SENT'); });
+  };
+
+  /** One computer request. `file` (a file's bytes): `sum`, their SHA-256, taken already; `onWire` runs as an attempt
+   *  passes its wire check (from then on it may have gone out). */
+  const sendLeg = (url: Parameters<Transport['fetch']>[0], init: RequestInit, meta: CallMeta | undefined, file?: { readonly sum: string; readonly onWire: () => void }): Promise<Response> => {
     if (fence.tripped()) return Promise.reject(notSent());
     const route: unknown = meta?.route;
     const leg = isDeclared(route) && route.scope === 'agent' ? 'agent' : 'kit';
@@ -391,13 +434,13 @@ export function liveWire(client: HoodyClient, session: TermSession, fence: Fence
     const fail = (code: string): Promise<never> => { policy.end(adm); claim?.release(); return Promise.reject(codeRefusal(code)); };
     if (!policy.seal(adm, final)) return fail('TERM_CREDENTIAL_CLASS');
     const digests = Object.entries(final).map(([k, v]) => [k.toLowerCase(), sha(v)] as const);
-    if (policy.verifyAdmission(adm, { method, url: String(url), bodyDigest: body === null ? null : sha(body), headers: digests, cookie: false }) !== 'ok') return fail('TERM_POLICY_BYPASS');
+    if (policy.verifyAdmission(adm, { method, url: String(url), bodyDigest: body === null ? null : file ? file.sum : sha(body), headers: digests, cookie: false }) !== 'ok') return fail('TERM_POLICY_BYPASS');
     const check = policy.beforeWire(adm);
     // No cookie on a computer leg, whatever the plan asks: none is sent and none is kept.
     return fence.run((ended, live) => client.fetch(String(url), { ...init, credentials: 'omit' }, {
       session: { sid, generation: 0 },
       signal: ended,
-      beforeWire: (attempt?: WireAttempt) => { if (!(live() && session.live() && check(attempt))) return false; claim?.wired(); return true; },
+      beforeWire: (attempt?: WireAttempt) => { if (!(live() && session.live() && check(attempt))) return false; claim?.wired(); file?.onWire(); return true; },
     }).then((res) => guardBody(res, ended)), { signal: init.signal ?? null }).finally(() => { policy.end(adm); claim?.release(); });
   };
 

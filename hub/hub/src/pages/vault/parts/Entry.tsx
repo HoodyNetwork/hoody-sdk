@@ -135,6 +135,8 @@ export function Entry({ row, partition, partitionName, seen, holds, nameOf, onVa
     >
       <Stack gap={3}>
         {holds.length > 0 && <Holds compact holds={holds} nameOf={nameOf} />}
+        {/* The value first: it is what the entry is opened for, and its field names itself. */}
+        <ValuePanel key={`${partition}\u0000${row.key}\u0000${row.updated_at ?? ''}`} partition={partition} entryKey={row.key} onValueRead={onValueRead} />
         <SubSection title={t('detail.facts')}>
           <Stack gap={1}>
             <Facts layout="spec" columns={2} items={facts} label={t('detail.facts')} />
@@ -153,7 +155,6 @@ export function Entry({ row, partition, partitionName, seen, holds, nameOf, onVa
             <Facts layout="spec" columns={1} items={others.map((k) => ({ label: k, value: cut(metadataValueText(own[k]), t('fact.metaTooDeep')), mono: true }))} label={t('detail.metadata')} />
           </SubSection>
         )}
-        <ValuePanel key={`${partition}\u0000${row.key}\u0000${row.updated_at ?? ''}`} partition={partition} entryKey={row.key} onValueRead={onValueRead} />
       </Stack>
       <DeleteConfirms row={row} partitionName={partitionName} del={del} />
     </DetailPage>

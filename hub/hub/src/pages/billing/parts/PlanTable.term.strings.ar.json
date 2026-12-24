@@ -1,0 +1,21 @@
+{
+  "table.buy": "ما تشتريه",
+  "table.item": "{{plan}}، خادم منفصل",
+  "table.pay": "ما تدفعه",
+  "table.each_zero": "{{amount}} كل {{count}} شهر بسعر اليوم",
+  "table.month": "{{amount}} كل شهر",
+  "table.each_one": "{{amount}} كل شهر بسعر اليوم",
+  "table.each_two": "{{amount}} كل شهرين بسعر اليوم",
+  "table.each_few": "{{amount}} كل {{count}} أشهر بسعر اليوم",
+  "table.each_many": "{{amount}} كل {{count}} شهرًا بسعر اليوم",
+  "table.each_other": "{{amount}} كل {{count}} شهر بسعر اليوم",
+  "table.eachYear": "{{amount}} كل سنة بسعر اليوم",
+  "table.fromWallet": "{{price}}، من محفظتك",
+  "table.wallet": "رصيد المحفظة",
+  "table.now": "{{now}} الآن",
+  "table.nowAfter": "{{now}} الآن، {{after}} بعد الدفع",
+  "table.nowShort": "{{now}} الآن، ينقص {{short}}",
+  "table.credit": "رصيد الإحالة",
+  "table.creditFirst": "{{amount}}، يُستخدم أولًا",
+  "table.short": "المبلغ الناقص"
+}

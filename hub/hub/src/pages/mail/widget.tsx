@@ -2,7 +2,7 @@
 // as one warning row that leads to its fix, and Write an email and New throwaway address (each only where it can be
 // used). A framed Hub reads nothing here: Email is a sensitive page and opens in the Hub's own tab.
 import { isFramed, useCan, useMailSummary, useRealms, type HubError } from '@core';
-import { EmptyState, ErrorState, LinkButton, Skeleton, TextButton, WidgetActions, WidgetList, WidgetRow, WidgetStat, useGo, useStrings } from '@kit';
+import { EmptyState, ErrorState, LinkButton, Skeleton, TextButton, WidgetActions, WidgetList, WidgetRow, WidgetStat, compactFootprint, openOutside, useCardFootprint, useGo, useStrings } from '@kit';
 import { source } from './data';
 import { links } from './links';
 import { needsServer, parseSummary, sendingMode, type MailAccount, type PlatformDomain, type Summary, type Usage } from './logic';
@@ -50,7 +50,7 @@ function Quiet({ kind }: { kind: 'framed' | 'notYet' | 'empty' | 'create' }) {
     <EmptyState
       icon="inbox"
       title={t(kind === 'framed' ? 'widget.framed' : kind === 'notYet' ? 'widget.notYet' : 'widget.empty')}
-      action={kind === 'framed' ? <TextButton onPress={() => void window.open(window.location.href, '_blank', 'noopener')}>{t('widget.framedOpen')}</TextButton> : kind === 'create' ? <TextButton onPress={() => go(links.newMailbox)}>{t('empty.mail.action')}</TextButton> : undefined}
+      action={kind === 'framed' ? <TextButton onPress={() => { openOutside(window.location.href); }}>{t('widget.framedOpen')}</TextButton> : kind === 'create' ? <TextButton onPress={() => go(links.newMailbox)}>{t('empty.mail.action')}</TextButton> : undefined}
       size="compact"
     />
   );
@@ -58,6 +58,9 @@ function Quiet({ kind }: { kind: 'framed' | 'notYet' | 'empty' | 'create' }) {
 
 function Body() {
   const t = useStrings(strings);
+  // A theme's footprint (none in the default Hub): at xs and s the card draws its compact form, from the same reads (the
+  // full card would scroll inside an s body).
+  const compact = compactFootprint(useCardFootprint(), 's');
   // What this key may do: Write an email needs sending, New throwaway address and Create mailbox need changes.
   const canSend = useCan('mail.send');
   const canManage = useCan('mail.manage');
@@ -108,6 +111,27 @@ function Body() {
   // Write an email is left out where Compose could not send a new email: sending paused, a plan without sending or with
   // replies only, a daily limit of 0, today's limit used up, or a key that can't send.
   const write = !sum.held && mode !== 'none' && mode !== 'reply_only' && sum.sendsMax !== 0 && !capFull(sum) && canSend;
+  // A read that failed after one that came: the counts are the last read's, and the card says so (in every form).
+  const stale = s.error && <ErrorState size="compact" title={t('widget.stale')} body={null} error={s.error} onRetry={s.refetch} />;
+  if (compact) {
+    // The compact form (a theme's xs footprint): the unread count, then one action: the account problem's fix when
+    // there is one (it says what stops the mail), else Write an email where it can be sent. A stale read still says so.
+    return (
+      <>
+        <WidgetStat value={sum.unreadTotal} caption={t(oneRealm ? 'widget.unreadRealm' : 'widget.unread')} />
+        {warn ? (
+          <WidgetList label={t('widget.title')}>
+            <WidgetRow label={warn.count === undefined ? t(warn.key) : t(warn.key, { count: warn.count })} href={warn.href} tone="warn" />
+          </WidgetList>
+        ) : write ? (
+          <WidgetActions>
+            <LinkButton href={links.compose} size="sm">{t('widget.compose')}</LinkButton>
+          </WidgetActions>
+        ) : null}
+        {stale}
+      </>
+    );
+  }
   return (
     <>
       <WidgetStat value={sum.unreadTotal} caption={t(oneRealm ? 'widget.unreadRealm' : 'widget.unread')} />
@@ -118,7 +142,7 @@ function Body() {
           <WidgetRow label={warn.count === undefined ? t(warn.key) : t(warn.key, { count: warn.count })} href={warn.href} tone="warn" />
         </WidgetList>
       )}
-      {s.error && <ErrorState size="compact" title={t('widget.stale')} body={null} error={s.error} onRetry={s.refetch} />}
+      {stale}
       {(write || canManage) && (
         <WidgetActions>
           {/* The card's own View all opens the inbox: its first action writes instead. */}

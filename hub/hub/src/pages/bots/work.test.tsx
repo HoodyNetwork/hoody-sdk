@@ -19,11 +19,14 @@ const tasks = (t: ReturnType<typeof within>): string[] =>
     .filter((x: string) => /Read deploy log|Draft reply to a reader/.test(x));
 
 describe('running tasks', () => {
-  it('list the newest first with a count', async () => {
+  it('list a task that waits on the person first (under its heading), then the newest first, with a count', async () => {
+    // The activity line's Tasks for "needs approval" opens here: the waiting task is never behind a page of newer ones.
     await open();
     const t = await table();
     await t.findByText('Read deploy log');
-    expect(tasks(t).map((x: string) => (/Read deploy log/.test(x) ? 'a1' : 'a2'))).toEqual(['a1', 'a2']);
+    expect(tasks(t).map((x: string) => (/Read deploy log/.test(x) ? 'a1' : 'a2'))).toEqual(['a2', 'a1']);
+    expect(t.getByText(strings['work.group.waits'])).toBeInTheDocument();
+    expect(t.getByText(strings['work.group.rest'])).toBeInTheDocument();
     expect(screen.getByText('2 tasks')).toBeInTheDocument();
   });
 
@@ -38,6 +41,21 @@ describe('running tasks', () => {
     expect(t.getByText('Draft reply to a reader')).toBeInTheDocument();
     expect((router.state.location.search as Record<string, unknown>).wq).toBeUndefined();
     expect(router.state.location.href).not.toContain('shop');
+  }, 30000);
+
+  it('a kept search that hides the task waiting on the person says so above the list, and Show all tasks shows it (keyboard to the search)', async () => {
+    // The line's "1 task needs approval" opens Tasks with the search kept from before ("deploy log": not the waiting one).
+    await open('&wq=deploy%20log');
+    const t = await table();
+    await t.findByText('Read deploy log');
+    expect(t.queryByText('Draft reply to a reader')).toBeNull();
+    expect(screen.getByText(strings['work.waitsHidden_one'].replace('{{count}}', '1'))).toBeInTheDocument();
+    // From the keyboard: the button goes with its note, and the keyboard is left on the search it cleared, not the page.
+    screen.getByRole('button', { name: strings['work.clearSearch'] }).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(t.getByText('Draft reply to a reader')).toBeInTheDocument());
+    expect(screen.queryByText(strings['work.waitsHidden_one'].replace('{{count}}', '1'))).toBeNull();
+    expect(document.activeElement).toBe(screen.getByPlaceholderText(strings['work.search']));
   }, 30000);
 
   it('a search from the address with no match says so and offers to clear it', async () => {

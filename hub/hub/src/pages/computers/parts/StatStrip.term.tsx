@@ -12,12 +12,22 @@ import type * as Web from './StatStrip';
 import { slotsOf, slotsUpgrade } from './upgrade';
 import { useStripServers } from './useStripServers';
 
+/** Between the counts of a detail in words (logic.ts stripSplit). */
+const SEP = ' · ';
+
+/** One count and what it splits into. Never wider than the pane (Agent open beside the list leaves it about 46 cells):
+ *  a detail in words wraps between its counts, each count with its state ("· 1 starting"); the label and its number are
+ *  one piece and never break. */
 function Stat({ label, value, detail }: { label: string; value: string | number; detail?: ReactNode }) {
   return (
-    <Box dir="row" gapX={1} shrink={0}>
-      <Text colour="muted">{label}</Text>
-      <Text bold>{String(value)}</Text>
-      {detail === undefined ? null : typeof detail === 'string' ? <Text colour="muted">{`· ${detail}`}</Text> : <><Text colour="muted">·</Text>{detail}</>}
+    <Box dir="row" wrap gapX={1} shrink={1} minWidth={0} maxWidth="100%">
+      <Box dir="row" gapX={1} shrink={0}>
+        <Text colour="muted" shrink={0}>{label}</Text>
+        <Text bold shrink={0}>{String(value)}</Text>
+      </Box>
+      {typeof detail === 'string'
+        ? detail.split(SEP).map((part) => <Text key={part} colour="muted" shrink={0}>{`· ${part}`}</Text>)
+        : detail === undefined ? null : <Box dir="row" gapX={1} shrink={1} minWidth={0}><Text colour="muted" shrink={0}>·</Text>{detail}</Box>}
     </Box>
   );
 }

@@ -3,26 +3,26 @@
  Computers             │  Unnamed loop  ✗ Failed                                                                    [⋯]
  Files                 │  Agent loop · Lives in the agent's memory
  Bots                  │
- Email               3 │  Schedule                                                                         Every 1 hour
- Domains               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  Next run                                                             Paused after failed runs
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │  Schedule  Every 1 hour
+ Domains               │  Next run  Paused after failed runs
+ Board                 │
+ Demo                  │  Status                                       [□ off]
  Vault                 │
-                       │  Status                          [□ off]
-On atlas ▾             │
- Programs              │
-▌Schedules             │  History
- Scripts               │  No history for this one.
- Logs                  │
- Tunnels               │
- Notes                 │  Advanced
- AI                    │  The saved prompt, with the secrets we recognise hidden.
- VMs                   │
-                       │  Session                                                                             sess_02 ⧉
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  ID                                                                                loop…7a8b ⧉
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │  History
+ Programs              │  No history for this one.
+▌Schedules             │
+ Scripts               │
+ Logs                  │  Advanced
+ Tunnels               │  The saved prompt, with the secrets we recognise hidden.
+ Notes                 │
+ AI    Waiting for you │  Session  sess_02 [copy]
+ VMs                   │  ID       loop…7a8b [copy]
                        │  [Show the prompt]
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │

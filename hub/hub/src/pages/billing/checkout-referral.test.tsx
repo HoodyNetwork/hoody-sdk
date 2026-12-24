@@ -168,7 +168,7 @@ beforeEach(() => {
 /** The money row whose label matches, as [label, amount]. Buy a plan says its money in two Ledgers (the order, then the
  * wallet); every other kind keeps the one summary list. */
 function line(dialog: HTMLElement, label: RegExp): [string, string] | null {
-  const lists = dialog.querySelectorAll(`dl[aria-label="${strings['co.summary']}"], dl[aria-label="${strings.wallet}"]`);
+  const lists = dialog.querySelectorAll(`dl[aria-label="Price and wallet"], dl[aria-label="${strings['co.summary']}"], dl[aria-label="${strings.wallet}"]`);
   for (const dl of Array.from(lists)) {
     for (const div of Array.from(dl.children)) {
       const dt = div.querySelector('dt')?.textContent ?? '';
@@ -189,12 +189,12 @@ async function inBody(dialog: HTMLElement, text: RegExp | string): Promise<HTMLE
 async function openBuy(state: string) {
   await renderPage(page, { state, path: '/billing?checkout=buy&plan=fam-plus' });
   const dialog = await screen.findByRole('dialog');
-  const confirm = await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
+  const confirm = await within(dialog).findByRole('button', { name: /^Buy Plus/ });
   await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
   return { dialog, confirm };
 }
 /** Buy a plan's Confirm, read now: the reasoned (action-less) one while its gate is closed, the real one once it opens. */
-const confirmOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: strings['buy.confirm'] });
+const confirmOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: /^Buy Plus/ });
 
 describe('Checkout: Referral credit counts toward the charge', () => {
   it('referral_credit_covers_charge: general 5.00 + Referral credit 10.00 on a 12.00 charge confirms, no Add funds', async () => {

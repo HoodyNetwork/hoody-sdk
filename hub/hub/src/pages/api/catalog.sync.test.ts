@@ -29,7 +29,7 @@ const SPEC = join(SDK, 'generated', 'openapi.public.json');
 const GEN = join(ROOT, 'hub', 'scripts', 'api-catalog-gen.ts');
 const SYNC = process.env.HUB_API_SYNC === '1';
 /** Operations the SDK has no method for (their JavaScript tab is fetch). Pinned: a change is a reviewed change. */
-const NO_SDK = 128;
+const NO_SDK = 129;
 const VECTOR = { project: '0123456789abcdef01234567', computer: '89abcdef0123456789abcdef', server: 'node-example-1' };
 /** The Hub's proxy domain on hoody.com (its data-proxy-domain), the domain every snippet host is built under. */
 const HUB_PROXY_DOMAIN = 'computers.hoody.com';

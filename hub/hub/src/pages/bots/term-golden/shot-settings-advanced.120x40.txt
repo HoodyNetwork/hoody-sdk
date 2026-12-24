@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,16 +7,16 @@
  Domains               │ │ Model                     │   ── Advanced ───────────────────────────── [Set in Helpers] ─
  Board                 │ │ Behaviour                 │   Model routing is configured in Helpers. The other runtime
  Demo                  │ │ Voice                     │   limits are read-only.
- Vault                 │ │ The helpers it starts     │   Model routing                                            Off
-                       │ │ Helpers                   │   ────────────────────────────────────────────────────────────
-On atlas ▾             │ │ Guardrails and limits     │   Replies later                                            Off
- Programs              │ │                           │   ────────────────────────────────────────────────────────────
- Schedules             │ │                           │   Waits for a reply                                 30 seconds
- Scripts               │ │▌Advanced                  │   ────────────────────────────────────────────────────────────
- Logs                  │                             │   Realtime items kept                                      200
- Tunnels               │                             │   ────────────────────────────────────────────────────────────
- Notes                 │                             │
- AI                    │                             │
+ Vault                 │ │ The helpers it starts     │   Model routing        Off
+                       │ │ Helpers                   │   Replies later        Off
+On atlas ▾             │ │ Guardrails and limits     │   Waits for a reply    30 seconds
+ Programs              │ │                           │   Realtime items kept  200
+ Schedules             │ │                           │
+ Scripts               │ │▌Advanced                  │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Plans & Billing                           ! Wallet $12.00  Low · 1 unpaid server   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
@@ -16,7 +16,7 @@ On atlas ▾             │ │                                                
  Logs                  │ │                                                                    │6                     │█
  Tunnels               │ │                                                                    │                      │█
  Notes                 │ │ (•) 30 days                                                        │enewals               │
- AI                    │ │     $35.00 · until Dec 12, 2026                                    │──────────────────────┘
+ AI    Waiting for you │ │     $35.00 · until Dec 12, 2026                                    │──────────────────────┘
  VMs                   │ │ ( ) 90 days                                                        │
                        │ │     $99.00 · until Feb 10, 2027                                    │──────────────────────┐
                        │ │                                                                    │                      │
@@ -27,11 +27,11 @@ On atlas ▾             │ │                                                
 Account                │ │   [Add funds]                                                      │
 ▌Plans & Billing       │ │                                                                    │
  Referrals             │ │                                           [Close]   Extend rental  │
- Keys and tokens       │ └────────────────────────────────────────────────────────────────────┘nd date to pay from
- API                   │  your wallet. Adding funds alone won’t extend it. Turning on plan auto-renew is free. At
- Notifications      26 │  renewal we use referral credit, then your wallet balance. If it’s off or funds run short,
- Account               │  the server stops.
-                       │  What happens when auto-renew is off
+ Keys and tokens       │ └────────────────────────────────────────────────────────────────────┘tal. Adding funds alone
+ API                   │  doesn't extend them. Auto-renew is free to turn on. With it on, a plan renews from your
+ Notifications      26 │  wallet, never your card. If it is off or the balance is too low, the server stops on the
+ Account               │  date shown.
+                       │  How to cancel a server
  + Rent servers        │
  Guide                 │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
  Support             2 │

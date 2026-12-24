@@ -1,5 +1,5 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-        New realm
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ New realm
  A separate space in your account, with its own computers, keys and
  settings.
  ▌1 Name and colour   2 Computers   3 Create
@@ -9,7 +9,7 @@
  The name and colour it shows in the realm menu.                              █
  Name                                                                         █
  │ ___________________________________________________________________________█
- Couldn't check if this name is free. Try again Details                       █
+ Couldn't check if this name is free. [Try again] Details                     █
  Colour                                                                       █
  [✓ █ Red] [█ Orange] [█ Green] [█ Teal] [█ Blue] [█ Purple] [█ Pink]         █
  Kept on this device only.                                                    █

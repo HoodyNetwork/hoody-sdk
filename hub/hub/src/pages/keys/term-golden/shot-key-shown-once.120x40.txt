@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ci is ready                                                                          [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
@@ -7,16 +7,16 @@
  Domains               │ Key
  Board                 │ │ hdy_f3f•••••••••••••••••••••••••••••••• (Hidden until you press Show) [Show] [Copy key]
  Demo                  │
- Vault                 │ Works in                                                                              Personal
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │ Ends                                                                           Feb 9, 2027 UTC
- Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │
- Scripts               │ Use it as HOODY_TOKEN
- Logs                  │  export HOODY_TOKEN=••••••••                                                            ⧉ copy
+ Vault                 │ Works in  Personal
+                       │ Ends      Feb 9, 2027 UTC
+On atlas ▾             │
+ Programs              │ Use it as HOODY_TOKEN
+ Schedules             │  export HOODY_TOKEN=••••••••                                                            [copy]
+ Scripts               │
+ Logs                  │ ▸ How do I use it?
  Tunnels               │
- Notes                 │ ▸ How do I use it?
- AI                    │
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

@@ -97,6 +97,20 @@
   border: 0;
 }
 
+/* fit (MailFrame.tsx): sized to the email, not to the page. The paper is as tall as its frame, and the frame as tall as
+   the guess (or the larger height after Show more) that MailFrame.tsx sets in --mail-fit-h; no 320 px floor. The email
+   still scrolls inside the frame past that height. */
+.fit .paper {
+  flex: none;
+  min-block-size: 0;
+}
+
+.fit .frame {
+  flex: none;
+  min-block-size: 0;
+  block-size: var(--mail-fit-h);
+}
+
 /* The text part (one-file Hub): the email's words as written, wrapped. */
 .text {
   white-space: pre-wrap;

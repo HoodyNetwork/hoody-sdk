@@ -364,9 +364,9 @@ test('a focused Board frame crossing the lock: the frame hides (screen and print
   await context.route(/fixture\.invalid/, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>prog</title><input id="in" aria-label="program field">' }));
   const p = await openAt(context, '/board', 1350);
   await p.getByRole('button', { name: /^Add a program/ }) /* the Board's own string (with its key hint); the shell never imports a page */.click();
-  await p.getByRole('option', { name: /^atlas/ }).click();
-  await p.getByRole('option', { name: /^Terminal/ }).click();
-  await p.getByRole('option', { name: /^terminal-1/ }).click();
+  await p.getByRole('row', { name: /^atlas/ }).click();
+  await p.getByRole('row', { name: /^Terminal/ }).click();
+  await p.getByRole('row', { name: /^terminal-1/ }).click();
   const iframe = p.locator('iframe[title="terminal-1 on atlas"]');
   await expect(iframe).toBeVisible();
   const inFrame = p.frameLocator('iframe[title="terminal-1 on atlas"]').locator('#in');

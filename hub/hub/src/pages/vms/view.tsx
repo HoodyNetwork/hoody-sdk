@@ -11,7 +11,7 @@
 // what stands in its place is what the page is for.
 // A new part of the page adds one section or one view here.
 import { useAgentScopeFacts } from '@core';
-import { AgentHint, Band, Button, ComputerRequired, DetailPage, lazyPanel, LinkButton, matchScreen, useDrawerParam, useGo, useSearchParam, useStrings, useSubPath } from '@kit';
+import { AgentHint, Band, Button, ComputerRequired, DetailPage, lazyPanel, LinkButton, LinkedComputerPage, matchScreen, useDrawerParam, useGo, useLinkedComputer, useSearchParam, useStrings, useSubPath } from '@kit';
 import { Blocked } from './parts/Blocked';
 import { useGate } from './parts/gate';
 import { useHost, useVmList } from './data';
@@ -39,7 +39,14 @@ function VmScreenLoading() {
   return <DetailPage header={{ title: t('title') }} state={{ kind: 'loading' }} />;
 }
 
+/** A link that names its computer (`?computer=`) shows that one first: the page's changes go to the computer shown. */
 export default function VmsView() {
+  const t = useStrings(strings);
+  const link = useLinkedComputer();
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Vms />;
+}
+
+function Vms() {
   const screen = matchScreen(useSubPath('/vms'), SCREENS);
   if (screen?.id === 'item') return <VmScreen name={screen.params.name ?? ''} />;
   if (screen?.id === 'list') return <ListScreen />;

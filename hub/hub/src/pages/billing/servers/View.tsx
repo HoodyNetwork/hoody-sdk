@@ -90,11 +90,14 @@ import { Detail, OrderFooter } from './parts/Detail';
 import { sellsInstant, whyStats } from './parts/Detail.pure';
 import { placeMeta } from './parts/placeMeta';
 import { nameCell } from './parts/NameCell';
+import { diskCell } from './parts/DiskCell';
+import { placeFitPad } from './parts/PlaceCell';
+import { SHARED_SPARE, TERM_IN_HEADER, useShortSpecs, useTableFace } from './parts/tableHost';
 import { OVERVIEW_FIRST, REQUEST_SLOT } from './parts/overviewOrder';
 import { modelFloor, widestFloor } from './parts/widestFloor';
 import { ReservationDetail, ReservationFooter } from './parts/ReservationDetail';
 import { reservationPlace, reservationStatus, useReservationView } from './parts/ReservationRows';
-import { countryName, cpuTip, deliveryCell, priceText } from './parts/words';
+import { countryName, cpuTip, deliveryCell, priceLead, priceShown, priceText } from './parts/words';
 import strings from './strings.en.json';
 import css from './View.module.css';
 
@@ -107,7 +110,52 @@ const NOT_LISTED_TEXT = listingRules.factText(listingRules.NOT_LISTED);
 const placeText = (l: Listing): string => flagged(l.country, l.city || countryName(l.country));
 const ramText = (l: Listing): string => listingRules.ramLine(factsOf(l)) || NOT_LISTED_TEXT;
 const diskText = (l: Listing): string => listingRules.disksLine(factsOf(l)) || NOT_LISTED_TEXT;
+// A listing's disk groups as its disks line draws them (listing-facts.ts disksLine joins them with " + "), each with
+// whether the listing gives all three of its facts: its count, its size and its own kind ("2 × 1 TB NVMe"). A group
+// missing one says so in words ("2 × 480 GB type not listed", "960 GB SSD, number of disks not listed"); so does a
+// lone group whose kind is only read from the listing's summary (fixture l05).
+type DiskGroup = { text: string; known: boolean };
+const diskGroupsOf = (l: Listing): DiskGroup[] => {
+  const facts = factsOf(l);
+  return (Array.isArray(facts.disks) ? facts.disks : []).map((g) => ({
+    text: listingRules.diskGroupLine(g, facts),
+    known: g.count !== null && g.gb !== null && Boolean(g.type),
+  }));
+};
+// Where Disk wraps (on the web, tableHost.ts SHARED_SPARE), a group is kept whole on one line, and counts toward the
+// column's floor, only when all its facts are known and it is at most this wide in the drawn type with the cell's
+// padding ("2 × 3.84 TB NVMe" is about 130 px). Any other group keeps plain spaces: it wraps between its words, as
+// live's cell does, and never moves the floor.
+const DISK_GROUP_MAX = 200;
+const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+// The disks line as a wrapping Disk cell draws it: the words of each whole group (`whole`, texts of known groups)
+// joined by no-break spaces, so a long line wraps between its groups, never inside one ("2 × 1.92 TB" over "NVMe").
+// A listing without groups draws its summary or "not listed", as diskText does.
+const diskWrapText = (l: Listing, whole: ReadonlySet<string>): string => {
+  const groups = diskGroupsOf(l);
+  if (groups.length === 0) return diskText(l);
+  return groups.map((g) => (g.known && whole.has(g.text) ? g.text.replaceAll(' ', NO_BREAK_SPACE) : g.text)).join(' + ');
+};
 const cpuText = (l: Listing): string => l.cpu || NOT_LISTED_TEXT;
+// The specs in the table's short words (tableHost.ts useShortSpecs, a terminal under about 150 columns): the memory
+// without its kind, and a disks line longer than one plain group ("2 × 1.92 TB NVMe") as the total of each kind
+// ("3.84 TB NVMe", "16 TB HDD"); one total when a group does not give all its facts. The list rows and the detail have
+// the whole words.
+const SHORT_DISK_MAX = 16;
+const ramShort = (l: Listing): string => (l.ramGb === null ? ramText(l) : formatMemory(l.ramGb));
+const diskShort = (l: Listing): string[] => {
+  const whole = diskText(l);
+  if (whole.length <= SHORT_DISK_MAX || l.diskGb === null) return [whole];
+  const facts = factsOf(l);
+  const groups = Array.isArray(facts.disks) ? facts.disks : [];
+  if (groups.length === 0 || !groups.every((g) => g.count !== null && g.gb !== null && g.type)) return [formatStorage(l.diskGb)];
+  const kinds = new Map<string, (typeof groups)[number]>();
+  for (const g of groups) {
+    const kind = String(g.type).toLowerCase();
+    kinds.set(kind, { ...g, count: 1, gb: (kinds.get(kind)?.gb ?? 0) + (g.count ?? 0) * (g.gb ?? 0) });
+  }
+  return [...kinds.values()].map((g) => listingRules.diskGroupLine(g, facts));
+};
 const bandwidthText = (l: Listing): string => (l.bandwidthMbps === null ? '' : listingRules.bandwidthLine(l.bandwidthMbps));
 // The list row's words for the same fact ("4 cores · 8 threads"), the words the detail's Cores fact uses.
 const coresLong = (l: Listing): string => listingRules.coresLine(factsOf(l));
@@ -179,30 +227,75 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const bareFrom = useMemo(() => (!OVERVIEW_FIRST && list.data ? bareFromCents(list.data.listings) : null), [list.data]);
 
   // Column widths (the segmented bar design): the processor model names the row (the listing's own server name is
-  // left out: it says nothing about the machine). It takes the room the others leave and, in a narrow column, wraps
+  // left out: it says nothing about the machine). It is as wide as its longest model and, in a narrow column, wraps
   // onto a second line rather than lose its number. The row's tags (Pre-order, Featured, "N left") sit on a line of
-  // their own under it, where a row is read first, so they never squeeze the model. Every other column is sized to its
-  // own text (kit 'fit'). Priority-1 floors are the widest text they show; Disk and Delivery floor at their widest text
-  // over the loaded listings, so a narrower table drops them instead of cutting their words. Memory's floor (120 px,
+  // their own under it, where a row is read first, so they never squeeze the model. On the web (tableHost.ts
+  // SHARED_SPARE) Location, RAM, Disk and Delivery start at their widest text and share the room left over 2 : 2 : 2 : 1,
+  // and the other columns fit their text; in the terminal every column fits its text and Disk takes the room left over.
+  // Priority-1 floors are the widest text they show; Delivery floors at its widest text over the loaded listings, and
+  // Disk too where it does not wrap (the terminal), so a narrower table drops them instead of cutting their words; where
+  // Disk wraps (the web), at its widest disk group (diskFloor below). Memory's floor (120 px,
   // 15 cells) is its widest text in a terminal: at 120 columns that leaves Cores / threads and a whole model beside it,
   // unless a scrollbar takes a cell there: then Cores / threads gives way, never the model's last letter (cpuFloor).
-  const diskFloor = useMemo(() => Math.max(119, fitWidth((all ?? []).map(diskText))), [all]);
+  // Every floor is measured in the type the look draws, as the table measures its columns: a look with larger text
+  // gets floors its words fit, so its city never breaks inside a word and its price is never cut. They are measured
+  // again once the web fonts are in, as the table's own 'fit' widths are: `face` (tableHost.ts useTableFace) changes
+  // with either.
+  const face = useTableFace();
+  const drawn = face.drawn;
+  // A narrow terminal's table says the specs in short words, so cores, memory and disks all stand beside the price; its
+  // list rows wrap and keep the whole words.
+  const short = useShortSpecs(pane);
+  // Disk's floor. Where Disk wraps (the web, SHARED_SPARE) it is the widest whole disk group (diskGroupsOf,
+  // DISK_GROUP_MAX): a line of several groups wraps between them (diskWrapText), so one listing with many disks makes
+  // one taller row and never drops Disk, nor any other column, for every row. Each distinct known group is measured
+  // alone, so none is left out. In the terminal the floor is the widest whole line, at most the kit's 320 px.
+  const { diskWhole, diskFloor } = useMemo(() => {
+    const whole = new Set<string>();
+    let widest = 0;
+    const known = (all ?? []).flatMap((l) => diskGroupsOf(l).filter((g) => g.known).map((g) => g.text));
+    for (const text of new Set(known)) {
+      const w = fitWidth([text], { drawn: face.drawn, max: Infinity });
+      if (w > DISK_GROUP_MAX) continue;
+      whole.add(text);
+      widest = Math.max(widest, w);
+    }
+    if (short) return { diskWhole: whole, diskFloor: modelFloor((all ?? []).flatMap((l) => diskShort(l).map((x, i, kinds) => (i < kinds.length - 1 ? `${x} +` : x))), 40) };
+    return { diskWhole: whole, diskFloor: Math.max(119, SHARED_SPARE ? widest : fitWidth((all ?? []).map(diskText), { drawn: face.drawn })) };
+  }, [all, face, short]);
+  // The term the price header names (tableHost.ts): 30 days when a loaded listing's cheapest first payment buys 30
+  // days, so those rows show their amount alone; none otherwise (every price then says its term). Read from every
+  // loaded listing, so the header stays put as the list is filtered and sorted.
+  const headerDays = useMemo(() => (TERM_IN_HEADER && (all ?? []).some((l) => fromTerm(l)?.days === 30) ? 30 : null), [all]);
   // The price and the memory are never cut: their floors are their widest texts over the loaded listings
-  // (parts/widestFloor.ts), so Cores / threads gives way before the memory loses its kind ("256 GB DDR4 E…").
-  const fromText = useMemo(() => (l: Listing): string => (buyable(l) ? priceText(t, fromTerm(l)) : t('price.none')), [t]);
-  // The price is drawn semibold (MarkCell weight="strong"), so its floor and its 'fit' width are measured semibold too.
-  const fromFloor = useMemo(() => widestFloor((all ?? []).map(fromText), 112, { type: 'strong' }), [all, fromText]);
-  const ramFloor = useMemo(() => widestFloor((all ?? []).map(ramText), 120), [all]);
-  // A short translated header ("核 / 线程") must not let the column go under its widest pair ("128 / 256").
-  const coresFloor = useMemo(() => widestFloor((all ?? []).map(coresPair), 82), [all]);
+  // (parts/widestFloor.ts), so Cores / threads gives way before the memory loses its kind ("256 GB DDR4 E…"). The
+  // price is measured by what its cell shows (words.ts priceShown: "$29.90", "7 days · $12.90"), never by the words
+  // only a screen reader hears.
+  const fromText = useMemo(() => (l: Listing): string => {
+    const term = fromTerm(l);
+    return term === null ? t('price.none') : TERM_IN_HEADER ? priceShown(t, term, headerDays) : priceText(t, term);
+  }, [t, headerDays]);
+  // The price is drawn semibold in tabular figures (MarkCell weight="strong"), so its floor and its 'fit' width are
+  // measured so too.
+  const fromFloor = useMemo(() => widestFloor((all ?? []).map(fromText), 112, { type: 'strong', drawn: face.drawn, tabular: true }), [all, fromText, face]);
+  const ramFloor = useMemo(() => (short ? modelFloor((all ?? []).map(ramShort), 40) : widestFloor((all ?? []).map(ramText), 120, { drawn: face.drawn })), [all, face, short]);
+  // A short translated header ("核 / 线程") must not let the column go under its widest pair ("128 / 256"); the pair is
+  // end-aligned, so drawn in tabular figures.
+  const coresFloor = useMemo(() => (short ? modelFloor((all ?? []).map(coresPair), 40) : widestFloor((all ?? []).map(coresPair), 82, { drawn: face.drawn, tabular: true })), [all, face, short]);
   // The processor's floor: 160 px on the web; in a terminal its longest model, so the name is never cut.
   const cpuFloor = useMemo(() => modelFloor((all ?? []).map(cpuText), 160), [all]);
-  const deliveryFloor = useMemo(() => Math.max(72, fitWidth((all ?? []).map((l) => deliveryCell(t, delivery(l.deliveryHours))))), [all, t]);
+  const deliveryFloor = useMemo(() => Math.max(72, fitWidth((all ?? []).map((l) => deliveryCell(t, delivery(l.deliveryHours))), { drawn: face.drawn })), [all, t, face]);
+  // Location's floor where it shares the spare (SHARED_SPARE): its widest place whole on one line, flag included
+  // (placeFitPad), at most the kit's 320 px; a longer name is cut with its tooltip.
+  const placeFloor = useMemo(() => Math.max(124, fitWidth((all ?? []).map(placeText), { drawn: face.drawn, extra: placeFitPad(face.drawn.body.size) })), [all, face]);
+  // Where the terminal fits it: 124 px, and in short words no more than its widest place, so the cells left over keep the
+  // disks beside a price of three digits and cents.
+  const placeFit = useMemo(() => (short ? Math.min(124, modelFloor((all ?? []).map(placeText), 40)) : 124), [all, short]);
   const columns = useMemo(
     () => [
       col.accessor('cpu', {
         header: t('col.cpu'),
-        // As wide as its longest model and no wider: the Disk column takes the room left over. The model is drawn in
+        // As wide as its longest model and no wider: other columns take the room left over. The model is drawn in
         // --t-group (View.module.css .nameCell .name), so it is measured in that type.
         meta: { pinned: true, priority: 1, list: 'primary', listWraps: true, wraps: true, size: 'fit', fitText: cpuText, fitType: 'group', minWidth: cpuFloor },
         cell: (c) => {
@@ -212,23 +305,35 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       }),
       // Cores and threads in one column, right after the processor they describe ("4 / 8"), sorted and filtered by the cores. A list row says it in words. A narrow
       // table breaks the header onto two lines ("Cores /" over "threads") before it drops the column.
-      col.accessor((l) => l.cores, { id: 'cores', header: t('col.coresThreads'), meta: { align: 'end', size: 'fit', fitText: coresPair, minWidth: coresFloor, priority: 3, list: false, headerWraps: true }, cell: (c) => coresPair(c.row.original) }),
+      col.accessor((l) => l.cores, { id: 'cores', header: t(short ? 'filter.cores' : 'col.coresThreads'), meta: { align: 'end', size: 'fit', fitText: coresPair, minWidth: coresFloor, priority: 3, list: false, headerWraps: true }, cell: (c) => coresPair(c.row.original) }),
       col.accessor((l) => l.cores, { id: 'coresLine', header: t('col.coresThreads'), enableSorting: false, meta: { table: false, list: 'meta' }, cell: (c) => coresLong(c.row.original) }),
       col.accessor((l) => `${l.city} ${l.country}`, {
         id: 'location',
         header: t('col.location'),
-        meta: { size: 'fit', fitText: placeText, minWidth: 124, priority: 1, list: 'meta', listWraps: true, wraps: true },
+        // Measured by its flagged words, plus what the drawn flag takes beyond them (PlaceCell.tsx placeFitPad). On the
+        // web the place stays on one line, never broken inside a city ("Beauharn / ois"): its floor is the widest place
+        // and it shares the spare; the terminal fits it and wraps a long one at a space.
+        meta: SHARED_SPARE
+          ? { size: 'fill', grow: 2, fitText: placeText, minWidth: placeFloor, priority: 1, list: 'meta', listWraps: true }
+          : { size: 'fit', fitText: placeText, fitPad: placeFitPad(drawn.body.size), minWidth: placeFit, priority: 1, list: 'meta', listWraps: true, wraps: true },
         cell: (c) => listingPlace(t, c.row.original),
       }),
-      // Memory and disks carry their kinds on the row and the card ("128 GB DDR4 ECC", "2 × 1 TB NVMe"). Disk is the one
-      // 'fill' column: it takes the room the others leave, so the processor stays as wide as its model.
+      // Memory and disks carry their kinds on the row and the card ("128 GB DDR4 ECC", "2 × 1 TB NVMe"). On the web they
+      // share the spare with Location (2 each) and Delivery (1); in the terminal Disk is the one 'fill' column. Either
+      // way the processor stays as wide as its model.
       // The price outlasts every spec: among equal priorities the column furthest right drops first (planColumns), so
       // with Memory at 1 the From column went before it and a narrow list showed machines with no price. Memory is 2
       // and Cores / threads and Bandwidth 3, Disk and Delivery 4, which gives the order the specs give way in as the
-      // table narrows: delivery, disks, bandwidth, cores / threads, memory; the price goes after them. Location is
-      // priority 1 too and sits left of From, so of the two the price is the first to give way.
-      col.accessor((l) => l.ramGb, { id: 'ram', header: t('col.ram'), meta: { listLabel: offers, listWraps: true, size: 'fit', fitText: ramText, minWidth: ramFloor, priority: 2, list: 'meta', cut: 'never' }, cell: (c) => ramText(c.row.original) }),
-      col.accessor((l) => l.diskGb, { id: 'disk', header: t('col.disk'), meta: { listLabel: offers, listWraps: true, size: 'fill', fitText: diskText, minWidth: diskFloor, priority: 4, list: 'meta' }, cell: (c) => diskText(c.row.original) }),
+      // table narrows, in whole words: delivery, disks, bandwidth, cores / threads, memory; the price goes after them.
+      // In short words Disk is 3: delivery, bandwidth, disks, cores, memory. Location is priority 1 too and sits left of
+      // From, so of the two the price is the first to give way.
+      col.accessor((l) => l.ramGb, { id: 'ram', header: t('col.ram'), meta: { listLabel: offers, listWraps: true, ...(SHARED_SPARE ? { size: 'fill', grow: 2 } as const : { size: 'fit' } as const), fitText: short ? ramShort : ramText, minWidth: ramFloor, priority: 2, list: short ? false : 'meta', cut: 'never' }, cell: (c) => (short ? ramShort : ramText)(c.row.original) }),
+      // The table's short words have a list row's whole words beside them, as Cores / threads does (coresLine).
+      ...(short ? [col.accessor((l) => l.ramGb, { id: 'ramLine', header: t('col.ram'), enableSorting: false, meta: { table: false, listLabel: offers, listWraps: true, list: 'meta' }, cell: (c) => ramText(c.row.original) })] : []),
+      // Where Disk shares the spare (SHARED_SPARE), a disks line wider than its column wraps between its disk groups
+      // (diskWrapText) instead of being cut. In short words each kind of disk has a line of its own (DiskCell.term.tsx).
+      col.accessor((l) => l.diskGb, { id: 'disk', header: t('col.disk'), meta: { listLabel: offers, listWraps: true, size: 'fill', ...(SHARED_SPARE ? { grow: 2, wraps: true } : {}), fitText: diskText, minWidth: diskFloor, priority: short ? 3 : 4, list: short ? false : 'meta' }, cell: (c) => (short ? diskCell(diskShort(c.row.original)) : SHARED_SPARE ? diskWrapText(c.row.original, diskWhole) : diskText(c.row.original)) }),
+      ...(short ? [col.accessor((l) => l.diskGb, { id: 'diskLine', header: t('col.disk'), enableSorting: false, meta: { table: false, listLabel: offers, listWraps: true, list: 'meta' }, cell: (c) => diskText(c.row.original) })] : []),
       // The port speed ("1 Gbit/s", "300 Mbit/s"), the words of the detail's Bandwidth fact; empty when not given. A list
       // row shows at most three fields on its second line and keeps a wrapping one past them (planList): `listWraps`
       // keeps the speed on a phone, after the memory.
@@ -236,20 +341,31 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       col.accessor((l) => l.deliveryHours, {
         id: 'delivery',
         header: t('col.delivery'),
-        meta: { size: 'fit', fitText: (l: Listing) => deliveryCell(t, delivery(l.deliveryHours)), minWidth: deliveryFloor, priority: 4, list: 'meta', listWraps: true },
+        meta: { ...(SHARED_SPARE ? { size: 'fill', grow: 1 } as const : { size: 'fit' } as const), fitText: (l: Listing) => deliveryCell(t, delivery(l.deliveryHours)), minWidth: deliveryFloor, priority: 4, list: 'meta', listWraps: true },
         cell: (c) => deliveryCell(t, delivery(c.row.original.deliveryHours)),
       }),
+      // The price header names the common term ("From · 30 days") and those rows show the amount alone; a row on another
+      // term says it first, quieter ("7 days · $12.90", MarkCell `lead`), so every amount ends on one edge. A screen
+      // reader hears the full words ("$12.90 for 7 days", MarkCell `full`), and so does every place without the header
+      // above the cell (list rows, the inspector's narrow list, the terminal). Sorting and the price filter still say
+      // "First payment". The terminal's header stays "From" (tableHost.term.ts).
       col.accessor((l) => fromTerm(l)?.totalCents ?? null, {
         id: 'from',
-        header: t('col.from'),
+        header: headerDays === null ? t('col.from') : t('col.fromTerm', { count: headerDays }),
         meta: { card: false, align: 'end', size: 'fit', fitText: fromText, fitType: 'strong', minWidth: fromFloor, priority: 1, list: 'status', cut: 'never' },
         cell: (c) => {
-          const l = c.row.original;
-          return buyable(l) ? <MarkCell weight="strong" gutter={false}>{priceText(t, fromTerm(l))}</MarkCell> : <RowNote cut>{t('price.none')}</RowNote>;
+          const term = fromTerm(c.row.original);
+          return term !== null ? (
+            <MarkCell weight="strong" gutter={false} full={priceText(t, term)} lead={priceLead(t, term, headerDays)}>
+              {money(term.totalCents)}
+            </MarkCell>
+          ) : (
+            <RowNote cut>{t('price.none')}</RowNote>
+          );
         },
       }),
     ],
-    [t, offers, diskFloor, deliveryFloor, fromText, fromFloor, ramFloor, coresFloor, cpuFloor],
+    [t, offers, diskFloor, diskWhole, deliveryFloor, fromText, fromFloor, ramFloor, coresFloor, cpuFloor, placeFloor, placeFit, headerDays, drawn, short],
   );
 
   const railFailed = (list.data?.failed.length ?? 0) > 0;
@@ -589,7 +705,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       toolbarNote={slot === 'toolbar' ? (
         <Row gap={3} wrap>
           {fromNote}
-          <TextButton onPress={share}>{t('request.open')}</TextButton>
+          <Button variant="ghost" size="sm" onPress={share}>{t('request.open')}</Button>
         </Row>
       ) : fromNote}
       empty={

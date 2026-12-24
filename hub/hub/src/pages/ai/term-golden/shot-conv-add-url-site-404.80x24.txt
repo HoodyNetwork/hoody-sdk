@@ -1,23 +1,23 @@
- ≡  ▐━┓ HOODY  AI                          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  [Back to chats] Plan the backup job                       · Idle [⋯] [Details]
  atlas · Personal  /home/ada
- [Hoody Free]
+ [Hoody Free ▂▄___]
 ─────┌────────────────────────────────────────────────────────────────────┐─────
-     │ Attach a web page                                            Esc × │
- ⧉ Co│ ────────────────────────────────────────────────────────────────── │
-     │ This chat’s computer reads the page and adds it to your message  █ │
-     │ as a file. The Hub doesn’t fetch the page. Nothing is sent yet.  █ │
- │ Yo│                                                                  █ │
- │ Ru│ Web address                                                      █ │
-     │ │ https://example.com/missing                                    █ │    ▄
- ✦ Ag│                                                                  █ │    █
- ▸ 3 │ Attach it                                                        █ │    █
-     │ ┌──────────────────────────────┐ ┌──────────────────────────────┐█ │    █
- [res│ │ (•) As Markdown              │ │ ( ) As it is                 │█ │    █
-     │ │     The page's main text,    │ │     The file exactly as the  │  │    █
- ⧉ Co│ │     cleaned up by a hidden   │ │     site sends it: HTML,     │  │    █
-     │ │     browser on this          │ │     JSON, plain text or an   │  │    █
- ┌───│ │     computer. Best for       │ │     image. Text up to 24 KB. │  │───┐
+ │ Ru│ Attach a web page                                            Esc × │
+     │ ────────────────────────────────────────────────────────────────── │
+ ✦ Ag│                                                                    │
+ ▸ 3 │ Attach it                                                          │
+     │ ┌──────────────────────────────┐ ┌──────────────────────────────┐  │
+ This│ │ (•) As Markdown              │ │ ( ) As it is                 │  │
+ mode│ │     The page's main text,    │ │     The file exactly as the  │█ │
+     │ │     cleaned up by a hidden   │ │     site sends it: HTML,     │█ │    ▄
+ Open│ │     browser on this          │ │     JSON, plain text or an   │█ │    █
+     │ │     computer. Best for       │ │     image. Text up to 24 KB. │█ │    █
+ ▸ Or│ │     articles and docs.       │ │                              │█ │    █
+     │ └──────────────────────────────┘ └──────────────────────────────┘█ │    █
+ [Cop│                                                                  █ │    █
+     │ ✗ The site answered with error 404, so nothing was attached.     █ │    █
+ ┌───│   Check the address.                                             █ │───┐
  │ Me│                                                                    │   │
  └───│                                                 [Cancel]   Attach  │───┘
  [+] └────────────────────────────────────────────────────────────────────┘ [▾]

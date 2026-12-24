@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › lumen-labs.ai
  lumen-labs.ai  ● Active
  Auto-renews Feb 15, 2028
   Overview   DNS   Point at a computer   Orders   Transfer
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- Website                                                                      █
- Connect www.lumen-labs.ai to a computer.                                     █
- Point to a computer                                                          █
+ Website      Connect www.lumen-labs.ai to a computer. · Point to a computer ›█
+ DNS records  Published · Manage DNS ›                                        █
+ Email        Get email at this domain. · Set up email ›                      █
+ Bots         Connect a Bot’s web app. · Open Bots ›                          █
                                                                               █
- DNS records                                                                  █
- Published                                                                    █
- Manage DNS
+ ── Renewal · Nameservers ────────────────────────────────────────────────────█
+                                                                              █
+ Renewal                                                     [↻ Renew now] [⋯]█
+ Auto-renew     On · renews Feb 15, 2028                                      █
+ Renews early   35 days before it expires                                     █
+ Renewal price  $139.98 for 2 years                                           █
+ Your wallet    Covers the next renewal
 
- @ Email
- Get email at this domain.
- Set up email
+ Nameservers                                              [Change nameservers]
+ Managed by  Hoody DNS
 
- Bots
- Connect a Bot’s web app.
- Open Bots
- ── Renewal · Nameservers ────────────────────────────────────────────────────
-
+ ── Owner · Registration ─────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

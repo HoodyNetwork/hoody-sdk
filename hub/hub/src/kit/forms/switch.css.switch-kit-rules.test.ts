@@ -77,9 +77,12 @@ describe('switch: the kit rules', () => {
     expect(LIGHT['--switch-h'], 'the height as a token, the same 20 px').toBe('20px');
   });
 
+  // The thumb's corner is the track's (--r-1) less the gap between them, so it is square in the default look (2 - 3 px
+  // is below 0) and concentric with the track in a look that rounds it (kit/corners.conformance.test.tsx).
   it('the thumb is square, 14 px, white, framed in the same line, 2 px in from the start', () => {
     expect(LIGHT['--switch-thumb'], 'the thumb as a token, the same 14 px').toBe('14px');
-    expect(decls(CSS, '.thumb')).toMatchObject({ width: 'var(--switch-thumb)', height: 'var(--switch-thumb)', 'box-sizing': 'border-box', 'border-radius': 'var(--r-0)', background: 'var(--hx-switch-thumb)', border: 'var(--bw) solid var(--hx-switch-line)', 'inset-block-start': '2px', 'inset-inline-start': '2px' });
+    expect(decls(CSS, '.thumb')).toMatchObject({ width: 'var(--switch-thumb)', height: 'var(--switch-thumb)', 'box-sizing': 'border-box', 'border-radius': 'max(0px, var(--r-1) - (var(--switch-h) - var(--switch-thumb)) / 2)', background: 'var(--hx-switch-thumb)', border: 'var(--bw) solid var(--hx-switch-line)', 'inset-block-start': '2px', 'inset-inline-start': '2px' });
+    expect(Number.parseFloat(LIGHT['--r-1']!) - (Number.parseFloat(LIGHT['--switch-h']!) - Number.parseFloat(LIGHT['--switch-thumb']!)) / 2, 'square in the default look').toBeLessThanOrEqual(0);
   });
 
   it('on: the ink track and both frames in the on line; the thumb slides 14 px (to 16 px), mirrored in RTL', () => {

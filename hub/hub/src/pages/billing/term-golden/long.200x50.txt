@@ -9,42 +9,42 @@
  Demo                  │
  Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                                                                                                   █
                        │                                                                                                                                                                              █
-On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────┐  ┌───────────────────────────────────────────────────────────────────────────────────┐█
- Programs              │  │ ✦ Recommended · 2 on this plan                                                    │  │ Shared server · 2 on this plan                                                    │█
- Schedules             │  │                                                                                   │  │                                                                                   │█
- Scripts               │  │ Plus                                                                              │  │ Pro                                                                               │█
- Logs                  │  │ $10 / month                                                                       │  │ $25 / month                                                                       │█
- Tunnels               │  │ Paid monthly from your wallet                                                     │  │ Paid monthly from your wallet                                                     │█
- Notes                 │  │                                                                                   │  │                                                                                   │█
- AI                    │  │                 │                   │                  │                          │  │                 │                  │                   │                          │█
- VMs                   │  │ 3               │ 6 GB              │ 75 GB            │ up to 50 Mbps            │  │ 6               │ 16 GB            │ 200 GB            │ up to 200 Mbps           │█
-                       │  │ vCPU            │ Memory            │ Disk             │ Network                  │  │ vCPU            │ Memory           │ Disk              │ Network                  │█
-                       │  │                 │                   │                  │                          │  │                 │                  │                   │                          │█
-                       │  │                                                                                   │  │                                                                                   │█
-                       │  │ Host a site or keep a bot running.                                                │  │ Build larger projects in parallel.                                                │█
-                       │  │ Up to 12 computers                                                                │  │ Up to 30 computers                                                                │█
-                       │  │ @ 10 mailboxes · 50 emails a day                                                  │  │ @ 10 mailboxes · 250 emails a day                                                 │
-                       │  │ ✓ Email on your own domain: you@yourdomain.com                                    │  │ ✓ Email on your own domain: you@yourdomain.com                                    │
-                       │  │ ✦ Included Hoody AI                                                               │  │ ✦ Included Hoody AI                                                               │
-                       │  │ 25 Bot URLs to share your Bots                                                    │  │ 250 Bot URLs to share your Bots                                                   │
-                       │  │ 50 custom URLs for sites and domains                                              │  │ 250 custom URLs for sites and domains                                             │
-                       │  │ 25 snapshots per computer                                                         │  │ 100 snapshots per computer                                                        │
-                       │  │ DE FI SG 3 locations                                                              │  │ DE FI SG 3 locations                                                              │
-                       │  │                                                                                   │  │                                                                                   │
-                       │  │ The lowest monthly rate among these plans.                                        │  │                                                                                   │
-                       │  │                                                                                   │  │                                                                    [Choose Pro →] │
-                       │  │                                                                    Choose Plus →  │  │                                                                                   │
-Account                │  └───────────────────────────────────────────────────────────────────────────────────┘  └───────────────────────────────────────────────────────────────────────────────────┘
-▌Plans & Billing       │
- Referrals             │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
- Keys and tokens       │  │                   Bare metal                                                                                                                                             │
- API                   │  │                   Your own physical server                                                                                                                               │
- Notifications      26 │  │                   A whole machine for you alone, fully run by Hoody. Nothing on                                                                       From $30 / 30 days │
- Account               │  │                   it is shared with another customer.                                                                                                                    │
-                       │  │                   ◷ Instant delivery                                                                                                                 [Browse machines →] │
- + Rent servers        │  │                   @ 100 mailboxes · 2,000 emails a day                                                                                                                   │
- Guide                 │  │                   ✓ Email on your own domain: you@yourdomain.com                                                                                                         │
- Support             2 │  │                                                                                                                                                                          │
-                       │  │ Total privacy                              Security by isolation                      All the power is yours                    Pick your location                       │
-hub.example.test       │  │ No other customers on the machine. Your    No neighbours sharing memory, disks or     Every core, every GB of memory and        Machines in 4 countries. Choose the one  │
+On atlas ▾             │  Available in Germany, Finland, Singapore · Choose in checkout                                                                                                               █
+ Programs              │  Plus  ✦ Recommended · 2 on this plan                                   $10 / month   Choose Plus →                                                                          █
+ Schedules             │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                                                                                                 █
+ Scripts               │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                                                                                                          █
+ Logs                  │    Host a site or keep a bot running.                                                                                                                                        █
+ Tunnels               │    The lowest monthly rate among these plans.                                                                                                                                █
+ Notes                 │    ▸ Everything in Plus                                                                                                                                                      █
+ AI    Waiting for you │                                                                                                                                                                              █
+ VMs                   │  ───────────────────────────────────────────────────────────────────────────────────────────────────                                                                         █
+                       │  Pro  Shared server · 2 on this plan                                     $25 / month  [Choose Pro →]                                                                         █
+                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps                                                                                                              █
+                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day                                                                                                         █
+                       │    Build larger projects in parallel.                                                                                                                                        █
+                       │    ▸ Everything in Pro                                                                                                                                                       █
+                       │                                                                                                                                                                              █
+                       │  Paid monthly from your wallet                                                                                                                                               █
+                       │                                                                                                                                                                              █
+                       │  ───────────────────────────────────────────────────────────────────────────────────────────────────                                                                         █
+                       │
+                       │  Bare metal                                                      From $29.90/mo  [Browse machines →]
+                       │    ▸ Your own physical server  Instant delivery
+                       │
+                       │
+                       │     Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free. @ 3 mailboxes @hoody.email · 5 emails a day                                          About Free
+                       │
+Account                │
+▌Plans & Billing       │  Without a server: 1 mailbox @hoody.email · receive only
+ Referrals             │
+ Keys and tokens       │  Included with every plan
+ API                   │
+ Notifications      26 │
+ Account               │    Full Linux computers                                     The Hoody Kit                                             Bots you can share
+                       │    Each with its own files and network, running even        Built-in tools for you and your AI, each at its own       One link per Bot: people chat on the web, agents call
+ + Rent servers        │    when you quit the Hub.                                   URL.                                                      it by API or MCP.
+ Guide                 │
+ Support             2 │
+                       │    Full SSH access                                          Sites & domains                                           Encryption on every host
+hub.example.test       │    SSH with your key, a terminal on the web, or the         Host sites on your computers. Connect your own            Full-disk encryption is always on, with keys held off
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

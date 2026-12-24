@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Logs
+ Computers             │  What happened on this computer, newest first.
+ Files                 │
+ Bots                  │
+ Email               3 │  · atlas is starting
+ Domains               │    This page opens by itself once it runs.
+ Board                 │
+ Demo                  │    [Open Computers]
+ Vault                 │
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+▌Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

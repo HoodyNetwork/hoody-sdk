@@ -22,9 +22,9 @@ On this computer       │
                        │
                        │  4. Bots
                        │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
-                       │     API. They can ask you before risky steps.
+                       │     API. They can ask you before some steps.
                        │
-Account                │  Read the 2-minute Guide
+Account                │  Read the Guide
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │

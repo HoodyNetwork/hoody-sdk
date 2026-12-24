@@ -40,14 +40,19 @@ describe('Tile', () => {
     expect(el).not.toHaveClass(cls('tileStack'));
   });
 
-  it('draws its look from the tokens: a faint 1 px solid edge in its own text colour, never dashed, the --hx-tile-fill fill, a --tile-pad-y padding', () => {
+  it("draws its look from the tokens: a faint 1 px solid edge in its own text colour, never dashed, the --hx-tile-fill fill, a --tile-pad-y padding, a filled tile's corner the look's --r-card", () => {
     const css = read('Layouts.module.css');
     expect(decls(css, '.tile')).toEqual({
       display: 'flex',
       padding: 'var(--tile-pad-y, var(--sp-3)) calc(var(--sp-3) + var(--sp-half))',
       border: 'var(--bw) solid transparent',
     });
-    expect(decls(css, '.tileFill')).toEqual({ 'border-color': 'color-mix(in srgb, currentcolor 14%, transparent)', background: 'var(--hx-tile-fill)' });
+    // A filled tile is a container plate: its corner is the look's card radius, never cut (tokens.css corner roles).
+    expect(decls(css, '.tileFill')).toEqual({
+      'border-color': 'color-mix(in srgb, currentcolor 14%, transparent)',
+      'border-radius': 'var(--r-card)',
+      background: 'var(--hx-tile-fill)',
+    });
     // A level card's body ends with no line of its own.
     expect(Object.keys(decls(css, '.levelRows')).filter((p) => p.startsWith('border'))).toEqual([]);
     expect(css.toString()).not.toMatch(/dashed\s+var\(--hx-dash-line\)/);

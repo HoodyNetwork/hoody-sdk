@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Schedules  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
- Unnamed loop  ✗ Failed                                                    [⋯]█
- Agent loop · Lives in the agent's memory                                     █
-                                                                              █
- Schedule                                                         Every 1 hour█
- ─────────────────────────────────────────────────────────────────────────────█
- Next run                                             Paused after failed runs█
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Status                          [□ off]                                      █
-                                                                              █
-                                                                              █
- History                                                                      █
- No history for this one.                                                     █
-                                                                              █
-                                                                              █
- Advanced                                                                     █
+ Unnamed loop  ✗ Failed                                                     [⋯]
+ Agent loop · Lives in the agent's memory
+ Schedule  Every 1 hour
+ Next run  Paused after failed runs
+
+ Status                              [□ off]
+
+
+ History
+ No history for this one.
+
+
+ Advanced
  The saved prompt, with the secrets we recognise hidden.
- Session                                                             sess_02 ⧉
- ─────────────────────────────────────────────────────────────────────────────
+ Session  sess_02 [copy]
+ ID       loop…7a8b [copy]
+ [Show the prompt]
+
+
  ──────────────────────────────────────────────────────────────────────────────
                                                                       [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

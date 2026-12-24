@@ -40,7 +40,7 @@
   "read.access": "Hub'ın bunu okumasına izin verilmiyor. Sahibinden erişim isteyin.",
   "read.group.access_one": "{{count}} bilgisayar Hub'ın kendisini okumasına izin vermiyor.",
   "read.group.access_other": "{{count}} bilgisayar Hub'ın kendilerini okumasına izin vermiyor.",
-  "read.permission": "Bu paylaşılan bağlantının izni yetersiz. Sahibinden erişim isteyin.",
+  "read.permission": "Bu oturumun erişim anahtarı buna izin vermiyor. Anahtarı size veren kişiden erişim isteyin. Anahtar sizinse hesabınızla oturum açın.",
   "read.group.permission_one": "{{count}} bilgisayar farklı bir izin gerektiriyor.",
   "read.group.permission_other": "{{count}} bilgisayar farklı bir izin gerektiriyor.",
   "read.paused": "Hoody hizmeti duraklatıldı.",

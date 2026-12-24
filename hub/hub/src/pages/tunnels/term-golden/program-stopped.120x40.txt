@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  ▸ Which port on the computer should I use?
 ▌Tunnels               │  ▸ Which ports does the Hub warn about?
  Notes                 │  ▸ When do I tick the password box?
- AI                    │  ▸ Why did my tunnel fail to open?
+ AI    Waiting for you │  ▸ Why did my tunnel fail to open?
  VMs                   │  ▸ Why doesn't a web address load?
                        │  ▸ What does "Reconnecting or closing" mean?
                        │

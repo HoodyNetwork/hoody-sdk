@@ -5,8 +5,8 @@
 // is there when the dialog opens, or that arrives by itself before any press, moves nothing (a surface opens at its
 // top). A page's own scroll is never armed: a note on a page moves nothing.
 // One press shows one note: the note that reveals itself disarms the scroll, so a banner that mounts later for another
-// reason moves nothing (the next press arms it again). A press while the last shown note is still there shows it
-// again (the same refusal does not mount twice; the person may have scrolled back up).
+// reason moves nothing (the next press arms it again). A press while the last shown outcome is still there shows it
+// again (the same refusal does not mount twice; the person may have scrolled back up). A Band is not shown again.
 import { useEffect } from 'react';
 
 const ARMED = 'hxRevealsOutcome';
@@ -32,22 +32,30 @@ export const armReveal = (scroll: unknown): void => {
   if (last && inside(last, s)) setTimeout(() => { if (inside(last, s)) show(s, last); }, 0);
 };
 
-/** Brings `box` into view once, after it mounts, when its nearest scroll is the body of a dialog whose action has fired. */
-export function useRevealInDialog(box: { current: unknown }): void {
+/**
+ * Brings `box` into view once, after it mounts, when its nearest scroll is the body of a dialog whose action has fired.
+ * `on`: false while it says nothing (it leaves the press to the answer), and true again counts as arriving. `what`:
+ *  - 'outcome': how the press ended. Shown, and shown again by a later press while it is still there.
+ *  - 'band': a page's own Band. Shown, not remembered: a page may leave an old failure standing while the next press is
+ *    refused for another reason (a bad address), and that press must not scroll away from its own answer.
+ *  - 'progress': the work goes on. Shown, and the press still waits for the answer after it.
+ */
+export function useRevealInDialog(box: { current: unknown }, on = true, what: 'outcome' | 'band' | 'progress' = 'outcome'): void {
   useEffect(() => {
+    if (!on) return undefined;
     const id = setTimeout(() => {
       const n = box.current as Node | null;
       if (!n) return;
       for (let p = n.parent ?? null; p; p = p.parent ?? null) {
         if (typeof p.scrollChildIntoView !== 'function') continue;
         if (p[ARMED] === true) {
-          p[ARMED] = false;
-          p[LAST] = n;
+          if (what !== 'progress') p[ARMED] = false;
+          if (what === 'outcome') p[LAST] = n;
           show(p, n);
         }
         return;
       }
     }, 0);
     return () => clearTimeout(id);
-  }, [box]);
+  }, [box, on, what]);
 }

@@ -7,16 +7,16 @@
  Domains               │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
  Board                 │  7 tickets  [↻ Refresh]  View options ▾
  Demo                  │
- Vault                 │    Subject                                          Last message  Status
-                       │  ▌•• Computer will not start after resize             9 days ago  ! Waiting for you
-On atlas ▾             │      Invoice shows the wrong country                  9 days ago  ◷ Waiting for support
- Programs              │    • Refund for the October charge                    9 days ago  · Closed
- Schedules             │      How do I add a domain?                           9 days ago  · Closed
- Scripts               │      Old question about bots                          9 days ago  · Closed for good
- Logs                  │      <b>bold</b> **subject**                          9 days ago  ◷ Waiting for support
- Tunnels               │      A ticket with many messages                      9 days ago  ◷ Waiting for support
+ Vault                 │     Subject                               Category      Last message  Status
+                       │  ▌• Computer will not start after resize  Computers       9 days ago  ! Waiting for you
+On atlas ▾             │     Invoice shows the wrong country       Billing         9 days ago  ◷ Waiting for support
+ Programs              │   • Refund for the October charge         Billing         9 days ago  · Closed
+ Schedules             │     How do I add a domain?                Networking      9 days ago  · Closed
+ Scripts               │     Old question about bots               Bots            9 days ago  · Closed for good
+ Logs                  │     <b>bold</b> **subject**               Bug report      9 days ago  ◷ Waiting for support
+ Tunnels               │     A ticket with many messages           AI              9 days ago  ◷ Waiting for support
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │  Questions
                        │  ▸ What should I never put in a ticket?
                        │  ▸ Why does my message look plain?

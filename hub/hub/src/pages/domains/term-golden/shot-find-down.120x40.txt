@@ -11,16 +11,16 @@
                        │
 On atlas ▾             │    │ ada-studio.com                                      Check
  Programs              │
- Schedules             │    Enter a name without an ending to compare options.
- Scripts               │
- Logs                  │
- Tunnels               │  Results
- Notes                 │  │ ! Checking names isn't available right now. Try again in a little   [↻ Try again]  Details
- AI                    │  │   while.
+ Schedules             │    Endings to check (unavailable)
+ Scripts               │    (•) Suggested  ( ) Cheapest first year
+ Logs                  │    Full domains are checked as typed.
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │  Results
  VMs                   │
                        │
-                       │
-                       │
+                       │  │ ! Checking names isn't available right now. Try again in a little   [↻ Try again]  Details
+                       │  │   while.
                        │
                        │
                        │

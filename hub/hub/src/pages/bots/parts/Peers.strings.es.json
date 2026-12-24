@@ -200,7 +200,7 @@
   "peers.err.linkFull": "El Bot que responde necesita un enlace y su servidor no tiene enlaces libres. Quita un enlace de ese servidor o crea primero uno para este Bot.",
   "peers.err.linkHourly": "El Bot que responde necesita un enlace y en la última hora se crearon muchos enlaces. Vuelve a intentarlo un poco más tarde.",
   "peers.err.pairThrottled": "En la última hora se crearon muchos permisos (los quitados también cuentan). Vuelve a intentarlo un poco más tarde.",
-  "peers.err.twoFactorLimited": "Varios códigos de dos factores no se aceptaron. Espera unos minutos y vuelve a intentarlo con un código nuevo.",
+  "peers.err.twoFactorLimited": "Varios códigos de verificación en dos pasos no se aceptaron. Espera unos minutos y vuelve a intentarlo con un código nuevo.",
   "peers.err.failed": "Algo salió mal. Vuelve a intentarlo.",
   "peers.err.keyHeld": "Hoody retiene por ahora la clave de este permiso, así que los Bots todavía no se activaron.",
   "peers.log.askedIn": "Otro Bot le preguntó a este Bot",

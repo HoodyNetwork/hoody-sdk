@@ -1,5 +1,5 @@
 // "Now using": shown only while a problem stands (view.tsx), with what is in use, how it is paid for, and the fix.
-import { Band, Button, Skeleton, Tag, useSearchParam, useStrings } from '@kit';
+import { Band, Button, Skeleton, SpeedBars, Tag, useSearchParam, useStrings } from '@kit';
 import { FREE, defaultVia, modelLabel } from '../logic';
 import strings from '../strings.en.json';
 import { useAi } from './ctx';
@@ -21,7 +21,7 @@ export function Summary() {
     <div className={s.summary}>
       <div>
         <div className={`${s.muted} ${s.small}`}>{t('now.title')}</div>
-        <div className={s.summaryName}>{d ? (m.claude?.selected ? t('now.claude') : agy ? t('now.agy') : modelLabel(m.models, d.helper.effective)) : t('now.unknown')}</div>
+        <div className={s.summaryName}>{d ? (m.claude?.selected ? t('now.claude') : agy ? t('now.agy') : modelLabel(m.models, d.helper.effective)) : t('now.unknown')}{d && !m.claude?.selected && !agy && <> <SpeedBars spec={d.helper.effective} onOwn={() => goto('default')} /></>}</div>
         {via && <Tag>{via}</Tag>}
       </div>
       {p && (

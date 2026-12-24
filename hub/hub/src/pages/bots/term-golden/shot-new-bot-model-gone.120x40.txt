@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New Bot                                                                              [× Close]
  Computers             │ A Bot is an assistant on one of your computers.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -12,24 +12,24 @@
 On atlas ▾             │
  Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Schedules             │
- Scripts               │ Allow everything                [■ on ]
- Logs                  │ Runs commands and edits files
- Tunnels               │ without asking. Change later
- Notes                 │ in Settings → Behaviour.
- AI                    │
- VMs                   │ Public link                     [□ off]
-                       │ Chat in the Hub. Add a link
-                       │ later under Link and keys.
+ Scripts               │ Allow everything                                                                      [■ on ]
+ Logs                  │ This Bot’s tasks can run commands and change files without asking you. You can turn
+ Tunnels               │ this off later in Settings → Behaviour.
+ Notes                 │
+ AI    Waiting for you │ Public link                                                                           [□ off]
+ VMs                   │ Gives this Bot its own address ending in .hoody.bot, for people and apps you give a
+                       │ key.
                        │
                        │
                        │ Model
-                       │ Hoody Free  ·  ● Not offered here                                                     [Change]
+                       │ Hoody Free ▂▄___  ·  ● Not offered here                                         [Change model]
+                       │ Or use your own Claude, OpenAI or Google account
 Account                │ Hoody Free is no longer on atlas. Choose another model.
  Plans & Billing       │
- Referrals             │ ▸ More options  Give your Bot instructions
- Keys and tokens       │
+ Referrals             │ Instructions (optional)
+ Keys and tokens       │ │ For example: Keep answers short. Ask me before you spend money.
  API                   │
- Notifications      26 │
+ Notifications      26 │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
  Account               │
                        │
  + Rent servers        │

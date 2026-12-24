@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect Anthropic
  Files                 │ On atlas
@@ -12,11 +12,11 @@
 On atlas ▾             │
  Programs              │     ── Claude Code on atlas ──────────────────────────────────────────────────────────────────
  Schedules             │
- Scripts               │     Not signed in to Claude Code     Open a terminal to sign in  Do it myself
+ Scripts               │     Not signed in to Claude Code                     Open a terminal to sign in  Do it myself
  Logs                  │
  Tunnels               │
  Notes                 │ ( ) Use an API key
-▌AI                    │     Pay as you go on your own key
+▌AI    Waiting for you │     Pay as you go on your own key
  VMs                   │
                        │
                        │

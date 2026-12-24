@@ -6,6 +6,10 @@ import { scenarios } from '../kit/scenario-types';
 import { AccountMenu } from './Switchers';
 
 export default scenarios('AccountMenu', AccountMenu, {
+  ignored: {
+    compact: 'look only: the web trigger drops its chevron in a narrow top bar; the terminal trigger draws none',
+    social: 'web only: the rows stand in for the two marks the web top bar has no room for (SocialLinks.tsx); the terminal bar never draws those marks',
+  },
   unsupported: {
     onOpenShortcuts: "the terminal's Keyboard shortcuts row lives in the shell overlay (term/shell/Menus.tsx), not in the trigger; covered by src/term/app/shell.term.test.tsx 'account shortcuts'",
   },

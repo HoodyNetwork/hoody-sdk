@@ -113,8 +113,9 @@ function browserIdle(): IdleScheduler | null {
   return { request: (run) => window.setTimeout(() => run({ timeRemaining: () => 50 }), 1500), cancel: (id) => window.clearTimeout(id) };
 }
 
-/** Whether the person asked to save data, or the connection is very slow: then only intent loads a page. */
-function saveData(): boolean {
+/** Whether the person asked to save data, or the connection is very slow: then only intent loads a page, and the shell
+ *  draws no picture behind it (regions.tsx MainRegion). */
+export function saveData(): boolean {
   const c = typeof navigator !== 'undefined' ? (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection : undefined;
   return !!c && (c.saveData === true || c.effectiveType === 'slow-2g' || c.effectiveType === '2g');
 }

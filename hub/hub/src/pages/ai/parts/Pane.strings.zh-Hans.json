@@ -52,7 +52,7 @@
   "group.yesterday": "昨天",
   "group.week": "最近 7 天",
   "group.older": "更早",
-  "group.needsCover": "此处列出由此智能体的 Web 网关管理的聊天，即在 Hub 或其他 Web 客户端打开的聊天。仅在终端应用中运行的聊天不会列出。",
+  "group.needsCover": "此处列出由此智能体的 Web 网关管理的聊天，即在 Hub 或其他 Web 客户端打开的聊天。",
   "group.needsMore": "还有聊天在等待 · ",
   "group.needsMoreShow": "显示更多等待中的聊天",
   "group.needsUnknown": "无法检查等待中的聊天 · ",

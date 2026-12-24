@@ -5,21 +5,21 @@
  Bots                  │
  Email               3 │  ── How to call it ───────────────────────────────────────────────────────────────────────────
  Domains               │  (•) cURL  ( ) fetch  ( ) Python (requests)  ( ) CLI
- Board                 │   cURL example                                                                         ⧉ copy
+ Board                 │   cURL example                                                                         [copy]
  Demo                  │   curl -X POST 'https://api.hoody.com/api/v1/waitlist' \
  Vault                 │     -H 'Content-Type: application/json' \
                        │     -d '{"email":"<email>"}'
 On atlas ▾             │
  Programs              │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
- Schedules             │  Operation ID                                                         api_waitlistJoin  ⧉ copy
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  Service                                                                           Account API
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │  Docs                                            No docs page (not part of the documented API)
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Operation ID   api_waitlistJoin  [copy]
+ Scripts               │  Service        Account API
+ Logs                  │  Docs           No docs page (not part of the documented API)
+ Tunnels               │  Authorisation  Needs no token.
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
-                       │  Authorisation                                                                 Needs no token.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │
                        │
                        │
                        │

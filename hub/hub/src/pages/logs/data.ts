@@ -1,7 +1,7 @@
 // The logs page's data. The controller reads everything through `LogsApi` (api.ts): core's declared routes in the
 // Hub (`coreApi`), the fixture world in dev, shots and tests (`fixtureApi`, chosen by `__HUB_FIXTURES__`). The
 // controller and the pure rules do not know which.
-import { computerState, fixtureComputer, fixtureModeActive, partitioned, useCurrentComputer, pageFixtures } from '@core';
+import { computerStanding, computerState, fixtureComputer, fixtureModeActive, partitioned, useCurrentComputer, pageFixtures } from '@core';
 import { useShellData, type ShellData } from '@kit';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { coreApi, type LogsApi } from './api';
@@ -50,7 +50,8 @@ export function liveComputer(target: { project: { id: string }; container: { id:
   const row = shell.computers.find((c) => c.id === id);
   // Fixture mode only (live-ends / live-pages guards): a live page never reads the fixture world, in any build.
   const w = fixtureModeActive() ? fixtureComputer(id) : undefined;
-  return { ...done, data: { id, projectId: target.project.id, name: row?.name ?? w?.name ?? '', running: row ? (row.running ?? true) : w ? computerState(w.status) === 'running' : true, ...(row?.color ? { color: row.color } : {}) } };
+  const lifecycle = row ? row.lifecycle : w ? computerStanding(w) : undefined;
+  return { ...done, data: { id, projectId: target.project.id, name: row?.name ?? w?.name ?? '', running: row ? (row.running ?? true) : w ? computerState(w.status) === 'running' : true, ...(lifecycle ? { lifecycle } : {}), ...(row?.color ? { color: row.color } : {}) } };
 }
 
 function useWorld(): { data?: World; isError: boolean; isPending: boolean } {

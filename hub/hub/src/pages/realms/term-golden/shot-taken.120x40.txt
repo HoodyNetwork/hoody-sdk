@@ -1,5 +1,5 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │         New realm
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │  New realm
  Computers             │  A separate space in your account, with its own computers, keys and
  Files                 │  settings.
  Bots                  │
@@ -16,7 +16,7 @@ On atlas ▾             │  ┃ Personal
  Logs                  │  Kept on this device only.
  Tunnels               │
  Notes                 │
- AI                    │  Questions
+ AI    Waiting for you │  Questions
  VMs                   │  ▸ What is a realm?
                        │  ▸ What is in a new realm?
                        │  ▸ Does adding a computer here take it out of its other realms?

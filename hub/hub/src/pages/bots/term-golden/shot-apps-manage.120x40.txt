@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Community server                                                                     [× Close]
  Computers             │ Discord
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,19 +16,19 @@ On atlas ▾             │                             │
  Logs                  │                             │   │  Optional                                                │
  Tunnels               │                             │   │ Add it to a group                                        │
  Notes                 │                             │   │ Chats shows how a group joins with this app's settings.  │
- AI                    │                             │   │ ──────────────────────────────────────────────────────── │
+ AI    Waiting for you │                             │   │ ──────────────────────────────────────────────────────── │
  VMs                   │                             │   │ [Open Chats]                                             │
                        │                             │   └──────────────────────────────────────────────────────────┘
                        │                             │    4  Choose a home chat                              Optional
                        │                             │
                        │                             │   ────────────────────────────────────────────────────────────
                        │                             │
-                       │                             │   Bot token                       [Replace]
-Account                │                             │   Replace it when you make a new
- Plans & Billing       │                             │   one in the app.
+                       │                             │   Bot token                                         [Replace]
+Account                │                             │   Replace it when you make a new one in the app.
+ Plans & Billing       │                             │
  Referrals             │                             │
  Keys and tokens       │                             │
- API                   │                             │
+ API                   │
  Notifications      26 │
  Account               │
                        │

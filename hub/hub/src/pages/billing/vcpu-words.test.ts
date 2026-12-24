@@ -34,6 +34,8 @@ const DEDICATED: Readonly<Record<string, readonly string[]>> = {
   'core/listing-facts.strings.en.json': ['fact.cores', 'value.coresThreads', 'server.dedicatedCores_'],
   // A computer or server on a whole machine (the shared ones use the vCPU keys above).
   'pages/computers/strings.en.json': ['card.dedicated_', 'size.dedicated_', 'server.specsDedicated_'],
+  // The first screen's Bare metal offer: a whole machine's cores row.
+  'pages/onboarding/strings.en.json': ['offer.cores'],
   // The CPU model line: only a whole machine's facts carry its threads.
   'pages/computers/parts/ServerDetail.strings.en.json': ['sd.threads'],
   'kit/gallery/kit3.strings.en.json': ['plan.rowCores'],

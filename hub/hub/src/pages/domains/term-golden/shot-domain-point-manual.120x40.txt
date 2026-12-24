@@ -6,35 +6,35 @@
  Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
 ▌Domains               │  ─────────────────━━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────
  Board                 │  ── Points to ──────────────────────────────────────────────────────────── [× Stop pointing] ─
- Demo                  │  Computer                                                  A computer in another realm  ⧉ copy
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Web address                                            https://www.granite-labs.net ⇗  ⧉ copy
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │  Port                                                                                     8080
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │  State                                                           ● Set up at your DNS provider
- Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Tunnels               │  The domain itself                                                                    www only
- Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │
- VMs                   │  ── Create this record with your DNS provider ────────────────────────────────────────────────
-                       │  Hoody can't see records at your DNS provider, so State above stays as it
-                       │  is. Open www.granite-labs.net a few minutes after adding it to check.
-                       │  Name (CNAME record)
-                       │  www.granite-labs.net                                                                   ⧉ copy
-                       │  Value
-                       │  p-91ab0e.example.net                                                                   ⧉ copy
-Account                │
- Plans & Billing       │  ── Change where it points ───────────────────────────────────────────────────────────────────
- Referrals             │  For now, only www.granite-labs.net opens your computer. granite-labs.net
- Keys and tokens       │  itself isn't served yet.
- API                   │  Computer
- Notifications      26 │  │ Choose a computer ▾
- Account               │  In another realm. Switch to All realms.
+ Demo                  │  Computer           A computer in another realm  [copy]
+ Vault                 │  Web address        https://www.granite-labs.net ⇗  [copy]
+                       │  Port               8080
+On atlas ▾             │  State              ● Set up at your DNS provider
+ Programs              │  The domain itself  www only
+ Schedules             │
+ Scripts               │  ── Create this record with your DNS provider ────────────────────────────────────────────────
+ Logs                  │  Hoody can't see records at your DNS provider, so State above stays as it
+ Tunnels               │  is. Open www.granite-labs.net a few minutes after adding it to check.
+ Notes                 │  Name (CNAME record)
+ AI    Waiting for you │  www.granite-labs.net                                                                   [copy]
+ VMs                   │  Value
+                       │  p-91ab0e.example.net                                                                   [copy]
                        │
- + Rent servers        │  Port
- Guide                 │  │ [−] 8080                                                                                [+]
- Support             2 │  Usually 80 or 3000.
+                       │  ── Change where it points ───────────────────────────────────────────────────────────────────
+                       │  For now, only www.granite-labs.net opens your computer. granite-labs.net
+                       │  itself isn't served yet.
+                       │  Computer
+Account                │  │ Choose a computer ▾
+ Plans & Billing       │  In another realm. Switch to All realms.
+ Referrals             │
+ Keys and tokens       │  Port
+ API                   │  │ [−] 8080                                                                                [+]
+ Notifications      26 │  Usually 80 or 3000.
+ Account               │
                        │  Choose a computer from the list.                                                        Save
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

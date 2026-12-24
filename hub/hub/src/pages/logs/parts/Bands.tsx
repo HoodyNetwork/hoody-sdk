@@ -107,12 +107,12 @@ export function ProblemStrip({ t, groups, closed, onToggle, onGroup, onAround, o
           {closed && groups.groups.length ? t('kinds.btn', { count: groups.groups.length, n: formatNumber(groups.groups.length) }) : t('g.title')}
         </Button>
         {!closed && !groups.exact && groups.groups.length > 0 && (
-          <RowNote>{t('g.sample', { read: formatNumber(groups.read), total: formatNumber(groups.total) })}</RowNote>
+          <RowNote>{groups.unfinished ? t('g.sampleNewest') : t('g.sample', { read: formatNumber(groups.read), total: formatNumber(groups.total) })}</RowNote>
         )}
       </div>
       {!closed && <ItemList label={t('g.title')} items={rows} />}
       {!closed && hidden > 0 && (
-        <div className={s.stripMore}>
+        <div className={s.stripMore} data-act-slot="">
           <TextButton onPress={() => setAll(true)}>{t('g.more', { count: hidden, n: formatNumber(hidden) })}</TextButton>
         </div>
       )}
@@ -153,12 +153,17 @@ export function Notes({ t, snap, onRetry, onGuide, onResume, onNewest, onVisits 
   if (snap.err?.code === 'scriptUpdate') items.push({ key: 'ex4', tone: 'warn', text: t('lbl.scripts_need_update'), action: { key: 'act.visits', run: onVisits } });
   if (snap.note) items.push({ key: 'note', tone: 'warn', text: t(snap.note as never) });
   if (snap.tooBig) items.push({ key: 'big', tone: 'warn', text: t('st.tooLarge') });
+  // Said with no rows too: a filter without a match was tried on the newest entries only.
+  if (typeof snap.newestOnly === 'number') items.push({ key: 'newest', tone: 'info', text: t('st.newestOnly', { n: formatNumber(snap.newestOnly), choice: t('win.around') }) });
 
   // Every band shows, so a failed read never hides Live paused, Jump to newest or a capped read; quiet status cues (Live,
   // changes hidden while filtered) sit as muted notes.
   const quietNotes: string[] = [];
   if (snap.liveOn) quietNotes.push(t(liveFiltered(snap.v) ? 'note.liveFiltered' : 'note.live'));
   if (snap.skippedChanges) quietNotes.push(t('note.skipChanges'));
+  // With no rows the empty state says it (view.tsx).
+  if (snap.unfinished && snap.rows > 0) quietNotes.push(t('note.unfinished'));
+  if (snap.dataOmitted) quietNotes.push(t('note.dataOmitted'));
   if (!items.length && !quietNotes.length) return null;
   return (
     <div className={s.notes}>

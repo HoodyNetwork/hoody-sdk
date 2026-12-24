@@ -3,10 +3,10 @@
  Computers             │  http-server  ● Running                                                   + Launch an app  [⋯]
  Files                 │
  Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
- Email               3 │  Kind                                                                        Temporary program
- Domains               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  Ends                                                                 in 40 minutes (09:40 AM)
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │  Kind  Temporary program
+ Domains               │  Ends  in 40 minutes (09:40 AM)
+ Board                 │
+ Demo                  │
  Vault                 │
                        │
 On atlas ▾             │
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

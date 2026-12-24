@@ -9,20 +9,20 @@
  Demo                  │  / Search                        Filters ▾                                                                                               23 Bots  [↻ Refresh]  View options ▾█
  Vault                 │                                                                                                                                                                              █
                        │  ▌ C Chief                                                                                                                                      ● Waiting for you [Answer] ⋯██
-On atlas ▾             │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries · atlas · Acme client · Model Hoody Free                                        ██
+On atlas ▾             │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries · atlas · Acme client · Model Hoody Free ▂▄___                                  ██
  Programs              │      Telegram Slack Discord                                                                                                                                                 ██
  Schedules             │       Public link                                                                                                                                                           ██
  Scripts               │                                                                                                                                                                             ██
  Logs                  │    L Ledger                                                                                                                                      ● Paused          [Write] ⋯██
- Tunnels               │      Reached its limit. Write to continue. · Keeps the monthly numbers tidy · cinder · Personal · Model Hoody Free                                                          ██
+ Tunnels               │      Reached its limit. Write to continue. · Keeps the monthly numbers tidy · cinder · Personal · Model Hoody Free ▂▄___                                                    ██
  Notes                 │      Hub only                                                                                                                                                               ██
- AI                    │                                                                                                                                                                             ██
+ AI    Waiting for you │                                                                                                                                                                             ██
  VMs                   │    S Support                                                                                                                                     ● Working                 ⋯██
-                       │      … Working on a reply · Answers questions about the shop and drafts replies · atlas · Acme client · Model Hoody Free                                                    ██
+                       │      … Working on a reply · Answers questions about the shop and drafts replies · atlas · Acme client · Model Hoody Free ▂▄___                                              ██
                        │      Discord                                                                                                                                                                ░█
                        │                                                                                                                                                                             ░█
                        │    D Digest                                                                                                                                  ● 2 messages waiting          ⋯░█
-                       │      2 messages to read next · Writes the daily summary of what changed · atlas · Acme client · Model Hoody Free                                                            ░█
+                       │      2 messages to read next · Writes the daily summary of what changed · atlas · Acme client · Model Hoody Free ▂▄___                                                      ░█
                        │      Hub only                                                                                                                                                               ░█
                        │                                                                                                                                                                             ░█
                        │    S Scout                                                                                                                                       ● Idle                    ⋯░█
@@ -31,11 +31,11 @@ On atlas ▾             │      Waiting for an answer or approval · Runs the 
                        │       Public link                                                                                                                                                           ░█
                        │                                                                                                                                                                             ░█
                        │    N Notes                                                                                                                                       ● Idle                    ⋯░█
-                       │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal · Model Hoody Free                                                                  ░█
+                       │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal · Model Hoody Free ▂▄___                                                            ░█
                        │      Hub only                                                                                                                                                               ░█
                        │                                                                                                                                                                             ░█
 Account                │    H Helper 1                                                                                                                                    ● Idle                    ⋯░█
- Plans & Billing       │      Last active 20 days ago · Short-lived task helper · atlas · Acme client · Model Hoody Free                                                                             ░█
+ Plans & Billing       │      Last active 20 days ago · Short-lived task helper · atlas · Acme client · Model Hoody Free ▂▄___                                                                       ░█
  Referrals             │      Hub only                                                                                                                                                               ░█
  Keys and tokens       │                                                                                                                                                                             ░█
  API                   │  1–20 of 23 ‹ ›                                                                                                                                                              █

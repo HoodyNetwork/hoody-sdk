@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  New script
  Computers             │
  Files                 │  ▌1 What it does   2 Where it answers   3 Build it   4 Check it   5 Make it live
@@ -11,29 +11,29 @@
                        │  How to start                                                                                █
 On atlas ▾             │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
  Programs              │  │                            │ │                            │ │                            │█
- Schedules             │  │  ✦  Describe it            │ │   Start from an idea       │ │   Write the code myself    │█
-▌Scripts               │  │  The assistant builds it   │ │  Ready-made scripts you    │ │  For when you already      │█
- Logs                  │  │  from your words.          │ │  set up in a minute.       │ │  know the code.            │█
- Tunnels               │  │                            │ │                            │ │                            │█
- Notes                 │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
- AI                    │  What it does                                                                                █
- VMs                   │  ┃                                                                                           █
+ Schedules             │  │  (•) Describe it           │ │  ( ) Start from an idea    │ │  ( ) Write the code        │█
+▌Scripts               │  │  The assistant builds it   │ │  Ready-made scripts you    │ │      myself                │█
+ Logs                  │  │  from your words.          │ │  set up in a minute.       │ │  For when you already      │█
+ Tunnels               │  │                            │ │                            │ │  know the code.            │█
+ Notes                 │  └────────────────────────────┘ └────────────────────────────┘ │                            │█
+ AI    Waiting for you │                                                                └────────────────────────────┘█
+ VMs                   │  What it does                                                                                █
+                       │  ┃                                                                                           █
                        │                                                                                              █
                        │                                                                                              █
                        │  Examples to start from                                                                      █
                        │  [Summarise a web page with AI] [Check my website every hour] [Post events to my team chat]  █
                        │  [Turn messy text into clean data] [A to-do API that remembers]                              █
-                       │  [Answer questions from my files]                                                            █
-Account                │                                                                                              █
+Account                │  [Answer questions from my files]                                                            █
  Plans & Billing       │                                                                                              █
  Referrals             │                                                                                              █
- Keys and tokens       │                                                                                              █
- API                   │  Questions                                                                                   █
- Notifications      26 │  ▸ What is a script?                                                                         ▀
- Account               │  ▸ Do I need to know how to code?
-                       │  ▸ What can a script do?
- + Rent servers        │  ▸ How does the assistant write a script?
- Guide                 │  ▸ How do I make a script run on a schedule?
+ Keys and tokens       │  Questions                                                                                   █
+ API                   │  ▸ What is a script?                                                                         █
+ Notifications      26 │  ▸ Do I need to know how to code?                                                            █
+ Account               │  ▸ What can a script do?
+                       │  ▸ How does the assistant write a script?
+ + Rent servers        │  ▸ How do I make a script run on a schedule?
+ Guide                 │  ▸ What is a public link, and how is its name chosen?
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: where it answers.
 hub.example.test       │                                                                           [Cancel]   Continue

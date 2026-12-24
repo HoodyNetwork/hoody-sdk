@@ -136,6 +136,7 @@
   "problem.env_key": "环境变量名只能包含字母、数字和下划线，且不能以数字开头。",
   "problem.header_key": "请求头名称只能包含字母、数字和连字符。",
   "problem.header_reserved": "智能体会自行设置 Accept、Content-Type、Last-Event-ID 和所有以 Mcp- 开头的请求头。移除此请求头。",
+  "problem.unadded": "你在“值的名称”或“值”中输入的内容尚未添加。请填写两个输入框并点击“添加值”，或清空两个输入框。",
   "problem.duplicate_key": "每个名称只能使用一次。",
   "allRealms": "在顶部的领域菜单中选择一个领域，即可查看其 MCP 服务器。在手机上，点按领域方块。",
   "noComputer": "在顶部栏选择一台电脑，即可查看其 MCP 服务器。",

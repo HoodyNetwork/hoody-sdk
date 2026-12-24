@@ -11,15 +11,20 @@ import {
   FirstUseState,
   ListDetailPage,
   MarkCell,
+  MessageLineFit,
   NoAccessState,
   Row,
   RowNote,
   SegmentedControl,
   TextButton,
+  UnreadMark,
   createColumnHelper,
   followPageLink,
   formatRelative,
   lazyPanel,
+  messageColumns,
+  messageRowMark,
+  showErrorToast,
   When,
   useContainerNarrow,
   useDataView,
@@ -30,14 +35,14 @@ import {
   useStrings,
   type ViewFilter,
 } from '@kit';
-import { hostEnv } from '@core';
+import { capture, hostEnv } from '@core';
 import { useEffect, useMemo, useState } from 'react';
-import { useUnreadCount } from './count';
+import { useUnreadIds } from './count';
 import { pageFaq } from './faq';
-import { useTickets } from './data';
-import { noAccessOf, statusWord, type Ticket, type TicketStatus } from './logic';
+import { useMarkTicketsRead, useTickets } from './data';
+import { categoryKey, noAccessOf, statusWord, type Ticket, type TicketStatus } from './logic';
 import { CategoryMark } from './parts/CategoryMark';
-import { CategoryWord, TicketStatus as StatusOf, TicketUnread } from './parts/Status';
+import { CategoryWord, TicketStatus as StatusOf } from './parts/Status';
 import { Thread } from './parts/Thread';
 import strings from './strings.en.json';
 
@@ -56,7 +61,8 @@ export default function SupportPage() {
   const filter: Filter = FILTERS.includes(raw as Filter) ? (raw as Filter) : 'all';
   const status = filter === 'all' ? null : filter;
   const list = useTickets(status);
-  const unread = useUnreadCount();
+  const unread = useUnreadIds();
+  const markRead = useMarkTicketsRead();
   const [table, setTable] = useState(false);
   const narrow = useContainerNarrow(720);
   const web = hostEnv().browserPage === true;
@@ -89,59 +95,51 @@ export default function SupportPage() {
 
   const asList = web && !table;
   const split = web && selectedId !== undefined;
-  const statusLabels = useMemo(
-    () => [t('status.waitingYou'), t('status.waitingSupport'), t('status.closed'), t('status.closedForGood')],
-    [t],
-  );
   const columns = useMemo(
     () => [
-      col.display({
-        id: 'lead',
-        header: t('col.subject'),
-        enableSorting: false,
-        meta: { list: 'lead', table: false },
-        cell: (c) => <CategoryMark category={c.row.original.category} unread={c.row.original.unread ? <TicketUnread unread /> : undefined} />,
+      // The list: the kit's message row. The subject with its status, then what it is about and what happens next.
+      // Beside an open ticket: the subject alone, then the status and the time on one line; the icon says what it is about.
+      ...messageColumns<Ticket>({
+        listOnly: true,
+        beside: split,
+        whenMiddle: true,
+        labels: { mark: t('col.category'), title: t('col.subject'), line: t('col.category'), when: t('col.last') },
+        unread: (r) => r.unread,
+        unreadLabel: t('unread'),
+        open: (r) => r.id === selectedId,
+        mark: (r) => <CategoryMark category={r.category} label={split ? t(categoryKey(r.category)) : undefined} />,
+        title: (r) => r.subject,
+        marks: (r) => (split ? [] : [<StatusOf key="status" ticket={r} />]),
+        line: (r) => split
+          ? <MessageLineFit keeps={<StatusOf ticket={r} />} ends={formatRelative(r.lastMessageAt)} />
+          : `${t(categoryKey(r.category))} · ${t(`next.${statusWord(r)}`)}`,
+        when: (r) => (split ? null : <When at={r.lastMessageAt} text={formatRelative(r.lastMessageAt)} />),
+        whenValue: (r) => r.lastMessageAt,
       }),
+      // The table view, and the terminal: one line per ticket.
       col.accessor('subject', {
         header: t('col.subject'),
-        meta: { pinned: true, list: 'primary', listWraps: true },
-        // In table presentation the unread mark keeps one start gutter across rows; list rows carry it on CategoryMark.
+        meta: { pinned: true, list: false },
+        // The unread dot keeps one start gutter across rows. In a terminal it is the table's own row mark.
         cell: (c) => (
-          <MarkCell
-            mark={asList ? undefined : <TicketUnread unread={c.row.original.unread} />}
-            gutter={!asList}
-            weight={c.row.original.unread ? 'strong' : c.row.original.status === 'closed' ? 'quiet' : undefined}
-          >
+          <MarkCell mark={web ? <UnreadMark unread={c.row.original.unread} label={t('unread')} /> : undefined} gutter={web} weight={c.row.original.unread ? 'strong' : 'quiet'}>
             {c.getValue()}
           </MarkCell>
         ),
       }),
       col.accessor('category', {
         header: t('col.category'),
-        meta: { width: '140px', priority: 3, list: 'meta' },
+        meta: { width: '140px', priority: 3, list: false },
         cell: (c) => <CategoryWord category={c.getValue()} />,
       }),
-      col.accessor('lastMessageAt', { header: t('col.last'), meta: { width: '140px', align: 'end', priority: 2, list: 'meta' }, cell: (c) => <When at={c.getValue()} text={formatRelative(c.getValue())} /> }),
-      // In the narrow split pane, move status into the meta line so subjects keep the full row width; in the full-width
-      // list, keep an end-aligned status column with reserved label width so all rows line up cleanly.
+      col.accessor('lastMessageAt', { header: t('col.last'), meta: { width: '140px', align: 'end', priority: 2, list: false }, cell: (c) => <When at={c.getValue()} text={formatRelative(c.getValue())} /> }),
       col.accessor('status', {
         header: t('col.status'),
-        meta: { width: '200px', priority: 1, list: split ? 'meta' : 'status' },
-        cell: (c) => <StatusOf ticket={c.row.original} {...(!split && asList ? { columnLabels: statusLabels } : {})} />,
+        meta: { width: '200px', priority: 1, list: false },
+        cell: (c) => <StatusOf ticket={c.row.original} />,
       }),
-      ...(!split
-        ? [
-            col.display({
-              id: 'next',
-              header: t('col.status'),
-              enableSorting: false,
-              meta: { table: false, list: 'meta', listWraps: true },
-              cell: (c) => <RowNote>{t(`next.${statusWord(c.row.original)}`)}</RowNote>,
-            }),
-          ]
-        : []),
     ],
-    [t, asList, split, statusLabels],
+    [t, web, split, selectedId],
   );
 
   // The status filter is the table's own segmented filter (it folds into Filters when the list pane is narrow, as on
@@ -215,6 +213,16 @@ export default function SupportPage() {
     );
   }
 
+  const markAllRead = async (ids: readonly string[]) => {
+    // The tickets are this account's, whatever the realm: Try again goes on after a switch of realm, and asks for none
+    // of them under another account.
+    const pressed = capture().account;
+    const r = await markRead.run(ids);
+    if (r) showErrorToast(t('markAll.failed'), r.error, { retry: { label: t('action.retry'), onAction: () => { if (capture().account === pressed) void markAllRead(r.left); } }, change: false });
+  };
+  // Some unread ticket is not in this list (a status, a search, not loaded yet): the button then says it means every one.
+  const listed = new Set(view.matchedRows.map((r) => r.id));
+  const hidesUnread = Boolean(unread?.some((id) => !listed.has(id)));
   const isEmpty = filter === 'all' && list.rows?.length === 0 && !list.nextCursor;
   const badgeUnchecked = unread === null && Boolean(list.rows);
   return (
@@ -275,7 +283,7 @@ export default function SupportPage() {
               presentation={asList ? 'list' : 'auto'}
               fill={!web || Boolean(selectedId)}
               toolbarActions={web && !narrow && !view.activeId ? [{ id: 'table', label: t('list.table'), selected: table, onSelectedChange: setTable }] : undefined}
-              rowMark={(r) => (r.status === 'waiting_user' ? 'acc' : false)}
+              rowMark={(r) => messageRowMark(r.unread)}
               view={statusChip ? { ...view, chips: view.chips.filter((chip) => chip !== statusChip) } : view}
               toolbarEnd={statusChip ? (
                 <SegmentedControl
@@ -286,6 +294,8 @@ export default function SupportPage() {
                   items={statusChip.options.map((option) => ({ id: option.value, label: option.label }))}
                 />
               ) : undefined}
+              // Every unread ticket, whatever the filter shows: the number says how many.
+              markAll={unread?.length ? { count: unread.length, label: hidesUnread ? t('markAll.every') : undefined, busy: markRead.running, onPress: () => void markAllRead(unread) } : undefined}
               onRetry={list.refetch}
               onRefresh={web && list.error && !list.rows?.length ? undefined : list.refetch}
               noMatch={t('noMatch')}

@@ -151,6 +151,35 @@ describe('storage delivery', () => {
     expect(screen.queryByText(strings['glance.nothing'])).toBeNull();
   });
 
+  it("beside a folder whose sync is not known the glance does not say that nothing waits, and a count of what waits is 'at least'", async () => {
+    const unknown = mountRow({ uploads: { state: 'unknown', dirty: null, open_handles: null } });
+    boot({ seed: { backends, mounts: [unknown] } });
+    mount();
+    const waits = () => screen.findByText(strings['pu.title'], { selector: '#storage-glance *' }).then((el) => el.parentElement!);
+    expect(await within(await waits()).findByText(strings['glance.cantTell'])).toBeInTheDocument();
+    expect(within(await folderRow('Backups box')).getByText(strings['sync.unknown'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['glance.nothing'])).toBeNull();
+    cleanup();
+    queryClient.clear();
+    boot({ seed: { backends, mounts: [unknown], held: [heldItem()] } });
+    mount();
+    expect(await within(await waits()).findByText(words('glance.atLeast', { value: words('pu.count.many', { files: 2, size: '2 KB' }) }))).toBeInTheDocument();
+  });
+
+  it('the glance says nothing waits, and never that every file has arrived', async () => {
+    // One folder synced, and no folder at all: the waiting list's own answer each time.
+    for (const mounts of [[mountRow()], []]) {
+      boot({ seed: { backends, mounts } });
+      mount();
+      await nothingWaits();
+      const waits = within(document.getElementById('storage-glance')!).getByText(strings['glance.nothing']);
+      expect(waits).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/every file has|reached its storage/i);
+      cleanup();
+      queryClient.clear();
+    }
+  });
+
   it('deliver asks first, saying it replaces newer copies; sends once with no body; the fresh list shows it being delivered', async () => {
     const sent = boot({ seed: { backends, mounts: [mountRow()], held: [heldItem()] } });
     mount();

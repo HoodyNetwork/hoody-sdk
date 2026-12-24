@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › mail.example.test
  mail.example.test  ● Setup incomplete                       [⋯]   ↻ Check now
  ┌───────────────────────────────────────────────────────────────────────────┐█
@@ -7,7 +7,7 @@
  │ records below.                                                            │█
  │ Next: step 3, Receive email.                                              │█
  │ ━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━ ─────────────────────── │█
- └───────────────────────────────────────────────────────────────────────────┘▀
+ └───────────────────────────────────────────────────────────────────────────┘█
   ✓  Prove it's yours                                                    Found
   ✓  Sign email                                                        2 found
   3  ┌───────────────────────────────────────────────────────────────────────┐
@@ -18,7 +18,7 @@
      │ record for this name.                                                 │
      │                                                                       │
      │ ● MX not found yet                                                    │
-     │ Type                                                               MX │
-     │ ───────────────────────────────────────────────────────────────────── │
-     │ Priority                                                           10 │
+     │ Type      MX                                                          │
+     │ Priority  10                                                          │
+     │ Name                                                                  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

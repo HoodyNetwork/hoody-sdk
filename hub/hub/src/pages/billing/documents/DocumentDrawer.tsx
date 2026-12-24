@@ -23,10 +23,11 @@ const addressText = (a: { line1: string; line2: string | null; city: string; reg
 const profileAddress = (p: Profile): string =>
   addressText({ line1: p.address_line1, line2: p.address_line2, city: p.city, region: p.region, postalCode: p.postal_code, countryCode: p.country_code });
 
-/** The buyer facts of a set of billing details (the frozen ones on a document, or the ones saved now). */
+/** The buyer facts of a set of billing details (the frozen ones on a document, or the ones saved now). The name is first,
+ *  as on the printed document; a `wide` fact would stand after the short ones. */
 export function buyerFacts(t: T, p: Profile): Fact[] {
   return [
-    { label: t(p.buyer_type === 'company' ? 'doc.f.legal_name' : 'doc.f.full_name'), value: p.legal_name, wide: true },
+    { label: t(p.buyer_type === 'company' ? 'doc.f.legal_name' : 'doc.f.full_name'), value: p.legal_name },
     ...(p.attention ? [{ label: t('doc.f.attention'), value: p.attention }] : []),
     { label: t('doc.f.address'), value: profileAddress(p), wide: true },
     ...(p.tax_id ? [{ label: t('doc.f.tax_id'), value: p.tax_id, mono: true }] : []),
@@ -172,7 +173,7 @@ function refLabel(t: T, r: DocRef): string {
 function sellerFacts(t: T, s: Seller): Fact[] {
   const hq = s.headquarters;
   return [
-    { label: t('doc.seller.name'), value: s.legalName, wide: true },
+    { label: t('doc.seller.name'), value: s.legalName },
     ...(s.registration ? [{ label: t('doc.seller.registration'), value: s.jurisdiction ? `${s.registration} (${s.jurisdiction})` : s.registration }] : []),
     ...(s.address ? [{ label: t('doc.f.address'), value: addressText(s.address as Address), wide: true }] : []),
     ...(s.taxNumber ? [{ label: s.taxLabel ?? t('doc.seller.tax'), value: s.taxNumber, mono: true }] : []),

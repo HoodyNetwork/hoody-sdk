@@ -29,7 +29,6 @@
 
 .identity,
 .billing,
-.machine,
 .split,
 .allowance {
   display: flex;
@@ -62,8 +61,7 @@
 }
 
 .name,
-.place,
-.computer {
+.place {
   display: inline-flex;
   gap: var(--sp-2);
   align-items: center;
@@ -145,9 +143,23 @@
   min-block-size: var(--sp-10);
 }
 
+/* The kit's warning notice (states/Band.module.css): a neutral fill and the hazard stripe under a transparent start
+   border, which forced colours draw as a line. */
 .face .billing[data-attention] {
-  background: var(--hx-warn-t);
+  background: var(--hx-warn-stripe) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--hx-notice-warn);
   border-block-color: var(--hx-notice-warn-line);
+  border-inline-start: var(--bw-notice) solid transparent;
+  padding-inline-start: calc(var(--sp-4) - var(--bw-notice)); /* the words stay on the card's one start line */
+}
+
+.face .billing[data-attention]:dir(rtl) {
+  background-position-x: 100%;
+}
+
+@media (forced-colors: active) {
+  .face .billing[data-attention] {
+    border-inline-start-color: CanvasText;
+  }
 }
 
 .terms {
@@ -221,18 +233,6 @@
 
 .face .capacity {
   padding-block: var(--sp-1) var(--sp-2);
-}
-
-.machine {
-  min-block-size: var(--sp-7);
-}
-
-.machine + .machine {
-  border-block-start: var(--bw) solid var(--hx-line-2);
-}
-
-.computer {
-  font-weight: var(--fw-semibold);
 }
 
 .cardFoot {

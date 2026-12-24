@@ -1,5 +1,6 @@
 // The Overview tab: how the script did in the last 24 hours, what failed, and the public links that open it.
 import { useEffect, useState } from 'react';
+import { computerSel } from '@core';
 import { hubLocale, Band, Button, ComputerLink, ConfirmDialog, CopyButton, Dialog, EmptyState, Facts, IconButton, Notice, PageLinkTo, PropagatingNote, RowNote, Skeleton, Sparkline, Stack, StatTile, SubSection, Switch, TextButton, When, Why, usePageLink, useStrings, type FaqItem } from '@kit';
 import { HeldElsewhere } from './Bits';
 import { ScriptAddress } from './ScriptAddress';
@@ -75,7 +76,8 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
   // Each reason shown once: Make a link's (a dynamic address with no link already says so in the empty state), and, when the
   // existing links are off for another reason (an address reason comes first for Make a link), theirs too.
   const shownWhy = [why && !(why.k === 'dynamic' && links.length === 0) ? why : null, linksWhy && links.length > 0 && linksWhy.k !== why?.k ? linksWhy : null].filter((w): w is NonNullable<typeof w> => !!w);
-  const logs = logsHref({ computerHandle: item.compHandle, rootRel: item.path, status: 'failed' });
+  const compSel = computerSel({ id: item.compId, name: item.compName });
+  const logs = logsHref({ computerHandle: compSel, rootRel: item.path, status: 'failed' });
   // Open failures in Logs shows only where Logs is served (PageLinkTo's rule), now as the section's link action.
   const logsPage = usePageLink('logs');
   // A preset schedule in words, as the list names it; any other expression stays as written (monospace).
@@ -84,7 +86,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
   const schedBlock = schedWhy(item, comp);
   // The next runs as the Hub calculates them (UTC, the exec kit's zone): a calculation, never what the computer registered.
   const pv = cron ? nextRuns(cron, now, 0, 3) : null;
-  const schedules = cron ? schedulesHref({ computerHandle: item.compHandle, rootRel: item.path }) : null;
+  const schedules = cron ? schedulesHref({ computerHandle: compSel, rootRel: item.path }) : null;
   // Run now: only while a schedule is written (the computer runs only a scheduled script this way), after a confirm that says
   // it really runs.
   const [runAsk, setRunAsk] = useState(false);
@@ -124,7 +126,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
             layout="spec"
             columns={2}
             items={[
-              { label: t('fact.computer'), value: <ComputerLink handle={item.compHandle} name={item.compName} variant="nav" /> },
+              { label: t('fact.computer'), value: <ComputerLink handle={compSel} name={item.compName} variant="nav" /> },
               // The path inside its Exec folder, whichever folder it is (`default/2/billing/sync.ts` → `billing/sync.ts`).
               { label: t('fact.file'), value: inFolder(item.path) ?? item.path, mono: true },
               { label: t('fact.schedule'), value: schedWords ?? item.schedule ?? t('fact.none'), mono: !schedWords && !!item.schedule },
@@ -157,7 +159,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
         <SubSection title={t('overview.failures')} state={{ kind: 'ready' }}>
           <ul className={s.versionList}>
             {failures.data.map((f) => {
-              const href = logsHref({ computerHandle: item.compHandle, rootRel: item.path, status: 'failed', executionId: f.executionId });
+              const href = logsHref({ computerHandle: compSel, rootRel: item.path, status: 'failed', executionId: f.executionId });
               return (
                 <li key={f.executionId}>
                   <span>

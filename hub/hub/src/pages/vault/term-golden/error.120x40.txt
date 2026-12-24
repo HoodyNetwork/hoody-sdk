@@ -16,7 +16,7 @@ On this computer       │    The server had a problem. Try again in a moment.
  Logs                  │
  Tunnels               │
  Notes                 │  Questions
- AI                    │  ▸ What goes in the vault?
+ AI    Waiting for you │  ▸ What goes in the vault?
  VMs                   │  ▸ What is the difference between Global and a realm's entries?
                        │  ▸ How do I see or copy a value?
                        │  ▸ What does "Encrypt with a password" do?

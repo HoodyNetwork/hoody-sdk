@@ -71,6 +71,19 @@ export function deliveryText(t: T, d: Delivery): string {
 export const priceText = (t: T, term: Pick<Term, 'totalCents' | 'days'> | null): string =>
   (term === null ? t('price.none') : t('price.term', { amount: money(term.totalCents), count: term.days }));
 
+/** In the comparison table, whose price header names the common term (`headerDays`, "From · 30 days"): the quiet words
+ *  before the amount when the row's term is another ("7 days ·", MarkCell `lead`); none on the header's term. */
+export const priceLead = (t: T, term: Pick<Term, 'days'>, headerDays: number | null): string | undefined =>
+  (term.days === headerDays ? undefined : t('price.termLead', { count: term.days }));
+
+/** What the table's price cell shows, as one string: the amount alone on the header's term, else "7 days · $12.90".
+ *  The column is measured by it (the term is drawn smaller, so measuring it in the amount's type leaves it room); a
+ *  screen reader hears priceText instead. */
+export const priceShown = (t: T, term: Pick<Term, 'totalCents' | 'days'>, headerDays: number | null): string => {
+  const lead = priceLead(t, term, headerDays);
+  return lead === undefined ? money(term.totalCents) : `${lead} ${money(term.totalCents)}`;
+};
+
 /** "in 3 days", "2 days late", "any moment": the promised date in relative words (the absolute date goes in a tooltip). */
 export function readyText(t: T, readyBy: number | null, now: number): { text: string; late: boolean } {
   if (readyBy === null) return { text: t('res.dash'), late: false };

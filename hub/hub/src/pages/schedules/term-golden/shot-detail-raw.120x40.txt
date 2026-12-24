@@ -5,22 +5,22 @@
  Bots                  │
  Email               3 │  To change it, edit the crontab on the computer.
  Domains               │
- Board                 │  Schedule                                                                      Every 7 minutes
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  Next run                                                                           Can't tell
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │
-▌Schedules             │  History
- Scripts               │  No history for this one.
- Logs                  │
- Tunnels               │
- Notes                 │  Advanced
- AI                    │  The saved command, with the secrets we recognise hidden.
- VMs                   │
-                       │  Cron expression                                                            */7 * * * * ⧉ copy
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  [Show the command]
+ Board                 │  Schedule  Every 7 minutes
+ Demo                  │  Next run  Can't tell
+ Vault                 │
+                       │
+On atlas ▾             │  History
+ Programs              │  No history for this one.
+▌Schedules             │
+ Scripts               │
+ Logs                  │  Advanced
+ Tunnels               │  The saved command, with the secrets we recognise hidden.
+ Notes                 │
+ AI    Waiting for you │  Cron expression  */7 * * * * [copy]
+ VMs                   │  [Show the command]
+                       │
+                       │
+                       │
                        │
                        │
                        │

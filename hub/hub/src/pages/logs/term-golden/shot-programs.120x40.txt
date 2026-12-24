@@ -16,7 +16,7 @@ On atlas ▾             │  │ [08:31:00] GET /health 200 5ms                
 ▌Logs                  │  │ [08:33:00] GET /health 200 4ms                                                           │█
  Tunnels               │  │ [08:33:30] GET /health 200 5ms                                                           │█
  Notes                 │  │ [08:34:00] GET /health 200 6ms                                                           │█
- AI                    │  │ [08:34:30] GET /health 200 7ms                                                           │█
+ AI    Waiting for you │  │ [08:34:30] GET /health 200 7ms                                                           │█
  VMs                   │  │ [08:35:00] GET /health 200 3ms                                                           │█
                        │  │ [08:35:30] GET /health 200 4ms                                                           │█
                        │  │ [08:36:00] GET /health 200 5ms                                                           │█

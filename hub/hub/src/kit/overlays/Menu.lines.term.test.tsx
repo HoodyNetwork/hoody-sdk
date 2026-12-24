@@ -42,7 +42,7 @@ test('a long description wraps', async () => {
   for (const l of rows) expect(l.length).toBeLessThanOrEqual(80);
 });
 
-const CW = 'STRUCTURAL-TODO "terminal cell width: one measure for menus and pickers"';
+const CW = 'not built yet (terminal cell width: one measure for menus and pickers)';
 it.todo(`${CW}: a description that fits a menu a little wider stays on one line ("Attach a web page, as Markdown or as it is" never leaves "is" alone)`);
 it.todo(`${CW}: the chosen row of a one-of group keeps its label whole beside its ✓`);
 it.todo(`${CW}: a chosen label with combining accents ("Français (région défaut)") is not cut beside its ✓`);

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  docs-preview  ● Stopped                                   + Launch an app  [⋯]
-
  │ ✗ This didn't go through                                                   █
  │   docs-preview could not start. Its log usually says why.                  █
  │   [Hide this note]                                                         █
                                                                               █
  ── At a glance ──────────────────────────────────────────────────────────────█
- Kind                                                             Your program█
- ─────────────────────────────────────────────────────────────────────────────█
- Restarts                                           Stays stopped when it ends█
- ─────────────────────────────────────────────────────────────────────────────█
- Last stop                                          Stopped yesterday · exit 0▀
- ─────────────────────────────────────────────────────────────────────────────
+ Kind       Your program                                                      █
+ Restarts   Stays stopped when it ends                                        █
+ Last stop  Stopped yesterday · exit 0                                        █
+                                                                              █
+ Startup                             [□ off] Start with the computer          █
+                                                                              █
+ ── Sandbox ────────────────────────────────────────────────── [Add sandbox] ─█
+ Limits what this program can reach: files, network and resources.            █
+                                                                              ▀
+ Saved policy
+ None
 
- Startup                         [□ off] Start with the computer
-
- ── Sandbox ────────────────────────────────────────────────── [Add sandbox] ─
- Limits what this program can reach: files, network and resources.
-
+ Used at next start    Nothing
  ──────────────────────────────────────────────────────────────────────────────
                                                                       [▷ Start]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

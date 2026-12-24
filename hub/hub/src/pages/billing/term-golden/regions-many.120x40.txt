@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage   Documents
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
+ Demo                  │
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                   █
+                       │                                                                                              █
+On atlas ▾             │  DE FI SG AE AU BA CA GB IN JP 10 locations · Choose in checkout                             █
+ Programs              │  Plus  ✦ Recommended · 2 on this plan                           $10 / month   Choose Plus →  █
+ Schedules             │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
+ Scripts               │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
+ Logs                  │    Host a site or keep a bot running.                                                        █
+ Tunnels               │    The lowest monthly rate among these plans.                                                █
+ Notes                 │    ▸ Everything in Plus                                                                      █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────── ▀
+                       │  Pro  Shared server · 2 on this plan                             $25 / month  [Choose Pro →]
+                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+                       │    Build larger projects in parallel.
+                       │    ▸ Everything in Pro
+                       │
+Account                │  Paid monthly from your wallet
+▌Plans & Billing       │
+ Referrals             │  ───────────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │  Bare metal                                              From $29.90/mo  [Browse machines →]
+ Notifications      26 │    ▸ Your own physical server  Instant delivery
+ Account               │
+                       │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free.          About Free
+ + Rent servers        │   @ 3 mailboxes @hoody.email · 5 emails a day
+ Guide                 │
+ Support             2 │  Without a server: 1 mailbox @hoody.email · receive only
+                       │
+hub.example.test       │  Included with every plan
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

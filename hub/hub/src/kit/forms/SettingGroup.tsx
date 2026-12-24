@@ -252,6 +252,8 @@ export interface GroupRowProps {
   children?: ReactNode | ((ids: SettingIds) => ReactNode);
   /** Identifier of the control labelled by this row. */
   htmlFor?: string;
+  /** The id the label's words take (SettingRow `labelId`). */
+  labelId?: string;
   /** Result of the latest operation. */
   outcome?: OutcomeInput;
   /** The rejection of the last change: its mapped words and Details on the outcome line. */
@@ -371,7 +373,7 @@ function RevealEditor({ reveal, ids, editorId, onClose }: { reveal: SettingRevea
 }
 
 /** One row in group mode: SettingRow and SettingSwitch render this inside a SettingGroup. */
-export function GroupRow({ label, fact, help, code, info, children, htmlFor, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', className, control, reveal, reset, align, ...rest }: GroupRowProps) {
+export function GroupRow({ label, fact, help, code, info, children, htmlFor, labelId, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', className, control, reveal, reset, align, ...rest }: GroupRowProps) {
   const parent = useFormState();
   const o = useOutcome(outcome);
   const doneShown = useDoneFlash(o);
@@ -383,7 +385,8 @@ export function GroupRow({ label, fact, help, code, info, children, htmlFor, out
   usePendingToast(o, onCheck, true, facts);
   const t = useStrings(strings);
   const locked = parent.locked || isUnknown(o) || pending;
-  const nameId = useId();
+  const ownId = useId();
+  const nameId = labelId ?? ownId;
   const helpBase = useId();
   const ids: SettingIds = { nameId, helpId: help ? helpBase : undefined };
   const value = typeof children === 'function' ? children(ids) : children;
@@ -455,7 +458,7 @@ export function GroupRow({ label, fact, help, code, info, children, htmlFor, out
               </div>
             )}
             {(showActions || reset) && (
-              <div className={s.actions} data-sg-actions="">
+              <div className={s.actions} data-sg-actions="" data-act-slot="">
                 {showActions && actions}
                 {showActions && revealShown && reveal && (
                   <Button ref={opener} size="sm" variant="ghost" aria-expanded={false} aria-controls={editorId} onPress={() => setOpen(true)} isDisabled={locked} literal={reveal.literal} data-sg-opener="">

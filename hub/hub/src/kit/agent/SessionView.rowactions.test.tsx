@@ -31,7 +31,8 @@ function source(s: ConvSnapshot, mode: 'active' | 'read' = 'active') {
     : read;
   return { src, resend, retry, takeBack };
 }
-const labels = () => screen.queryAllByRole('button').map((b) => b.textContent);
+/** The buttons drawn, besides Copy (every message has it). */
+const labels = () => screen.queryAllByRole('button').filter((b) => !b.closest('[data-message-copy]')).map((b) => b.textContent);
 
 describe('the actions under a user message', () => {
   it('one button per action on offer, in the host\'s order, under the note', () => {
@@ -139,12 +140,14 @@ describe('Edit (take back)', () => {
     (s.src as unknown as { takeBack: unknown }).takeBack = tb;
     const put = vi.fn();
     render(<SessionView source={s.src} size="l" onTakeBack={put} takeBackFiles />);
-    expect(screen.queryByRole('status')).toBeNull();
+    // The notes drawn, besides the status line Copy has of its own.
+    const notes = () => screen.queryAllByRole('status').filter((el) => !el.closest('[data-message-copy]')).map((el) => el.textContent);
+    expect(notes()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(screen.getByRole('status').textContent).toMatch(/draft is full/i);
+    expect(notes()).toEqual([expect.stringMatching(/draft is full/i)]);
     expect(put, 'the message is not half-moved into the composer').not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(put).toHaveBeenCalledWith('Fix it');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(notes()).toEqual([]);
   });
 });

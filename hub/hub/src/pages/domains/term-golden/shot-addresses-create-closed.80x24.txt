@@ -1,0 +1,24 @@
+ Get a free address                                                   [× Close]
+ Anyone with the address can open it.
+ ──────────────────────────────────────────────────────────────────────────────
+ Computer
+ ┃ ● atlas ▾
+
+ What it opens
+ │ Another app, by port ▾
+
+ Port the app listens on
+ │ ____________________________________________________________________________
+
+ [ ] The app serves HTTPS itself
+
+ Name
+ │ ______________________________________________________________ [Random name]
+ 6 to 48 letters, digits and single hyphens, a letter first.
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ No new addresses are possible right now. Try again  [Cancel]   Create address
+ later.

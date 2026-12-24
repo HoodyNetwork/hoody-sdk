@@ -35,9 +35,9 @@ export function readStatus(w: unknown): SandboxStatus | null {
   if (fw !== 'ok' && fw !== 'degraded' && fw !== 'draining' && fw !== 'none') return null;
   const problems = strings(w.problems);
   if (!problems) return null;
-  // The daemon's own invariant: problems is empty exactly when firewall is not degraded. An answer that breaks it
-  // is not trusted as clean; it is read as degraded (the problems still show).
-  const firewall: Firewall = problems.length > 0 ? 'degraded' : fw;
+  // Every problem but a running hint (below) goes with a degraded firewall. An answer that breaks that is not trusted
+  // as clean; it is read as degraded (the problems still show).
+  const firewall: Firewall = problems.every(isRunningHint) ? fw : 'degraded';
   // Every documented field is required (the daemon always sends them): a
   // missing one, or a live read-back of the wrong shape, is malformed, never a clean default.
   if (!('rev' in w) || !('effective' in w) || !isObj(w.live)) return null;
@@ -75,6 +75,12 @@ export function readStatus(w: unknown): SandboxStatus | null {
  *  be running without its confinement. Shown on its own, prominently. */
 export function isUnconfinedLine(p: string): boolean {
   return /\bUNCONFINED\b/.test(p);
+}
+
+/** A line saying what the sandbox of the RUNNING program no longer covers, because files changed after it started (a
+ *  replaced hidden folder, a later mount). A restart fixes it; it says nothing about the saved policy or the firewall. */
+export function isRunningHint(p: string): boolean {
+  return /\bafter the program started\b/.test(p);
 }
 
 /** A line saying the live firewall table no longer matches the policy's committed fingerprint (missing, unreadable or

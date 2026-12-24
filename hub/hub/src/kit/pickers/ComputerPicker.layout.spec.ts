@@ -1,5 +1,6 @@
 // Playwright: the ComputerPicker as drawn. On a wide screen the popover is up to 640px and never past the screen,
-// and each row is one line: the name, then the place (and realm) at the line's end, inside the row. On a phone the
+// and each row is the name with its place under it on one edge, and the state (and realm) at the row's end, level with
+// both and inside the row. On a phone the
 // sheet holds every row with nothing past its edge (the aside wraps under the name). The Files page under All realms
 // lists every fixture computer: realm headings, stopped rows and the folded "Not running" group. The gallery's
 // long-realm sample (/_kit?tab=pieces) adds a long name and a long realm: wrapped, never past either edge.
@@ -40,11 +41,11 @@ const rowsOf = (dlg: ReturnType<Page['getByRole']>) =>
       const box = r.getBoundingClientRect();
       const label = r.querySelector<HTMLElement>('[class*="__label_"]')!.getBoundingClientRect();
       const aside = r.querySelector<HTMLElement>('[class*="__aside_"]')!.getBoundingClientRect();
-      return { name: r.textContent, row: { left: box.left, right: box.right }, label: { top: label.top, left: label.left, right: label.right, bottom: label.bottom }, aside: { top: aside.top, left: aside.left, right: aside.right } };
+      return { name: r.textContent, row: { top: box.top, bottom: box.bottom, left: box.left, right: box.right }, label: { top: label.top, left: label.left, right: label.right, bottom: label.bottom }, aside: { top: aside.top, bottom: aside.bottom, left: aside.left, right: aside.right } };
     }),
   );
 
-test('@pickerlayout wide: up to 640px, one line per row with the place at its end (1400x900)', async ({ page }) => {
+test('@pickerlayout wide: up to 640px, the state at each row\'s end, level with the name and its place (1400x900)', async ({ page }) => {
   const dlg = await openPicker(page, 1400, 900);
   const pop = await dlg.evaluate((d) => { const p = (d.closest('[data-placement]') ?? d).getBoundingClientRect(); return { width: p.width, right: p.right, vw: window.innerWidth }; });
   expect(pop.width, 'wide popover').toBeGreaterThan(600);
@@ -53,7 +54,7 @@ test('@pickerlayout wide: up to 640px, one line per row with the place at its en
   const rows = await rowsOf(dlg);
   expect(rows.length).toBeGreaterThan(5);
   for (const r of rows) {
-    expect(Math.abs(r.aside.top - r.label.top), `${r.name}: the aside is on the name's line`).toBeLessThanOrEqual(4);
+    expect(Math.abs((r.aside.top + r.aside.bottom) / 2 - (r.row.top + r.row.bottom) / 2), `${r.name}: the aside is level with the row's middle`).toBeLessThanOrEqual(4);
     expect(r.aside.left, `${r.name}: the aside comes after the name`).toBeGreaterThan(r.label.right);
     expect(r.aside.right, `${r.name}: the aside ends inside the row`).toBeLessThanOrEqual(r.row.right + 1);
   }

@@ -106,7 +106,7 @@ bun run test:term                         # terminal tests
 ```
 
 - Run ESLint from the app folder `hub/` inside the package (`cd hub && bunx eslint src/...`). From elsewhere the path-based rules do not match.
-- A whole-Hub `tsc` needs `NODE_OPTIONS=--max-old-space-size=6144`.
+- A whole-Hub `tsc` needs `NODE_OPTIONS=--max-old-space-size=8192`; with 6144 it may end with exit code 134, which says nothing about the types.
 - One terminal test file, from `hub/`: `NODE_ENV=test bun test --preload ./scripts/term/test-preload.ts src/<path>.term.test.tsx`. The preload installs the terminal loader; without it the file does not load.
 - Start Vitest through `hub:vitest` or `test`: both pass `--wasm-max-mem-pages=4096`, without which Vitest reserves about 6 GiB of address space.
 - `bun run check` needs a Playwright browser: `bunx playwright install chromium`.

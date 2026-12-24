@@ -10,15 +10,15 @@
  ─────────────────────────────────────────────────────────────────────────────█
  Which traffic                                                                █
                                                                               █
- Protocol
+ Protocol                                                                     █
  │ TCP ▾
 
  Ports
  │ ___________________________________________________________________________
- One port (443), a range (8000-8100) or a list (80,443). This blocks direct
- connections to port 22. SSH from Hoody keeps working: it does not pass
- through this firewall.
- This blocks 20 ports that the Hub's own programs use. You will be asked to
- type the computer's name.
+ One port (443), a range (8000-8100) or a list (80,443).
+
+ From addresses
+ │ 203.0.113.7, 198.51.100.0/24
+ IPv4 addresses or ranges (203.0.113.5, 10.0.0.0/8), separated by commas.
  ──────────────────────────────────────────────────────────────────────────────
                                                             [Cancel]  Add rule

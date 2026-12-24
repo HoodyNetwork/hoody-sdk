@@ -1,0 +1,14 @@
+{
+  "where.question": "Onde seu servidor deve ficar?",
+  "where.fixed": "O local de um servidor não pode ser alterado depois.",
+  "where.auto": "Automático",
+  "where.one": "Local do seu servidor",
+  "where.label": "Local",
+  "where.count_one": "{{count}} para escolher, no checkout do Hub na web",
+  "where.count_many": "{{count}} para escolher, no checkout do Hub na web",
+  "where.count_other": "{{count}} para escolher, no checkout do Hub na web",
+  "what.in":"{{plan}} em {{place}}",
+  "what.inAuto": "{{plan}} em {{place}} (automático)",
+  "go": "Comprar {{plan}} por {{amount}}",
+  "goNoPrice": "Comprar {{plan}}"
+}

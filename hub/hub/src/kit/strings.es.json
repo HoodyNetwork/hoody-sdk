@@ -125,6 +125,7 @@
   "select.more_many": "{{count}} coincidencias más. Escribe para acotar la lista.",
   "select.more_other": "{{count}} coincidencias más. Escribe para acotar la lista.",
   "faq.title": "Preguntas",
+  "faq.all": "Ver las {{total}} preguntas",
   "faq.peek": "Respuesta",
   "upgrade.near": "Cerca del límite: {{label}}",
   "upgrade.full": "Límite alcanzado: {{label}}",

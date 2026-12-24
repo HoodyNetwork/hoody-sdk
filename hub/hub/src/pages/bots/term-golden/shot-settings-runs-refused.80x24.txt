@@ -2,20 +2,20 @@
  Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
    │ / Search models and providers
-    Ensembles
-    ( ) Best of three
+    H Hoody AI                                                      Included
+    ( ) Hoody Free ▂▄___ Recommended
+    ( ) Hoody Fast
 
+   Use your own account
+   ┌─────────────────────┐ ┌─────────────────────┐ ┌─────────────────────┐    ▄
+   │ (•) Claude account  │ │ ( ) OpenAI account  │ │ ( ) Google account  │    █
+   │     Signed in with  │ │     Sign in with    │ │     Signed in with  │    █
+   │     Claude          │ │     ChatGPT         │ │     Google          │    █
+   │     via Claude Code │ │     OpenAI models   │ │     via Antigravity │    █
+   └─────────────────────┘ └─────────────────────┘ └─────────────────────┘
+   Answers run on your own plan, not on Hoody AI credit.
 
-   [OpenAI] [Set up a provider]
-
-   Use your account
-   ┌──────────────────────────────────┐ ┌──────────────────────────────────┐
-   │ (•) Claude account               │ │ ( ) Google account               │
-   │     via Claude Code on atlas     │ │     via Antigravity on atlas     │
-   │     Ready                        │ │     Ready                        │  █
-   └──────────────────────────────────┘ └──────────────────────────────────┘  █
-                                                                              █
-   ─────────────────────────────────────────────────────────────────────────  █
+   ─────────────────────────────────────────────────────────────────────────
 
    Claude model                    │ Claude Sonnet 5.5 ▾
  ──────────────────────────────────────────────────────────────────────────────

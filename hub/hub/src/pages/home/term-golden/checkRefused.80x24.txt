@@ -8,17 +8,17 @@
                                                                               █
  [Open Support]                                                               █
                                                                               █
- Choose a shared plan to get started, or rent a whole server with bare        █
- metal.                                                                       █
- [View shared plans] [Bare metal] [Add funds]                                 █
- Adding funds tops up your wallet. Choose a server separately.
- ─────────────────────────────────────────────────────────────────────────────
- Your own computers in the cloud, each with an                        [× Hide]
- AI agent. Reach them from anywhere.
+ Prefer a paid server?                                                        █
 
- ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
- https://hub.example.test/auth/home?realm=all#/onboarding
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses
 
- Open-source SDK and CLI
-
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐
+ ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │
+ ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │
+ ┃ shared machine.                 ┃  │ From $29.90 / month             │
+ ┃ From $10 / month                ┃  │ For 30 days, paid from your     │
+ ┃ Paid monthly from your wallet   ┃  │ wallet                          │
+ ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │
+ ┃ vCPU cores                    3 ┃  │ Cores                         4 │
+ ┃ Memory                     6 GB ┃  │ Memory                    32 GB │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

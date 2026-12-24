@@ -11,20 +11,30 @@ import { Icon } from '../icons';
 import s from './ModelChooser.module.css';
 
 type Props<V extends string> = Pick<RadioGroupProps<V>, 'label' | 'value' | 'onChange' | 'isDisabled'> & {
+  /** The group's id: a caller can bring the person here. */
+  id?: string;
+  /** One line under the title. */
+  help?: string;
   options: readonly (Option<V> & { title: string })[];
 };
 
-export function AccountCards<V extends string>({ label, options, value, onChange, isDisabled }: Props<V>) {
+export function AccountCards<V extends string>({ id: groupId, label, help, options, value, onChange, isDisabled }: Props<V>) {
   const id = useId();
   return (
     <RadioGroup
+      id={groupId}
       className={cx(f.field, s.accountGroup)}
       isDisabled={useFieldLock(isDisabled)}
       orientation="horizontal"
+      aria-describedby={help ? `${id}-help` : undefined}
       value={value ?? null}
       onChange={(v) => onChange(v as V)}
     >
-      <FieldLabel>{label}</FieldLabel>
+      <div className={s.accountHead}>
+        <FieldLabel>{label}</FieldLabel>
+        {/* Describes the group alone: as the field's own description React Aria would read it out again on every card. */}
+        {help && <p id={`${id}-help`} className={f.description}>{help}</p>}
+      </div>
       <div className={s.accountGrid}>
         {options.map((o) => (
           <Radio

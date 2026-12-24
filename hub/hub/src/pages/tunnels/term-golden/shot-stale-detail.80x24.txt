@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Tunnels                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Tunnels  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  !  Could not read this computer's tunnels                   Try again  Details
     The service is unavailable right now.
     Showing what was read now
  ‹ Tunnels  Esc
- :6379 inside this computer  · As of                                        [⋯]
-
+ :6379 inside this computer  · As of now                                    [⋯]
 
  Address
  Programs on this computer use this address to reach the service on your
  device. The address is private.
- 127.0.0.1:6379 ⧉ copy
+ 127.0.0.1:6379 [copy]
 
 
  Session
+ Streams   0 streams
+ Protocol  v2
 
- Connection address              192.0.2.x ⧉ copy                          Show
- Streams                                                              0 streams
- ──────────────────────────────────────────────────────────────────────────────
- Protocol                                                                    v2
- ──────────────────────────────────────────────────────────────────────────────
+ Connection address                  192.0.2.x [copy]                     Show
+
+
+
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

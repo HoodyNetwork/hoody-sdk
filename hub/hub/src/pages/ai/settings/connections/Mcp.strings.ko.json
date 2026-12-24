@@ -136,6 +136,7 @@
   "problem.env_key": "환경 변수 이름은 문자, 숫자, 밑줄로 구성되며 숫자로 시작할 수 없어요.",
   "problem.header_key": "헤더 이름에는 문자, 숫자, 하이픈을 써요.",
   "problem.header_reserved": "Accept, Content-Type, Last-Event-ID와 Mcp-로 시작하는 모든 헤더는 에이전트가 설정해요. 해당 헤더를 제거하세요.",
+  "problem.unadded": "“값 이름”이나 “값”에 입력한 내용이 아직 추가되지 않았어요. 두 입력란을 모두 채우고 “값 추가”를 누르거나, 두 입력란을 모두 비우세요.",
   "problem.duplicate_key": "같은 이름은 한 번만 쓸 수 있어요.",
   "allRealms": "MCP 서버를 보려면 상단 렐름 메뉴에서 렐름 하나를 선택하세요. 휴대폰에서는 렐름의 사각형 버튼을 누르세요.",
   "noComputer": "MCP 서버를 보려면 상단 바에서 컴퓨터를 선택하세요.",

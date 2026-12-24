@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
  Plus
  ──────────────────────────────────────────────────────────────────────────────
+   You buy
+   Plus
+   You’re adding a separate server. Your free server Vivid Hawk stays as it
+   is.
+
+ Where should your server be?
+ The location can't be changed later.
+ (•) Automatic
+     Hoody picks a location with room when you confirm.
+ ( ) DE Frankfurt, Germany
+ ( ) FI Helsinki, Finland
+ ( ) SG Singapore
+ ( ) US New York, United States (unavailable)                              Full
+
  ✗ Couldn't check the price.
    [Try again]
-
- Location
- │ Automatic (best available) ▾
- Hoody picks a location with room when you confirm.
-
-
-
-
-
-
-
-
-
-
 
 
 
  ──────────────────────────────────────────────────────────────────────────────
-                                                   [Cancel]   Confirm purchase
+                                                           [Cancel]   Buy Plus

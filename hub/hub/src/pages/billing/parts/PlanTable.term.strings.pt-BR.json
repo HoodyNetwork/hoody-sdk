@@ -1,0 +1,18 @@
+{
+  "table.buy": "Você compra",
+  "table.item": "{{plan}}, um servidor separado",
+  "table.pay": "Você paga",
+  "table.month": "{{amount}} por mês",
+  "table.each_one": "{{amount}} a cada {{count}} mês pelo preço de hoje",
+  "table.each_many": "{{amount}} a cada {{count}} de meses pelo preço de hoje",
+  "table.each_other": "{{amount}} a cada {{count}} meses pelo preço de hoje",
+  "table.eachYear": "{{amount}} por ano pelo preço de hoje",
+  "table.fromWallet": "{{price}}, da sua carteira",
+  "table.wallet": "Saldo da carteira",
+  "table.now": "{{now}} agora",
+  "table.nowAfter": "{{now}} agora, {{after}} depois",
+  "table.nowShort": "{{now}} agora, faltam {{short}}",
+  "table.credit": "Crédito por indicação",
+  "table.creditFirst": "{{amount}}, usado primeiro",
+  "table.short": "Faltam"
+}

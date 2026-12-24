@@ -60,6 +60,7 @@
   "delete.title": "Delete this chat?",
   "delete.go": "Delete chat",
   "delete.body": "This removes the chat and its history for good. Anything running in it stops.",
+  "delete.bodyOn": "This removes the chat and its history on {{computer}} for good. Anything running in it stops.",
   "delete.live": "Still open somewhere else. Close it there, then press Delete chat again.",
   "delete.missing": "This chat could not be found for you. Nothing was deleted.",
   "delete.absent": "This chat could not be found for you any more. It may have been deleted.",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "Off for this chat.",
   "autoReview.src.agent.on": "On: the chat's agent turns it on.",
   "autoReview.src.agent.off": "Off: the chat's agent turns it off.",
-  "autoReview.src.default": "Off: nothing turns it on.",
+  "autoReview.src.default": "Off. Turn it on here for this chat.",
   "autoReview.dismiss": "Stop tracking",
   "autoReview.dismissWarn": "Only stop tracking if you know it did not go through.",
   "reviewNow.title": "Review now",
@@ -118,5 +119,12 @@
   "review.err.other": "The agent did not accept this. Nothing changed.",
   "autoReview.src.settings.chatOn": "Off on this computer. Switch off to clear this chat's own On.",
   "review.err.changed": "These settings changed elsewhere since they were read. Nothing was changed: check them and save again.",
-  "review.appliesUnconfirmed": "Applies now; its save wasn't confirmed, so a restart may undo it."
+  "review.appliesUnconfirmed": "Applies now; its save wasn't confirmed, so a restart may undo it.",
+  "autoReview.nowUnsaved": "Save the switch first, or put it back.",
+  "autoReview.nowWaits": "Wait until the switch's change is settled.",
+  "chip.on": "Review on",
+  "chip.off": "Review off",
+  "chip.blocked": "Review can't run",
+  "chip.unknown": "Review",
+  "chip.name": "{{state}}: automatic review of the agent's work"
 }

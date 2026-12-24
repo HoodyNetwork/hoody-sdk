@@ -1,0 +1,233 @@
+Theme document: version 3, catalogue version 2 (the catalogue below; write cv 2), at most 32768 bytes.
+Every key below is required. Where a part can follow something else, use its sentinel:
+  "default": the Full Hub's value for this part
+  "account": follow the account's ready-made theme
+
+Document:
+root: object with exactly these keys:
+  v: exactly 3
+  name (theme.name): plain text, 1 to 32 characters
+  reason (theme.reason): plain text, 1 to 200 characters
+  look: one of these 3 forms:
+    form 1: exactly "account"
+    form 2: object with exactly these keys:
+      builtin: one of "hoody"
+    form 3: object with exactly these keys:
+      accent: colour "#rrggbb"
+      ground: colour "#rrggbb"
+      corners: one of "cut", "square", "round"
+      radius: number from 2 to 12 in steps of 1
+      face: one of "geist", "geist-mono", "oxanium"
+      spacing: one of "regular", "roomy"
+  nav: one of these 3 forms:
+    form 1: exactly "account"
+    form 2: exactly "default"
+    form 3: object with exactly these keys:
+      groups: list of at most 8, each:
+        -: object with exactly these keys:
+          label: one of these 2 forms:
+            form 1: exactly "default"
+            form 2: one of these 2 forms:
+              form 1: object with exactly these keys:
+                key: one of the label keys (catalogue)
+              form 2: object with exactly these keys:
+                text: object with every key of "en", "de", "es", "fr", "it", "pt-BR", "tr", "ar", "id", "ja", "ko", "zh-Hans", each:
+                  *: plain text, at most 40 characters (may be empty)
+          entries: list of at most 16, no two with the same id, each:
+            -: object with exactly these keys:
+              id: one of the destinations (catalogue)
+              label: one of these 2 forms:
+                form 1: exactly "default"
+                form 2: one of these 2 forms:
+                  form 1: object with exactly these keys:
+                    key: one of the label keys (catalogue)
+                  form 2: object with exactly these keys:
+                    text: object with every key of "en", "de", "es", "fr", "it", "pt-BR", "tr", "ar", "id", "ja", "ko", "zh-Hans", each:
+                      *: plain text, at most 40 characters (may be empty)
+              icon: one of these 2 forms:
+                form 1: exactly "default"
+                form 2: one of the icons (catalogue)
+      more: one of "drawer", "menu", "none"
+      tabs: list of at most 5 ids, each one of the destinations (catalogue)
+      marks: object with exactly these keys:
+        bots: one of "chip", "row", "none"
+        counts: one of "number", "dot", "none"
+      mode: one of the nav modes (catalogue)
+  layout: one of these 3 forms:
+    form 1: exactly "account"
+    form 2: exactly "default"
+    form 3: object with exactly these keys:
+      shell: one of these 2 forms:
+        form 1: exactly "default"
+        form 2: one of the shells (catalogue)
+      tokens: one of these 2 forms:
+        form 1: exactly "default"
+        form 2: object with exactly these keys:
+          sidebarWidth: number from 200 to 360 in steps of 4
+          topbarHeight: number from 40 to 96 in steps of 4
+          contentMax: number from 720 to 2400 in steps of 40
+      density: one of "default", "normal", "compact"
+      pages: object with exactly these keys:
+        home: one of these 2 forms:
+          form 1: exactly "default"
+          form 2: object with exactly these keys:
+            view: one of "default", "main"
+            views: object with exactly these keys:
+              main: one of these 2 forms:
+                form 1: exactly "default"
+                form 2: object with exactly these keys:
+                  dashboard: one of these 2 forms:
+                    form 1: exactly "default"
+                    form 2: object with exactly these keys:
+                      variant: one of "default", "grid", "ordered"
+                      detail: exactly "default"
+                      columns: one of "default", 1, 2, 3, 4
+                      density: one of "default", "normal", "compact"
+                      slots: object with every key of "top", "main", "side", each:
+                        *: list of at most 24, no two with the same block, each:
+                          -: object with exactly these keys:
+                            block: one of "home.welcome", "home.computers", "home.usage" (block ids of home; each only at its own addresses and slots, see blocks)
+                            size: one of "default", "xs", "s", "m", "l", "xl", "full"
+                            params: one of these 3 forms:
+                              form 1: exactly "default"
+                              form 2: object with exactly these keys:
+                                range: one of "day", "week", "month"
+                              form 3: object with exactly these keys:
+                                view: one of "rows", "cards"
+                      nested: {} (an empty object)
+        programs: one of these 2 forms:
+          form 1: exactly "default"
+          form 2: object with exactly these keys:
+            view: one of "default", "running", "apps"
+            views: object with exactly these keys:
+              running: one of these 2 forms:
+                form 1: exactly "default"
+                form 2: object with exactly these keys:
+                  list: one of these 2 forms:
+                    form 1: exactly "default"
+                    form 2: object with exactly these keys:
+                      variant: one of "default", "side", "fill"
+                      detail: one of "default", "side", "replace"
+                      columns: exactly "default"
+                      density: one of "default", "normal", "compact"
+                      slots: object with every key of "top", "main", each:
+                        *: list of at most 24, no two with the same block, each:
+                          -: object with exactly these keys:
+                            block: one of "programs.list" (block ids of programs; each only at its own addresses and slots, see blocks)
+                            size: one of "default", "xs", "s", "m", "l", "xl", "full"
+                            params: one of these 3 forms:
+                              form 1: exactly "default"
+                              form 2: object with exactly these keys:
+                                range: one of "day", "week", "month"
+                              form 3: object with exactly these keys:
+                                view: one of "rows", "cards"
+                      nested: object with exactly these keys:
+                        detail: one of these 2 forms:
+                          form 1: exactly "default"
+                          form 2: object with exactly these keys:
+                            variant: one of "default", "aside", "plain"
+                            detail: exactly "default"
+                            columns: exactly "default"
+                            density: one of "default", "normal", "compact"
+                            slots: object with every key of "main", "side", each:
+                              *: list of at most 24, no two with the same block, each:
+                                -: object with exactly these keys:
+                                  block: one of "programs.list" (block ids of programs; each only at its own addresses and slots, see blocks)
+                                  size: one of "default", "xs", "s", "m", "l", "xl", "full"
+                                  params: one of these 3 forms:
+                                    form 1: exactly "default"
+                                    form 2: object with exactly these keys:
+                                      range: one of "day", "week", "month"
+                                    form 3: object with exactly these keys:
+                                      view: one of "rows", "cards"
+                            nested: {} (an empty object)
+              apps: one of these 2 forms:
+                form 1: exactly "default"
+                form 2: object with exactly these keys:
+                  list: one of these 2 forms:
+                    form 1: exactly "default"
+                    form 2: object with exactly these keys:
+                      variant: one of "default", "side", "fill"
+                      detail: one of "default", "side", "replace"
+                      columns: exactly "default"
+                      density: one of "default", "normal", "compact"
+                      slots: object with every key of "top", "main", each:
+                        *: list of at most 24, no two with the same block, each:
+                          -: object with exactly these keys:
+                            block: one of "programs.list" (block ids of programs; each only at its own addresses and slots, see blocks)
+                            size: one of "default", "xs", "s", "m", "l", "xl", "full"
+                            params: one of these 3 forms:
+                              form 1: exactly "default"
+                              form 2: object with exactly these keys:
+                                range: one of "day", "week", "month"
+                              form 3: object with exactly these keys:
+                                view: one of "rows", "cards"
+                      nested: {} (an empty object)
+        computers: one of these 2 forms:
+          form 1: exactly "default"
+          form 2: object with exactly these keys:
+            view: one of "default", "computers"
+            views: object with exactly these keys:
+              computers: one of these 2 forms:
+                form 1: exactly "default"
+                form 2: object with exactly these keys:
+                  table: one of these 2 forms:
+                    form 1: exactly "default"
+                    form 2: object with exactly these keys:
+                      variant: one of "default", "plain"
+                      detail: exactly "default"
+                      columns: exactly "default"
+                      density: one of "default", "normal", "compact"
+                      slots: object with every key of "top", "main", each:
+                        *: list of at most 24, no two with the same block, each:
+                          -: object with exactly these keys:
+                            block: one of "computers.list", "computers.notices" (block ids of computers; each only at its own addresses and slots, see blocks)
+                            size: one of "default", "xs", "s", "m", "l", "xl", "full"
+                            params: one of these 3 forms:
+                              form 1: exactly "default"
+                              form 2: object with exactly these keys:
+                                range: one of "day", "week", "month"
+                              form 3: object with exactly these keys:
+                                view: one of "rows", "cards"
+                      nested: {} (an empty object)
+                  item: one of these 2 forms:
+                    form 1: exactly "default"
+                    form 2: object with exactly these keys:
+                      variant: one of "default", "aside", "plain"
+                      detail: exactly "default"
+                      columns: exactly "default"
+                      density: one of "default", "normal", "compact"
+                      slots: object with every key of "main", "side", each:
+                        *: list of at most 24, no two with the same block, each:
+                          -: object with exactly these keys:
+                            block: one of "computers.list", "computers.notices" (block ids of computers; each only at its own addresses and slots, see blocks)
+                            size: one of "default", "xs", "s", "m", "l", "xl", "full"
+                            params: one of these 3 forms:
+                              form 1: exactly "default"
+                              form 2: object with exactly these keys:
+                                range: one of "day", "week", "month"
+                              form 3: object with exactly these keys:
+                                view: one of "rows", "cards"
+                      nested: {} (an empty object)
+
+Catalogue (static; every id you use must come from here):
+pages: home, programs, computers
+shells: sidebar, simple
+regions: notice, side, top, main
+slots: main, side, top
+sizes: xs, s, m, l, xl, full
+nav modes: list, rail, strip, tabs
+destinations: home, programs, computers, ai, files, settings
+label keys: nav.home, nav.programs, nav.computers, nav.ai, nav.files, nav.settings
+icons: home, grid, server, sparkle, folder, gear
+blocks (a block sits only at one of its addresses "<view>/<screen>[/<nested>]", i.e. layout.pages.<page>.views.<view>.<screen>[.nested.<nested>], in one of its slots, at most once per arrangement):
+  home.welcome (block.home.welcome): page home; at main/dashboard; slots main, top; sizes m, l, full; default main/dashboard top/full; params none
+  home.computers (block.home.computers): page home; at main/dashboard; slots main, side; sizes s, m, l; default main/dashboard main/m; params none
+  home.usage (block.home.usage): page home; at main/dashboard; slots main, side; sizes s, m; default main/dashboard side/s; params below
+    params: object with exactly these keys:
+      range: one of "day", "week", "month"
+  programs.list (block.programs.list): page programs; at running/list, apps/list; slots main; sizes l, full; default running/list main/full; params none
+  computers.list (block.computers.list): page computers; at computers/table; slots main; sizes m, l, full; default computers/table main/full; params below
+    params: object with exactly these keys:
+      view: one of "rows", "cards"
+  computers.notices (block.computers.notices): page computers; at computers/table, computers/item; slots top, side; sizes s, m; default computers/table top/m; params none

@@ -8,19 +8,19 @@
  Board                 │  / Search domains           Filters ▾      33 domains  [Sort by]  [↻ Refresh]  View options ▾█
  Demo                  │                                                                                              █
  Vault                 │  ▾ Needs attention · 5                                                                      ██
-                       │  ▌    ‖  ember-lab.com                                   ✗ Paused             [Review pause]██
+                       │  ▌       ember-lab.com                                   ✗ Paused             [Review pause]██
 On atlas ▾             │          Expires Feb 13, 2027                                                               ██
  Programs              │                                                                                             ██
- Schedules             │       @  cedar-garden.xyz                                ✗ Paused              [Check email]██
+ Schedules             │          cedar-garden.xyz                                ✗ Paused              [Check email]██
  Scripts               │          Expires Feb 22, 2027                                                               ██
  Logs                  │                                                                                             ██
- Tunnels               │       @  acme-storefront.com                             ● Confirm email       [Check email]██
+ Tunnels               │          acme-storefront.com                             ● Confirm email       [Check email]██
  Notes                 │          Confirm by Nov 20, 2026                                                            ██
- AI                    │                                                                                             ██
+ AI    Waiting for you │                                                                                             ██
  VMs                   │          borealis.shop                                   ● Expired          [Review renewal]██
                        │          Expired Nov 5, 2026                                                                ░█
                        │                                                                                             ░█
-                       │       ◷  atlas-notes.org                                 ● Registering         [Check again]░█
+                       │          atlas-notes.org                                 ● Registering         [Check again]░█
                        │                                                                                             ░█
                        │  ▾ Your domains · 28                                                                        ░█
                        │      A ada.dev                                   Auto-renews Nov 25, 2026                  ⋯░█

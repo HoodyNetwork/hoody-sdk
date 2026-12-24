@@ -1,0 +1,12 @@
+{
+  "where.question": "Di mana server Anda akan ditempatkan?",
+  "where.fixed": "Lokasi server tidak dapat diubah setelahnya.",
+  "where.auto": "Otomatis",
+  "where.one": "Lokasi server Anda",
+  "where.label": "Lokasi",
+  "where.count_other": "{{count}} pilihan, saat checkout di Hub web",
+  "what.in":"{{plan}} di {{place}}",
+  "what.inAuto": "{{plan}} di {{place}} (otomatis)",
+  "go": "Beli {{plan}} seharga {{amount}}",
+  "goNoPrice": "Beli {{plan}}"
+}

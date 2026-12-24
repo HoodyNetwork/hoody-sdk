@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Domains
+ Computers             │     Mail                │ shop.example.test  ● Waiting for verification                    [⋯]
+ Files                 │   @ Addresses           │
+ Bots                  │  ▌  Domains             │
+▌Email               3 │     Forwarding          │
+ Domains               │     Webhooks            │ · Verifying your domain
+ Board                 │     Senders             │   You prove shop.example.test is yours by adding a DNS record. You
+ Demo                  │     Usage               │   can find the steps and records in All realms.
+ Vault                 │                         │
+                       │   Inboxes               │   [Show all realms]
+On atlas ▾             │   A ada@hoody.email  2  │
+ Programs              │   A work@ada.hoody.… 1  │
+ Schedules             │   O orders@hoodymail.…  │
+ Scripts               │                         │
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │
+ AI    Waiting for you │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

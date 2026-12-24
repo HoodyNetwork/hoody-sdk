@@ -1,8 +1,11 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                                     [Use with your agent]
  Answer requests, follow tasks and choose who can reach your Bots.
- !  atlas: This shared link can't use Bot     Open computer  Try again  Details
-    links. Ask the owner for “Bot links”.
+ !  atlas: This sign-in can't use Bot links.  Open computer  Try again  Details
+    Ask whoever gave you its access key for
+    “Bot links”. If the key is yours, leave
+    the Hub, run hoody login with your
+    account, then run hoody hub again.
  · No Bot lists available
    The Hub couldn’t check any of the running computers for Bots.
 
@@ -18,7 +21,4 @@
  ▸ Which model answers me, and which do the Bot's helpers use?
  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
  ▸ What is the file that Save as HTML makes?
-
-
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

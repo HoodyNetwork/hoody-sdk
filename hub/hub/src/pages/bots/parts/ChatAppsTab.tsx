@@ -42,12 +42,13 @@ import {
   type Tone,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { badgeCount, nextStep, setupSteps, waitingOf, type Waiting } from '../chatFlow';
+import { badgeCount, nextStep, onOtherComputer, setupSteps, waitingOf, type Waiting } from '../chatFlow';
 import { adoptDemo, beginIssue, clearCode, settlePress, useCodeMayHaveChanged, useHeldCode } from '../codes';
 import { NAME_MAX, effectiveOf, tooLong } from '../chatSettings';
-import { heldAttempt, freshOwnerIds, homeFree, ownerCodeOff, ownerless, useChannelSetup } from '../data';
+import { CHANNEL_KINDS, heldAttempt, freshOwnerIds, homeFree, ownerCodeOff, ownerless, useChannelSetup } from '../data';
 import type { BotView, Change, Channel, ChannelChange, ChannelKind, ChannelSettings, ChannelVars } from '../data';
 import strings from '../strings.en.json';
+import { appKinds, needWord } from '../tabApps';
 import { dialogOutcome } from './Bits';
 import { ChatsSection } from './ChatChats';
 import { OwnerPaired, OwnerSteps } from './ChatFlow';
@@ -60,7 +61,6 @@ import { kindCell } from './KindCell';
 import l from './link.module.css';
 import s from './pane.module.css';
 
-const KINDS: readonly ChannelKind[] = ['telegram', 'slack', 'discord'];
 const TONE: Record<Channel['state'], Tone> = {
   running: 'ok',
   starting: 'info',
@@ -110,14 +110,17 @@ function appsSummaryLine(rows: readonly Channel[], paused: boolean, t: T): strin
   return parts.filter(Boolean).join(' · ');
 }
 
-/** What one wait says in the Needs column and on its fix action. */
-const needWord = (w: Waiting, t: T) => (w.kind === 'requested' ? t('apps.need.requested', { count: w.count }) : t(`apps.need.${w.kind}`));
 const waitText = (w: Waiting, t: T) => (w.kind === 'requested' ? t('flow.wait.requested', { count: w.count }) : t(`flow.wait.${w.kind}`));
 
 function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props) {
   const t = useStrings(strings);
   const [app, setApp] = useSearchParam('app');
-  const rows = channels ?? [];
+  // The tab's own order (tabApps.ts): by kind, and two connections of one app as the agent lists them.
+  const rows = useMemo(() => CHANNEL_KINDS.flatMap((k) => (channels ?? []).filter((c) => c.kind === k)), [channels]);
+  // The apps not connected yet, once the list is read: each with its own Set up under the table.
+  const free = channels ? appKinds(rows.map((c) => c.kind)).free : [];
+  // The app the add flow opens on when its own Set up was pressed; null: the flow asks which.
+  const [addKind, setAddKind] = useState<ChannelKind | null>(null);
   // The app just made by the add flow: its drawer opens on it at once, from the create's own answer, until the list has it.
   const [made, setMade] = useState<Channel | null>(null);
   // Only until the list has it: then the list is the truth, and an app it later drops is gone (never the old answer).
@@ -139,6 +142,10 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
     setStartAt({ id: c.id, step: 'owner' });
     setApp(c.id);
   };
+  const openAdd = (kind: ChannelKind | null) => {
+    setAddKind(kind);
+    setApp('new');
+  };
   const [allOpen, setAllOpen] = useState(false);
   const [removing, setRemoving] = useState<Channel | null>(null);
   const paused = settings?.paused === true;
@@ -154,16 +161,16 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
       return waits.length === 1 ? first : t('apps.needsMore', { first, count: waits.length - 1 });
     };
     return [
-      appCol.accessor('label', { id: 'app', enableSorting: false, header: t('apps.col.app'), meta: { pinned: true, size: 'fit' } }),
-      // The app's own logo right before its name.
+      // The app's own logo, then the connection's name (KindCell: the terminal draws the name alone).
+      appCol.accessor('label', { id: 'app', enableSorting: false, header: t('apps.col.app'), meta: { pinned: true, size: 'fit', fitPad: 24, fitText: (c: Channel) => c.label }, cell: (x) => kindCell(x.row.original, t) }),
       appCol.accessor('kind', {
         id: 'kind',
         enableSorting: false,
         header: t('apps.col.kind'),
         // Shed before the state (priority 3: the state is the row's own fact, the kind the glance does not need).
-        meta: { size: 'fit', priority: 3, fitPad: 22, fitText: (c: Channel) => t(`chan.kind.${c.kind}`) },
-        // The logo, then the name (KindCell: the terminal draws the name alone).
-        cell: (x) => kindCell(x.getValue(), t),
+        // Its name in words: its logo is the row's own, before the connection's name.
+        meta: { size: 'fit', priority: 3, fitText: (c: Channel) => t(`chan.kind.${c.kind}`) },
+        cell: (x) => t(`chan.kind.${x.getValue()}`),
       }),
       appCol.accessor('state', {
         id: 'state',
@@ -216,7 +223,7 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
   const busy = change.running || change.outcome === 'pending';
   const busyWhy = change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {};
   const menu: MenuList = [{ id: 'apps-settings', label: t('set.bot.open'), icon: 'settings', opens: true, isDisabled: busy, ...busyWhy, onAction: () => setAllOpen(true) }];
-  const add: ActionSpec = { id: 'apps-add', label: t('chan.add'), icon: 'plus', opens: 'dialog', onPress: () => setApp('new') };
+  const add: ActionSpec = { id: 'apps-add', label: t('chan.add'), icon: 'plus', opens: 'dialog', onPress: () => openAdd(null) };
   const notices: ReactNode[] = [];
   if (pause.outcome === 'pending') notices.push(<OutcomeBanner key="pause-maybe" kind="pending" title={t(paused ? 'chan.resume.maybe' : 'chan.pause.maybe')} body={t('chan.pause.maybeBody')} attempt={heldAttempt(pause)} onCheck={() => pause.readBack()} onDismiss={() => pause.dismiss()} />);
   if (pause.outcome === 'failed') notices.push(<OutcomeBanner key="pause-failed" kind="failed" title={t('chan.failed')} />);
@@ -234,26 +241,18 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
           state={loading ? { kind: 'loading', variant: 'table' } : { kind: 'ready' }}
           flush={rows.length > 0}
         >
-          {rows.length === 0 ? (
+          {rows.length === 0 && free.length > 0 ? (
+            // None connected: every app the Bot can use, each with its own Set up, in the card itself.
+            <FreeApps kinds={free} title={t('chan.empty')} onSetUp={openAdd} />
+          ) : rows.length === 0 ? (
+            // The list was not read: which apps are connected is not known, so one button that asks which to add.
             <EmptyState
               size="sm"
               icon="bell"
               title={t('chan.empty')}
-              body={
-                <>
-                  {t('chan.emptyBody')}
-                  <span className={s.platforms}>
-                    {KINDS.map((k) => (
-                      <span key={k} className={s.platform}>
-                        <Icon name={k} />
-                        {t(`chan.kind.${k}`)}
-                      </span>
-                    ))}
-                  </span>
-                </>
-              }
+              body={t('chan.emptyBody')}
               action={
-                <Button variant="primary" icon="plus" onPress={() => setApp('new')}>
+                <Button variant="primary" icon="plus" onPress={() => openAdd(null)}>
                   {t('chan.add')}
                 </Button>
               }
@@ -274,6 +273,11 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
           )}
         </AnatomySection>
       </div>
+      {rows.length > 0 && free.length > 0 && (
+        <AnatomySection id="bot-apps-free" title={t('apps.free')} state={{ kind: 'ready' }}>
+          <FreeApps kinds={free} onSetUp={openAdd} />
+        </AnatomySection>
+      )}
       {allOpen && settings && <AllAppsSettings settings={settings} change={change} open onOpenChange={setAllOpen} />}
       <ConfirmDialog
         overlayId="bots-chat-apps-remove-row"
@@ -288,8 +292,32 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
         onCheck={() => change.readBack()}
         onConfirm={() => removing && void change.run({ channelId: removing.id, action: 'remove' }).then((r) => r.outcome === 'done' && setRemoving(null))}
       />
-      {drawerOpen && <ChannelDrawer key={app} bot={bot} channel={current} channelCount={rows.length} start={start} startStep={startAt !== null && startAt.id === app ? startAt.step : undefined} onCreated={openMade} onClose={() => setApp(undefined)} change={change} botPaused={settings?.ok !== true || paused || pause.running || pause.outcome === 'pending'} />}
+      {drawerOpen && <ChannelDrawer key={app} bot={bot} channel={current} channelCount={rows.length} start={start} addKind={addKind} startStep={startAt !== null && startAt.id === app ? startAt.step : undefined} onCreated={openMade} onClose={() => { setAddKind(null); setApp(undefined); }} change={change} botPaused={settings?.ok !== true || paused || pause.running || pause.outcome === 'pending'} />}
     </Stack>
+  );
+}
+
+/** The apps that can still be set up, one row each: its logo and name, what it takes, and Set up, which opens the add flow on it. */
+function FreeApps({ kinds, title, onSetUp }: { kinds: readonly ChannelKind[]; title?: string; onSetUp: (kind: ChannelKind) => void }) {
+  const t = useStrings(strings);
+  return (
+    <SettingGroup {...(title !== undefined ? { title } : { label: t('apps.free') })}>
+      {CHANNEL_KINDS.map((k) =>
+        kinds.includes(k) ? (
+          <SettingRow
+            key={k}
+            data-free-app={k}
+            label={<KindName kind={k} />}
+            help={t(`chan.kind.${k}.help`)}
+            actions={
+              <Button size="sm" variant="secondary" aria-label={t('apps.freeGoFor', { app: t(`chan.kind.${k}`) })} onPress={() => onSetUp(k)}>
+                {t('apps.freeGo')}
+              </Button>
+            }
+          />
+        ) : null,
+      )}
+    </SettingGroup>
   );
 }
 
@@ -310,12 +338,12 @@ function KindName({ kind }: { kind: ChannelKind }) {
   );
 }
 
-function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated, onClose, change, botPaused }: { bot: BotView; channel: Channel | undefined; channelCount: number; start: Section; /** The Setup step to open first (Owner, after the add flow). */ startStep?: 'owner' | undefined; /** The add flow connected an app: the page opens it. */ onCreated: (c: Channel) => void; onClose: () => void; change: ChangeT; /** The Bot's own pause of every app is on, changing, or not read: a restart would not start the app. */ botPaused: boolean }) {
+function ChannelDrawer({ bot, channel, channelCount, start, addKind, startStep, onCreated, onClose, change, botPaused }: { bot: BotView; channel: Channel | undefined; channelCount: number; start: Section; /** The add flow starts with this app chosen, on its connect step (its own Set up was pressed). */ addKind: ChannelKind | null; /** The Setup step to open first (Owner, after the add flow). */ startStep?: 'owner' | undefined; /** The add flow connected an app: the page opens it. */ onCreated: (c: Channel) => void; onClose: () => void; change: ChangeT; /** The Bot's own pause of every app is on, changing, or not read: a restart would not start the app. */ botPaused: boolean }) {
   const t = useStrings(strings);
   const adding = channel === undefined;
   const [section, setSection] = useState<Section>(channel === undefined ? 'setup' : start);
-  const [step, setStep] = useState(0);
-  const [kind, setKind] = useState<ChannelKind>('telegram');
+  const [step, setStep] = useState(addKind === null ? 0 : 1);
+  const [kind, setKind] = useState<ChannelKind>(addKind ?? 'telegram');
   const [label, setLabel] = useState('');
   const [token, setToken] = useState('');
   const [appToken, setAppToken] = useState('');
@@ -422,6 +450,10 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
   const [optionsOpen, setOptionsOpen] = useState(false);
   // The name field starts from the saved name and saves with the same unsaved-change footer row.
   const [name, setName] = useState(channel?.label ?? '');
+  // On a copied computer the agent still calls the app enabled while nothing runs it here: it reads as off, so the switch,
+  // like the band's button, sends the one change that makes it run here (enabled true), never a pause.
+  const elsewhere = channel !== undefined && onOtherComputer(channel);
+  const isOn = channel !== undefined && channel.enabled && !elsewhere;
   const nameDirty = channel !== undefined && name.trim() !== channel.label;
   const nameSendable = nameDirty && name.trim() !== '' && !tooLong(name.trim());
   const settingsFoot = useSettingsSave({
@@ -575,7 +607,7 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
           summary: adding ? t('chan.connectFirst') : t('chan.chatsShort', { count: channel.chats }),
           state: draftDirty(chatDraft) ? t('chan.edited') : undefined },
         { id: 'settings', icon: 'sliders', label: t('chan.rail.settings'), isDisabled: adding,
-          summary: adding ? t('chan.connectFirst') : t(channel.enabled ? 'set.on' : 'set.off'),
+          summary: adding ? t('chan.connectFirst') : t(isOn ? 'set.on' : 'set.off'),
           state: !adding && (draftDirty(draft) || name.trim() !== channel.label) ? t('chan.edited') : undefined },
       ]}
       active={section}
@@ -591,6 +623,21 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
       <div className={s.settingsBody}>
         {change.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('chan.maybe')} body={t('chan.maybeBody')} attempt={heldAttempt(change)} onCheck={() => change.readBack()} onDismiss={() => change.dismiss()} />}
         <ChangeFailed change={change} />
+        {/* Above every section, so the words are read before either control that turns the app on here (this button, the
+            switch in Settings). */}
+        {channel && elsewhere && (
+          <Band
+            tone="warn"
+            size="table" /* noDetails: the app belongs to the computer this one was copied from, nothing was refused */
+            actions={
+              <Button size="sm" variant="secondary" busy={change.running} isDisabled={change.outcome === 'pending'} onPress={() => void change.run({ channelId: channel.id, action: 'enable' })}>
+                {t('setup.elsewhere.go')}
+              </Button>
+            }
+          >
+            {t('setup.elsewhere')}
+          </Band>
+        )}
         {section === 'setup' && adding && (
           <section ref={addTrack} className={s.settingsSection} aria-label={t('chan.rail.setup')}>
             <Track label={t('chan.addFlow.steps')} open={step === 0 ? 'kind' : 'connect'} onOpen={(id) => !locked && setStep(id === 'kind' ? 0 : 1)}>
@@ -601,7 +648,7 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
                     label={t('chan.kind')}
                     value={kind}
                     onChange={setKind}
-                    options={KINDS.map((k) => ({ value: k, name: t(`chan.kind.${k}`), line: t(`chan.kind.${k}.help`), icon: k }))}
+                    options={CHANNEL_KINDS.map((k) => ({ value: k, name: t(`chan.kind.${k}`), line: t(`chan.kind.${k}.help`), icon: k }))}
                   />
                 ) : null}
               </TrackStep>
@@ -806,8 +853,8 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
                 <SettingSwitch
                   label={t('chan.enabled', { name: channel.label })}
                   help={t('chan.enabled.help')}
-                  isSelected={channel.enabled}
-                  isDisabled={change.running}
+                  isSelected={isOn}
+                  isDisabled={change.running || change.outcome === 'pending'}
                   onChange={(v) => void change.run({ channelId: channel.id, action: v ? 'enable' : 'disable' })}
                 />
               </SettingGroup>

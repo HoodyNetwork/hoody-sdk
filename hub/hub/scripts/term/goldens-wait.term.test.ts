@@ -6,7 +6,11 @@ import { afterAll, expect, test } from 'bun:test';
 afterAll(async () => { (await import('./clock')).thawClock(); });
 import fs from 'node:fs';
 import path from 'node:path';
+import tunnelStrings from '../../src/pages/tunnels/strings.en.json';
 
+// The late shot's own title: the tunnels fixture's pull listener on 127.0.0.1:6379 (since 12-15 ":6379 inside this
+// computer", read from the strings so a copy change follows).
+const PULL_TITLE = tunnelStrings['detail.titlePull'].replace('{{port}}', '6379');
 const TMP = path.join(import.meta.dir, '..', '..', '.term-cache', 'tmp', `goldens-wait-${process.pid}`);
 afterAll(() => fs.rmSync(TMP, { recursive: true, force: true }));
 const LOADING = ' ░░░░░░░░░░\n ░░░░░░';
@@ -43,7 +47,7 @@ test('a late first frame is waited out at 80x24 and 120x40; a text that never co
   for (const size of ['80x24', '120x40']) {
     const f = fs.readFileSync(path.join(dir, `shot-pull-detail.${size}.txt`), 'utf8');
     expect(f).not.toContain('░░░░░░░░░░');
-    expect(f).toContain('Inside this computer');
+    expect(f).toContain(PULL_TITLE);
     // At 80x24 the text sits under the fold: there the tree answered the wait.
     if (size === '120x40') expect(frameShows(f, late.waitForText!)).toBe(true);
   }

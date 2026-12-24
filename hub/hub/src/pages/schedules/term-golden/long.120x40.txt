@@ -16,7 +16,7 @@ On atlas ▾             │    in 4 minutes            Watch the build   Agent 
  Logs                  │    in 9 hours              Nightly backup 3   Command     · Not run yet          [■ on ]    ⋯█
  Tunnels               │    in 9 hours              Nightly backup 4   Command     · Not run yet          [■ on ]    ⋯█
  Notes                 │    in 9 hours              Nightly backup 5   Command     · Not run yet          [■ on ]    ⋯█
- AI                    │    in 9 hours              Nightly backup 6   Command     · Not run yet          [■ on ]    ⋯█
+ AI    Waiting for you │    in 9 hours              Nightly backup 6   Command     · Not run yet          [■ on ]    ⋯█
  VMs                   │    in 9 hours              Nightly backup 7   Command     · Not run yet          [■ on ]    ⋯█
                        │    in 9 hours              Nightly backup 8   Command     · Not run yet          [■ on ]    ⋯█
                        │    in 9 hours              Nightly backup 9   Command     · Not run yet          [■ on ]    ⋯█

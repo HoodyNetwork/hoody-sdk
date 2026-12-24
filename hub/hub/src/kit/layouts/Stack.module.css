@@ -70,6 +70,15 @@
 .j_end { justify-content: flex-end; }
 .j_between { justify-content: space-between; }
 
+/* A borderless button that starts a line of a Stack ("+ Get a new server" under a list) lines its words up with the
+   lines above it, not its unseen padding (Button.module.css --words-start). */
+/* stylelint-disable selector-attribute-quotes -- Stack.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+.stack.a_start > [data-variant=ghost][data-words],
+.stack > .row.j_start > [data-variant=ghost][data-words]:first-child {
+  --words-start: 1;
+}
+/* stylelint-enable selector-attribute-quotes */
+
 /* A kit Section never adds its outer margin to its parent's gap. Sections that follow each other are one
    --gap-between-sections apart (anatomy.module.css); as direct children of a Stack the Stack's gap is part of that
    step, so the Section's margin is only what is left of it (nothing when the gap is already as large). A Section's

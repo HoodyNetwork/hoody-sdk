@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Virtual machines › win11
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
@@ -6,17 +6,17 @@
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Board                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
- Demo                  │ ┌────────────────────────────────────────────────────────────────────┐                  VirtIO
- Vault                 │ │ ! Delete win11?                                              Esc × │────────────────────────
-                       │ │ ────────────────────────────────────────────────────────────────── │                    On ›
-On atlas ▾             │ │ This deletes the VM win11 inside atlas.                            │────────────────────────
- Programs              │ │                                                                    │                     0 ›
- Schedules             │ │ • Its disk and everything on it are deleted.                       │────────────────────────
- Scripts               │ │ • Its snapshots are deleted.                                       │                      No
- Logs                  │ │ • This cannot be undone.                                           │────────────────────────
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐ VirtIO
+ Vault                 │ │ ! Delete win11?                                              Esc × │ On ›
+                       │ │ ────────────────────────────────────────────────────────────────── │ 0 ›
+On atlas ▾             │ │ This deletes the VM win11 inside atlas.                            │ No
+ Programs              │ │                                                                    │
+ Schedules             │ │ • Its disk and everything on it are deleted.                       │
+ Scripts               │ │ • Its snapshots are deleted.                                       │
+ Logs                  │ │ • This cannot be undone.                                           │
  Tunnels               │ │                                                                    │
  Notes                 │ │ Type win11 to confirm                                              │
- AI                    │ │ ┌────────────────────────────────────────────────────────────────┐ │
+ AI    Waiting for you │ │ ┌────────────────────────────────────────────────────────────────┐ │
 ▌VMs                   │ │ │                                                                │ │
                        │ │ └────────────────────────────────────────────────────────────────┘ │
                        │ │                                                                    │

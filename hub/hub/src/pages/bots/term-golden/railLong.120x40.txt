@@ -16,25 +16,25 @@ On atlas ▾             │   ‖ SG a-computer-name-that-goes-on-and-on-and-
  Logs                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Tunnels               │                                                                                              █
  Notes                 │  ▌ C Chief with a very long Bot name that keeps going past the…  ● Waiting for you [Answer] ⋯█
- AI                    │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries  █
+ AI    Waiting for you │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries  █
  VMs                   │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client        █
-                       │       · Model Hoody Free                                                                     █
+                       │       · Model Hoody Free ▂▄___                                                               █
                        │      Telegram Slack Discord                                                                  █
                        │       Public link                                                                            █
                        │    S Support                                                             ● Working          ⋯█
                        │      … Working on a reply · Answers questions about the shop and drafts replies              █
                        │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client        █
-Account                │       · Model Hoody Free                                                                     █
+Account                │       · Model Hoody Free ▂▄___                                                               █
  Plans & Billing       │      Discord                                                                                 █
  Referrals             │    D Digest with a very long Bot name that keeps going past…  ● 2 messages waiting          ⋯█
  Keys and tokens       │      2 messages to read next · Writes the daily summary of what changed                      ▀
  API                   │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client
- Notifications      26 │       · Model Hoody Free
+ Notifications      26 │       · Model Hoody Free ▂▄___
  Account               │      Hub only
                        │    N Notes                                                                  ● Idle          ⋯
  + Rent servers        │      Last active 19 days ago · Files meeting notes where they belong
  Guide                 │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Personal
- Support             2 │       · Model Hoody Free
+ Support             2 │       · Model Hoody Free ▂▄___
                        │      Hub only
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

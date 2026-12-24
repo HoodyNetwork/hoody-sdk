@@ -10,30 +10,30 @@
  Vault                 │  How to start                                                                                █
                        │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
 On atlas ▾             │  │                            │ │                            │ │                            │█
- Programs              │  │   Start from an idea       │ │   Write the code myself    │ │  ✦  Describe it            │█
- Schedules             │  │  Ready-made scripts you    │ │  For when you already      │ │  The agent on atlas is     │█
-▌Scripts               │  │  set up in a minute.       │ │  know the code.            │ │  signed in to a different  │█
- Logs                  │  │                            │ │                            │ │  Hoody account, so the     │█
- Tunnels               │  └────────────────────────────┘ └────────────────────────────┘ │  assistant can't work for  │█
- Notes                 │                                                                │  you here. To change       │█
- AI                    │                                                                │  that, sign it out in the  │█
- VMs                   │                                                                │  Agent app.                │█
+ Programs              │  │  ( ) Start from an idea    │ │  (•) Write the code        │ │  ( ) Describe it           │█
+ Schedules             │  │  Ready-made scripts you    │ │      myself                │ │  The agent on atlas is     │█
+▌Scripts               │  │  set up in a minute.       │ │  For when you already      │ │  signed in to a different  │█
+ Logs                  │  │                            │ │  know the code.            │ │  Hoody account, so the     │█
+ Tunnels               │  └────────────────────────────┘ │                            │ │  assistant can't work for  │█
+ Notes                 │                                 └────────────────────────────┘ │  you here. To change       │█
+ AI    Waiting for you │                                                                │  that, sign it out: run /  │█
+ VMs                   │                                                                │  hoody/plugins/agent/      │█
+                       │                                                                │  hoody-agent logout in a   │█
+                       │                                                                │  terminal on that          │█
+                       │                                                                │  computer.                 │█
                        │                                                                │                            │█
                        │                                                                └────────────────────────────┘█
                        │                                                                                              █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │                                                                                              █
-Account                │  Questions                                                                                   █
- Plans & Billing       │  ▸ What is a script?                                                                         █
- Referrals             │  ▸ Do I need to know how to code?                                                            █
- Keys and tokens       │  ▸ What can a script do?                                                                     █
- API                   │  ▸ How does the assistant write a script?                                                    █
- Notifications      26 │  ▸ How do I make a script run on a schedule?                                                 █
- Account               │  ▸ What is a public link, and how is its name chosen?                                        █
-                       │  ▸ How does a script key work?                                                               █
- + Rent servers        │  ▸ Where do I keep secrets such as passwords or API keys?                                    █
- Guide                 │  ▸ What are magic comments, and what do the settings do?
+Account                │                                                                                              █
+ Plans & Billing       │  Questions                                                                                   █
+ Referrals             │  ▸ What is a script?                                                                         █
+ Keys and tokens       │  ▸ Do I need to know how to code?                                                            █
+ API                   │  ▸ What can a script do?                                                                     █
+ Notifications      26 │  ▸ How does the assistant write a script?                                                    █
+ Account               │  ▸ How do I make a script run on a schedule?                                                 █
+                       │  ▸ What is a public link, and how is its name chosen?                                        █
+ + Rent servers        │  ▸ How does a script key work?
+ Guide                 │  ▸ Where do I keep secrets such as passwords or API keys?
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: where it answers.
 hub.example.test       │                                                                           [Cancel]   Continue

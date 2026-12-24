@@ -1,6 +1,7 @@
 // The terminal shell around the pages: the web AppShell's frame (shell/AppShell.tsx) in cells.
 //   top bar   HOODY · page title · realm switcher · computer switcher · account · key hint (the title only on a page that
-//             draws no header of its own, headerShown.ts: else the name would be drawn twice)
+//             draws no header of its own, headerShown.ts: else the name would be drawn twice; the hint only while its keys
+//             work, TopHint)
 //   sidebar   the nav groups (Sidebar.tsx), from SIDEBAR_MIN_COLS columns; below it `[` (or the ≡ trigger) opens the
 //             page list as a menu (the web's phone drawer)
 //   page      the page host (app/router.tsx → shell/pageHost.term.tsx), inside ContextOutlet and the realm wait
@@ -21,6 +22,7 @@ import { setView, isLocked } from '@core/shell';
 import type { PageManifest } from '@kit/page';
 import { Toaster } from '@kit/states/Toast';
 import { makeT, useStrings } from '@kit/strings';
+import { useAskWaiting } from '../../ask/dockState';
 import { ShellDataProvider, switchTarget, useShellData } from '../../shell/context';
 import { LeaveConfirm } from '../../shell/LeaveConfirm';
 import { LiveShellData } from '../../shell/live';
@@ -40,12 +42,14 @@ import { cancelSwitch } from '../../shell/switchOp';
 import { AccountMenu, ComputerSwitcher, openComputerSwitcher, RealmSwitcher } from '../../shell/Switchers';
 import shellStrings from '../../shell/strings.en.json';
 import { PaneEdges } from '../prim/paneRect';
-import { Box, FocusRegion, Mark, Pressable, SIDEBAR_MIN_COLS, Text, useKeys, useTerminalSize, PaneSize, usePaneSize, useFocusControl, useFocusable, useFocusedNode, type FocusId, type Focusable } from '../prim';
+import { Box, FocusRegion, Mark, Pressable, SIDEBAR_MIN_COLS, Text, useKeys, useBoxSize, useTerminalSize, PaneSize, usePaneSize, useFocusControl, useFocusable, useFocusedNode, type FocusId, type Focusable } from '../prim';
 import { useRenderer, type KeyEvent } from '../prim/engine';
+import { editorFocusedIn, onAnyFocus } from '../prim/focus';
 import { Above, opaqueRaw, TOP_Z, topKeySource, useGlobalKey, useLayerCount } from '../prim/Overlay';
 import { hintFor, hintWords, joinHint, useHintVersion, useKeySource } from '../prim/hintScope';
 import { focusMark } from '../prim/FocusInk';
 import { focusSearch } from '../prim/searchPresence';
+import { cellWidth } from '../prim/TableCells';
 import { demoMounted } from '../app/demo-flag';
 import { hubKey } from './hubKey';
 import { INTERRUPT_MS, type ShellActions, type ShellKeymap } from './keymap';
@@ -75,29 +79,33 @@ export interface TermShellProps {
   children: ReactNode;
 }
 
-/** Whether the engine's focused renderable is a text editor (a field that takes printable keys). */
+/** Whether a text field takes the printable keys: the engine's focused renderable is an editor, or the scope that gets the
+ *  keys now has the focus on a field drawn without one (a masked secret, a read-only value). */
 export function useTyping(): () => boolean {
   const renderer = useRenderer();
+  const page = useKeySource();
   // The same function while the renderer is the same: KeyCapture's key listener depends on it and must not be set again
   // on a re-render (a listener set again runs after the focused control's).
   return useCallback(() => {
     const fr = renderer?.currentFocusedRenderable as { insertText?: unknown; isDestroyed?: boolean; focused?: boolean } | null | undefined;
-    return !!fr && !fr.isDestroyed && typeof fr.insertText === 'function';
-  }, [renderer]);
+    if (!!fr && !fr.isDestroyed && typeof fr.insertText === 'function') return true;
+    return editorFocusedIn((renderer ? topKeySource(renderer) : null) ?? page);
+  }, [renderer, page]);
 }
 
-/** Whether a text field holds OpenTUI's focus, as render state: the status line re-renders when the focus moves (the
- *  renderer's focus events), so the Typing hint never outlives its field (a field focused for a moment
- *  while a page loads must not leave "Typing · Esc leaves the field" with no field focused). */
+/** Whether a text field has the focus, as render state: the status line re-renders when the focus moves (the renderer's
+ *  focus events, and the focus scopes' own for a field with no engine editor), so the Typing hint never outlives its
+ *  field (a field focused for a moment while a page loads must not leave "Typing · Esc leaves the field" with no field
+ *  focused). */
 export function useTypingNow(): boolean {
   const renderer = useRenderer();
   const typing = useTyping();
   const subscribe = useCallback((cb: () => void) => {
+    const off = onAnyFocus(cb);
     const r = renderer as unknown as { on?(e: string, f: () => void): unknown; off?(e: string, f: () => void): unknown } | null | undefined;
-    if (!r?.on) return () => {};
-    r.on('focused_renderable', cb);
-    r.on('focused_editor', cb);
-    return () => { r.off?.('focused_renderable', cb); r.off?.('focused_editor', cb); };
+    r?.on?.('focused_renderable', cb);
+    r?.on?.('focused_editor', cb);
+    return () => { off(); r?.off?.('focused_renderable', cb); r?.off?.('focused_editor', cb); };
   }, [renderer]);
   return useSyncExternalStore(subscribe, typing, () => false);
 }
@@ -150,7 +158,7 @@ function KeyBubble({ keymap, anchor }: { keymap: ShellKeymap; anchor: RefObject<
   const lastOutside = useRef<FocusId | null>(null);
   useFocusedNode((node) => {
     const id = ctl.current();
-    if (node && !isField(node) && id !== null) lastOutside.current = id;
+    if (node && !isField(node) && !ctl.inField() && id !== null) lastOutside.current = id;
   });
   useKeys((k) => {
     const t = typing();
@@ -220,12 +228,41 @@ function TopBar({ title, narrow, compact, onNav, onShortcuts }: { title: string;
       </Box>
       {/* The page's name only when the page draws no header of its own (a canvas page): else it would be drawn twice. */}
       {headerShown ? <Box grow={1} shrink={1} /> : <Text bold truncate grow={1} shrink={1}>{title}</Text>}
+      {compact ? <AskWaits /> : null}
       <RealmSwitcher />
       <ComputerSwitcher />
       <AccountMenu onOpenShortcuts={onShortcuts} />
-      <Text colour="faint" shrink={0}>{narrow ? tt('top.hintNarrow') : tt('top.hint')}</Text>
+      <TopHint words={narrow ? tt('top.hintNarrow') : tt('top.hint')} />
     </Box>
   );
+}
+
+/** An agent waits for the person, where no sidebar says it (its AI row does, Sidebar.tsx useBadge): the mark, then the
+ *  words the bar has room for: the web's, else the short ones, else none, never cut. The mark never shrinks; no Tab stop
+ *  (AI is in the page list, `[`). */
+function AskWaits() {
+  const t = useStrings(shellStrings);
+  const tt = useStrings(strings);
+  const [size, onSize] = useBoxSize();
+  if (!useAskWaiting()) return null;
+  const words = [t('top.askWaiting'), tt('top.askShort')];
+  const fits = size ? words.find((w) => 2 + cellWidth(w) <= size.width) : undefined;
+  return (
+    // It asks for the long words' room whatever it draws, so the choice never changes its own measure. It gives way before
+    // the page's name and the switchers do.
+    <Box dir="row" gap={1} width={2 + cellWidth(words[0]!)} shrink={1000} minWidth={1} onSize={onSize}>
+      <Text bold colour="warn" shrink={0}>!</Text>
+      {fits ? <Text colour="warn" shrink={0}>{fits}</Text> : null}
+    </Box>
+  );
+}
+
+/** The top bar's key hint, only while both its keys work: a layer that takes the keys gets Ctrl+K and `?` itself, and in
+ *  a text field `?` is text. The status line names the keys of either. Its cells stay, so nothing beside it moves. */
+function TopHint({ words }: { words: string }) {
+  const covered = useLayerCount({ trapping: true }) > 0;
+  const typing = useTypingNow();
+  return <Box shrink={0} width={cellWidth(words)}>{covered || typing ? null : <Text colour="faint">{words}</Text>}</Box>;
 }
 
 function StatusLine({ waiting }: { waiting: boolean }) {

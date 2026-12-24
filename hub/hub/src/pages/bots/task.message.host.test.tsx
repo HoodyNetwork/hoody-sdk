@@ -37,7 +37,7 @@ function Root({ first, list }: { first: Delegate | undefined; list: Delegate[] }
   return (
     <>
       <PendingMessages botKey={KEY} tasks={tasks} openId={open?.sessionId} />
-      <MessageTaskHost botKey={KEY} task={open} onClose={() => setParam(undefined)} reads={[]} />
+      <MessageTaskHost botKey={KEY} task={open} asked={param} settled onClose={() => setParam(undefined)} reads={[]} />
     </>
   );
 }
@@ -122,6 +122,42 @@ describe('a message left unresolved about one task', () => {
   });
 });
 
+describe('a task that ends while its message is being written', () => {
+  it('keeps the words, says it can\'t be sent, and sends nothing; with no words the form goes', async () => {
+    await show(A);
+    const box = within(await form()).getByRole('textbox', { name: strings['task.msgLabel'] });
+    await userEvent.type(box, 'half a thought');
+    await act(async () => setTasks([B]));
+    await flush();
+    const dialog = await form();
+    expect(within(dialog).getByRole('textbox', { name: strings['task.msgLabel'] })).toBe(box);
+    expect(box).toHaveValue('half a thought');
+    expect(within(dialog).getByText(strings['task.msgGone'])).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: strings['task.msgSend'] })).toBeDisabled();
+    expect(posts()).toHaveLength(0);
+    // Its words gone, nothing is left to keep.
+    await userEvent.clear(box);
+    await flush();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('the words can\'t change while they are on their way', async () => {
+    let answer: () => void = () => undefined;
+    const wait = new Promise<void>((r) => { answer = r; });
+    onFetch(async (c) => {
+      if (c.method !== 'POST') return { status: 200, body: { data: {} } };
+      await wait;
+      return { status: 202, body: { message_id: 'm1', state: 'posted', turn_id: 't1' } };
+    });
+    await show(A);
+    await sendFrom('first');
+    expect(within(await form()).getByRole('textbox', { name: strings['task.msgLabel'] })).toBeDisabled();
+    await act(async () => answer());
+    await flush();
+    expect(await screen.findByText(strings['task.msgSent'])).toBeInTheDocument();
+  });
+});
+
 describe('the task the form opens on', () => {
   it('is a running task of the Bot named by the address, nothing else', () => {
     const done: Delegate = { ...A, state: 'closed' };
@@ -146,6 +182,8 @@ describe('the Bot\'s pane mounts both', () => {
   const pane = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'parts', 'BotPane.tsx'), 'utf8');
   it('the task\'s form and the list of unresolved messages', () => {
     expect(pane).toMatch(/<MessageTaskHost botKey=\{botKey\} task=\{msgTask\}/);
+    // Without it a request that arrives while the form is open would hold nothing back.
+    expect(pane).toMatch(/<MessageTaskHost [^\n]*gateId=\{bot\?\.gate \? `\$\{bot\.gate\.id\}~\$\{bot\.gate\.generation\}` : null\}/);
     expect(pane).toMatch(/<PendingMessages botKey=\{botKey\} tasks=\{delegatesQ\.delegates\} openId=\{msgTask\?\.sessionId\}/);
     expect(pane).toMatch(/const msgTask = openTaskOf\(msgParam, delegatesQ\.delegates\)/);
   });

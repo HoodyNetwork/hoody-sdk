@@ -68,6 +68,16 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   // an alias's custom domains and their HTTPS check: the alias routes' own owner check
   'GET /proxy/aliases/:id/custom-domains': 'resources.proxy_aliases',
   'POST /proxy/aliases/:id/custom-domains/check': 'resources.proxy_aliases',
+  // free addresses (pages/domains/addresses): one leaf for reads and changes
+  'GET /addresses': 'resources.addresses',
+  'GET /addresses/limits': 'resources.addresses',
+  'GET /addresses/availability': 'resources.addresses',
+  'GET /addresses/suggest': 'resources.addresses',
+  'GET /addresses/:id': 'resources.addresses',
+  'POST /addresses': 'resources.addresses',
+  'PATCH /addresses/:id': 'resources.addresses',
+  'POST /addresses/:id/cancel-move': 'resources.addresses',
+  'DELETE /addresses/:id': 'resources.addresses',
   'GET /offers': 'financial.server_rental.view_marketplace',
   'GET /servers/available': 'financial.server_rental.view_marketplace',
   // the owner-or-token guard refuses only HTTP Basic and a session that is not the owner's own sign-in
@@ -77,6 +87,8 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /reservations/:id': 'financial.billing.read',
   // no gate; amount/transaction omitted without financial.billing.read, capacity gauge never shown to tokens
   'GET /rentals': null,
+  // no gate; money fields omitted without financial.billing.read
+  'GET /rentals/:id': null,
   // the owner-or-token guard as rent; an unrestricted token needs the extend leaf (LACKS_SENTENCES below)
   'POST /rentals/:id/extend': 'financial.server_rental.extend_rentals',
   // the owner-or-token guard as extend; turning it on also needs financial.billing.read (a body value: the server
@@ -141,6 +153,10 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /subserver-subscriptions': 'financial.billing.read',
   'GET /subserver-subscriptions/:id': 'financial.billing.read',
   'GET /users/me/free-tier-status': 'resources.read_account',
+  // the account's ready-made theme: refused on a realm host; a token needs the account read, as GET /users/auth/me
+  'GET /users/me/hub-ready-theme': 'resources.read_account',
+  // refused on a realm host; the account holder's own sign-in only (every auth token refused)
+  'PUT /users/me/hub-ready-theme': 'never',
   // every auth token refused
   'POST /users/me/redeem-invite': 'never',
   // refused on a realm host; every auth token refused
@@ -617,6 +633,7 @@ export const LACKS_SENTENCES: Readonly<Record<string, string>> = {
   'This token does not have permission to list realms': 'resources.realms',
   'This token does not have permission to manage Bot URLs': 'resources.bot_urls',
   'This token does not have permission to manage SSH keys': 'resources.ssh_keys',
+  'This token does not have permission to manage addresses': 'resources.addresses',
   'This token does not have permission to manage computer snapshots': 'computers.features.snapshots',
   'This token does not have permission to manage firewall rules': 'resources.firewalls',
   'This token does not have permission to manage payment methods': 'financial.billing.manage_payment_methods',

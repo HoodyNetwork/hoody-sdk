@@ -2,7 +2,7 @@
 // problem needs its fix, then Default model, Accounts,
 // Claude Code, Spending and Advanced on one scroll. Connecting an account is one drawer; every change is
 // read back before it is called saved.
-import { useFreePlanStatus, computerHandle, handoff, providers, useCurrentComputer, type HandoffResult } from '@core';
+import { useFreePlanStatus, computerSel, handoff, providers, useCurrentComputer, type HandoffResult } from '@core';
 import { useShellData, Button, ComputerRequired, ErrorState, SettingsPage, Skeleton, scrollSettingsSection, useGo, useLiveRoute, usePageLink, usePathname, useSearch, useSearchParam, useStrings } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as computersLinks } from '../computers/links';
@@ -15,7 +15,7 @@ import s from './Models.module.css';
 import { AllowanceSection } from './Allowance';
 import { AdvancedSection } from './parts/Advanced';
 import { AccountsSection } from './parts/Accounts';
-import { AntigravitySection, ClaudeSection } from './parts/Claude';
+import { AntigravitySection, ClaudeSection, LINK_SLOW_MS } from './parts/Claude';
 import { ConnectDrawer, DisconnectDialog, EditDrawer, TripBand, type ConnectTarget, type Trip } from './parts/Connect';
 import { AiProvider } from './parts/ctx';
 import { DefaultSection } from './parts/Default';
@@ -55,10 +55,12 @@ export default function AiPage() {
     const born = ctxKey;
     // BRIDGE: fixtures at instant latency shorten the read-back waits; core's transport keeps real time. A sign-in
     // job's poll keeps its real 3 s step: a fixture job never ends, and a 3 ms poll re-armed for ever kept the page
-    // from ever settling (connect-settles.term.test.tsx).
+    // from ever settling (connect-settles.term.test.tsx). The sign-in link watch keeps its slow step for the same
+    // reason: its quick reads end after LINK_READS, and a fixture sign-in then waits for ever.
     const scale = waitScale();
     const e = browserEnv(() => alive.current.on && alive.current.key === born);
-    return scale === 1 ? e : { ...e, sleep: (ms: number) => e.sleep(ms === providers.POLL_STEP ? ms : ms * scale) };
+    const real = (ms: number) => ms === providers.POLL_STEP || ms === LINK_SLOW_MS;
+    return scale === 1 ? e : { ...e, sleep: (ms: number) => e.sleep(real(ms) ? ms : ms * scale) };
   }, [ctxKey]);
   useEffect(() => {
     const flag = alive.current;
@@ -179,7 +181,7 @@ export default function AiPage() {
           title: t('models.title'),
           subtitle: m.summary ?? (m.firstLoad ? undefined : t('subtitle')),
           // The computer crumb goes to that computer on the Computers page (plain text when the Hub does not serve that page).
-          breadcrumbs: m.computer ? [computersLink?.kind === 'hub' ? { label: m.computer.name, href: computersLinks.item(computerHandle(m.computer)) } : { label: m.computer.name }, { label: t('models.title') }] : undefined,
+          breadcrumbs: m.computer ? [computersLink?.kind === 'hub' ? { label: m.computer.name, href: computersLinks.item(computerSel(m.computer)) } : { label: m.computer.name }, { label: t('models.title') }] : undefined,
           // One accent per screen: while a problem shows, its fix in the summary is the primary; while nothing could be
           // read the page error's retry is the only action.
           ...(allFailed

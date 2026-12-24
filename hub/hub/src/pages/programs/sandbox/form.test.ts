@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonical } from './block';
-import { EMPTY_FORM, applyPreset, check, envReason, factsOf, fromBlock, literal, presetBlocked, toBlock, type Form } from './form';
+import { EMPTY_FORM, applyPreset, check, envReason, factsOf, formRestricts, fromBlock, literal, presetBlocked, toBlock, type Form } from './form';
 import { programSamples, statusSamples } from './samples';
 
 const codes = (f: Form, facts = factsOf(programSamples.plain, '7')) => check(f, facts).map((p) => `${p.field}:${p.code}`);
@@ -28,6 +28,24 @@ describe('fromBlock / toBlock', () => {
   it('sends a whole canonical block with no defaults', () => {
     expect(toBlock(form({ mode: 'none', udpDeny: true, maxMemory: ' 512M ' }))).toEqual({ network: { mode: 'none', udp: 'deny' }, process: { max_memory: '512M' } });
     expect(toBlock(EMPTY_FORM)).toBeNull();
+  });
+  it('carries Docker access: stored on is kept, off is never sent, and alone it restricts nothing', () => {
+    const b = { process: { max_memory: '512M', keep_docker_group: true } };
+    const { form: f, unsupported } = fromBlock(b);
+    expect(unsupported).toEqual([]);
+    expect(f.keepDocker).toBe(true);
+    expect(toBlock(f)).toEqual(b);
+    expect(toBlock({ ...f, keepDocker: false })).toEqual({ process: { max_memory: '512M' } });
+    expect(toBlock(fromBlock({ process: { max_memory: '512M', keep_docker_group: false } }).form)).toEqual({ process: { max_memory: '512M' } });
+    expect(fromBlock({ process: { keep_docker_group: 'yes' } } as never).unsupported).toEqual(['process.keep_docker_group']);
+    expect(formRestricts(form({ keepDocker: true }))).toBe(false);
+  });
+  it('no preset turns Docker access on or off', () => {
+    const facts = factsOf(programSamples.noPorts, '7');
+    for (const p of ['noNetwork', 'noOutgoingTcp', 'readOnly', 'limits'] as const) {
+      expect(applyPreset(EMPTY_FORM, p, facts).keepDocker).toBe(false);
+      expect(applyPreset(form({ keepDocker: true }), p, facts).keepDocker).toBe(true);
+    }
   });
 });
 

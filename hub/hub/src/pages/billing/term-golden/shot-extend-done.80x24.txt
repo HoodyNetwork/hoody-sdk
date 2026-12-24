@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -10,15 +10,15 @@
  │   $42.50                           │  │ T Tokyo Workshop                  │
  │                                    │  │   Rental ends Nov 14, 2026        │
  │                                    │  │                                   │
- │   Use your balance for servers     │  │ S Swift Otter                     │
- │   and renewals.                    │  │   Renews Nov 22, 2026             │
- │   Review AI usage                  │  │                                   │
- │                                    │  │ Manage servers and renewals       │
- │   Reservation history              │  └───────────────────────────────────┘
- └────────────────────────────────────┘
-                                  ┌────────────────────────────────────── F6 ─┐
- ┌────────────────────────────────│ ✓ Extended. Swift Otter is now  × Dismiss │
- │  GitHub bonus                  │   rented until Dec 12, 2026,              │
- │ Claim $10.00 in wallet credit. │   and $35.00 was charged.                 │
- │ [Claim bonus] GitHub account: @└───────────────────────────────────────────┘
+ │   Pays for servers and domains.    │  │ S Swift Otter                     │
+ │   Bonus and Referral credit        │  │   Renews Nov 22, 2026             │
+ │   normally pay for servers only.   │  │                                   │
+ │   Review AI usage                  │  │ Manage servers and renewals       │
+ │                                    │  │                                   │
+ │   Your reservations                │  │                                   │
+ └────────────────────────────────┌────────────────────────────────────── F6 ─┐
+                                  │ ✓ Extended. Swift Otter is now  × Dismiss │
+ ┌────────────────────────────────│   rented until Dec 12, 2026,              │
+ │  GitHub bonus                  │   and $35.00 was charged.                 │
+ │ Claim $10.00 in wallet credit. └───────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

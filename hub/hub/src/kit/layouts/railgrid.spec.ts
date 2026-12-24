@@ -545,7 +545,7 @@ for (const w of [280, 340, 560]) {
   test(`the Bot detail's actions never cover its chips at list ${w}`, async ({ page }) => {
     test.setTimeout(90_000);
     await open(page, BOT, 'bots', w);
-    await page.getByRole('button', { name: /^Stop$/ }).first().waitFor(); // reason: waits for the detail to load: the running Bot's header Stop (named "Stop") proves it
+    await page.getByRole('button', { name: 'Stop Chief', exact: true }).waitFor(); // reason: waits for the detail to load: the Stop at the end of the running Bot's line proves it
     const hit = await page.locator('header[class*="detailHeader"]').first().evaluate((h) => {
       const acts = h.querySelector('[class*="detailActions"]')?.getBoundingClientRect();
       if (!acts) return ['no actions'];
@@ -563,7 +563,7 @@ test('every chip stays inside the Bot detail\'s title column: the actions drop b
   // Beside the actions the title column is narrowest here; a little wider and the title floor stacks the header anyway.
   for (const w of [340, 350, 360, 370]) {
     await open(page, BOT, 'bots', w);
-    await page.getByRole('button', { name: /^Stop$/ }).first().waitFor(); // reason: waits for the detail to load: the running Bot's header Stop (named "Stop") proves it
+    await page.getByRole('button', { name: 'Stop Chief', exact: true }).waitFor(); // reason: waits for the detail to load: the Stop at the end of the running Bot's line proves it
     const past = await page.locator('header[class*="detailHeader"]').first().evaluate((h) => {
       const titles = h.querySelector('[class*="detailTitles"]')?.getBoundingClientRect();
       return [...h.querySelectorAll('[class*="detailMeta"] > *')].filter((e) => titles && e.getBoundingClientRect().right > titles.right + 0.5).map((e) => e.textContent ?? '');

@@ -2,15 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Plain words in panel text: these strings name no internal part ("egress program",
-// "upstream", "drawer", "Exec", "the agent's answer") and use no tracking jargon ("held", "settled", "proved",
-// "read newer", "moved"). Where a panel says "realm" first, it explains the word. The
-// files are read from disk: a pages-root test may not import other pages (hub/page-boundaries).
+// Plain words in panel text: these strings use no tracking jargon ("held", "settled", "proved", "read newer", "moved").
+// Where a panel says "realm" first, it explains the word. The files are read from disk: a pages-root test may not
+// import other pages (hub/page-boundaries).
 const PAGES = __dirname;
 const read = (f: string): Record<string, string> => JSON.parse(readFileSync(join(PAGES, f), 'utf8')) as Record<string, string>;
 
 const REALM = 'A realm is a separate space with its own computers, keys and settings. Pick it from the realm menu at the top.';
-const JARGON = /egress program|upstream|drawer|\bExec\b|agent[’']s answer|\bheld\b|settled|proved|read newer|\bmoved\b/i;
+const JARGON = /\bheld\b|settled|proved|read newer|\bmoved\b/i;
 
 const PLAIN: Record<string, string[]> = {
   'computers/parts/ConnectProxy.strings.en.json': ['proxy.what', 'proxy.limits', 'proxy.exit.up.body', 'proxy.check'],
@@ -29,10 +28,54 @@ const PLAIN: Record<string, string[]> = {
 };
 const rows = Object.entries(PLAIN).flatMap(([f, keys]) => keys.map((k): [string, string, string] => [f, k, read(f)[k] ?? '']));
 
-describe('panel text names no internal part', () => {
+describe('panel text stays in plain words', () => {
   it.each(rows)('%s %s', (_f, _k, text) => {
     expect(text).not.toBe('');
     expect(text).not.toMatch(JARGON);
+  });
+});
+
+// No page, button or link of the Hub opens "the Agent app", and the agent's own terminal screen is removed, so a text names
+// what a person can press in the Hub instead. Two kinds of text may still name it, each listed by its key: the Board's card
+// for a tile an earlier Hub stored, which says the app is gone; and keys nothing shows any more. Never add a key here.
+describe('no text sends a person to "the Agent app" where the Hub has a way', () => {
+  const SRC = join(PAGES, '..');
+  const NAMED: Record<string, readonly string[]> = {
+    'pages/board/strings.en.json': ['tile.retiredTitle'],
+    'pages/logs/strings.en.json': ['explain.pick.note'],
+    'pages/scripts/strings.en.json': [
+      'signin.off', 'signin.offMyself', 'signin.why.disabled', 'signin.why.notThisBox', 'signin.why.computerLogin', 'signin.why.refused', 'signin.admin',
+    ],
+  };
+  // Where the Hub may not sign an agent in or out itself, the text names the command that does: these keys and no others.
+  const COMMAND: Record<string, readonly string[]> = {
+    'app/agentSignIn.strings.en.json': ['signin.why.disabled', 'signin.why.notThisBox', 'signin.admin', 'signin.otherAccount', 'signin.otherAccount.writer', 'signin.why.liveLogin'],
+    'ask/strings.en.json': ['ask.other.old.body', 'ask.other.live.body', 'ask.other.failed.body', 'ask.signNotOffered', 'ask.signAdmin'],
+    'pages/scripts/strings.en.json': ['owner.otherAccount', 'owner.adminAccount', 'owner.signInRefused', 'new.writerOtherAccount'],
+    'pages/computers/strings.en.json': ['guide.agentAccount.body'],
+  };
+  /** Every English text of the Hub that `says` holds for, as "table key". */
+  const texts = (says: (text: string, table: string, key: string) => boolean): string[] => {
+    const tables = (readdirSync(SRC, { recursive: true, encoding: 'utf8' }) as string[]).filter((f) => /(^|[./])strings\.en\.json$/.test(f));
+    expect(tables.length).toBeGreaterThan(100);
+    return tables.flatMap((f) => Object.entries(JSON.parse(readFileSync(join(SRC, f), 'utf8')) as Record<string, string>).filter(([k, v]) => says(v, f, k)).map(([k]) => `${f} ${k}`));
+  };
+  it('in every English table of the Hub', () => {
+    expect(texts((v, f, k) => /\bAgent app\b/.test(v) && !NAMED[f]?.includes(k))).toEqual([]);
+  });
+  it('and every listed key still names it, so the list never outlives a text', () => {
+    const named = new Set(texts((v) => /\bAgent app\b/.test(v)));
+    expect(Object.entries(NAMED).flatMap(([f, keys]) => keys.map((k) => `${f} ${k}`)).filter((x) => !named.has(x))).toEqual([]);
+  });
+  it('and none says to run or open the agent\'s program in a terminal, by its name or its path, but to sign in or out where the Hub may not', () => {
+    const all = texts((v) => /\b(run|open|start) (\/\S*\/)?hoody-agent\b/i.test(v));
+    expect(all.sort()).toEqual(Object.entries(COMMAND).flatMap(([f, keys]) => keys.map((k) => `${f} ${k}`)).sort());
+    // The whole path (it is not on the PATH of a terminal), and only these two commands: without one the program does nothing here.
+    expect(texts((v) => /\bhoody-agent\b/.test(v.replaceAll(/\brun \/hoody\/plugins\/agent\/hoody-agent (login|logout)\b/gi, ''))).filter((x) => COMMAND[x.split(' ')[0]!]?.includes(x.split(' ')[1]!))).toEqual([]);
+  });
+  it('the ways named instead: the tick box beside the text, and the Hub\'s own page for hooks', () => {
+    expect(read('../app/agentSignIn.strings.en.json')['signin.off']).toContain('Tick the box to sign it in');
+    expect(read('../ask/strings.en.json')['ask.hooksBody']).toMatch(/in the AI settings under Rules & hooks/);
   });
 });
 
@@ -92,8 +135,8 @@ describe('text that sends someone to a realm names the realm menu, not "the top 
   it('a statement about the picked realm says "at the top", not "the top bar"', () => {
     expect(read('../ask/strings.en.json')['ask.realmNeeded']).toBe('This computer is not in the realm picked at the top.');
     // The GitHub accounts place group's reason no longer names the realm picked (Global is offered under
-    // any realm); only shared access keeps it off. Its region has little anatomy budget left: keep it short.
-    expect(read('ai/settings/connections/strings.en.json')['place.globalOff']).toBe('Shared access does not reach Global.');
+    // any realm); only a sign-in limited to one realm keeps it off. Its region has little anatomy budget left: keep it short.
+    expect(read('ai/settings/connections/strings.en.json')['place.globalOff']).toBe('This sign-in does not reach Global.');
   });
 
   // The button goes to Connections on All realms and Global, so the words

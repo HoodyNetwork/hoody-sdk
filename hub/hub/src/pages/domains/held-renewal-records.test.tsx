@@ -123,9 +123,9 @@ describe('the owner is saved as a contact only when the box showed and was ticke
     await within(dialog).findByRole('textbox', { name: named(strings['contact.f.firstName']) }, { timeout: 20000 });
     expect(within(dialog).queryByRole('checkbox', { name: named(strings['buy.owner.save']) })).toBeNull();
     for (const [k, v] of OWNER) await fillField(user, dialog, k, v);
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, 'Buy ada-studio.com for $18.99'));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]!.save_contact).toBe(false);
   });

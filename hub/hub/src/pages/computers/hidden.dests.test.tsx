@@ -1,6 +1,6 @@
 // A place Computers sends people to that this load does not serve gets no control at all:
 // with no classic Hub to fall back to, a shown control with no link would do nothing. Billing hidden: no
-// Upgrade, no Pay now; Billing hidden: no Browse market (header) or Browse servers (empty list); Keys hidden: no
+// Upgrade, no Pay now; Billing hidden: no Rent a server (header, empty list); Keys hidden: no
 // Manage key; Guide hidden: no Learn; Logs hidden: no See logs in a failed computer's menu. Served, each one shows.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the Servers view, not page code
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -73,26 +73,20 @@ describe('Computers: places this load hides get no control', () => {
     expect(screen.getByRole('button', { name: strings['sub.payNow'] })).toBeInTheDocument();
   });
 
-  it('Billing hidden: an empty server list offers no Browse servers; served, it does', async () => {
-    hidden.add('billing');
+  it('Billing served: an empty server list leaves Rent a server to the header, never a second one', async () => {
     await servers([], []);
     await screen.findByText(strings['srv.empty']);
-    expect(button(strings['srv.browse'])).toBeNull();
+    expect(button(strings['srv.market'])).toBeNull();
   });
 
-  it('Billing served: an empty server list offers Browse servers', async () => {
-    await servers([], []);
-    expect(await screen.findByRole('button', { name: strings['srv.browse'] })).toBeInTheDocument();
-  });
-
-  it('Billing hidden: the Servers header has no Browse market; served, it has', async () => {
+  it('Billing hidden: the Servers header has no Rent a server; served, it has', async () => {
     hidden.add('billing');
     await renderPage(page, { path: '/computers/servers' });
     await screen.findByRole('heading', { level: 1 });
     expect(button(strings['srv.market'])).toBeNull();
   });
 
-  it('Billing served: the Servers header offers Browse market', async () => {
+  it('Billing served: the Servers header offers Rent a server', async () => {
     await renderPage(page, { path: '/computers/servers' });
     expect(await screen.findByRole('button', { name: strings['srv.market'] }, { timeout: 8000 })).toBeInTheDocument();
   });

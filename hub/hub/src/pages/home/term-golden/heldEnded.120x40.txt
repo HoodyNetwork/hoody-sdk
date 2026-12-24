@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── The hold has ended ──────────────────────────────────────────────────────────────────────█
- Email               3 │  We’ll add a server when one can be assigned. Check back here for                            █
- Domains               │  updates.                                                                                    █
- Board                 │                                                                                              █
- Demo                  │  [Check again]                                                                               █
+ Bots                  │  ── Start here ──────────────────────────────────────────────────────────────── 0 of 3 done ─█
+ Email               3 │  1 Claim your server                                                                         █
+ Domains               │    In progress                                                                               █
+ Board                 │  2 Open your computer  After your server is there                                            █
+ Demo                  │  3 Make your first Bot  The last step                                                        █
  Vault                 │                                                                                              █
-                       │  Choose a shared plan to get started, or rent a whole server with bare                       █
-On this computer       │  metal.                                                                                      █
- Programs              │  [View shared plans] [Bare metal] [Add funds]                                                █
- Schedules             │  Adding funds tops up your wallet. Choose a server separately.                               █
- Scripts               │                                                                                              █
- Logs                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Tunnels               │  Your own computers in the cloud, each with an                                       [× Hide]█
- Notes                 │  AI agent. Reach them from anywhere.                                                         █
- AI                    │                                                                                              █
- VMs                   │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
-                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
-                       │                                                                                              █
-                       │  Open-source SDK and CLI                                                                     █
-                       │                                                                                              █
-                       │  [Star on GitHub]                                                                            █
-                       │                                                                                              █
-Account                │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Plans & Billing       │  HOW HOODY FITS TOGETHER                                                                     █
- Referrals             │                                                                                              █
- Keys and tokens       │  1. Realms                                                                                   █
- API                   │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
- Notifications      26 │                                                                                              █
- Account               │  2. Computers                                                                                █
-                       │     Real Linux machines that you own, each with its own address.                             ▀
- + Rent servers        │
- Guide                 │  3. On each computer
- Support             2 │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
-                       │     there.
-hub.example.test       │
+                       │  ── The hold has ended ──────────────────────────────────────────────────────────────────────█
+On this computer       │  We’ll add a server when one can be assigned. Check back here for                            █
+ Programs              │  updates.                                                                                    █
+ Schedules             │                                                                                              █
+ Scripts               │  [Check again]                                                                               █
+ Logs                  │                                                                                              █
+ Tunnels               │  Prefer a paid server?                                                                       █
+ Notes                 │                                                                                              █
+ AI                    │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+ VMs                   │                                                                                              █
+                       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
+                       │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █
+                       │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │                    █
+                       │  ┃ shared machine.                 ┃  │ From $29.90 / month             │                    █
+                       │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │                    ▀
+                       │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │
+Account                │  ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │
+ Plans & Billing       │  ┃ vCPU cores                    3 ┃  │ Cores                         4 │
+ Referrals             │  ┃ Memory                     6 GB ┃  │ Memory                    32 GB │
+ Keys and tokens       │  ┃ Disk                      75 GB ┃  │ Disk              2x 480 GB SSD │
+ API                   │  ┃ Computers              Up to 12 ┃  │ Location         CA Beauharnois │
+ Notifications      26 │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └─────────────────────────────────┘
+ Account               │
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  Your own computers in the cloud, each with an                                       [× Hide]
+ Guide                 │  AI agent. Reach them from anywhere.
+ Support             2 │
+                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+hub.example.test       │  https://hub.example.test/auth/home?realm=all#/onboarding
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

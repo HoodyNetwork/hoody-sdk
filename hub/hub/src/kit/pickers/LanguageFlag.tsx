@@ -109,7 +109,7 @@ export function LanguageMark({ tag }: { tag: string }): ReactNode {
   return (
     <span className={s.pair}>
       <LanguageFlag mark={LANGUAGE_FLAGS[tag]} />
-      {languageCode(tag)}
+      <span className={s.code}>{languageCode(tag)}</span>
     </span>
   );
 }

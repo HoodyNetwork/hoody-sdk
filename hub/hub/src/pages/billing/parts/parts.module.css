@@ -19,7 +19,7 @@
 .sectionTitle { font: var(--t-stat); }
 .sectionTitle:focus { outline: none; }
 .sectionTitle:focus-visible { box-shadow: var(--focus-ring); }
-.sectionActions { flex: none; }
+.sectionActions { display: flex; flex: none; flex-wrap: wrap; gap: var(--gap-actions); }
 .sectionDesc, .cardNote, .muted, .partial, .hint, .legal, .steps { color: var(--hx-muted); }
 .small, .cardNote, .legal { font: var(--t-small); }
 .faint { color: var(--hx-faint); }
@@ -33,7 +33,7 @@
 .walletOverview {
   display: grid;
   gap: var(--sp-4);
-  align-items: start;
+  align-items: stretch;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 282px), 1fr));
 }
 .walletOverview:has(> :only-child) {

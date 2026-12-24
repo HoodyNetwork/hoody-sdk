@@ -86,6 +86,29 @@ test('a letter typed on the list goes to the search field, which takes the focus
   expect(at?.value).toBe('g');
 });
 
+// The count line of a search's results is a <p> with a key: written after a spread, the key made it a web element that the
+// terminal cannot draw, and the first letter of a search ended the page.
+test('a search draws its results, and a search with no match says so', async () => {
+  await draw({ evidence: evidence7k('threeReady') });
+  act(getAllByRole(tree(), 'option')[0]!, 'focus');
+  await t!.settle();
+  /** One key per drawn page, as a person types; then the page once it says `words`, or after 5 s as it is. */
+  const type = async (word: string, words: RegExp) => {
+    for (const k of word) { t!.mockInput.pressKey(k); await t!.settle(); }
+    let page = await t!.settle();
+    for (let i = 0; i < 100 && !words.test(page); i++) { await new Promise((r) => setTimeout(r, 50)); page = await t!.settle(); }
+    return page;
+  };
+  let f = await type('devstral', /Showing [\d,]+ of [\d,]+/);
+  expect(focusedNode(tree())?.value).toBe('devstral');
+  expect(f).toMatch(/Showing [\d,]+ of [\d,]+/);
+  expect(getAllByRole(tree(), 'option').some((o) => o.name.startsWith('Devstral Medium Latest'))).toBe(true);
+  f = await type('zzzz', /No model or provider matches/);
+  expect(f).toContain('No model or provider matches "devstralzzzz".');
+  expect(queryAllByRole(tree(), 'option')).toEqual([]);
+  expect(getByRole(tree(), 'button', { name: 'Clear search' })).toBeDefined();
+}, 30_000);
+
 test('Escape in the consent bar closes the bar only, and the focus goes back to the option', async () => {
   const onChoose: string[] = [];
   await draw({ evidence: evidence7k('threeReady'), onChoose: (c) => onChoose.push(c.kind) });

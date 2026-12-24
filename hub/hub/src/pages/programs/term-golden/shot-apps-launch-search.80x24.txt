@@ -1,23 +1,24 @@
  Launch an app                                                        [× Close]
- Start a program on atlas. It opens in a window, a terminal or a web
- page.
+ Start a program on atlas.
  ──────────────────────────────────────────────────────────────────────────────
- ┃ / jupyter                                 ×   [All categories ▾]           █
-                                                                              █
- 6 apps                                   [Search sources ▾] [Refresh results]█
-                                                                              █
- ▾ On this computer · 1                                                       █
-   ( )   J jupyter-notebook                                                  ⋯█
-           Terminal · Jupyter notebook server, a terminal-based tool          █
- ▾ Ready to install · 1                                                       █
-   ( )   J JupyterLab                                                        ⋯█
-           Web · Notebooks in the browser                                     █
- ▾ Other sources · 4                                                          █
-   ( )   J jupyter                                                           ⋯█
-           Nix · Terminal · Multi-user version of the Jupyter notebook, a com…█
-   ( )   J jupyter                                                           ⋯█
-           pkgx · Terminal · Jupyter notebooks, a command-line tool           █
-   ( )   J jupyterlab                                      · Might be a tool  █
-           Nix · Choose in Options · Jupyter lab environment notebook server… █
-   ( )   J jupyter/base-notebook                                             ⋯█
-           Docker · Terminal · Base image for Jupyter notebooks               █
+ ┃ / jupyter                                 ×   [All categories ▾]
+
+ 6 apps                                    [Search sources ▾] [Refresh results]
+
+ ▾ On this computer · 1
+   ( )   J jupyter-notebook                                                   ⋯
+           Terminal · Jupyter notebook server, a terminal-based tool
+ ▾ Ready to install · 1
+   ( )   J JupyterLab                                                         ⋯
+           Web · Notebooks in the browser
+ ▾ Other sources · 4
+   ( )   J jupyter                                                            ⋯
+           Nix · Terminal · Multi-user version of the Jupyter notebook, a comm…
+   ( )   J jupyter                                                            ⋯
+           pkgx · Terminal · Jupyter notebooks, a command-line tool
+   ( )   J jupyterlab                                       · Might be a tool
+           Nix · Choose in Options · Jupyter lab environment notebook server e…
+   ( )   J jupyter/base-notebook                                              ⋯
+           Docker · Terminal · Base image for Jupyter notebooks
+
+ [Show 2 hidden] Install from GitHub

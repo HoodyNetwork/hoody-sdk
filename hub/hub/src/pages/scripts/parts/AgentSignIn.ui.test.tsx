@@ -105,7 +105,7 @@ describe('the box', () => {
   it('unticked: the press cannot go and the note names the other ways', async () => {
     render(<Harness start={signedOut()} />);
     await userEvent.click(screen.getByRole('checkbox'));
-    expect(text()).toContain('Sign it in yourself in the Agent app, or use Write the code myself.');
+    expect(text()).toContain('Tick the box to sign it in, or use Write the code myself.');
     expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Write it for me' })).toBeDisabled();
     expect(w.order).toEqual([]);
@@ -114,7 +114,7 @@ describe('the box', () => {
   it('the drawer names no way to write the code yourself', async () => {
     render(<Harness start={signedOut()} myself={false} />);
     await userEvent.click(screen.getByRole('checkbox'));
-    expect(text()).toContain("The assistant can't write while the agent is signed out. Sign it in yourself in the Agent app.");
+    expect(text()).toContain("The assistant can't write while the agent is signed out. Tick the box to sign it in.");
     expect(text()).not.toMatch(/Write (it|the code) myself/);
   });
 
@@ -122,7 +122,9 @@ describe('the box', () => {
     w.offered = false;
     render(<Harness start={signedOut()} />);
     expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(text()).toContain("You're using shared access. Only the account's owner can sign this agent in. You can still use Write the code myself.");
+    // The access key may be the person's own: the note never says "shared access".
+    expect(text()).toContain("An access key can't sign this agent in. That takes a sign-in to the account itself. You can still use Write the code myself.");
+    expect(text()).not.toMatch(/shared (link|access)/i);
     expect(screen.getByRole('button', { name: 'Write it for me' })).toBeDisabled();
   });
 
@@ -462,12 +464,12 @@ describe('the press', () => {
       render(<Harness start={signedOut()} myself={myself} />);
       await userEvent.click(screen.getByRole('button', { name: myself ? 'Write it for me' : 'Send' }));
       await waitFor(() => expect(text()).toContain("couldn't confirm it"));
-      expect(text()).not.toContain('shared access');
+      expect(text()).not.toContain("An access key can't sign");
       w.check = async () => 'login';
       w.reread = async () => ({ state: 'fresh', answers: [{ data: { auth_active: false } }] });
       await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
       await waitFor(() => expect(w.order).toEqual(['signIn', 'check', 'reread']));
-      expect(text()).not.toContain('shared access');
+      expect(text()).not.toContain("An access key can't sign");
     });
 
     it(`an owner never reads "shared access" after a proof while the page still reads signed out (${myself ? 'New script' : 'the drawer'})`, async () => {
@@ -475,7 +477,7 @@ describe('the press', () => {
       render(<Harness start={signedOut()} myself={myself} />);
       await userEvent.click(screen.getByRole('button', { name: myself ? 'Write it for me' : 'Send' }));
       await waitFor(() => expect(text()).toContain('to continue'));
-      expect(text()).not.toContain('shared access');
+      expect(text()).not.toContain("An access key can't sign");
     });
   }
 
@@ -512,7 +514,7 @@ describe('the press', () => {
   });
 
   it.each([
-    ['key', "The agent wasn't signed in, so nothing was written. The Hub couldn't make a sign-in key for it.", true],
+    ['key', "The agent wasn't signed in, so nothing was written. Something went wrong with its sign-in key.", true],
     ['refused', "The agent wasn't signed in, so nothing was written. The agent refused the sign-in.", true],
     ['disabled', 'This agent is set to refuse sign-in from the Hub.', false],
     ['notThisBox', "The agent couldn't confirm that atlas is yours.", false],
@@ -525,6 +527,22 @@ describe('the press', () => {
     expect(!!screen.queryByRole('button', { name: 'Try again' })).toBe(retry);
     expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
     expect(w.order).toEqual(['signIn']);
+    // Where another press gets the same answer, no box stays to tick and the place's press cannot go: Check again only reads.
+    expect(!!screen.queryByRole('checkbox')).toBe(retry);
+    expect((screen.getByRole('button', { name: 'Write it for me' }) as HTMLButtonElement).disabled).toBe(!retry);
+    expect(!!screen.queryByRole('button', { name: 'Check again' })).toBe(!retry);
+  });
+
+  it('refused for good, then Check again: only reads, and an agent still signed out brings the box back', async () => {
+    w.signIn = async () => ({ kind: 'refused', reason: 'disabled' });
+    w.check = async () => 'login';
+    w.reread = async () => ({ state: 'fresh', answers: [{ data: { auth_active: false } }] });
+    render(<Harness start={signedOut()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Write it for me' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Check again' }));
+    expect(await screen.findByRole('checkbox')).toBeChecked();
+    expect(w.order.filter((x) => x === 'signIn')).toHaveLength(1);
+    expect(w.order).not.toContain('ask');
   });
 
   it('Try again signs in once more, then the ask', async () => {
@@ -638,7 +656,7 @@ describe('the press', () => {
   });
 
   it.each([
-    ['shared', "You're using shared access."],
+    ['shared', "An access key can't sign this agent in."],
     ['admin', "This account can't sign agents in from the Hub."],
     ['otherAccount', 'is signed in to a different Hoody account'],
   ])('not allowed %s: says so, no box, no ask', async (reason, words) => {

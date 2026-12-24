@@ -16,7 +16,7 @@ On atlas ▾             │  Questions
  Logs                  │  ▸ What do Other websites (CORS) and the call limits mean?
  Tunnels               │  ▸ What does Allow everything do, and what does mixed mean?
  Notes                 │  ▸ Who becomes the owner of a chat app, and how do others join?
- AI                    │  ▸ What does the warning that privacy is on mean?
+ AI    Waiting for you │  ▸ What does the warning that privacy is on mean?
  VMs                   │  ▸ What does the Bot read in a group?
                        │  ▸ Which model answers me, and which do the Bot's helpers use?
                        │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?

@@ -9,14 +9,14 @@
  Demo                  │     Usage               │ │   resume it under Forwarding
  Vault                 │                         │ │   addresses.
                        │   Inboxes               │ ── Forwarding rules ────────────────────────────────────────────────
-On atlas ▾             │   Aada@hoody.email2     │ / Search                         1 rule  [↻ Refresh]  View options ▾
- Programs              │   Awork@ada.hoody.ema…  │
- Schedules             │   Oorders@hoodymail.t…  │   From ↑           To           How             State
+On atlas ▾             │   A ada@hoody.email  2  │ / Search                         1 rule  [↻ Refresh]  View options ▾
+ Programs              │   A work@ada.hoody.… 1  │
+ Schedules             │   O orders@hoodymail.…  │   From ↑           To           How             State
  Scripts               │                         │ ▌ ada@hoody.email  ada@example… Keep a copy     ● Address paused   ⋯
  Logs                  │                         │
  Tunnels               │                         │
  Notes                 │                         │
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │
                        │                         │
                        │                         │

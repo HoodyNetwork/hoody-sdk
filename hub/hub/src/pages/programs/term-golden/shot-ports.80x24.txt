@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Programs                                                 [Use with your agent]
  Open ports and aliases on atlas
   Running programs   Apps   Ports & aliases
@@ -9,7 +9,7 @@
    Port              Program          Kind          Address                   █
  ▌ 3000              node              Web          Open port 3000           ⋯█
    4100              hoody-notes       Web          Open port 4100           ⋯█
-                      Hoody kit                                               █
+                      Hoody Kit                                               █
    5432              postgres          Other        No web address            ▀
    8001              node              Web          Open port 8001           ⋯
    9229              node              Local only   Only inside atlas

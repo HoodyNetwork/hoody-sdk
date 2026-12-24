@@ -1274,6 +1274,19 @@ describe('the whitelist', () => {
       expect(run(view(sec("<Composer below={<p>{t('long')}</p>} />"))).e).toBe(2);
       expect(run(view(sec("<SessionView empty={<p>{t('long')}</p>} />"))).e).toBe(2);
     });
+    it('a flag, the limit offer and a purchase\'s answer are known by their part (Composer.sendQuiet, limitOffer, PurchaseDone); the same value in another prop or part is a gap', () => {
+      const kit = { 'kit/index.ts': `${KIT['kit/index.ts']}\nexport * from './misc/Chat';`, 'kit/misc/Chat.tsx': 'export function ContinueOnHoody(p: any) { return <div />; }\nexport function PurchaseDone(p: any) { return <div />; }\nexport function PurchasePay(p: any) { return <div />; }' };
+      const pre = "import { ContinueOnHoody, PurchaseDone, PurchasePay } from '@kit';\n";
+      const g = (el: string) => run(view(sec(el), pre), L, kit).g;
+      expect(g('<Composer sendQuiet={k(rows)} />')).toBe(0);
+      expect(g('<Composer sendLoud={k(rows)} />')).toBe(1);
+      for (const el of ['ConversationView', 'SessionView']) {
+        expect(g(`<${el} limitOffer={<ContinueOnHoody use={k} reading={k(c)} />} />`), el).toBe(0);
+        expect(g(`<${el} otherOffer={<ContinueOnHoody use={k} reading={k(c)} />} />`), el).toBe(1);
+      }
+      expect(g("<PurchaseDone title=\"T\" lines={[t('a')]} place={{ code: 'DE', text: t('b') }} />")).toBe(0);
+      expect(g("<PurchasePay title=\"T\" lines={[t('a')]} />")).toBe(1);
+    });
     it('a region reached through an alias in an action prop is counted where it is', () => {
       const pre = "function Panel({ t }: any) { return <ConfirmDialog overlayId=\"d\" isOpen title=\"T\" body={t('long')} />; }\n";
       const r = run(view("const action = <Panel t={t} />; return <FirstUseState title=\"S\" body={t('short')} action={action} />;", pre));
@@ -1532,7 +1545,7 @@ describe('explain: one failing input per fix, each with a control beside it', ()
   });
 
   describe('data props are not text props', () => {
-    for (const prop of ['isDisabled', 'hasError', 'canSave', 'shouldFocus', 'readOnly', 'disabled', 'isExpanded', 'expanded', 'maxValue', 'minValue', 'returnFocus', 'closeFocus', 'list']) {
+    for (const prop of ['isDisabled', 'hasError', 'canSave', 'shouldFocus', 'readOnly', 'disabled', 'isExpanded', 'expanded', 'maxValue', 'minValue', 'returnFocus', 'closeFocus', 'dirty', 'lifecycle', 'list']) {
       it(`${prop} passed an expression the rule cannot read is not authored text`, () => {
         expect(run(view(`return <Section title="s" ${prop}={fmt(k)} />;`)).g).toBe(0);
       });

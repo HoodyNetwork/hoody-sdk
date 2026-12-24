@@ -1,4 +1,10 @@
 {
+  "flow": {
+    "ask": "Save a workflow that runs the nightly check, then run it",
+    "said": "It is saved and runs now. I'll tell you when it is done.",
+    "found": "Two of the checkout tests fail since the last change of the cart.",
+    "command": "npm run test:checkout"
+  },
   "dashboard": [
     {
       "k": "text",
@@ -65,6 +71,37 @@
     {
       "k": "text",
       "text": "Installed **chart.js** and added a chart of disk use to the page."
+    }
+  ],
+  "helperAsks": [
+    {
+      "k": "tool",
+      "name": "spawn_agent",
+      "summary": "reviewer: check the dashboard for broken links",
+      "input": {
+        "agent_type": "reviewer",
+        "prompt": "check the dashboard for broken links"
+      }
+    },
+    {
+      "k": "helper",
+      "tool": "bash",
+      "params": {
+        "command": "curl -sI http://localhost:5601/status"
+      },
+      "lifeMs": 3600000,
+      "offerSession": true
+    },
+    {
+      "k": "helper",
+      "tool": "",
+      "params": {},
+      "lifeMs": 3600000,
+      "question": "Which dashboard should I check?",
+      "options": [
+        "Sales",
+        "Traffic"
+      ]
     }
   ],
   "question": [

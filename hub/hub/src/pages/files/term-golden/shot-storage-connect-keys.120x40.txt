@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add storage                                                                          [× Close]
  Computers             │ Keys, passwords and tokens you enter go only to this computer's files
 ▌Files                 │ program, once, and are kept there in a private file. The Hub never keeps
@@ -16,7 +16,7 @@ On atlas ▾             │ ┌────────────────
  Logs                  │ │   MEGA                                       │
  Tunnels               │ │   Windows share (SMB)                        │______________________________________________
  Notes                 │ │   FTP server                                 │
- AI                    │ │   Google Drive                               │
+ AI    Waiting for you │ │   Google Drive                               │
  VMs                   │ │   Dropbox                                    │
                        │ │   Microsoft OneDrive                         │
                        │ │   pCloud                                     │

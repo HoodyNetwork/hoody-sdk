@@ -28,7 +28,7 @@
   "read.group.password_other": "{{count}} komputer meminta kata sandi.",
   "read.access": "Hub tidak diizinkan membaca ini. Minta akses kepada pemiliknya.",
   "read.group.access_other": "{{count}} komputer tidak mengizinkan Hub membacanya.",
-  "read.permission": "Link yang dibagikan ini tidak memiliki izin. Minta akses kepada pemiliknya.",
+  "read.permission": "Kunci akses sesi ini tidak mengizinkannya. Minta akses kepada orang yang memberi Anda kunci tersebut. Jika kunci itu milik Anda, masuk dengan akun Anda.",
   "read.group.permission_other": "{{count}} komputer memerlukan izin yang berbeda.",
   "read.paused": "Layanan Hoody sedang dijeda.",
   "read.group.paused_other": "Layanan Hoody di {{count}} komputer sedang dijeda.",

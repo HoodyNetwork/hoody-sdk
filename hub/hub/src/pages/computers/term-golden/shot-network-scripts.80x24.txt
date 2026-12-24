@@ -4,9 +4,9 @@
                                                                               █
  Proxy address                                                                █
  Traffic sent here leaves from atlas's address, unless you set another exit.  █
- https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 ⧉ copy          █
- Works like a password: anyone with it can use atlas's proxy.
- ▸ The values, one by one
+ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 [copy]          █
+ Works like a password: anyone with it can use atlas's proxy.                 █
+ ▸ The values, one by one                                                     █
    Type, server, port and sign-in, for an app or extension that asks for them.
 
   Use it in your browser   For scripts   Change the exit
@@ -17,7 +17,7 @@
  curl through the proxy
  One request through the proxy. The second line asks a site which address it
  saw, so you can check the route.
- curl through the proxy                                             ⧉ Copy all
+ curl through the proxy                                             [Copy all]
  1. Fetch a page
  ──────────────────────────────────────────────────────────────────────────────
  To check a setup, open this site through the      [Close]  [Open ip.hoody.com]

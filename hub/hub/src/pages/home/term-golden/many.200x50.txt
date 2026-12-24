@@ -10,19 +10,19 @@
  Vault                 │  ┌ Your computer ───────────────────────────────────────────────────────── View all › ┐ ┌ Start something ───────────────────────┐ ┌ Bots ─────────────────────── View all › ┐
                        │  │ atlas ● Running · SG Swift Otter · Up 5d 0h                                        │ │                                        │ │   Chief · atlas                [Review] │
 On atlas ▾             │  │                                                                                    │ │ New Bot             Open the Board     │ │   ◆ Waiting for you                     │
- Programs              │  │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                    │ │ Assistants that     Programs,          │ │   Support · atlas             ✓ Working │
- Schedules             │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                     │ │ work on your        terminals and      │ │   Digest · atlas   i 2 messages waiting │
- Scripts               │  │ Files ⇗     ⧉ copy [QR] [Put Files on Board]                                       │ │ computers           displays side by   │ │   Ledger · cinder              ! Paused │
- Logs                  │  │ Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                     │ │                     side               │ │   Scout · cinder                 · Idle │
+ Programs              │  │ Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                    │ │ Assistants that     Programs,          │ │   Support · atlas             ✓ Working │
+ Schedules             │  │ Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                     │ │ work on your        terminals and      │ │   Digest · atlas   i 2 messages waiting │
+ Scripts               │  │ Files ⇗     [copy] [QR] [Put Files on Board]                                       │ │ computers           displays side by   │ │   Ledger · cinder              ! Paused │
+ Logs                  │  │ Browser ⇗   [copy] [QR] [Put Browser on Board]                                     │ │                     side               │ │   Scout · cinder                 · Idle │
  Tunnels               │  │                                                                                    │ │                                        │ │                                         │
  Notes                 │  │ Programs: 10 running ! 4 need a look                                               │ │ New script          New schedule       │ │                                         │
- AI                    │  │                                                                                    │ │ Saved commands you  Run something      │ │                                         │
+ AI    Waiting for you │  │                                                                                    │ │ Saved commands you  Run something      │ │                                         │
  VMs                   │  │                                                                                    │ │ can run again       every hour, day or │ │                                         │
                        │  │                                                                                    │ │                     week               │ │                                         │
                        │  │                                                                                    │ │                                        │ │                                         │
                        │  │                                                                                    │ │ MORE                                   │ │                                         │
                        │  │                                                                                    │ │ Open Keys and tokens  Open Vault       │ │                                         │
-                       │  │                                                                                    │ │ Connect an AI model                    │ │                                         │
+                       │  │                                                                                    │ │ Connect an AI account                  │ │                                         │
                        │  │                                                                                    │ │ Get another computer                   │ │                                         │
                        │  └────────────────────────────────────────────────────────────────────────────────────┘ └────────────────────────────────────────┘ └─────────────────────────────────────────┘
                        │
@@ -33,7 +33,7 @@ On atlas ▾             │  │                                               
                        │  │ Plan subscriptions                      │ │ ! Server cedar rental ends in 3 days   │ │ sent today                              │ │  ■ Personal     Showing · 3 computers  │
                        │  │   Bright Lynx                 ✗ On hold │ │   19 days ago                          │ │ ! 1 email held for you to look at       │ │  ■ Acme client            3 computers  │
                        │  │ ✓ Swift Otter         Renews in 11 days │ │ ✓ Computer dune is running 19 days ago │ │ [Write an email]                        │ │  ■ Lab                    2 computers  │
-                       │  │ ✓ Calm Falcon           Ends in 24 days │ │ Mark all read                          │ │ [New throwaway address]                 │ │                                        │
+                       │  │ ✓ Calm Falcon           Ends in 24 days │ │ [Mark all read]                        │ │ [New throwaway address]                 │ │                                        │
 Account                │  └─────────────────────────────────────────┘ └────────────────────────────────────────┘ └─────────────────────────────────────────┘ └────────────────────────────────────────┘
  Plans & Billing       │
  Referrals             │  ┌ Shortcuts ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── All shortcuts ┐

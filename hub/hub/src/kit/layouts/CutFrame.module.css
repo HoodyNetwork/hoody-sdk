@@ -15,6 +15,32 @@
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
 }
 
+/* A plain frame (a card: no ticket) has the look's corner, as a kit card has: its border box is rounded by --r-card
+   (CutFrame.tsx reads that radius back and draws its line along it) and --cut is the look's cut for this frame (0 in a
+   look that cuts no card, and inside a card). The default look rounds nothing and cuts 16 px: the outline it always
+   drew. A ticket keeps its own outline (notches, tear line) in every look. These three rules weigh nothing (:where),
+   so a caller's own class on the frame or the inner box wins whatever the stylesheet order (a stage that hides its
+   overflow, a plate that mirrors its cut in right to left). */
+:where(.plain) {
+  border-radius: var(--r-card);
+}
+
+/* The inner box rounds with the frame. A rounded look clips the content at the round corners (--card-clip); a square
+   look clips nothing more than the outline, as ever. */
+:where(.plain > .inner) {
+  border-radius: var(--r-card);
+  overflow: var(--card-clip);
+}
+
+/* Where the frame is cut (data-frame-cut, set with a cut over 0), the slant replaces the curve at that corner: the
+   fill is square under it, or a radius larger than the cut would bend the fill away from the line. The frame's cut is
+   the physical bottom right in either direction (the clip above and the line), so this is the physical corner too; a
+   caller that mirrors the cut in right to left mirrors this corner with it. The frame itself paints nothing: its
+   radius is only read back for the line, at the top left. */
+:where(.plain[data-frame-cut] > .inner) {
+  border-bottom-right-radius: 0;
+}
+
 .edge {
   position: absolute;
   inset-block-start: 0;

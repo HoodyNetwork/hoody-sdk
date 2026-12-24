@@ -57,7 +57,7 @@ describe('the agent holds another account\'s sign-in', () => {
     w.offer = false;
     render(<Harness first={other} />);
     await waitFor(() => expect(w.calls).toContain('offer'));
-    expect(box()).toHaveTextContent(/sign it out in the Agent app/);
+    expect(box()).toHaveTextContent('sign it out: run /hoody/plugins/agent/hoody-agent logout in a terminal on that computer.');
     expect(replaceBtn()).toBeNull();
   });
   it('shared access: the offer is never read, no action', async () => {

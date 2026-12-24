@@ -11,7 +11,8 @@ export interface ExportWords {
   unfinished: string;
   cut: (count: number) => string;
   attached: (name: string) => string;
-  step: Record<StepView['state'], string>;
+  /** (a step a person refused takes the word of the decision, `decided.deny`) */
+  step: Record<Exclude<StepView['state'], 'denied'>, string>;
   decided: Record<'once' | 'session' | 'deny' | 'answered' | 'declined' | 'elsewhere' | 'ended', string>;
 }
 
@@ -41,7 +42,7 @@ function quote(text: unknown): { md: string; cut: number } {
 }
 
 function stepLine(r: StepView, w: ExportWords): string {
-  const parts = [inline(r.verb, 80), span(r.summary), r.time ? inline(r.time, 40) : '', w.step[r.state]];
+  const parts = [inline(r.verb, 80), span(r.summary), r.time ? inline(r.time, 40) : '', r.state === 'denied' ? w.decided.deny : w.step[r.state]];
   if (r.note) parts.push(inline(r.note, 300));
   return '- ' + parts.filter(Boolean).join(' · ');
 }

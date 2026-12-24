@@ -142,7 +142,7 @@ export function ProviderSetup(p: ProviderSetupProps) {
           isDisabled={keyLocked}
           options={[
             membership
-              ? { ...accountOption(tm, membership.member, here, membership.accounts), value: 'sign' as const }
+              ? { ...accountOption(tm, membership.member, membership.accounts), value: 'sign' as const }
               : cc
               ? { value: 'sign' as const, icon: 'claude' as const, label: t('ps.how.plan'), description: t('ps.how.planHint', { computer: here }) }
               : gpt

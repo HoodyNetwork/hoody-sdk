@@ -1,4 +1,4 @@
-// Keys read with a click, as on the live Hub: a click into a field after `g` leaves the next letter to the field (it
+// Keys read with a click: a click into a field after `g` leaves the next letter to the field (it
 // types there, no jump); a click on a list row after a stray letter leaves the next letter to the list; the shortcuts
 // stay held after a stray letter whatever is clicked.
 import { afterEach, expect, test } from 'bun:test';
@@ -133,5 +133,3 @@ test('control: j alone moves the list', async () => {
   await t.settle();
   expect(moved).toBe(1);
 });
-
-test.todo('keys/pointer: a stray z and j with no click: the rest of the word is held back from the list');

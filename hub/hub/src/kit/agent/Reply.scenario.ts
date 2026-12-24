@@ -1,7 +1,7 @@
 // Behaviour contract of a reply's parts (web and terminal): prose keeps what the model wrote readable and
 // never shows a hidden key or a script link; long code folds behind a button that opens it; the footer copies the reply.
 import { scenarios } from '../scenario-types';
-import { FoldedCode, Prose, ReplyBox, ReplyFooter } from './Reply';
+import { FoldedCode, MessageCopy, Prose, ReplyBox, ReplyFooter } from './Reply';
 import strings from './Conversation.strings.en.json';
 
 const TEXT = '## Ports\n\nThe **web** one listens on `3000`. See [the list](https://example.com/services).\n\n- first\n- second';
@@ -9,7 +9,9 @@ const LONG = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`).join('\n');
 const CODE = 'Run this:\n\n```sh\nnpm test\n```';
 
 const prose = scenarios('Prose', Prose, {
-  ignored: {},
+  ignored: {
+    presentation: 'look only: how a browser lays the prose out in a conversation column (the reading measure, the heading sizes, the person\'s plate, number columns at the end edge); the terminal draws one layout for every presentation and the words are the same',
+  },
   unsupported: {},
   cases: [
     {
@@ -112,4 +114,15 @@ const footer = scenarios('ReplyFooter', ReplyFooter, {
   }],
 });
 
-export default [prose, folded, box, footer];
+const messageCopy = scenarios('MessageCopy', MessageCopy, {
+  ignored: { at: 'look only: where a browser puts the icon (under the message, beside the bubble, in the sender line); the terminal always draws it in the sender line' },
+  unsupported: {},
+  cases: [{
+    name: 'offers Copy on a message',
+    props: { text: 'List the files', at: 'line' },
+    steps: [],
+    expect: { nodes: [{ target: { role: 'button', name: new RegExp(strings['agent.copy']) } }] },
+  }],
+});
+
+export default [prose, folded, box, footer, messageCopy];

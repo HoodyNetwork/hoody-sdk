@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Copy ci-deploy                                                                       [× Close]
  Computers             │ Same rights, realms and addresses, with a new secret. The original keeps
  Files                 │ working.
@@ -16,7 +16,7 @@ On atlas ▾             │ (•) Same  ( ) Never  ( ) 90 days  ( ) 1 year  ( )
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

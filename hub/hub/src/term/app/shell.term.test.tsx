@@ -206,7 +206,7 @@ test('sheet', async () => {
   const end = await key('end');
   expect(end).toContain('Ctrl+M Ctrl+I Ctrl+[');
   expect(end).toContain('Ctrl+S Ctrl+Q');
-  expect(end).toContain('use the palette');
+  expect(end).toContain('use the Save button'); // not "the palette": it runs the page keys marked for it, and no Save
   expect(end).toContain('Esc or ? closes');
   expect(end).not.toContain('...');
   const closed = await key('escape');

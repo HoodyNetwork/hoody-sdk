@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ‹ Back to checkout                                                                   [× Close]
  Computers             │ Add funds
  Files                 │ You’ll finish payment on the provider’s site.
@@ -16,7 +16,7 @@ On atlas ▾             │ │     the provider confirms.                 │ 
  Logs                  │ Amount                                                                                       █
  Tunnels               │ │ $ 5.00                                                                                  USD█
  Notes                 │ From $5.00 to $10,000.00.                                                                    █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │ [✓ Minimum · $5.00] [$10] [$20] [$50] [$100]                                                 █
                        │                                                                                              █
                        │                                                                                              █

@@ -25,7 +25,7 @@ const SAYS = {
   nameHelp: 'Shown in the realm menu on every device.',
   colorHelp: 'Kept on this device only.',
   pick: 'Each computer you pick joins this realm and keeps its other realms and its project. Skip this to start empty.',
-  first: 'Saves the name in your vault.',
+  first: 'Every device you sign in on shows it.',
   then: 'Adds each picked computer, one at a time.',
   thenNone: 'No computers: the realm starts empty.',
   last: "If everything goes through, opens the new realm's Computers.",

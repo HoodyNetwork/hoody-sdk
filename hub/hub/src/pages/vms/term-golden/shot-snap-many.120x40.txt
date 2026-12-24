@@ -16,9 +16,9 @@ On atlas ▾             │  before-drivers                                    
  Logs                  │
  Tunnels               │
  Notes                 │  Move this VM
- AI                    │  To move a VM to another computer, export a snapshot with the CLI.
+ AI    Waiting for you │  To move a VM to another computer, export a snapshot with the CLI.
 ▌VMs                   │
-                       │                                                                                        ⧉ copy
+                       │                                                                                        [copy]
                        │   $ hoody vm snapshots export create win11 before-drivers
                        │
                        │

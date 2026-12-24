@@ -9,8 +9,9 @@
  │   $42.50                                                                  │█
  │                                                                           │█
  │                                                                           │█
- │   Use your balance for servers and renewals.                              │█
- │   Review AI usage Reservation history                                     │▀
+ │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
+ │   for servers only.                                                       │▀
+ │   Review AI usage Your reservations                                       │
  └───────────────────────────────────────────────────────────────────────────┘
 
 
@@ -20,5 +21,4 @@
    Compare the plans to get a server. A bare-metal order waiting for
    delivery is listed on the Bare metal tab.
     See plans
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

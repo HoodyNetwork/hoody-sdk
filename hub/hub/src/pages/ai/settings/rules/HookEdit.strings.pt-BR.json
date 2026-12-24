@@ -38,6 +38,7 @@
   "save.update": "Salvar alterações",
   "save.replace": "Substituir hook",
   "save.need": "Um campo obrigatório deste hook está vazio ou incorreto. Verifique os campos acima primeiro.",
+  "backToForm": "Voltar ao formulário",
   "close": "Fechar",
   "test": "Testar…",
   "test.title": "Executar este comando agora?",

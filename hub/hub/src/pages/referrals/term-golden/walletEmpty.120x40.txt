@@ -12,11 +12,11 @@
 On atlas ▾             │  Given when you joined. It stays with your account, can't be retired, and doesn't count      █
  Programs              │  toward your own codes.                                                                      █
  Schedules             │                                                                                              ▀
- Scripts               │  k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  ⧉ Copy link
+ Scripts               │  k7m2q9xa  Main   https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  [Copy link]
  Logs                  │
  Tunnels               │  Your own codes
  Notes                 │  0 of 3 active · 3 more can be made now
- AI                    │
+ AI    Waiting for you │
  VMs                   │  New code
                        │  │ for example, my-shop
                        │  Use 4 to 20 lowercase letters, digits and single hyphens.

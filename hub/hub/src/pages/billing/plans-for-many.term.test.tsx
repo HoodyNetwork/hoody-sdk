@@ -16,8 +16,8 @@ test('80x24, many servers: Buy a new server is drawn chosen, Upgrade counts the 
   const chosen = lines.findIndex((l) => l.includes(`(•) ${strings['plans.intentBuy']}`));
   expect(chosen).toBeGreaterThan(-1);
   expect(lines[chosen]).toMatch(new RegExp(`${strings['plans.intentUpgrade']} \\d+\\b`));
-  // No server is listed in the row or under it before the first card (the banners above name held servers).
-  const top = lines.findIndex((l, i) => i > chosen && /[┌┏]/.test(l));
+  // No server is listed in the row or under it before the first plan (the banners above name held servers).
+  const top = lines.findIndex((l, i) => i > chosen && /^ *Plus .*\/ month/.test(l));
   expect(top).toBeGreaterThan(chosen);
   expect(lines.slice(chosen, top).some((l) => /node-\d+/.test(l))).toBe(false);
 });

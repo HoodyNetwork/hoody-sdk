@@ -73,6 +73,13 @@ test('the plate is a framed group named by its label; a calm plate with no progr
   t.renderer.destroy();
 });
 
+test('with no frame the label is a heading among the page\'s others: as written, not in capitals', async () => {
+  const { t, rows } = await draw(<Verdict framed={false} label="This server" count="1 of 2 done">Room for 3 more computers.</Verdict>, 40);
+  expect(rows[0]).toMatch(/^This server {2,}1 of 2 done$/);
+  expect(rows[1]).toBe('Room for 3 more computers.');
+  t.renderer.destroy();
+});
+
 test('the mark never rests on colour: bold, and underlined for a warning and for every tone with no colour', async () => {
   const marked = (tone: 'warn' | 'danger' | 'good') => <Verdict label="L">It is <VerdictMark tone={tone}>broken</VerdictMark> now.</Verdict>;
   const attrs = async (tone: 'warn' | 'danger' | 'good'): Promise<number> => {

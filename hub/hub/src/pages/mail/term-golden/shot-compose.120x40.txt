@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New email                                                                            [× Close]
  Computers             │ A plain text email.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ [+ Add Cc] [+ Add Bcc]                             
  Logs                  │                                                                                              █
  Tunnels               │ Message                                                                                      █
  Notes                 │ │ Write your message…                                                                        █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █
@@ -24,16 +24,16 @@ On atlas ▾             │ [+ Add Cc] [+ Add Bcc]                             
                        │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █
-Account                │
+Account                │                                                                                              ▀
  Plans & Billing       │
  Referrals             │ ⇗ Choosing files from this computer needs the web Hub.  [c Copy link] [r QR code]
  Keys and tokens       │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/mail?new=1
  API                   │
  Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────
  Account               │
-                       │ Add my signature                [■ on ]
- + Rent servers        │ Adds your mailbox signature at
- Guide                 │ the end of this message.
+                       │ Add my signature                                                                     [■ on ]
+ + Rent servers        │ Adds your mailbox signature at the end of this message.
+ Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Add at least one recipient.                                                   [Cancel]   Send

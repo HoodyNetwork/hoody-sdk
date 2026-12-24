@@ -78,12 +78,13 @@
 import { AnatomySection, CardGrid, PickCard, SideTabs, StatusPill, SubSection, Tabs, useIsPhone, useMedia } from '@kit';
 import { TileMark } from './TileMark';
 import { FrameBody } from './FrameBody';
-import { FreePlanAvailability, Band, Button, ComputerMark, EmptyState, ErrorState, formatRelative, Icon, matchesSearch, Notice, NumberField, Outcome, SearchField, Skeleton, TextField, showToast, useContributions, type IconName, openOutside as openInBrowser } from '@kit';
+import { FreePlanAvailability, Band, Button, ComputerLetter, ComputerStatePill, useComputerChoice, useComputerStateWord, useComputerStateWords, EmptyState, ErrorState, formatRelative, Icon, lazyPanel, matchesSearch, Notice, NumberField, Outcome, SearchField, Skeleton, TextField, showToast, useContributions, type IconName, openOutside as openInBrowser } from '@kit';
 import { useConversationList } from '@kit';
-import { BOARD_BROWSER_IDS, computerState, errorInfo, useComputerBots, useRealms } from '@core';
-import { lazy, Suspense, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { BOARD_BROWSER_IDS, computerShownState, computerState, type ComputerShownState, errorInfo, useComputerBots, useRealms } from '@core';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { githubKey, loadLauncher, type FindOutcome, type Placement } from '../../apps/links';
-import { convTile, hubOrigin, newConvTile, openTile } from '../links';
+import { idTail } from '../../ai/links';
+import { convTile, convTileUrl, hubOrigin, newConvTile, openTile } from '../links';
 import { CATALOG, oneSession, startView, TILE_PROGRAMS, type TileProgram } from '../embed/catalog';
 import { handleOf, type BoardComputer } from '../computers';
 import { useComputerExtras } from '../extras';
@@ -106,7 +107,7 @@ import s from './board.module.css';
 
 export type PickerStep = 'computer' | 'program' | 'session' | 'link' | 'name' | 'ssh' | 'notes' | 'notebook' | 'page' | 'notesLink' | 'notesNew' | 'app' | 'browser' | 'extension' | 'extensionId' | 'vm' | 'conv';
 
-const AppLauncher = lazy(() => loadLauncher().then((m) => ({ default: m.AppLauncher })));
+const AppLauncher = lazyPanel(() => loadLauncher(), 'AppLauncher', { fallback: <Skeleton rows={3} /> });
 
 export interface PickerProps {
   computers: readonly BoardComputer[] | null;
@@ -155,8 +156,8 @@ const viewOf = (p: TileProgram): string | undefined => OFFERED.find((o) => o.pro
 
 const PROGRAM_ICON: Record<TileProgram, IconName> = { terminal: 'terminal', display: 'display', files: 'files', browser: 'browser', code: 'scripts', sqlite: 'database', notes: 'hoody-notes' };
 
-/** `color`: a computer row's colour as the API keeps it, drawn only through ComputerMark (which normalises it), after the icon. */
-interface Row { id: string; name: string; meta?: string; tone?: 'ok'; desc?: string; icon?: IconName; color?: string; act: () => void; remove?: () => void; kit?: boolean }
+/** `state` marks a computer's row: the Hub's computer row (its letter in `color`, `desc` where it runs, its state in words). */
+interface Row { id: string; name: string; meta?: string; state?: ComputerShownState; desc?: string; icon?: IconName; color?: string; act: () => void; remove?: () => void; kit?: boolean }
 /** The kinds a computer's step shows one at a time ('all': every kind's hits while searching). */
 type BrowseTab = 'all' | 'programs' | 'ports' | 'bots' | 'addresses' | 'apps' | 'recent' | 'github';
 interface Group { title?: string; rows: Row[]; cat?: BrowseTab; key?: string }
@@ -350,6 +351,10 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     else pickTile(computer, p.kind, p.session);
   };
 
+  const stateWord = useComputerStateWord();
+  const choice = useComputerChoice();
+  // Where a computer runs, its server's name included.
+  const placeOf = (c: BoardComputer) => choice(c).place ?? '';
   const groups = useMemo((): Group[] => {
     if (step === 'computer') {
       const list = (computers ?? []).filter((c) => matchesSearch([c.name], q));
@@ -361,7 +366,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
           // Clear is an option of the list (a listbox holds options only), after the picks.
           ...(onRecent ? [{ id: 'r:clear', name: t('picker.recentClear'), icon: 'trash' as IconName, act: () => onRecent.clear() }] : []),
         ] }] : []),
-        { key: 'computers', title: q ? t('picker.computersOf', { n: list.length, count: computers?.length ?? 0 }) : t('picker.computersCount', { count: computers?.length ?? 0 }), rows: list.map((c) => ({ id: 'c:' + c.id, name: c.name, meta: t('state.' + computerState(c.status)), ...(computerState(c.status) === 'running' ? { tone: 'ok' as const } : {}), icon: 'computer' as IconName, ...(c.color ? { color: c.color } : {}), kit: true, act: () => { setComputerId(c.id); go('program'); } })) },
+        { key: 'computers', title: q ? t('picker.computersOf', { n: list.length, count: computers?.length ?? 0 }) : t('picker.computersCount', { count: computers?.length ?? 0 }), rows: list.map((c) => ({ id: 'c:' + c.id, name: c.name, state: computerShownState(c), meta: stateWord(computerShownState(c)), desc: placeOf(c), ...(c.color ? { color: c.color } : {}), kit: true, act: () => { setComputerId(c.id); go('program'); } })) },
         // With no computer to choose, a web tile (tied to none) is still a pick here; otherwise it is at step 2.
         ...(!programsOnly && !computers?.length ? [{ key: 'other', title: t('picker.other'), rows: [{ id: 'o:web', name: t('picker.web'), desc: t('picker.webDesc'), icon: 'globe' as IconName, act: () => { setExtFrom(null); go('link'); } }] }] : []),
       ];
@@ -371,14 +376,16 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       if (!computer) return [{ rows: [] }];
       const origin = hubOrigin();
       // New conversation first, running or not (a stopped computer's tile offers Start); then the chats of a running one.
-      const fresh = newConvTile(origin, { computer: handleOf(computer), realm: chatRealm }, t('picker.newConv'));
+      const fresh = newConvTile(origin, { computer: handleOf(computer), realm: chatRealm, idEnd: idTail(computer.id) }, t('picker.newConv'));
       const start: Row[] = fresh ? [{ id: 'v:new', name: t('picker.newConv'), desc: t('picker.newConvDesc'), icon: 'plus' as IconName, act: () => onPick(fresh) }] : [];
       if (!running) return [{ rows: start }];
       if (convs.failed) return [{ rows: [...start, { id: 'v:retry', name: t('picker.convFailed'), desc: t('picker.botsRetry'), icon: 'reload' as IconName, act: convs.retry }] }];
       return [{ rows: [...start, ...(convs.rows ?? []).flatMap((r): Row[] => {
         const name = r.title ?? t('picker.convUntitled');
-        const tile = convTile(origin, r.ref, name);
-        return tile ? [{ id: 'v:' + r.ref.sid, name, ...(r.at !== null ? { desc: formatRelative(r.at) } : {}), ...(onBoardChats?.includes(tile.url) ? { meta: t('picker.onBoard') } : {}), icon: 'hoody-ai' as IconName, act: () => onPick(tile) }] : [];
+        // The tile names this computer for certain (idEnd), so it never opens on a second one with its handle. A tile from before,
+        // which has the handle only, marks the row too.
+        const tile = convTile(origin, { ...r.ref, idEnd: idTail(computer.id) }, name);
+        return tile ? [{ id: 'v:' + r.ref.sid, name, ...(r.at !== null ? { desc: formatRelative(r.at) } : {}), ...(onBoardChats?.some((u) => u === tile.url || u === convTileUrl(origin, r.ref)) ? { meta: t('picker.onBoard') } : {}), icon: 'hoody-ai' as IconName, act: () => onPick(tile) }] : [];
       }),
       // Chats past the part read so far (a long list is read a part at a time): this row reads the next part; its rows join
       // the list. A part whose read failed: the chats already read stay, and this row says so and reads that part again.
@@ -542,6 +549,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   };
 
   const rows = groups.flatMap((g) => g.rows);
+  const stateWords = useComputerStateWords(rows.map((r) => r.state));
   const rowsCount = rows.length;
   // The Agent step's chats (its New conversation row is not one).
   const chatCount = rows.filter((r) => r.id !== 'v:new').length;
@@ -769,14 +777,14 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
                   // eslint-disable-next-line jsx-a11y/click-events-have-key-events
                   <li key={r.id} id={listId + r.id} role="option" aria-selected={i === at} aria-keyshortcuts={r.remove ? 'Delete' : undefined} aria-describedby={r.remove ? removeHint : undefined} className={s.option} onClick={r.act} onPointerMove={() => i !== at && setCursor(i)}>
                     {r.icon && <TileMark icon={r.icon} />}
-                    <ComputerMark color={r.color} />
+                    {r.state && <ComputerLetter name={r.name} color={r.color} />}
                     <span className={s.optionText}>
                       <span className={s.optionName}>{r.name}</span>
                       {r.desc && <span className={s.optionDesc}>{r.desc}</span>}
                       {/* A computer's row: the Hoody Kit programs by name (the row's step lists them). */}
                       {r.kit && <span className={`${s.optionDesc} ${s.optionProgs}`} aria-hidden="true">{kitLine}</span>}
                     </span>
-                    {r.meta && <span className={s.optionMeta}>{r.meta}</span>}
+                    {r.state ? <ComputerStatePill state={r.state} columnLabels={stateWords} /> : r.meta && <span className={s.optionMeta}>{r.meta}</span>}
                     {/* The pointer's remove; keys use Delete on the option (an option holds no button). */}
                     {r.remove && <span className={s.optionRemove} aria-hidden="true" onClick={(e) => { e.stopPropagation(); r.remove?.(); }}><Icon name="x" /></span>}
                   </li>
@@ -829,16 +837,14 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   const apps = appsAt && computer ? (
         <div key="apps" ref={appEl} role="group" aria-label={t('picker.apps')} className={s.pickerApps}>
           {appsLive ? (
-            <Suspense fallback={<Skeleton rows={3} />}>
-              <AppLauncher
-                key={appKey}
-                target={{ project: { id: computer.project_id }, container: { id: computer.id, server_name: computer.server_name } }}
-                onPlaced={placeApp}
-                q={q}
-                cards={framed ? { show: browseShow, mark: (icon) => <TileMark icon={icon} />, letter: (name) => <TileMark name={name} />, grid: s.browseGrid ?? '', onCounts: setAppCounts, gh: ghKey, onGh: setGhKey, ghText, onGhText: setGhText, onLibraryCount: setGhCount, toGitHub: () => { setGhKey(undefined); setTab('github'); } } : undefined}
-                onDetail={(open) => setStep((now) => (open ? (now === 'program' ? 'app' : now) : now === 'app' ? 'program' : now))}
-              />
-            </Suspense>
+            <AppLauncher
+              key={appKey}
+              target={{ project: { id: computer.project_id }, container: { id: computer.id, server_name: computer.server_name } }}
+              onPlaced={placeApp}
+              q={q}
+              cards={framed ? { show: browseShow, mark: (icon) => <TileMark icon={icon} />, letter: (name) => <TileMark name={name} />, grid: s.browseGrid ?? '', onCounts: setAppCounts, gh: ghKey, onGh: setGhKey, ghText, onGhText: setGhText, onLibraryCount: setGhCount, toGitHub: () => { setGhKey(undefined); setTab('github'); } } : undefined}
+              onDetail={(open) => setStep((now) => (open ? (now === 'program' ? 'app' : now) : now === 'app' ? 'program' : now))}
+            />
           ) : (
             // A held lifecycle change (a Stop, Pause or Restart whose answer was lost) is shown before any launch,
             // running or not. At step 'app' the card is the step's notice (the focus rules above).
@@ -938,13 +944,14 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
                   label={g.title ?? ''}
                   items={tiles}
                   keyOf={(r) => r.id}
-                  textOf={(r) => [r.name, r.meta, r.kit ? kitLine : r.desc, r.remove ? t('picker.recentRemoveHint') : ''].filter(Boolean).join(', ')}
+                  textOf={(r) => [r.name, r.meta, r.desc, r.kit ? kitLine : '', r.remove ? t('picker.recentRemoveHint') : ''].filter(Boolean).join(', ')}
                   onPick={(k) => tiles.find((r) => r.id === k)?.act()}
                   renderCard={(r) => (
                     <PickCard
                       title={r.name}
-                      mark={r.icon ? <TileMark icon={r.icon} /> : <TileMark name={r.name} />}
-                      end={r.meta || r.color ? <><ComputerMark color={r.color} />{r.meta ? <StatusPill {...(r.tone ? { tone: r.tone, dot: true } : {})}>{r.meta}</StatusPill> : null}</> : undefined}
+                      mark={r.state ? <ComputerLetter name={r.name} color={r.color} size="lg" /> : r.icon ? <TileMark icon={r.icon} /> : <TileMark name={r.name} />}
+                      end={r.state ? <ComputerStatePill state={r.state} /> : r.meta ? <StatusPill>{r.meta}</StatusPill> : undefined}
+                      line={r.kit ? r.desc : undefined}
                       note={r.kit ? kitLine : r.desc}
                     />
                   )}

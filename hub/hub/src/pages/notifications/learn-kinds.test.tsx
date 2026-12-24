@@ -21,4 +21,16 @@ describe('Get notified: what you get notified about', () => {
       }
     }
   });
+
+  it('the list names what Hoody really writes, and marks each kind that is also emailed', () => {
+    const emailed = GROUPS.flatMap((g) => g.mail);
+    // Emailed by the API: rentals, server orders, renewals, stops and deletions, wallet payments, domains, support replies, news.
+    expect([...emailed].sort()).toEqual(['announce', 'deleted', 'domain', 'order', 'payment', 'renewed', 'rental', 'stopped', 'support']);
+    const listed = GROUPS.flatMap((g) => g.items);
+    for (const item of emailed) expect(listed).toContain(item);
+    // Saved payment methods do not exist any more: the payment notice is the one for money that arrived.
+    expect(listed.map((item) => strings[`h.item.${item}`]).join(' ')).not.toMatch(/payment method/i);
+    // The list is not everything Hoody may write, so the answer does not say it is.
+    expect(strings['faq.kinds.a']).not.toMatch(/lists everything/);
+  });
 });

@@ -13,19 +13,20 @@ export function BandValue({ t, value }: { t: T; value: string | null }) {
   return <RowNote><bdi>{text}</bdi></RowNote>;
 }
 
-/** Show each total with its definition and keep the privacy note beside any masked counts. */
+/** Show each total with its definition and keep the privacy note beside any masked counts. Only Paying has more to say than
+ *  its line does, so only Paying has a tip. */
 export function Counts({ t, me }: { t: T; me: Me }) {
-  const rows = [
-    { id: 'signedUp', label: t('counts.signedUp'), hint: t('counts.signedUpHint'), tip: t('tip.signedUp'), value: me.counts.signedUp },
+  const rows: { id: string; label: string; hint: string; tip?: string; value: string | null }[] = [
+    { id: 'signedUp', label: t('counts.signedUp'), hint: t('counts.signedUpHint'), value: me.counts.signedUp },
     { id: 'paying', label: t('counts.paying'), hint: t('counts.payingHint'), tip: t('tip.paying'), value: me.counts.paying },
-    { id: 'active', label: t('counts.active'), hint: t('counts.activeHint'), tip: t('tip.active'), value: me.counts.active },
+    { id: 'active', label: t('counts.active'), hint: t('counts.activeHint'), value: me.counts.active },
   ];
   const hasBand = rows.some((r) => bandWords(r.value).k === 'band.few');
   return (
     <AnatomySection id="referral-people" headingStyle="feature" title={t('counts.label')} state={{ kind: 'ready' }}>
       <SettingGroup>
         {rows.map((r) => (
-          <SettingRow key={r.id} fact label={r.label} info={r.tip} help={r.hint}>
+          <SettingRow key={r.id} fact label={r.label} {...(r.tip ? { info: r.tip } : {})} help={r.hint}>
             <BandValue t={t} value={r.value} />
           </SettingRow>
         ))}

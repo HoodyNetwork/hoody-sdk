@@ -353,8 +353,9 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
       {...(menu.length > 0 ? { menu } : {})}
     />
   );
+  // No stack of its own: with nothing to say it would still take a gap above the facts.
   const body = (
-    <Stack gap={3}>
+    <>
       {c.changed && !c.ask && (
         <Band tone="warn" size="table" /* noDetails: the confirm closed because the loop moved; nothing was sent */>
           {t('changed')} <FaqLink item={byId.autoNotSent}>{t('more.notSent')}</FaqLink>
@@ -433,7 +434,7 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
       >
         <LoopForm draft={draft} onChange={setDraft} computer={computer} prefilled />
       </Drawer>
-    </Stack>
+    </>
   );
   return (
     <>

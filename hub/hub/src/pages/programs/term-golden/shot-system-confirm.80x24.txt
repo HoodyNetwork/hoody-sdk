@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Programs  Esc
  hoody-agent  ● Running                                    + Launch an app  [⋯]
-
- ── At a g┌──────────────────────────────────────────────────────────┐────────█
- Kind     │ Restart hoody-agent?                               Esc × │rogram ⓘ█
- ─────────│ ──────────────────────────────────────────────────────── │────────█
- Up       │ hoody-agent is one of the programs that keep this        │  5 days█
- ─────────│ computer and the Hub working.                            │────────█
- Restarts │                                                          │ it ends█
- ─────────│ • Bots and the agent stop answering until it runs again. │────────█
-          │ • It stops for a moment, then starts again.              │        █
- ── Ports │                                                          │────────▀
- No alias │                                   [Cancel]   Restart it  │r
- they run └──────────────────────────────────────────────────────────┘
- 15000 ✓ Running                                                           [⋯]
-
- ── Sandbox ──────────────────────────────────────────────────────────────────
- Limits what this program can reach: files, network and resources.
+ ── At a glance ──────────────────────────────────────────────────────────────█
+ Kind     ┌──────────────────────────────────────────────────────────┐        █
+ Up       │ Restart hoody-agent?                               Esc × │        █
+ Restarts │ ──────────────────────────────────────────────────────── │        █
+          │ hoody-agent is one of the programs that keep this        │        █
+ ── Ports │ computer and the Hub working.                            │────────█
+ No alias │                                                          │r       █
+ they run │ • Bots and the agent stop answering until it runs again. │        █
+ 15000 ✓ R│ • It stops for a moment, then starts again.              │     [⋯]█
+          │                                                          │        █
+ ── Sandbo│                                   [Cancel]   Restart it  │────────█
+ Limits wh└──────────────────────────────────────────────────────────┘        █
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ RIGHT NOW                                                                 │
+ │ System programs keep the sandbox they ship with. You can view it          │
+ │ here but not change it.                                                   │
+ └───────────────────────────────────────────────────────────────────────────┘
+
  ──────────────────────────────────────────────────────────────────────────────
                                                           [↻ Restart]  [■ Stop]
  Page shortcuts paused

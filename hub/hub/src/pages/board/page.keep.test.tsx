@@ -1,4 +1,4 @@
-// Vitest: "Keep frames loaded on other pages", the Board menu's checkbox, through the real router
+// Vitest: "Keep tiles loaded on other pages", the Board menu's checkbox, through the real router
 // and the shell's page host. Leaving is a route no page of this test serves (page tests load one page; the host then
 // shows none). On, the Board stays loaded and hidden while the person is away: its frame is the same element on
 // return (it never reloads). Off, the Board unloads as before. The
@@ -141,16 +141,16 @@ describe('Board kept loaded on other pages', () => {
     await openHub('/board', withTerminal(false));
     await screen.findByTitle('terminal-1 on atlas');
     await user.click(await screen.findByRole('button', { name: 'Boards' }));
-    const item = await screen.findByRole('menuitemcheckbox', { name: 'Keep frames loaded on other pages' });
+    const item = await screen.findByRole('menuitemcheckbox', { name: 'Keep tiles loaded on other pages' });
     expect(item.getAttribute('aria-checked')).toBe('false');
     await user.click(item);
-    expect(toasts.map((x) => x.title)).toContain("Frames keep running while you use other pages, so they're ready when you come back. This uses more memory.");
+    expect(toasts.map((x) => x.title)).toContain("Tiles keep running while you use other pages, so they're ready when you come back. This uses more memory.");
     await waitFor(async () => expect((await stored())?.keep).toBe(true));
     await user.click(await screen.findByRole('button', { name: 'Boards' }));
-    const again = await screen.findByRole('menuitemcheckbox', { name: 'Keep frames loaded on other pages' });
+    const again = await screen.findByRole('menuitemcheckbox', { name: 'Keep tiles loaded on other pages' });
     expect(again.getAttribute('aria-checked')).toBe('true');
     await user.click(again);
-    expect(toasts.map((x) => x.title)).toContain('Frames close when you leave the Board, and load again when you come back.');
+    expect(toasts.map((x) => x.title)).toContain('Tiles unload when you leave the Board, and load again when you come back.');
     await waitFor(async () => expect((await stored())?.keep).toBeUndefined());
   });
 

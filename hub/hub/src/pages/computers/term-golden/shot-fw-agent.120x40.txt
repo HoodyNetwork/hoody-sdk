@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Ask the Agent about the firewall of atlas                                            [× Close]
 ▌Computers             │ Starts a new conversation with the Agent on atlas. The answer shows in
  Files                 │ the Agent panel.
@@ -12,11 +12,11 @@
 On atlas ▾             │                                                                                              █
  Programs              │                                                                                              █
  Schedules             │ What the Agent reads                                                                         █
- Scripts               │                                                                                       ⧉ copy █
+ Scripts               │                                                                                       [copy] █
  Logs                  │  This is about the firewall of atlas; its rules are below. Change rules only with your       █
  Tunnels               │  tools, which ask me to approve each change. A rule has no id: it is named by its fields,    █
  Notes                 │  and the first rule that matches is the one changed. A block on a Hoody port can cut atlas   █
- AI                    │  off from the Hub: say so before suggesting one. SSH from Hoody does not pass through this   █
+ AI    Waiting for you │  off from the Hub: say so before suggesting one. SSH from Hoody does not pass through this   █
  VMs                   │  firewall. If you are not sure what I mean, ask.                                             █
                        │                                                                                              █
                        │  Firewall of the computer atlas. Evaluation (from the Hoody API): drop (Block) and reject    █

@@ -1,10 +1,10 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  New script
  ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ✓4 Check it
  ▌5 Make it live
  ──────────────────────────────────────────────────────────────────────────────
  ── Make it live ─────────────────────────────────────────────────────────────█
- WHAT GOES LIVE                                                               █
+ What goes live                                                               █
  /notes answers on atlas once it is live.                                     █
  It answers at once. Turn it off or delete it from Scripts.                   █
  At    /notes                                                                 █

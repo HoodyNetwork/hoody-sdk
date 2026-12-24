@@ -125,6 +125,7 @@
   "select.more_many": "Altri {{count}} risultati. Digita per restringere l'elenco.",
   "select.more_other": "Altri {{count}} risultati. Digita per restringere l'elenco.",
   "faq.title": "Domande",
+  "faq.all": "Tutte le {{total}} domande",
   "faq.peek": "Risposta",
   "upgrade.near": "Quasi al limite: {{label}}",
   "upgrade.full": "Al limite: {{label}}",

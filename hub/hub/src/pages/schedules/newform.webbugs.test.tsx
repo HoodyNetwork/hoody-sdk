@@ -51,13 +51,19 @@ describe('New schedule: the form step', () => {
 });
 
 describe('Upcoming runs', () => {
-  it('a script row that knows only its next run titles the section by that count', async () => {
+  it('a script row that knows only its next run says it as one line of its facts, once, with the clock it is written on', async () => {
     const raw = (defaultFixtures.states.many.schedules as { data: RawSchedules }).data;
     const row = model(raw).rows.find((r) => r.src === 'exec' && r.upcoming.length === 1);
     expect(row).toBeDefined();
     await renderPage(page, { path: `/schedules?sel=${encodeURIComponent(row!.key)}` });
-    expect(await screen.findByRole('heading', { name: strings['detail.nextRuns_one'] })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: strings['detail.history'] });
+    const pane = screen.getByRole('heading', { name: strings['detail.history'] }).closest('section')!.parentElement!;
+    expect(within(pane).getAllByText(strings['d.next'])).toHaveLength(1);
+    expect(screen.queryByRole('heading', { name: strings['detail.nextRuns_one'] })).toBeNull();
     expect(screen.queryByText('Next 5 runs')).toBeNull();
+    // A script runs on UTC, whatever the computer's own clock says (logic.ts, its `zone`): History says so for both.
+    expect(pane.textContent).toContain(strings['tip.zoneUtc']);
+    expect(pane.textContent).not.toContain(strings['tip.zoneSystem']);
   });
 
   it('a row with five upcoming runs keeps "Next 5 runs"', async () => {

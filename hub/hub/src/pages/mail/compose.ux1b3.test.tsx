@@ -2,7 +2,7 @@
 //   - the fields' shared room counts chips only, so a typed address that fills the last slot never
 //     flips the room (no render loop) and Enter commits it.
 //   - Turn off outgoing filter is off with the reason on a key without mail.manage; a change of
-//     From mailbox drops the old send's block band; a failed read names its own error.
+//     From mailbox drops the old send's block band; a refused turn-off names its own error.
 //   - a forward's note says the original is attached; Reply and Forward fold the original
 //     email under the box (sender, date, files, text); a forward says whether its files go and shows the signature read-only.
 //   (The alias pick in the other Compose tests sends and checks the route's mailbox and the alias id.)
@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply, type FixtureRule } from '@core';
 import type * as Core from '@core';
-import { MB_MAIN, usageItems } from './fixtures';
+import { MB_MAIN, usageItems, world } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -114,22 +114,19 @@ describe('Turn off outgoing filter', () => {
     expect(within(d).queryByText(strings['compose.blockedAgain'])).toBeNull();
   });
 
-  it('a read of the filter that fails again: the toast carries that read\'s own error', async () => {
+  it('a refused turn-off: the toast carries that answer\'s own error, and the band stays', async () => {
     const user = userEvent.setup();
-    let n = 0;
-    const filterFails = reply(routes.aiFilter, () => answers.refused(503, (n += 1) === 1 ? 'FIRST_READ_FAILED' : 'SECOND_READ_FAILED'));
-    const d = await openNew('sendAiQuota', [filterFails]);
+    const refused = reply(routes.aiFilterSet, () => answers.refused(400, 'TURN_OFF_REFUSED'));
+    const d = await openNew('sendAiQuota', [refused]);
     await fillNew(user, d);
     await waitFor(() => expect(isOn(sendBtn(d))).toBe(true), WAIT);
     await user.click(sendBtn(d));
     const off = await within(d).findByRole('button', { name: strings['compose.filterOff'] }, WAIT);
-    await waitFor(() => expect(n).toBeGreaterThanOrEqual(1), WAIT);
-    await new Promise((r) => setTimeout(r, 200));
-    const before = n;
+    await waitFor(() => expect(isOn(off)).toBe(true), WAIT);
     await user.click(off);
     await waitFor(() => expect(h.errors.length).toBe(1), WAIT);
-    expect(n).toBeGreaterThan(before);
-    expect(JSON.stringify(h.errors[0])).toContain('SECOND_READ_FAILED');
+    expect(JSON.stringify(h.errors[0])).toContain('TURN_OFF_REFUSED');
+    expect(within(d).getByText(strings['send.blocked.ai_filter_quota'])).toBeInTheDocument();
   });
 });
 
@@ -158,6 +155,16 @@ describe('the original email', () => {
     await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0001` });
     const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
     expect(await within(d).findByText(strings['compose.originalNoFiles'], undefined, WAIT)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a PDF marked inline is a file that goes along', 'plan.pdf', 'application/pdf', 'compose.originalFiles_one'],
+    ['a picture of the text is not', 'logo.png', 'image/png', 'compose.originalNoFiles'],
+  ] as const)('%s', async (_what, filename, type, line) => {
+    const attachments = [{ attachment_id: 'a1', filename, content_type: type, size: 84_211, risk: 'none', inline: true }];
+    await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0001`, rules: world({ firstDetail: { attachments } }) });
+    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    expect(await within(d).findByText(strings[line], undefined, WAIT)).toBeInTheDocument();
   });
 
   it('a reply folds the original under its box too (no files line: a reply never carries them)', async () => {

@@ -7,12 +7,12 @@
  Explain who can open atlas                                                   █
  The Agent explains who can open this computer's programs and from where, what█
  is blocked, and anything risky. It changes nothing.                          █
- ▸ Exact instructions sent with it                                      ⧉ copy█
+ ▸ Exact instructions sent with it                                      [copy]█
                                                                               █
                                                                               █
  What the Agent reads                                                         █
-  ▸ How access rules combine                                           ⧉ copy █
-  ▸ atlas: access rules                                                ⧉ copy █
+  ▸ How access rules combine                                           [copy] █
+  ▸ atlas: access rules                                                [copy] █
  Passwords and keys are left out and ids are masked.                          █
                                                                               █
  Tell the Agent what you want                                                 █

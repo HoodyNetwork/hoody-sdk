@@ -16,7 +16,7 @@ On atlas ▾             │    Choose a computer to see its Bots or create a ne
  Logs                  │    US cinder                                         [Start]
  Tunnels               │
  Notes                 │
- AI                    │  Questions
+ AI    Waiting for you │  Questions
  VMs                   │  ▸ What is a Bot, and where does it run?
                        │  ▸ What is the default Bot of a realm?
                        │  ▸ What is a link, and what do keys do?

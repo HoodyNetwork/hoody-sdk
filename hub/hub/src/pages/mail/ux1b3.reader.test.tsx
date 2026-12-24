@@ -31,10 +31,17 @@ const count = (key: string, n: number) => key.replace('{{count}}', String(n));
 // The open email's header, found by its Reply button, or by its subject: the person's own mail (from one of their
 // addresses) has no Reply once their addresses are read.
 async function readerMenu(user: ReturnType<typeof userEvent.setup>, subject?: string): Promise<void> {
-  const inHeader = subject !== undefined
-    ? await screen.findByRole('heading', { name: subject }, WAIT)
-    : await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-  await user.click(within(inHeader.closest('header')!).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+  if (subject !== undefined) await screen.findByRole('heading', { name: subject }, WAIT);
+  // The menu shows once the open email is read.
+  const more = await waitFor(async () => within(await readerHeader()).getAllByRole('button', { name: /more|actions|⋯/i })[0]!, WAIT);
+  await user.click(more);
+}
+/** The pane's own header: the nearest one outside the conversation (each email has its own inside it). */
+async function readerHeader(): Promise<HTMLElement> {
+  const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
+  let head: Element | undefined;
+  for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
+  return head as HTMLElement;
 }
 /** A button of the open reader's footer (after any of the list's own). */
 async function footerButton(name: string): Promise<HTMLElement> {
@@ -106,7 +113,8 @@ describe('a paused account marks nothing', () => {
 describe('a move in a conversation takes every email of it in this folder', () => {
   it('Archive moves both emails of t0001, counts them and closes the reader', async () => {
     const r = await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001` });
-    await userEvent.click(await footerButton(strings['reader.archive']));
+    // Its button says how many it takes.
+    await userEvent.click(await footerButton(count(strings['reader.archiveMany_other'], 2)));
     await waitFor(async () => expect((await msg(MB_MAIN, 'm0001'))?.folder).toBe('archive'), WAIT);
     expect((await msg(MB_MAIN, 'm0002'))?.folder).toBe('archive');
     await waitFor(() => expect(titles()).toContain(count(strings['reader.movedMany.archive_other'], 2)), WAIT);
@@ -115,7 +123,7 @@ describe('a move in a conversation takes every email of it in this folder', () =
 
   it('Move to Trash moves both and says so', async () => {
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001` });
-    await userEvent.click(await footerButton(strings['reader.trash']));
+    await userEvent.click(await footerButton(count(strings['reader.trashMany_other'], 2)));
     await waitFor(() => expect(titles()).toContain(count(strings['reader.movedMany.trash_other'], 2)), WAIT);
     expect((await msg(MB_MAIN, 'm0001'))?.folder).toBe('trash');
     expect((await msg(MB_MAIN, 'm0002'))?.folder).toBe('trash');
@@ -125,7 +133,8 @@ describe('a move in a conversation takes every email of it in this folder', () =
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001&m=m0002` });
     await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
     await waitFor(() => expect(document.querySelector('[role="listitem"][aria-current="true"]')).not.toBeNull(), WAIT);
-    await userEvent.click(await footerButton(strings['reader.archive']));
+    // Its button says it takes the selected email alone.
+    await userEvent.click(await footerButton(strings['reader.archiveSelected']));
     await waitFor(() => expect(titles()).toContain(strings['reader.moved.archive']), WAIT);
     expect((await msg(MB_MAIN, 'm0002'))?.folder).toBe('archive');
     expect((await msg(MB_MAIN, 'm0001'))?.folder).toBe('inbox');
@@ -135,8 +144,8 @@ describe('a move in a conversation takes every email of it in this folder', () =
 describe('another email with files shows in the conversation', () => {
   it('t0001 opens on m0001; m0002 has the file, so the conversation lists it with its attachment mark', async () => {
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001` });
-    const reply = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-    expect(within(reply.closest('header')!).getByText(count(strings['reader.count_other'], 2))).toBeInTheDocument();
+    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    expect(within(await readerHeader()).getByText(count(strings['reader.count_other'], 2))).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: new RegExp(strings['col.attMark']) }, WAIT)).toBeInTheDocument();
   });
 });

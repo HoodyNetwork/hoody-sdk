@@ -11,6 +11,15 @@
   flex-direction: column;
 }
 
+/* The approval mode and the review button: one line, their words cut before a second line begins. */
+.modes {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  max-inline-size: 100%;
+}
+
 .why {
   margin: 0;
   padding: var(--sp-4) var(--pad-page);

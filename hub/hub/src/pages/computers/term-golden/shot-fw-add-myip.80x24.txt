@@ -1,19 +1,19 @@
  Add a firewall rule                                                  [× Close]
  ──────────────────────────────────────────────────────────────────────────────
 
- ─────────────────────────────────────────────────────────────────────────────
- Which traffic
+ (•) Block (drop it silently)                                                 █
+ ( ) Refuse (answer with a refusal)                                           █
+ ( ) Allow                                                                    █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+ Which traffic                                                                █
                                                                               █
  Protocol                                                                     █
  │ TCP ▾                                                                      █
                                                                               █
  Ports                                                                        █
- │ ___________________________________________________________________________█
- One port (443), a range (8000-8100) or a list (80,443). This blocks direct   █
- connections to port 22. SSH from Hoody keeps working: it does not pass       █
- through this firewall.                                                       █
- This blocks 20 ports that the Hub's own programs use. You will be asked to   █
- type the computer's name.
+ │ ___________________________________________________________________________
+ One port (443), a range (8000-8100) or a list (80,443).
 
  From addresses
  │ 203.0.113.7

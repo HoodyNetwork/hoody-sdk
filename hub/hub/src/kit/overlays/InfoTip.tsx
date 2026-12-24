@@ -1,16 +1,20 @@
-// InfoTip: the one "what is this" affordance, for one or two plain sentences about a label or a term. Use Tooltip
+// InfoTip: the one "what is this" affordance, for one or two plain sentences (or a short list of facts, `text` as rows)
+// about a label or a term. Use Tooltip
 // instead for a control's name or shortcut (hover only, never tapped), and Why for an explanation that stays in the page.
 //   Icon form: a small info glyph after a label, in a 24 px box (--touch-min on a coarse pointer).
 //   Term form (children): the visible words are the trigger, with a dotted underline ("7 tools", "Critical").
+//   Mark form (`mark`): a small picture is the trigger (SpeedBars). It takes no room beyond the picture (its press area
+//   reaches past it), and keyboard focus opens it too. `within`: the picture sits inside a button or a list row; it is
+//   then no control of its own: hover or a tap on it opens the tip and every other press stays the control's.
 //   Press, tap, Enter or Space toggles a non-modal popover; a mouse also opens it after 400 ms of hover. Escape or an
 //   outside press closes it and focus stays on the trigger. One InfoTip is open at a time. The popover is a
 //   role="dialog" labelled by the trigger, with no focus trap and no focus move; while it is open its text is the
 //   trigger's aria-describedby. Placement is logical: `end`, else `bottom` (always `bottom` below 600 px), clamped 8 px
 //   inside the viewport.
-import { type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode, isValidElement, useEffect, useId, useRef, useState } from 'react';
+import { type FocusEvent, type KeyboardEvent,type PointerEvent, type ReactElement, type ReactNode, type SyntheticEvent, Fragment, isValidElement, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Popover as AriaPopover, useLocale } from 'react-aria-components';
 import { cx } from '../controls/Button';
-import { Link } from '../controls/Link';
+import { Link, TextButton } from '../controls/Link';
 import { Icon } from '../icons';
 import { FaqLink, type FaqItem } from '../layouts/Faq';
 import { HUB_SOURCE_LANGUAGE, hubLanguage } from '../lang';
@@ -19,17 +23,34 @@ import { useIsPhone } from './shared';
 import strings from './InfoTip.strings.en.json';
 import s from './InfoTip.module.css';
 
+/** One fact of a tip that is a short list: its name, its value, and a small second line under the value. */
+export interface InfoTipRow {
+  label: string;
+  value: string;
+  note?: string;
+}
+
 export interface InfoTipProps {
-  /** One or two plain sentences, at most 200 characters (a dev assertion). */
-  text: string;
+  /** One or two plain sentences, or a short list of facts (label at the start, value after it, one row each): at most
+   *  200 characters in all (a dev assertion). */
+  text: string | readonly InfoTipRow[];
   /** What it explains, for the button's name: "About Default". An empty subject names it "More information". */
   subject: string;
   /** Optional deeper answer: the page FAQ item (the kit FaqLink). */
   faq?: { item: FaqItem; label: string };
   /** Term form: the visible words become the trigger (dotted underline): "7 tools", "Critical", "3 days ago". */
   children?: ReactNode;
-  /** Term form only: the trigger's name where its visible words say too little alone ("1/5" is "1 of 5 realms in use"). */
+  /** The trigger's name where its visible words say too little alone ("1/5" is "1 of 5 realms in use"), and the mark
+   *  form's name. The icon form names itself by `subject`. */
   name?: string;
+  /** Mark form: the picture that is the trigger, instead of the info glyph. */
+  mark?: ReactNode;
+  /** Mark form only: the picture sits inside a button or a list row, which keeps its own press and its own name. */
+  within?: boolean;
+  /** Optional first line over the text, a few words. */
+  title?: string;
+  /** Optional one thing to do, after the text: the tip closes, then it runs. */
+  action?: { label: string; onPress: () => void };
   /** Optional one place to go, after the text: a Hub route or an absolute https address. `onPress` runs right before it
    *  is followed in this tab (a click, a tap or Enter), never when it opens in a new tab: what it prepares for the
    *  destination is in place before the destination renders. */
@@ -44,6 +65,8 @@ const HOVER_MS = 400;
 const LEAVE_MS = 150;
 /** The popover's widest inline size in px; equals `--tip-max-w` in InfoTip.module.css. */
 const TIP_MAX_W = 280;
+/** The same for a tip that is a list of facts (`.list`). */
+const ROWS_MAX_W = 340;
 /** The viewport inset the popover keeps, in px. */
 const EDGE = 8;
 
@@ -61,15 +84,23 @@ export function plainText(node: ReactNode): string {
 }
 
 /** Reveal contextual help by pointer or keyboard. */
-export function InfoTip({ text, subject, faq, children, name: termName, link }: InfoTipProps) {
+export function InfoTip({ text, subject, faq, children, name: termName, mark, within, title, action, link }: InfoTipProps) {
   // The limit is on the English a page writes; a translation of it may run longer.
-  if (import.meta.env.DEV && hubLanguage() === HUB_SOURCE_LANGUAGE && text.length > INFO_TIP_MAX) {
-    throw new Error(`hub InfoTip: the text for "${subject}" is ${text.length} characters; an InfoTip takes at most ${INFO_TIP_MAX}`);
+  const chars = typeof text === 'string' ? text.length : text.reduce((n, r) => n + r.label.length + r.value.length + (r.note?.length ?? 0), 0);
+  if (import.meta.env.DEV && hubLanguage() === HUB_SOURCE_LANGUAGE && chars > INFO_TIP_MAX) {
+    throw new Error(`hub InfoTip: the text for "${subject}" is ${chars} characters; an InfoTip takes at most ${INFO_TIP_MAX}`);
   }
   const t = useStrings(strings);
   const isPhone = useIsPhone();
   const { direction } = useLocale();
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const setTrigger = useCallback((el: HTMLElement | null) => {
+    triggerRef.current = el;
+  }, []);
+  /** The tip is giving the focus back to its trigger: that focus opens nothing. */
+  const givingBack = useRef(false);
+  /** The press on a `within` mark came from a finger or a pen: it is the tip's; a mouse press stays the control's. */
+  const tapped = useRef(false);
   const popRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode | null>(null);
   const [placement, setPlacement] = useState<'end' | 'bottom'>('end');
@@ -79,6 +110,7 @@ export function InfoTip({ text, subject, faq, children, name: termName, link }: 
   const triggerId = useId();
   const popId = useId();
   const textId = useId();
+  const titleId = useId();
   const open = mode !== null;
   const term = children !== undefined && children !== null;
 
@@ -94,7 +126,7 @@ export function InfoTip({ text, subject, faq, children, name: termName, link }: 
     if (el) {
       const r = el.getBoundingClientRect();
       const room = direction === 'rtl' ? r.left : window.innerWidth - r.right;
-      setPlacement(!isPhone && room >= TIP_MAX_W + 2 * EDGE ? 'end' : 'bottom');
+      setPlacement(!isPhone && room >= (typeof text === 'string' ? TIP_MAX_W : ROWS_MAX_W) + 2 * EDGE ? 'end' : 'bottom');
     }
     setMode(m);
   };
@@ -102,7 +134,12 @@ export function InfoTip({ text, subject, faq, children, name: termName, link }: 
     clearTimers();
     if (current === self.current) current = null;
     setMode(null);
-    if (refocus) triggerRef.current?.focus();
+    if (refocus) giveBack();
+  };
+  const giveBack = () => {
+    givingBack.current = true;
+    triggerRef.current?.focus();
+    givingBack.current = false;
   };
 
   // An element outside this tip: not its trigger or popover, and not inside another overlay this tip does not sit in
@@ -153,7 +190,7 @@ export function InfoTip({ text, subject, faq, children, name: termName, link }: 
     if (held)
       setTimeout(() => {
         const a = document.activeElement;
-        if (!a || a === document.body) triggerRef.current?.focus();
+        if (!a || a === document.body) giveBack();
       }, 0);
   };
   // The listeners are added when the tip opens and removed when it closes, never on a render in between (a parent's
@@ -204,14 +241,45 @@ export function InfoTip({ text, subject, faq, children, name: termName, link }: 
     e.preventDefault();
     first.focus();
   };
-  const name = term ? termName : subject ? t('info.about', { subject }) : t('info.more');
+  // The mark form also opens for a keyboard reaching it, as its picture says nothing to press for; it goes with the focus.
+  const onFocus = (e: FocusEvent<HTMLElement>) => {
+    if (!open && !givingBack.current && e.currentTarget.matches(':focus-visible')) show('hover');
+  };
+  const onBlur = (e: FocusEvent<HTMLElement>) => {
+    if (mode === 'hover' && !popRef.current?.contains(e.relatedTarget)) hide(false);
+  };
+  const name = term ? termName : (mark && termName) || (subject ? t('info.about', { subject }) : t('info.more'));
+  // The popover is drawn elsewhere on the page but its events still go to the control around a `within` mark: none may.
+  const keep = within ? (e: SyntheticEvent) => e.stopPropagation() : undefined;
   return (
     <>
-      <button
-        ref={triggerRef}
+      {within ? (
+        <span
+          ref={setTrigger}
+          id={triggerId}
+          className={cx(s.mark, s.within)}
+          aria-hidden="true"
+          onPointerEnter={onPointerEnter}
+          onPointerLeave={onPointerLeave}
+          onPointerDown={(e) => {
+            tapped.current = e.pointerType !== 'mouse';
+            if (tapped.current) e.stopPropagation();
+          }}
+          onClick={(e) => {
+            if (!tapped.current) return;
+            e.stopPropagation();
+            e.preventDefault(); // a link around the mark is not followed
+            onPress();
+          }}
+        >
+          {mark}
+        </span>
+      ) : <button
+        ref={setTrigger}
         type="button"
         id={triggerId}
-        className={cx(term ? s.term : s.icon, open && !term && s.open)}
+        className={cx(term ? s.term : mark ? s.mark : s.icon, open && !term && !mark && s.open)}
+        {...(mark && !term ? { onFocus, onBlur } : {})}
         aria-label={name}
         aria-expanded={open}
         aria-controls={open ? popId : undefined}
@@ -221,8 +289,8 @@ export function InfoTip({ text, subject, faq, children, name: termName, link }: 
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
       >
-        {term ? children : <Icon name="info" size="sm" />}
-      </button>
+        {term ? children : (mark ?? <Icon name="info" size="sm" />)}
+      </button>}
       <AriaPopover
         ref={popRef}
         triggerRef={triggerRef}
@@ -235,12 +303,45 @@ export function InfoTip({ text, subject, faq, children, name: termName, link }: 
         placement={placement}
         offset={EDGE}
         containerPadding={EDGE}
-        className={s.pop}
+        className={cx(s.pop, typeof text !== 'string' && s.list)}
       >
-        <div role="dialog" id={popId} aria-labelledby={triggerId} className={s.body} onPointerEnter={() => clearTimeout(leaveTimer.current)} onPointerLeave={onPointerLeave}>
-          <p id={textId} className={s.text}>
-            {text}
-          </p>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- they only keep the tip's events from the control around it */}
+        <div role="dialog" id={popId} aria-labelledby={title ? titleId : triggerId} className={s.body} onPointerEnter={() => clearTimeout(leaveTimer.current)} onPointerLeave={onPointerLeave} onClick={keep} onPointerDown={keep} onKeyDown={keep} onFocus={keep}>
+          {title && (
+            <p id={titleId} className={cx(s.text, s.title)}>
+              {title}
+            </p>
+          )}
+          {typeof text === 'string' ? (
+            <p id={textId} className={s.text}>
+              {text}
+            </p>
+          ) : (
+            <dl id={textId} className={s.rows}>
+              {text.map((r) => (
+                <Fragment key={r.label}>
+                  <dt className={s.rowLabel}>{r.label}</dt>
+                  <dd className={s.rowValue}>
+                    {r.value}
+                    {r.note && <span className={s.rowNote}>{r.note}</span>}
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+          {action && (
+            <p className={s.faq}>
+              <TextButton
+                literal
+                onPress={() => {
+                  hide(true); // what the action opens gives the focus back here, not to a button that is gone
+                  action.onPress();
+                }}
+              >
+                {action.label}
+              </TextButton>
+            </p>
+          )}
           {link && (
             // The link's own press fires after the browser has followed it (Enter follows on key down, the press on key
             // up), so `onPress` runs from the click on the link itself, which every way of following it sends first. A

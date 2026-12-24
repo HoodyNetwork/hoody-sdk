@@ -6,7 +6,7 @@
 // that proves "never made"), settle what the answer proves, then drop the record. T is only ever TRIED (never waited for): a Check that does not
 // get it reads (a read can hand the record off to the new chat) and settles nothing else. Every answer is a typed ForkOutcome: the host
 // chooses tone and actions from its `reason`, never from the words.
-import type { AgentIO } from './data';
+import { destOf, type AgentIO } from './data';
 import { reasonKey, type ForkOutcome, type ForkReason } from './fork';
 import { endedAsUnavailable, holdIfFree, lockNameOf, okHandle, sameFk, currentAccount, type Checked, type ForkHold, type JRec, type Journal, type K1Lookup, type OpScope, type Verdict } from './journal';
 
@@ -24,6 +24,8 @@ export interface ForkRow {
   /** The parent chat and the 0-based turn it copies through (null: the whole chat). Null parent: the stored origin could not be read. */
   readonly parent: string | null;
   readonly turn: number | null;
+  /** The whole chat continued on a Hoody model. */
+  readonly hoody?: true;
   readonly bad: boolean;
   readonly hidden: boolean;
   /** A press on this page's Journal is making it now. */
@@ -135,16 +137,19 @@ export class ForkRecovery {
     const { j, handle, realm, acct } = this.d;
     if (!this.bound()) return false;
     const lk = j.lookupK1(handle, realm, k1, acct);
-    if (lk.t !== 'found' || lk.rec.xb || lk.rec.s !== null || !lk.rec.fk) return false;
+    if (lk.t !== 'found' || lk.rec.xb || lk.rec.s !== null || !lk.rec.fk || !this.here(lk.rec)) return false;
     return j.dismissFork(handle, realm, k1, acct, lk.rec.fk);
   }
+
+  /** Whether a stored fork is of the computer and realm this recovery asks. By the computer's id: two computers may have one handle. */
+  private here(x: JRec): boolean { return x.h === this.d.handle && x.r === this.d.realm && x.c === destOf(this.d.io); }
 
   /** The unconfirmed forks of this computer and realm in the shown account, newest first; null when they cannot be read now. */
   pending(): ForkRow[] | null {
     const all = this.bound() ? this.d.j.forkRecords(this.d.acct) : null;
     if (!all) return null;
     const mk = making.get(this.d.j);
-    return all.filter((x) => x.h === this.d.handle && x.r === this.d.realm).map((x) => rowOf(x, !!mk?.has(x.k1))).sort((a, b) => b.at - a.at);
+    return all.filter((x) => this.here(x)).map((x) => rowOf(x, !!mk?.has(x.k1))).sort((a, b) => b.at - a.at);
   }
   /** The unconfirmed forks of every other computer and realm of the shown account, counted per scope. */
   pendingElsewhere(): ForkElsewhere[] | null {
@@ -152,7 +157,7 @@ export class ForkRecovery {
     if (!all) return null;
     const by = new Map<string, ForkElsewhere>();
     for (const x of all) {
-      if (x.h === this.d.handle && x.r === this.d.realm) continue;
+      if (this.here(x)) continue;
       const k = x.h + '|' + x.r;
       const cur = by.get(k);
       by.set(k, { h: x.h, r: x.r, n: (cur?.n ?? 0) + 1 });
@@ -299,5 +304,5 @@ export class ForkRecovery {
 
 function rowOf(x: JRec, mine: boolean): ForkRow {
   const bad = !!x.fk?.bad || !x.fk;
-  return { k1: x.k1, h: x.h, r: x.r, parent: bad ? null : (x.fk as { s: string }).s, turn: bad ? null : (x.fk as { i: number | null }).i, bad, hidden: !!x.dk?.includes(x.k1), mine, at: x.at };
+  return { k1: x.k1, h: x.h, r: x.r, parent: bad ? null : (x.fk as { s: string }).s, turn: bad ? null : (x.fk as { i: number | null }).i, ...(!bad && x.fk?.on === 'llm' ? { hoody: true as const } : {}), bad, hidden: !!x.dk?.includes(x.k1), mine, at: x.at };
 }

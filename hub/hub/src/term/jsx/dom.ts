@@ -504,7 +504,11 @@ export function Dom(props0: DomProps): ReactNode {
   const [drewChildren, setDrewChildren] = useState<boolean | null>(null);
   const { tag } = props;
   const rule = TAGS[tag] ?? (ledger.unknownTags.set(tag, (ledger.unknownTags.get(tag) ?? 0) + 1), UNKNOWN_TAG);
-  if (props.hidden === true) return null;
+  // A file input hidden by its page, by the attribute or by its style (the web's picker is opened by a button calling
+  // its click()), stays mounted: it draws nothing, but its element answers click() with the terminal's path field
+  // (DomField).
+  const filePicker = tag === 'input' && typeof props.type === 'string' && props.type.toLowerCase() === 'file';
+  if (props.hidden === true && !filePicker) return null;
   if (rule.kind === 'nothing') {
     // An image or icon with a name keeps its meaning in the semantics tree (it still draws nothing).
     const sem = tag === 'img' || tag === 'svg' ? semOfDom(tag, props) : undefined;
@@ -553,9 +557,6 @@ export function Dom(props0: DomProps): ReactNode {
   // Hidden only because it drew nothing (:empty): kept mounted and watched; hidden for any other reason: not drawn.
   const hiddenEmpty = st.box?.hidden === true && watchEmpty !== undefined && info.empty
     && resolve?.({ ...info, empty: false }, ctx.frames)?.box?.hidden !== true;
-  // A file input hidden by its page (the web's picker is opened by a button calling its click()) stays mounted: it draws
-  // nothing, but its element answers click() with the terminal's path field (DomField).
-  const filePicker = tag === 'input' && typeof props.type === 'string' && props.type.toLowerCase() === 'file';
   if (st.box?.hidden && !hiddenEmpty && !filePicker) return null;
   const own0 = inherit(ctx.text, { ...rule.text, ...st.text });
   const text: TextStyle = ctx.ink ? { ...own0, ...ctx.ink, ...(own0.dim ? { dim: false } : {}) } : own0;

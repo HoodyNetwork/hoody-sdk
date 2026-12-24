@@ -3,38 +3,38 @@
  Computers             │  Nightly backup  ✓ Worked                                                                 [⋯]
  Files                 │  Command
  Bots                  │
- Email               3 │  in 5 days                                                                      Oct 28, 02:00
- Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
+ Email               3 │  in 3 days   Oct 26, 02:00
+ Domains               │  in 4 days   Oct 27, 02:00
+ Board                 │  in 5 days   Oct 28, 02:00
  Demo                  │
- Vault                 │  History
-                       │  Times are in the computer's time zone.
-On atlas ▾             │
- Programs              │      Started                  Result                                                  Took
-▌Schedules             │      Today 02:00              ✓ Worked                                          1 min 34 s   ▄
- Scripts               │      Yesterday 02:00          ✓ Worked                                          1 min 37 s   █
- Logs                  │      Oct 21 02:00             ✓ Worked                                          1 min 35 s   █
- Tunnels               │      Oct 20 02:00             ✓ Worked                                          1 min 38 s   █
- Notes                 │      Oct 19 02:00             ✓ Worked                                          1 min 36 s   █
- AI                    │    ▸ Oct 18 02:00             ✗ Failed · exit 1                                 1 min 39 s   █
- VMs                   │      Oct 17 02:00             ✓ Worked                                          1 min 37 s   █
+ Vault                 │
+                       │  History                                                                                     █
+On atlas ▾             │  Times are in the computer's time zone.                                                      █
+ Programs              │                                                                                              █
+▌Schedules             │      Started                  Result                                                  Took   █
+ Scripts               │      Today 02:00              ✓ Worked                                          1 min 34 s   █
+ Logs                  │      Yesterday 02:00          ✓ Worked                                          1 min 37 s   █
+ Tunnels               │      Oct 21 02:00             ✓ Worked                                          1 min 35 s   █
+ Notes                 │      Oct 20 02:00             ✓ Worked                                          1 min 38 s   █
+ AI    Waiting for you │      Oct 19 02:00             ✓ Worked                                          1 min 36 s   █
+ VMs                   │    ▸ Oct 18 02:00             ✗ Failed · exit 1                                 1 min 39 s   █
+                       │      Oct 17 02:00             ✓ Worked                                          1 min 37 s   █
                        │      Oct 16 02:00             ✓ Worked                                          1 min 34 s   █
                        │      Oct 15 02:00             ✓ Worked                                          1 min 37 s   █
                        │      Oct 14 02:00             ✓ Worked                                          1 min 35 s   █
                        │  [Show more]                                                                                 █
                        │                                                                                              █
-                       │                                                                                              █
-Account                │  Advanced                                                                                    █
- Plans & Billing       │  The saved command, with the secrets we recognise hidden.                                    █
- Referrals             │                                                                                              █
- Keys and tokens       │  Cron expression                                                             0 2 * * * ⧉ copy█
- API                   │                                                                            Every day at 02:00█
- Notifications      26 │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Account               │                                                                                       ⧉ copy █
+Account                │                                                                                              █
+ Plans & Billing       │  Advanced                                                                                    █
+ Referrals             │  The saved command, with the secrets we recognise hidden.                                    █
+ Keys and tokens       │                                                                                              █
+ API                   │  Cron expression  0 2 * * * [copy]                                                           █
+ Notifications      26 │                   Every day at 02:00                                                         █
+ Account               │                                                                                       [copy] █
                        │   restic backup /home --password-file /root/.pw --token=••••                                 █
  + Rent servers        │  We hide the secrets we recognise, but some may still show. Anyone who can see this screen   █
  Guide                 │  can see the command.                                                                        █
- Support             2 │  ⧉ Copy ⧉ Copy exactly [Hide]                                                                █
+ Support             2 │  [Copy] [Copy exactly] [Hide]                                                                █
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                              [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

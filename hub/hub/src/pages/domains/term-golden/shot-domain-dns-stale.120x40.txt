@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add a record                                                                         [× Close]
  Computers             │ DNS record for ada.dev.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │ IPv4 address
  Notes                 │ │ 192.0.2.21
- AI                    │ For example 192.0.2.10
+ AI    Waiting for you │ For example 192.0.2.10
  VMs                   │
                        │ Cache time (TTL)
                        │ │ 1 hour (default) ▾

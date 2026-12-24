@@ -19,6 +19,7 @@ import {
   Why,
   type FaqItem,
 } from "@kit";
+import { hostEnv } from "@core";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { fullHelpKey, RID } from "../logic";
 import strings from "../strings.en.json";
@@ -169,25 +170,28 @@ export function KeyFields({
     </>
   );
 
+  const nameField = (
+    <TextField
+      // eslint-disable-next-line jsx-a11y/no-autofocus -- the first field of a drawer takes focus
+      autoFocus
+      label={t("nk.name")}
+      description={t("nk.nameH")}
+      value={form.name}
+      onChange={(v) => set("name", v)}
+      errorMessage={
+        errors.name === "dup"
+          ? t("out.err.DUPLICATE_ALIAS")
+          : err("name")
+      }
+      isDisabled={sending}
+      maxLength={254}
+    />
+  );
+
   return (
     <>
-      <SubSection title={t("nk.basics")}>
-        <TextField
-          // eslint-disable-next-line jsx-a11y/no-autofocus -- the first field of a drawer takes focus
-          autoFocus
-          label={t("nk.name")}
-          description={t("nk.nameH")}
-          value={form.name}
-          onChange={(v) => set("name", v)}
-          errorMessage={
-            errors.name === "dup"
-              ? t("out.err.DUPLICATE_ALIAS")
-              : err("name")
-          }
-          isDisabled={sending}
-          maxLength={254}
-        />
-      </SubSection>
+      {/* On the web the drawer's title already names the key: its one field stands first, without a part title of its own. */}
+      {hostEnv().browserPage === true ? nameField : <SubSection title={t("nk.basics")}>{nameField}</SubSection>}
       <SubSection title={t("nk.realmsTitle")}>
         {bound ? (
           <SettingRow

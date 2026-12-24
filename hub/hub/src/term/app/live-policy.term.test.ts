@@ -1,6 +1,6 @@
 // The live mount's send policy, alone (live-policy.ts).
 // Every admission row, then forgery, reuse and retry at the transport.
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { defineRoute, type Route } from '../../core/routes';
 import { LEFT_OUT_KITS, LivePolicy, canonicalJson, type CallTarget, type PolicyCall, type PolicyDeps } from './live-policy';
@@ -343,6 +343,65 @@ describe('row 4: credential class', () => {
     expect(code(w.policy.admitLive(boot({ target: { ...T1, computer: C2 }, url: `${originOf('agent', { ...T1, computer: C2 }, routes.bootstrap, 1)}/api/v1/agent/hoody/auth/bootstrap` })))).toBe('TERM_DESTINATION');
     w.policy.dropBootToken();
     expect(code(w.policy.admitLive({ ...read(), url: `https://${R1}.${RD}/api/v1/projects?page=${TOKEN}` }))).toBe('ok');
+  });
+});
+
+describe('a held boot token in a body of bytes', () => {
+  // The scan of bytes runs over a file of any size, in place: a native search when the token starts as every Hoody token
+  // does, piece by piece otherwise. Same answers either way, also where two pieces meet and in a view of a larger buffer.
+  const PIECE = 1 << 20;
+  const ready = (): World => { const w = world(); member(w); w.set.kept.add('r'); return w; };
+  const at =(token: string, size: number, where: number): Uint8Array => {
+    const whole = new Uint8Array(size + 16).fill(104); // 'h', the first letter of the public start
+    whole.set(new TextEncoder().encode(token), 8 + where);
+    return whole.subarray(8, 8 + size);
+  };
+  for (const [name, token] of [['a Hoody token', 'hdy_' + 'Q'.repeat(40)], ['another one', 'Zk9'.repeat(12)]] as const) {
+    test(`${name}: found at the start, the end and across pieces; a near miss passes`, () => {
+      const w = ready();
+      w.policy.holdBootToken(token);
+      const put = (body: Uint8Array) => code(w.policy.admitLive({ family: '0a', leg: 'agent', route: routes.botPut, method: 'PUT', url: `${AGENT}/bots/b1?realm=${R1}`, body, target: T1, headers: { Accept: 'application/json' }, record: 'r' }));
+      const size = 2 * PIECE + 500;
+      const clean = put(new Uint8Array(size).fill(104));
+      expect(clean).toBe('ok');
+      for (const where of [0, 1, PIECE - token.length, PIECE - 5, PIECE - 1, PIECE, 2 * PIECE - 3, size - token.length]) expect(put(at(token, size, where)), String(where)).toBe('TERM_CREDENTIAL_CLASS');
+      expect(put(at(token.slice(0, -1) + '!', size, PIECE - 5))).toBe(clean);
+      expect(put(at(token, token.length, 0))).toBe('TERM_CREDENTIAL_CLASS');
+      expect(put(at(token, token.length - 1, 0))).toBe(clean);
+      expect(put(new Uint8Array(0))).toBe(clean);
+    });
+  }
+  test('a token with a letter past ASCII is found in the bytes the plain search found it in', () => {
+    const w = ready();
+    w.policy.holdBootToken('hdy_\u00e9t\u00e9');
+    const put = (body: Uint8Array) => code(w.policy.admitLive({ family: '0a', leg: 'agent', route: routes.botPut, method: 'PUT', url: `${AGENT}/bots/b1?realm=${R1}`, body, target: T1, headers: { Accept: 'application/json' }, record: 'r' }));
+    expect(put(Buffer.from('xx hdy_\u00e9t\u00e9 yy', 'latin1'))).toBe('TERM_CREDENTIAL_CLASS');
+    expect(put(Buffer.from('xx hdy_\u00e9t\u00e8 yy', 'latin1'))).toBe('ok');
+  });
+  test('token starts at every distance before a token, any bytes between: the same answers as a plain search', () => {
+    const w = ready();
+    const token = 'hdy_' + 'Qz7'.repeat(12);
+    w.policy.holdBootToken(token);
+    const put = (body: Uint8Array) => code(w.policy.admitLive({ family: '0a', leg: 'agent', route: routes.botPut, method: 'PUT', url: `${AGENT}/bots/b1?realm=${R1}`, body, target: T1, headers: { Accept: 'application/json' }, record: 'r' }));
+    for (let gap = 0; gap <= token.length + 2; gap++) {
+      for (const last of [token, token.slice(0, -1) + 'x']) {
+        const parts: Uint8Array[] = [];
+        for (let k = 0; k < 5; k++) parts.push(Buffer.from('hdy_'), Buffer.alloc(gap + k, 255 - k));
+        const body = Buffer.concat([...parts, Buffer.from(last), Buffer.from('hdy_ and more')]);
+        expect(put(body), `${gap} ${last === token}`).toBe(body.includes(token) ? 'TERM_CREDENTIAL_CLASS' : 'ok');
+      }
+    }
+  });
+  test('a file full of token starts is searched in place: no text is made of it, and the token at its end is found', () => {
+    const w = ready();
+    const token = 'hdy_' + 'Q'.repeat(40);
+    w.policy.holdBootToken(token);
+    const body = Buffer.concat([Buffer.alloc(4 * PIECE, 'hdy_'), Buffer.from(token)]);
+    const text = spyOn(Buffer.prototype, 'toString');
+    try {
+      expect(code(w.policy.admitLive({ family: '0a', leg: 'agent', route: routes.botPut, method: 'PUT', url: `${AGENT}/bots/b1?realm=${R1}`, body, target: T1, headers: { Accept: 'application/json' }, record: 'r' }))).toBe('TERM_CREDENTIAL_CLASS');
+      expect(text.mock.results.every((r) => typeof r.value !== 'string' || r.value.length < 1000)).toBe(true);
+    } finally { text.mockRestore(); }
   });
 });
 

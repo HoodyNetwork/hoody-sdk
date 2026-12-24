@@ -316,8 +316,6 @@
   "display.clipboard.help": "Kopiere Inhalte auf diesem Gerät oder auf dem Bildschirm und füge sie auf der jeweils anderen Seite ein. Standard: an.",
   "display.fileTransfer.label": "Dateiübertragung",
   "display.fileTransfer.help": "Ziehe Dateien auf den Bildschirm und lade sie von dort herunter. Standard: an.",
-  "display.printing.label": "Drucken",
-  "display.printing.help": "Drucke vom Bildschirm aus auf diesem Gerät. Standard: an.",
   "display.sound.label": "Ton",
   "display.sound.help": "Spielt den Ton vom Bildschirm hier ab. Standard: Das Programm entscheidet.",
   "display.toolbar.label": "Symbolleiste und Menü",

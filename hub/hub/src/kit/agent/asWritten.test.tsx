@@ -305,7 +305,7 @@ describe('the approval card', () => {
       expect(container.textContent).toContain(strings['agent.asWritten']);
       expect(allow()).toBeDisabled();
       expect(deny()).not.toBeDisabled();
-      fireEvent.keyDown(allow().closest('div[class]') as HTMLElement, { key: 'y' });
+      fireEvent.keyDown(deny(), { key: 'y' });
       expect(onDecide).not.toHaveBeenCalled();
       await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: strings['agent.asWrittenSeen'] })); });
       expect(allow()).not.toBeDisabled();

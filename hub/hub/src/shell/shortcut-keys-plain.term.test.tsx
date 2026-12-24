@@ -16,7 +16,7 @@ let s: PageSession | null = null;
 afterEach(async () => { await t?.dispose(); t = null; s?.close(); s = null; });
 
 test('ShortcutTable: keys without brackets, `[` and Ctrl+[ read as themselves', async () => {
-  t = await drawTest(<ShortcutTable groups={[{ id: 'g', rows: [{ keys: ['['], label: 'Sidebar' }, { keys: ['Ctrl+['], label: 'Esc' }, { keys: ['g h'], label: 'Home' }] }]} />, { width: 60, height: 6 });
+  t = await drawTest(<ShortcutTable label="Shortcuts" groups={[{ id: 'g', rows: [{ keys: ['['], label: 'Sidebar' }, { keys: ['Ctrl+['], label: 'Esc' }, { keys: ['g h'], label: 'Home' }] }]} />, { width: 60, height: 6 });
   const f = await t.settle();
   expect(f).not.toContain('[[]');
   expect(f).not.toContain('[Ctrl+[]');
@@ -37,3 +37,12 @@ for (const [cols, rows, want] of [[80, 24, tsh['keys.sidebarCompact']], [120, 40
     expect(f, f).toContain(want.slice(0, 20));
   });
 }
+
+test('the ? sheet says what the sign after a link means', async () => {
+  s = await renderPage({ page: 'notes', cols: 120, rows: 40 });
+  await s.settle();
+  await s.keys.type('?');
+  let f = await s.settle();
+  for (let i = 0; i < 12 && !f.includes(tsh['keys.outside']); i++) { await s.keys.press('pagedown'); f = await s.settle(); }
+  expect(f.split('\n').find((l) => l.includes(tsh['keys.outside'])) ?? '', f).toMatch(/⇗ +Marks a link/);
+});

@@ -46,10 +46,13 @@
   flex: none;
 }
 
+/* The last result after the switch: one width on every row, so the switches and the results each stand in one line. A
+   longer one (a long language) widens its own row and is never cut. */
 .lastInline {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
+  min-inline-size: 26ch;
   white-space: nowrap;
 }
 

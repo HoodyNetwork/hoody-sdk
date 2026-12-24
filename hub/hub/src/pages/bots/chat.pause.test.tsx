@@ -95,24 +95,26 @@ describe('the Chat apps tab', () => {
   };
 
   // A paused app asks nothing (no badge, no waiting lines), as does every app while the Bot has them paused.
-  it('paused apps put no count on the Chat apps tab and nothing in the Needs you column', async () => {
+  const waits = () => screen.getByRole('tab', { name: strings['tab.apps'] }).querySelectorAll('[data-mark][data-dot="warn"]').length;
+
+  it('paused apps mark nothing as waiting on the Chat apps tab and in the Needs you column', async () => {
     await tab('channelsPaused');
     await screen.findByRole('button', { name: strings['chan.resumeAll'] });
-    expect(screen.getByRole('tab', { name: new RegExp(`^${strings['tab.apps']}`) })).toHaveTextContent(new RegExp(`^${strings['tab.apps']}$`));
+    expect(waits()).toBe(0);
     asksNothing(await screen.findByRole('table', { name: strings['apps.table'].replace('{{name}}', 'Chief') }));
   });
 
   it('while the Bot has its chat apps paused, apps that still read as running ask nothing either', async () => {
     await tab('channelsPausedBot');
     await screen.findByRole('button', { name: strings['chan.resumeAll'] });
-    expect(screen.getByRole('tab', { name: new RegExp(`^${strings['tab.apps']}`) })).toHaveTextContent(new RegExp(`^${strings['tab.apps']}$`));
+    expect(waits()).toBe(0);
     asksNothing(await screen.findByRole('table', { name: strings['apps.table'].replace('{{name}}', 'Chief') }));
   });
 
-  it('the same apps, not paused, show their count and what waits in the Needs you column', async () => {
+  it('the same apps, not paused, are marked as waiting on the tab and say what waits in the Needs you column', async () => {
     await tab();
     await screen.findByRole('button', { name: strings['chan.pauseAll'] });
-    expect(screen.getByRole('tab', { name: new RegExp(`^${strings['tab.apps']}`) })).not.toHaveTextContent(new RegExp(`^${strings['tab.apps']}$`));
+    expect(waits()).toBe(2);
     expect(screen.getAllByText(strings['apps.need.privacy']).length).toBeGreaterThan(0);
   });
 

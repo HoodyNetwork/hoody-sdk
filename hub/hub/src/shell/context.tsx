@@ -5,6 +5,7 @@
 // shownRealmName in realmName.ts). This file stays react-only: @kit/hooks exports useShellData from it, and the hooks
 // closure takes no core (kit/entries.closure.test.ts).
 import { createContext, type ReactNode, useContext } from 'react';
+import type { ComputerShownState, ComputerStanding } from '@core';
 
 export type RealmColor = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink';
 
@@ -25,9 +26,17 @@ export interface ShellComputer {
   /** Regional indicator flag emoji, e.g. "🇸🇬". */
   flag?: string;
   running?: boolean;
+  /** Its state as every computer row shows it (core computerShownState); absent where only `running` is known. */
+  state?: ComputerShownState;
+  /** How it stands, in core's words (computerStanding): what a page says of one that is not running. */
+  lifecycle?: ComputerStanding;
   /** The computer's own colour as `#RRGGBB` (core computerColor), or none when it has no valid one. */
   color?: string;
 }
+
+/** The state to show for a listed computer: its own, else what `running` says, else none (nothing is claimed). */
+export const shownStateOf = (c: ShellComputer | undefined): ComputerShownState | undefined =>
+  c?.state ?? (typeof c?.running === 'boolean' ? (c.running ? 'running' : 'stopped') : undefined);
 
 export interface ShellData {
   realms: readonly ShellRealm[];
@@ -48,6 +57,9 @@ export interface ShellData {
   /** Reads the computer list again (the person's Try again; nothing retries on its own). Its promise settles when that
    *  read ends, so a caller knows its own attempt is over even when no loading render came between. */
   retryComputers?: () => Promise<unknown> | void;
+  /** The computers that are starting and that the shell follows until they run (startingWatch.ts). A page waiting for one
+   *  of these opens by itself, and only then says so. */
+  startsWatched?: ReadonlySet<string>;
   computerId?: string;
   setComputer?: (id: string) => void;
   /** Show no computer ("All computers"): pages that list across computers show them all, the others ask for a pick. */

@@ -1,6 +1,7 @@
 // Playwright: the home page's flows on fixtures (run by hub:check --page home).
 import { expect, test } from '@playwright/test';
 import { gotoHub, hubUrl } from '@app/e2e';
+import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 
 // The pages the dev server serves (scripts/check.ts passes the same HUB_PAGE to Vite and to Playwright): a home-only
@@ -16,8 +17,8 @@ test('the dashboard shows the cards and the Ask box', async ({ page }) => {
   const actions = page.getByRole('heading', { name: strings['actions.title'] });
   if (HOME_ONLY) await expect(actions).toHaveCount(0);
   else await expect(actions).toBeVisible();
-  // This returning account has a computer and a key, so First steps shows nothing to do and stays hidden.
-  await expect(page.getByText(strings['steps.title'])).toHaveCount(0);
+  // This returning account is past its first steps: no Start here.
+  await expect(page.getByText(start.title)).toHaveCount(0);
   await expect(page.locator('main form').getByRole('button', { name: strings['ask.submit'] })).toBeVisible();
 });
 
@@ -43,22 +44,23 @@ test('arrow keys move between cards', async ({ page }) => {
 });
 
 for (const path of ['/home', '/home?setup=1', '/home?intro=1']) {
-  test('a new buyer can start with a server or the wallet at ' + path, async ({ page }) => {
+  test('a new buyer can start with a shared plan or a whole machine at ' + path, async ({ page }) => {
     const url = hubUrl(path, { state: 'buyer' }).replace('/?', '/?fxrealm=all&fxcomputer=none&');
     await page.goto(url);
     const main = page.locator('#hub-main');
-    await expect(main.getByText(/Your account is ready\./)).toBeVisible();
     await expect(main.getByText(/The Free plan isn’t available for your account or region/)).toBeVisible();
-    await expect(main).not.toContainText(/Get your free server|Claim your free server|OpenRouter|country_listed/i);
+    await expect(main).not.toContainText(/Get your free server|Claim your free server/i);
     await expect(main.getByRole('textbox', { name: /invite/i })).toHaveCount(0);
     if (HOME_ONLY) return;
-    for (const [name, tail] of [['View shared plans', '?view=plans#plans'], ['Bare metal', '?view=servers'], ['Add funds', '?sheet=funds']] as const) {
-      const link = main.getByRole('link', { name, exact: true });
-      await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute('href', '#/billing' + tail);
+    // Two offers, each with its live price and one button, which leads to the list of its kind with nothing chosen there.
+    for (const [offer, name, view] of [['Shared plan', 'Get a shared plan', 'plans'], ['Bare metal', 'Rent a whole machine', 'servers']] as const) {
+      const card = main.getByRole('group', { name: offer, exact: true });
+      await expect(card).toContainText(/From \$\d/);
+      await expect(card.getByRole('link', { name, exact: true })).toHaveAttribute('href', '#/billing?view=' + view);
     }
-    await main.getByRole('link', { name: 'View shared plans' }).click();
-    await expect(page).toHaveURL(/#\/billing\?view=plans#plans$/);
+    await expect(main.getByRole('link', { name: 'Add funds' })).toHaveCount(0);
+    await main.getByRole('link', { name: 'Get a shared plan', exact: true }).click();
+    await expect(page).toHaveURL(/#\/billing\?view=plans$/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 }

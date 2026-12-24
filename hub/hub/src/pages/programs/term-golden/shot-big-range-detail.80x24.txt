@@ -1,19 +1,16 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  shards-wide  ● Stopped                                   [+ Launch an app] [⋯]
-
  ── At a glance ──────────────────────────────────────────────────────────────█
- Kind                                                             Your program█
- ─────────────────────────────────────────────────────────────────────────────█
- Restarts                                           Stays stopped when it ends█
- ─────────────────────────────────────────────────────────────────────────────█
+ Kind      Your program                                                       █
+ Restarts  Stays stopped when it ends                                         █
                                                                               █
- Startup                         [□ off] Start with the computer              █
-                                                                              ▀
- ── Ports ───────────────────────────────────────────────────  Start a port  ─
- 0 of 40 ports running
- 9100 · Not started                                                        [⋯]
-   Not running yet
+ Startup                             [□ off] Start with the computer          █
+                                                                              █
+ ── Ports ───────────────────────────────────────────────────  Start a port  ─█
+ 0 of 40 ports running                                                        █
+ 9100 · Not started                                                        [⋯]█
+   Not running yet                                                            ▀
  9101 · Not started                                                        [⋯]
    Not running yet
  9102 · Not started                                                        [⋯]
@@ -21,4 +18,7 @@
  9103 · Not started                                                        [⋯]
    Not running yet
  9104 · Not started                                                        [⋯]
+   Not running yet
+ 9105 · Not started                                                        [⋯]
+   Not running yet
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

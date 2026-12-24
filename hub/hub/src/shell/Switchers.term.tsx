@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import type * as Web from './Switchers';
 import { useStrings } from '@kit/strings';
-import { initials, switchTarget, useShellData } from './context';
+import { initials, shownStateOf, switchTarget, useShellData } from './context';
 import { shownRealmName } from './realmName';
 import { useCan } from '@core';
 import { usePageLink, useServedPageLink } from './pageLinks';
@@ -85,7 +85,8 @@ export const ComputerSwitcher: typeof Web.ComputerSwitcher = () => {
   // The run state is a mark, never colour alone: ● running, ○ not running. The country flag is left out: terminals
   // disagree on a flag's width (two cells, or two letters), which would shift the rest of the bar. While the list
   // loads the words say so themselves ("Loading computers…"): no mark of its own (it drew "… Loading computers…").
-  const mark = current ? (current.running ? '● ' : '○ ') : '';
+  // The mark says what the menu's word says: an expired server's computer may still report that it runs.
+  const mark = current ? (shownStateOf(current) === 'running' ? '● ' : '○ ') : '';
   return <Trigger label={`${mark}${name}`} caret=" ▾" open={open} onPress={() => toggleMenu('computer')} />;
 };
 

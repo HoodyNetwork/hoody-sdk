@@ -1,6 +1,7 @@
 // The first frame of "Ask the Agent" in the terminal: the panel says the request in plain words and lists what the Agent
 // reads, open, part by part; a part with text opens to exactly that text; a part still being read says so and has
 // nothing to open.
+import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { useEffect } from 'react';
@@ -38,7 +39,7 @@ let t: TestTerm | null = null;
 beforeAll(() => installStyleTable(120));
 afterAll(() => setStyleTable(null));
 beforeEach(() => { startFixtureMode(); });
-afterEach(() => { t?.renderer.destroy(); t = null; resetAskAgentForTests(); });
+afterEach(() => { t?.renderer.destroy(); t = null; resetAskAgentForTests(); resetCore(); }); // signed out for the next file (one process)
 const tree = () => semanticsOf(t!.renderer as unknown as SemRoot);
 
 test('the request and every part are on the first frame; a part opens to its exact text', async () => {

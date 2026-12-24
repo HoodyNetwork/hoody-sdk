@@ -16,6 +16,7 @@
 // reads of the order), `refused-…` is refused by its registry (failed, refunded), `confirm-…` stays unconfirmed
 // (outcome_pending); any other name completes at once. Sales off (`sales: false`): every money write answers 503.
 import { answers, defineFixtures, fixtureSession, fixtureWorld, manyNames, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { addressStates, resetAddressFixtures } from './addresses/fixtures';
 import { routes } from './routes';
 
 const DAY = 86_400_000;
@@ -83,8 +84,7 @@ const TLDS: TldRow[] = [
 const GRACE_DAYS = 40;
 const discountOf = (r: TldRow) => (r.discount ? { register_cents: r.discount.register, list_register_cents: r.register, ends_at: fromNow(r.discount.ends * DAY) } : null);
 const tldJson = (r: TldRow) => ({
-  // No restore can be made at any ending today: the API sends no restore price (`r.restore` is the wholesale-side figure
-  // the fake keeps for later).
+  // No restore price is sent; `r.restore` is unused.
   tld: r.tld, modes: ['own_name'], currency: 'USD', register_cents: r.register, renew_cents: r.renew, post_expiry_renew_cents: r.late, restore_cents: null,
   first_year_discount: discountOf(r), grace_days: GRACE_DAYS, redemption_days: 30, min_years: r.min ?? 1, max_years: r.max ?? 10, https_only: r.https,
 });
@@ -369,6 +369,8 @@ interface Opts {
   /** Domains whose lock Hoody keeps and whose transfer code it gets on request, with WHOIS privacy and a DNS of A, CNAME,
    *  MX and TXT records; the catalogue says each ending's WHOIS privacy (.me has none) and the owner rules. */
   byRequest?: boolean;
+  /** The price and the owner on record name the registration agreement's address (`agreement_url`, a sample one). */
+  agreement?: boolean;
 }
 
 /** The ending without WHOIS privacy in the `byRequest` catalogue. */
@@ -433,6 +435,7 @@ function account(make: () => World, o: Opts = {}): FixtureRule[] {
     return made;
   })());
   const sales = o.sales !== false;
+  const agreement = o.agreement ? { agreement_url: 'https://example.com/domain-registration-agreement' } : {};
   /** A money write: the switch first (nothing changes while it is off), then its key's replay, then the write itself. */
   const moneyWrite = (f: (req: FixtureRequest, body: Record<string, unknown>) => FixtureAnswer) => writeOr((req) => {
     if (!sales) return salesOff;
@@ -529,7 +532,7 @@ function account(make: () => World, o: Opts = {}): FixtureRule[] {
       const total = buyTotal(t, years);
       return ok({
         name, action: 'register', years, total_cents: total, renewal_charge_cents: t.renew, currency: 'USD', new_expires_at: addYears(fromNow(0), years), grace: false,
-        https_only: t.https, first_year_discount: discountOf(t), wallet_coverage: coverage(total),
+        https_only: t.https, first_year_discount: discountOf(t), wallet_coverage: coverage(total), ...agreement,
       });
     }),
     reply(routes.register, moneyWrite((_req, b) => {
@@ -775,7 +778,7 @@ function account(make: () => World, o: Opts = {}): FixtureRule[] {
     reply(routes.registrant, (req) => {
       const d = domainOfReq(w(), req);
       if (!d) return refused(404, 'DOMAIN_NOT_FOUND');
-      return ok({ ...d.registrant, ...(addresses.get(d.id) ?? OWNER_ADDRESS) });
+      return ok({ ...d.registrant, ...(addresses.get(d.id) ?? OWNER_ADDRESS), ...agreement });
     }),
     reply(routes.registrantSet, writeOr((req) => {
       const d = domainOfReq(w(), req);
@@ -935,7 +938,21 @@ export const stateOpens: Readonly<Record<string, { path: string }>> = {
   salesOff: { path: '/ada.dev' },
   walletShort: { path: '/new?quote=ada-studio.com' },
   ownerChange: { path: '/ada.dev?owner=change' },
+  agreement: { path: '/new?quote=ada-studio.com' },
   byRequest: { path: '/acme-storefront.com?tab=transfer' },
+  addresses: { path: '/addresses' },
+  addressesFull: { path: '/addresses' },
+  addressesOver: { path: '/addresses' },
+  addressesNoChanges: { path: '/addresses?address=corner-bakery.link.example' },
+  addressesHeld: { path: '/addresses' },
+  addressesLost: { path: '/addresses?new=1' },
+  addressesError: { path: '/addresses' },
+  addressesClosed: { path: '/addresses?new=1' },
+  addressesNoNew: { path: '/addresses' },
+  addressesOffHave: { path: '/addresses' },
+  addressesOldApi: { path: '/addresses' },
+  addressesLimited: { path: '/addresses' },
+  addressesApps: { path: '/addresses?new=1' },
 };
 
 const slow = <T,>(data: T) => answers.slow({ statusCode: 200, data }, 600_000);
@@ -969,6 +986,37 @@ export default defineFixtures({
     /** Domains whose lock Hoody keeps and whose transfer code it gets on request (acme-storefront.com has one asked for),
      *  with WHOIS privacy on and a DNS of A, CNAME, MX and TXT records; the catalogue says each ending's privacy. */
     byRequest: account(sampleWorld, { byRequest: true }),
+    /** Free addresses: one in every state, beside the sample domains. */
+    addresses: [...addressStates.every, ...account(sampleWorld)],
+    /** No domain and no free address: the empty state offers both. */
+    addressesNone: [...addressStates.none, ...account(emptyWorld)],
+    /** No domain, buying switched off, one free address, which is all the plan has. */
+    addressesFull: [...addressStates.full, ...account(emptyWorld, { sales: false })],
+    /** More addresses than the plan includes now. */
+    addressesOver: [...addressStates.over, ...account(sampleWorld)],
+    /** No address change left for the next hours. */
+    addressesNoChanges: [...addressStates.noChanges, ...account(sampleWorld)],
+    /** Every address change may have gone through (it did not). */
+    addressesHeld: [...addressStates.held, ...account(sampleWorld)],
+    /** Every address change goes through and its answer is lost: Check again finds it. */
+    addressesLost: [...addressStates.lost, ...account(sampleWorld)],
+    addressesError: [...addressStates.failed, ...account(sampleWorld)],
+    /** No new address for now on the one domain there is. */
+    addressesClosed: [...addressStates.closed, ...account(sampleWorld)],
+    /** Every domain closed to new addresses, some there. */
+    addressesNoNew: [...addressStates.noNew, ...account(sampleWorld)],
+    /** Two apps run, one of them on a port an address can't open. */
+    addressesApps: [...addressStates.apps, ...account(sampleWorld)],
+    /** Free addresses switched off at the API: nothing of them shows. */
+    addressesOff: [...addressStates.off, ...account(emptyWorld)],
+    /** Switched off for an account that has some: they show as off. */
+    addressesOffHave: [...addressStates.offHave, ...account(sampleWorld)],
+    /** The limits answer once, then 429. */
+    addressesLimited: [...addressStates.limited, ...account(sampleWorld)],
+    /** An API from before free addresses. */
+    addressesOldApi: [...addressStates.old, ...account(sampleWorld)],
+    /** The API names the registration agreement's address: the text that accepts it links it. */
+    agreement: account(sampleWorld, { agreement: true }),
     /** A session on an access key: domains are the account's own, so the page says where they open. */
     accessKey: [fixtureSession({ kind: 'token', caps: ['domains.read'] }), ...account(sampleWorld)],
   },
@@ -978,4 +1026,5 @@ export default defineFixtures({
  *  forgets the last one. Every fixture module with memory exports this name (pages/fixture-memory.term.test.ts). */
 export function resetFixtureServer(): void {
   for (const r of resets) r();
+  resetAddressFixtures();
 }

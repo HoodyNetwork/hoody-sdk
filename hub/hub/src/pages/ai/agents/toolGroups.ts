@@ -1,6 +1,6 @@
 // The agent's tool categories (its category table and display order), as the
 // Hub groups the Tools editor: GET /tools sends no category, so the Hub keeps this copy, in the agent's display order.
-// toolNames.agent.test.ts pins it to the agent's source; a catalogue tool missing here shows under More tools, never dropped.
+// toolNames.agent.test.ts holds the names to it; a catalogue tool missing here shows under More tools, never dropped.
 // Pure data: no React, no requests.
 
 /** The categories in the agent's order; each holds its tools' ids (space separated, as the agent lists them). */

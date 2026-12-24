@@ -5,9 +5,9 @@
  Bots                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Email               3 │
  Domains               │  / Search                   Filters ▾
- Board                 │  26 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ Board                 │  66 notices  [Show oldest first]  [Mark all read (26)]  [↻ Refresh]  View options ▾
  Demo                  │
- Vault                 │  ▾ Needs you · 10 Mark all read                                                              █
+ Vault                 │  ▾ Needs you · 10                                                                            █
                        │  ▌•   Computer atlas stopped                                   19 days ago [Open Computers] ⋯█
 On atlas ▾             │       ✗ Error  atlas stopped after running out of memory. Start it again from Computers, or  █
  Programs              │       open the logs to see what happened.                                                    █
@@ -16,7 +16,7 @@ On atlas ▾             │       ✗ Error  atlas stopped after running out of
  Logs                  │       ! Warning  Your rental of cedar ends on Oct 26. Extend it from Market to keep your     █
  Tunnels               │       computers running.                                                                     █
  Notes                 │                                                                                              █
- AI                    │   •   Storage share granite expires tomorrow                   19 days ago [Open Computers] ⋯░
+ AI    Waiting for you │   •   Storage share granite expires tomorrow                   19 days ago [Open Computers] ⋯░
  VMs                   │       ! Warning  The share "granite" expires tomorrow.                                       ░
                        │                                                                                              ░
                        │   •   Computer golden-gazelle stopped                          20 days ago [Open Computers] ⋯░
@@ -36,5 +36,5 @@ Account                │       ! Warning  Your rental of proud-koala ends on O
  Guide                 │                                                                                              ░
  Support             2 │   •   Server steady-squid rental ends in 3 days                20 days ago   [Open Billing] ⋯░
                        │       ! Warning  Your rental of steady-squid ends on Oct 26. Extend it from Market to keep   ░
-hub.example.test       │  1–25 of 26 ‹ ›
+hub.example.test       │  1–25 of 66 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

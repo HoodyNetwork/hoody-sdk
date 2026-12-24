@@ -7,16 +7,16 @@ import { createElement, useEffect, useState, type ReactElement } from 'react';
 import { drawTest } from '../prim/testing';
 import { FocusRoot, useFocusable, useFocusControl } from '../prim';
 
-function Stop({ name, auto }: { name: string; auto?: boolean }): ReactElement {
-  const f = useFocusable({ auto: auto === true });
+function Stop({ name, auto, guarded }: { name: string; auto?: boolean; guarded?: boolean }): ReactElement {
+  const f = useFocusable({ auto: auto === true, guarded });
   return createElement('box', { ref: f.ref, height: 1 }, createElement('text', {}, (f.focused ? '>' : ' ') + name));
 }
 
-function Page({ listShown }: { listShown: boolean }): ReactElement {
+function Page({ listShown, guarded = false }: { listShown: boolean; guarded?: boolean }): ReactElement {
   return createElement('box', { flexDirection: 'column' },
     createElement(Stop, { name: 'top' }),
     createElement('box', { visible: listShown, flexDirection: 'column' }, createElement(Stop, { name: 'row', auto: true })),
-    createElement(Stop, { name: 'detail' }));
+    createElement(Stop, { name: 'detail', guarded }));
 }
 
 const marked = (frame: string): string[] => frame.split('\n').filter((l) => l.startsWith('>')).map((l) => l.trim());
@@ -34,14 +34,15 @@ test('an auto focus under a hidden ancestor is dropped, not handed to the top ba
   t.renderer.destroy();
 });
 
-test('a focus a person asked for, then hidden in place, goes to the nearest tab stop after it', async () => {
+// With an answer to a waiting request (a guarded stop) on screen it goes to nothing: "y" there would allow it.
+for (const guarded of [false, true]) test(`a focus a person asked for, then hidden in place, goes to ${guarded ? 'nothing while a guarded action is on screen' : 'the nearest tab stop after it'}`, async () => {
   let hide: (v: boolean) => void = () => {};
   let ctl: ReturnType<typeof useFocusControl> | null = null;
   function Asked(): ReactElement {
     const [shown, setShown] = useState(true);
     hide = (v) => setShown(!v);
     ctl = useFocusControl();
-    return createElement(Page, { listShown: shown });
+    return createElement(Page, { listShown: shown, guarded });
   }
   const t = await drawTest(createElement(FocusRoot, null, createElement(Asked)), { width: 20, height: 5 });
   for (let i = 0; i < 3; i++) await t.renderOnce();
@@ -51,6 +52,12 @@ test('a focus a person asked for, then hidden in place, goes to the nearest tab 
   expect(marked(t.captureCharFrame())).toEqual(['>row']);
   hide(true);
   for (let i = 0; i < 4; i++) await t.renderOnce();
-  expect(marked(t.captureCharFrame())).toEqual(['>detail']);
+  expect(marked(t.captureCharFrame())).toEqual(guarded ? [] : ['>detail']);
+  // Tab goes on from where the row was, not from the top of the screen.
+  if (guarded) {
+    ctl!.moveFocus(1);
+    await t.renderOnce();
+    expect(marked(t.captureCharFrame())).toEqual(['>detail']);
+  }
   t.renderer.destroy();
 });

@@ -12,5 +12,8 @@
   "termReason": "Bir e-postanın biçimlendirilmiş görünümü için tarayıcı gerekir.",
   "termWhat": "biçimlendirilmiş görünüm",
   "openReady": "E-posta açılmaya hazır.",
-  "openNow": "Aç"
+  "openNow": "Aç",
+  "showMore": "Daha fazla göster",
+  "showLess": "Daha az göster",
+  "expandView": "Görünümü genişlet"
 }

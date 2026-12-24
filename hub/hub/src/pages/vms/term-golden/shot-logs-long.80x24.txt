@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › web-1
  web-1  ● Running                                               Shut down   [⋯]
  A VM inside atlas.
@@ -6,7 +6,7 @@
  ─────────────────────────────────────────────────────────────━━━━━━───────────
  ── Logs ─────────────────────────────────────────────────────── [↻ Refresh] ─█
  (•) Console  ( ) Machine  ( ) Network
-                                                                       ⧉ copy
+                                                                       [copy]
   [ 0061 ] boot step 61
   [ 0062 ] boot step 62
   [ 0063 ] boot step 63

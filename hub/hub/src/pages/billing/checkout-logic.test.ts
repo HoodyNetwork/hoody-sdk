@@ -5,10 +5,13 @@ import {
   backToReview,
   canClose,
   checkoutReducer,
+  confirmFooter,
   confirmGate,
+  confirmReason,
   initialCheckout,
   isUnknown,
   shortfall,
+  walletOutdated,
   type CheckoutEvent,
   type CheckoutQuote,
   type CheckoutResult,
@@ -38,6 +41,66 @@ const run = (events: CheckoutEvent[], from: CheckoutState = initialCheckout) => 
 const review = (o?: Partial<CheckoutQuote>) => run([{ type: 'quoted', quote: quote(o) }]);
 const posting = () => run([{ type: 'consent', on: true }, { type: 'confirmed' }], review());
 const unknown = () => run([{ type: 'unknown', retryIn: 3 }], posting());
+
+// Refused for the wallet though the balance read before covered it: that read is out of date until a newer one is here.
+describe('a balance that a refusal proved wrong', () => {
+  const sent = (o: Partial<CheckoutQuote> = {}) => run([{ type: 'consent', on: true }, { type: 'confirmed' }], review({ balanceRead: 1, ...o }));
+  const tooLow: CheckoutEvent = { type: 'refused', word: { k: 'buy.noFundsPlain' } };
+  const quoted = (o: Partial<CheckoutQuote>): CheckoutEvent => ({ type: 'quoted', quote: quote(o) });
+
+  it('stays out of date through a new place, a new term and a higher price, until a newer read', () => {
+    const refused = run([tooLow], sent());
+    expect(walletOutdated(refused)).toBe(true);
+    const moved = run([{ type: 'planCleared' }, quoted({ balanceRead: 1 })], refused);
+    expect(moved.notice).toBeNull();
+    expect(walletOutdated(moved)).toBe(true);
+    // Counted from that balance the missing amount would be wrong: Confirm is off, no amount is named.
+    const dearer = run([quoted({ balanceRead: 1, chargeCents: 5000 })], refused);
+    expect(confirmGate(dearer)).toEqual({ ok: false, reason: 'short' });
+    expect(confirmReason(dearer, false, 'buy')).toEqual({ k: 'buy.noFundsPlain' });
+    // Said once: by the refusal's line, or by the footer (which leads to Add funds) when that line is gone.
+    expect(confirmFooter(dearer, false, 'buy')).toMatchObject({ disabled: true, reason: null, saidAbove: true });
+    expect(confirmFooter(run([{ type: 'planCleared' }], dearer), false, 'buy')).toMatchObject({ disabled: true, reason: { k: 'buy.noFundsPlain' }, saidAbove: false });
+    const read = run([quoted({ balanceRead: 2, chargeCents: 5000 })], refused);
+    expect(walletOutdated(read)).toBe(false);
+    expect(confirmReason(read, false, 'buy')).toEqual({ k: 'buy.addFirst', v: { amount: '$7.50' } });
+  });
+
+  it('a newer read that is short keeps the line; one that covers the purchase takes it away', () => {
+    const short = run([quoted({ balanceRead: 2, balanceCents: 200 })], run([tooLow], sent()));
+    expect(short.notice).toEqual({ k: 'buy.noFundsPlain' });
+    expect(walletOutdated(short)).toBe(false);
+    expect(run([quoted({ balanceRead: 3, balanceCents: 5000 })], short).notice).toBeNull();
+    // Funds added before the first new read; or a lower price that the wallet covers.
+    expect(run([quoted({ balanceRead: 2, balanceCents: 5000 })], run([tooLow], sent())).notice).toBeNull();
+    expect(run([quoted({ balanceRead: 3, balanceCents: 200, chargeCents: 100 })], short).notice).toBeNull();
+  });
+
+  it('the review went back to reading its price meanwhile: a newer read that covers it still ends the line, the old one does not', () => {
+    const stale = run([{ type: 'marketStale' }], run([tooLow], sent()));
+    expect(stale).toMatchObject({ phase: 'quoting', quote: null, notice: { k: 'buy.noFundsPlain' } });
+    expect(run([quoted({ balanceRead: 1 })], stale).notice).toEqual({ k: 'buy.noFundsPlain' });
+    expect(run([quoted({ balanceRead: 2, balanceCents: 200 })], stale).notice).toEqual({ k: 'buy.noFundsPlain' });
+    expect(run([quoted({ balanceRead: 2, balanceCents: 5000 })], stale).notice).toBeNull();
+    // Also after a newer read that was still short, before the review was read again.
+    const shortThenStale = run([{ type: 'marketStale' }], run([quoted({ balanceRead: 2, balanceCents: 200 })], run([tooLow], sent())));
+    expect(shortThenStale.notice).toEqual({ k: 'buy.noFundsPlain' });
+    expect(run([quoted({ balanceRead: 3, balanceCents: 5000 })], shortThenStale).notice).toBeNull();
+  });
+
+  it('the same amount read again is shown, and why it was refused stays said', () => {
+    const same = run([quoted({ balanceRead: 2 })], run([tooLow], sent()));
+    expect(walletOutdated(same)).toBe(false);
+    expect(same.notice).toEqual({ k: 'buy.noFundsPlain' });
+  });
+
+  it('a balance named by the refusal itself is the newest one; the old read coming back is not', () => {
+    const named = run([{ ...tooLow, fresh: { balanceCents: 880 } } as CheckoutEvent], sent());
+    expect(walletOutdated(named)).toBe(false);
+    expect(shortfall(named.quote)).toBe(320);
+    expect(walletOutdated(run([quoted({ balanceRead: 1 })], named))).toBe(true);
+  });
+});
 
 // Consent given on one price never carries over to another. After a refusal the review
 // shows the old quote while the new one is read; a box ticked then must be ticked again once the money changes.

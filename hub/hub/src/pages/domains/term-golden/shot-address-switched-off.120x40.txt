@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ summer-menu.link.example                                                             [× Close]
+ Computers             │ Addresses on link.example are switched off by Hoody for now. It stays
+ Files                 │ off until you turn it on.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+▌Domains               │ https://summer-menu.link.example/  [copy]
+ Board                 │
+ Demo                  │ ● Off
+ Vault                 │
+                       │ Computer
+On atlas ▾             │ │ ● atlas ▾
+ Programs              │
+ Schedules             │ What it opens (unavailable)
+ Scripts               │ │ Another app, by port ▾
+ Logs                  │
+ Tunnels               │ Port the app listens on (unavailable)
+ Notes                 │ │ 3000
+ AI    Waiting for you │
+ VMs                   │ [ ] The app serves HTTPS itself
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ This address
+                       │
+                       │ [Take off this computer] [Delete]
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Addresses on this domain are switched off for now.                             [Close]   Save
+ Page shortcuts paused

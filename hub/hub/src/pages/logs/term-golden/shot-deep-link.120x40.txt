@@ -16,7 +16,7 @@ On atlas ▾             │  │ request 3 handled in 12 ms                    
 ▌Logs                  │  │ request 7 handled in 16 ms                                                               │█
  Tunnels               │  │ request 8 handled in 17 ms                                                               │█
  Notes                 │  │ request 9 handled in 18 ms                                                               │█
- AI                    │  │ request 10 handled in 19 ms                                                              │█
+ AI    Waiting for you │  │ request 10 handled in 19 ms                                                              │█
  VMs                   │  │ request 11 handled in 20 ms                                                              │█
                        │  │ request 12 handled in 21 ms                                                              │█
                        │  │ request 13 handled in 22 ms                                                              │█

@@ -30,7 +30,7 @@ import {
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Held, useAutoRenew, useBalance, useKindsRead, usePlans, useSubs, useUsage } from '../data';
 import { anyBusy, cents, day, displayHost, spendOf, type SubRow } from '../logic';
-import { useMetalRenew } from '../renew.data';
+import { useHoldDays, useMetalRenew } from '../renew.data';
 import { type MetalRenew, renewRateLimited } from '../renew-logic';
 import { attention, inventory, type RentalServer, type ServerRow } from '../inventory';
 import type { Receipt } from './Receipt';
@@ -356,6 +356,8 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
   const dialogRow = metalDialog ? (rows.find((r) => r.id === metalDialog.id && r.kind === 'metal') ?? null) : null;
   const dialogRenew = dialogRow?.kind === 'metal' ? dialogRow.renew : null;
   const dialogRental = dialogRow ? rentalIdOf(dialogRow) : null;
+  // Turning off names when the data is deleted: the hold's days come from the rental's own answer, read while it asks.
+  const holdDays = useHoldDays(metalDialog && !metalDialog.on ? dialogRental : null);
   /** The dialog's snapshot of what a row shows now. */
   const snapOf = (r: ServerRow, on: boolean) => ({
     id: r.id,
@@ -979,6 +981,10 @@ export function SubscriptionsSection({ t, banned, receipts }: { t: T; banned: bo
             : metalDialog.date
               ? t('servers.renewOffBody', { name: metalName(dialogRow), date: metalDialog.date })
               : t('servers.renewOffBodyNoDate', { name: metalName(dialogRow) }))}
+          consequences={metalDialog && !metalDialog.on
+            ? [holdDays !== null ? t('servers.renewOffHold', { count: holdDays }) : t('servers.renewOffHoldNoDays')]
+            : undefined}
+          consequenceIcons={['calendar']}
           confirmLabel={metal.running.size > 0
             ? (metalDialog?.on ? t('servers.renewOnWorking') : t('subs.offWorking'))
             : (metalDialog?.on ? t('subs.renewOn') : t('subs.offConfirm'))}

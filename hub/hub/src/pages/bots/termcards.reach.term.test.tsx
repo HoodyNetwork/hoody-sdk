@@ -27,6 +27,6 @@ test('a card row names how to reach the Bot and its model', async () => {
   const times = (text: string, word: string): number => text.split(word).length - 1;
   expect(times(support, 'Discord')).toBe(1);
   expect(times(chief, 'Public link')).toBe(1);
-  expect(times(rowOf(text, 'Ledger', 'Support'), 'Only here in the Hub')).toBe(1);
+  expect(times(rowOf(text, 'Ledger', 'Support'), 'Hub only')).toBe(1);
   expect(s.failures).toEqual([]);
 }, 180_000);

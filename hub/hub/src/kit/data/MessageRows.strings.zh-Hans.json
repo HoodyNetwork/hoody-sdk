@@ -1,0 +1,4 @@
+{
+  "messages.markAll": "全部标为已读（{{n}}）",
+  "messages.markAllOf": "{{label}}（{{n}}）"
+}

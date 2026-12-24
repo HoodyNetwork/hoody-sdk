@@ -16,7 +16,7 @@ On atlas ▾             │        :3001 · Web address                        
  Logs                  │        :3003 · Web address                                                                                                                                                 ⋯██
 ▌Tunnels               │        https://6a00…0001-c0a7…00a1-http-3003.n12.fixture.invalid                                                                                                            ██
  Notes                 │        :3004 · Web address                                                                                                                                                 ⋯░█
- AI                    │        https://6a00…0001-c0a7…00a1-http-3004.n12.fixture.invalid                                                                                                            ░█
+ AI    Waiting for you │        https://6a00…0001-c0a7…00a1-http-3004.n12.fixture.invalid                                                                                                            ░█
  VMs                   │        :3005 · Web address                                                                                                                                                 ⋯░█
                        │        https://6a00…0001-c0a7…00a1-http-3005.n12.fixture.invalid                                                                                                            ░█
                        │        :3006 · Web address                                                                                                                                                 ⋯░█

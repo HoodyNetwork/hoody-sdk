@@ -1,0 +1,16 @@
+{
+  "table.buy": "구매 항목",
+  "table.item": "{{plan}}, 별도의 서버",
+  "table.pay": "결제 금액",
+  "table.month": "매월 {{amount}}",
+  "table.each_other": "{{count}}개월마다 {{amount}}(오늘 가격 기준)",
+  "table.eachYear": "매년 {{amount}}(오늘 가격 기준)",
+  "table.fromWallet": "{{price}}, 지갑에서 결제",
+  "table.wallet": "지갑 잔액",
+  "table.now": "현재 {{now}}",
+  "table.nowAfter": "현재 {{now}}, 결제 후 {{after}}",
+  "table.nowShort": "현재 {{now}}, {{short}} 부족",
+  "table.credit": "추천 크레딧",
+  "table.creditFirst": "{{amount}}, 우선 사용",
+  "table.short": "부족 금액"
+}

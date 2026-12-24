@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
- Computers             │  ■ Personal · ✓ atlas (Running) · SG Swift Otter
+ Computers             │  ■ All realms · ✓ atlas (Running) · SG Swift Otter
  Files                 │
- Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Email               3 │  │ Ask atlas to…                                                                         Ask █
- Domains               │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
- Board                 │  [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]                 █
- Demo                  │                                                                                              █
- Vault                 │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
-                       │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █
-On atlas ▾             │                                                                                              █
- Programs              │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
- Schedules             │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
- Scripts               │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
- Logs                  │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
- Tunnels               │                                                                                              █
- Notes                 │  Programs: 10 running ! 4 need a look                                                        █
- AI                    │                                                                                              █
- VMs                   │  ── First steps ───────────────────────── [⋯] ─ ── Start something ──────────────────────────█
-                       │  █████░░░░░ 1 of 2                                                                           █
-                       │    You have a computer                   ✓ Done New Bot                Open the Board        █
-                       │  · Make an API key                              Assistants that work   Programs, terminals   █
-                       │                                                 on your computers      and displays side by  █
-                       │  TRY NEXT                                                              side                  █
-                       │  · Open atlas                                                                                █
-Account                │  · Make a Bot                                   New script             New schedule
- Plans & Billing       │                                                 Saved commands you     Run something every
- Referrals             │  New to Hoody? See how it fits together         can run again          hour, day or week
- Keys and tokens       │
- API                   │                                                 MORE
- Notifications      26 │                                                 Open Keys and tokens  Open Vault
- Account               │                                                 Connect an AI model  Get another computer
+ Bots                  │  ── Start here ─────────────────────────────────────────────────────────── 1 of 3 done  [⋯] ─█
+ Email               3 │  ✓ Claim your server  Swift Otter, Singapore                                                 █
+ Domains               │  2 Open your computer                                                                        █
+ Board                 │    atlas is running. Open its terminal or its desktop. There is nothing to install.          █
+ Demo                  │     Open atlas   Open the terminal                                                           █
+ Vault                 │  3 Make your first Bot  After you opened atlas                                               █
+                       │                                                                                              █
+On atlas ▾             │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Programs              │  │ Ask atlas to…                                                                        [Ask]█
+ Schedules             │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
+ Scripts               │  [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]                 █
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
+ Notes                 │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
+                       │  Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                              █
+                       │  Files ⇗     [copy] [QR] [Put Files on Board]                                                █
+                       │  Browser ⇗   [copy] [QR] [Put Browser on Board]                                              █
+                       │                                                                                              █
+                       │  Programs: 10 running ! 4 need a look
                        │
- + Rent servers        │  ── Bots ───────────────────────── View all › ─ ── Billing ───────────────────── View all › ─
- Guide                 │    Chief · atlas     ◆ Waiting for you [Review] $42.50
- Support             2 │    Support · atlas                    ✓ Working Wallet balance
-                       │    Digest · atlas          i 2 messages waiting
-hub.example.test       │    Ledger · cinder                     ! Paused Plan subscriptions
+Account                │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─
+ Plans & Billing       │                                                   Chief · atlas    ◆ Waiting for you [Review]
+ Referrals             │  New Bot                 Open the Board           Support · atlas                   ✓ Working
+ Keys and tokens       │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting
+ API                   │  on your computers       and displays side by     Ledger · cinder                    ! Paused
+ Notifications      26 │                          side                     Scout · cinder                       · Idle
+ Account               │
+                       │  New script              New schedule
+ + Rent servers        │  Saved commands you can  Run something every
+ Guide                 │  run again               hour, day or week
+ Support             2 │
+                       │  MORE
+hub.example.test       │  Open Keys and tokens  Open Vault
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

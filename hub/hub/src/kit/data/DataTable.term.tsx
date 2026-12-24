@@ -19,6 +19,7 @@ import { Box, DefaultInk, OneLine, Scroll, Text, TextInput, useBoxSize, useInTex
 import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import { Pressable } from '../../term/prim';
 import { useHoverFill, gutterText, PressFace, PickerFace, StateBlock } from '@term/kit';
+import { registerList, type ListKeys } from '@term/prim';
 import { TableMark } from '../../term/prim/TableMark';
 import { registerSearchTarget, searchFieldMounted } from '../../term/prim/searchPresence';
 import { cellWidth, clipCells, cutCells, oneLine, type CellCut } from '../../term/prim/TableCells';
@@ -27,6 +28,8 @@ import { FlatLine } from '../../term/prim/FlatLine';
 import { useTableHome } from '../../term/prim/TableHome';
 import { useClipboard, type CopyFn } from '../../term/prim';
 import { hostEnv } from '../../core/host-env';
+import { themePreviewLive } from '@core/themeApply';
+import { useTableTheme } from './DataTable.theme';
 import { useSearchParam } from '../nav';
 import { SpecEmpty } from '../layouts/anatomy/StateBody';
 import { useListPane } from '../layouts/pane';
@@ -38,11 +41,12 @@ import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import tableStrings from './DataTable.strings.en.json';
 import { CHIP_FACETS_MAX, formatSort, listLabelOf, pageSlice, parseSort, planList } from './DataTableLayout';
-import { decodeTablePrefs, mergeTablePrefs, tablePrefsKey, type TablePrefs } from './tablePrefs';
+import { decodeTablePrefs, mergeTablePrefs, tableDensity, tablePrefsKey, type TablePrefs } from './tablePrefs';
 import { planTerm, keepInView, scrollBy, thumb, lineOffsets, windowOf, TIP_CELLS, PX_PER_CELL, type TermColumn } from './DataTableTermLayout';
 import { splitActions, type RowAction, type RowActionEntry } from './DataTableActions';
 import { bulkPicks, drawnMember, flattenItems, groupParents, itemKey, type Item, type TableGroup } from './DataTableItems';
 import { FilterChips, FiltersButton, isSegmentedFilter } from './FilterChips';
+import { MarkAllRead } from './MessageRows';
 import { FilterRefocusCtx } from './filterRefocus';
 import { ActionMenu } from '../overlays/Menu';
 import { SoftPress } from '../controls/termPress';
@@ -74,8 +78,14 @@ const fitPadOf = (m: Pick<Meta, 'fitPad' | 'fitMetrics'>): number | undefined =>
 
 // The row menu is the kit ActionMenu (overlays/Menu.term) framed against the row's "⋯", as on the web: "." or a
 // press on "⋯" opens it; its own keys (arrows, Enter, Esc) run it; closing hands the keys back to the table.
-/** Cells before a row's values: the cursor bar, then the row's mark (rowMark) or a space. */
+/** Cells before a row's values: the cursor bar and a space. */
 const LEAD = 2;
+/** The same where the rows can carry a mark (rowMark) and a value or a checkbox comes right after it: the bar, the mark's
+ *  cell (blank on an unmarked row) and a space, so the mark never touches what follows. */
+const MARKED_LEAD = 3;
+/** The leading cells of a table or list. `spaced`: a blank already follows the mark's cell (the group indent; a message
+ *  list's leading column, which draws nothing here but its gap), unless a checkbox comes before it. */
+const leadCellsOf = (marked: boolean, checks: boolean, spaced: boolean): number => (marked && (checks || !spaced) ? MARKED_LEAD : LEAD);
 /** A marked row's mark (rowMark), in the cell after the cursor bar, so the cursor never hides it. The web's tinted edge
  *  has no cell of its own here; a dot in the tone's colour also reads in mono. Decoration: not in the row's name. */
 const MARK = '•';
@@ -195,8 +205,9 @@ function readStored(key: string | undefined): Stored {
     return {};
   }
 }
-function writeStored(key: string | undefined, v: Stored): void {
-  if (!key) return;
+function writeStored(key: string | undefined, v: Stored, preview: boolean): void {
+  // A theme the person only previews leaves no saved view behind (as the web; core/themeApply.ts).
+  if (!key || preview || themePreviewLive()) return;
   try {
     const store = hostEnv().local;
     if (!store) return;
@@ -371,7 +382,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const view = props.view;
   const {
     label, columns, onRetry, errorBody, empty, emptySpec, noMatch, searchParam = 'q', searchText, countLabel, onActiveChange, selectable, bulkActions,
-    actions, toolbarEnd, toolbarActions, toolbarNote, presentChoice, onRefresh, storageKey, initialSort, noViewMenu, selectInToolbar,
+    actions, toolbarEnd, markAll, toolbarActions, toolbarNote, presentChoice, onRefresh, storageKey, initialSort, noViewMenu, selectInToolbar,
     presentation = 'auto', groupBy: ownGroupBy, groups: ownGroups, collapsedGroups, onCollapsedGroupsChange,
     renderExpanded, canExpand, pageParam = 'page', totalOrder = 'first', loadingMore, fill: fillProp, bare, openRow: openAsk, onRowOpened, rowMark,
   } = props;
@@ -438,22 +449,40 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     else if (sortParam) setSortUrl(formatSort(next), { replace: true });
     else setSortLocal(next);
   }, [view, sorting, sortParam, setSortUrl]);
-  const [visibility, setVisibility] = useState<VisibilityState>(() => {
+  const startVisibility = (): VisibilityState => {
     const v: VisibilityState = {};
     for (const c of columns) { const id = colId(c as ColumnDef<T, unknown>); if (id && c.meta?.defaultHidden) v[id] = false; }
     const pinned = new Set(columns.filter((c) => c.meta?.pinned).map((c) => colId(c as ColumnDef<T, unknown>)));
     for (const id of stored.hidden ?? []) if (!pinned.has(id)) v[id] = false;
     for (const id of stored.shown ?? []) v[id] = true;
     return v;
-  });
-  const [ownCollapsed, setOwnCollapsed] = useState<Set<string>>(() => new Set(stored.collapsed ?? (groups ?? []).filter((g) => g.defaultCollapsed).map((g) => g.id)));
+  };
+  const startCollapsed = (): Set<string> => new Set(stored.collapsed ?? (groups ?? []).filter((g) => g.defaultCollapsed).map((g) => g.id));
+  const [visibility, setVisibility] = useState(startVisibility);
+  const [ownCollapsed, setOwnCollapsed] = useState(startCollapsed);
   const collapsed = useMemo(() => (collapsedGroups ? new Set(collapsedGroups) : ownCollapsed), [collapsedGroups, ownCollapsed]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [listSelecting, setListSelecting] = useState(false);
+  // A column picked in the View menu is the person's choice: the write marks it (tablePrefs `chosen.columns`); the
+  // mount's write marks nothing, and the merge keeps any mark the entry had.
+  const colsChosen = useRef(false);
+  // Another table drawn at this place starts again from its own entry, so the write below never stores one table's
+  // columns as the other's (as the web's).
+  const [keyDrawn, setKeyDrawn] = useState(storageKey);
+  if (keyDrawn !== storageKey) {
+    setKeyDrawn(storageKey);
+    colsChosen.current = false;
+    setVisibility(startVisibility());
+    setOwnCollapsed(startCollapsed());
+  }
+  const tableTheme = useTableTheme();
+  // Read through a ref: a preview's end is not a change of the view, so it writes nothing by itself.
+  const previewRef = useRef(false);
+  previewRef.current = Boolean(props.preview ?? tableTheme.preview);
   useEffect(() => {
     const hidden = Object.entries(visibility).filter(([, v]) => !v).map(([k]) => k);
     const shown = Object.entries(visibility).filter(([, v]) => v).map(([k]) => k);
-    writeStored(storageKey, { hidden, shown, collapsed: [...ownCollapsed] });
+    writeStored(storageKey, { hidden, shown, collapsed: [...ownCollapsed], ...(colsChosen.current ? { chosen: { columns: true } } : {}) }, previewRef.current);
   }, [storageKey, visibility, ownCollapsed]);
 
   const rows = useMemo(() => (data ?? []) as T[], [data]);
@@ -551,6 +580,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const statusId = leafs.find((c) => c.columnDef.meta?.list === 'status')?.id;
   const fitRows = table.getFilteredRowModel().rows;
   const indent = groupBy && groups?.length ? (parents ? 2 * INDENT : INDENT) : 0;
+  const marked = Boolean(rowMark);
   // Each element column's widest drawn cell (ClipRow's natural width), for this row set: a fixed-px column grows to it
   // from slack (DataTableTermLayout growFixed). Only ever raised for one row set; a new row set starts over, and every
   // drawn cell measures again for it (ClipRow `remeasure` is this callback, which changes with the row set). The row
@@ -626,10 +656,10 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       }
       cols.push(tc);
     }
-    const reserved = LEAD + (selectable ? CHECK_W : 0) + actionsWidth + 1 + indent + (renderExpanded ? 2 : 0);
+    const reserved = leadCellsOf(marked, Boolean(selectable), indent > 0) + (selectable ? CHECK_W : 0) + actionsWidth + 1 + indent + (renderExpanded ? 2 : 0);
     return planTerm(cols, width - reserved, cellWidth, statusId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leafs, columns, visibility, fitRows, width, selectable, actionsWidth, indent, renderExpanded, statusId, wants]);
+  }, [leafs, columns, visibility, fitRows, width, marked, selectable, actionsWidth, indent, renderExpanded, statusId, wants]);
   const asList = presentation === 'list' || presentation === 'cards' || presentation === 'icons' || (presentation === 'auto' && (pane.presentation === 'list' || !plan.fits));
   const shown = useMemo(() => leafs.filter((c) => plan.cells[c.id] !== undefined), [leafs, plan]);
 
@@ -743,12 +773,13 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // markup already holds what they show (Computers' name cell draws the dot its list-only lead column draws).
   const cardsAsRows = presentation === 'cards';
   const listLayout = useMemo(() => planList(leafs.filter((c) => visibility[c.id] !== false && !(cardsAsRows && c.columnDef.meta?.card === false)).map((c) => ({ id: c.id, role: c.columnDef.meta?.list, priority: c.columnDef.meta?.priority ?? 2, pinned: Boolean(c.columnDef.meta?.pinned), wraps: c.columnDef.meta?.listWraps === true }))), [leafs, visibility, cardsAsRows]);
+  const leadCells = leadCellsOf(marked, showChecks, indent > 0 || (asList && listLayout.lead !== undefined));
   // A list row is its name line, plus its meta line only when it has one (a row with nothing to say there is one line
   // tall), plus one blank line only in normal density on a tall terminal (more than 30 rows; never at 80x24).
   const termRows = useTerminalSize().height;
   // A blank line between list rows only on a full-width list on a tall screen. A rail (a narrow list beside the page,
   // or the whole stacked screen as RailPane) is always compact: the selection and focus marks carry the separation.
-  const listGap = asList && !pane.rail && !pane.flush && (stored.density ?? props.density ?? 'normal') === 'normal' && termRows >= SHORT_ROWS ? 1 : 0;
+  const listGap = asList && !pane.rail && !pane.flush && tableDensity(stored, undefined, props.densityDefault ?? tableTheme.densityDefault, props.density) === 'normal' && termRows >= SHORT_ROWS ? 1 : 0;
   const [metaRows, setMetaRows] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const reportMeta = useCallback((id: string, has: boolean) => setMetaRows((m) => (m.get(id) === has ? m : new Map(m).set(id, has))), []);
   // A row not drawn yet: as the rows already drawn mostly are (two lines until any is known).
@@ -926,6 +957,17 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   };
   const keyLive = useRef(onTableKey);
   useLayoutEffect(() => { keyLive.current = onTableKey; });
+  // What these keys do for this table's rows, asked by the `?` sheet when it opens (term/prim/listPresence).
+  const answersLive = useRef<() => Partial<ListKeys> | null>(() => null);
+  useLayoutEffect(() => {
+    answersLive.current = () => (rowItems.length === 0 ? null : {
+      move: true,
+      open: !pick && (Boolean(onRowAction) || rowItems.some((r) => rowOpenOf(r.item.row) !== undefined)),
+      select: Boolean(selectable),
+      menu: rowItems.some((r) => menuOf(r.item.row).length > 0),
+    });
+  });
+  useEffect(() => registerList({ node: () => focusBox.current, keys: () => answersLive.current() }), []);
   const focusBoxRef = useMemo(() => mergeRefs(focus.ref, focusBox), [focus.ref]);
   // A detail closed (ListPane.returnTo, n grows on each close): the row that was open gets the cursor and the focus,
   // also when this table was drawn again new (one pane). Nothing when the table already has the focus.
@@ -1045,7 +1087,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const searchMine = useRef<unknown>(null);
   useEffect(() => {
     if (!searchShown) return undefined;
-    const gone = searchFieldMounted();
+    const gone = searchFieldMounted(() => searchHandle.current?.ref.current);
     const off = registerSearchTarget({ focus: () => {
       const h = searchHandle.current;
       if (!h) return false;
@@ -1083,7 +1125,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       const hideable = leafs.filter((c) => c.getCanHide() && !c.columnDef.meta?.pinned && c.columnDef.meta?.table !== false);
       if (hideable.length > 0) {
         viewLines.push({ id: 'h:cols', label: t('table.columns'), head: true });
-        for (const c of hideable) viewLines.push({ id: `col:${c.id}`, label: headerLabel(c.columnDef as ColumnDef<T, unknown>) || c.id, check: 'box', on: visibility[c.id] !== false, onPick: () => setVisibility((v) => ({ ...v, [c.id]: v[c.id] === false })) });
+        for (const c of hideable) viewLines.push({ id: `col:${c.id}`, label: headerLabel(c.columnDef as ColumnDef<T, unknown>) || c.id, check: 'box', on: visibility[c.id] !== false, onPick: () => { colsChosen.current = true; setVisibility((v) => ({ ...v, [c.id]: v[c.id] === false })); } });
       }
       if (selectable && asList && !pick && !selectInBar) viewLines.push({ id: 'select', label: listChecks ? tt('select.stop') : tt('select.start'), onPick: selectToggle });
     }
@@ -1096,7 +1138,8 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const manyFacets = (filters ?? []).filter((f) => !isSegmentedFilter(f)).length > CHIP_FACETS_MAX;
   const chipsWide = width >= 90 && !asList && !manyFacets;
   const filterHeld = useRef(false);
-  const showToolbar = !bare && (showBulk || showSearch || hasFilters || viewLines.length > 0 || selectButton !== null || Boolean(toolbarEnd) || Boolean(onRefresh) || tbActions.length > 0 || countShown);
+  const marks = markAll && markAll.count > 0 ? markAll : undefined;
+  const showToolbar = !bare && (showBulk || showSearch || hasFilters || viewLines.length > 0 || selectButton !== null || Boolean(toolbarEnd) || marks !== undefined || Boolean(onRefresh) || tbActions.length > 0 || countShown);
 
   const toolbar = showToolbar && (
     // Wraps: on a narrow table (a 24-cell rail) the count and buttons, and a filter after the search, go to the next
@@ -1134,6 +1177,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
           : <Word key={a.id} as="button" label={a.busy ? `${a.label}…` : a.label} disabled={a.isDisabled || a.busy} onPress={() => a.onPress?.()} />))}
         {selectButton}
         {toolbarEnd}
+        {marks && <MarkAllRead {...marks} onPress={() => marks.onPress(rowItems.map((x) => x.item.row.original))} />}
         {onRefresh && <Word as="button" label={withIcon('reload', tt('refresh'))} onPress={onRefresh} />}
         {viewLines.length > 0 && (
           <Box dir="column" shrink={0} boxRef={viewAnchor.ref}>
@@ -1156,7 +1200,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const header = useMemo(() => !asList && (
     <Box dir="row" height={1} shrink={0} sem={{ role: 'row', name: shown.map((c) => headerLabel(c.columnDef as ColumnDef<T, unknown>)).join(' ') }}>
-      <TableMark width={LEAD}>{' '}</TableMark>
+      <TableMark width={leadCells}>{' '}</TableMark>
       {showChecks && (pickOne ? <TableMark width={CHECK_W}>{' '}</TableMark> : (
         <Word label={allSelected ? '[x]' : someSelected ? '[-]' : '[ ]'} sem={{ role: 'checkbox', name: t('table.selectAll'), checked: allSelected ? true : someSelected ? 'mixed' : false }} width={CHECK_W} onPress={() => {
           // Read at the press: the drawn rows and the selection as they are now (two presses before a redraw toggle twice).
@@ -1187,7 +1231,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         ];
       })}
     </Box>
-  ), [asList, showChecks, pickOne, allSelected, someSelected, visibleRows, indent, renderExpanded, shown, plan, sorting]);
+  ), [asList, leadCells, showChecks, pickOne, allSelected, someSelected, visibleRows, indent, renderExpanded, shown, plan, sorting]);
 
   // What every drawn row reads, in one object that changes only when the layout does: a row is redrawn when this,
   // its item, or its own state (cursor, picked, open, menu) changes, never because the cursor moved elsewhere.
@@ -1216,7 +1260,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     cursorTo: (id: string) => { const i = rowItems.findIndex((x) => x.item.row.id === id); if (i >= 0 && i !== live.current) moveTo(i); },
   }; });
   const rowCtx = useMemo<RowCtx<T>>(() => ({
-    asList, shown, cells: plan.cells, sep: plan.sep, showChecks, pickOne, indent, renderExpanded: Boolean(renderExpanded), canExpand, expanded, listLayout, actionsWidth,
+    asList, shown, cells: plan.cells, sep: plan.sep, leadCells, showChecks, pickOne, indent, renderExpanded: Boolean(renderExpanded), canExpand, expanded, listLayout, actionsWidth,
     inlineOf, menuOf, menuListOf, onMeta: reportMeta, onMetaLines: reportMetaLines, onFootLines: reportFootLines, footCols, onLines: reportLines, rail: Boolean(pane.rail), onWant: reportWant, statusW, onStatusW: reportStatusW, listGap, cardsAsRows,
     onClick: (ri, row) => api.current.clickRow(ri, row),
     onFocusRow: (ri) => { api.current.focusTable(); api.current.moveTo(ri); },
@@ -1228,7 +1272,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     rowActionsName: t('table.rowActions'),
     selectable: Boolean(selectable),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [asList, shown, plan, showChecks, pickOne, indent, renderExpanded, canExpand, expanded, listLayout, actionsWidth, actionMap, selectable, t, reportMeta, reportMetaLines, reportLines, pane.rail, listGap, cardsAsRows, reportWant, statusW, reportStatusW, footCols, reportFootLines]);
+  }), [asList, shown, plan, leadCells, showChecks, pickOne, indent, renderExpanded, canExpand, expanded, listLayout, actionsWidth, actionMap, selectable, t, reportMeta, reportMetaLines, reportLines, pane.rail, listGap, cardsAsRows, reportWant, statusW, reportStatusW, footCols, reportFootLines]);
   const drawGroup = (x: Extract<It<T>, { kind: 'group' }>, i: number) => (
     <GroupLine key={itemKey(x)} padTop={groupPad(x, i)} group={x.group} count={x.count} closed={isCollapsed(x.group.id)} depth={x.depth ?? 0} onToggle={() => { held.current = itemKey(x); steered.current = true; toggleGroup(x.group.id); }} onLeave={() => { if (held.current === itemKey(x)) held.current = null; }} onStep={(dir) => api.current.fromGroup(itemKey(x), dir)} />
   );
@@ -1246,8 +1290,8 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       drawn.push(<RowView<T> key={`r:${id}`} x={x} ri={ri} cursor={ri === at ? (focus.focused ? 'focused' : 'idle') : 'none'} picked={selected.has(id)} active={activeId !== undefined && id === activeId} mark={rowMark?.(x.row.original) || undefined} menuAt={menu && menu.id === id ? menu.at : -1} lines={asList ? 1 : tableRowH(id)} ctx={rowCtx} />);
     }
     else if (x.kind === 'group') drawn.push(drawGroup(x, i));
-    else if (x.kind === 'note') drawn.push(<GroupNoteBox key={itemKey(x)} pad={LEAD + INDENT} onSize={remember(itemKey(x))}>{x.group.note}</GroupNoteBox>);
-    else drawn.push(<Box key={itemKey(x)} dir="column" shrink={0} pad={{ left: LEAD + INDENT + 2 }} onSize={remember(itemKey(x))}>{renderExpanded?.(x.row.original)}</Box>);
+    else if (x.kind === 'note') drawn.push(<GroupNoteBox key={itemKey(x)} pad={leadCells + INDENT} onSize={remember(itemKey(x))}>{x.group.note}</GroupNoteBox>);
+    else drawn.push(<Box key={itemKey(x)} dir="column" shrink={0} pad={{ left: leadCells + INDENT + 2 }} onSize={remember(itemKey(x))}>{renderExpanded?.(x.row.original)}</Box>);
   }
   // A filling table asks for room for all its lines (at most a screen), not only the ones drawn: in a parent sized by its
   // content the drawn window would otherwise fix its own height (its first measure, rows hidden under a scrollbar beside
@@ -1351,6 +1395,8 @@ interface RowCtx<T> {
   cells: Readonly<Record<string, number>>;
   /** The gap after each column (TermPlan.sep). */
   sep: number;
+  /** Cells before the values (LEAD, or MARKED_LEAD in a table with row marks). */
+  leadCells: number;
   showChecks: boolean;
   pickOne: boolean;
   indent: number;
@@ -1432,8 +1478,9 @@ function valueCell<T>(c: Cell<T, unknown>, w: number, align: 'start' | 'end' | '
 }
 
 /** A group's note, inset from its rows. Plain content is one calm notice: a grey bar on its start side (the web's
- *  `.groupNote:not(:has(> [data-band-flush]))`: notice border, calm bar #9c9c9c / #7a7a7a). Flush Bands (GroupNotes)
- *  frame themselves, so a note holding one draws no second frame (they say so through FlushHostCtx). */
+ *  `.groupNote:not(:has(> [data-band-flush], > [data-group-meta]))`: notice border, calm bar #9c9c9c / #7a7a7a).
+ *  GroupNotes' flush Bands frame themselves and its quiet metadata line (GroupMeta) has no frame, so a note holding
+ *  either draws none (they say so through FlushHostCtx). */
 function GroupNoteBox({ pad, onSize, children }: { pad: number; onSize: (w: number, h: number) => void; children: ReactNode }): ReactElement {
   const [flushes, setFlushes] = useState(0);
   const host = useCallback((d: number) => setFlushes((n) => n + d), []);
@@ -1531,7 +1578,7 @@ function RowViewOf<T>({ x, ri, cursor, picked, active, mark, menuAt, lines, ctx 
           focus: it says which row the menu or the action acts on. */}
       <TableMark colour={cursor === 'focused' ? 'focus' : 'ink'} width={1}>{gutterText(cursor === 'focused' ? 'cursor' : actsHere ? 'current' : active ? 'open' : 'none')}</TableMark>
       {/* Out of the tree, as the web's mark (CSS only): the row's words name what it marks. */}
-      <Box shrink={0} sem={{ hidden: true }}><TableMark colour={mark ? MARK_COLOUR[mark] : undefined} width={LEAD - 1}>{mark ? MARK : ' '}</TableMark></Box>
+      <Box shrink={0} sem={{ hidden: true }}><TableMark colour={mark ? MARK_COLOUR[mark] : undefined} width={ctx.leadCells - 1}>{mark ? MARK : ' '}</TableMark></Box>
     </>
   );
   // The row's checkbox: pressable on its own (a click, or a reader's press), out of the Tab order; the keys stay the
@@ -1588,6 +1635,14 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
   const primary = L.primary ? byId.get(L.primary) : undefined;
   const status = L.status ? byId.get(L.status) : undefined;
   const leadCell = L.lead ? byId.get(L.lead) : undefined;
+  // The tail (column meta `list: 'tail'`): a short count, a time or a control after the name. Whether it draws anything is
+  // known only from what was drawn (a cell may render null): one that says nothing takes no cell from the name. A card has
+  // no tail (DataTableLayout ListLayout.tail).
+  const tailCell = L.tail && !ctx.cardsAsRows ? byId.get(L.tail) : undefined;
+  const tailBox = useRef<BoxRenderable | null>(null);
+  const [tailDrawn, setTailDrawn] = useState(false);
+  const lookAtTail = (): void => setTailDrawn(drawsText(tailBox.current));
+  useEffect(lookAtTail);
   const meta = L.meta.map((id) => byId.get(id)).filter((c): c is Cell<T, unknown> => c !== undefined);
   const foot = ctx.footCols.map((id) => byId.get(id)).filter((c): c is Cell<T, unknown> => c !== undefined);
   const part = (c: Cell<T, unknown>, colour: Colour, bold = false) => {
@@ -1639,7 +1694,7 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
   };
   const rowRef = useCallback((n: BoxRenderable | null) => { rowBox.current = n; if (n) n.renderBefore = function () { measure.current(); }; }, []);
   const nameRef = useCallback((n: BoxRenderable | null) => { nameBox.current = n; }, []);
-  const leadW = LEAD + (ctx.showChecks ? CHECK_W : 0) + (ctx.indent > 0 ? ctx.indent : 0) + (ctx.renderExpanded ? 2 : 0);
+  const leadW = ctx.leadCells + (ctx.showChecks ? CHECK_W : 0) + (ctx.indent > 0 ? ctx.indent : 0) + (ctx.renderExpanded ? 2 : 0);
   return (
     <InListRow.Provider value={!ctx.cardsAsRows}>
     <Box dir="column" shrink={0} boxRef={rowRef}>
@@ -1652,6 +1707,9 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
             {/* A card's title may stack lines (name; project); drawn as a one-row list name they lie on that row. */}
             <NameStartCtx.Provider value={nameRef}><FlatLine off={!ctx.cardsAsRows}>{primary && part(primary, 'ink', true)}</FlatLine></NameStartCtx.Provider>
           </Box>
+          {/* The web's .listTail: beside the name's box, muted. Half the row at most, then it is cut with "…": the names of
+              a computer's realms must not take the computer's own name off the row. */}
+          {tailCell && <Box key="tail" dir="row" shrink={0} maxWidth={tailDrawn ? '50%' : 0} clip drops pad={{ left: tailDrawn ? 1 : 0 }}><Box dir="row" shrink={tailDrawn ? 1 : 0} boxRef={tailBox} onSize={lookAtTail}><DefaultInk colour="muted">{part(tailCell, 'muted')}</DefaultInk></Box></Box>}
           {/* The statuses of a list start on one column (the widest drawn so far, STATUS_ALIGN_MAX cells at most, so one
               long status never takes the names' room); a rail's list is too narrow to give its names up for it. */}
           {status && [sep('st'), <Box key="status" dir="row" shrink={0} clip drops {...(ctx.rail ? {} : { minWidth: Math.min(ctx.statusW, STATUS_ALIGN_MAX) })}><Box dir="row" shrink={0} boxRef={statusBox} {...(ctx.rail ? {} : { onSize: (w: number) => ctx.onStatusW(row.id, w) })}>{part(status, 'muted')}</Box></Box>]}

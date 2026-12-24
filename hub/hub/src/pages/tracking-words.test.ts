@@ -41,7 +41,6 @@ const KEEP: Record<string, string> = {
   'pages/board/strings.en.json closed.notPutBack': 'clearing this browser forgets its data (a removed card cannot be put back)',
   'pages/bots/strings.en.json conv.forget.what': 'clears a Bot conversation',
   'shell/install/Install.strings.en.json dismiss': 'hides the install suggestion',
-  'pages/bots/strings.en.json archive.emptyBody': 'names the Forget action (clears a Bot conversation)',
   'pages/bots/strings.en.json chan.removeBody': 'a Bot forgets a channel',
   'pages/bots/strings.en.json chan.chat.forget': 'a Bot forgets a chat',
   'pages/bots/strings.en.json chan.chat.forgetTitle': 'a Bot forgets a chat',

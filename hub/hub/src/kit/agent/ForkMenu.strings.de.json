@@ -20,5 +20,8 @@
   "tm.wholeRefused": "Verzweigen dieses Chats fehlgeschlagen",
   "tm.wholeUnknown": "Der Zweig dieses Chats ist unbestätigt",
   "tm.wholeNone": "Kein Zweig dieses Chats erstellt",
-  "tm.wholeCheckDesc": "Prüfe, ob der frühere Zweig dieses Chats erstellt wurde."
+  "tm.wholeCheckDesc": "Prüfe, ob der frühere Zweig dieses Chats erstellt wurde.",
+  "tm.hoody": "Mit Hoody fortsetzen",
+  "tm.hoodyDesc": "Verzweige diese Unterhaltung in einen neuen Chat mit einem Hoody-Modell. Dieser Chat bleibt, wie er ist.",
+  "tm.hoodyUsed": "Der Tarif dieses Chats ist vorerst aufgebraucht. Verzweige die Unterhaltung in einen neuen Chat mit einem Hoody-Modell. Dieser Chat bleibt, wie er ist."
 }

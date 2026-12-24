@@ -79,7 +79,9 @@ function kitModules(): string[] {
 //   C0 a selector holds no comment and no quote (an attribute value is written unquoted)
 //   C1 every selector has a compound with its own plain local class (or & under a local parent), and after that
 //      compound the selector goes down the tree (descendant or child) before any sibling step. Pseudo-classes and
-//      pseudo-elements may filter a compound; what is inside their parentheses never counts as a class.
+//      pseudo-elements may filter a compound; what is inside their parentheses never counts as a class, except a
+//      :where() or :is() at the compound's own level whose every argument is itself a C1 selector: it matches the
+//      same elements as its argument, only with no weight (`:where(.plain > .inner)`).
 //   C2 @media, @supports, @container around C rules; @keyframes with a plain name; composes without from
 //   Not allowed: :global, escapes (\), any other at-rule (@layer, @font-face, @import, @property, ...).
 
@@ -312,7 +314,7 @@ function localSelector(sel: string, parentLocal: boolean, nested: boolean): bool
   const own = (c: string): boolean => {
     let bare = c;
     for (let prev = ''; prev !== bare;) { prev = bare; bare = bare.replace(/\([^()]*\)/g, ''); }
-    return /\.[A-Za-z_-]/.test(bare) || (parentLocal && bare.includes('&'));
+    return /\.[A-Za-z_-]/.test(bare) || (parentLocal && bare.includes('&')) || localGroup(c, parentLocal);
   };
   return compounds.some((c, k) => {
     if (!own(c)) return false;
@@ -323,6 +325,31 @@ function localSelector(sel: string, parentLocal: boolean, nested: boolean): bool
     }
     return true;
   });
+}
+
+/** C1: whether a compound holds, at its own level (never inside another pseudo-class), a :where() or :is() whose every
+ *  argument is itself a local selector. `:where(.a, [data-x])`, `:is(.a, button)` and `body:has(:where(.a))` never count. */
+function localGroup(compound: string, parentLocal: boolean): boolean {
+  let depth = 0;
+  for (let i = 0; i < compound.length; i++) {
+    const ch = compound[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (depth === 0 && ch === ':') {
+      const m = /^:(?:where|is)\(/.exec(compound.slice(i));
+      if (!m) continue;
+      const open = i + m[0].length - 1;
+      let end = open;
+      for (let d = 0; end < compound.length; end++) {
+        if (compound[end] === '(') d++;
+        else if (compound[end] === ')' && --d === 0) break;
+      }
+      const args = splitTop(compound.slice(open + 1, end), /,/).filter((_, k) => k % 2 === 0);
+      if (args.every((a) => a.trim() !== '' && localSelector(a, parentLocal, false))) return true;
+      i = end;
+    }
+  }
+  return false;
 }
 
 function localRule(rule: Rule): boolean {
@@ -491,6 +518,8 @@ describe('kit purity allowlist (red first; each red case is pinned to its reason
     ['class only inside :where', ':where(.local, [data-shared]) { color: red; }', 'not local'],
     ['class inside :is inside :not', 'button:not(:is(.owned, .other)) { color: red; }', 'not local'],
     ['class inside :where inside :has', 'body:has(:where(.owned)) { color: red; }', 'not local'],
+    ['class only inside :where that reaches a sibling', ':where(.local + p) { color: red; }', 'not local'],
+    ['class only inside :where inside :not', 'p:not(:where(.local)) { color: red; }', 'not local'],
     ['escaped dot in a type selector', 'x-widget\\.owned { color: red; }', 'escape'],
     ['sibling reached from a local class', '.local + button { color: red; }', 'not local'],
     ['sibling reached through nesting', '.local { & + button { color: red; } }', 'not local'],
@@ -518,6 +547,7 @@ describe('kit purity allowlist (red first; each red case is pinned to its reason
     ['pseudo-class filters on a local class', '.a:hover:not(:disabled), .a::before, .a:is(:focus, :hover), .t:not(.x) th:not(.y) + th { color: red; }'],
     ['implicit descendant nesting', '.a { span { color: red; } .b + & { color: blue; } }'],
     ['composes within the module', '.a { composes: b; }'],
+    ['local classes only inside :where or :is', ':where(.a) { color: red; } :where(.a > .b), :is(.a, .c) span { color: red; } :where(.a[data-x] > .b) { color: red; }'],
   ])('passes CSS: %s', (_name, css) => {
     expect(cssEffects(css)).toEqual([]);
   });

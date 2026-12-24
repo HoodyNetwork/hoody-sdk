@@ -1,22 +1,22 @@
- ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
- Chief  ● Idle                                                   [Settings] [⋯]
- SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ Chief  ! 1 task needs approval · 1 working                      [Settings] [⋯]
+ SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+  Messages   Tasks · 2   Chat apps ○Telegram ○Slack ○Discord   Link and keys
+ ───────────────────────━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━──────────────────
 
-  Messages   Tasks · 2   Chat apps   Link and keys
- ───────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ ── Chat apps ─────────────────────────────────────────────────────────────   ─
+ Let people talk to this Bot from the chat apps they already use.
+ ── No chat apps yet ──────────────────────────────────────────────────────────
 
-  ── Chat apps ───────────────────────────────────────────────────────────   ─
-  Let people talk to this Bot from the chat apps they already use.
-  · No chat apps yet
-    Connect one to answer people where they already
-    chat.
+ Telegram                                                             [Set up]
+ A bot made with BotFather.
 
-    Telegram  Slack  Discord
-     + Add a chat app
+ Slack                                                                [Set up]
+ An app in your workspace, with a bot token and an app token.
 
-
-
+ Discord                                                              [Set up]
+ An application in the developer portal.
 
 
 

@@ -19,6 +19,6 @@
      Copy its token, drive_id and drive_type into the fields below.
  04  Remove that remote with rclone config delete
      So the token isn't left on your computer.
-                                                                       ⧉ copy
+                                                                       [copy]
  ──────────────────────────────────────────────────────────────────────────────
                                                              [Cancel]  Connect

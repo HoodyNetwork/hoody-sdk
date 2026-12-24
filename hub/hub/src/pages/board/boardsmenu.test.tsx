@@ -1,7 +1,7 @@
 // Vitest: the Board's one Boards ▾ menu, mounted through the real router
 // on core's fixture world. Desktop: Boards ▾ starts the strip; every Board as a one-of choice with its tile count (1-9),
 // New Board, the open Board's own rows under its name (Rename in place on its tab, Move left/right, Duplicate, Close),
-// Closed Boards…, Export, Import… (refused at 9 Boards, said here), Keep frames loaded, Keyboard shortcuts… (?). No ⋯ after
+// Closed Boards…, Export, Import… (refused at 9 Boards, said here), Keep tiles loaded, Keyboard shortcuts… (?). No ⋯ after
 // the tabs: a tab's own menu opens on the tab. Phone: the same menu starts the chips row (its button the open Board's
 // name, a tray titled Boards), with Rename as a dialog and an Undo row; the chips row's + is named Add a program.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -156,11 +156,11 @@ describe('Boards ▾ on desktop', () => {
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Ops' })).toBeInTheDocument());
   });
 
-  it('holds no Add a program row (the bar has it) and keeps Keep frames loaded as an on/off row', async () => {
+  it('holds no Add a program row (the bar has it) and keeps Keep tiles loaded as an on/off row', async () => {
     await open(realm(1));
     await userEvent.setup().click(await boardsButton());
     expect(row(/^Add a program/)).toBeNull();
-    expect(screen.getByRole('menuitemcheckbox', { name: /Keep frames loaded/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitemcheckbox', { name: /Keep tiles loaded/ })).toBeInTheDocument();
   });
 
   it('Keyboard shortcuts… comes last, shows ?, and opens the shell\'s sheet', async () => {

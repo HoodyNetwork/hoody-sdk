@@ -26,6 +26,17 @@
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
 }
 
+/* With the two paid offers in it the text column holds two cards side by side: more room for them, less for the art. */
+@container arrival (width >= 760px) {
+  .hero[data-art]:has([data-offers]) {
+    grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+  }
+
+  .hero[data-art="offers"]:has([data-offers]) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
 .copy {
   overflow-wrap: anywhere;
 }
@@ -43,6 +54,121 @@
   justify-self: center;
 }
 
+/* The two servers on offer, from the website's own objects: 390 px wide at twice its size, a clear ground, one file with
+   the shadow of each page ground (only the one in use is loaded). */
+.servers {
+  aspect-ratio: 780 / 720;
+  background: url("./assets/servers-day.webp") center / contain no-repeat;
+}
+
+:global(:root[data-hx-theme='dark']) .servers {
+  background-image: url("./assets/servers-night.webp");
+}
+
+/* Between the offers and the invite code (OrLine.tsx): with the column's own gap, more room on both sides of it than
+   between the two cards. */
+.or {
+  padding-block: var(--sp-2);
+}
+
+.rule {
+  flex: 1;
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* What both offers come with (Included.tsx): one line of features between two hairlines, 48 px with them. */
+.view {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 46px;
+  overflow: hidden;
+}
+
+.track,
+.calm {
+  display: flex;
+  block-size: 100%;
+}
+
+.track {
+  inline-size: max-content;
+}
+
+.words {
+  display: flex;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The room stands before each feature, so every copy of the list is exactly as long as the others. */
+.words li {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  block-size: 100%;
+  padding-inline-start: var(--sp-7);
+  white-space: nowrap;
+}
+
+/* Standing still by the person's own setting: from the text's edge, as many as fit whole; the next row is cut off. */
+.calm .words {
+  flex: 1;
+  flex-wrap: wrap;
+  column-gap: var(--sp-7);
+}
+
+.calm .words li {
+  padding: 0;
+}
+
+@container arrival (width < 760px) {
+  .view {
+    block-size: 42px;
+  }
+}
+
+/* On paper the line stands still, from its start, over as many rows as it needs, with nothing to press. */
+@media print {
+  .view {
+    block-size: auto;
+    mask-image: none !important;
+  }
+
+  .view ~ * {
+    display: none;
+  }
+
+  .track {
+    inline-size: auto;
+    transform: none !important;
+  }
+
+  .view .words {
+    flex: 1;
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-7);
+  }
+
+  .view .words li {
+    block-size: auto;
+    padding: 0;
+  }
+
+  .track .words[aria-hidden] {
+    display: none;
+  }
+}
+
+/* The invite code's title is as large as the two offers' names, never larger: the offers stay first. */
+.other [data-hub-heading] {
+  font: var(--t-section);
+}
+
+/* A step is its pill, no line of text around it: a tick, a dot or neither, all four stand on one line. */
+.stage,
 .arrow {
   display: flex;
 }
@@ -60,6 +186,17 @@
   gap: var(--sp-2);
   align-items: center;
   overflow-wrap: anywhere;
+}
+
+/* Where the two offers need the whole width, the picture of them goes. */
+@container arrival (width < 880px) {
+  .hero[data-art="offers"]:has([data-offers]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .servers {
+    display: none;
+  }
 }
 
 @container arrival (width < 760px) {

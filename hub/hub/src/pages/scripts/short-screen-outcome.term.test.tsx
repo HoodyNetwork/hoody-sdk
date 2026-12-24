@@ -2,14 +2,11 @@
 //   - Send: the answer's verdict also shows by Send, so a passing and a failing answer never draw the same screen (the
 //     Answer section is under the save form, below the fold, and both screens were byte for byte alike). The verdict is
 //     the request's: a changed address takes it away, and a held answer (a 5xx may not have run once) never shows one.
-//   - A conflict (somebody saved first) is the banner over the editor's alone, as live: its choices in the save bar on a
-//     short screen wait on the burst class (todo). Whether it stands is read from the page's tree (the banner's Load is
-//     there exactly while it does, once the editor is drawn), since after a Restore the banner is above the fold. A
-//     refused save or Restore draws live's own refusal ("Couldn't save") where the person is. How a conflict is settled
-//     is live's (todo: bound to the retry's operation id).
-//   - Load the saved version loads it at once, as live does. Asking first while the draft holds edits waits on the burst
-//     class (todo): keys of one read that outrun the page's drawing. A burst that reaches Load ends as live's: the newer
-//     revision loaded, nothing saved.
+//   - A conflict (somebody saved first) is the banner over the editor's alone. Whether it stands is read from the page's
+//     tree (the banner's Load is there exactly while it does, once the editor is drawn), since after a Restore the banner
+//     is above the fold. A refused save or Restore draws its refusal ("Couldn't save") where the person is.
+//   - Load the saved version loads it at once. Keys of one read that reach Load end the same way: the newer revision
+//     loaded, nothing saved.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, queryAllByRole, semanticsOf, type Role } from '../../term/prim/semantics';
@@ -18,7 +15,7 @@ let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 const ORDERS_TEST = '/scripts?sel=atlas.00a1~orders%2F%5Bid%5D.ts&tab=test';
 const WEATHER_CODE = '/scripts?sel=atlas.00a1~weather.ts&tab=code';
-/** A confirm before Load replaces edits: never drawn while Load loads at once (the burst-class todo below). */
+/** A confirm before Load replaces edits: never drawn while Load loads at once (the todo below). */
 const ASK = 'Replace your unsaved edits?';
 
 const tree = () => {
@@ -121,9 +118,8 @@ test('80x24: the verdict by Send is the request\'s: a changed address takes it a
   clean();
 }, 180_000);
 
-// A Restore refused by a newer save at 80x24: the banner that says so is above the fold (live). Saying it in the save bar,
-// with its choices, moved the focus onto Discard after Keep my version, so it waits on the burst class.
-test.todo('STRUCTURAL-TODO "burst class": conflict choices in the save bar on short screens (focus lands on Discard after Keep)');
+// A Restore refused by a newer save at 80x24: the banner that says so is above the fold.
+test.todo('conflict choices in the save bar on short screens');
 
 test('80x24: keys typed in the editor never load the saved version; Load loads it at once, as live', async () => {
   const { saved, edited } = await conflictWithEdits();
@@ -142,10 +138,7 @@ test('80x24: keys typed in the editor never load the saved version; Load loads i
   clean();
 }, 180_000);
 
-// Keys of one read that reach Load before the page draws what they did (the terminal's editor reports an edit later,
-// and a confirm's buttons keep their last press handler until it closes) are the burst class: until it is fixed, Load
-// loads at once, as live.
-test.todo('STRUCTURAL-TODO "burst class": ask before replacing unsaved edits');
+test.todo('ask before replacing unsaved edits');
 
 // Enter on the banner's Load, then Tab and Enter in the same read (a fast typist, a paste), each from a fresh conflict
 // with edits: live's outcome, the newer revision loaded and nothing saved. In this fixture a save is refused as stale
@@ -172,12 +165,11 @@ for (const bytes of ['\r\t\r', '\r\t\t\r']) {
   }, 180_000);
 }
 
-// The editor settles a conflict as live does (useEditor.ts is live's): a settlement bound to the retry's own operation id
-// is a structural change, not made here. Each case below waits on it.
-test.todo('STRUCTURAL-TODO "Scripts editor conflict settlement bound to the retry\'s operation id": a Check proving an earlier Restore committed never clears a newer Save\'s conflict, even when the reread fails');
-test.todo('STRUCTURAL-TODO "Scripts editor conflict settlement bound to the retry\'s operation id": a retried save held unknown, then proved written by Check again, settles its own conflict');
-test.todo('STRUCTURAL-TODO "Scripts editor conflict settlement bound to the retry\'s operation id": a retried save the check refuses keeps the conflict and both choices');
-test.todo('STRUCTURAL-TODO "Scripts editor conflict settlement bound to the retry\'s operation id": settling the conflict closes the save\'s own REVISION_MISMATCH refusal with it');
+// A conflict settled by the retry's own operation id.
+test.todo('a Check proving an earlier Restore committed never clears a newer Save\'s conflict, even when the reread fails');
+test.todo('a retried save held unknown, then proved written by Check again, settles its own conflict');
+test.todo('a retried save the check refuses keeps the conflict and both choices');
+test.todo('settling the conflict closes the save\'s own REVISION_MISMATCH refusal with it');
 
 test('80x24: a Restore refused as REVISION_MISMATCH: live\'s refusal is on screen, where the person is', async () => {
   s = await renderPage({ page: 'scripts', fx: 'conflictRefused', path: WEATHER_CODE, cols: 80, rows: 24, settleMs: 3000 });

@@ -3,38 +3,38 @@
 ▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │  ‹ Computers  Esc
- Email               3 │  atlas  ● Stopped  Current computer                                    [Go to Swift Otter] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Email               3 │  atlas  ✗ Expired  Current computer                                    [Go to Swift Otter] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
                        │  │ ! atlas expired on Nov 2, 2026: its server ended or was reinstalled. Nothing can start it █
 On atlas ▾             │  │   again.                                                                                  █
  Programs              │                                                                                              █
- Schedules             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Scripts               │  │ Status and usage                                                                         │█
- Logs                  │  │ [□ off] Show usage                                                                       │█
- Tunnels               │  │ ·State Stopped                                                                           │█
- Notes                 │  │ CPU 4 dedicated cores                                                                    │█
- AI                    │  │ Memory 8 GB                                                                              │█
- VMs                   │  │ Disk 200 GB                                                                              │▀
-                       │  │ Turn on Show usage to read CPU, memory and disk.                                         │
-                       │  │ SSH address  atlas.ssh.cloud.example  ⧉ copy                                             │
-                       │  │ CPU and memory are shared with the other computers on Swift Otter; none is reserved for  │
-                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │
-                       │  │ limit.                                                                                   │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-Account                │
- Plans & Billing       │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────
- Referrals             │          Terminal                                       Desktop
- Keys and tokens       │          Expired                                        Expired
- API                   │          Files                                          Browser
- Notifications      26 │          Expired                                        Expired
- Account               │          Agent                                          Website
-                       │          Expired                                        Expired
- + Rent servers        │          SSH
- Guide                 │          Connect ›
- Support             2 │
+ Schedules             │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────█
+ Scripts               │    Terminal   Desktop   Files   Browser                                                      █
+ Logs                  │    Agent   Website   SSH: Connect ›                                                          █
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█
+ VMs                   │    CPU          4 dedicated cores                                                            █
+                       │    Memory       8 GB                                                                         █
+                       │    Disk         200 GB                                                                       ▀
+                       │    SSH command  ssh atlas.ssh.cloud.example [copy]
+                       │    SSH key      Set [Manage key]
                        │
-hub.example.test       │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
+                       │    Turn on Show usage to read CPU, memory and disk.
+Account                │    Your computers on this server share its cores, memory and disk.
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
+ API                   │   Programs                                      [Access of atlas: Has access rules]
+ Notifications      26 │   None: it has expired ›                        Who can open its programs
+ Account               │   Addresses                                     Access rules apply
+                       │   1 of your own ›                               Permissions
+ + Rent servers        │  atlas in the Hub                                SSH key
+ Guide                 │   Files   Schedules   Logs   Bots   Board        SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026
+ Support             2 │   SSH keys                                      Replace on Connect
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

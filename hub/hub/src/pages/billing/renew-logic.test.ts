@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { renewAnswerOf, renewOf, renewProves, renewRateLimited } from './renew-logic';
+import { holdDaysOf, renewAnswerOf, renewOf, renewProves, renewRateLimited } from './renew-logic';
+
+describe('holdDaysOf: the days a server is held after its rental ends', () => {
+  const id = '7e0000000000000000000018';
+  it('reads a whole number of days of the rental asked for, and nothing else', () => {
+    expect(holdDaysOf({ data: { id, hold_days: 7 } }, id)).toBe(7);
+    expect(holdDaysOf({ data: { id, hold_days: 1 } }, id)).toBe(1);
+    for (const hold_days of [undefined, null, 0, -1, 2.5, '7', Number.NaN]) expect([hold_days, holdDaysOf({ data: { id, hold_days } }, id)]).toEqual([hold_days, null]);
+    expect(holdDaysOf({ data: { id: '7e0000000000000000000019', hold_days: 7 } }, id)).toBeNull();
+    expect(holdDaysOf(null, id)).toBeNull();
+  });
+});
 
 const ID = '7e0000000000000000000018';
 // The fields as GET /rentals and the switch's answer send them (rental-auto-renew.ts on the API).

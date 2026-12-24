@@ -54,6 +54,7 @@
   "count_other": "항목 {{count}}개",
   "noMatch": "일치하는 연결 없음",
   "access.line": "이 컴퓨터의 접근 설정에서 제한하지 않으면 주소가 있는 사람은 누구나 열 수 있어요.",
+  "access.who": "액세스할 수 있는 사람",
   "access.settings": "접근 설정",
   "access.keys": "키",
   "pull.line": "이 컴퓨터의 프로그램은 이 비공개 주소를 통해 내 기기에서 실행 중인 서비스에 접속해요.",

@@ -2,7 +2,7 @@
 // sees the "Free plan isn't available" banner on Plans or Bare metal; an account that pays for nothing does.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen } from '@app/testing';
-import availability from '../../kit/states/strings.en.json';
+import availability from '@kit/states/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 

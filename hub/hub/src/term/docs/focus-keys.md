@@ -31,7 +31,11 @@ In this order. The first to take the key ends it.
    handler sees these keys, so they work from inside a text field. A scope with fewer than two regions ignores F6
    and Shift+F6, and the key passes on to the handlers below. F6 is the terminal's form of the web's "Skip to
    content" link.
-4. The focused thing's own handler (`onKey` of a `Pressable` or a field). A text field takes every printable key.
+4. The focused thing's own handler (`onKey` of a `Pressable` or a field). A text field takes every printable key. Esc,
+   PageUp and PageDown pass through an editing field, so the page, drawer or dialog around it scrolls. Some take the
+   Page keys first: a field of several rows that is on the screen and whose text is longer than its box pages its
+   text, and passes the key on once the text's end is reached; so does a path field with its list of entries; an open
+   Combobox list and the "/" and "@" lists of a message box page their rows.
 5. The page scope's typing guard (below): while it is up, a printable key stops here.
 6. Shortcut handlers registered with `useKeys`, newest first.
 7. The shell keymap, bubble phase: the `g` jumps, `/`, `?`, `[`, `q`, then the page's single keys.
@@ -57,7 +61,8 @@ writes no code for them.
   off (a switch whose change is being saved). Tab goes on from it. It works again when it turns on. Test:
   `src/term/test/focus-disabled.term.test.tsx`.
 - **An explicit `autoFocus` that mounts after input takes the focus**, as React's does on the web (Show swapped
-  for Hide). It never takes it from an enabled text field. A kit-implied auto focus (a table, a log list) only fills
+  for Hide). It never takes it from an enabled text field: a question drawn over a form asks with `focus()` and gives
+  the focus back when it is answered (`src/kit/overlays/termDiscardAsk.tsx`). A kit-implied auto focus (a table, a log list) only fills
   an empty focus.
 - **A `focus()` asked of a disabled control is kept** and given when the control turns on, unless the person moved
   the focus meanwhile. Test: `src/term/test/focus-offask.term.test.tsx`.
@@ -78,6 +83,10 @@ writes no code for them.
   with the kind `'off'`, and no scroll follows it. A field that is off draws no caret and takes no paste.
 - **A quiet focus** (`focus({ quiet: true })`, the web's `focus({ preventScroll: true })`): the control has the focus
   and the page stays where it is; the first key the control takes brings it into view.
+- **Typing is seen.** A text field the page was scrolled away from (PageDown, the wheel) comes back into view with the
+  next key it takes, once that key has done its work (an Enter that puts the caret under the fold); a field taller than
+  the view brings its caret's row. Test:
+  `src/term/test/area-page-keys.term.test.tsx`.
 - **A new page starts clean.** `forget()` also drops what the person did on the old page: an `autoFocus` on the new
   page is an opening (it fills an empty focus, takes none and scrolls nothing).
 - **The focus is on screen.** A focus a person asked for, or one handed on, is scrolled into view after layout
@@ -214,6 +223,7 @@ useKeys((k) => {
 | `onceUnshown(cb)` | Once the focused thing is laid out: runs `cb` when it was focused without being asked for and is not on screen. |
 | `lastMove()` | How the focus last moved: 1 Tab or F6, -1 Shift+Tab, 0 anything else. |
 | `arrived()` | The Hub put the focus where it is now: the arrival guard holds Enter and Space back for a moment. |
+| `giveBack(id, body)` | After a question that took the focus: back to that id; when it is gone, to the text field used last, else to the first stop inside the box, else to nothing. Never to the button that stands there next. Counts as `arrived()`. |
 
 Pattern for a pane that opens and closes inside the page:
 
@@ -238,6 +248,9 @@ calls back when a flag flips.
   page scroll (`src/kit/layouts/termScroll.tsx`) moves it clear of the sticky boxes, as little as possible. A thing
   taller than the room left shows its top. This is the web's `scroll-padding`. Code: `stickyPadding` and
   `clearOfSticky` in `src/term/jsx/sticky.ts`. Test: `src/kit/layouts/termScroll.term.test.tsx`.
+- A page opened at a section (`revealAnchor`, `landAnchor`, kit `focusSection`) puts the section on the first row that
+  the sticky boxes over its columns leave free, as the web's `scroll-margin` does. A sticky rail beside the text takes
+  no room. Code: `stickyAbove`. Test: `src/kit/layouts/termScroll.reveal.term.test.tsx`.
 - Tab skips a focusable that is fully outside a `Scroll` that does not follow focus. It would land somewhere
   nobody can see.
 - Tab skips anything under an invisible ancestor.
@@ -248,6 +261,9 @@ calls back when a flag flips.
   focus returns to the last control that was not a field.
 - The focus moves in the scope at once but in the engine only when React commits. `FieldInput` handles keys typed
   in between. Do not build a field on the raw engine input: use `FieldInput`.
+- The shell's key hints (the top bar's `?`, the status line) ask the focus store whether a field has the focus
+  (`editorFocusedIn`): a masked, a read-only and a one-time-code field count as the others do. A control that takes
+  printed characters says `editor: true` in its `useFocusable`, or the hints offer keys that it types.
 - `useTerminalBlur(cb)` fires when the terminal window loses focus. A revealed secret masks itself then.
 
 ## The shell keymap
@@ -289,8 +305,20 @@ These arrive as the same bytes unless the terminal speaks the Kitty keyboard pro
 | Ctrl+Shift+letter | Ctrl+letter |
 | Ctrl+S, Ctrl+Q | May be held by the terminal's flow control |
 
-Do not bind a page key to any of them. A page shortcut on such a chord can still be run from the palette. The `?`
-sheet lists the conflicts (`TERMINAL_ROWS` in `src/term/shell/keymap.ts`).
+Do not bind a page key to any of them. The palette runs the page keys marked `palette` (`usePageShortcuts`), but a key
+that never arrives is no key. The one exception is Ctrl+S in the code editors, which is not in the palette and stands
+beside a Save button. The `?` sheet lists the conflicts (`TERMINAL_ROWS` in `src/term/shell/keymap.ts`).
+
+### What the `?` sheet lists
+
+Only keys that work on the page under it. The page's own keys are the ones `usePageShortcuts` has registered, `/` is
+there while a search field is drawn, and the keys of lists and tables (`COMPONENT_GROUPS`) each only while something on
+screen answers it (`LIST_KEYS` in `src/term/shell/keymap.ts`): j and k when rows are walked, Enter when a row opens,
+Space when rows can be selected, `.` when a row has a menu, Esc while a detail is open (also one that fills the page).
+Whatever takes such a key says so with `registerList` (from `@term/prim`; `src/term/prim/listPresence.ts`, read when the
+sheet opens): the kit data table, a settings page's section menu (j and k), a list page's open detail (Esc) and the Logs
+page's own list (Enter; its j and k are page keys already). A page that draws a list of its own registers it. The
+Guide's "Keys" section explains every key and lists them all.
 
 ## Checks
 

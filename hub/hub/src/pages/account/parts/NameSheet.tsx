@@ -122,7 +122,7 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
       subtitle={t('p.renameLead')}
       size="sm"
       height="fit"
-      returnFocus={() => document.querySelector<HTMLElement>('[data-section="profile"] button')}
+      returnFocus={() => (hostEnv().browserPage === true ? document.querySelector<HTMLElement>('[data-section="profile"] button') : null)}
       dirty={!held && value !== null && value !== current}
       busy={rename.running}
       footer={

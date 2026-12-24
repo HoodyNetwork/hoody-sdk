@@ -26,6 +26,19 @@ describe('public keys: a refused publish says why', () => {
     expect(wkdRefusalKey(undefined)).toBe('pgp.refusedOther');
   });
 
+  it('says whose key it is once the address is known, never "For" with nothing after it', { timeout: 40_000 }, async () => {
+    const stray = { ...key, id: '9e' + '2'.padStart(22, '0'), address_id: 'ad' + 'f'.padStart(22, '0') };
+    await renderPage(page, {
+      path: `/mail/addresses/${MB_MAIN}?section=pgp`,
+      rules: [reply(routes.pgpKeys, () => answers.ok({ items: [key, stray] }))],
+    });
+    const keys = await screen.findByRole('list', { name: strings['pgp.listLabel'] }, { timeout: 10000 });
+    const lines = () => within(keys).queryAllByText(/^For\b/).map((e) => e.textContent?.trim());
+    await vi.waitFor(() => expect(lines()).toHaveLength(1), { timeout: 8000 });
+    expect(lines()[0]).toMatch(/^For \S+@\S+$/);
+    cleanup();
+  });
+
   it('names the address and the export command, not "no permission"', { timeout: 40_000 }, async () => {
     const user = userEvent.setup();
     await renderPage(page, {

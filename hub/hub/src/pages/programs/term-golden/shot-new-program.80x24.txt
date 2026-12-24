@@ -1,5 +1,5 @@
  New program                                                          [× Close]
- Add program keeps it. Run now starts it once.
+ Runs a command of yours on this computer, in the background.
  ──────────────────────────────────────────────────────────────────────────────
  How it runs                                                                  █
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█

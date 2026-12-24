@@ -1,0 +1,11 @@
+{
+  "output": "Output",
+  "step": "Output di {{step}}",
+  "empty": "Vuoto",
+  "none": "Nessun output è stato salvato per questa esecuzione.",
+  "cut": "È stata conservata solo una parte di questo output.",
+  "left": "L'output di questo passaggio non è stato conservato.",
+  "took": "Durata {{time}}",
+  "needs": "Serve il tuo aiuto",
+  "needsTip": "La chat aspetta la tua risposta. Aprila per rispondere."
+}

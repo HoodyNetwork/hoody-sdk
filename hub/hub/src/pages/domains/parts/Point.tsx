@@ -12,14 +12,14 @@
 // are exactly the ones in the way now, else it refuses and deletes nothing, and the page lists the new set.
 import {
   AnatomySection, Band, Button, Checkbox, ChoiceCards, ComputerPicker, ConfirmDialog, CopyField, Facts, Form, FormFooter, FormSection, HeldBand, NumberField, PickerField, Stack,
-  StaticTable, StatusPill, formatDateTime, useComputerChoice, useStrings,
+  StaticTable, StatusPill, TextButton, focusSection, formatDateTime, useComputerChoice, useStrings,
 } from '@kit';
-import { computerPresentation, computerHandle, computerHref, useComputersAll } from '@core';
-import { useEffect, useMemo, useState } from 'react';
+import { computerPresentation, computerHref, computerSel, useComputersAll } from '@core';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { invalidate, useLimits, useRecords, useTlds, useWrite, type PointVars, type UnpointVars } from '../data';
 import { abuseHeld, pointConflicts, recordData, rowRef, tldFor, type DnsRecord, type Domain, type PointAnswer, type RecordInput } from '../logic';
 import strings from '../strings.en.json';
-import { RefusalBand, heldEntries, ofDomain, useRefusal, type T } from './common';
+import { RefusalBand, heldEntries, ofDomain, useFocusHandOff, useRefusal, type T } from './common';
 
 // Ports are whole numbers written without grouping (8080, never 8,080).
 const WHOLE: Intl.NumberFormatOptions = { useGrouping: false, maximumFractionDigits: 0 };
@@ -85,9 +85,30 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
   const portless = sameComputer && d.point !== null && d.point.port === null && d.point.program !== null && !/^https?$/.test(d.point.program);
   // Sending the domain itself on to www is offered only when the API says so (limits apex_redirect_enabled). Until then a
   // point serves www only: no checkbox, apex "none" sent, no @ record counted in the way, and the page says so.
-  const offered = limits.data?.apexRedirect === true;
+  // A redirect the domain already has is never dropped by that: it is sent as it is until the person unticks it. While
+  // the limits are not read (loading, or failed) nobody can change it, and the form says so.
+  // Refused as unavailable: the limits read before it (its time kept here) no longer count as an offer, until newer ones
+  // are in.
+  const [refusedAt, setRefusedAt] = useState<number | null>(null);
+  const offered = limits.data?.apexRedirect === true && limits.dataUpdatedAt !== refusedAt;
+  const redirects = d.point?.apex === 'redirect';
+  const apexUnknown = limits.data === undefined;
+  // Reading them failed (nothing reads them again by itself): the reason, for the note under the box with Try again. It
+  // stays while they are read again (the read clears its error at once), so the pressed button keeps the focus.
+  const [apexFailed, setApexFailed] = useState<typeof limits.error>(null);
+  useEffect(() => {
+    if (limits.error) setApexFailed(limits.error);
+  }, [limits.error]);
+  const apexUnread = apexUnknown ? (limits.error ?? (limits.isFetching ? apexFailed : null)) : null;
+  // Read after a press of Try again: its button goes, so the box it was about takes the focus, or the form's heading when
+  // there is no box, or one that can't be changed (pointing is off).
+  const apexBox = useRef<HTMLInputElement>(null);
+  const apexAgain = useFocusHandOff(() => {
+    if (apexBox.current && !apexBox.current.disabled) apexBox.current.focus();
+    else focusSection('domains-point');
+  });
   const [apexPick, setApex] = useState<boolean | null>(null);
-  const apex = offered && (apexPick ?? (d.point ? d.point.apex === 'redirect' : true));
+  const apex = offered || (redirects && !apexUnknown) ? (apexPick ?? (d.point ? redirects : true)) : redirects;
   const apexMode = apex ? 'redirect' : 'none';
   const [replace, setReplace] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -175,11 +196,15 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
       else refusal.show({ title: t('point.failed'), text: t('point.conflictUnseen'), r });
       return;
     }
-    if (!refusal.settle(t('point.failed'), r)) {
-      // The redirect was switched off since the limits were read: read them again, so the form offers www only.
-      if (r.code === 'DOMAIN_APEX_REDIRECT_UNAVAILABLE') void limits.refetch();
-      return;
+    // The redirect was switched off since the limits were read: read them again, so the form offers www only (at once: it
+    // stays so when that read fails).
+    if (r.outcome === 'failed' && !r.cancelled && r.code === 'DOMAIN_APEX_REDIRECT_UNAVAILABLE') {
+      setRefusedAt(limits.dataUpdatedAt);
+      void limits.refetch();
+      // The domain already has one: its own sentence (the redirect can't be saved again; unticking saves the rest).
+      if (redirects) return refusal.show({ title: t('point.failed'), text: t('point.apexKeptRefused'), r });
     }
+    if (!refusal.settle(t('point.failed'), r)) return;
     setNamed(false);
     const a = r.data ?? null;
     setAnswer(a ? { computer, apex: apexMode, manual: a.manualRecords, until: a.previousRouteUntil, at: Date.now() } : null);
@@ -239,11 +264,10 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
           }}
         >
           <Facts
-            layout="spec"
             label={t('point.now')}
             items={[
               pointedName !== undefined
-                ? { label: t('point.computer'), value: pointedName, href: computerHref(computerHandle({ id: d.point.computerId, name: pointedName })) }
+                ? { label: t('point.computer'), value: pointedName, href: computerHref(computerSel({ id: d.point.computerId, name: pointedName })) }
                 : { label: t('point.computer'), value: t('point.otherRealmComputer'), copy: d.point.computerId },
               // Paused under an abuse hold: www is not served, so no link to it (the computer and port stay shown).
               ...(pointShown(d) === 'paused' ? [] : [{ label: t('point.serves'), url: `https://www.${d.name}`, copy: `www.${d.name}` }]),
@@ -275,7 +299,7 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
       <AnatomySection
         id="domains-point"
         title={d.point ? t('point.again') : t('point.title')}
-        description={limits.data !== undefined && !offered ? t('point.wwwOnly', { name: d.name }) : t('point.description', { name: d.name })}
+        description={!apexUnknown && !offered && !redirects ? t('point.wwwOnly', { name: d.name }) : t('point.description', { name: d.name })}
         notices={hasNotice ? (
           <>
             {Array.from(held).map((h) => (
@@ -304,72 +328,96 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
         state={{ kind: 'ready' }}
       >
         <Form onSubmit={() => void send()} layout="bare" busy={point.running} lockFields={false}>
-          <FormSection>
-            <PickerField label={t('point.computer')} description={otherRealm ? t('point.otherRealm') : undefined}>
-              <ComputerPicker
-                label={t('point.computer')}
-                computers={computers.loading ? undefined : choices}
-                value={computer}
-                onChange={setComputer}
-                placeholder={t('point.pick')}
-                status={computers.failed ? { error: computers.error, onRetry: computers.retry } : undefined}
-                isDisabled={point.running || blocked}
-              />
-            </PickerField>
-            {portless ? null : (
-              <NumberField
-                label={t('point.port')}
-                description={httpsOnly ? t('point.portHelpHttps', { tld: tldLabel }) : t('point.portHelp')}
-                value={port}
-                onChange={(v) => {
-                  setPort(v);
-                  setPortTyped(true);
-                }}
-                minValue={1}
-                maxValue={65535}
-                step={1}
-                formatOptions={WHOLE}
-                errorMessage={portTyped ? portProblem : undefined}
-                isDisabled={point.running || blocked}
-              />
-            )}
-            {offered ? <Checkbox isSelected={apex} onChange={setApex} label={t('point.apexLabel', { name: d.name })} isDisabled={point.running || blocked} /> : null}
-            {inWay.length > 0 && locked.length === 0 ? (
-              <ChoiceCards<'replace' | 'keep'>
-                label={t('point.conflictLabel', { count: inWay.length })}
-                value={replace ? 'replace' : 'keep'}
-                onChange={(v) => setReplace(v === 'replace')}
-                isDisabled={point.running || blocked}
-                options={[
-                  {
-                    value: 'replace',
-                    name: t('point.replaceChoice', { count: inWay.length }),
-                    line: t(named ? 'point.replaceNamedLine' : 'point.replaceLine', { count: inWay.length }),
-                    detail: conflictTable,
-                    detailWide: true,
-                  },
-                  {
-                    value: 'keep',
-                    name: t('point.keepChoice', { count: inWay.length }),
-                    line: t('point.keepLine', { count: inWay.length }),
-                    detail: conflictTable,
-                    detailWide: true,
-                  },
-                ]}
-              />
-            ) : null}
-          </FormSection>
-          <FormFooter
-            /* noDetails: a refused save is the RefusalBand above the form (words from its code, with the API's Details), an unknown one its HeldBand */
-            dirty={d.point ? !unchanged : Boolean(computer) || Number.isFinite(port) || apex || replace}
-            requireDirty={Boolean(d.point)}
-            submitDisabled={Boolean(off)}
-            submitLabel={d.point ? t('point.goAgain') : t('point.go')}
-            busy={point.running}
-            reason={off === t('point.off.unchanged') ? undefined : off}
-            explain
-            onDiscard={d.point ? discard : undefined}
-          />
+          <Stack gap={4}>
+            <FormSection>
+              <PickerField label={t('point.computer')} description={otherRealm ? t('point.otherRealm') : undefined}>
+                <ComputerPicker
+                  label={t('point.computer')}
+                  computers={computers.loading ? undefined : choices}
+                  value={computer}
+                  onChange={setComputer}
+                  placeholder={t('point.pick')}
+                  status={computers.failed ? { error: computers.error, onRetry: computers.retry } : undefined}
+                  isDisabled={point.running || blocked}
+                />
+              </PickerField>
+              {portless ? null : (
+                <NumberField
+                  label={t('point.port')}
+                  description={httpsOnly ? t('point.portHelpHttps', { tld: tldLabel }) : t('point.portHelp')}
+                  value={port}
+                  onChange={(v) => {
+                    setPort(v);
+                    setPortTyped(true);
+                  }}
+                  minValue={1}
+                  maxValue={65535}
+                  step={1}
+                  formatOptions={WHOLE}
+                  errorMessage={portTyped ? portProblem : undefined}
+                  isDisabled={point.running || blocked}
+                />
+              )}
+              {offered || redirects || apexUnknown ? (
+                // The limits could not be read: said under the box, with the way to read them again. The box stays the same
+                // one when they are in (an attached Band with nothing to say draws its field alone).
+                <Band
+                  tone="warn"
+                  attach={(
+                    <Checkbox
+                      inputRef={apexBox}
+                      isSelected={apex}
+                      onChange={setApex}
+                      label={t('point.apexLabel', { name: d.name })}
+                      isDisabled={point.running || blocked || apexUnknown}
+                      {...(apexUnknown && !apexUnread ? { description: t('point.apexUnknown') } : !apexUnknown && !offered ? { description: t('point.apexKept') } : {})}
+                    />
+                  )}
+                  error={apexUnread}
+                  actions={apexUnread ? (
+                    <TextButton ref={apexAgain} busy={limits.isFetching} onPress={() => void limits.refetch()}>{t('tryAgain')}</TextButton>
+                  ) : undefined}
+                >
+                  {apexUnread ? t('point.apexUnread') : undefined}
+                </Band>
+              ) : null}
+              {inWay.length > 0 && locked.length === 0 ? (
+                <ChoiceCards<'replace' | 'keep'>
+                  label={t('point.conflictLabel', { count: inWay.length })}
+                  value={replace ? 'replace' : 'keep'}
+                  onChange={(v) => setReplace(v === 'replace')}
+                  isDisabled={point.running || blocked}
+                  options={[
+                    {
+                      value: 'replace',
+                      name: t('point.replaceChoice', { count: inWay.length }),
+                      line: t(named ? 'point.replaceNamedLine' : 'point.replaceLine', { count: inWay.length }),
+                      detail: conflictTable,
+                      detailWide: true,
+                    },
+                    {
+                      value: 'keep',
+                      name: t('point.keepChoice', { count: inWay.length }),
+                      line: t('point.keepLine', { count: inWay.length }),
+                      detail: conflictTable,
+                      detailWide: true,
+                    },
+                  ]}
+                />
+              ) : null}
+            </FormSection>
+            <FormFooter
+              /* noDetails: a refused save is the RefusalBand above the form (words from its code, with the API's Details), an unknown one its HeldBand */
+              dirty={d.point ? !unchanged : Boolean(computer) || Number.isFinite(port) || apex || replace}
+              requireDirty={Boolean(d.point)}
+              submitDisabled={Boolean(off)}
+              submitLabel={d.point ? t('point.goAgain') : t('point.go')}
+              busy={point.running}
+              reason={off === t('point.off.unchanged') ? undefined : off}
+              explain
+              onDiscard={d.point ? discard : undefined}
+            />
+          </Stack>
         </Form>
       </AnatomySection>
       <ConfirmDialog
@@ -378,7 +426,14 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
         isOpen={asking}
         onOpenChange={(o) => (o ? undefined : setAsking(false))}
         title={t('point.stopTitle', { name: d.name })}
-        body={custom ? (d.point?.apex === 'redirect' ? t('point.stopBodyCustomRedirect', { name: d.name }) : t('point.stopBodyCustom', { name: d.name })) : t('point.stopBody', { name: d.name })}
+        // A redirect that goes while new ones aren't offered (or nobody knows: the limits are not read) may not come back.
+        // A domain that can't be pointed now (paused, not active) is not told that it can be pointed again.
+        body={blocked && !custom ? t(redirects ? 'point.stopRedirectBlocked' : 'point.stopBlocked', { name: d.name })
+          : redirects && !offered
+          ? (custom
+            ? t(apexUnknown ? 'point.stopCustomRedirectUnknown' : 'point.stopCustomRedirect', { name: d.name })
+            : t(apexUnknown ? 'point.stopRedirectUnknown' : 'point.stopRedirect', { name: d.name }))
+          : custom ? (d.point?.apex === 'redirect' ? t('point.stopBodyCustomRedirect', { name: d.name }) : t('point.stopBodyCustom', { name: d.name })) : t('point.stopBody', { name: d.name })}
         confirmLabel={t('point.stop')}
         busy={unpoint.running}
         onConfirm={() => void stop()}

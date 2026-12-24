@@ -2,7 +2,7 @@
 // security checklist; every change is a kit Drawer, every confirmation a centred dialog, and the open one
 // is kept in the URL (?sheet=…, ?end=…) so Back closes it. A suspended account sees only its sessions.
 import { capture, hostEnv, lockSupport, lockView, useCan, useCore, useLockVersion, type HeldRow } from '@core';
-import { Button, ConfirmDialog, Dialog, FormFooter, NoAccessState, OutcomeBanner, SettingGroup, SettingsPage, TextButton, followPageLink, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
+import { Button, ConfirmDialog, Dialog, FormFooter, NoAccessState, OutcomeBanner, SettingGroup, SettingsPage, TextButton, ThemeDesignerEntry, designerWiring, followPageLink, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SettingsSection } from '@kit';
 import type { Session } from './data';
@@ -41,7 +41,7 @@ import { PasswordSheet } from './parts/PasswordSheet';
 import { PerfRow } from './parts/PerfRow';
 import { ProfileSection } from './parts/ProfileSection';
 import { RelatedSection } from './parts/RelatedSection';
-import { SecurityChecks, SecuritySummary } from './parts/SecuritySummary';
+import { SecuritySummary, SessionsLine } from './parts/SecuritySummary';
 import { SessionsSection } from './parts/SessionsSection';
 import { SetupSheet } from './parts/SetupSheet';
 import { TwoFactorSection } from './parts/TwoFactorSection';
@@ -216,7 +216,8 @@ function AccountSettings() {
   // The page's locks are module state and survive leaving the page (a pending change is still pending when you
   // come back); parts/locks.ts keeps them across a realm switch and clears them on an account change or sign-out.
 
-  // On the web the checklist spans the form and its navigation. Keep the terminal's native summary region.
+  // The web has one Security card: what waits for the reader, then password, two-step sign-in, passcode and the other
+  // sign-ins as its lines. The terminal keeps its summary rail and a section for each.
   const web = hostEnv().browserPage === true;
   const [appSection, setAppSection] = useState<SettingsSection | null>(null);
   useEffect(() => {
@@ -228,7 +229,17 @@ function AccountSettings() {
     });
     return () => { active = false; unsubscribe?.(); };
   }, [web, suspended]);
-  const security = suspended ? undefined : <SecurityChecks onOpen={(x) => setSheet(x)} />;
+  const security = (
+    <>
+      <SecuritySummary onOpen={(x) => setSheet(x)} />
+      <SettingGroup label={t('sum.railTitle')}>
+        <PasswordSection onOpen={() => setSheet('password')} />
+        <TwoFactorSection onOpen={(x) => setSheet(x)} />
+        {tokenPage ? null : <LockSection onOpen={openLock} />}
+        <SessionsLine />
+      </SettingGroup>
+    </>
+  );
   // The web frames loose setting rows as a group; the terminal draws them as plain rows.
   const group = (rows: ReactNode) => (web ? <SettingGroup>{rows}</SettingGroup> : rows);
 
@@ -273,11 +284,12 @@ function AccountSettings() {
   const sections: SettingsSection[] = suspended
     ? [sessionsBlock, historyBlock]
     : [
-        ...(web ? [{ id: 'security', title: t('sum.railTitle'), content: security }] : []),
+        ...(web ? [{ id: 'security', title: t('sum.railTitle'), also: ['password', 'two-step', 'passcode'], content: security }] : []),
         { id: 'profile', title: t('p.title'), content: <ProfileSection onRename={() => setSheet('name')} onEmail={() => setSheet('email')} onSay={say} /> },
-        { id: 'password', title: t('pw.title'), content: <PasswordSection onOpen={() => setSheet('password')} /> },
-        { id: 'two-step', title: t('2fa.title'), content: <TwoFactorSection onOpen={(x) => setSheet(x)} /> },
-        ...(tokenPage ? [] : [{ id: 'passcode', title: t('lock.title'), content: <LockSection onOpen={openLock} /> }]),
+        // The terminal's sections of their own. Jump to lists these places from here on the web too: its card holds them (`also`).
+        ...(web ? [] : [{ id: 'password', title: t('pw.title'), content: <PasswordSection onOpen={() => setSheet('password')} /> }]),
+        ...(web ? [] : [{ id: 'two-step', title: t('2fa.title'), content: <TwoFactorSection onOpen={(x) => setSheet(x)} /> }]),
+        ...(web || tokenPage ? [] : [{ id: 'passcode', title: t('lock.title'), content: <LockSection onOpen={openLock} /> }]),
         sessionsBlock,
         {
           id: 'agent-sign-in',
@@ -304,6 +316,8 @@ function AccountSettings() {
         ...(emailsOffered ? [{ id: 'emails', title: t('mail.title'), description: t('mail.lead'), content: <EmailsSection /> }] : []),
         { id: 'elsewhere', title: t('rel.title'), description: t('rel.lead'), content: <RelatedSection /> },
         ...(appSection ? [appSection] : []),
+        // The AI theme designer's one entry: folded away while __HUB_DESIGNER__ is off (every build today).
+        ...(__HUB_DESIGNER__ ? [{ id: 'theme', title: t('theme.title'), description: t('theme.lead'), content: group(<ThemeDesignerEntry wiring={designerWiring()} />) }] : []),
         {
           id: 'browser',
           title: t('w.section'),

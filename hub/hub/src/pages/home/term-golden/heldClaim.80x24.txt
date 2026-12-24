@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
- ── Your free server is ready to claim ───────────────────────────────────────█
- Claim it to start setting up your first computer.                            █
-                                                                              █
-  Claim free server   [Check again]                                           █
-                                                                              █
- Choose a shared plan to get started, or rent a whole server with bare        █
- metal.                                                                       █
- [View shared plans] [Bare metal] [Add funds]                                 █
- Adding funds tops up your wallet. Choose a server separately.                █
- ─────────────────────────────────────────────────────────────────────────────▀
- Your own computers in the cloud, each with an                        [× Hide]
- AI agent. Reach them from anywhere.
+ ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
+ 1 Claim your server                                                          █
+   Your free server is ready. Claim it to start setting up your first         █
+   computer.                                                                  █
+    Claim free server                                                         █
+ 2 Open your computer  After your server is there                             █
+ 3 Make your first Bot  The last step
+ ── Your free server is ready to claim ───────────────────────────────────────
+ Claim it to start setting up your first computer.
 
- ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
- https://hub.example.test/auth/home?realm=all#/onboarding
+ [Check again]
 
- Open-source SDK and CLI
+ Prefer a paid server?
 
- [Star on GitHub]
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses
+
+ ┌─────────────────────────────────┐  ┌─────────────────────────────────┐
+ │ Shared plan              · Plus │  │ Bare metal   · Instant delivery │
+ │ Your own Computers+Bots on a    │  │ A whole machine for you alone.  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -109,7 +109,7 @@ export function InstallApp({ placement }: { placement: 'home' | 'account' }) {
   return (
     <Widget size="l" fit>
       <div className={s.card} data-install="home">
-        <div className={s.offer} aria-live="polite">
+        <div className={s.offer} data-beside="" aria-live="polite">
           <span aria-hidden="true" className={s.mark}><BrandMark words={false} size="lg" /></span>
           <SubSection title={t('home')} description={message ?? t('homeLead')} />
           <div className={s.action}><Row wrap>{action}<HubFileOffer placement="home" /></Row></div>

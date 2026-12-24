@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › ghost
  ghost  ● Needs repair
  A VM inside atlas.
@@ -7,16 +7,16 @@
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  ── Overview ──────────────────────────────────────────────────────────────────
- Memory                            2 GB   Disk connection                VirtIO
- ──────────────────────────────────────   ─────────────────────────────────────
- CPUs                                 2   Screen                          Off ›
- ──────────────────────────────────────   ─────────────────────────────────────
- Disk                             20 GB   Open ports                        0 ›
- ──────────────────────────────────────   ─────────────────────────────────────
- Starts with                       UEFI   Starts with                        No
- ──────────────────────────────────────   computer
- TPM                                 No   ─────────────────────────────────────
- ──────────────────────────────────────
+ Memory                2 GB               Disk connection       VirtIO
+ CPUs                  2                  Screen                Off ›
+ Disk                  20 GB              Open ports            0 ›
+ Starts with           UEFI               Starts with computer  No
+ TPM                   No
+
+
+
+
+
 
 
 

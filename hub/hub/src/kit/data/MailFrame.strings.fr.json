@@ -12,5 +12,8 @@
   "termReason": "La vue mise en forme d’un e-mail nécessite un navigateur.",
   "termWhat": "vue mise en forme",
   "openReady": "L’e-mail est prêt à être ouvert.",
-  "openNow": "L’ouvrir"
+  "openNow": "L’ouvrir",
+  "showMore": "Afficher plus",
+  "showLess": "Afficher moins",
+  "expandView": "Agrandir l’affichage"
 }

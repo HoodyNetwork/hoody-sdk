@@ -16,7 +16,7 @@ On this computer       │        Fix the failing checkout tests
  Logs                  │
  Tunnels               │  ▾ Yesterday · 1
  Notes                 │       Answer the support ticket
-▌AI                    │       yesterday ·  Bot support-desk
+▌AI    Waiting for you │       yesterday ·  Bot support-desk
  VMs                   │
                        │  ▾ Older · 1
                        │       Plan the backup job

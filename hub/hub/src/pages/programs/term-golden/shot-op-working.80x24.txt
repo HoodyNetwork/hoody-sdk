@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  web  ● Stopping web…                                      + Launch an app  [⋯]
-
  ── At a glance ──────────────────────────────────────────────────────────────█
- Kind                                                             Your program█
- ─────────────────────────────────────────────────────────────────────────────█
- Up                                                                     3 days█
- ─────────────────────────────────────────────────────────────────────────────█
- Restarts                                        Starts again whenever it ends█
- ─────────────────────────────────────────────────────────────────────────────▀
-
- Startup                         [■ on ] Start with the computer
-                                         Waiting until the last action on this
-                                         program is confirmed.
-
+ Kind      Your program                                                       █
+ Up        3 days                                                             █
+ Restarts  Starts again whenever it ends                                      █
+                                                                              █
+ Startup                             [■ on ] Start with the computer          █
+                                             Waiting until the last action on █
+                                             this program is confirmed.       █
+                                                                              █
  ── Ports ────────────────────────────────────────────────────────────────────
  3000 ✓ Running                                                            [⋯]
    Aliases  shop-front
 
  ── Sandbox ───────────────────────────────────────────────── [Edit sandbox] ─
+ Limits what this program can reach: files, network and resources.
+ A start, stop or restart of this program is still waiting. Sandbox changes
+ wait until it is confirmed.
+
  ──────────────────────────────────────────────────────────────────────────────
                                                           [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

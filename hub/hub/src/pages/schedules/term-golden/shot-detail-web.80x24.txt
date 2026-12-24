@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Schedules  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
  ping-api  ✓ Worked                                                        [⋯]█
  Web request                                                                  █
+ Schedule     Every 5 minutes                                                 █
+ Web request  GET api.example.com                                             █
+ Next run     in 3 minutes · 09:03                                            █
                                                                               █
- Schedule                                                      Every 5 minutes█
- ─────────────────────────────────────────────────────────────────────────────█
- Web request                                               GET api.example.com█
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Status                          [■ on ]                                      █
+ Status                              [■ on ]                                  █
                                                                               █
                                                                               █
- Next run                                                                     ▀
- Times are in UTC.
- in 3 minutes                                                            09:03
- ─────────────────────────────────────────────────────────────────────────────
+ History                                                                      █
+ Times are in UTC.                                                            █
+     Started                 Result                                    Took   █
+     Today 05:00             ✓ Worked                                   4 s   █
+     Yesterday 05:00         ✓ Worked                                   7 s   █
+     Oct 21 05:00            ✓ Worked                                   5 s   █
+                                                                              █
 
-
- History
- Times are in UTC.
+ Advanced
+ The saved request, with the secrets we recognise hidden.
  ──────────────────────────────────────────────────────────────────────────────
                                                                          [Edit]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

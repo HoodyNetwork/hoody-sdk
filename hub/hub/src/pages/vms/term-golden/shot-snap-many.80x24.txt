@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › win11
  win11  ● Stopped                                                   Start   [⋯]
  A VM inside atlas.
@@ -15,7 +15,7 @@
 
  Move this VM
  To move a VM to another computer, export a snapshot with the CLI.
-                                                                        ⧉ copy
+                                                                        [copy]
   $ hoody vm snapshots export create win11 before-drivers
 
 

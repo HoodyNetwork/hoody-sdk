@@ -23,7 +23,7 @@ import { useInRail } from './emptyScope';
 import stateStrings from './strings.en.json';
 
 export type { SkeletonProps, EmptyStateProps, ErrorStateProps, OutcomeBannerProps, SkeletonTableCell } from './States';
-export { EmptyPlace, EmptyRail } from './emptyScope';
+export { EmptyPlace, EmptyRail, type EmptyPlaceKind } from './emptyScope';
 export { Spinner } from './Spinner';
 
 /** The web shows a skeleton only after 150 ms (fast answers never flash one); one timer, not a loop. */

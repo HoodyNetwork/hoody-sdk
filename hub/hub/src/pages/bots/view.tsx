@@ -15,6 +15,7 @@ import {
   ErrorState,
   Icon,
   InfoTip,
+  SpeedBars,
   Spinner,
   ListDetailPage,
   Monogram,
@@ -45,21 +46,26 @@ import {
   OutcomeBanner,
   Tag,
   HeldFromLink,
+  PickLinked,
+  usePickRow,
+  useSearch,
   ComputerLink,
   CountryFlag,
   flagged,
   followPageLink,
+  lazyPanel,
   usePageLink,
   usePageShortcuts,
   useStopQuestion,
 } from '@kit';
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { queuedLabel } from './parts/queuedLabel';
 import { links as computerLinks } from '../computers/links';
-import { type BotRow, type Computer, useDelegates, useBotAction, useBotModelLabels, useBots, useComputers, useLinkOffer, useLinkUrls, useModels, useRealms, useShownComputer, useStartComputer, type HeldSend, type RunOutcome, type StartHold } from './data';
-import { alive, capture, computerHandle, filterComputer, hostEnv, useAgentScopeFacts, useCore, type Ctx } from '@core';
+import { type BotRow, type Computer, computerOf as readComputer, useDelegates, useBotAction, useBotModelLabels, useBots, useComputers, useLinkOffer, useLinkUrls, useModels, useRealms, useShownComputer, useStartComputer, type HeldSend, type RunOutcome, type StartHold } from './data';
+import { alive, capture, computerSel, computersByHandle, filterComputer, hostEnv, isComputerRow, namesOneComputer, pickComputer, useAgentScopeFacts, useComputersAll, useCore, type ComputerRow, type Ctx } from '@core';
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
 import { BOT_STATUSES, STATUS_RANK, compareBots, listSummary, needsYou, parseBotKey } from './logic';
+import { rowActiveTasks } from './task.logic';
 import { botLinks } from './links';
 import { pageFaq } from './faq';
 import { BotPane } from './parts/BotPane';
@@ -73,7 +79,7 @@ import strings from './strings.en.json';
 
 // New Bot (the create form, its model chooser and provider setup) is its own chunk: still rendered with the page, so its
 // state and ?drawer=new deep link behave the same; only its code arrives after the list's first frame.
-const NewBotDrawer = lazy(() => import('./parts/NewBotDrawer').then((m) => ({ default: m.NewBotDrawer })));
+const NewBotDrawer = lazyPanel(() => import('./parts/NewBotDrawer'), 'NewBotDrawer');
 
 const col = createColumnHelper<BotRow>();
 type TableGroup = NonNullable<DataTableProps<BotRow>['groups']>[number];
@@ -240,9 +246,10 @@ export default function BotsPage() {
   // lives and its model, and how to reach it in the card's foot. The table keeps its dense columns (Status, Computer,
   // Realm, Chat apps, Model, Link, Last active); the card-only fields never show there.
   // Short status opposite the name. Preserve the full status for assistive technology.
+  // An idle Bot whose tasks are at work says so ("2 active", "2 active tasks"; task.logic rowActiveTasks), never Idle.
   const railStatusWord = (r: BotRow): string =>
-    r.locked ? t('status.locked') : r.status === 'queued' ? t('status.queuedRail', { count: r.queued }) : r.status === 'waiting' ? t('status.needsYou') : t(`status.${r.status}`);
-  const railStatusFull = (r: BotRow): string => (r.locked ? t('status.locked') : r.status === 'queued' ? queuedLabel(t, r.queued) : t(`status.${r.status}`));
+    r.locked ? t('status.locked') : r.status === 'queued' ? t('status.queuedRail', { count: r.queued }) : r.status === 'waiting' ? t('status.needsYou') : rowActiveTasks(r) ? t('bg.short', { count: rowActiveTasks(r) }) : t(`status.${r.status}`);
+  const railStatusFull = (r: BotRow): string => (r.locked ? t('status.locked') : r.status === 'queued' ? queuedLabel(t, r.queued) : rowActiveTasks(r) ? t('bg.active', { count: rowActiveTasks(r) }) : t(`status.${r.status}`));
   const columns = useMemo(
     () => [
       col.display({
@@ -285,7 +292,7 @@ export default function BotsPage() {
               <StatusPill tone="neutral">{t('status.locked')}</StatusPill>
             ) : (
               <StatusPill tone={STATUS_TONE[c.getValue()]} dot>
-                {c.getValue() === 'queued' ? queuedLabel(t, c.row.original.queued) : t(`status.${c.getValue()}`)}
+                {c.getValue() === 'queued' ? queuedLabel(t, c.row.original.queued) : railStatusFull(c.row.original)}
               </StatusPill>
             )}
             {/* In the web rail, what its line 2 does not draw, as the row's words. */}
@@ -314,7 +321,7 @@ export default function BotsPage() {
           // The card line is one flex row that drops plain spaces between parts: the separator holds no-break spaces.
           return (
             <>
-              <ComputerLink name={comp.name} handle={computerHandle(comp)} variant="inline" cut />
+              <ComputerLink name={comp.name} id={comp.id} variant="inline" cut />
               {` · ${r.realmName}`}
             </>
           );
@@ -333,7 +340,7 @@ export default function BotsPage() {
               <span aria-hidden="true"><CountryFlag code={comp.flag} /></span>
               {/* The link cuts its own name (cut), so no clipping wrapper hides its focus ring. inline, not nav: on a coarse
                   pointer a nav link is a 44 px box, taller than the row. */}
-              <ComputerLink name={comp.name} handle={computerHandle(comp)} variant="inline" cut />
+              <ComputerLink name={comp.name} id={comp.id} variant="inline" cut />
             </span>
           ) : null;
         },
@@ -359,7 +366,7 @@ export default function BotsPage() {
       }),
       // The terminal draws a card as a list row: the model wraps onto its meta lines, past the list's three-field cap.
       // The ways to reach the Bot are the card's foot there too (the kit draws a card row's foot under its meta lines).
-      col.accessor('modelLabel', { header: t('col.model'), meta: { width: '140px', priority: 4, size: 'fit', list: webRail ? false : 'meta', listLabel: true, ...(termCards ? { listWraps: true } : {}) } }),
+      col.accessor('modelLabel', { header: t('col.model'), cell: (c) => <>{c.getValue()}<SpeedBars spec={c.row.original.modelSpec ?? c.row.original.model} within /></>, meta: { width: '140px', priority: 4, size: 'fit', fitText: (r) => r.modelLabel, fitPad: 20, list: webRail ? false : 'meta', listLabel: true, ...(termCards ? { listWraps: true } : {}) } }),
       // One flexible field leaves the response and the row menu aligned.
       col.display({
         id: 'railLine',
@@ -440,10 +447,28 @@ export default function BotsPage() {
   }, [startingUp, refreshComputers]);
   // ?computer=<id> naming a computer that is not running: its Bots are not listed, so say why instead of a bare no-match;
   // one that names no computer here says so, whether or not anything runs (the raw id is never printed).
-  // The param is the filter's own value, a computer id; Computers, Logs and Guide link with its handle (name.last4), which
-  // reads as that computer at once and is rewritten to the id in place (an id that is also a handle never rewrites).
+  // The param is the filter's own value, a computer id; Computers, Logs and Guide link with core's computerSel (older links with
+  // its handle, name.last4), which reads as that computer at once and is rewritten to the id in place (an id that is also a
+  // handle never rewrites). A handle two computers have names neither: both are shown, the person picks (`twins`).
   const [rawParam, setRawParam] = useSearchParam('computer');
-  const byHandle = rawParam && !computers.some((c) => c.id === rawParam) ? computers.find((c) => computerHandle(c) === rawParam) : undefined;
+  const search = useSearch();
+  const pickRow = usePickRow();
+  // This page's list is the first page of a longer one: an older link's one match here counts only once every page was read (core
+  // useComputersAll) and holds no second one.
+  const named = rawParam && !computers.some((c) => c.id === rawParam) ? computersByHandle(computers, rawParam) : [];
+  const older = named.length > 0 && !namesOneComputer(rawParam!);
+  const every = useComputersAll({ enabled: older });
+  // Offline nothing is being read: the page says what it can tell now.
+  const reading = !every.paused && (every.loading || every.more || every.refreshing);
+  const shownRealm = useCore().realm;
+  const elsewhere = older ? computersByHandle([...(every.rows ?? []), ...every.doubtful]
+    .filter((c) => isComputerRow(c) && pickComputer([c as ComputerRow], { realm: shownRealm, remembered: c.id }) === c)
+    .map((c) => readComputer(c as Parameters<typeof readComputer>[0])), rawParam).filter((c) => !named.some((x) => x.id === c.id)) : [];
+  const ends = !older || ((every.complete || every.unproven) && !reading && !every.failed);
+  const byHandle = named.length === 1 && ends && elsewhere.length === 0 ? named[0] : undefined;
+  const twins = byHandle || (older && reading) ? [] : [...named, ...elsewhere];
+  // This page lists the Bots of its own first page of computers: a match on a later page opens on Computers instead of an empty list here.
+  const hrefOfTwin = (c: Computer): string => (named.some((x) => x.id === c.id) ? `/bots?${new URLSearchParams({ ...search, computer: computerSel(c) }).toString()}` : computerLinks.item(computerSel(c)));
   const computerParam = byHandle?.id ?? rawParam;
   useEffect(() => {
     if (byHandle) setRawParam(byHandle.id, { replace: true });
@@ -583,7 +608,7 @@ export default function BotsPage() {
   // Bound the overview to one existing Tasks read. A task is only shown on its own
   // working Bot. Other cards and unavailable reads use the list status as usual.
   const firstWorking = webCards ? rows.find((r) => !r.locked && r.status === 'working' && !r.chatsWaiting) : undefined;
-  const tasks = useDelegates(firstWorking?.key);
+  const tasks = useDelegates(firstWorking?.key, firstWorking?.uid);
   const task = tasks.isError ? undefined : tasks.delegates.find((d) => d.state === 'working');
   const responseFor = (r: BotRow): ResponseAction | undefined => {
     if (r.locked) return;
@@ -651,7 +676,7 @@ export default function BotsPage() {
   );
   let tableDrawn = false;
   let list;
-  if (loading) {
+  if (loading || (older && reading)) {
     const shape = <Skeleton variant={webCards ? 'card' : 'table'} rows={webCards ? 3 : 8} />;
     list = webCards ? (
       <div className={p.loadingCards}>
@@ -676,6 +701,8 @@ export default function BotsPage() {
       />
       </FreePlanAvailability>
     );
+  else if (twins.length > 0)
+    list = <PickLinked partial={twins.length === 1} rows={twins.map((c) => pickRow({ id: c.id, name: c.name, color: c.color }, { href: hrefOfTwin(c), server: c.server, state: c.shown }))} />;
   else if (running.length === 0 && unknownFilter)
     list = (
       <EmptyState
@@ -772,7 +799,7 @@ export default function BotsPage() {
         empty={
           bots.length === 0 ? (
             <EmptyState
-              icon="bot"
+              icon="hoody-bots"
               title={sum.suspended ? t('list.suspended') : checking || gaps ? t(`list.${emptyKind}`) : t('empty.title')}
               body={sum.suspended ? t('list.suspendedBody') : checking || gaps ? t(`list.${emptyKind}Body`) : t('empty.body')}
               hint={!checking && !gaps && <ChatNames text={t('empty.reach', CHAT_SLOTS)} />}
@@ -820,20 +847,18 @@ export default function BotsPage() {
         list={list}
         detail={parsedSel ? <BotPane row={bots.find((b) => b.key === selected)} botKey={selected as string} computers={computers} realms={realms} models={models} listLoaded={!loading && !computerOf(parsedSel.computerId)?.reading} /> : null}
       />
-      <Suspense fallback={null}>
-        <NewBotDrawer
-          open={drawer === 'new'}
-          onClose={() => setDrawer(undefined)}
-          computers={computers}
-          realms={realms}
-          bots={bots}
-          models={models}
-          offer={offerQ.data}
-          initialComputer={initial}
-          currentComputer={shownComputer}
-          onOpenBot={(key, giveLink) => go(giveLink ? `${botLinks.tab(key, 'link')}&drawer=link` : botLinks.item(key))}
-        />
-      </Suspense>
+      <NewBotDrawer
+        open={drawer === 'new'}
+        onClose={() => setDrawer(undefined)}
+        computers={computers}
+        realms={realms}
+        bots={bots}
+        models={models}
+        offer={offerQ.data}
+        initialComputer={initial}
+        currentComputer={shownComputer}
+        onOpenBot={(key, giveLink) => go(giveLink ? `${botLinks.tab(key, 'link')}&drawer=link` : botLinks.item(key))}
+      />
       {/* A create held for a computer the list does not show: freed once that computer is proved gone. */}
       <GoneCreates listed={computersQ.data} />
     </>

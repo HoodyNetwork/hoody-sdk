@@ -341,6 +341,18 @@ export function resetHostEnvForTests(o: { unresolved?: boolean } = {}): void {
   if (!o.unresolved) resolve();
 }
 
+const openedSubs = new Set<(url: string) => void>();
+/** Hears each address the host opened outside the Hub (openExternal did not refuse it). Core only (computerOpened.ts). */
+export function onExternalOpened(cb: (url: string) => void): () => void {
+  openedSubs.add(cb);
+  return () => { openedSubs.delete(cb); };
+}
+/** An address was handed to the person: opened by the host, or, where the host can open none (a terminal over SSH),
+ *  copied and shown for them to open (kit openOutside.ts). */
+export function tellExternalOpened(url: string): void {
+  for (const l of [...openedSubs]) l(url);
+}
+
 // The face core calls. Its members resolve the env on first use; registrations are held until then.
 const face: HostEnv = {
   get local() { return resolve().local; },
@@ -361,7 +373,15 @@ const face: HostEnv = {
   get alertHost() { return resolve().alertHost ?? null; },
   get workers() { return resolve().workers === true; },
   // The opener is read ONCE, here: a handle kept by mount A calls A's bound opener, never the one the env serves later
-  get openExternal() { const env = resolve(); const f = env.openExternal; return f ? (url: string) => f.call(env, url) : undefined; },
+  get openExternal() {
+    const env = resolve();
+    const f = env.openExternal;
+    return f ? (url: string) => {
+      const ok = f.call(env, url);
+      if (ok !== false) tellExternalOpened(url);
+      return ok;
+    } : undefined;
+  },
   visible: () => resolve().visible(),
   onExternalChange: (cb) => register((env) => env.onExternalChange(cb)),
   onVisibilityChange: (cb) => register((env) => env.onVisibilityChange(cb)),

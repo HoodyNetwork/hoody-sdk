@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    C ci-deploy                             Personal        Jan 20, 2027     ● Active         ⋯
  Tunnels               │      Developer · Only from 203.0.113.7/32
  Notes                 │    H hoody-agent auto 7f3a                 All realms      No end date      ● Active         ⋯
- AI                    │      Full · Agent sign-in · Can make keys
+ AI    Waiting for you │      Full · Agent sign-in · Can make keys
  VMs                   │    S sdk-readonly                          All realms      Nov 20, 2026     ● Active         ⋯
                        │      Read only
                        │

@@ -4,25 +4,25 @@
  Files                 │
  Bots                  │  │ ! The app exited with code 1.                                                  [Try again]
  Email               3 │
- Domains               │  Opens in                                                                             Terminal
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  Where                                                                          Terminal 15008
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Started                                                                             yesterday
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
-▌Programs              │  Source                                                                              Installed
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │  Handle                                                                      f6a7…f6a7  ⧉ copy
+ Domains               │  Opens in  Terminal
+ Board                 │  Where     Terminal 15008
+ Demo                  │  Started   yesterday
+ Vault                 │  Source    Installed
+                       │  Handle    f6a7…f6a7  [copy]
+On atlas ▾             │
+▌Programs              │                                                                                        [copy]
+ Schedules             │   $ /usr/bin/btop
+ Scripts               │
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Tunnels               │
- Notes                 │                                                                                        ⧉ copy
- AI                    │   $ /usr/bin/btop
+ Notes                 │  Remove from this list                                                               [Remove]
+ AI    Waiting for you │  Only this row goes. Nothing on the computer changes.
  VMs                   │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │
-                       │  Remove from this list           [Remove]
-                       │  Only this row goes. Nothing on
-                       │  the computer changes.
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │

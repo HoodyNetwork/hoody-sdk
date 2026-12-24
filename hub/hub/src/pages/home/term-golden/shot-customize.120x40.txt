@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
 ▌Home                  │ Customize Home                                                                       [× Close]
  Computers             │ Pick the cards and their order. Kept until you close the Hub.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ [■ on ] Your realms                              
  Logs                  │ ⇗ Web widgets are added in the web Hub: a terminal card cannot show a web page.
  Tunnels               │ [c Copy link] [r QR code]
  Notes                 │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/home
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

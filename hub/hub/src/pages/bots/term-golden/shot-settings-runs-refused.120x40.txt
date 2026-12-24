@@ -1,34 +1,34 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │                             │
- Email               3 │                             │   │ / Search models and providers
- Domains               │                             │
- Board                 │                             │    ( ) Agent's default
- Demo                  │                             │        Uses the agent's configured model, also when that cha…
- Vault                 │                             │
-                       │                             │    H Hoody AI                                        Included
-On atlas ▾             │                             │    ( ) Hoody Free Recommended
- Programs              │                             │    ( ) Hoody Fast
- Schedules             │                             │                                                                █
- Scripts               │                             │    G Google                         Your key · Can't tell yet  █
- Logs                  │                             │    ( ) Gemini 3 Pro                                            █
- Tunnels               │                             │        Can't tell if it runs here                              █
- Notes                 │                             │                                                                █
- AI                    │                             │    Ensembles                                                   █
- VMs                   │                             │    ( ) Best of three                                           █
-                       │                             │                                                                █
-                       │                             │                                                                █
-                       │                             │   [OpenAI] [Set up a provider]                                 █
-                       │                             │                                                                █
-                       │                             │   Use your account                                             █
+▌Bots                  │ │ Advanced                  │
+ Email               3 │                             │   │ ▸ Do the Bot's helpers use this      [Helpers' models ›]
+ Domains               │                             │   │   model?
+ Board                 │                             │
+ Demo                  │                             │   Ready to use                                 Showing 5 of 5
+ Vault                 │                             │                                                                ▄
+                       │                             │   │ / Search models and providers                              █
+On atlas ▾             │                             │                                                                █
+ Programs              │                             │    ( ) Agent's default                                         █
+ Schedules             │                             │        Uses the agent's configured model, also when that cha…  █
+ Scripts               │                             │                                                                █
+ Logs                  │                             │    H Hoody AI                                        Included  █
+ Tunnels               │                             │    ( ) Hoody Free ▂▄___ Recommended                            █
+ Notes                 │                             │    ( ) Hoody Fast                                              █
+ AI    Waiting for you │                             │                                                                █
+ VMs                   │                             │   Use your own account                                         █
                        │                             │   ┌───────────────────────────┐ ┌───────────────────────────┐  █
-Account                │                             │   │ (•) Claude account        │ │ ( ) Google account        │  █
- Plans & Billing       │                             │   │     via Claude Code on    │ │     via Antigravity on    │  █
- Referrals             │                             │   │     atlas                 │ │     atlas                 │  █
- Keys and tokens       │                             │   │     Ready                 │ │     Ready                 │  █
- API                   │                             │   └───────────────────────────┘ └───────────────────────────┘
+                       │                             │   │ (•) Claude account        │ │ ( ) OpenAI account        │  █
+                       │                             │   │     Signed in with Claude │ │     Sign in with ChatGPT  │  █
+                       │                             │   │     via Claude Code       │ │     OpenAI models         │  █
+                       │                             │   └───────────────────────────┘ └───────────────────────────┘  ▀
+                       │                             │   ┌───────────────────────────┐
+Account                │                             │   │ ( ) Google account        │
+ Plans & Billing       │                             │   │     Signed in with Google │
+ Referrals             │                             │   │     via Antigravity       │
+ Keys and tokens       │                             │   └───────────────────────────┘
+ API                   │                             │   Answers run on your own plan, not on Hoody AI credit.
  Notifications      26 │                             │
  Account               │                             │   ───────────────────────────────────────────────────────────
                        │                             │

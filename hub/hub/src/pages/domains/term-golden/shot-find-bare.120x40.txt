@@ -11,30 +11,30 @@
                        │                                                                                              █
 On atlas ▾             │    │ ada-studio                                         Check                                █
  Programs              │                                                                                              █
- Schedules             │    Enter a name without an ending to compare options.                                        █
- Scripts               │                                                                                              █
- Logs                  │                                                                                              █
- Tunnels               │  Results                                                                                     █
- Notes                 │  Checked under 10 of 17 endings, closest matches and popular endings first. Check more       █
- AI                    │  endings for the next ones.                                                                  █
- VMs                   │                                                                                              █
+ Schedules             │    Endings to check                                                                          █
+ Scripts               │    (•) Suggested  ( ) Cheapest first year                                                    █
+ Logs                  │    Changing this starts a new check. Names you type with an                                  █
+ Tunnels               │    ending are checked as typed.                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Results                                                                                     █
+                       │  Checked under 10 of 17 endings, closest matches and popular endings first. Check more       █
+                       │  endings for the next ones.                                                                  █
+                       │                                                                                              █
                        │  Filters ▾                                              10 names  [↻ Refresh]  View options ▾█
                        │                                                                                              █
                        │    ada-studio.xyz  Lowest first year                              ● Available [See the price]█
-                       │                                                                                              █
-                       │                                                                                              █
-                       │    ada-studio.studio                                              ● Available [See the price]█
 Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │    ada-studio.com                                                 ● Available [See the price]▀
+ Plans & Billing       │                                                                                              ▀
+ Referrals             │    ada-studio.studio                                              ● Available [See the price]
  Keys and tokens       │
  API                   │
- Notifications      26 │    ada-studio.net                                                 ● Available [See the price]
+ Notifications      26 │    ada-studio.com                                                 ● Available [See the price]
  Account               │
                        │
- + Rent servers        │    ada-studio.org                                                 ● Available [See the price]
+ + Rent servers        │    ada-studio.net                                                 ● Available [See the price]
  Guide                 │
  Support             2 │
-                       │    ada-studio.ai                                                  ● Available [See the price]
+                       │    ada-studio.org                                                 ● Available [See the price]
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

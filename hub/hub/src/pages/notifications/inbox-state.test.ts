@@ -7,7 +7,7 @@ import { setIdentity } from '@core/ctx';
 import formStrings from '@kit/forms/forms.strings.en.json';
 import { doneAckSends, holdList, lostAckSends, resetFixtureServer } from './fixtures';
 import { READ_ALL_LOCK, READ_LOCK } from './data';
-import { inboxTestkit } from './inbox.testkit';
+import { inboxTestkit, markAllName, pressMarkAll } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
 import kitStrings from '@kit/strings.en.json';
@@ -204,9 +204,10 @@ describe('Inbox pending marks come from core', () => {
       release();
       await new Promise((r) => setTimeout(r, 300));
     });
-    // The read began after A went through: it proves A (A leaves the unread list). It began before B was sent,
-    // so B stays held: still locked, still "may have gone through".
-    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${idA}"]`)).toBeNull());
+    // The read began after A went through: it proves A (its row reads as read, where it stood). It began before B was
+    // sent, so B stays held: still locked, still "may have gone through".
+    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${idA}"] [data-message-title]`)?.getAttribute('data-message-title')).toBe('read'));
+    expect((await firstRowIds())[0]).toBe(idA);
     expect((await readHeld(idB)).held).toBe(true);
     expect(screen.getByText(PENDING)).toBeInTheDocument();
     await waitFor(() => expect(heldChanges(READ_LOCK).map((h) => (h.identity as { id: string }).id)).toEqual([idB]));
@@ -240,18 +241,18 @@ describe('Inbox: one place per answer, holds, an empty inbox', () => {
     await renderPage(page, { state: 'empty' });
     expect(await screen.findByText(strings.noneAtAll)).toBeInTheDocument();
     expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(screen.queryByRole('radiogroup', { name: strings.which })).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(`^${strings['h.filter.readState']}`) })).toBeNull();
   });
 
   it('a Mark all read no list can prove offers a warned Forget it in the header', async () => {
     await renderPage(page, { state: 'ack-lost' });
-    await userEvent.click(await screen.findByRole('button', { name: strings.readAll }));
+    await pressMarkAll();
     await waitFor(() => expect(heldChanges(READ_ALL_LOCK)).toHaveLength(1));
     await userEvent.click(await screen.findByRole('button', { name: strings['forgetAll.button'] }));
     const dialog = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: strings['forgetAll.confirm'] }));
     await waitFor(() => expect(heldChanges(READ_ALL_LOCK)).toEqual([]));
-    expect(await screen.findByRole('button', { name: strings.readAll })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: markAllName() })).toBeEnabled();
   });
 });
 
@@ -293,7 +294,7 @@ describe('Inbox: forgetting a held mark-read, answers per account', () => {
 
   it('a failed Mark all read line goes with the account it was shown for', async () => {
     await renderPage(page, { state: 'ack-failed' });
-    await userEvent.click(await screen.findByRole('button', { name: strings.readAll }));
+    await pressMarkAll();
     expect(await screen.findByText(strings['ack.allFailed'])).toBeInTheDocument();
     act(() => {
       setIdentity({ id: 'acct-other', banned: false });

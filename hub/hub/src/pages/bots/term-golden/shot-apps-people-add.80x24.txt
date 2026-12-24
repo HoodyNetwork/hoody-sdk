@@ -4,21 +4,21 @@
                                                                               █
    Ch┌────────────────────────────────────────────────────────────────────┐▾  █
      │ Add a person to Support chat                                 Esc × │   █
- │ Se│ ────────────────────────────────────────────────────────────────── │   █
- │▌Pe│ Add someone by their ID in Telegram. They can then talk to the   █ │   █
- │ Ch│ Bot with the rights you pick.                                    █ │   █
- │ Se│                                                                  █ │   █
-     │ User ID in Telegram                                              █ │   █
-   ──│ ┃                                                                █ │─  █
-   Pe│ The ID the chat app uses for them, not their @username.          █ │   █
+     │ ────────────────────────────────────────────────────────────────── │   █
+   ──│ Add someone by their ID in Telegram. They can then talk to the   █ │─  █
+   Pe│ Bot with the rights you pick.                                    █ │   █
    pr│                                                                  █ │   █
-     │ Name (optional)                                                  █ │⋯  █
+     │ User ID in Telegram                                              █ │⋯  █
+     │ ┃                                                                █ │e  █
+     │ The ID the chat app uses for them, not their @username.          █ │   █
+     │                                                                  █ │⋯  █
+     │ Name (optional)                                                  █ │   █
      │ │ _______________________________________________________________▀ │⋯  █
-     │ ─────────────────────────────────────────────────────────────────  │⋯  █
+     │ ─────────────────────────────────────────────────────────────────  │   █
      │ Rights                                                             │   █
      │                                                                    │   █
    ──│ ( ) Owner                                                          │─  █
-   · │                                                                    │   █
+   · │ ↓ PgDn                                                             │   █
      │                                             [Cancel]   Add person  │   █
      └────────────────────────────────────────────────────────────────────┘
      Change that in Settings first.

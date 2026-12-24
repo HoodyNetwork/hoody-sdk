@@ -29,10 +29,10 @@ it('distinguishes managing a domain from being allowed to buy another', () => {
 it('reads the price, preserves the selected topics through plan comparison and returns focus', async () => {
   const alt = { ...PLANS[0], price_cents_per_month: 735, billing_terms: [] };
   await renderPage(page, { state: 'waiting', realm: 'all', rules: [plansRule([alt])] });
-  await screen.findByRole('button', { name: strings['skip.actionFrom'].replace('{{price}}', '$7.35') }, { timeout: 10000 });
+  await screen.findByText(strings['offer.from'].replace('{{price}}', '$7.35'), undefined, { timeout: 10000 });
   expect(screen.getByText(strings['wait.email'])).toBeTruthy();
   expect(screen.getByRole('link', { name: strings['do.aiGuide'] }).getAttribute('href')).toContain(guide.door('ai'));
-  const skip = () => screen.getByRole('button', { name: /^Skip the queue/ });
+  const skip = () => screen.getByRole('button', { name: strings['plans.hero'] });
   fireEvent.click(screen.getByRole('button', { name: strings['tour.more'] }));
   fireEvent.click(skip());
   const back = screen.getByRole('button', { name: strings['plans.back'] });
@@ -45,7 +45,9 @@ it('reads the price, preserves the selected topics through plan comparison and r
 it('shows the connection drawer only once ready and gives the computer the one primary action', async () => {
   await renderPage(page, { state: 'ready', realm: 'all' });
   const open = await screen.findByRole('link', { name: strings['action.open'] });
-  expect(screen.getByRole('link', { name: strings['do.ai'] }).getAttribute('href')).toContain(ai.connect());
+  expect((await screen.findByRole('link', { name: strings['do.ai'] }, { timeout: 10000 })).getAttribute('href')).toContain(ai.connect());
+  // Referrals says no to an account that has bought nothing yet, so the first steps never send anyone there.
+  expect(document.querySelector('a[href*="/referrals"]')).toBeNull();
   expect(document.querySelectorAll('[data-step][data-state="done"]')).toHaveLength(4);
   expect([...document.querySelectorAll('a[data-variant="primary"],button[data-variant="primary"]')]).toEqual([open]);
   // Shows the city name only, keeping the raw node code behind the place info tip.

@@ -17,7 +17,7 @@
   padding-inline: var(--sp-3) var(--sp-1);
   border: var(--bw) solid var(--hx-panel-line);
   border-inline-start: var(--bw-notice) solid var(--hx-acc-edge);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--hx-card);
   font: var(--t-small);
 }
@@ -50,6 +50,37 @@
 }
 
 .more { flex: none; color: var(--hx-muted); }
+
+/* Stop stands where it stands in the working bar this one takes the place of: its word on that bar's end inset (--sp-2 in
+   a square look, --sp-4 in a round one: SessionView.module.css .work), less the inset this bar already has. --needs-r: the
+   bar's own corner as a length (registered in kit/base.css). */
+.end {
+  --words-end: 1;
+  --needs-r: var(--r-card);
+
+  display: inline-flex;
+  flex: none;
+  padding-inline-end: calc(clamp(var(--sp-2), var(--needs-r) * 4, var(--sp-4)) - var(--sp-1));
+}
+
+/* In a dock that sets its own gaps (NeedsBar `flush`): the column's whole width (still at most the conversation's), no
+   outer margin. The cap stays: the host's column rule and this one may come in either order in a bundle. The label starts
+   at a card's content inset (as the waiting card's and the task rows' do). A narrow bar puts the label over the request
+   (the narrow conversation's layout and its breakpoint, --bp-phone, measured on the bar itself: the host's dock has no
+   conversation size to read), and Show stays beside them. */
+.flush {
+  width: 100%;
+  margin: 0;
+  padding-inline-start: var(--sp-4);
+  container: needs-bar / inline-size;
+}
+
+@container needs-bar (width < 600px) {
+  .text {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
 
 @media (forced-colors: active) {
   .bar { border-color: CanvasText; }

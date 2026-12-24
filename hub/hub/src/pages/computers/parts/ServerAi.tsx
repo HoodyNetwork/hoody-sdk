@@ -1,8 +1,9 @@
 // AI use on a Servers card: the server's five lanes by core's lane rules, the same as Billing's usage table.
 // What was not read is never a 0: reading, could not be read, not read (past the read's servers), unavailable for this
 // server, and a lane with no reading each say so in words.
+import { useLayoutEffect, useRef, useState } from 'react';
 import { LANES, laneLevel, laneWords, usageRefusal, type LaneReading } from '@core';
-import { Disclosure, Meter, UpgradeLink, cx, useStrings } from '@kit';
+import { Disclosure, Meter, UpgradeLink, cx, useMedia, useStrings } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import strings from '../strings.en.json';
 import type { ServersAi } from '../types';
@@ -13,8 +14,67 @@ import styles from './servers/servers.module.css';
 
 const NONE = (lane: LaneReading['lane']): LaneReading => ({ lane, off: false, pct: null, resets: null });
 
+/** How far `edge` (CSS px) is from the next whole device pixel at `ratio`: on from a left edge, back from a right one
+ *  (`back`). An edge within a thousandth of a device pixel of a whole one is on it (float error: 350 x 1.1 is
+ *  385.00000000000006, device pixel 385, not 386). Less than one device pixel; 0 on one. */
+function toWholeDevicePixel(edge: number, ratio: number, back: boolean): number {
+  const at = edge * ratio;
+  const near = Math.round(at);
+  const whole = Math.abs(at - near) < 1e-3 ? near : back ? Math.floor(at) : Math.ceil(at);
+  const d = back ? edge - whole / ratio : whole / ratio - edge;
+  return d > 0 ? d : 0;
+}
+
+/** Pads the bar's start (`--bar-snap`) so its meter starts on the next whole device pixel: from the left edge, or the
+ *  right one on a right-to-left page. Measured on the bar's border box, which the padding does not move. Written only
+ *  when it changes. */
+function snapBar(el: HTMLElement | null) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const rtl = getComputedStyle(el).direction === 'rtl';
+  const v = `${toWholeDevicePixel(rtl ? r.right : r.left, readRatio(), rtl)}px`;
+  if (el.style.getPropertyValue('--bar-snap') !== v) el.style.setProperty('--bar-snap', v);
+}
+
+const readRatio = (): number => (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
+
+/** Follows the device pixel ratio: the kit's media hook on a query that matches only the ratio last seen. A change (a
+ *  zoom, a move to another screen) makes it stop matching, which renders the caller again; then the ratio seen is the
+ *  new one, so the query follows it for the next change. */
+function useDeviceRatio(): void {
+  const [ratio, setRatio] = useState(readRatio);
+  const same = useMedia(`(resolution: ${ratio}dppx)`);
+  useLayoutEffect(() => {
+    if (!same) setRatio(readRatio());
+  }, [same]);
+}
+
+/** The meter's blocks are exact only from a whole device pixel (parts.module.css `.aiBar`), and a lane starts wherever
+ *  the card grid's tracks put it, which at most widths is between two (three cards in a 1440 row: x 1067.66). So the bar
+ *  pads its start by less than one device pixel to put its meter on the next whole one. Measured again whenever where
+ *  the bar starts can change:
+ *  - after every render of the lane: a card a search or a new order moves at the same size renders its lanes again, and
+ *    so does a change of device pixel ratio (useDeviceRatio);
+ *  - when the bar's box changes size without a render (the lanes open, the card's track changes): a size observer.
+ *  `drawn`: the lane draws a bar now (a lane with no reading draws words instead). */
+function useWholePixelStart(drawn: boolean) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useDeviceRatio();
+  useLayoutEffect(() => snapBar(ref.current));
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    // The border box: the snap is padding inside it, so a snap never calls the observer again.
+    const ro = new ResizeObserver(() => snapBar(el));
+    ro.observe(el, { box: 'border-box' });
+    return () => ro.disconnect();
+  }, [drawn]);
+  return ref;
+}
+
 function Lane({ l }: { l: LaneReading }) {
   const t = useStrings(strings);
+  const bar = useWholePixelStart(!(l.off || l.pct === null));
   const w = laneWords(l);
   const words = t(w.k, w.v);
   const name = t(`aiu.lane.${l.lane}`);
@@ -28,7 +88,7 @@ function Lane({ l }: { l: LaneReading }) {
       ) : (
         <>
           <span className={s.aiPct}>{t('aiu.pct', { pct: l.pct })}</span>
-          <span className={s.aiBar}>
+          <span ref={bar} className={s.aiBar}>
             <Meter value={l.pct} label={title} tone={level === 'full' ? 'danger' : level === 'high' ? 'warn' : 'neutral'} size="fill" />
           </span>
         </>

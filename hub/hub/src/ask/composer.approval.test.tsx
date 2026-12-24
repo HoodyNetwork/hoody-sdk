@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useState, useSyncExternalStore } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as CoreMod from '@core';
+import modes from '@kit/agent/ApprovalMode.strings.en.json';
 import { approvalAttemptOf, checkApprovalAttempt, forgetApprovalAttempts, takeApprovalAttempt, useApproval } from '@kit/agent/useApproval';
 import { Composer } from './Composer';
 import { AskEngine, targetOf, type Slot, type StoreIO } from './engine';
@@ -222,6 +223,19 @@ describe('the switch takes the conversation\'s shared attempt', () => {
     expect(held(t.sid)).toBeNull();
     expect(screen.getByText(strings['ask.autoLocked'])).toBeTruthy();
     expect(swOff(sw())).toBe(false);
+  });
+
+  it('a chat set to Ask every time says so and names the way to change it, by the names on screen', async () => {
+    const t = await withSession();
+    yoloAs(t.agent, { refuse: 'approval_policy_active' });
+    render(<Dock eng={t.eng} />);
+    await t.flush();
+    fireEvent.click(sw());
+    await t.flush(100);
+    const said = strings['ask.autoStrict'];
+    expect(screen.getByText(said)).toBeTruthy();
+    expect(screen.queryByText(strings['ask.autoLocked'])).toBeNull();
+    for (const name of [strings['ask.openInAi'], modes['am.state.always'], modes['am.opt.default']]) expect(said).toContain(name);
   });
 
   it('the conversation changes while the answer is out: the change may have gone through, never settled by the reset', async () => {

@@ -33,6 +33,7 @@ import { useStopQuestion } from '../states/stopQuestion';
 import stateStrings from '../states/strings.en.json';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStrings } from '../strings';
+import { SpeedBars } from '../widgets/SpeedBars';
 import { ApprovalSection } from './ApprovalSection';
 import type { Action, Capability } from './capability';
 import { useAgentSettings, type FieldState } from './useAgentSettings';
@@ -63,6 +64,8 @@ export interface SessionTabProps {
   onSetup?: (model: ModelChoice) => void;
   /** Opens the place where a provider is set up (the line under the model list). */
   onProviders?: () => void;
+  /** Without onSetup: the chat's computer, whose providers are set up elsewhere than this page reaches (kit ModelPicker). */
+  setupElsewhere?: string;
   /**
    * The agents this chat may switch to, from the caller's own listAgents read of the chat's realm (core agent
    * agentNamesOf). null: that read failed; absent: not offered, so the agent shows but cannot be changed here.
@@ -434,7 +437,7 @@ export function SessionTab(p: SessionTabProps) {
       current={model ?? ''}
       onChange={(spec) => setPicked(spec === model ? null : spec)}
       fusion={p.fusion === true && !claude}
-      {...(p.onSetup ? { onSetup: p.onSetup } : {})}
+      {...(p.onSetup ? { onSetup: p.onSetup } : p.setupElsewhere ? { setupElsewhere: p.setupElsewhere } : {})}
       {...(p.onProviders ? { onProviders: p.onProviders } : {})}
       status={data.phase === 'failed' && !claude ? { error: data.catError, onRetry: settingsRetry } : undefined}
       isDisabled={modelLocked}
@@ -448,7 +451,7 @@ export function SessionTab(p: SessionTabProps) {
       <SubSection title={t('st.live')} description={asleep || (!live ? t('st.reading') : busyNow ? t('st.liveBusy') : t('st.liveIdle'))}>
         {busyNow && (
           <>
-            {currentModel && <PanelSummary tone="selection" icon="hoody-ai" label={t('st.model')} value={currentModel}
+            {currentModel && <PanelSummary tone="selection" icon="hoody-ai" label={t('st.model')} value={currentModel} beside={<SpeedBars spec={choice?.spec} />}
               meta={choice && choice.source !== 'claude_code' ? { value: choice.providerLabel } : undefined} />}
             <Facts layout="spec" columns={1} items={[
               { label: t('st.agent'), value: live?.agent ?? t('st.agentUnknown') },

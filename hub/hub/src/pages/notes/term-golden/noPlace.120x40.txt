@@ -16,7 +16,7 @@ On atlas ▾             │      R Reading list                         Persona
  Logs                  │
  Tunnels               │  ▾ borealis · 4  Open Notes ⇗
 ▌Notes                 │      S Staging release notes                Work                           40 minutes ago    ⋯
- AI                    │      C Customer feedback                    Work                              5 hours ago    ⋯
+ AI    Waiting for you │      C Customer feedback                    Work                              5 hours ago    ⋯
  VMs                   │      L Launch timeline                      Projects                           3 days ago    ⋯
                        │      O Open questions                       Work                                             ⋯
                        │

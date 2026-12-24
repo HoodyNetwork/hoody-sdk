@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Get a free address                                                                   [× Close]
+ Computers             │ Anyone with the address can open it.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Computer
+▌Domains               │ ┃ ● atlas ▾
+ Board                 │
+ Demo                  │ What it opens
+ Vault                 │ │ Another app, by port ▾
+                       │
+On atlas ▾             │ Port the app listens on
+ Programs              │ │ ____________________________________________________________________________________________
+ Schedules             │
+ Scripts               │ [ ] The app serves HTTPS itself
+ Logs                  │
+ Tunnels               │ Name
+ Notes                 │ │ ______________________________________________________________________________ [Random name]
+ AI    Waiting for you │ 6 to 48 letters, digits and single hyphens, a letter first.
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ No new addresses are possible right now. Try again later.           [Cancel]   Create address
+ Page shortcuts paused

@@ -85,6 +85,12 @@
   min-inline-size: 0;
 }
 
+/* The card around the no-computer state (NeedsCard), padded as a card's body. */
+.needs {
+  padding: var(--pad-card-y) var(--pad-card);
+  background: var(--card-body);
+}
+
 .choice { background: var(--hx-card); }
 .choice:has(button[aria-pressed='true']) { background: var(--hx-selected); }
 

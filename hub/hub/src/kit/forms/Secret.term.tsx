@@ -451,6 +451,7 @@ function SecretArea({ value, onChange, masked, disabled, rows, placeholder, auto
   const bView = boundaries(view);
   const next = (o: number): number => { for (const x of bView) if (x > o) return x; return view.length; };
   const f = useFocusable({
+    editor: true,
     disabled,
     auto: autoFocus ? 'explicit' : undefined,
     onKey: (k) => {
@@ -617,9 +618,12 @@ export const SecretInput: typeof Web.SecretInput = ({ label, description: text, 
     <FieldFrame label={label} required={rest.isRequired} disabled={disabled} description={description} error={v.error} labelEnd={labelAction}>
       {/* The toggle sits one cell after the text area (a control belongs next to what it acts on): a
           single-line box is as wide as its text or placeholder, at least an extra-small field (xs) and at most a wide one (lg);
-          it shrinks with the pane. A multiline area keeps the wide field. */}
+          it shrinks with the pane. A multiline area keeps the wide field. Its shrink is a hair under 1, never 1: the
+          engine stops a box from shrinking once a number set as its width changes while its shrink is exactly 1
+          (term/prim/FieldInput.ts, `outer.flexShrink`), and this width follows the typed text, so a value typed past
+          13 characters kept its whole width and pushed Show out of a variable row (kit/forms/EnvRows.term.test.tsx). */}
       <Box dir="row" gap={1}>
-        <Box dir="row" grow={0} shrink={1} width={multiline ? FIELD_CELLS.lg : textCells} maxWidth={FIELD_CELLS.lg}>
+        <Box dir="row" grow={0} shrink={0.999} width={multiline ? FIELD_CELLS.lg : textCells} maxWidth={FIELD_CELLS.lg}>
         <ControlRow focused={focused} invalid={invalid} disabled={disabled}>
           {multiline ? (
             <SecretArea value={value} onChange={change} masked={masked} disabled={disabled} rows={rows} autoFocus={rest.autoFocus} handle={handle} sem={sem}

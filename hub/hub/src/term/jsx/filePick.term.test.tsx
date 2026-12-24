@@ -1,9 +1,9 @@
 // A file input in the terminal opens a field for local paths (filePick.ts). On the Files page, Upload (its own button
 // clicking a hidden file input) opens that field, and a readable path reaches the web's own Upload dialog; a path that
 // cannot be used is refused in words and no dialog opens. The checks themselves: a missing path, a folder, a second path
-// where one is asked, a file over the cap; the cap is the web upload's per-file limit.
+// where one is asked, a file over the cap; the cap is what a terminal can send from memory.
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { LIMITS } from '../../pages/files/upload';
@@ -55,6 +55,20 @@ test('Files › Upload opens a path field, and a readable path reaches the Uploa
   expect(s!.frame).toContain('notes.txt');
 }, 180_000);
 
+test('Files › Upload: a real click on the button opens the path field, its input focused', async () => {
+  s = await renderPage({ page: 'files', path: '/files?a=atlas.00a1&ap=%2Fsrv%2Fapp', cols: 150, rows: 50 });
+  await s.settle();
+  const lines = s.frame.split('\n');
+  const y = lines.findIndex((l) => l.includes('Upload]'));
+  expect(y).toBeGreaterThan(-1);
+  await s.click([...lines[y]!.slice(0, lines[y]!.indexOf('Upload]'))].length + 2, y);
+  await s.settle();
+  expect(nodes('dialog', 'Choose files').length).toBe(1);
+  await s.keys.type(join(dir, 'notes.txt'));
+  await s.settle();
+  expect(s.frame).toContain('notes.txt');
+}, 180_000);
+
 test('Files › Upload: a path that is not there is refused in words, and no Upload dialog opens', async () => {
   await openUpload();
   // A short name, read from the current folder where no such file is: the refusal names the path as typed, and a long
@@ -99,8 +113,14 @@ test('a pick keeps names and sizes, and reads back the file\'s bytes; ~ is the h
   expect(await r.files[0]!.text()).toBe('twelve bytes');
 });
 
-test('the cap is the web upload\'s per-file limit', () => {
-  expect(PICK_MAX_BYTES).toBe(LIMITS.fileBytes);
+test('the cap is what a terminal can send from memory: under the 2 GiB Node digests in one piece, and under the web\'s own limit', async () => {
+  expect(PICK_MAX_BYTES).toBe(1024 ** 3);
+  expect(PICK_MAX_BYTES).toBeLessThan(LIMITS.fileBytes);
+  // A sparse file one byte over it: refused by the default cap, with the limit in the words.
+  const big = join(dir, 'big.bin');
+  writeFileSync(big, '');
+  truncateSync(big, PICK_MAX_BYTES + 1);
+  expect(await readPicked(big, { multiple: true })).toEqual({ ok: false, why: `${big} is larger than 1 GiB, the most one file can be.` });
 });
 
 test('a path is taken as typed: a name ending in a space is that file, not its trimmed twin', async () => {

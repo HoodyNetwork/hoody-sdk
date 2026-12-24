@@ -16,22 +16,22 @@ On atlas ▾             │    stopped.
  Logs                  │  VMs need a bare-metal server, with KVM on for the computer.
  Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Notes                 │
- AI                    │  Run VMs on this computer        [□ off]
-▌VMs                   │  KVM is off, so no VM can
-                       │  start. VMs can still be made
-                       │  and changed.
+ AI    Waiting for you │  Run VMs on this computer                                                             [□ off]
+▌VMs                   │  KVM is off, so no VM can start. VMs can still be made and changed.
                        │
                        │
                        │
                        │
-Account                │  Questions
- Plans & Billing       │  ▸ What is a VM?
- Referrals             │  ▸ Why can't my computer run VMs?
- Keys and tokens       │  ▸ How do I see a VM's screen?
- API                   │  ▸ How do I install Windows?
- Notifications      26 │  ▸ How do I reach a website that runs in a VM?
- Account               │  ▸ Why did my VM stop or not start?
-                       │  ▸ Is the console line a terminal?
+                       │  Questions
+                       │  ▸ What is a VM?
+Account                │  ▸ Why can't my computer run VMs?
+ Plans & Billing       │  ▸ How do I see a VM's screen?
+ Referrals             │  ▸ How do I install Windows?
+ Keys and tokens       │  ▸ How do I reach a website that runs in a VM?
+ API                   │  ▸ Why did my VM stop or not start?
+ Notifications      26 │  ▸ Is the console line a terminal?
+ Account               │
+                       │
  + Rent servers        │
  Guide                 │
  Support             2 │

@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Finish the check on a phone ─────────────────────────────────────────────────────────────█
- Email               3 │  Open the check on your phone, or open it here and scan the code with                        █
- Domains               │  your phone’s camera.                                                                        █
- Board                 │                                                                                              █
- Demo                  │  ⇗ A short check in a browser is needed to claim your free server. Open                      █
- Vault                 │  the Hub in a browser and sign in.                                                           █
-                       │  [c Copy link] [r QR code]                                                                   █
-On this computer       │  https://hub.example.test/auth/home?realm=all#/home?setup=1                                  █
+ Bots                  │  ── Start here ──────────────────────────────────────────────────────────────── 0 of 3 done ─█
+ Email               3 │  1 Claim your server                                                                         █
+ Domains               │  2 Open your computer  After your server is there                                            █
+ Board                 │  3 Make your first Bot  The last step                                                        █
+ Demo                  │                                                                                              █
+ Vault                 │  ── Finish the check on a phone ─────────────────────────────────────────────────────────────█
+                       │  Open the check on your phone, or open it here and scan the code with                        █
+On this computer       │  your phone’s camera.                                                                        █
  Programs              │                                                                                              █
- Schedules             │  ▾ Why do we ask this?                                                                       █
- Scripts               │    This helps prevent bulk sign-ups for free servers. No phone                               █
- Logs                  │    number needed.                                                                            █
- Tunnels               │    Learn more                                                                                █
+ Schedules             │  ⇗ A short check in a browser is needed to claim your free server. Open                      █
+ Scripts               │  the Hub in a browser and sign in.                                                           █
+ Logs                  │  [c Copy link] [r QR code]                                                                   █
+ Tunnels               │  https://hub.example.test/auth/home?realm=all#/home?setup=1                                  █
  Notes                 │                                                                                              █
- AI                    │  Choose a shared plan to get started, or rent a whole server with bare                       █
- VMs                   │  metal.                                                                                      █
-                       │  [View shared plans] [Bare metal] [Add funds]                                                █
-                       │  Adding funds tops up your wallet. Choose a server separately.                               █
-                       │                                                                                              █
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  Your own computers in the cloud, each with an                                       [× Hide]█
-                       │  AI agent. Reach them from anywhere.                                                         █
-Account                │                                                                                              █
- Plans & Billing       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
- Referrals             │  https://hub.example.test/auth/home?realm=all#/onboarding
- Keys and tokens       │
- API                   │  Open-source SDK and CLI
- Notifications      26 │
- Account               │  [Star on GitHub]
+ AI                    │  ▾ Why do we ask this?                                                                       █
+ VMs                   │    This helps prevent bulk sign-ups for free servers. No phone                               █
+                       │    number needed.                                                                            █
+                       │    Learn more                                                                                ▀
                        │
- + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │  HOW HOODY FITS TOGETHER
- Support             2 │
-                       │  1. Realms
-hub.example.test       │     Separate spaces for work, a client or a project. The menu at the top picks one.
+                       │  Prefer a paid server?
+                       │
+                       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
+Account                │
+ Plans & Billing       │  ┌─────────────────────────────────┐  ┌─────────────────────────────────┐
+ Referrals             │  │ Shared plan              · Plus │  │ Bare metal   · Instant delivery │
+ Keys and tokens       │  │ Your own Computers+Bots on a    │  │ A whole machine for you alone.  │
+ API                   │  │ shared machine.                 │  │ From $29.90 / month             │
+ Notifications      26 │  │ From $10 / month                │  │ For 30 days, paid from your     │
+ Account               │  │ Paid monthly from your wallet   │  │ wallet                          │
+                       │  │ [Get a shared plan]             │  │ [Rent a whole machine]          │
+ + Rent servers        │  │ vCPU cores                    3 │  │ Cores                         4 │
+ Guide                 │  │ Memory                     6 GB │  │ Memory                    32 GB │
+ Support             2 │  │ Disk                      75 GB │  │ Disk              2x 480 GB SSD │
+                       │  │ Computers              Up to 12 │  │ Location         CA Beauharnois │
+hub.example.test       │  └─────────────────────────────────┘  └─────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

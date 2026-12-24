@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Launch an app                                                                        [× Close]
- Computers             │ Start a program on atlas. It opens in a window, a terminal or a web page.
+ Computers             │ Start a program on atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
  Email               3 │ │ / jupyter                                 ×   [All categories ▾]
@@ -16,7 +16,7 @@ On atlas ▾             │           Terminal · Jupyter notebook server, a te
  Logs                  │           Web · Notebooks in the browser
  Tunnels               │
  Notes                 │ ▾ Other sources · 6
- AI                    │   ( )   J jupyter                                                                            ⋯
+ AI    Waiting for you │   ( )   J jupyter                                                                            ⋯
  VMs                   │           Nix · Terminal · Multi-user version of the Jupyter notebook, a command-line tool
                        │
                        │   ( )   J jupyter                                                                            ⋯

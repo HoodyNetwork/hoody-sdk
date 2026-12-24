@@ -66,6 +66,8 @@ type Phase =
 export function NewNote({ api, computer, me, place, held = null, sendingOut = false, onClose, onCreated, onAdded, onClaim, onMove, onAnswered, onSettle, onRelease }: NewNoteProps) {
   const t = useStrings(strings);
   const [title, setTitle] = useState('');
+  // The name the clock wrote: one press, not typed text.
+  const [quick, setQuick] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>(held ? { k: 'unsure', sent: held } : { k: 'idle' });
   // The held record now, for answers that come after a render (Check again's).
@@ -247,6 +249,8 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
       primaryDisabled={phase.k === 'sending' || isChecking || phase.k === 'done'}
       // A held create or fatal refusal has nothing to cancel: its way out is Close.
       {...(sentOf || repeats ? { cancelLabel: t('new.close') } : {})}
+      // A title typed and not sent. One that is out or held is kept with its note, so closing then loses nothing.
+      dirty={editable && !repeats && title.trim() !== '' && title !== quick}
       busy={phase.k === 'sending' || phase.k === 'done'}
       {...(outcome ? { outcome } : {})}
       // Keep Stop tracking on the pending outcome, and place Open Notes inside protected/noPlace failed outcomes.
@@ -284,7 +288,7 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
             {...(editable && quickHelp ? { description: quickHelp } : {})}
             // A quick note needs no name of its own: the clock inside the field's end names it from the date and time
             // (as New Bot's re-roll). It replaces what is there; only while the title can be typed.
-            {...(editable ? { suffix: <IconButton icon="clock" size="sm" label={quickLabel} onPress={() => { setTitle(t('new.quickTitle', { when: formatDateTime(Date.now()) })); setErr(null); }} /> } : {})}
+            {...(editable ? { suffix: <IconButton icon="clock" size="sm" label={quickLabel} onPress={() => { const name = t('new.quickTitle', { when: formatDateTime(Date.now()) }); setTitle(name); setQuick(name); setErr(null); }} /> } : {})}
           />
           {notSentInline && <RowNote>{t('new.notSentLine')}</RowNote>}
         </Stack>

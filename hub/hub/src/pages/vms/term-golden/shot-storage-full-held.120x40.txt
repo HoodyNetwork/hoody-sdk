@@ -10,13 +10,13 @@
  Vault                 │  ◷ Making the disk of win11 bigger may have gone through. It is [Check again]  [Stop tracking]
                        │    not confirmed yet. The computer reported: not enough free
 On atlas ▾             │    disk.
- Programs              │  Size                                    64 GB
- Schedules             │  ─────────────────────────────────────────────
- Scripts               │  Drive 1 · /var/lib/hoody-vm/isos/win11.iso                                                [⋯]
- Logs                  │  Drive 2 · /usr/share/virtio-win/virtio-win.iso                                            [⋯]
- Tunnels               │  Drive 3 · Empty                                                                           [⋯]
+ Programs              │  Size  64 GB
+ Schedules             │  Drive 1 · /var/lib/hoody-vm/isos/win11.iso                                                [⋯]
+ Scripts               │  Drive 2 · /usr/share/virtio-win/virtio-win.iso                                            [⋯]
+ Logs                  │  Drive 3 · Empty                                                                           [⋯]
+ Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
 ▌VMs                   │
                        │
                        │

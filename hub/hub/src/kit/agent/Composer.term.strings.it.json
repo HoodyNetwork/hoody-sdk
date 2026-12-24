@@ -1,5 +1,9 @@
 {
-  "keys": "Enter invia · Alt+Enter o Ctrl+J a capo · / comandi · @ file · PgUp scorri",
+  "keys.send": "Enter invia",
+  "keys.newLine": "Alt+Enter o Ctrl+J a capo",
+  "keys.commands": "/ comandi",
+  "keys.files": "@ file",
+  "keys.scroll": "PgUp scorri",
   "attach": "Allega file",
   "pathLabel": "Percorso del file:",
   "remove": "Rimuovi",

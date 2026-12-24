@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │                                                                                              █
@@ -9,32 +9,32 @@
  Demo                  │                                                                                              █
  Vault                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-On atlas ▾             │ Name                            ┃ plucky-ruby-cobra   [Suggest another name]                 █
- Programs              │ Leave this blank to use the                                                                  █
- Schedules             │ suggested name.                                                                              █
+On atlas ▾             │ Name                                     ┃ plucky-ruby-cobra   [Suggest another name]        █
+ Programs              │ Leave this blank to use the suggested                                                        █
+ Schedules             │ name.                                                                                        █
  Scripts               │                                                                                              █
- Logs                  │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
- Tunnels               │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
- Notes                 │                                 (•) ██ Sunflower                                             █
- AI                    │                                 Hex code                                                     █
- VMs                   │                                 │ #F7DC6F                      ████                          █
+ Logs                  │ Colour                                   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue     █
+ Tunnels               │                                          ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum              █
+ Notes                 │                                          ( ) ██ Mint  (•) ██ Sunflower                       █
+ AI    Waiting for you │                                          Hex code                                            █
+ VMs                   │                                          │ #F7DC6F                      ████                 █
                        │                                                                                              █
-                       │ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64 GB RAM · 1 TB di…█
-                       │ Your computers on this server        Swift Otter                                             █
-                       │ share its cores, memory and     [+ Get a new server]                                         █
-                       │ disk.                                                                                        █
+                       │ Where it runs                             (•) SG Singapore · 16 dedicated cores · 64 GB RAM… █
+                       │ Your computers on this server share its       Swift Otter                                    █
+                       │ cores, memory and disk.                  [+ Get a new server]                                █
                        │                                                                                              █
-Account                │ Project and realm               │ █ Home base ▾                                              █
- Plans & Billing       │ Project access rules apply.     [+ New project in this realm]                                █
- Referrals             │                                 Realm  █   Personal
- Keys and tokens       │                                        Added automatically
- API                   │
+                       │ Project and realm                        │ █ Home base ▾                                     █
+Account                │ Its people and rules apply.              [+ New project in this realm]                       █
+ Plans & Billing       │                                          Realm  █   Personal                                 █
+ Referrals             │                                                 Added automatically                          █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              ▀
  Notifications      26 │
- Account               │
-                       │ ▸ More options  Software, startup, SSH key, realms, note and variables
- + Rent servers        │
- Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Support             2 │ You get
+ Account               │ ▸ More options  Software, startup, SSH key, realms, note and variables
+                       │
+ + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │ You get
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                        [Cancel]  Get computer
  Typing · page shortcuts paused

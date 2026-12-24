@@ -1,10 +1,10 @@
 // The Setup drawer: how to connect a device to the computer named in its title. The intro sits in the drawer subtitle;
 // one flat Track holds the steps: What to connect (two choices), On your device (host and port, plus an Advanced fold
 // whose label carries its hint), Run on your device (CLI or SDK tabs acting as the code block header once fields are
-// valid, hidden until then), and a wait row naming the outcome with its access note and links folded onto one line.
+// valid, hidden until then), and a wait row naming the outcome, its access note and the two buttons beside it.
 // Nothing is sent from here: the device opens the tunnel, and the live list shows it (new rows get a "New" mark).
 import { portAddress, type Target } from '@core';
-import { AddressField, Band, Checkbox, CodeBlock, Disclosure, Drawer, FaqLink, Facts, RadioGroup, SegmentedControl, Stack, TextButton, TextField, Track, TrackStep, Why, cliCommand, currentPlatformHosts, maskId, platformText, useStrings, type TrackState } from '@kit';
+import { AddressField, Band, Button, Checkbox, CodeBlock, Disclosure, Drawer, FaqLink, Facts, RadioGroup, SegmentedControl, Stack, TextField, Track, TrackStep, Why, cliCommand, currentPlatformHosts, maskId, platformText, useStrings, type TrackState } from '@kit';
 import { useMemo, useState } from 'react';
 import { pageFaq } from '../faq';
 import { buildSetup, checkSetup, kitUserErrorKey, riskyPorts, type SetupInput, type SetupMode } from '../setup';
@@ -199,23 +199,13 @@ export function Setup({ isOpen, onClose, computerId, computerName, target, login
           foot={
             expose
               ? {
-                  say: (
+                  say: t('access.line'),
+                  secondary: access || keys ? (
                     <>
-                      <span>{t('access.line')}</span>
-                      {access && (
-                        <>
-                          {' · '}
-                          <TextButton onPress={access}>{t('access.settings')}</TextButton>
-                        </>
-                      )}
-                      {keys && (
-                        <>
-                          {' · '}
-                          <TextButton onPress={keys}>{t('access.keys')}</TextButton>
-                        </>
-                      )}
+                      {access && <Button size="sm" onPress={access}>{t('access.settings')}</Button>}
+                      {keys && <Button size="sm" onPress={keys}>{t('access.keys')}</Button>}
                     </>
-                  ),
+                  ) : undefined,
                 }
               : undefined
           }

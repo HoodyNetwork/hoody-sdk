@@ -6,6 +6,13 @@
 }
 
 .details {
+  --part-bleed: var(--sp-4); /* a part's band runs to the frame's edges */
+  --sg-bw: 0px; /* a SettingGroup in it is bare and inset by it (SettingGroup.tsx) */
+  --sg-fill: transparent;
+  --sg-pad: 0px;
+  --sg-pane: 0px;
+  --sg-ends: 0px;
+
   padding: var(--sp-4);
   border: var(--bw) solid var(--hx-line-2);
   border-block-start: 0;

@@ -1,6 +1,6 @@
 // Pure functions of the home page (no React, no I/O): easy to unit-test.
-import { computerState, type ComputerDisplayState, type ComputerState } from '@core';
-import { tokenListOf } from '@core/pure';
+import { computerSel, computerState, type ComputerDisplayState, type ComputerState } from '@core';
+import { logsLinkFor } from '../logs/links';
 import type { Overview, SetupKind } from './data';
 
 /** Setup states poll for a new computer every POLL_MS, at most POLLS times, then say they stalled. */
@@ -9,64 +9,6 @@ export const POLL_MS = 5000;
 /** The page key that opens Customize (registered in view.tsx, shown on the Shortcuts card). */
 export const CUSTOMIZE_KEY = 'c';
 export const POLLS = 36;
-
-// ── First steps: milestones Home can see, and suggestions it cannot ─────────────────────────────
-
-/** A milestone is ticked only from a fact Home reads; everything else is a "Try next" suggestion with no tick. */
-export type MilestoneId = 'computer' | 'key';
-const MILESTONES: readonly MilestoneId[] = ['computer', 'key'];
-
-/** A fact is true, false, or null while it is unknown (a failed read is "unknown", never "none"). */
-export type Fact = boolean | null;
-export type Facts = Readonly<Record<MilestoneId, Fact>>;
-
-/** How many API keys a token-list answer holds (at least), read by the Keys page's own rule (@core/pure tokenListOf):
- *  an answer Keys refuses (a malformed or repeated id, a bad `truncated`), or a cut list with no rows, is null
- *  (unreadable), never 0 ("none yet") nor a count of rows Keys would not show. A cut list holds at least its rows. */
-export function keyCountOf(r: unknown): number | null {
-  const list = tokenListOf(r);
-  if (!list || (list.truncated && list.rows.length === 0)) return null;
-  return list.rows.length;
-}
-
-/** A fact seen true stays true, so a tick never flickers off when a later read fails. */
-export function latchFacts(previous: Facts, next: Facts): Facts {
-  const out = { ...next };
-  for (const id of MILESTONES) if (previous[id] === true) out[id] = true;
-  return out;
-}
-
-export interface Step {
-  id: MilestoneId;
-  done: boolean;
-  unknown: boolean;
-  /** Unknown because its read failed (not because it is still being read). */
-  failed?: boolean;
-}
-
-export function stepsFrom(facts: Facts, failed?: Partial<Record<MilestoneId, boolean>>): Step[] {
-  return MILESTONES.map((id) => ({ id, done: facts[id] === true, unknown: facts[id] === null, ...(facts[id] === null && failed?.[id] ? { failed: true } : {}) }));
-}
-
-function doneCount(steps: readonly Step[]): number {
-  return steps.filter((s) => s.done).length;
-}
-
-/** "{done} of {total}" only when every milestone is known: an unknown one never shrinks the count into "all done". */
-export function progressOf(steps: readonly Step[]): { done: number; total: number } | null {
-  return steps.some((s) => s.unknown) ? null : { done: doneCount(steps), total: steps.length };
-}
-
-/** Every milestone is known to be done. */
-export function allDone(steps: readonly Step[]): boolean {
-  return steps.every((s) => s.done);
-}
-
-/** Suggestions with a real destination and no tick (Home cannot see whether they were done). */
-export type TryId = 'open' | 'bot';
-export function trySteps(o: { hasComputer: boolean }): TryId[] {
-  return [...(o.hasComputer ? (['open'] as const) : []), 'bot'];
-}
 
 // ── Greeting and modes ───────────────────────────────────────────────────────────────────────
 
@@ -284,6 +226,26 @@ const computerIdOf = (target: unknown): string | null => {
   const id = c && typeof c === 'object' ? (c as { id?: unknown }).id : null;
   return typeof id === 'string' && id ? id : null;
 };
+/** The computer a held change is about: the one its identity names (a page with a list of computers changes any of them: KVM, an SSH
+ *  key), else the top bar's at the send, which core records on every change. */
+const computerOfChange = (u: UnresolvedInput): string | null => {
+  const named = u.identity && typeof u.identity === 'object' ? (u.identity as { computer?: unknown }).computer : null;
+  return typeof named === 'string' && named ? named : computerIdOf(u.target);
+};
+
+/** The one change of the Keys page that belongs to a computer (keys/data.ts sshSetM); its other ones are the account's. */
+const SSH_KEY_BASE = 'lock:computer.ssh_key';
+
+/** The pages that show the top bar's computer and take another one from their link (shell/LinkedComputer.tsx): a held change's Check
+ *  names its computer there, or the page would show, and act on, whichever computer the top bar has by then. Logs is one too: its
+ *  address comes from its own helper (logsLinkFor, in heldLine). */
+const NAMED_PAGES: Readonly<Record<string, (sel: string) => string>> = {
+  schedules: (sel) => `/schedules?computer=${sel}`,
+  scripts: (sel) => `/scripts?computer=${sel}`,
+  programs: (sel) => `/programs?computer=${sel}`,
+  tunnels: (sel) => `/tunnels?computer=${sel}`,
+  vms: (sel) => `/vms?computer=${sel}`,
+};
 
 /**
  * Names one held change. A script save names its path and computer and links to that script on Scripts (scriptHref:
@@ -301,17 +263,24 @@ export function heldLine(
   scriptHref: (handle: string, rootRel: string) => string | null,
 ): HeldLine {
   const id = u.ref;
-  const cid = computerIdOf(u.target);
+  const cid = computerOfChange(u);
   const comp = cid ? computers.find((c) => c.id === cid) : undefined;
   const named = comp ? { computer: comp.name } : {};
+  // How the link names it. One Home does not list (past its first page) goes by the end of its id alone, as the pages read it.
+  const at = cid ? (comp?.handle ?? computerSel({ id: cid, name: 'computer' })) : null;
+  const sel = at ? encodeURIComponent(at) : null;
   const ident = u.identity && typeof u.identity === 'object' ? (u.identity as { path?: unknown }) : {};
   if (u.base === SCRIPT_WRITE_BASE && typeof ident.path === 'string') {
     // Shown as the Scripts list names it: inside its folder (`default/1/a/b.ts` → `a/b.ts`).
     const path = ident.path.replace(/^default\/[1-9][0-9]{0,3}\//, '') || ident.path;
-    return { id, kind: 'script', path, ...named, href: (comp ? scriptHref(comp.handle, ident.path) : null) ?? '/scripts' };
+    return { id, kind: 'script', path, ...named, href: (comp ? scriptHref(comp.handle, ident.path) : null) ?? (sel ? `/scripts?computer=${sel}` : '/scripts') };
   }
   if (u.page === 'scripts' && u.base !== SCRIPT_WRITE_BASE) return { id, kind: 'look', page: u.page, ...named, href: null };
-  if (u.page) return { id, kind: 'page', page: u.page, ...named, href: '/' + u.page };
+  // The AI page shows the top bar's computer and takes none from its address: no Check, the sentence names the computer.
+  if (u.page === 'ai' && sel) return { id, kind: 'page', page: u.page, ...named, href: null };
+  if (u.page === 'keys' && u.base === SSH_KEY_BASE && sel) return { id, kind: 'page', page: u.page, ...named, href: `/keys/ssh?computer=${sel}` };
+  if (u.page === 'logs' && at) return { id, kind: 'page', page: u.page, ...named, href: logsLinkFor({ computer: at }) };
+  if (u.page) return { id, kind: 'page', page: u.page, ...named, href: (sel ? NAMED_PAGES[u.page]?.(sel) : null) ?? '/' + u.page };
   return { id, kind: 'unknown', href: null };
 }
 
@@ -427,10 +396,14 @@ export function tileTarget(link: { kind: 'hub' | 'classic'; href: string } | nul
 // ── Widgets: what manifests contribute plus Home's own cards, arranged by the user's preferences ──
 
 export interface Prefs {
-  /** Widget keys in the user's order; keys not listed follow in manifest order. */
+  /** Widget keys in the user's order; keys not listed follow in manifest order (under a theme: the theme's order). */
   order: readonly string[];
+  /** Keys the person hid. */
   hidden: readonly string[];
-  /** The first-steps checklist was hidden by the user. */
+  /** Keys the person explicitly showed (only those: never a copy of what is visible). It matters under a theme that
+   *  leaves a card out: the person's show wins over it. Absent when there is none. */
+  shown?: readonly string[];
+  /** The person hid the Start here card (or First steps, the card before it): parts/start.ts. */
   checklistHidden?: boolean;
   /** The first-visit welcome was seen. */
   welcomed?: boolean;
@@ -442,10 +415,14 @@ export interface Prefs {
   introHidden?: boolean;
   /** Home opened the tour (pages/onboarding) for this account once. */
   toured?: boolean;
+  /** Home saw a Bot of this account (the Start here card's last step). */
+  botMade?: boolean;
+  /** The id of the computer the person last opened. Core writes it (computerOpened.ts); kept here through every change. */
+  opened?: string;
 }
 
-export type PrefFlag = 'checklistHidden' | 'welcomed' | 'asked' | 'onboarding' | 'introHidden' | 'toured';
-const FLAGS: readonly PrefFlag[] = ['checklistHidden', 'welcomed', 'asked', 'onboarding', 'introHidden', 'toured'];
+export type PrefFlag = 'checklistHidden' | 'welcomed' | 'asked' | 'onboarding' | 'introHidden' | 'toured' | 'botMade';
+const FLAGS: readonly PrefFlag[] = ['checklistHidden', 'welcomed', 'asked', 'onboarding', 'introHidden', 'toured', 'botMade'];
 
 export const DEFAULT_PREFS: Prefs = { order: [], hidden: [] };
 
@@ -458,15 +435,34 @@ export interface Arrangeable {
   order?: number;
 }
 
-/** Default order: by `order` then by key. Then the user's order wins for the keys it names. */
-export function arrange<T extends Arrangeable>(widgets: readonly T[], prefs: Prefs): { all: T[]; shown: T[] } {
-  const base = [...widgets].sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.key.localeCompare(b.key));
+/** A theme's default for the cards (parts/arrangement.ts themeCards): its order of the keys, and the keys it leaves
+ *  out. Undefined: the default Hub (every card shows, in the manifest order). */
+export interface ThemeDefault {
+  order: readonly string[];
+  off: ReadonlySet<string>;
+}
+
+/** Whether a card shows: the person's explicit show, else the person's hide, else the theme's default (shown unless
+ *  the theme leaves it out). The person's Customize beats the theme. */
+export function cardVisible(prefs: Prefs, key: string, theme?: ThemeDefault): boolean {
+  if (prefs.shown?.includes(key)) return true;
+  if (prefs.hidden.includes(key)) return false;
+  return !theme?.off.has(key);
+}
+
+/** Default order: by `order` then by key, or the theme's order when one applies. Then the user's order wins for the
+ *  keys it names (the effective order). `hidden` is derived (the keys that do not show), never stored. */
+export function arrange<T extends Arrangeable>(widgets: readonly T[], prefs: Prefs, theme?: ThemeDefault): { all: T[]; shown: T[]; hidden: ReadonlySet<string> } {
+  const sorted = [...widgets].sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.key.localeCompare(b.key));
+  const themeRank = theme ? new Map(theme.order.map((k, i) => [k, i] as const)) : undefined;
+  // A card the theme's order does not know (it appeared after the order was worked out) keeps its default place at the end.
+  const base = themeRank ? sorted.map((w, i) => ({ w, r: themeRank.get(w.key) ?? theme!.order.length + i })).sort((a, b) => a.r - b.r).map((x) => x.w) : sorted;
   const rank = new Map(prefs.order.map((k, i) => [k, i] as const));
   const named = base.filter((w) => rank.has(w.key)).sort((a, b) => (rank.get(a.key) ?? 0) - (rank.get(b.key) ?? 0));
   const rest = base.filter((w) => !rank.has(w.key));
   const all = [...named, ...rest];
-  const hidden = new Set(prefs.hidden);
-  return { all, shown: all.filter((w) => !hidden.has(w.key)) };
+  const hidden = new Set(all.filter((w) => !cardVisible(prefs, w.key, theme)).map((w) => w.key));
+  return { all, shown: all.filter((w) => !hidden.has(w.key)), hidden };
 }
 
 /** Moves `key` one place up (-1) or down (+1) inside `keys`; a key at the edge stays. */
@@ -483,17 +479,38 @@ export function moveKey(keys: readonly string[], key: string, delta: -1 | 1): st
   return out;
 }
 
-export function setHidden(prefs: Prefs, key: string, hidden: boolean): Prefs {
+/** The person hides (`hidden`) or shows (`!hidden`) a card. The opposite override for that key is cleared (showing
+ *  removes it from `hidden`, hiding removes it from `shown`), and the new one is stored only where it differs from the
+ *  default in force (`byDefault`: the theme shows the card; true in the default Hub): a hide of a card the theme shows
+ *  goes in `hidden` (as it always did), a show of a card the theme leaves out goes in `shown`. In the default Hub the
+ *  stored value is therefore exactly what it was before themes. */
+export function setHidden(prefs: Prefs, key: string, hidden: boolean, byDefault = true): Prefs {
   const rest = prefs.hidden.filter((k) => k !== key);
-  return { ...prefs, hidden: hidden ? [...rest, key] : rest };
+  const shownRest = (prefs.shown ?? []).filter((k) => k !== key);
+  const shown = !hidden && !byDefault ? [...shownRest, key] : shownRest;
+  const { shown: _old, ...base } = prefs;
+  return { ...base, hidden: hidden && byDefault ? [...rest, key] : rest, ...(shown.length > 0 ? { shown } : {}) };
 }
 
-/** Cleans a stored value: anything that is not two string lists becomes the default; the flags are kept only when true. */
+/** Nothing of the arrangement is the person's own (order, hidden and shown all empty): Reset ("Use the theme's
+ *  arrangement" under a theme) would change nothing. */
+export const arrangementIsDefault = (prefs: Prefs): boolean => prefs.order.length === 0 && prefs.hidden.length === 0 && (prefs.shown?.length ?? 0) === 0;
+
+/** Reset: the theme's (or the default Hub's) arrangement again; the flags stay. */
+export function resetArrangement(prefs: Prefs): Prefs {
+  const { shown: _shown, ...base } = prefs;
+  return { ...base, order: [], hidden: [] };
+}
+
+/** Cleans a stored value: anything that is not two string lists becomes the default (and `shown` a third, when there);
+ *  the flags are kept only when true. */
 export function parsePrefs(raw: unknown): Prefs {
   if (typeof raw !== 'object' || raw === null) return DEFAULT_PREFS;
   const r = raw as Record<string, unknown>;
   const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 64) : []);
-  const out: Prefs = { order: list(r.order), hidden: list(r.hidden) };
+  const shown = list(r.shown);
+  const opened = typeof r.opened === 'string' && /^[0-9a-f]{24}$/.test(r.opened) ? { opened: r.opened } : {};
+  const out: Prefs = { order: list(r.order), hidden: list(r.hidden), ...(shown.length > 0 ? { shown } : {}), ...opened };
   return FLAGS.reduce<Prefs>((p, f) => (r[f] === true ? { ...p, [f]: true } : p), out);
 }
 

@@ -32,6 +32,7 @@ export default [
       focusSpec: 'an asked focus after a page change or Back: pinned in ModelListbox.term.test.tsx and the web ModelListbox.test.tsx',
       focusToken: 'goes with focusSpec (pinned in the tests)',
       renderProbe: PROBE,
+      optionBase: 'the start of the rows\' element ids, so two lists share one numbering; a terminal row has no id',
       describedBy: 'the count line\'s id; the line lives in the caller (ModelBrowser)',
       labelledBy: 'the view heading\'s id; the heading lives in the caller (ModelBrowser)',
     },

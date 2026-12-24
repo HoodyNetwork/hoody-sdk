@@ -1,4 +1,5 @@
 import { selectFaq } from './faq.pure';
+import { arrangedVariant, keepSlot, orderItems, slotOrder } from './annotate';
 // Page layouts in the terminal. The same props and decisions as Layouts.tsx; the drawing is cells:
 // - One scroll owner per region (termScroll.PageBody): a page's header (and a sticky footer: a save bar, a wizard's
 //   footer, a detail's actions) stays put, the body scrolls by wheel and PageUp/PageDown/Home/End, and its position is
@@ -35,6 +36,7 @@ import { TabStrip } from './termTabs';
 import { ViewStrip } from './views';
 import { useWizardStep as useStep } from './wizardStep';
 import { CardFrame, Measure, useCardFramed, focusInk, useHoverFill, TabRule, TabFace, tabFaceCells, GLYPH, TAB_LEAD_CELLS, tabUnder } from '@term/kit';
+import { registerList } from '@term/prim';
 
 export type { PageLoadingProps, PanelProps, CardTone, CanvasPageProps, TablePageProps, DetailTab, DetailPageProps, SettingsSection, SettingsPageProps, DashboardPageProps, WidgetProps, WizardStep, WizardPageProps, TileProps, WizardStepOptions, WizardFooterProps } from './Layouts';
 export { SettingRow } from '../forms/SettingRow';
@@ -116,7 +118,12 @@ export const CanvasPage: typeof Web.CanvasPage = ({ title, children }) => (
 );
 
 /** Terminal TablePage — place a table and its controls beneath a page header. */
-export const TablePage: typeof Web.TablePage = ({ header, views, notice, stats, children, faq }) => {
+export const TablePage: typeof Web.TablePage = ({ header, views, notice: givenNotice, stats: givenStats, children: givenChildren, faq: givenFaq, arrangement, blocks }) => {
+  // A theme's arrangement leaves slots out as on the web (annotate.ts).
+  const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
+  const stats = keepSlot(givenStats, 'stats', arrangement, blocks);
+  const children = keepSlot(givenChildren, 'children', arrangement, blocks);
+  const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
   const keep = useKeepKey();
   const rows = (
     <>
@@ -167,7 +174,17 @@ function DetailGrid({ aside, faq, state, empty, inPane, children }: { aside?: Re
 const BODY_MIN_ROWS = 4;
 
 /** Terminal DetailPage — organise a record, its sections and an optional facts rail. */
-export const DetailPage = (<K extends string = string>({ header, views, banner, notice, tabs, tabParam = 'tab', aside, menu, footer, faq: questions, onSelectQuestions, state, empty, children }: Web.DetailPageProps<K>) => {
+export const DetailPage = (<K extends string = string>({ header, views, banner: givenBanner, notice: givenNotice, tabs: givenTabs, tabParam = 'tab', aside: givenAside, menu, footer: givenFooter, faq: givenQuestions, onSelectQuestions, state, empty, children: givenChildren, arrangement, blocks }: Web.DetailPageProps<K>) => {
+  // A theme's arrangement orders the tabs and leaves slots out as on the web (annotate.ts).
+  const banner = keepSlot(givenBanner, 'banner', arrangement, blocks);
+  const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
+  const aside = keepSlot(givenAside, 'aside', arrangement, blocks);
+  const footer = keepSlot(givenFooter, 'footer', arrangement, blocks);
+  const questions = keepSlot(givenQuestions, 'faq', arrangement, blocks);
+  const children = keepSlot(givenChildren, 'children', arrangement, blocks);
+  // Keyed on the tab order, not the arrangement object (a page may hand a new one on every render).
+  const tabOrder = slotOrder(arrangement, 'tabs');
+  const tabs = useMemo(() => orderItems(givenTabs, tabOrder), [givenTabs, tabOrder]);
   const faq = selectFaq(questions, onSelectQuestions);
   const pane = useDetailPane();
   const keep = useKeepKey();
@@ -280,15 +297,24 @@ function MenuEntry({ title, current, onPress, onWalk, register, strip }: { title
 }
 
 /** Terminal SettingsPage — organise settings sections and their navigation. */
-export const SettingsPage = (<K extends string = string>({ header, views, notice, sections: given, summary, footer, faq, sectionParam = 'section', nav: navMode = 'rail' }: Web.SettingsPageProps<K>) => {
+export const SettingsPage = (<K extends string = string>({ header, views, notice: givenNotice, sections: given, summary: givenSummary, footer: givenFooter, faq: givenFaq, sectionParam = 'section', nav: givenNav = 'rail', arrangement, blocks }: Web.SettingsPageProps<K>) => {
   const t = useStrings(kitStrings);
+  // A theme's arrangement orders and leaves out sections, picks the nav and leaves slots out, as on the web (annotate.ts).
+  const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
+  const summary = keepSlot(givenSummary, 'summary', arrangement, blocks);
+  const footer = keepSlot(givenFooter, 'footer', arrangement, blocks);
+  const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
+  const navMode = arrangedVariant(arrangement, ['rail', 'strip'] as const) ?? givenNav;
+  const order = slotOrder(arrangement, 'sections');
   // A hidden section is left out of the page and its rail, as on the web.
-  const sections = useMemo(() => given.filter((x) => !x.hidden), [given]);
+  const sections = useMemo(() => (orderItems(given, order) ?? given).filter((x) => !x.hidden), [given, order]);
   const keep = useKeepKey();
   const gap = useGapRows();
   const [size, onSize] = useBoxSize();
   const width = size?.width ?? 0;
-  const [current, setCurrent] = useSearchParam(sectionParam);
+  const [at, setCurrent] = useSearchParam(sectionParam);
+  // The section the link names, or the one that holds the place it names (`also`), as on the web.
+  const current = sections.find((x) => at !== undefined && x.id !== at && x.also?.includes(at))?.id ?? at;
   const entries = useMemo<readonly { id: string; title: string }[]>(
     () => (faq ? [...sections, { id: FAQ_SECTION, title: t('faq.title') }] : sections),
     [sections, faq, t],
@@ -372,6 +398,9 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
     spyTimer.current = setTimeout(() => { spyTimer.current = null; spyNow.current(owner); }, 30);
   };
   const rail = entries.length > 1;
+  // j and k walk the menu: said for the `?` sheet, as a list's rows do. Enter only opens the entry that is shown already.
+  const menuBox = useRef<BoxRenderable | null>(null);
+  useEffect(() => registerList({ node: () => menuBox.current, keys: () => ({ move: true }) }), []);
   // nav="strip": the strip at every width, as on the web (the page sits beside another page's rail).
   const railBeside = rail && navMode !== 'strip' && width >= SETTINGS_RAIL_COLS;
   const summaryBeside = summary !== undefined && width >= ASIDE_COLS + (railBeside ? SETTINGS_RAIL_W : 0);
@@ -383,7 +412,7 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
     : { from: 0, to: entries.length };
   const menu = rail && (
     railBeside ? (
-      <Box dir="column" width={SETTINGS_RAIL_W} shrink={0} border={['right']} borderColour="line" sem={{ role: 'navigation', name: t('settings.sections') }}>
+      <Box dir="column" boxRef={menuBox} width={SETTINGS_RAIL_W} shrink={0} border={['right']} borderColour="line" sem={{ role: 'navigation', name: t('settings.sections') }}>
         <Text colour="faint">{t('settings.sections')}</Text>
         {entries.map((x) => (
           <MenuEntry key={x.id} title={x.title} current={x.id === shown} onPress={() => jump(x.id, false)} onWalk={walk}
@@ -394,7 +423,7 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
       // Narrow: the web's phone strip, one row that never wraps (the web scrolls it sideways between edge chevrons).
       // Wider than its room, it folds as kit Tabs do: a window around the shown section, "‹ n" / "n ›" counting the
       // sections out of view (Layouts.strip.term.test.tsx). Before the page is measured, every section.
-      <Box dir="column" shrink={0} sem={{ role: 'navigation', name: t('settings.sections') }}>
+      <Box dir="column" boxRef={menuBox} shrink={0} sem={{ role: 'navigation', name: t('settings.sections') }}>
         <Box dir="row" shrink={0}>
           {TAB_LEAD_CELLS > 0 ? <Text>{' '.repeat(TAB_LEAD_CELLS)}</Text> : null}
           {stripWin.from > 0 ? <Text colour="muted">{`‹ ${stripWin.from} `.padEnd(TAB_MORE_CELLS)}</Text> : null}
@@ -478,7 +507,7 @@ interface DashGrid {
 const DashCtx = createContext<DashGrid | null>(null);
 
 /** Terminal DashboardPage — arrange summary widgets beneath a page header. */
-export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, children, faq, cardMin }) => {
+export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, lead, children, faq, cardMin }) => {
   const keep = useKeepKey();
   const gap = useGapRows();
   // Framed cards are parted by the grid's row gap; cards drawn as titled rules keep their own blank row under them.
@@ -544,12 +573,14 @@ export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, childr
   return (
     <Box dir="column" grow={1} padX={1} minHeight={0}>
       <Capped>
-        <PageHeader size="lg" {...header} />
+        {header && <PageHeader size="lg" {...header} />}
         {notice}
       </Capped>
       <PageBody keep={keep}>
         <Capped>
-          {/* The questions follow the cards. */}
+          {/* The page's leading blocks (`lead`) scroll with the cards, one under the other before them; `columns` is the
+              web's (the terminal lays its cards out by its own width). The questions follow the cards. */}
+          {lead}
           {faq ? <QuestionsLast faq={<Faq faq={faq} titleLevel={2} />}>{tiles}</QuestionsLast> : tiles}
         </Capped>
       </PageBody>
@@ -646,7 +677,17 @@ function StepItem({ n, label, name = label, state, onPress }: { n: number; label
 }
 
 /** Terminal WizardPage — organise a sequence of steps with persistent navigation. */
-export const WizardPage: typeof Web.WizardPage = ({ header, steps, current, onStep, notice, summary, children, faq, footNote, footer, variant = 'default', aside, asideTitle }) => {
+export const WizardPage: typeof Web.WizardPage = ({ header, steps, current, onStep, notice: givenNotice, summary: givenSummary, children: givenChildren, faq: givenFaq, footNote: givenFootNote, footer: givenFooter, variant: givenVariant = 'default', aside: givenAside, asideTitle, arrangement, blocks }) => {
+  // A theme's arrangement picks the variant and leaves slots out, as on the web (annotate.ts).
+  const themed = arrangedVariant(arrangement, ['stepped', 'flow'] as const);
+  const variant = themed === 'flow' ? 'flow' : themed === 'stepped' ? 'default' : givenVariant;
+  const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
+  const summary = keepSlot(givenSummary, 'summary', arrangement, blocks);
+  const children = keepSlot(givenChildren, 'children', arrangement, blocks);
+  const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
+  const footNote = keepSlot(givenFootNote, 'footNote', arrangement, blocks);
+  const footer = keepSlot(givenFooter, 'footer', arrangement, blocks);
+  const aside = keepSlot(givenAside, 'aside', arrangement, blocks);
   const t = useStrings(kitStrings);
   const keep = useKeepKey();
   const [size, onSize] = useBoxSize();

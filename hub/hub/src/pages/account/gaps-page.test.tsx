@@ -30,7 +30,8 @@ beforeEach(() => {
 const section = async (id: string): Promise<HTMLElement> =>
   waitFor(
     () => {
-      const el = document.querySelector<HTMLElement>(`[data-section="${id}"]`);
+      // A card of the page, or a line of the Security card (the password).
+      const el = document.querySelector<HTMLElement>(`[data-section="${id}"], [data-place="${id}"]`);
       if (!el) throw new Error(`no section ${id}`);
       return el;
     },
@@ -69,7 +70,7 @@ describe('an account with no password', () => {
       setRealm('all');
       bump('switch');
     });
-    await waitFor(() => expect(document.querySelector('[data-section="password"]')).toHaveTextContent(said('mail.sentReset')), { timeout: 8000 });
+    await waitFor(() => expect(document.querySelector('[data-place="password"]')).toHaveTextContent(said('mail.sentReset')), { timeout: 8000 });
     expect(within(await section('password')).queryByRole('button', { name: strings['pw.set'] })).toBeNull();
   });
 

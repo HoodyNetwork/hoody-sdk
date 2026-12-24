@@ -2,13 +2,14 @@
 // the host can open a browser (the web: a new tab; a terminal with a browser), it does. Where it cannot (a terminal over
 // SSH), nothing is ever silent: the address is copied when the host has a clipboard, and shown whole in a toast either
 // way, so the person can open it themselves. An address the host would never open (not http(s), a user name or password
-// in it, too long) is refused in words: never copied, never shown. What is SHOWN has its ids masked (shownAddress, as
-// the hand-off draws an address); the browser and the clipboard get the whole address. A secret address (`shownAs`) is never drawn at all:
+// in it, too long) is refused in words: never copied, never shown. What is SHOWN has its ids and its sign-in values
+// (?token=…) masked (shownAddress, as the hand-off draws an address); the browser and the clipboard get the whole address.
+// A secret address (`shownAs`) is never drawn at all:
 // the toast shows the caller's mask, and when it could be neither opened nor copied the toast says so, without it.
 // A Hub route is never one of these: routes navigate.
-import { hostEnv } from '../../core/host-env';
+import { hostEnv, tellExternalOpened } from '../../core/host-env';
 import { makeT } from '../strings';
-import { shownAddress } from './handoff.pure';
+import { maskSignIn, shownAddress } from './handoff.pure';
 import { showToast } from './Toast.store';
 import strings from './openOutside.strings.en.json';
 
@@ -43,11 +44,15 @@ export function openOutside(url: string, o: { shownAs?: string } = {}): boolean 
   if (open && open(url) !== false) return true;
   let copied = false;
   try { copied = env?.clipboard?.write(url) === true; } catch { copied = false; }
-  if (o.shownAs !== undefined && !copied) {
+  // An address shown without its sign-in value would not open: with nothing copied, say so instead of "open this address".
+  if (!copied && (o.shownAs !== undefined || maskSignIn(url) !== url)) {
     showToast({ id: 'open-outside', tone: 'warn', title: t('outside.secretStuck') }, 0);
     return false;
   }
   showToast({ id: 'open-outside', tone: 'info', title: copied ? t('outside.copied') : t('outside.copyIt'), body: o.shownAs ?? shownAddress(url) }, 0); // stays until dismissed: the person still has to open it
+  // Copied, the person holds the whole address: here that is the only way out there is (core computerOpened.ts). Only shown,
+  // a program's address has its ids masked, so nobody opened anything with it.
+  if (copied) tellExternalOpened(url);
   return false;
 }
 

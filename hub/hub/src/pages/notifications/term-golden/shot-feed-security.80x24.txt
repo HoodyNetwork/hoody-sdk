@@ -1,16 +1,16 @@
- ≡  ▐━┓ HOODY  Notifications               ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Inbox 11   Notices   Get notified
- ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Notifications  !            ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notifications  Esc
  API token created
  Security and keys 26 minutes ago Read
-
  Newest of 3 alike Show each one
 
  A new API token "ci-deploy" was created on your account. If you didn't make
  this change, revoke it right away under Keys and tokens in the Hub.
 
- [Not you? Revoke it]  Review tokens
+ [Not you? Revoke it]  Review keys
+
+
+
 
 
 

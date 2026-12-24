@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Plans & Billing                   ✗ Balance unavailable Try again  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
@@ -6,19 +6,19 @@
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals      █
                                                                               █
-                                                                              █
- ✗ Couldn't load the offer.
-   No answer from the server. Check your connection, then try again.
-   [Try again]
+ ✗ Couldn't load the offer.                                                   █
+   No answer from the server. Check your connection, then try again.          █
+   [Try again]                                                                ▀
    ▸ Details
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │               Bare metal                                                  │
- │               Your own physical server                                    │
- │               A whole machine for you alone, fully run by Hoody. Nothing  │
- │               on it is shared with another customer.                      │
- │               ◷ Instant delivery                                          │
- │               @ 100 mailboxes · 2,000 emails a day                        │
- │               ✓ Email on your own domain: you@yourdomain.com              │
- │                                                                           │
+ Bare metal                               From $29.90/mo  [Browse machines →]
+   ▸ Your own physical server  Instant delivery
+
+  Free · $0/mo @ 3 mailboxes @hoody.email · 5 emails a day         About Free
+
+ Without a server: 1 mailbox @hoody.email · receive only
+
+ Included with every plan
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

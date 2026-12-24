@@ -136,6 +136,9 @@ describe('the URL', () => {
     expect(panesOf({ a: 'atlas.00a1', ap: '/srv', b: 'cedar.00c3' })).toEqual({ a: { handle: 'atlas.00a1', path: '/srv' }, b: { handle: 'cedar.00c3', path: '/' } });
     expect(panesOf({})).toEqual({ a: { handle: undefined, path: '/' }, b: { handle: undefined, path: '/' } });
     expect(panesOf({ ap: '/../x' }).a.path).toBeNull();
+    // The home folder, not read yet: only the marker says so; an address with no folder is the top one.
+    expect(panesOf({ a: 'atlas.00a1', ap: '~' }).a).toEqual({ handle: 'atlas.00a1', path: '/', home: true });
+    expect(panesOf({ a: 'atlas.00a1', ap: '~/x' }).a.path).toBeNull();
     // A pane's id that is no id still browses by its handle, but marks the pane: an ask on it is never acted on.
     expect(panesOf({ a: 'atlas.00a1', acid: '../x' }).a).toEqual({ handle: 'atlas.00a1', path: '/', idBad: true });
     expect(panesOf({ a: 'atlas.00a1', acid: 'c0a7150000000000000000a1' }).a).toEqual({ handle: 'atlas.00a1', path: '/', id: 'c0a7150000000000000000a1' });
@@ -143,10 +146,14 @@ describe('the URL', () => {
 
   it('rewrites ?computer= into pane A', () => {
     expect(startHref({ computer: 'atlas.00a1', path: '/srv' })).toBe('/files?a=atlas.00a1&ap=%2Fsrv');
-    // The link replaces pane A whole: its old folder and view keys go; pane B and the sort stay.
+    // The link replaces pane A whole: its old folder and view keys go; pane B and the sort stay. No folder: the home folder.
     expect(startHref({ computer: 'cedar.00c3', ap: '/srv', aq: 'old', apage: '2', akind: 'file', asel: 'x', b: 'atlas.00a1', bp: '/etc', bq: 'h' }))
-      .toBe('/files?b=atlas.00a1&bp=%2Fetc&bq=h&a=cedar.00c3');
-    expect(startHref({ computer: 'atlas.00a1' })).toBe('/files?a=atlas.00a1');
+      .toBe('/files?b=atlas.00a1&bp=%2Fetc&bq=h&a=cedar.00c3&ap=%7E');
+    expect(startHref({ computer: 'atlas.00a1' })).toBe('/files?a=atlas.00a1&ap=%7E');
+    // The top folder said outright, and a row or an ask with no folder: the top folder.
+    expect(startHref({ computer: 'atlas.00a1', path: '/' })).toBe('/files?a=atlas.00a1');
+    expect(startHref({ computer: 'atlas.00a1', select: 'etc' })).toBe('/files?a=atlas.00a1&asel=etc');
+    expect(startHref({ computer: 'atlas.00a1', open: 'here' })).toBe('/files?a=atlas.00a1&aopen=here');
     expect(startHref({ a: 'atlas.00a1' })).toBeNull();
   });
 
@@ -172,7 +179,7 @@ describe('the URL', () => {
     expect(paneHref({ a: 'atlas.00a1', acid: 'c0a7150000000000000000a1' }, 'a', { path: '/srv' })).toBe('/files?a=atlas.00a1&ap=%2Fsrv&acid=c0a7150000000000000000a1');
     expect(paneHref({ a: 'atlas.00a1', acid: 'c0a7150000000000000000a1' }, 'a', { handle: 'cedar.00c3', path: '/' })).toBe('/files?a=cedar.00c3');
     // A link replaces pane A's old ask too.
-    expect(startHref({ computer: 'atlas.00a1', aopen: 'here', asel: 'x' })).toBe('/files?a=atlas.00a1');
+    expect(startHref({ computer: 'atlas.00a1', aopen: 'here', asel: 'x' })).toBe('/files?a=atlas.00a1&ap=%7E');
   });
 
   it("drops a pane's ask, alone, on every move of that pane", () => {

@@ -16,7 +16,7 @@ On atlas ▾             │       password the Hub doesn’t have.
  Logs                  │
  Tunnels               │  · No Bot lists available
  Notes                 │    The Hub couldn’t check any of the running computers for Bots.
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │  Questions
                        │  ▸ What is a Bot, and where does it run?

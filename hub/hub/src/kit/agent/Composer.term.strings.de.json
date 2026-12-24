@@ -1,5 +1,9 @@
 {
-  "keys": "Enter zum Senden · Alt+Enter oder Ctrl+J für eine neue Zeile · / für Befehle · @ für Dateien · PgUp zum Scrollen",
+  "keys.send": "Enter zum Senden",
+  "keys.newLine": "Alt+Enter oder Ctrl+J für eine neue Zeile",
+  "keys.commands": "/ für Befehle",
+  "keys.files": "@ für Dateien",
+  "keys.scroll": "PgUp zum Scrollen",
   "attach": "Datei anhängen",
   "pathLabel": "Dateipfad:",
   "remove": "Entfernen",

@@ -98,7 +98,7 @@ describe('readHistory: runs that cannot be told apart', () => {
 
 // The terminal table keeps its cursor's place in the list when the row under it leaves a read, so twins that come back
 // in another order can move the cursor from one to the other: the kit table's, for any key that goes. Not fixed here.
-it.todo('STRUCTURAL-TODO "DataTable cursor on a vanished key": the cursor never lands on another run when its run goes');
+it.todo('not built yet (DataTable cursor on a vanished key): the cursor never lands on another run when its run goes');
 
 describe('runIds', () => {
   const at = (x: Record<string, unknown>) => x.t;

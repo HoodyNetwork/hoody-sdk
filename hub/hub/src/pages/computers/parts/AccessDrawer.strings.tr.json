@@ -285,7 +285,7 @@
   "acc.p.secretCloseGo": "Kapat",
   "perm.project.title": "Proje",
   "perm.project.lede": "{{name}} bilgisayarını kimin yönetebileceğini proje belirler. Buna bilgisayarı başlatma ve durdurma, dosyalarını açma ve bu kuralları değiştirme dahil.",
-  "perm.project.open": "Projeleri aç",
+  "perm.project.open": "Projeyi aç",
   "perm.project.name": "Proje",
   "perm.project.owner": "Sahip",
   "perm.project.owner.you": "Siz",

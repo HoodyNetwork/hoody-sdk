@@ -45,6 +45,7 @@ export function useNewAsk({ computer, at, stay, formWords, onLeave }: { computer
   const t = useStrings(strings);
   const go = useGo();
   const { starter, state } = useStarter(at, 'workflow');
+  const id = at?.computer.id;
   const phase = state.phase;
   const [text, setText] = useState('');
   const [note, setNote] = useState<Note>('none');
@@ -55,7 +56,7 @@ export function useNewAsk({ computer, at, stay, formWords, onLeave }: { computer
   // `opened` is the only phase that leaves, as New chat: settled first, so a phase that moved on does nothing.
   useEffect(() => {
     if (!starter || phase.k !== 'opened' || stay) return;
-    const href = chatLink(phase.ref);
+    const href = chatLink({ ...phase.ref, ...(id ? { id } : {}) });
     // A start not this drawer's while it holds words: going now would close this drawer and drop them unasked.
     const wait = !mine.current && (formWords || text.trim() !== '');
     if (!starter.settle(phase)) return;
@@ -64,7 +65,7 @@ export function useNewAsk({ computer, at, stay, formWords, onLeave }: { computer
     if (wait) { if (href) setReady(href); else setNote('unlinked'); return; }
     setText('');
     if (href) { onLeave(); go(href); } else setNote('unlinked');
-  }, [starter, phase, stay, formWords, text, go, onLeave]);
+  }, [starter, phase, stay, formWords, text, id, go, onLeave]);
   const busy = phase.k === 'waiting' || phase.k === 'starting' || phase.k === 'unknown';
   const why = !starter ? t('new.start.unavailable', { computer })
     : !state.door.ok ? state.door.why || t('new.start.unavailable', { computer })

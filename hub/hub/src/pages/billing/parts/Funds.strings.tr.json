@@ -15,6 +15,7 @@
   "coinHint": "Bitcoin, Ethereum, stablecoin'ler ve daha fazlası",
   "continueCard": "Kartla ödeme onaylandığında cüzdanınıza tutarın tamamı eklenir.",
   "cardOptions": "Kartınızı veya Alipay'i kartla ödeme sayfasında seçersiniz.",
+  "walletNote": "Apple Pay ve Google Pay cihaza bağlıdır.",
   "coinOptions": "Kripto parayı ve ağını kriptoyla ödeme sayfasında seçersiniz.",
   "openingCard": "Kartla ödeme sayfası açılıyor…",
   "openingCrypto": "Kriptoyla ödeme sayfası açılıyor…",

@@ -11,7 +11,9 @@ import tableStrings from '@kit/data/DataTable.strings.en.json';
 const PATH = '/notifications/notices';
 const OPEN = 'ab0000000000000000000000';
 const PLAIN = 'ab0001000000000000000000';
-const RESTRICTION = 'The suspension linked to this notice remains active. Resolving this notice does not lift that suspension.';
+// The drawer says a linked suspension stays in force on its "Linked suspension" fact row (parts/NoticeDrawer.tsx:
+// an Active pill and this note).
+const RESTRICTION = strings['an.restrictionMeta'];
 
 const table = (page: Page) => page.getByRole('table');
 const dataRows = (page: Page) => table(page).locator('tbody tr');

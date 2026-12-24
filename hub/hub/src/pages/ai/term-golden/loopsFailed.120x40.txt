@@ -1,26 +1,26 @@
- ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   New chat
- Computers             │  ▌✦ Chats ●     Agents     Automations     Knowledge     Settings
- Files                 │  / Search                   Filters ▾
- Bots                  │  5 chats  (•) This computer  ( ) All computers  [↻ Refresh]
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Chats   Agents  ▌Automations   Knowledge   Settings
+ Computers             │   Workflows  ▌Loops   TODOs
+ Files                 │  Loops                                     Loops, TODOs and workflows  [+ New loop in a chat…]
+ Bots                  │  A loop repeats a prompt in one chat on a timer.
  Email               3 │
- Domains               │  ▾ Needs you · 1
- Board                 │        Deploy the staging site                                                               ⋯
- Demo                  │        last month
+ Domains               │  !  Loops could not be read                                                 Try again  Details
+ Board                 │     The service is unavailable right now.
+ Demo                  │
  Vault                 │
-                       │  ▾ Today · 2
-On atlas ▾             │        Fix the failing checkout tests                                                        ⋯
- Programs              │        2 minutes ago
- Schedules             │       Review the release notes                                                               ⋯
- Scripts               │       3 hours ago ·  Claude Code
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
  Logs                  │
- Tunnels               │  ▾ Yesterday · 1
- Notes                 │       Answer the support ticket                                                              ⋯
-▌AI                    │       yesterday ·  Bot support-desk
+ Tunnels               │
+ Notes                 │
+▌AI    Waiting for you │
  VMs                   │
-                       │  ▾ Older · 1
-                       │       Plan the backup job                                                                    ⋯
-                       │       last month
+                       │
+                       │
+                       │
                        │
                        │
                        │
@@ -34,7 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support             2 │ ───────────────────────────────────────────────────────────────────────────────────────────────
-                       │  atlas · Personal                                                                [AI settings]
-hub.example.test       │  1 needs you
+ Support             2 │
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,17 @@
+{
+  "title": "Beli paket",
+  "about": "Anda menambahkan server terpisah.",
+  "question": "Di mana server Anda akan ditempatkan?",
+  "fixed": "Lokasi server tidak dapat diubah setelahnya.",
+  "auto": "Otomatis",
+  "autoLine": "Saat ini lokasinya Jerman. Lokasi ditetapkan saat Anda mengonfirmasi.",
+  "one": "Lokasi server Anda",
+  "full": "Penuh",
+  "germany": "Jerman",
+  "singapore": "Singapura",
+  "then": "Lalu setiap bulan",
+  "reason": "Isi saldo dompet Anda sebesar $6.80 terlebih dahulu.",
+  "done": "Plus milik Anda",
+  "paid": "Sudah dibayar hingga 11 Desember.",
+  "in": "Server baru Anda berada di Jerman."
+}

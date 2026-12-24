@@ -6,10 +6,11 @@
 // DockSession.
 import { RetryDialog } from '@kit/agent/RetryDialog';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, cx, formatNumber, useNow, useStrings } from '@kit';
+import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, MessageCopy, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, cx, formatNumber, useNow, useStrings } from '@kit';
 import { StoredPicture } from '@kit/agent/StepPictures';
 import { parseAskMessage } from '@kit/ask';
 import { Author, SentText } from '@kit/agent/SentMessage';
+import { sentCopy } from '@kit/agent/SentMessage.pure';
 import { StepTrail } from '@kit/agent/StepTrail';
 import { SummaryNote } from '@kit/agent/SummaryNote';
 import { links as aiLinks } from '../pages/ai/links';
@@ -20,6 +21,7 @@ import type { AskEngine, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { hideSecrets } from './md';
 import { canCheckRow, canEdit, canResend, canStopTracking, queuedWords, retryFor, retryOutcome, unknownWords } from './rowActions';
+import { flowLine, runLine, runsElsewhere } from './runLine';
 import strings from './strings.en.json';
 import s from './Ask.module.css';
 import { hostEnv } from '@core';
@@ -42,27 +44,35 @@ export function UserBlock({ msg, eng, t, onEdit }: { msg: C.UserMsg; eng: AskEng
   const m = parseAskMessage(sent);
   const words = m.title ?? m.text;
   const long = words.split('\n').length > 8 || words.length > 900;
+  const names = [
+    ...(msg.pics ?? []).map((p, i) => p.name || t('ask.attPicture', { n: i + 1 })),
+    ...(msg.imgs ?? []).map((a) => a.name),
+    ...(msg.files ?? []).map((f) => f.name),
+  ];
   return (
-    <div className={s.userWrap}>
+    <div className={s.userWrap} data-copy-host="">
       <Author who="you" at={msg.at} />
-      <div className={s.user}>
-        <SentText text={sent} fold={long && !all} />
-        {msg.pics?.length || msg.imgs?.length || msg.files?.length ? (
-          <AttachList label={t('ask.attSent')} big>
-            {msg.pics?.map((p, i) => {
-              const name = p.name || t('ask.attPicture', { n: i + 1 });
-              return p.id
-                ? <StoredPicture key={`pic${i}`} id={p.id} name={name} />
-                : <AttachChip key={`pic${i}`} kind="image" url={null} name={name} meta={t('ask.attPictureNone')} />;
-            })}
-            {msg.imgs?.map((a) => (
-              <AttachChip key={a.id} kind="image" url={a.url} name={a.name} meta={a.resized ? t('ask.attResizedShort') : undefined} />
-            ))}
-            {msg.files?.map((f) => (
-              <AttachChip key={f.id} kind="text" name={f.name} meta={t('ask.attLines', { count: f.lines, n: formatNumber(f.lines) })} />
-            ))}
-          </AttachList>
-        ) : null}
+      <div className={s.userRow}>
+        <div className={s.user}>
+          <SentText text={sent} fold={long && !all} />
+          {msg.pics?.length || msg.imgs?.length || msg.files?.length ? (
+            <AttachList label={t('ask.attSent')} big>
+              {msg.pics?.map((p, i) => {
+                const name = p.name || t('ask.attPicture', { n: i + 1 });
+                return p.id
+                  ? <StoredPicture key={`pic${i}`} id={p.id} name={name} />
+                  : <AttachChip key={`pic${i}`} kind="image" url={null} name={name} meta={t('ask.attPictureNone')} />;
+              })}
+              {msg.imgs?.map((a) => (
+                <AttachChip key={a.id} kind="image" url={a.url} name={a.name} meta={a.resized ? t('ask.attResizedShort') : undefined} />
+              ))}
+              {msg.files?.map((f) => (
+                <AttachChip key={f.id} kind="text" name={f.name} meta={t('ask.attLines', { count: f.lines, n: formatNumber(f.lines) })} />
+              ))}
+            </AttachList>
+          ) : null}
+        </div>
+        <MessageCopy text={sentCopy(sent, names)} at="beside" />
       </div>
       {long && <TextButton onPress={() => setAll((v) => !v)}>{all ? t('ask.showLess') : t('ask.showAll')}</TextButton>}
       <UserState msg={msg} eng={eng} t={t} onEdit={onEdit} />
@@ -231,17 +241,27 @@ function BlockView({ b, eng, t, last, live, onEdit, turnMenu, headAt, checking }
     case 'hooks': return <HooksHeld t={t} />;
     // The agent's summary of the earlier conversation: folded, opened to the summary as a reply is drawn.
     case 'summary': { const text = shownReply(b.text); return text ? <SummaryNote text={text} /> : null; }
+    // A workflow's run, or one the agent saved: one quiet line with the way to its page.
+    case 'run':
+    case 'flow': {
+      const { text, link } = b.k === 'run' ? runLine(b.run, eng.realmUsed) : flowLine(b.name, eng.realmUsed);
+      const go = link && !runsElsewhere(eng.slot?.computer) ? <ToPageButton page="ai" path={link.href} label={link.label} quiet /> : null;
+      if (b.k === 'run' && b.run.state === 'failed') return <Band tone="danger" size="table" live="off" actions={go} /* noDetails: the run's page holds its error */>{text}</Band>;
+      return <div className={s.runLine}><p className={s.outcome}>{text}</p>{go}</div>;
+    }
   }
 }
 
-/** Hooks in the computer's settings hold the agent until someone trusts them. The Hub only says so: no trust is sent
- *  from here. */
+/** Hooks in the computer's settings hold the agent until someone trusts them. The card only says so, with the way to the
+ *  AI settings where they are reviewed (Rules & safety, Hooks; nothing while this load has no AI page): no trust is
+ *  sent from here. */
 export function HooksHeld({ t }: { t: T }) {
   return (
     <CardFrame label={t('ask.hooksTitle')}>
       <CardHead>{t('ask.hooksTitle')}</CardHead>
       <CardBody>
         <p className={s.hooksText}>{t('ask.hooksBody')}</p>
+        <ToPageButton page="ai" path={aiLinks.rules} label={t('ask.openHooks')} />
       </CardBody>
     </CardFrame>
   );

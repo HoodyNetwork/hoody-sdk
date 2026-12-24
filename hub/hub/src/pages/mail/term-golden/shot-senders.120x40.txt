@@ -9,14 +9,14 @@
  Demo                  │     Usage               │ 1 sender  [↻ Refresh]  View options ▾
  Vault                 │                         │
                        │   Inboxes               │   Sender ↑                  Matches          Applies to
-On atlas ▾             │   Aada@hoody.email2     │ ▌ spam.example.test         Domain           All mailboxes         ⋯
- Programs              │   Awork@ada.hoody.ema…  │
- Schedules             │   Oorders@hoodymail.t…  │
+On atlas ▾             │   A ada@hoody.email  2  │ ▌ spam.example.test         Domain           All mailboxes         ⋯
+ Programs              │   A work@ada.hoody.… 1  │
+ Schedules             │   O orders@hoodymail.…  │
  Scripts               │                         │
  Logs                  │                         │
  Tunnels               │                         │
  Notes                 │                         │
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │
                        │                         │
                        │                         │

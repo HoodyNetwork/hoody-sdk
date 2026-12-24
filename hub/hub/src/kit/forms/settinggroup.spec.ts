@@ -2,8 +2,8 @@
 // - Rows share the label, value and action tracks; action clusters share their trailing edge (LTR and RTL).
 // - Narrow: value groups stack below 600 px, field groups below 640 px or when the label track would fall under 200 px
 //   (the measured floor follows a Reset that appears and goes); field groups under 400 px give the field the whole width.
-// - Switch rows keep the switch on the label line at the end and put actions under the help; no-value rows put their
-//   actions under the help at the start.
+// - Switch rows keep the switch on the label line at the end and put actions under the help; no-value rows keep
+//   their actions on the name's line at the row end, and under the help at the start only when they do not fit.
 // - Framed on the page; bare in a Panel, a Widget, a Drawer (320 px too) and a Dialog; a flush Panel leaves the rows
 //   their card inset. In a ListDetailPage pane the group is bare while the pane is framed, with its names on the
 //   detail title's line (directly in the pane, in a DetailBody, in a Tabs panel), and framed again below 600 px.
@@ -86,10 +86,20 @@ test.describe('setting groups', () => {
       expect(Math.max(...xs) - Math.min(...xs), `${dir}: value column`).toBeLessThan(1);
       expect(ends.length, `${dir}: action cells`).toBeGreaterThan(3);
       expect(Math.max(...ends) - Math.min(...ends), `${dir}: trailing edge`).toBeLessThan(1);
-      // The value track is 240 px wide.
-      const v = await box(cell(rows(d).nth(1), 'value'));
-      expect(Math.round(v.w)).toBe(240);
     }
+  });
+
+  test('the values start on the same line whatever the buttons are called, and a plain value starts there too', async ({ page }) => {
+    const d = demo(page, 'value');
+    await setWidth(d, 900);
+    const v = () => box(cell(rows(d).nth(1), 'value'));
+    const before = await v();
+    const label = await box(cell(rows(d).nth(1), 'label'));
+    // The name's column is a share of the group (34 %), not what the widest button leaves.
+    expect(label.w).toBeGreaterThanOrEqual(200);
+    await relabel(d, 'Edit', 'Edit this address');
+    expect(Math.abs((await v()).x - before.x)).toBeLessThan(1);
+    expect(await cell(rows(d).nth(1), 'value').evaluate((e) => getComputedStyle(e).textAlign)).not.toBe('end');
   });
 
   test('a value group stacks below 600 px', async ({ page }) => {
@@ -106,7 +116,7 @@ test.describe('setting groups', () => {
 
   test('a field group stacks below 640 px; a Reset that would leave the label under 200 px goes under its field', async ({ page }) => {
     const d = demo(page, 'field');
-    // No Reset shown: 2 (border) + 40 (row inset) + 360 + 2 × 24 + 200 = 650 holds three tracks.
+    // No Reset shown: 2 (border) + 32 (row inset) + 360 + 2 × 24 + 200 = 642 holds three tracks.
     await setWidth(d, 680);
     expect(await d.locator('[data-setting-group]').getAttribute('data-stack')).toBeNull();
     const label = await box(cell(rows(d).first(), 'label'));
@@ -148,7 +158,7 @@ test.describe('setting groups', () => {
     expect(Math.abs(a.x - (row.x + pad))).toBeLessThan(1);
   });
 
-  test('narrow: the switch stays on the label line at the end; actions and no-value actions go under the help', async ({ page }) => {
+  test('narrow: the switch stays on the label line at the end', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 1000 });
     const d = demo(page, 'value');
     await d.scrollIntoViewIfNeeded();
@@ -159,12 +169,33 @@ test.describe('setting groups', () => {
     const pad = parseFloat(await sw.evaluate((e) => getComputedStyle(e).paddingInlineEnd));
     expect(control.y).toBeLessThan(name.y + name.h);
     expect(Math.abs(control.x + control.w - (swRow.x + swRow.w - pad))).toBeLessThan(1);
+  });
+
+  test('narrow: a no-value action keeps the name\'s line at the row end, and goes under the help, still at the row end, only when it does not fit', async ({ page }) => {
+    const d = demo(page, 'value');
     const del = rowNamed(d, 'Revoke all keys');
+    const button = del.locator('[data-sg-action]').getByRole('button');
+    const pad = parseFloat(await del.evaluate((e) => getComputedStyle(e).paddingInlineStart));
+    await setWidth(d, 480);
+    for (const dir of ['ltr', 'rtl'] as const) {
+      await page.evaluate((v) => (document.documentElement.dir = v), dir);
+      const row = await box(del);
+      const name = await box(del.getByText('Revoke all keys', { exact: true }));
+      const act = await box(button);
+      expect(act.y, `${dir}: on the name's line`).toBeLessThan(name.y + name.h);
+      expect(act.y + act.h, `${dir}: on the name's line`).toBeGreaterThan(name.y);
+      const gap = dir === 'ltr' ? row.x + row.w - pad - (act.x + act.w) : act.x - (row.x + pad);
+      expect(Math.abs(gap), `${dir}: at the row end`).toBeLessThan(1.5);
+    }
+    await page.evaluate(() => (document.documentElement.dir = 'ltr'));
+    // An action too wide for the rest of the line, as in a long language or with large text.
+    await button.evaluate((b) => ((b as HTMLElement).style.minInlineSize = '300px'));
+    const row = await box(del);
     const help = await box(del.getByText('Every key stops', { exact: false }));
-    const act = await box(del.locator('[data-sg-action]'));
-    const dpad = parseFloat(await del.evaluate((e) => getComputedStyle(e).paddingInlineStart));
-    expect(act.y).toBeGreaterThanOrEqual(help.y + help.h - 1);
-    expect(Math.abs(act.x - ((await box(del)).x + dpad))).toBeLessThan(1);
+    const under = await box(button);
+    expect(under.y).toBeGreaterThanOrEqual(help.y + help.h - 1);
+    // One edge for every button of the group, on one line or two.
+    expect(Math.abs(under.x + under.w - (row.x + row.w - pad))).toBeLessThan(1.5);
   });
 
   test('a pending switch stays visible and disabled, its actions hidden', async ({ page }) => {
@@ -180,11 +211,11 @@ test.describe('setting groups', () => {
     const pageFrame = await frame(demo(page, 'value'));
     expect(pageFrame.border).toBe('1px');
     expect(pageFrame.fill).not.toBe('rgba(0, 0, 0, 0)');
-    expect(pageFrame.pad).toBe('20px');
+    expect(pageFrame.pad).toBe('16px');
     for (const [name, pad] of [
       ['panel', '0px'],
       ['widget', '0px'],
-      ['flush', '20px'],
+      ['flush', '16px'],
     ] as const) {
       const f = await frame(demo(page, name));
       expect(f.border, name).toBe('0px');
@@ -263,8 +294,8 @@ async function noHelpPaths(page: Page, dir: 'ltr' | 'rtl') {
   await containerOnly(f);
   await expectOnNameLine(rowNamed(f, 'Retry failed events'), 'Retry failed events', dir);
   await expectRowCentred(rowNamed(f, 'Retry failed events'), 'Retry failed events');
-  // 900: over 640, stacked only by the floor (the two actions leave the label under 200 px; crowdedActions="stack").
-  await setWidth(f, 900);
+  // 880: over 640, stacked only by the floor (the two actions leave the label under 200 px; crowdedActions="stack").
+  await setWidth(f, 880);
   await expect(f.locator('[data-setting-group]')).toHaveAttribute('data-stack', '');
   await expectOnNameLine(rowNamed(f, 'Retry failed events'), 'Retry failed events', dir);
   await expectRowCentred(rowNamed(f, 'Retry failed events'), 'Retry failed events');
@@ -363,10 +394,10 @@ test.describe('crowded actions go under the field', () => {
     await gotoHub(page, '/_kit?tab=groups');
   });
 
-  test('at 900 the group stays side by side, the actions sit under the field at its start, the label keeps 200 px', async ({ page }) => {
+  test('at 880 the group stays side by side, the actions sit under the field at its start, the label keeps 200 px', async ({ page }) => {
     const d = demo(page, 'field-actions');
     const wrap = d.locator('[data-setting-group]');
-    await setWidth(d, 900);
+    await setWidth(d, 880);
     await expect(wrap).toHaveAttribute('data-sg-under', '');
     await expect(wrap).not.toHaveAttribute('data-stack', '');
     const r = rows(d).first();

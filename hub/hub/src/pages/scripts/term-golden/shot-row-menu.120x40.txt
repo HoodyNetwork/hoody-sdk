@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Scripts                                                 [Use with your agent]   + New script
  Computers             │  Small programs on your computers that answer an address or run on a
  Files                 │  schedule.
@@ -16,7 +16,7 @@ On atlas ▾             │      Writes a summary of the day.             Last 
  Logs                  │      Sends a push notification.               │     Copy address                            │█
  Tunnels               │      Old report                               │─────────────────────────────────────────────│█
  Notes                 │      Turned off while we move to the digest.  │     Delete…                                 │█
- AI                    │      Order status                             └─────────────────────────────────────────────┘█
+ AI    Waiting for you │      Order status                             └─────────────────────────────────────────────┘█
  VMs                   │      Look up one order by its id.             Last run failed                                █
                        │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯█
                        │      Receives payment events.                 Last run succeeded                             █

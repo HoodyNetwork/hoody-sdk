@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains
+ Computers             │  A free address opens one app or script on your computer, at a short name
+ Files                 │  you choose. HTTPS is included.
+ Bots                  │   Your domains   Free addresses   Find a domain   Prices   Contacts
+ Email               3 │  ───────────────━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+▌Domains               │
+ Board                 │  Addresses              Changes left             New names left
+ Demo                  │  0 of 1                 21                       8
+ Vault                 │  Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days
+                       │
+On atlas ▾             │  ── Your free addresses ──────────────────────────────────────────────────────────────────────
+ Programs              │
+ Schedules             │  · No free address yet
+ Scripts               │    Pick an app on one of your computers and give it a short name anyone can
+ Logs                  │    open.
+ Tunnels               │
+ Notes                 │     + Get a free address
+ AI    Waiting for you │
+ VMs                   │  ── Good to know ─────────────────────────────────────────────────────────────────────────────
+                       │  ▸ Who can open it?
+                       │  ▸ What counts as a change?
+                       │  ▸ Does turning it off stop everyone at once?
+                       │  ▸ Can I move it to another computer?
+                       │  ▸ What happens to the name when I delete it?
+                       │  ▸ Is it the same as an alias or my own domain?
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

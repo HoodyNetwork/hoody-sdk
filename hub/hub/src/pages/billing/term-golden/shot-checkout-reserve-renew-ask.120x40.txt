@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Reserve a server                                                                     [× Close]
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │   Singapore, SG
  Logs                  │ Rental                                                                                  $35.00
  Tunnels               │ One-time setup fee                                                                       $4.00
  Notes                 │ Total first payment                                                                     $39.00
- AI                    │ Wallet balance                                                                          $42.50
+ AI    Waiting for you │ Wallet balance                                                                          $42.50
  VMs                   │
                        │ This charges at most $39.00. If the price goes up, you are asked again.
                        │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while

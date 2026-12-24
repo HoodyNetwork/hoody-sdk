@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
@@ -16,7 +16,7 @@ On atlas ▾             │    [ │ It is deleted from atlas.                 
  Logs                  │    [ │                                                          │, 3:13 AM  File             ⋯
  Tunnels               │    [ │                                       [Cancel]  [Delete] │, 6:13 AM  Text document    ⋯
  Notes                 │    [ └──────────────────────────────────────────────────────────┘, 5:13 AM  PDF              ⋯
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │  Questions
                        │  ▸ How do I open a computer's files on my own device?

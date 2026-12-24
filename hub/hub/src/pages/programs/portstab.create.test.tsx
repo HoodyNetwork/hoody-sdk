@@ -43,7 +43,7 @@ describe('Programs: Create alias without a listening port', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
     const q = new URLSearchParams(router.state.location.search);
     expect(q.get('alias')).toBe('new');
-    expect(String(q.get('sel'))).toMatch(/^[^.]+\.[0-9a-z]{4}$/i);
+    expect(String(q.get('sel'))).toMatch(/^[^.]+\.[0-9a-z]{12}$/i);
   });
 
   it('with ports listening the section button is there too, beside each port row\'s ⋯ menu', async () => {

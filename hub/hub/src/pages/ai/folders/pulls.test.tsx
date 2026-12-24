@@ -13,7 +13,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FolderAt } from './data';
-import { repoRules } from './fixtures';
+import { agentError, repoRules } from './fixtures';
 import { forgetSent, heldOutputCount } from './pulls';
 import { GH_REFUSAL, prRules, type PrOpts } from './pulls.fixtures';
 import { Issues, PullRequests } from './PRs';
@@ -21,6 +21,8 @@ import Repository from './Repository';
 import strings from './pulls.strings.en.json';
 import folderStrings from './strings.en.json';
 import kitStrings from '@kit/strings.en.json';
+import readStrings from '@kit/data/GroupNotes.strings.en.json';
+import stateStrings from '@kit/states/strings.en.json';
 
 void FIXTURE_REALM;
 const BOREALIS = fixtureWorld.computers.find((c) => c.name === 'borealis')!;
@@ -80,6 +82,21 @@ describe('Issues: the list', () => {
     expect(g[0]!.target?.container.id).toBe(BOREALIS.id);
     expect(screen.queryByText('Docs are old')).toBeNull();
     expect(screen.getByText(strings.slice)).toBeTruthy();
+  });
+  it('the repository not known: what the folder needs is said only when gh could not name it, never for a refusal', async () => {
+    await issues({ identityFails: agentError(502, 'git_command_failed', { output: 'no git remotes found', timed_out: false }) });
+    await screen.findByText(strings['identity.failed.title']);
+    expect(screen.getByText(strings['identity.failed.body'])).toBeTruthy();
+    // A refusal is the computer's own: its access settings, or the password they ask for. Never the Hub's sign-in or a realm.
+    for (const [answer, words] of [[agentError(403, 'forbidden'), readStrings['read.locked']], [agentError(401, 'AUTH_REQUIRED'), readStrings['read.password']]] as const) {
+      cleanup();
+      queryClient.clear();
+      await issues({ identityFails: answer });
+      await screen.findByText(strings['identity.failed.title']);
+      expect(screen.queryByText(strings['identity.failed.body'])).toBeNull();
+      expect(screen.getByText(words)).toBeTruthy();
+      for (const wrong of [stateStrings['err.signedOut'], stateStrings['err.forbidden']]) expect(screen.queryByText(wrong)).toBeNull();
+    }
   });
 });
 

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Vault                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Vault  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Vault  Esc
- deploy.notes                                      ⧉ copy [✎ Replace value] [⋯]
-
-          ┌──────────────────────────────────────────────────────────┐
- About thi│ ! Delete deploy.notes?                             Esc × │
- Belongs t│ ──────────────────────────────────────────────────────── │ days ago
- ─────────│ The entry deploy.notes is removed from Personal. Tools   │─────────
- Size     │ that read it stop finding it. This cannot be undone.     │ days ago
- ─────────│                                                          │─────────
-          │                                       [Cancel]  [Delete] │
- Encryptio└──────────────────────────────────────────────────────────┘ Encrypt…
+ deploy.notes                                      [copy] [✎ Replace value] [⋯]
+ Value
+ │ •••••••┌──────────────────────────────────────────────────────────┐
+ ▸ How is │ ! Delete deploy.notes?                             Esc × │
+          │ ──────────────────────────────────────────────────────── │
+          │ The entry deploy.notes is removed from Personal. Tools   │
+ About thi│ that read it stop finding it. This cannot be undone.     │
+ Belongs t│                                                          │
+ Size     │                                       [Cancel]  [Delete] │
+          └──────────────────────────────────────────────────────────┘
+ Encryption                          Not marked as encrypted          Encrypt…
 
 
  Metadata
- owner                                                                      ops
- ──────────────────────────────────────────────────────────────────────────────
+ owner  ops
 
- Value
- │ •••••••••••• (Not read yet) [Show value] [Copy value]
- ▸ How is the value read, and what about encrypted values?
+
+
+
 
 
  Page shortcuts paused

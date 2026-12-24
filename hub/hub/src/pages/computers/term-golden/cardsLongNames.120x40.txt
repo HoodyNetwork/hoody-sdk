@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                    ◆ Personal ▾  ○ customer-portal-staging-frankfurt-02 ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                           [Use with your agent]   + Get a computer
+▌Computers             │  Your computers: start them, open a terminal, and manage access.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  Computers 8 · 2 running · 2 stopped · 1 failed · 1 starting · 2 other    Servers 5          █
+ Board                 │                                                                                              █
+ Demo                  │  / Search computers         Filters ▾                                                        █
+ Vault                 │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾                   █
+                       │                                                                                              █
+On customer-portal-sta…│  ▌ █ customer-portal-staging-frankfurt-02 · Home base  Current            ● State not known ⋯█
+ Programs              │     █ Personal  · DE Warehouse and nightly builds Frankfurt · Frankfurt am Main · 4 dedicate…█
+ Schedules             │                                                                                              █
+ Scripts               │    █ warehouse-nightly-report-builder-eu · Acme storefront                ✗ Expired         ⋯█
+ Logs                  │     █ Acme client  · DE Warehouse and nightly builds Frankfurt · Frankfurt am Main · 2 vCPU …█
+ Tunnels               │                                                                                              █
+ Notes                 │    █ cedar · Home base                                                    ● Stopped         ⋯█
+ AI    Waiting for you │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                  █
+ VMs                   │                                                                                              █
+                       │    █ dune · Experiments                                                   ● Starting        ⋯█
+                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                     █
+                       │                                                                                              █
+                       │    █ ember · Acme storefront                                              ✗ Failed          ⋯█
+                       │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                          █
+                       │                                                                                              █
+Account                │    █ fjord · Home base                                                    ● Paused          ⋯█
+ Plans & Billing       │     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                █
+ Referrals             │                                                                                              █
+ Keys and tokens       │    █ granite · Acme storefront                                            ● Running         ⋯█
+ API                   │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM              ▀
+ Notifications      26 │
+ Account               │    █ harbor · Experiments                                                 ● Running         ⋯
+                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │  Questions
+hub.example.test       │  ▸ What does a new computer come with?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

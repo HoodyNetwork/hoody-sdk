@@ -4,5 +4,13 @@
   "s.starting": "Starting the run…",
   "s.reading": "Reading the TODO list…",
   "s.done": "The run started.",
-  "again": "Start over"
+  "again": "Start over",
+  "a.title": "Activity line",
+  "a.next": "Next state",
+  "a.sending": "Sending your message…",
+  "a.working": "Working…",
+  "a.meta": "2 tasks running",
+  "a.stop": "Stop",
+  "a.waiting": "1 task needs approval",
+  "a.offline": "You're offline. Work may still run on the computer."
 }

@@ -1,24 +1,24 @@
  Buy ada-studio.com                                                   [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- Term                                                                         █
- │ 1 year ▾                                                                   █
+   You buy                                                                    █
+   ada-studio.com                                                             █
+   Includes Hoody DNS for records and pointing.                               █
                                                                               █
- [x] Renew automatically from my wallet, 35 days before it expires            █
-                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+ How many years?
+
+ │ 1 year ▾
+
+ [x] Renew automatically from my wallet, 35 days before it expires
+
+ ─────────────────────────────────────────────────────────────────────────────
+ Who will own it?
+
  Registered to
  │ Someone new: enter their details ▾
 
  [x] Save these details as a contact for next time
 
  ─────────────────────────────────────────────────────────────────────────────
- Owner
- We don't verify the owner's name, phone or address, but please use real ones:
- they're how you prove a domain is yours. The owner email usually has to be
- confirmed through a link sent to it, and a domain can be paused until it is.
-
- First name
- │ ___________________________________________________________________________
-
- Last name
  ──────────────────────────────────────────────────────────────────────────────
- Accept the agreement first.                         [Cancel]   Buy for $18.99
+ Accept the agreement first.          [Cancel]   Buy ada-studio.com for $18.99

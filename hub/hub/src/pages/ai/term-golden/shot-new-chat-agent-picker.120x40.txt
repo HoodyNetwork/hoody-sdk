@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ▌Chats   Agents   Automations   Knowledge   Settings
  Computers             │
  Files                 │
@@ -12,29 +12,29 @@
 On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Programs              │  │ Ask anything, or describe a task…                                                         │
  Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Scripts               │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                  [Send ↵]
+ Scripts               │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]            [Send ↵]
  Logs                  │                ┌─ Choose an agent ────────────────────────────────────────────────────────────┐
- Tunnels               │  ┌─────────────│ ┃                                                                          █ │
- Notes                 │  │             │ ┃  On atlas. New chats remember your choice. Agents run by Hoody are       █ │
-▌AI                    │  │   ✓         │ ┃  hidden.                                                                 █ │
- VMs                   │  │   Work on th│ ┃                                                                          █ │
-                       │  │   Start with│ ┃  Manage agents                                                           █ │
-                       │  │   agent on a│ ┃                                                                          █ │
-                       │  │             │ ┃/ Search agents       Filters ▾                      3 agents  [↻ Refresh]█ │
-                       │  │             │ ┃                                                                          █ │
-                       │  │             │ ┃▾ Start here · 1                                                          █ │
-                       │  └─────────────│ ┃  (•)   Work on this computer                                             █ │
-Account                │  ┌─────────────│ ┃        Default · Current · Can act · The everyday working agent          █ │
- Plans & Billing       │  │             │ ┃                                                                          █ │
- Referrals             │  │   Do it ever│ ┃▾ Built in · 1                                                            █ │
- Keys and tokens       │  │   Ask your a│ ┃  ( )   reviewer                                                          █ │
- API                   │  │   if one fai│ ┃        Can act · Reviews a change before it ships                        █ │
- Notifications      26 │  │   Ask the ag│ ┃                                                                          █ │
- Account               │  │             │ ┃▾ Yours · 1                                                               █ │
-                       │  └─────────────│ ┃  ( )   shop-support                                                      █ │
- + Rent servers        │                │ ┃        Chat only · Answers shop questions                                █ │
- Guide                 │                │ ┃                                                                          █ │
- Support             2 │                │ ┃                                                                          █ │
-                       │                │ ┃                                                                          █ │
-hub.example.test       │                │ ┃                                                                            │
- Page shortcuts paused                  └──────────────────────────────────────────────────────────────────────────────┘
+ Tunnels               │  ┌─────────────│                                                                              │
+ Notes                 │  │             │   On atlas. New chats remember your choice. Agents run by Hoody are          │
+▌AI    Waiting for you │  │   ✓         │   hidden.                                                                    │
+ VMs                   │  │   Work on th│                                                                              │
+                       │  │   Give the a│   Manage agents                                                              │
+                       │  │   on atlas. │                                                                              │
+                       │  │             │ / Search agents        Filters ▾                       3 agents  [↻ Refresh] │
+                       │  │             │                                                                              │
+                       │  │             │ ▾ Start here · 1                                                             │
+                       │  └─────────────│   (•)   Work on this computer                                                │
+Account                │  ┌─────────────│         Default · Current · Can act · The everyday working agent             │
+ Plans & Billing       │  │             │                                                                              │
+ Referrals             │  │   Do it ever│ ▾ Built in · 1                                                               │
+ Keys and tokens       │  │   Ask your a│   ( )   reviewer                                                             │
+ API                   │  │   if one fai│         Can act · Reviews a change before it ships                           │
+ Notifications      26 │  │   Ask the ag│                                                                              │
+ Account               │  │             │ ▾ Yours · 1                                                                  │
+                       │  └─────────────│   ( )   shop-support                                                         │
+ + Rent servers        │                │         Chat only · Answers shop questions                                   │
+ Guide                 │                │ ──────────────────────────────────────────────────────────────────────────── │
+ Support             2 │                │ In use for this chat now.                               [Cancel]  Use agent  │
+                       │                └──────────────────────────────────────────────────────────────────────────────┘
+hub.example.test       │
+ Page shortcuts paused

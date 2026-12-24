@@ -7,33 +7,33 @@
  Domains               │  Intel Xeon E-2124  ● Not for sale                                                           █
  Board                 │  Ashburn, Virginia, United States · delivery time not listed                                 █
  Demo                  │                                                                                              █
- Vault                 │  Delivery                                                        Delivery time is not listed.█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
- Programs              │  CPU                Memory      Storage    Bandwidth                                         █
- Schedules             │  2 / 4              4 GB        80 GB      1 Gbit/s                                          █
- Scripts               │  cores / threads    DDR4 ECC    SSD        Unlimited traffic                                 █
- Logs                  │                                                                                              █
- Tunnels               │                                                                                              █
- Notes                 │  Full hardware details                                                                       █
- AI                    │                                                                                              █
- VMs                   │  Processor                                                                                   █
-                       │  Geekbench multi-core                                                                   8,000█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Vault                 │  Delivery  Delivery time is not listed.                                                      █
                        │                                                                                              █
-                       │
-                       │  Memory
-                       │  Size and type                                                                  4 GB DDR4 ECC
-Account                │  ────────────────────────────────────────────────────────────────────────────────────────────
-▌Plans & Billing       │  Speed                                                                              3,200 MHz
- Referrals             │  ────────────────────────────────────────────────────────────────────────────────────────────
- Keys and tokens       │
- API                   │
- Notifications      26 │  Network
- Account               │  Bandwidth                                                                           1 Gbit/s
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │  Monthly traffic                                                                    Unlimited
- Guide                 │  ────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  CPU                Memory      Storage    Bandwidth                                         █
+ Programs              │  2 / 4              4 GB        80 GB      1 Gbit/s                                          █
+ Schedules             │  cores / threads    DDR4 ECC    SSD        Unlimited traffic                                 █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │  Full hardware details                                                                       █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  Processor                                                                                   █
+ VMs                   │  Geekbench multi-core  8,000                                                                 █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  Memory                                                                                      █
+                       │  Size and type  4 GB DDR4 ECC                                                                █
+                       │  Speed          3,200 MHz                                                                    █
+                       │                                                                                              █
+Account                │                                                                                              █
+▌Plans & Billing       │  Network                                                                                     ▀
+ Referrals             │  Bandwidth        1 Gbit/s
+ Keys and tokens       │  Monthly traffic  Unlimited
+ API                   │  IPv4 addresses   1
+ Notifications      26 │
+ Account               │
+                       │  Machine
+ + Rent servers        │  Machine           A whole machine with Hoody, only yours
+ Guide                 │  Built for         General use
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  This server isn't for sale right now.
 hub.example.test       │                                                                          [See similar servers]

@@ -582,8 +582,10 @@ describe('reducer: gates', () => {
     expect(s.gate.dirAccess).toBe(true);
     expect(s.gate.offerSession).toBe(true);
   });
-  test('a gate that requires an approver lease is blocked for the Hub', () => {
-    expect(run(started(), confirm({ lease_required: true })).gate.blocked).toBe('policy');
+  test('a gate that requires an approver lease says so and is not blocked: the page that holds the lease decides it', () => {
+    const g = run(started(), confirm({ lease_required: true })).gate;
+    expect(g.leaseRequired).toBe(true);
+    expect(g.blocked).toBeUndefined();
   });
   test('gate_resolved clears only the matching daemon gate', () => {
     let s = run(started(), confirm());
@@ -820,10 +822,11 @@ describe('error views never invent an outcome', () => {
     expect(L.signInView({ kind: 'notAllowed', reason: 'otherAccount' }).hold).toBe(false);
     const key = (r: Parameters<typeof L.signInView>[0]) => (L.signInView(r) as { key: string }).key;
     expect(key({ kind: 'refused', reason: 'key' })).toBe('ask.signInInAgent');
-    expect(key({ kind: 'refused', reason: 'disabled' })).toBe('ask.signNotOffered');
+    // The same answer to every press: never "Send again to try once more".
+    for (const reason of ['disabled', 'notThisBox', 'computerLogin'] as const) expect(key({ kind: 'refused', reason })).toBe('ask.signNotOffered');
     expect(key({ kind: 'refused', reason: 'cancelled' })).toBe('ask.signCancelled');
     expect(key({ kind: 'refused', reason: 'busy' })).toBe('ask.signBusy');
-    for (const reason of ['notThisBox', 'computerLogin', 'refused'] as const) expect(key({ kind: 'refused', reason })).toBe('ask.signFail');
+    expect(key({ kind: 'refused', reason: 'refused' })).toBe('ask.signFail');
     expect(key({ kind: 'notAllowed', reason: 'shared' })).toBe('ask.signShared');
     expect(key({ kind: 'notAllowed', reason: 'admin' })).toBe('ask.signAdmin');
     expect(key({ kind: 'notAllowed', reason: 'notOwner' })).toBe('ask.signNotOwner');

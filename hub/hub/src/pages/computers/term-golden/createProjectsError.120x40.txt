@@ -16,7 +16,7 @@ On atlas ▾             │  ▌ █ atlas ·  Current                         
  Logs                  │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                          █
  Tunnels               │                                                                                              █
  Notes                 │    █ cedar                                                                       ● Stopped  ⋯█
- AI                    │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                  █
+ AI    Waiting for you │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                  █
  VMs                   │                                                                                              █
                        │    █ dune                                                                        ● Starting ⋯█
                        │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                     █

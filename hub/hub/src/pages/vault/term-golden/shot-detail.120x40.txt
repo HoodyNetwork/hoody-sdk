@@ -1,24 +1,24 @@
  ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Vault  Esc
- Computers             │  deploy.notes                                                     ⧉ copy [✎ Replace value] [⋯]
+ Computers             │  deploy.notes                                                     [copy] [✎ Replace value] [⋯]
  Files                 │
- Bots                  │
- Email               3 │  About this entry
- Domains               │  Belongs to                           Personal   Updated                           19 days ago
- Board                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Demo                  │  Size                                     44 B   Created                           22 days ago
-▌Vault                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
-                       │
-On atlas ▾             │  Encryption                      Not marked as encrypted                              Encrypt…
+ Bots                  │  Value
+ Email               3 │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
+ Domains               │  ▸ How is the value read, and what about encrypted values?
+ Board                 │
+ Demo                  │
+▌Vault                 │  About this entry
+                       │  Belongs to  Personal                            Updated     19 days ago
+On atlas ▾             │  Size        44 B                                Created     22 days ago
  Programs              │
- Schedules             │
- Scripts               │  Metadata
- Logs                  │  owner                                                                                     ops
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │
- AI                    │  Value
- VMs                   │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
-                       │  ▸ How is the value read, and what about encrypted values?
+ Schedules             │  Encryption                                   Not marked as encrypted                Encrypt…
+ Scripts               │
+ Logs                  │
+ Tunnels               │  Metadata
+ Notes                 │  owner  ops
+ AI    Waiting for you │
+ VMs                   │
+                       │
                        │
                        │
                        │

@@ -57,7 +57,8 @@ export default [
   // No 'first-visit' shot: the first-run view needs a setup read that answers "provisioning", which no fixture read
   // gives (core setupFixtures), so the browser shows the empty realm instead. page.test.ts covers it with a forced
   // setup state.
-  { name: 'new-account', state: 'newAccount' },
+  // All realms, where a new account starts: no Bot in one realm says nothing of the account, so no Start here card there.
+  { name: 'new-account', state: 'newAccount', realm: 'all' },
   { name: 'new-account-intro', state: 'newAccount', path: '?intro=1' },
   // The Welcome panel's reference sizes (desktop light and dark, phone dark, ultrawide with the centred column).
   { name: 'intro-reopened', path: '?intro=1', extra: ['1350-light', '1350-dark', '390-dark', '3440-light'] },

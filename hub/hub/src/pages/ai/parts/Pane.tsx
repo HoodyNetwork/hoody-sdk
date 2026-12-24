@@ -31,6 +31,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import { subscribePause } from '@ask/io';
 import { links } from '../links';
 import { ChatList } from './ChatList';
+import { forgetOpenChat, OpenComputerContext, useChatComputer } from './chatComputer';
 import { ForkList } from './ForkList';
 import { useChats, useChatsAt, type ChatsAt } from './data';
 import { liveTarget } from '../liveTarget';
@@ -92,6 +93,10 @@ export interface AiLayoutProps {
   dest: AiDest;
   /** The open chat's row key (`realm/sid`) on a conversation route. */
   openKey?: string;
+  /** The open chat's computer handle (its link's), with openKey: the list marks the row on that computer. */
+  openComputer?: string;
+  /** The end of that computer's id its link carries (links.ts idTail); '' or absent: a link from before. */
+  openTail?: string;
   /** Below PANE_MIN_PAGE: true shows the pane (the chat list) as the screen; false shows the main region. */
   paneScreen?: boolean;
   /** The main region; or a function that takes the pane and places it itself (a conversation's frame, where Details takes
@@ -99,7 +104,7 @@ export interface AiLayoutProps {
   children: ReactNode | ((pane: ReactNode) => ReactNode);
 }
 
-export function AiLayout({ dest, openKey, paneScreen = false, children }: AiLayoutProps) {
+export function AiLayout({ dest, openKey, openComputer, openTail = '', paneScreen = false, children }: AiLayoutProps) {
   const t = useStrings(strings);
   const placed = typeof children === 'function';
   // A conversation's frame keeps its rail beside the chat down to SplitLayout's own break, so its rail stays a rail that far.
@@ -128,18 +133,25 @@ export function AiLayout({ dest, openKey, paneScreen = false, children }: AiLayo
     return { min: RAIL.min, max: room, def: Math.min(RAIL.def, room) };
   }, [layoutW]);
   const railShown = Math.min(railW, railRange.max);
-  if (!at || !pause) {
+  const on = at && pause ? { at, pause } : null;
+  // AI without a chat, under All computers too (no pane, so no lookup runs): the next chat is looked up afresh.
+  const chatOpen = openComputer !== undefined;
+  useLayoutEffect(() => { if (!chatOpen) forgetOpenChat(); }, [chatOpen]);
+  // No computer in the top bar (All computers): no pane. A screen of the top bar's computer starts anew without one; an open
+  // chat has its own computer, so it keeps its place below and stays as it is (its composer, attached files, Details).
+  if (!on && !placed) {
     return (
       <RailFrame width={railShown} regionHeight={height} single>
-        <ContentRegion>{placed ? children(null) : children}</ContentRegion>
+        <ContentRegion>{children}</ContentRegion>
       </RailFrame>
     );
   }
   const handle = narrow ? undefined : <PaneSeparator value={railShown} range={railRange} onChange={setRailW} dir={1} label={t('pane.resize')} />;
-  const pane = <Pane dest={dest} strip={narrow} handle={handle} {...(openKey !== undefined ? { openKey } : {})} pause={pause} />;
+  const open = { ...(openKey !== undefined ? { openKey } : {}), ...(openComputer !== undefined ? { openComputer } : {}) };
+  const pane = on ? <Pane dest={dest} strip={narrow} handle={handle} {...open} pause={on.pause} /> : null;
   return (
     <PauseContext.Provider value={pause}>
-      <Chats at={at} computerName={computerName}>
+      <Chats at={at} computerName={computerName} openTail={openTail} {...open}>
         <RailFrame ref={layoutRef} width={railShown} regionHeight={height} single={narrow || placed}>
           {/* Below PANE_MIN_PAGE the chat list is the whole screen: it names it, as every page has an h1 (the shell's
               route focus lands on it). Beside the page, the main region's own screen carries the heading. */}
@@ -160,14 +172,25 @@ export function AiLayout({ dest, openKey, paneScreen = false, children }: AiLayo
   );
 }
 
-function Chats({ at, computerName, children }: { at: ChatsAt; computerName: string; children: ReactNode }) {
-  const chats = useChats(at);
+/** What the chat reads are given while the top bar shows no computer: they are off then (useChats `off`), nothing is asked of it. */
+const NOWHERE: ChatsAt = { target: { project: { id: '' }, container: { id: '' } }, realm: 'all' };
+
+/** The top bar's computer's chats (none without one) and the open chat's own computer, each read once for the pane and the
+ *  main region. */
+function Chats({ at, computerName, openKey, openComputer, openTail, children }: { at: ChatsAt | null; computerName: string; openKey?: string; openComputer?: string; openTail: string; children: ReactNode }) {
+  const chats = useChats(at ?? NOWHERE, { off: !at });
   // No name yet (the shell's computer list is still loading): no handle, so no row links a wrong computer.
-  const handle = computerName ? computerHandle({ id: at.target.container.id, name: computerName }) : '';
-  return <ChatsContext.Provider value={{ at, chats, computerName, handle }}>{children}</ChatsContext.Provider>;
+  const handle = at && computerName ? computerHandle({ id: at.target.container.id, name: computerName }) : '';
+  const here = at ? { at, chats, computerName, handle } : null;
+  const own = useChatComputer(openComputer ?? '', here, openKey, openComputer !== undefined, openTail);
+  return (
+    <ChatsContext.Provider value={here}>
+      <OpenComputerContext.Provider value={own}>{children}</OpenComputerContext.Provider>
+    </ChatsContext.Provider>
+  );
 }
 
-function Pane({ dest, openKey, pause, strip, handle }: { dest: AiDest; openKey?: string; pause: PauseStore; strip: boolean; handle: ReactNode }) {
+function Pane({ dest, openKey, openComputer, pause, strip, handle }: { dest: AiDest; openKey?: string; openComputer?: string; pause: PauseStore; strip: boolean; handle: ReactNode }) {
   const t = useStrings(strings);
   const realmName = useRealmName();
   const { at, chats, computerName, handle: computer } = useContext(ChatsContext)!;
@@ -207,6 +230,7 @@ function Pane({ dest, openKey, pause, strip, handle }: { dest: AiDest; openKey?:
           computerName={computerName}
           note={<ForkList at={at} handle={computer} computerName={computerName} />}
           {...(openKey !== undefined ? { openKey } : {})}
+          {...(openComputer !== undefined ? { openComputer } : {})}
         />
       )}
     </RailPane>

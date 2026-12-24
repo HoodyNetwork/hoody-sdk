@@ -4,5 +4,13 @@
   "s.starting": "Lancement de l’exécution…",
   "s.reading": "Lecture de la liste de tâches…",
   "s.done": "L’exécution a démarré.",
-  "again": "Recommencer"
+  "again": "Recommencer",
+  "a.title": "Ligne d’activité",
+  "a.next": "État suivant",
+  "a.sending": "Envoi de votre message…",
+  "a.working": "En cours…",
+  "a.meta": "2 tâches en cours",
+  "a.stop": "Arrêter",
+  "a.waiting": "1 tâche attend une approbation",
+  "a.offline": "Vous êtes hors ligne. Le travail continue peut-être sur l’ordinateur."
 }

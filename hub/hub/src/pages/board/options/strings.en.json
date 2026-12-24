@@ -325,8 +325,6 @@
   "display.clipboard.help": "Copy and paste between this device and the display. Default: on.",
   "display.fileTransfer.label": "File transfer",
   "display.fileTransfer.help": "Drop files into the display and download from it. Default: on.",
-  "display.printing.label": "Printing",
-  "display.printing.help": "Print from the display to this device. Default: on.",
   "display.sound.label": "Sound",
   "display.sound.help": "Play the display's audio here. Default: the program decides.",
   "display.toolbar.label": "Toolbar and menu",

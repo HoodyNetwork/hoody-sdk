@@ -13,28 +13,28 @@ On atlas ▾             │                                                    
  Programs              │  Magic comments                                                                              █
  Schedules             │  Settings written at the top of the script. The list comes from this computer.               █
 ▌Scripts               │                                                                                              █
- Logs                  │  ▸ Where do these settings live?                                                             ▀
+ Logs                  │  ▸ Where do these settings live?                                                             █
  Tunnels               │
  Notes                 │  ── How it runs ─────────────────────────────────────────────────────────────────────────────
- AI                    │
- VMs                   │  Turned on                       [■ on ] On
-                       │  Off: the address stops
-                       │  answering and scheduled runs
-                       │  stop.
+ AI    Waiting for you │
+ VMs                   │  Turned on                               [■ on ] On
+                       │  Off: the address stops answering and
+                       │  scheduled runs stop.
                        │  @enabled
                        │
-                       │  Run on a schedule               │ Never ▾
-Account                │  When the script runs by
- Plans & Billing       │  itself, in UTC.
- Referrals             │  @schedule
- Keys and tokens       │
- API                   │  Time limit per scheduled run    │ e.g. 5m
- Notifications      26 │  Free the slot for the next
- Account               │  scheduled run after this long.
-                       │  A number with a unit, like 90s
- + Rent servers        │  or 5m; 0 for no limit.
- Guide                 │  @schedule-timeout
- Support             2 │
+                       │  Run on a schedule                       │ Never ▾
+                       │  When the script runs by itself, in
+Account                │  UTC.
+ Plans & Billing       │  @schedule
+ Referrals             │
+ Keys and tokens       │  Time limit per scheduled run            │ e.g. 5m
+ API                   │  Free the slot for the next scheduled
+ Notifications      26 │  run after this long. A number with a
+ Account               │  unit, like 90s or 5m; 0 for no limit.
+                       │  @schedule-timeout
+ + Rent servers        │
+ Guide                 │  Time limit                              │ e.g. 30s
+ Support             2 │  Give each request at most this long to
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                     [▷ Try it]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

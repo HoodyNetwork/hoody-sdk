@@ -14,9 +14,9 @@ On atlas ▾             │   ‖ DE glad-silver-falcon ! Paused             
  Schedules             │
  Scripts               │  ▌ B bright-crimson-lynx                                                              ● Idle ⋯
  Logs                  │      Last active 19 days ago · Runs the team day: triage, approvals and summaries
- Tunnels               │       · sunny-red-lemur · Acme client · Model Hoody Free
+ Tunnels               │       · sunny-red-lemur · Acme client · Model Hoody Free ▂▄___
  Notes                 │      Telegram Slack Discord
- AI                    │       Public link
+ AI    Waiting for you │       Public link
  VMs                   │    C Chief                                                                            ● Idle ⋯
                        │      Last active 19 days ago · Watches deploys and reports failures
                        │       · daring-mint-walrus · Acme client · Model gpt-5

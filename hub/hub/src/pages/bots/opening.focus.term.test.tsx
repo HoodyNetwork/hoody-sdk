@@ -1,0 +1,46 @@
+// Terminal: a Bot opened from the list with Enter has the keyboard in its message box, so what is typed on goes into it. While its
+// approval waits it does not, and typed words decide nothing. The web's twin: opening.focus.page.test.tsx.
+import { afterEach, expect, test } from 'bun:test';
+import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { focusedNode, queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/semantics';
+
+let s: PageSession | null = null;
+afterEach(() => { s?.close(); s = null; });
+const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: never; stdin: never }; return semanticsOf({ root: r.root, stdin: r.stdin }); };
+const inBox = (): boolean => { const n = focusedNode(tree()); return n?.role === 'textbox' && n.name === 'Message the Bot'; };
+
+/** The list, then its Chief row opened with Enter, and the opening's own delay (80 ms) let pass. */
+async function openChief(fx: string, cols: number, rows: number): Promise<void> {
+  s = await renderPage({ page: 'bots', fx, path: '/bots', cols, rows });
+  await s.settle();
+  for (let i = 0; i < 60 && !/chief/i.test(focusedNode(tree())?.name ?? ''); i++) await s.keys.press('tab');
+  await s.keys.press('enter');
+  await s.settle();
+  await new Promise((r) => setTimeout(r, 300));
+  await s.settle();
+  expect(queryAllByRole(tree(), 'textbox', { name: 'Message the Bot' })).toHaveLength(1);
+}
+
+for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
+  test(`the keyboard starts in the message box, and Tab leaves it for good, ${cols}x${rows}`, async () => {
+    await openChief('quietNoTasks', cols, rows);
+    expect(inBox()).toBe(true);
+    await s!.keys.type('hello');
+    expect(s!.frame).toContain('hello');
+    await s!.keys.press('tab');
+    await new Promise((r) => setTimeout(r, 300));
+    await s!.settle();
+    expect(inBox()).toBe(false);
+  }, 240_000);
+}
+
+test('while the Bot waits for an approval the box does not take the keyboard', async () => {
+  await openChief('waitingApprove', 120, 40);
+  expect(inBox()).toBe(false);
+  const allow = (): number => queryAllByRole(tree(), 'button').filter((b) => /^Allow once/.test(b.name)).length;
+  const before = allow();
+  expect(before).toBeGreaterThan(0);
+  await s!.keys.type('yes');
+  await s!.settle();
+  expect(allow()).toBe(before);
+}, 240_000);

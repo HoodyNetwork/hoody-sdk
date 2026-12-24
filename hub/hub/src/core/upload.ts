@@ -9,7 +9,8 @@
 //     exactly one of them. X-Expected-Length is always the file's size.
 //   - It never rejects. It resolves one outcome:
 //       not_sent {code, sha256|null}: nothing was sent (refused at admission, aborted or a dead context before the
-//         send, the file changed while it was read, beforeSend failed, the worker could not take it);
+//         send, the file changed while it was read, beforeSend failed, the worker could not take it, or the transport
+//         refused the send itself before anything left: upload-core.ts not_sent);
 //       done {status, data, sha256}: a 2xx answer (data: its JSON, else null);
 //       refusal {rejection, sha256}: the computer answered with an error. Whether that proves nothing changed is the
 //         caller's rule per code; a code it does not list is unknown, never failed;
@@ -32,6 +33,7 @@ import { alive, capture, loggingOut, onBump, type Target } from './ctx';
 import { admit, errorOf, kindOf, rejection, type KitRejection } from './kit';
 import { hostEnv } from './host-env';
 import { holdLeave } from './leave';
+import { liveEarlyRefusal } from './live-gate';
 import { accountEnded, onTeardown } from './realm';
 import { buildRequest, isDeclared, type CallInput, type Route } from './routes';
 import { traceIdOf } from './trace-id';
@@ -220,6 +222,7 @@ function decode(b: Uint8Array): string | null {
 }
 
 function outcomeOf(r: SendResult, sha256: string, why: 'aborted' | 'stale' | ''): FileUploadOutcome {
+  if (!r.answered && r.why === 'not_sent') return { outcome: 'not_sent', code: r.code === 'aborted' ? why || 'aborted' : r.code, sha256 };
   if (!r.answered) return { outcome: 'unknown', why: r.why === 'aborted' ? why || 'aborted' : r.why, status: 0, sha256 };
   if (r.redirected) return { outcome: 'unknown', why: 'redirected', status: r.status, sha256 };
   const s = r.status;
@@ -301,6 +304,9 @@ export async function sendFile(route: Route, input: FileUploadInput): Promise<Fi
     phase('hashing');
     const c0 = cut(null);
     if (c0) return c0;
+    // A terminal that may not send now (locked, read only, no store) says so before the file is read. The web: null.
+    const early = liveEarlyRefusal(route);
+    if (early) return notSent(early.stale ? 'stale' : early.code);
     const eng = engine();
     let sha: string;
     try { sha = await eng.hash(file, ac.signal, keep); } catch (e) {
@@ -315,9 +321,10 @@ export async function sendFile(route: Route, input: FileUploadInput): Promise<Fi
     // onPhase may have cut it (an abort, a realm switch): checked again, nothing has left yet.
     const c3 = cut(sha);
     if (c3) return c3;
-    // From here on the request may reach the computer: every end without an answer is unknown, never failed.
+    // From here on the request may reach the computer: every end without an answer is unknown, never failed, unless the
+    // engine says it was refused before it left.
     const spec: SendSpec = Object.freeze({ url: plan.url, method: plan.method, headers: plan.headers, timeoutMs: plan.timeoutMs, maxBytes: plan.maxBytes });
-    const r = await eng.send(spec, file, ac.signal, plan.meta, keep);
+    const r = await eng.send(spec, file, ac.signal, Object.freeze({ ...plan.meta, fileSha256: sha }), keep);
     if (r === 'unposted') return cut(sha) ?? notSent('WORKER_FAILED', sha);
     return Object.freeze(outcomeOf(r, sha, why));
   } finally {

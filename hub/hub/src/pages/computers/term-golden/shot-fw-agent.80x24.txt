@@ -10,7 +10,7 @@
                                                                               █
                                                                               █
  What the Agent reads                                                         █
-                                                                       ⧉ copy
+                                                                       [copy]
   This is about the firewall of atlas; its rules are below. Change rules only
   with your tools, which ask me to approve each change. A rule has no id: it
   is named by its fields, and the first rule that matches is the one changed.

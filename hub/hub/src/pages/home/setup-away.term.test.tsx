@@ -12,6 +12,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { setupAwayPoll, setupAwayPollMs } from '../../core/setup';
+import { onboardingStrings } from '../onboarding/fixtures.links';
 import { ownedPoll } from './data';
 import strings from './strings.en.json';
 
@@ -76,8 +77,8 @@ test('an invite panel is never read again by itself', async () => {
     },
   });
   await s.settle();
-  await until(() => s!.frame.includes(strings['setup.invite.title']));
-  expect(s.frame).toContain(strings['setup.invite.title']);
+  await until(() => s!.frame.includes(onboardingStrings['offer.title']));
+  expect(s.frame).toContain(onboardingStrings['offer.title']);
   const before = statusReads;
   expect(before).toBeGreaterThan(0);
   for (let i = 0; i < 8; i++) { await wait(60); await s.settle(); }

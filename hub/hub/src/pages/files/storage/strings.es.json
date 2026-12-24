@@ -195,6 +195,8 @@
   "pu.files.inexact": "Su nombre tiene caracteres que esta página no puede mostrar con exactitud.",
   "pu.files.tooBig": "Demasiado grande para descargarlo aquí.",
   "pu.files.failed": "La descarga no terminó. No se guardó nada.",
+  "pu.files.terminal": "El Hub en la terminal no puede guardar archivos. Ejecuta este comando en su lugar: guarda el archivo en la carpeta desde la que lo ejecutas y reemplaza cualquier archivo con el mismo nombre que haya allí.",
+  "pu.files.command": "Comando de descarga",
   "pu.files.error": "No se pudieron leer los archivos.",
   "pu.files.partial": "No se pudo leer toda la lista, así que pueden faltar archivos.",
   "pu.files.empty": "No hay archivos en espera.",

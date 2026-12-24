@@ -26,6 +26,8 @@ const HOUR = 60 * MIN;
 export const LIMITS = {
   pageRows: 200, kitMaxRows: 1000, minRetryRows: 25, exportPageRows: 500, exportRows: 8000,
   windowRows: 2000, windowBytes: 8 * MIB, searchLen: 200, changesPage: 500, accountPage: 100,
+  /** The newest entries of the chosen dates one account-activity read looks at, for an answer that does not name its number (accountCut). */
+  accountScan: 100_000,
   scriptsPage: 100, programLines: 10000, rowBytes: 64 * KIB, execLines: 10000, execReadLines: 200, helperPage: 500, helperExportRows: 8000,
 } as const;
 
@@ -558,8 +560,10 @@ function scrubSnapshot(s: string): string { return S.stripSnapshot(s); }
 // ── history window ────────────────────────────────────────────
 
 export interface WindowAdd { added: number; malformed: number; evicted: { newest: number; oldest: number }; held?: boolean }
-export interface WindowState { moreOlder: boolean; moreNewer: boolean; rows: number; bytes: number }
-export interface PageMeta { limit?: number; total?: number; anchor?: number | null }
+/** `unfinished`: the search behind these rows has not reached the oldest kept row yet, so a short or empty list is not the end. */
+export interface WindowState { moreOlder: boolean; moreNewer: boolean; rows: number; bytes: number; unfinished: boolean }
+/** `goOn`: where the page's search goes on when it ended early (unfinishedAt); null or absent for a finished page. */
+export interface PageMeta { limit?: number; total?: number; anchor?: number | null; goOn?: number | null }
 
 export interface LogWindow {
   reset(entries: unknown, meta?: PageMeta): WindowAdd;
@@ -567,18 +571,24 @@ export interface LogWindow {
   newer(entries: unknown, meta?: PageMeta): WindowAdd;
   live(entries: unknown): WindowAdd;
   rows(): Row[];
+  /** The ids of the oldest and the newest row held. */
   beforeId(): number | null;
   afterId(): number | null;
+  /** The cursors of the next older and the next newer page: where an unfinished search goes on, else the row at that end. */
+  olderFrom(): number | null;
+  newerFrom(): number | null;
   bytes(): number;
   state(): WindowState;
 }
 
-/** Rows newest first by id, each through norm. older() takes a beforeId page, newer() an afterId page, live() rows from the stream. Past maxRows or maxBytes the far end goes (the newest end when reading older, the oldest when reading newer); the anchor row never goes: the incoming end is trimmed instead and stays fetchable (moreOlder / moreNewer). */
+/** Rows newest first by id, each through norm. older() takes a beforeId page, newer() an afterId page, live() rows from the stream. Past maxRows or maxBytes the far end goes (the newest end when reading older, the oldest when reading newer); the anchor row never goes: the incoming end is trimmed instead and stays fetchable (moreOlder / moreNewer). A page whose search ended early (meta.goOn) always has more behind it, however short it is. */
 export function createWindow(o: { maxRows?: number; maxBytes?: number; sizeOf?: (e: Row) => number } = {}): LogWindow {
   const maxRows = o.maxRows || LIMITS.windowRows, maxBytes = o.maxBytes || LIMITS.windowBytes, sizeOf = o.sizeOf || estimateBytes;
   let rows: Row[] = [], bytes = 0;
   let seen: Record<number, number> = {};
   const more = { older: false, newer: false };
+  // Where an unfinished search goes on at each end. Rows evicted at that end lie before it, so it then no longer holds.
+  const goOn: { older: number | null; newer: number | null } = { older: null, newer: null };
   function take(entries: unknown): { added: Row[]; malformed: number } {
     const added: Row[] = [];
     let malformed = 0;
@@ -607,7 +617,7 @@ export function createWindow(o: { maxRows?: number; maxBytes?: number; sizeOf?: 
         if ((rows[i] as Row).id === anchor) break;
       }
       drop(i);
-      if (front) { ev.newest++; more.newer = true; } else { ev.oldest++; more.older = true; }
+      if (front) { ev.newest++; more.newer = true; goOn.newer = null; } else { ev.oldest++; more.older = true; goOn.older = null; }
     }
     return ev;
   }
@@ -620,19 +630,23 @@ export function createWindow(o: { maxRows?: number; maxBytes?: number; sizeOf?: 
   function full(entries: unknown, meta?: PageMeta): boolean {
     return (Array.isArray(entries) ? entries.length : 0) >= ((meta && meta.limit) || Infinity);
   }
+  const next = (meta?: PageMeta): number | null => (meta && isId(meta.goOn) ? meta.goOn : null);
   return {
     reset(entries, meta) {
       rows = []; seen = {}; bytes = 0;
-      more.newer = false;
-      more.older = full(entries, meta) || (!!meta && typeof meta.total === 'number' && meta.total > (Array.isArray(entries) ? entries.length : 0));
+      more.newer = false; goOn.newer = null;
+      goOn.older = next(meta);
+      more.older = goOn.older !== null || full(entries, meta) || (!!meta && typeof meta.total === 'number' && meta.total > (Array.isArray(entries) ? entries.length : 0));
       return add(entries, 'oldest', null);
     },
     older(entries, meta) {
-      more.older = full(entries, meta);
+      goOn.older = next(meta);
+      more.older = goOn.older !== null || full(entries, meta);
       return add(entries, 'newest', meta && meta.anchor);
     },
     newer(entries, meta) {
-      more.newer = full(entries, meta);
+      goOn.newer = next(meta);
+      more.newer = goOn.newer !== null || full(entries, meta);
       return add(entries, 'oldest', meta && meta.anchor);
     },
     live(entries) {
@@ -644,8 +658,10 @@ export function createWindow(o: { maxRows?: number; maxBytes?: number; sizeOf?: 
     rows: () => rows.slice(),
     beforeId: () => (rows.length ? (rows[rows.length - 1] as Row).id as number : null),
     afterId: () => (rows.length ? (rows[0] as Row).id as number : null),
+    olderFrom: () => goOn.older ?? (rows.length ? (rows[rows.length - 1] as Row).id as number : null),
+    newerFrom: () => goOn.newer ?? (rows.length ? (rows[0] as Row).id as number : null),
     bytes: () => bytes,
-    state: () => ({ moreOlder: more.older, moreNewer: more.newer, rows: rows.length, bytes }),
+    state: () => ({ moreOlder: more.older, moreNewer: more.newer, rows: rows.length, bytes, unfinished: goOn.older !== null }),
   };
 }
 
@@ -654,13 +670,26 @@ export function createWindow(o: { maxRows?: number; maxBytes?: number; sizeOf?: 
 interface Retention { hours: number; maxRows?: number; maxBytes?: number }
 interface KitReply {
   entries?: Row[]; total?: number; newestId?: number | null; retained?: { oldestId?: unknown; oldestTsMs?: unknown } | null; retention?: unknown;
+  incomplete?: unknown; continueId?: unknown; dataOmitted?: unknown;
+}
+
+/** Did a text search end before the end of the log? The logs service bounds how much one read searches and then answers
+ *  `incomplete: true`: the page may be short or empty, and `total` is only the most there can be. A logs service without
+ *  that bound sends no such field, and its short page is the end. */
+export function unfinished(r: unknown): boolean { return !!r && typeof r === 'object' && (r as KitReply).incomplete === true; }
+/** Where an unfinished search goes on: the beforeId of the next read (on an afterId read, its afterId), with the same
+ *  predicate. null for a finished read. */
+export function unfinishedAt(r: unknown): number | null {
+  const at = unfinished(r) ? (r as KitReply).continueId : null;
+  return isId(at) ? at : null;
 }
 
 /** The rows of a logs list answer ({entries: [...]}), or null when the answer is not that envelope (no object, or no
- *  `entries` list): an unreadable answer, never an empty range. The rows themselves are checked by the window. */
+ *  `entries` list) or says it is unfinished and not where it goes on: an unreadable answer, never an empty range. The rows
+ *  themselves are checked by the window. */
 export function entriesOf(r: unknown): Row[] | null {
   const e = r && typeof r === 'object' ? (r as { entries?: unknown }).entries : undefined;
-  return Array.isArray(e) ? (e as Row[]) : null;
+  return Array.isArray(e) && !(unfinished(r) && unfinishedAt(r) === null) ? (e as Row[]) : null;
 }
 
 function retentionOf(r: KitReply | null | undefined): Retention | null {
@@ -683,6 +712,8 @@ function failStop(e: unknown): [Stop, Problem?] {
 
 export interface DrainResult {
   rows: number; newestId: number; gap: boolean; partial: boolean; reasons: string[]; stop: Stop; retentionHours: number | null; error?: Problem;
+  /** Some rows came without their `data` (the answer said dataOmitted). */
+  dataOmitted?: true;
 }
 
 /** o: {P, get(path) -> Promise<reply>, sink(rows) -> false to stop, nowMs, lost?() -> true when the ticket died, maxRows?, pageRows?}. A snapshot read (P, cursorless, limit 1) fixes the watermark newestId and the retention policy; the walk reads ascending afterId pages from sinceMs and drops rows past the watermark. Loss reasons (each sets gap):
@@ -692,6 +723,7 @@ export interface DrainResult {
  *   d  the window starts before what the policy keeps;
  *   e  a page stayed over the byte bound at limit/4: the walk stops there, partial, and never skips past it;
  *   f  rows were pruned before the walk began: the oldest kept row is inside the window and is not id 1 (a computer that never pruned stays complete).
+ * A page whose search ended early (unfinishedAt) is never the last one, however short: the walk goes on from there, and one that names no later place fails the walk.
  * A page whose scope watermark vanished (the logs API's empty scope: newestId and retained null) or fell below the snapshot's is a clear or a deletion mid-walk: reason a. Rows count once the sink took them; a refusing sink stops the walk (cap). partial is set by every stop but done. */
 export function drainKit(o: {
   P: Predicate; get: (path: string | null) => Promise<unknown>; sink: (rows: Row[]) => boolean | void; nowMs: number;
@@ -745,7 +777,10 @@ export function drainKit(o: {
         if (rp.newestId === null || rp.retained === null || (isId(rp.newestId) && rp.newestId < res.newestId)) reasons.a = 1;
         if (real && kept.oldestId !== null && kept.oldestId > from + 1) reasons.a = 1;
         if (!real && kept0.oldestTsMs !== null && kept.oldestTsMs !== null && kept.oldestTsMs > P.sinceMs) reasons.a = 1;
-        let rows: Row[] = [], end = entries.length < pg.limit;
+        const goOn = unfinishedAt(rp);
+        if (unfinished(rp) && (goOn === null || goOn <= from)) return finish('failed', { code: 'failed' });
+        if (rp.dataOmitted === true) res.dataOmitted = true;
+        let rows: Row[] = [], end = goOn === null && entries.length < pg.limit;
         for (const e of entries) {
           if (!e || !isId(e.id) || e.id <= from) continue;
           if (e.id > res.newestId) { end = true; continue; }
@@ -754,12 +789,14 @@ export function drainKit(o: {
         const room = maxRows - res.rows, capped = rows.length > room;
         if (capped) rows = rows.slice(0, room);
         if (rows.length) cursor = (rows[rows.length - 1] as Row).id as number;
-        real = true;
+        // An unfinished search that found nothing yet may still be before the window: its start stays unproven.
+        if (goOn === null || rows.length) real = true;
         const more = rows.length ? o.sink(rows) !== false : true;
         if (!more) return finish('cap');
         res.rows += rows.length;
         if (capped) return finish('cap');
-        if (end || cursor >= res.newestId || !rows.length) return finish('done');
+        if (goOn !== null) cursor = Math.max(cursor, goOn);
+        if (end || cursor >= res.newestId || (goOn === null && !rows.length)) return finish('done');
         if (res.rows >= maxRows) return finish('cap');
         return next();
       }, fail);
@@ -795,7 +832,7 @@ export function outcome(e: Row | null | undefined, source: Source | string): Row
 }
 
 
-export interface PageDrain { rows: number; partial: boolean; stop: Stop; error?: Problem }
+export interface PageDrain { rows: number; partial: boolean; stop: Stop; error?: Problem; newestOnly?: number }
 
 /** The one parser of a Changes or account-activity page, for the list and for export alike: Changes answer
  * `{ data: { events: [...] } }` (listEvents), account activity `{ data: [...] }` (listActivityLogs). Any other
@@ -807,14 +844,24 @@ export function sideList(kind: 'changes' | 'account', r: unknown): Row[] | null 
   return Array.isArray(ev) ? (ev as Row[]) : null;
 }
 
-/** Changes (offset pages of 500) and account activity (pages of 100) for export, at most 8 pages; a full 8th page stops with partial. Rows are deduplicated by id across pages (offsets shift when new rows land). A refusing sink (sink(rows) === false) stops at once as cap; rows count once the sink took them. */
+/** How many of the newest entries of the chosen dates an account-activity answer looked at, when that was not all of them: older ones
+ *  are in no page of it. The API's own fields, `metadata.total_capped` and the number `total_cap` (LIMITS.accountScan where it is
+ *  missing). null: it looked at all, or an older API, which sends neither; nothing is said then. */
+export function accountCut(r: unknown): number | null {
+  const m = r && typeof r === 'object' ? (r as { metadata?: unknown }).metadata : undefined;
+  if (!m || typeof m !== 'object' || (m as { total_capped?: unknown }).total_capped !== true) return null;
+  const n = (m as { total_cap?: unknown }).total_cap;
+  return typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : LIMITS.accountScan;
+}
+
+/** Changes (offset pages of 500) and account activity (pages of 100) for export, at most 8 pages; a full 8th page stops with partial. `newestOnly`: an account answer left older entries out (accountCut), so the file is partial though every page was read. Rows are deduplicated by id across pages (offsets shift when new rows land). A refusing sink (sink(rows) === false) stops at once as cap; rows count once the sink took them. */
 export function drainPages(o: {
   kind: 'changes' | 'account'; P: Predicate; containerId?: string; get: (path: string | null) => Promise<unknown>; sink: (rows: Row[]) => boolean | void; lost?: () => boolean;
 }): Promise<PageDrain> {
   const res: PageDrain = { rows: 0, partial: false, stop: 'done' };
   const seen = new Set<unknown>(), size = o.kind === 'changes' ? LIMITS.changesPage : LIMITS.accountPage;
   const lost = (): boolean => typeof o.lost === 'function' && o.lost() === true;
-  function finish(stop: Stop, err?: Problem): PageDrain { res.stop = stop; res.partial = stop !== 'done'; if (err) res.error = err; return res; }
+  function finish(stop: Stop, err?: Problem): PageDrain { res.stop = stop; res.partial = stop !== 'done' || res.newestOnly !== undefined; if (err) res.error = err; return res; }
   function step(i: number): Promise<PageDrain> | PageDrain {
     if (lost()) return finish('cancelled');
     if (i === 8) return finish('cap');
@@ -823,6 +870,8 @@ export function drainPages(o: {
       if (lost()) return finish('cancelled');
       const list = sideList(o.kind, r);
       if (!list) return finish('failed', { code: 'failed' });
+      const cut = o.kind === 'account' ? accountCut(r) : null;
+      if (cut !== null) res.newestOnly = cut;
       const rows = list.filter((x) => {
         const k = x && x.id;
         if (k == null || seen.has(k)) return false;
@@ -847,9 +896,10 @@ export function pathTemplate(url: unknown): string {
 }
 
 export interface ProblemGroup { key: string; program: string; method: string; path: string; cls: string; count: number; newest: Row }
-export interface Groups { groups: ProblemGroup[]; read: number; total: number; exact: boolean }
+/** `unfinished`: the read's search ended early, so how many problems there are is not known (`total` is only the most there can be). */
+export interface Groups { groups: ProblemGroup[]; read: number; total: number; exact: boolean; unfinished?: true }
 
-/** Problem groups from one read (P + Problems, newest first, limit 1000): program + method + path template + status class, from rows through norm. Exact when the reply's total is no more than the rows read. */
+/** Problem groups from one read (P + Problems, newest first, limit 1000): program + method + path template + status class, from rows through norm. Exact when the read was finished and the reply's total is no more than the rows read. */
 export function groups(reply: KitReply | null | undefined, P: Predicate): Groups {
   const list = reply && Array.isArray(reply.entries) ? reply.entries : [], by: Record<string, ProblemGroup> = Object.create(null), out: ProblemGroup[] = [];
   for (const raw of list) {
@@ -863,7 +913,7 @@ export function groups(reply: KitReply | null | undefined, P: Predicate): Groups
   }
   out.sort((a, b) => b.count - a.count);
   const total = reply && isNat(reply.total) ? reply.total : list.length;
-  return { groups: out, read: list.length, total, exact: total <= list.length };
+  return unfinished(reply) ? { groups: out, read: list.length, total, exact: false, unfinished: true } : { groups: out, read: list.length, total, exact: total <= list.length };
 }
 
 const nat = (v: unknown): number => (isNat(v) ? v : 0);

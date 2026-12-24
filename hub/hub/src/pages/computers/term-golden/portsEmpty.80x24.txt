@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
- ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups    1 ›
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ ‹ 3   Ports & addresses   Desktop   Network   Run   Programs    2 ›
  ─────━━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ At a glance                                                               │█
- │ [View access rules ›]                                                     │█
- │ ✓Who can open Access rules apply                                          │█
- │ Ports None open                                                           │█
- │ Aliases 1                                                                 │█
- │ The access rule of atlas decides who can open its web addresses and       │█
- │ aliases, the same for every port. Ports that are not web have no address. │█
- └───────────────────────────────────────────────────────────────────────────┘█
+ ── At a glance ────────────────────────────────────── [View access rules ›] ─█
+   ✓ Who can open  Access rules apply                                         █
+     Ports         None open                                                  █
+     Aliases       1                                                          █
+   The access rule of atlas decides who can open its web addresses and        █
+   aliases, the same for every port. Ports that are not web have no address.  █
+                                                                              █
+ ── Ports ────────────────────────────────────────────────────────────────────█
+ Every port a program listens on; only web ports get an address on the        █
+ internet.                                                                    █
+ · Nothing is listening                                                       █
+   Ask the agent to make a website, or start a web                            █
+   server yourself, for example on port 3000. It                              █
+   shows up here.                                                             █
 
- ── Ports ────────────────────────────────────────────────────────────────────
- Every port a program listens on; only web ports get an address on the
- internet.
- · Nothing is listening
+ ── Aliases ─────────────────────────────────────────────────  Create alias  ─
+ Short addresses that point to a web port, under the same access rule as
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

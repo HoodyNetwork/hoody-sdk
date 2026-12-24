@@ -128,7 +128,7 @@ describe('sending', () => {
       await act(async () => { answer(ok({ status: 'ok', closed: true, hard: true })); });
       await flush();
       expect(forget).toHaveBeenCalledTimes(1);
-      expect(forget, 'the copy forgotten was not the sending account\'s').toHaveBeenCalledWith({ computer: 'atlas.1234', realm: 'global', sid: 's-1' }, UID);
+      expect(forget, 'the copy forgotten was not the sending account\'s').toHaveBeenCalledWith({ computer: 'atlas.1234', realm: 'global', sid: 's-1' }, UID, ID1.target);
     } finally { provideConversations(null); setIdentity(before); }
   });
   it('a confirmed delete tells the conversation provider to forget the chat (its saved transcript goes); an unsure one does not', async () => {
@@ -139,8 +139,8 @@ describe('sending', () => {
       render(view(source(), fake()));
       await press(await openDelete());
       expect(forget).toHaveBeenCalledTimes(1);
-      // The whole reference: the chat's own computer, so a chat of the same id on another computer keeps its copy.
-      expect(forget).toHaveBeenCalledWith({ computer: 'atlas.1234', realm: 'global', sid: 's-1' }, capture().account || undefined);
+      // The whole reference: the chat's own computer (its id too), so a chat of the same id on another computer keeps its copy.
+      expect(forget).toHaveBeenCalledWith({ computer: 'atlas.1234', realm: 'global', sid: 's-1' }, capture().account || undefined, ID1.target);
       cleanup();
       dl = createDeleteAttempts();
       render(view(source(), fake({ del: () => Promise.resolve(err('pending', 503)) })));

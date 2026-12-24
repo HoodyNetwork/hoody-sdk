@@ -112,6 +112,9 @@ describe('mail settings: a webhook delivery log page', () => {
     const words = strings as Record<string, string>;
     for (const o of HOOK_OUTCOMES) expect(words[`hook.result.${o}`], o).toBeTruthy();
   });
+  it('an address Hoody refuses to call reads as no connection, also in the word of an older API', () => {
+    expect(parseHookDelivery({ delivery_id: 'd-1', outcome: 'refused_target', at: T, http_status: null, latency_ms: null, decision: null, test: false })?.result).toBe('connect_error');
+  });
 });
 
 describe('mail settings: a webhook edit sends only what changed', () => {
@@ -146,6 +149,15 @@ describe('mail settings: a webhook edit sends only what changed', () => {
     const page = (url: string) => ({ items: [parseHook({ ...raw, url })], next: null });
     expect(change('hookEdit').proves?.(ident, [[page(raw.url)]])).toBeUndefined();
     expect(change('hookEdit').proves?.(ident, [[page(patch.url)]])).toBe('applied');
+  });
+});
+
+describe('mail settings: a webhook call skipped because the name lookup failed', () => {
+  it('has its own result and words, never "Other result"', () => {
+    const words = strings as Record<string, string>;
+    expect(parseHookDelivery({ delivery_id: 'd-1', outcome: 'skipped_dns', at: T, http_status: null, latency_ms: null, decision: null, test: false })?.result).toBe('skipped_dns');
+    expect(words['hook.result.skipped_dns']).toBeTruthy();
+    expect(words['hook.result.skipped_dns']).not.toBe(words['hook.result.other']);
   });
 });
 

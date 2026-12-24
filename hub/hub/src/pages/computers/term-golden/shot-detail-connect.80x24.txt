@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  ‹ 1   Connect   Permissions   Ports & addresses   Desktop   Network    4 ›
  ─────━━━━━━━━━────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ SSH access                                                                │█
- │ [Manage key] [Replace key]                                                │█
- │ ✓SSH key Set                                                              │█
- │                                                                   ⧉ copy  │
- │  $ ssh atlas.ssh.cloud.example                                            │
- │ Connect to atlas from your own terminal with your SSH key. The terminal   │
- │ in your browser needs no key: it is under Program links.                  │
- │ ▸ With the command line                                                   │
- │   Install the Hoody command line and sign in. Then use it with atlas.     │
- │ ▸ Through hoody.com                                                       │
- │   ssh hoody.com opens a hosted session with the Hoody CLI from an         │
- │   interactive SSH client; nothing is installed on your device.            │
- └───────────────────────────────────────────────────────────────────────────┘
+ ── SSH access ───────────────────────────────────────────────────────────────█
+ Connect from your own SSH client. The terminal in your browser needs no      █
+ key.                                                                         █
+                                                                     [copy]   █
+    $ ssh atlas.ssh.cloud.example                                             █
+                                                                              ▀
+   SSH key                                          [Manage key] [Replace key]
+   Key added Sep 13, 2026
+
+   With the command line
+   Install it, sign in, then open a shell on atlas.
+   01  Install it: curl -fsSL https://install.hoody.com | sh [copy]
+       The installer: install.hoody.com
+   02  Sign in: hoody login [copy]
+       Libraries for your own code: sdk.hoody.com
+   03  Open a shell on atlas: hoody shell c0a7…00a1 [copy]
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

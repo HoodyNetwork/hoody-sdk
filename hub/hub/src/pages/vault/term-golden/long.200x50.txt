@@ -16,7 +16,7 @@ On atlas ▾             │    E entry-003                                     
  Logs                  │    E entry-007                                      · Not marked                  Yours                             15 B                                       19 days ago  ██
  Tunnels               │    E entry-008                                      · Not marked                  Yours                             15 B                                       19 days ago  ██
  Notes                 │    E entry-009                                      ✓ Encrypted                   Yours                            251 B                                       19 days ago  ██
- AI                    │    E entry-010                                      · Not marked                  Yours                             16 B                                       19 days ago  ██
+ AI    Waiting for you │    E entry-010                                      · Not marked                  Yours                             16 B                                       19 days ago  ██
  VMs                   │    E entry-011                                      · Not marked                  Yours                             16 B                                       19 days ago  ██
                        │    E entry-012                                      · Not marked                  Yours                             16 B                                       19 days ago  ██
                        │    E entry-013                                      ✓ Encrypted                   Yours                            251 B                                       19 days ago  ██

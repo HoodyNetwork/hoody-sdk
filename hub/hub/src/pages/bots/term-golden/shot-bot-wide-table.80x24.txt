@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]
+ ‹ Bots  Esc
+ Restarts: 0
+ Uptime: none
+
+ Service: metrics
+ Description: Collects server statistics
+ Status: running
+ Memory: 74 MB
+ Restarts: 2
+ Uptime: 9 days
+
+ The worker keeps restarting. Want me to read its log?
+
+ … Working…                                                             [Stop]
+ ! 1 task needs approval · 1 working
+ ┌───────────────────────────────────────────────────────────────────────────┐▄
+ │ Message the Bot                                                           │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ Enter send · Alt+Enter or Ctrl+J new line · PgUp scroll                      █
+                                                                              █
+                                                                              █
+ Typing · Esc leaves the field · Ctrl+K commands

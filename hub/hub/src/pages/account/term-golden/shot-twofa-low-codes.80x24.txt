@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
  ‹ 1   Password   Two-step sign-in   Passcode lock   Sign-in sessions    7 ›
  ────────────────━━━━━━━━━━━━━━━━━━────────────────────────────────────────────
  ── Two-step sign-in ─────────────────────────────────────────────────────────
 
- Two-step sign-in                ● On            [New backup codes] [Turn off]
- Signing in asks for a code      ! Backup codes                               █
- from your authenticator app,    left: 2                                      ▀
- or a backup code.
+ Two-step sign-in                    ● On       [New backup codes] [Turn off]
+ Signing in asks for a code from     ! Backup                                 █
+ your authenticator app, or a        codes                                    █
+ backup code.                        left: 2
  ─────────────────────────────────────────────────────────────────────────────
 
- Ask for a code when API keys    [■ on ]
- change
- Creating an API key, or
- changing its access settings,
- then needs a code from your
- authenticator app.
+ Ask for a code when API keys change                                  [■ on ]
+ Creating an API key, or changing its access settings, then needs a
+ code from your authenticator app.
 
- ▸ What changes when two-step sign-in is on?
  ── Passcode lock ────────────────────────────────────────────────────────────
 
+ No passcode
+ The terminal Hub has no passcode lock.
+ ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
+ [c Copy link] [r QR code]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

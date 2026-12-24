@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ‹ Back to New Bot                                                                    [× Close]
  Computers             │ Choose a model
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -11,26 +11,26 @@
                        │      Uses the agent's configured model, also when that changes
 On atlas ▾             │
  Programs              │  H Hoody AI                                                                           Included
- Schedules             │  (•) Hoody Free Current · Recommended
+ Schedules             │  (•) Hoody Free ▂▄___ Current · Recommended
  Scripts               │  ( ) Hoody Fast
  Logs                  │
- Tunnels               │  G Google                                                            Your key · Can't tell yet
- Notes                 │  ( ) Gemini 3 Pro
- AI                    │      Can't tell if it runs here
- VMs                   │
-                       │  Ensembles
-                       │  ( ) Best of three
+ Tunnels               │ Use your own account
+ Notes                 │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐
+ AI    Waiting for you │ │ ( ) Claude account         │ │ ( ) OpenAI account         │ │ ( ) Google account         │
+ VMs                   │ │     Signed in with Claude  │ │     Sign in with ChatGPT   │ │     Signed in with Google  │
+                       │ │     via Claude Code        │ │     OpenAI models          │ │     via Antigravity        │
+                       │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
+                       │ Answers run on your own plan, not on Hoody AI credit.
                        │
-                       │
-                       │ [OpenAI] [Set up a provider]
-                       │
-Account                │ Use your account
- Plans & Billing       │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
- Referrals             │ │ ( ) Claude account                         │ │ ( ) Google account                         │
- Keys and tokens       │ │     via Claude Code on atlas               │ │     via Antigravity on atlas               │
- API                   │ │     Ready                                  │ │     Ready                                  │
- Notifications      26 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
- Account               │
+                       │  G Google                                                            Your key · Can't tell yet
+                       │  ( ) Gemini 3 Pro
+Account                │      Can't tell if it runs here
+ Plans & Billing       │
+ Referrals             │  Ensembles
+ Keys and tokens       │  ( ) Best of three
+ API                   │
+ Notifications      26 │
+ Account               │ [Set up a provider]
                        │
  + Rent servers        │
  Guide                 │

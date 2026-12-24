@@ -5,7 +5,7 @@
  Bots                  │  Saved history
  Email               3 │
  Domains               │
- Board                 │  │ You
+ Board                 │  │ You [Copy]
  Demo                  │  │ Plan the backup job
  Vault                 │
                        │  ✦ Agent on atlas
@@ -16,13 +16,13 @@ On atlas ▾             │  ▸ 2 steps ✓ Done
  Logs                  │  • Copy photos and projects every night at 02:00
  Tunnels               │  • Keep the last 7 copies
  Notes                 │  • Send a note when a copy fails
-▌AI                    │
- VMs                   │  ⧉ Copy
+▌AI    Waiting for you │
+ VMs                   │  [Copy]
                        │
                        │  Saved progress
                        │
                        │
-                       │  │ You
+                       │  │ You [Copy]
                        │  │ /compact
 Account                │
  Plans & Billing       │  This visit
@@ -32,9 +32,9 @@ Account                │
  Notifications      26 │
  Account               │
                        │
- + Rent servers        │  Compacting the conversation… Summing up earlier messages so the chat fits.           [■ Stop]
+ + Rent servers        │  Compacting the conversation… Summing up earlier messages so the chat fits.             [Stop]
  Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Support             2 │  │ Message your agent                                                                        │
+ Support             2 │  │ Message your agent on atlas…                                                              │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-hub.example.test       │  [+]  [/ Commands]  [Ask when needed]                                            [Send ↵]  [▾]
+hub.example.test       │  [+]  [/ Commands]  [Ask when needed] [Review]                                   [Send ↵]  [▾]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

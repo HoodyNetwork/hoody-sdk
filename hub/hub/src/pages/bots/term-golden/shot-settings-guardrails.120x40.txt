@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,14 +16,14 @@ On atlas ▾             │ │▌Guardrails and limits     │   Rules        
  Logs                  │                             │
  Tunnels               │                             │   Check
  Notes                 │                             │   Work that may break a rule is refused, and so is work that
- AI                    │                             │   can't be checked.
+ AI    Waiting for you │                             │   can't be checked.
  VMs                   │                             │   (•) Strict (recommended)  ( ) Lenient  ( ) Off
                        │                             │
                        │                             │   ── Where tasks can run ─────────────────────────────────────
                        │                             │
-                       │                             │   Tasks may use any computer      [■ on ]
-                       │                             │   Turn it off to limit its tasks
-                       │                             │   to the computers you list.
+                       │                             │   Tasks may use any computer                          [■ on ]
+                       │                             │   Turn it off to limit its tasks to the computers
+                       │                             │   you list.
 Account                │                             │
  Plans & Billing       │                             │
  Referrals             │                             │

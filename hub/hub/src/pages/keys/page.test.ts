@@ -3613,7 +3613,7 @@ describe("keys page", () => {
     ).toHaveAttribute(
       "href",
       expect.stringContaining(
-        `sel=${encodeURIComponent(`atlas.${id.slice(-4)}`)}`,
+        `sel=${encodeURIComponent(`atlas.${id.slice(-12)}`)}`,
       ),
     );
     // A full id never enters a URL.

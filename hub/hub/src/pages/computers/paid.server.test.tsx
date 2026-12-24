@@ -274,7 +274,8 @@ describe('a paid plan\'s server whose own name is not known yet', () => {
     world.place = [];
     await mount(<ComputerCard computer={unnamed()} projects={undefined} realms={undefined} caps="all" current={false} op={undefined} usage={undefined} showUsage={false} onAction={() => {}} check={null} menu={null} />);
     expect(await screen.findByText(strings['card.location'], undefined, { timeout: T })).toBeInTheDocument();
-    expect(screen.getAllByText(/Singapore/).length).toBeGreaterThan(0);
+    // Its place once: there is no name to stand beside it.
+    expect(screen.getAllByText(/Singapore/)).toHaveLength(1);
     expect(screen.queryByText(HOST)).toBeNull();
   });
 

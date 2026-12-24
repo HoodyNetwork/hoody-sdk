@@ -1,12 +1,14 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Guide
  How to use Hoody: ask your agent, connect your own tools, and find every
  link.
   Ask your agent  Connect  Skills ▌Build your own  Every link  Bots  Tools
   Try this  Realms  Topics  Keyboard  Look
+ ── Build your own ───────────────────────────────────────────────────────────
+ The Hub has no private powers. Every page here calls Hoody's public HTTP     ▄
  API. Your own page, script or agent can make the same calls, within what
  its key or sign-in may do, so you can build the interface you want, or
- run your account from your own agents.                                       ▀
+ run your account from your own agents.
 
  See the Hub's own calls
  These steps are for the web Hub, since a terminal has no developer tools. To
@@ -19,6 +21,4 @@
       .
    3. Use the Hub as usual. Each new row is one call. Click it to see its
       method, address and headers, and the JSON it answered under
-      Response.
- The Authorization header carries your session token. Anyone who has it can
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

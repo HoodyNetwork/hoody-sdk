@@ -1,5 +1,5 @@
 // The language control is a small button in the top bar's actions, before the account menu: the flag of the language
-// in use and its short code, named "Language: English". It opens the kit's language menu: twelve languages, each with
+// in use and its short code, named "Language: EN English" (the code it shows is in its name). It opens the kit's language menu: twelve languages, each with
 // its flag, the one in use checked. Choosing another keeps it on this device and reloads the page; nothing is sent.
 // A phone's bar has no room for it (Account > This browser has the row), and the account menu has no Language row.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -53,7 +53,7 @@ async function show(width = 1440) {
   });
 }
 const press = async (el: Element) => act(async () => { fireEvent.click(el); });
-const button = (name = 'English') => screen.getByRole('button', { name: `Language: ${name}` });
+const button = (name = 'EN English') => screen.getByRole('button', { name: `Language: ${name}` });
 const account = () => screen.getByRole('button', { name: 'Account menu' });
 const flagOf = (el: Element) => el.querySelector('svg[data-language-flag]')?.getAttribute('data-language-flag');
 const after = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -89,19 +89,19 @@ describe('top bar: the language button', () => {
   it('it shows the language in use: Arabic reads AR with its flag, Brazilian Portuguese PT', async () => {
     installLanguage('ar', {}, TRANSLATIONS);
     await show();
-    expect(button('العربية')).toHaveTextContent(/^AR$/);
-    expect(flagOf(button('العربية'))).toBe('ar-script');
+    expect(button('AR العربية')).toHaveTextContent(/^AR$/);
+    expect(flagOf(button('AR العربية'))).toBe('ar-script');
     cleanup();
     installLanguage('pt-BR', {}, TRANSLATIONS);
     await show();
-    expect(button('Português (Brasil)')).toHaveTextContent(/^PT$/);
-    expect(flagOf(button('Português (Brasil)'))).toBe('br');
+    expect(button('PT Português (Brasil)')).toHaveTextContent(/^PT$/);
+    expect(flagOf(button('PT Português (Brasil)'))).toBe('br');
   });
 
   it('it opens the list: twelve languages under their own names, each with its flag, the one in use checked', async () => {
     await show();
     await press(button());
-    const menu = await screen.findByRole('menu', { name: 'Language: English' });
+    const menu = await screen.findByRole('menu', { name: 'Language: EN English' });
     const rows = within(menu).getAllByRole('menuitemradio');
     expect(rows.map((r) => r.textContent)).toEqual(HUB_LANGUAGES.map((l) => l.name));
     expect(rows.map(flagOf)).toEqual(HUB_LANGUAGES.map((l) => LANGUAGE_FLAGS[l.tag]));
@@ -112,7 +112,7 @@ describe('top bar: the language button', () => {
   it('choosing a language keeps it on this device and reloads: nothing sent', async () => {
     await show();
     await press(button());
-    await screen.findByRole('menu', { name: 'Language: English' });
+    await screen.findByRole('menu', { name: 'Language: EN English' });
     await press(screen.getByRole('menuitemradio', { name: '日本語' }));
     expect(window.localStorage.getItem(HUB_LANGUAGE_KEY)).toBe('ja');
     expect(reload).toHaveBeenCalledTimes(1);
@@ -123,7 +123,7 @@ describe('top bar: the language button', () => {
     await show();
     button().focus();
     await userEvent.keyboard('{Enter}');
-    const menu = await screen.findByRole('menu', { name: 'Language: English' });
+    const menu = await screen.findByRole('menu', { name: 'Language: EN English' });
     await waitFor(() => expect(within(menu).getByRole('menuitemradio', { name: 'English' })).toHaveFocus());
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());

@@ -7,7 +7,7 @@ import { makeT } from '@kit/strings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAIL_PLANS } from './fixtures';
 import { comparison } from './logic';
-import { emailTip, emailValue, parseMailPlans, type MailPlanLimits, type MailPlans } from './mail-plans';
+import { MAIL_DOMAIN, emailTip, emailValue, parseMailPlans, type MailPlanLimits, type MailPlans } from './mail-plans';
 import page from './page';
 import { compareTable } from './plans-compare-logic';
 import strings from './strings.en.json';
@@ -34,7 +34,7 @@ const emailLines = (tb: HTMLElement) => {
   return [...(tr?.querySelectorAll('th, td') ?? [])].slice(1).map((c) => [...c.querySelectorAll('.lines > .line')].map((l) => l.textContent ?? ''));
 };
 /** A value's mailboxes and sending put back into the cards' one line (`plans.emailValue`). */
-const asCardLine = ([mailboxes = '', sending = '']: string[]) => T('plans.emailValue', { mailboxes, sending });
+const asCardLine = ([mailboxes = '', sending = '']: string[]) => T('plans.emailValue', { mailboxes, domain: MAIL_DOMAIN, sending });
 /** The own-domain email note for a count of `n` (the address form is the cards' line, not the table's). */
 const domains = (n: string) => `Own domain email: up to ${n}`;
 const DOMAINS_ANY = 'Own domain email: no limit';
@@ -116,8 +116,12 @@ describe('the Email row of Compare plans', () => {
     const tb = await table();
     const [plus] = within(tb).getAllByRole('button', { name: T('plans.emailMailboxes', { count: 10, n: '10' }) });
     await userEvent.click(plus!);
-    expect(await screen.findByText(emailTip(PLUS, T))).toBeVisible();
-    expect(emailTip(PLUS, T)).toContain('Own domains: 1');
+    for (const r of emailTip(PLUS, T)) {
+      const label = await screen.findByText(r.label, { selector: 'dt' });
+      expect(label).toBeVisible();
+      expect(label.nextElementSibling?.textContent).toBe(`${r.value}${r.note ?? ''}`);
+    }
+    expect(emailTip(PLUS, T)).toContainEqual({ label: 'Own domains', value: '1' });
     expect(within(tb).queryAllByRole('link')).toEqual([]);
   });
 

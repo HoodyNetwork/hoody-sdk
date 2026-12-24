@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Reply                                                                                [× Close]
  Computers             │ Goes back to the sender.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ Recipients are fixed on a reply.                   
  Logs                  │ │ Re: Your invoice for October                                                               █
  Tunnels               │                                                                                              █
  Notes                 │ Message                                                                                      █
- AI                    │ ┃ Thanks                                                                                     █
+ AI    Waiting for you │ ┃ Thanks                                                                                     █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █
@@ -25,7 +25,7 @@ On atlas ▾             │ Recipients are fixed on a reply.                   
                        │                                                                                              █
                        │                                                                                              █
 Account                │                                                                                              █
- Plans & Billing       │                                                                                              ▀
+ Plans & Billing       │                                                                                              █
  Referrals             │
  Keys and tokens       │ ▸ Original email
  API                   │

@@ -24,12 +24,12 @@ export default [
   // in kit/perf.spec.ts: phones have no account menu, so it has no shot here.
   { name: 'perf-row', path: '?section=browser', waitForText: 'Performance mode', scrolled: true },
   { name: 'perf-on', path: '?section=browser', act: [{ click: 'role=switch[name="Performance mode"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=Performance mode on' }], waitForText: 'Performance mode', scrolled: true },
-  { name: 'twofa-off', path: '?section=two-step', state: 'twofa-off', waitForText: 'A password alone signs in', scrolled: true },
-  // The security checklist's Turn on (SecuritySummary onOpen('setup'), the first Turn on on the page; the two-step
-  // section's own comes later) opens the setup sheet on its first step.
-  { name: 'twofa-turn-on', state: 'twofa-off', waitForText: 'A password alone signs in', act: [{ click: 'role=button[name="Turn on"] >> nth=0' }, { waitFor: 'text=Step 1 of 2' }] },
+  { name: 'twofa-off', path: '?section=two-step', state: 'twofa-off', waitForText: 'password alone', scrolled: true },
+  // The page's first Turn on opens the setup sheet on its first step: in a terminal the security checklist's
+  // (SecuritySummary onOpen('setup')), on the web the Security card's two-step row.
+  { name: 'twofa-turn-on', state: 'twofa-off', waitForText: 'Two-step sign-in', act: [{ click: 'role=button[name="Turn on"] >> nth=0' }, { waitFor: 'text=Step 1 of 2' }] },
   { name: 'twofa-unfinished', path: '?section=two-step', state: 'twofa-unfinished', waitForText: 'Setup not finished', scrolled: true },
-  { name: 'twofa-low-codes', path: '?section=two-step', state: 'twofa-low', waitForText: 'Backup codes left: 2', scrolled: true },
+  { name: 'twofa-low-codes', path: '?section=two-step', state: 'twofa-low', waitForText: 'Backup codes', scrolled: true },
   { name: 'twofa-unreadable', path: '?section=two-step', state: 'twofa-unreadable', waitForText: 'Couldn', scrolled: true },
   { name: 'twofa-off-pending', state: 'twofa-pending', path: '?sheet=off', keys: PW_AND_CODE, waitForText: 'Turn off two-step sign-in?' },
   {
@@ -80,7 +80,7 @@ export default [
   { name: 'passcode-off', path: '?section=passcode', waitForText: 'Lock the Hub on this browser with a passcode.', scrolled: true },
   { name: 'passcode-set-sheet', path: '?sheet=lock-set', waitForText: 'Type it again', extra: ['390-dark'] },
   { name: 'passcode-set-mismatch', path: '?sheet=lock-set', keys: [...chars(LOCK), 'Tab', ...chars('730215'), 'Enter'], act: [{ waitFor: "The two passcodes don't match." }], waitForText: 'Type it again' },
-  { name: 'passcode-on', path: '?sheet=lock-set&section=passcode', keys: LOCK_SET, act: [...LOCK_ON, { click: 'css=[data-nav="passcode"]' }, { waitFor: 'What this protects' }], waitForText: 'Type it again', extra: ['390-dark'], scrolled: true },
+  { name: 'passcode-on', path: '?sheet=lock-set&section=passcode', keys: LOCK_SET, act: [...LOCK_ON, { click: 'css=[data-nav="security"]' }, { waitFor: 'What this protects' }], waitForText: 'Type it again', extra: ['390-dark'], scrolled: true },
   {
     name: 'passcode-change-wrong',
     path: '?sheet=lock-set&section=passcode',
@@ -88,7 +88,7 @@ export default [
     keys: LOCK_SET,
     act: [
       ...LOCK_ON,
-      { click: 'css=[data-section="passcode"] >> role=button[name="More passcode actions"]' },
+      { click: 'css=[data-place="passcode"] >> role=button[name="More passcode actions"]' },
       { click: 'role=menuitem[name="Change"]' },
       { fill: 'Enter your current passcode', text: '999999x' },
       { click: 'role=dialog >> role=button[name="Save"]' },
@@ -103,7 +103,7 @@ export default [
     keys: LOCK_SET,
     act: [
       ...LOCK_ON,
-      { click: 'css=[data-section="passcode"] >> role=button[name="More passcode actions"]' },
+      { click: 'css=[data-place="passcode"] >> role=button[name="More passcode actions"]' },
       { click: 'role=menuitem[name="Change"]' },
       { fill: 'Enter your current passcode', text: '999999x' },
       { fill: 'New passcode (optional)', text: '730215' },
@@ -120,7 +120,7 @@ export default [
     keys: LOCK_SET,
     act: [
       ...LOCK_ON,
-      { click: 'css=[data-section="passcode"] >> role=button[name="More passcode actions"]' },
+      { click: 'css=[data-place="passcode"] >> role=button[name="More passcode actions"]' },
       { click: 'role=menuitem[name="Remove"]' },
       { waitFor: 'The Hub stops locking on this browser.' },
     ],
@@ -134,7 +134,7 @@ export default [
     path: '?section=password',
     state: 'no-password',
     scrolled: true,
-    act: [{ click: 'css=[data-section="password"] >> role=button[name="Set a password"]' }, { waitFor: 'text=Check your inbox' }],
+    act: [{ click: 'css=[data-place="password"] >> role=button[name="Set a password"]' }, { waitFor: 'text=Check your inbox' }],
     waitForText: 'No password is set',
     extra: ['390-dark'],
   },
@@ -143,7 +143,7 @@ export default [
     path: '?section=password',
     state: 'no-password-rate',
     scrolled: true,
-    act: [{ click: 'css=[data-section="password"] >> role=button[name="Set a password"]' }, { waitFor: 'text=Too many tries' }],
+    act: [{ click: 'css=[data-place="password"] >> role=button[name="Set a password"]' }, { waitFor: 'text=Too many tries' }],
     waitForText: 'No password is set',
     extra: ['390-dark'],
   },

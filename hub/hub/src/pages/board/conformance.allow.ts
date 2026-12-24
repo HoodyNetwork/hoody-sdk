@@ -54,7 +54,7 @@ export const allow: PageAllow = {
     'parts/board.module.css': 1,
   },
   'layout.explain': {
-    'broadcast/Broadcast.tsx': 13,
+    'broadcast/Broadcast.tsx': 12,
     'parts/BoardView.tsx overlay:board-change-tile': 4, // Scoped to this overlay by its literal overlayId.
     'parts/DevToolsDialog.tsx overlay:board-devtools': 1, // Scoped to this overlay by its literal overlayId.
     'parts/RestartDialog.tsx overlay:board-restart-terminal': 1, // Scoped to this overlay by its literal overlayId.
@@ -62,13 +62,13 @@ export const allow: PageAllow = {
     'parts/TileCard.tsx': 2, // Combined guidance copy across the controls in this region.
   },
   'layout.explainGap': {
-    'broadcast/Broadcast.tsx': 4,
+    'broadcast/Broadcast.tsx': 3,
     'navCount.ts': 1,
     'options/Panel.tsx': 1,
     'options/Panel.tsx overlay:board-options-panel': 33, // Scoped to this overlay by its literal overlayId.
     'options/Rows.tsx overlay:board-options-panel': 104, // Scoped to this overlay by its literal overlayId.
     'options/ShellRow.tsx overlay:board-options-panel': 8, // Dynamic or helper-composed text in this region is opaque to static counting.
-    'parts/ProgramView.tsx overlay:board-pick-another': 15, // Scoped to this overlay by its literal overlayId.
+    'parts/ProgramView.tsx overlay:board-pick-another': 14, // Scoped to this overlay by its literal overlayId.
     'parts/RestartDialog.tsx overlay:board-restart-terminal': 1, // Scoped to this overlay by its literal overlayId.
     'view.tsx': 35, // Dynamic or helper-composed text in this region is opaque to static counting.
   },
@@ -95,7 +95,7 @@ export const allow: PageAllow = {
     'options/Panel.tsx': 1,
     'options/Panel.tsx overlay:board-options-panel': 2, // Scoped to this overlay by its literal overlayId.
     'parts/EmptySlot.tsx': 3, // the welcome is the kit EmptyState with Add (a Popover), Open a terminal and the recent picks as its action
-    'parts/Picker.tsx': 4,
+    'parts/Picker.tsx': 3,
     'parts/Tile.tsx': 1,
     'parts/TileCard.tsx': 1,
   },

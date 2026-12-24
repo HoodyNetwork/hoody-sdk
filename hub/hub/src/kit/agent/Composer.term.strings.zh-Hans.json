@@ -1,5 +1,9 @@
 {
-  "keys": "Enter 发送 · Alt+Enter 或 Ctrl+J 换行 · / 命令 · @ 文件 · PgUp 滚动",
+  "keys.send": "Enter 发送",
+  "keys.newLine": "Alt+Enter 或 Ctrl+J 换行",
+  "keys.commands": "/ 命令",
+  "keys.files": "@ 文件",
+  "keys.scroll": "PgUp 滚动",
   "attach": "附加文件",
   "pathLabel": "文件路径：",
   "remove": "移除",

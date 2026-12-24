@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]
  Home                  │ New mailbox                                                                          [× Close]
  Computers             │ A new inbox with its own address.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────

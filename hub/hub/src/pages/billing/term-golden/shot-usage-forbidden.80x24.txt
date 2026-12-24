@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -10,7 +10,7 @@
    Pro plan · Singapore · Runs until Dec 5, 2026, then stops · $25.00/mo
     · [□ off] Auto-renew off
    JP Tokyo Workshop                        ● Manual renewal   [Extend rental]
-   Dedicated server (bare metal) · Tokyo · Rental ends Nov 14, 2026
+   Bare metal · Tokyo · Rental ends Nov 14, 2026
     · Up to $35.00 for 30 more days
    US Vivid Hawk                            ● Free
    Ashburn · $0 · No renewal needed                                           █

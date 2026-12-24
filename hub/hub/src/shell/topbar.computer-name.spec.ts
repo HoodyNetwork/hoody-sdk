@@ -4,7 +4,7 @@
 // in English and in Arabic, whose state word is longer, under every offered look (a look's type scale changes both).
 import { expect, test, type Locator } from '@playwright/test';
 import { hubUrl } from '@app/e2e';
-import { DEFAULT_LOOK, LOOKS } from './looks';
+import { BASE_LOOK, DEFAULT_LOOK, LOOKS } from './looks';
 
 type Fit = { box: number; name: number; nameFull: number; word: number; wordFull: number; dot: number };
 
@@ -42,7 +42,8 @@ for (const look of LOOKS) for (const lang of ['en', 'ar'] as const) {
     await page.goto(url.toString());
     await page.locator('#hub-main').waitFor();
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
-    if (look !== DEFAULT_LOOK) await expect(page.locator('html')).toHaveAttribute('data-hx-look', look);
+    // The look that is drawn: the base look sets no attribute, the default is there without a stored pick.
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-hx-look'))).toBe(look === BASE_LOOK ? null : look);
     const picker = page.locator('[data-hub-switch="computer"]');
     await expect(picker).toBeVisible();
     // Control: with room, the name and the state word are whole and the dot is drawn.

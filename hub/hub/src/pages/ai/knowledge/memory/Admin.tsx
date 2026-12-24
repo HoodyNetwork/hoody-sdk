@@ -4,7 +4,7 @@
 // (admin.ts). What is said is only what the agent answered: a 200 to a tidy-up is "queued", never "finished"; a lost answer
 // is "may have gone through" with Check again (reads only) and Stop waiting, never a resend.
 import {
-  ActionMenu, Button, ConfirmEffect, IconButton, OutcomeBanner, TextButton, formatRelative, useStopQuestion, useStrings, type MenuEntry,
+  ActionMenu, Button, ConfirmEffect, OutcomeBanner, TextButton, formatRelative, useStopQuestion, useStrings, type MenuEntry,
 } from '@kit';
 import { useState } from 'react';
 import { type Admin as AdminState, type AdminChange, useConsolidation } from './admin';
@@ -102,8 +102,9 @@ function StopWaiting({ asked, setAsked, t, onConfirm }: { asked: boolean; setAsk
   );
 }
 
-/** "Manage memory", the notices of what was sent, and the tidy-up status the agent reports. */
-export function AdminBar({ admin, computer, realm, row, ready }: AdminBarProps) {
+/** "Manage memory", the page header's menu, with the questions its actions ask first. Shown only with a store resolved: only then can
+ *  anything be managed. */
+export function ManageMemory({ admin, realm, row }: Pick<AdminBarProps, 'admin' | 'realm' | 'row'>) {
   const t = useStrings(strings);
   const { project, tidy, erase, flush } = admin;
   const [asking, setAsking] = useState<'tidy' | 'erase' | null>(null);
@@ -118,35 +119,15 @@ export function AdminBar({ admin, computer, realm, row, ready }: AdminBarProps) 
     '-',
     { id: 'erase', label: t('erase'), description: t('erase.hint'), tone: 'danger', opens: true, isDisabled: !open || waiting, ...(reason ? { disabledReason: reason } : {}), onAction: () => setAsking('erase') },
   ];
-  const consolidation = useConsolidation(admin.at, project === '' ? undefined : project, ready && open);
   return (
-    <div className={s.bar}>
-      {ready && (
-        <div className={s.row}>
-          <ActionMenu
-            label={t('manage')}
-            items={items}
-            placement="bottom start"
-            trigger={<IconButton icon="dots" variant="ghost" size="sm" label={t('manage')} isDisabled={flush.busy} />}
-          />
-          <TidyStatus c={consolidation.data ?? null} project={project} name={name} t={t} onRefresh={() => void consolidation.refetch()} />
-        </div>
-      )}
-      <FlushNotice flush={flush} t={t} />
-      <Notice<{ queued: true }>
-        change={tidy}
-        t={t}
-        heldText={(n) => t('tidy.held', { name: n })}
-        {...(consolidation.data === null ? { heldExtra: t('tidy.heldNoStatus') } : {})}
-        nameOfHeld={(i) => nameOf(row, String(i.project ?? ''))}
+    <>
+      <ActionMenu
+        label={t('manage')}
+        items={items}
+        placement="bottom end"
+        // With its words: three dots alone say nothing of what they manage.
+        trigger={<Button size="sm" iconEnd="chevron-down" isDisabled={flush.busy}>{t('manage')}</Button>}
       />
-      <Notice<unknown>
-        change={erase}
-        t={t}
-        heldText={(n) => t('erase.held', { name: n })}
-        nameOfHeld={(i) => nameOf(row, String(i.project ?? ''))}
-      />
-      <HostNotice admin={admin} computer={computer} t={t} />
       <ConfirmEffect
         isOpen={asking === 'tidy'}
         onOpenChange={(o) => !o && setAsking(null)}
@@ -174,6 +155,33 @@ export function AdminBar({ admin, computer, realm, row, ready }: AdminBarProps) 
           void erase.run({ ...admin.at, project });
         }}
       />
+    </>
+  );
+}
+
+/** Under the realm band: the tidy-up status the agent reports, and the notices of what was sent. */
+export function AdminBar({ admin, computer, row, ready }: AdminBarProps) {
+  const t = useStrings(strings);
+  const { project, tidy, erase, flush } = admin;
+  const consolidation = useConsolidation(admin.at, project === '' ? undefined : project, ready && project !== '' && row !== null);
+  return (
+    <div className={s.bar}>
+      {ready && <TidyStatus c={consolidation.data ?? null} project={project} name={nameOf(row, project)} t={t} onRefresh={() => void consolidation.refetch()} />}
+      <FlushNotice flush={flush} t={t} />
+      <Notice<{ queued: true }>
+        change={tidy}
+        t={t}
+        heldText={(n) => t('tidy.held', { name: n })}
+        {...(consolidation.data === null ? { heldExtra: t('tidy.heldNoStatus') } : {})}
+        nameOfHeld={(i) => nameOf(row, String(i.project ?? ''))}
+      />
+      <Notice<unknown>
+        change={erase}
+        t={t}
+        heldText={(n) => t('erase.held', { name: n })}
+        nameOfHeld={(i) => nameOf(row, String(i.project ?? ''))}
+      />
+      <HostNotice admin={admin} computer={computer} t={t} />
     </div>
   );
 }

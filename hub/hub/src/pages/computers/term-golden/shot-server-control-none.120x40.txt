@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Bright Lynx                                                                          [× Close]
 ▌Computers             │ Frankfurt · Shared hardware · Payment overdue
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Email               3 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- Domains               │ │                                                                                           │█
- Board                 │ │     ◷   This server                                                                       │█
- Demo                  │ │         Payment overdue                                                                   │█
- Vault                 │ │                                                                                           │█
-                       │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
-On atlas ▾             │                                                                                              █
- Programs              │ ── About this server ────────────────────────────────────────────────────────────────────────█
- Schedules             │ Technical name                                                                   fra-7 ⧉ copy█
- Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Logs                  │ Server ID                                                                         5e00…0007 ⧉█
- Tunnels               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Notes                 │ Plan                                                                                     Paid█
- AI                    │ ─────────────────────────────────────────────────────────────────────────────────────────────▀
- VMs                   │ Place                                                                            DE Frankfurt
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Status                                                                      ✗ Payment overdue
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Kind                                                                          Shared hardware
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │
-Account                │
- Plans & Billing       │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────
- Referrals             │ What the Medium plan gives this server.
- Keys and tokens       │ Computers                                                                                   8
- API                   │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Notifications      26 │ vCPU                                                                                        4
- Account               │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Memory                                                                                   8 GB
- + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │ Disk                                                                                    80 GB
- Support             2 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
+ Domains               │ █ borealis › ● Running   █ ember › ✗ Failed                                                  █
+ Board                 │                                                                                              █
+ Demo                  │                                                                                              █
+ Vault                 │ ── About this server ────────────────────────────────────────────────────────────────────────█
+                       │ Technical name                                                                   fra-7 [copy]█
+On atlas ▾             │ Server ID       5e00…0007 [copy]                                                             █
+ Programs              │ Plan            Paid                                                                         █
+ Schedules             │ Place           DE Frankfurt                                                                 █
+ Scripts               │ Status          ✗ Payment overdue                                                            █
+ Logs                  │ Kind            Shared hardware                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█
+ VMs                   │ What the Medium plan gives this server.                                                      █
+                       │ Computers               8                                                                    █
+                       │ vCPU                    4                                                                    █
+                       │ Memory                  8 GB                                                                 █
+                       │ Disk                    80 GB                                                                █
+                       │ Disk speed              200 MiB/s                                                            █
+                       │ Network                 500 Mbps                                                             █
+Account                │ Snapshots per computer  3
+ Plans & Billing       │ Custom computer URLs    5
+ Referrals             │ Bot URLs                10
+ Keys and tokens       │ Free AI                 Plus 4×
+ API                   │
+ Notifications      26 │
+ Account               │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+                       │ This server's CPU, memory and disk space are shared by all the computers
+ + Rent servers        │ on it.
+ Guide                 │ CPU 37%
+ Support             2 │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Unpaid since Oct 20, 2026 · $12.00/mo                                                 Pay now
  Page shortcuts paused

@@ -45,6 +45,11 @@ describe('exportMarkdown', () => {
     expect(lines(md)).toContain('- Edit file · `/a/b.ts` · may have run · This step may have run.');
     expect(md).not.toMatch(/failed/i);
   });
+  it('a step a person refused is Denied in the file, not failed', () => {
+    const md = exportMarkdown(snap({ blocks: [{ k: 'steps', key: 't', label: 'x', state: 'denied', rows: [{ id: 's', state: 'denied', verb: 'Run', summary: 'make' }] }] }), W);
+    expect(lines(md)).toContain('- Run · `make` · Denied');
+    expect(md).not.toMatch(/failed/i);
+  });
   it('a backtick in a step\'s input cannot end its code span', () => {
     const md = exportMarkdown(snap({ blocks: [{ k: 'steps', key: 't', label: 'x', state: 'ok', rows: [{ id: 's', state: 'failed', verb: 'Run', summary: 'echo `x` y' }] }] }), W);
     expect(lines(md)).toContain("- Run · `echo 'x' y` · failed");

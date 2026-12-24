@@ -1,6 +1,7 @@
 // Link.term: the web component's observable behaviours, each held here.
 // - TextButton: underlined words; Enter presses (onPress with a press event); busy "…" and no press; a disabled one
 //   with a reason stays focusable, does nothing and shows the reason while focused
+// - what is off (TextButton, Link) is dim and not underlined, so it differs with no colour too
 // - Link: Enter calls onPress (and goes to a Hub path: router, not exercised here); an href that holds an id shows the
 //   mask (••••) and never puts the address on screen
 // - ExtLink: the address with its scheme and ⇗; empty = —; not a web address = plain text; a secret address (asked
@@ -10,7 +11,7 @@
 // - pure (Link.pure.ts): webAddress, secretShape, holdsId, safeShown, resetExtLinkNotes
 import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
-import { Box, FocusRoot, Text } from '../../term/prim';
+import { Box, FocusRoot, Text, setColourTier } from '../../term/prim';
 import { ExtLink, Link, TextButton, autolink } from './Link';
 import { holdsId, resetExtLinkNotes, safeShown, secretShape, webAddress } from './Link.pure';
 
@@ -65,6 +66,31 @@ test('TextButton: each tone presses once per Enter, Space and click', async () =
     await t.settle();
     expect({ tone, got }).toEqual({ tone, got: ['press', 'press', 'press'] });
     t.renderer.destroy();
+  }
+});
+
+test('with no colour, what is off still differs: dim and not underlined', async () => {
+  setColourTier('mono');
+  try {
+    const t = await drawTest(
+      <FocusRoot>
+        <Box dir="column">
+          <TextButton>Start now</TextButton>
+          <TextButton isDisabled>Start later</TextButton>
+          <Link href="https://example.com/a">Open one</Link>
+          <Link href="https://example.com/b" isDisabled>Open two</Link>
+        </Box>
+      </FocusRoot>,
+      { width: 40, height: 5 },
+    );
+    await t.settle();
+    const spans = (t.captureSpans().lines as unknown as { spans: { text: string; attributes?: number }[] }[]).flatMap((l) => l.spans);
+    // OpenTUI's attribute bits: 2 dim, 8 underline.
+    const look = (words: string): number => (spans.find((x) => x.text.includes(words))!.attributes ?? 0) & 10;
+    expect([look('Start now'), look('Start later'), look('Open one'), look('Open two')]).toEqual([8, 2, 8, 2]);
+    t.renderer.destroy();
+  } finally {
+    setColourTier('truecolor');
   }
 });
 

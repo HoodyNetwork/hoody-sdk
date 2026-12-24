@@ -7,7 +7,7 @@
 //   unknown / throw -> they leave the composer and are never put on another send (the row's own key holds them).
 // While a turn runs or an approval waits nothing stops the next message being prepared: files are added as at any time, and Send
 // queues a message with an image (kit/agent/queuedSend.ts) and sends it once when the turn is over.
-import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, queryClient, reply } from '@core';
+import { agent, answers, bootFixtureCore, chooseComputer, chooseNoComputer, fixtureWorld, queryClient, reply } from '@core';
 import { can, provideActiveConversations, type ActiveConversationProvider, type ActiveSource, type CapFacts, type ConvSnapshot, type Draft, type SendOutcome, type ShellData } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
@@ -24,6 +24,8 @@ import { chatRules } from './fixtures.chats';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
 import { resetQueuedForTests } from '@kit/agent/queuedSend';
 import kc from '@kit/agent/Conversation.strings.en.json';
+import { GATE_SEND } from '@kit/agent/gateSend';
+import { lostFiles } from './lostFiles';
 import strings from './Conversation.strings.en.json';
 
 const atlas = fixtureWorld.computers[0]!;
@@ -80,6 +82,8 @@ async function open(h: Fake, strict = false) {
     );
     await router.load();
   });
+  // The chat opens once its computer is known (the computer list read whole, chatComputer): its composer is there then.
+  await waitFor(() => expect(box()).toBeTruthy());
   return router;
 }
 const box = () => screen.getByRole('textbox', { name: kc['agent.composer'] }) as HTMLTextAreaElement;
@@ -113,6 +117,7 @@ afterEach(() => {
   cleanup();
   resetAttemptsForTests();
   resetQueuedForTests();
+  lostFiles.clear();
   provideActiveConversations(null);
   queryClient.clear();
   vi.restoreAllMocks();
@@ -301,6 +306,29 @@ describe('images and text files in the AI tab composer', () => {
     await waitFor(() => expect(chips()).toHaveLength(1));
     expect(within(screen.getByRole('list', { name: kc['agent.attList'] })).getByText('b.png')).toBeTruthy();
     expect(revoked).toEqual([created[0]]);
+  });
+
+  // The chat runs on its own computer: All computers in the top bar, or another computer there, changes nothing in it.
+  it('All computers in the top bar, then a computer again: the open chat stays as it is, with its text and attached files', async () => {
+    const h = fake(async () => ({ k: 'done' }));
+    await open(h);
+    await add(png('a.png'), txt('b.txt', 'hello'));
+    await waitFor(() => expect(chips()).toHaveLength(2));
+    await type('What is on these?');
+    const composer = box();
+    await act(async () => { chooseNoComputer(); await new Promise((r) => setTimeout(r, 50)); });
+    // The same box; it now names the chat's computer, as the top bar shows none.
+    expect(screen.getByRole('textbox', { name: strings['conv.composerOn'].replace('{{computer}}', 'atlas') })).toBe(composer);
+    expect(composer.value).toBe('What is on these?');
+    expect(chips()).toHaveLength(2);
+    await act(async () => { chooseComputer(atlas); await new Promise((r) => setTimeout(r, 50)); });
+    expect(box()).toBe(composer);
+    expect(chips()).toHaveLength(2);
+    expect(revoked).toEqual([]);
+    await act(async () => { chooseNoComputer(); await new Promise((r) => setTimeout(r, 50)); });
+    await pressSend();
+    expect(lastDraft(h)).toMatchObject({ text: 'What is on these?' });
+    expect(lastDraft(h).images?.map((i) => i.name)).toEqual(['a.png']);
   });
 
   it('a read that ends after the chat changed adds nothing there and lets its thumbnail go', async () => {
@@ -518,6 +546,33 @@ describe('images and text files in the AI tab composer', () => {
       expect(box().value).toHaveLength(MAX_TEXT + 1);
     });
 
+    it('...and when the chat is then left and opened again: the text is there, its file is said to be gone, and nothing says the message "is still here"', async () => {
+      const h = fake(async () => ({ k: 'done' }), RUNNING);
+      const router = await open(h);
+      await queuedWith(h);
+      await type('x'.repeat(MAX_TEXT + 1));
+      h.setFacts(IDLE);
+      await waitFor(() => expect(note('conv.queued.kept')).toBe(true));
+      await act(async () => { router.history.push(`/ai/c/s-other?computer=${HANDLE}&realm=${PERSONAL}`); });
+      await waitFor(() => expect(chips()).toHaveLength(0));
+      await act(async () => { router.history.push(`/ai/c/${SID}?computer=${HANDLE}&realm=${PERSONAL}`); });
+      await waitFor(() => expect(note('conv.att.gone')).toBe(true));
+      expect(note('conv.queued.kept')).toBe(false);
+      expect(box().value).toHaveLength(MAX_TEXT + 1);
+      expect(h.send).not.toHaveBeenCalled();
+    });
+
+    it('a queued message whose chat was left is said once: its own note asks for the files, no second line does', async () => {
+      const h = fake(async () => ({ k: 'done' }), RUNNING);
+      const router = await open(h);
+      await queuedWith(h);
+      await act(async () => { router.history.push(`/ai/c/s-other?computer=${HANDLE}&realm=${PERSONAL}`); });
+      await waitFor(() => expect(chips()).toHaveLength(0));
+      await act(async () => { router.history.push(`/ai/c/${SID}?computer=${HANDLE}&realm=${PERSONAL}`); });
+      await waitFor(() => expect(note('conv.queued.left')).toBe(true));
+      expect(note('conv.att.gone')).toBe(false);
+    });
+
     it('a refused send at the turn end keeps the chips and offers Send it now, as any refused send', async () => {
       const h = fake(async () => ({ k: 'refused', code: 'not_sent' }), RUNNING);
       await open(h);
@@ -590,9 +645,52 @@ describe('images and text files in the AI tab composer', () => {
       await open(h);
       await type(draft);
       expect(box()).toHaveAccessibleDescription(strings['conv.gate.skipQuestion']);
+      // A draft that starts with "/" waits while the command list is read (kit Composer, listHold): press once Send is free.
+      // The held button is aria-disabled (it keeps its reason readable), which toBeEnabled does not see.
+      await waitFor(() => expect(screen.getByRole('button', { name: kc['agent.send'] })).not.toHaveAttribute('aria-disabled', 'true'));
       await pressSend();
       await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
       expect(lastDraft(h).text).toBe(draft);
+    });
+
+    it('a question that arrives while the person writes is not skipped by the first Enter: nothing goes, the text stays, a second one sends', async () => {
+      const real = GATE_SEND.now;
+      let now = 1000;
+      GATE_SEND.now = () => now;
+      try {
+        const gates: ConvSnapshot['gates'][number][] = [];
+        const h = fake(async () => ({ k: 'done' }), RUNNING, gates);
+        await open(h);
+        await type('Use the staging database');
+        gates.push(question);
+        h.setFacts({ ...RUNNING, gate: 'question', skipQuestion: 'next_step' });
+        const enter = async () => { await act(async () => { fireEvent.keyDown(box(), { key: 'Enter' }); }); };
+        await enter();
+        expect(h.send).not.toHaveBeenCalled();
+        expect(box()).toHaveValue('Use the staging database');
+        expect(screen.getByText(kc['agent.heldQuestion'])).toBeVisible();
+        expect(note('conv.gate.skipQuestion')).toBe(false);
+        now += GATE_SEND.ms;
+        await enter();
+        await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+        expect(lastDraft(h).text).toBe('Use the staging database');
+        expect(screen.queryByText(kc['agent.heldQuestion'])).toBeNull();
+      } finally { GATE_SEND.now = real; }
+    });
+
+    it.each([
+      ['an approval, which a message never declines', { gate: 'confirm' as const }, { ...question, gate: { kind: 'confirm' as const, tool: 'bash', risk: '', params: null } }],
+      ['a helper\'s question, which a message never skips', { gate: 'question' as const }, { ...question, helper: true }],
+    ])('%s holds no message back', async (_name, facts, card) => {
+      const gates: ConvSnapshot['gates'][number][] = [];
+      const h = fake(async () => ({ k: 'done' }), RUNNING, gates);
+      await open(h);
+      await type('Use the staging database');
+      gates.push(card as unknown as ConvSnapshot['gates'][number]);
+      h.setFacts({ ...RUNNING, ...facts });
+      await pressSend();
+      await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(kc['agent.heldQuestion'])).toBeNull();
     });
 
     it('Cancel belongs to the question, leaving a typed message in the composer', async () => {
@@ -676,6 +774,114 @@ describe('images and text files in the AI tab composer', () => {
     expect(revoked).toEqual([created[0]]);
     cleanup();
     expect([...revoked].sort()).toEqual([...created].sort());
+  });
+
+  describe('files that went away with the text box', () => {
+    const gone = () => screen.queryByText(strings['conv.att.gone']) !== null;
+    const away = async (router: Awaited<ReturnType<typeof open>>) => { await act(async () => { router.history.push(`/ai/c/s-other?computer=${HANDLE}&realm=${PERSONAL}`); }); await waitFor(() => expect(chips()).toHaveLength(0)); };
+    const back = async (router: Awaited<ReturnType<typeof open>>) => { await act(async () => { router.history.push(`/ai/c/${SID}?computer=${HANDLE}&realm=${PERSONAL}`); }); await act(async () => { await new Promise((r) => setTimeout(r, 50)); }); };
+
+    it('the chat left and opened again: the text is there and the box says the files are not, only in this chat; files added again end it', async () => {
+      const h = fake(async () => ({ k: 'done' }));
+      const router = await open(h);
+      await add(png('a.png'));
+      await waitFor(() => expect(chips()).toHaveLength(1));
+      await type('look at this');
+      expect(gone()).toBe(false);
+      await away(router);
+      expect(gone()).toBe(false);
+      await back(router);
+      expect(box().value).toBe('look at this');
+      expect(gone()).toBe(true);
+      await add(png('a.png'));
+      await waitFor(() => expect(chips()).toHaveLength(1));
+      expect(gone()).toBe(false);
+      expect(h.send).not.toHaveBeenCalled();
+    });
+
+    it('the box gone for a moment while the chat stays: said too; a message sent without them, or Dismiss, ends it', async () => {
+      const h = fake(async () => ({ k: 'done' }));
+      await open(h);
+      const blink = async () => {
+        await act(async () => { provideActiveConversations(null); });
+        await waitFor(() => expect(screen.queryByRole('textbox', { name: kc['agent.composer'] })).toBeNull());
+        await act(async () => { provideActiveConversations(h.p); });
+        await waitFor(() => expect(box()).toBeTruthy());
+      };
+      await add(txt('n.txt', 'one\n'));
+      await waitFor(() => expect(chips()).toHaveLength(1));
+      await blink();
+      expect(gone()).toBe(true);
+      await type('without it');
+      await pressSend();
+      expect(lastDraft(h).files).toBeUndefined();
+      expect(gone()).toBe(false);
+      await add(txt('n.txt', 'one\n'));
+      await waitFor(() => expect(chips()).toHaveLength(1));
+      await blink();
+      expect(gone()).toBe(true);
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.att.dismiss'] })); });
+      expect(gone()).toBe(false);
+    });
+
+    it.each([
+      ['refused: the text is back without them, and that is said', { k: 'refused', code: 'not_sent' } as SendOutcome, true],
+      ['taken: nothing to say', { k: 'done' } as SendOutcome, false],
+      ['no answer: nothing to say, the message holds them', { k: 'unknown' } as SendOutcome, false],
+    ])('the chat left while a message with a file is on its way, then %s', async (_n, outcome, said) => {
+      let answer!: (o: SendOutcome) => void;
+      const h = fake(() => new Promise<SendOutcome>((r) => { answer = r; }));
+      const router = await open(h);
+      await add(txt('n.txt', 'one\n'));
+      await waitFor(() => expect(chips()).toHaveLength(1));
+      await type('read it');
+      await pressSend();
+      await away(router);
+      await back(router);
+      expect(gone()).toBe(false);
+      await act(async () => { answer(outcome); await Promise.resolve(); });
+      await waitFor(() => expect(gone()).toBe(said));
+      expect(h.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('back in the chat, a file is added before that message is refused: the files it had are still said to be gone, until more are added', async () => {
+      let answer!: (o: SendOutcome) => void;
+      const h = fake(() => new Promise<SendOutcome>((r) => { answer = r; }));
+      const router = await open(h);
+      await add(txt('first.txt', 'one\n'));
+      await waitFor(() => expect(chips()).toHaveLength(1));
+      await type('read it');
+      await pressSend();
+      await away(router);
+      await back(router);
+      await add(txt('next.txt', 'two\n'));
+      await waitFor(() => expect(chips()).toHaveLength(1));
+      expect(gone()).toBe(false);
+      await act(async () => { answer({ k: 'refused', code: 'not_sent' }); await Promise.resolve(); });
+      await waitFor(() => expect(gone()).toBe(true));
+      expect(chips()).toHaveLength(1);
+      await add(txt('first.txt', 'one\n'));
+      await waitFor(() => expect(chips()).toHaveLength(2));
+      expect(gone()).toBe(false);
+    });
+  });
+
+  it.each([['taken', { k: 'done' } as SendOutcome], ['refused', { k: 'refused', code: 'not_sent' } as SendOutcome]])('a file added while an earlier message is on its way, the chat then left, the message %s: the added file is said to be gone', async (_n, outcome) => {
+    let answer!: (o: SendOutcome) => void;
+    const h = fake(() => new Promise<SendOutcome>((r) => { answer = r; }));
+    const router = await open(h);
+    await add(txt('first.txt', 'one\n'));
+    await waitFor(() => expect(chips()).toHaveLength(1));
+    await type('read it');
+    await pressSend();
+    await add(txt('next.txt', 'two\n'));
+    await waitFor(() => expect(chips()).toHaveLength(2));
+    await act(async () => { router.history.push(`/ai/c/s-other?computer=${HANDLE}&realm=${PERSONAL}`); });
+    await waitFor(() => expect(chips()).toHaveLength(0));
+    await act(async () => { answer(outcome); await Promise.resolve(); });
+    await act(async () => { router.history.push(`/ai/c/${SID}?computer=${HANDLE}&realm=${PERSONAL}`); });
+    await waitFor(() => expect(screen.queryByText(strings['conv.att.gone'])).not.toBeNull());
+    expect(h.send).toHaveBeenCalledTimes(1);
   });
 
   it('a read that ends after the composer left keeps nothing: its thumbnail is let go', async () => {

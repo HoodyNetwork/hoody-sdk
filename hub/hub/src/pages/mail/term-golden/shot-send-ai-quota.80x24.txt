@@ -6,7 +6,7 @@
  │   filter for this mailbox.                                                 █
                                                                               █
  From                                                                         █
- │ ada@hoody.email ▾
+ │ ada@hoody.email ▾                                                          ▀
 
  To
  │ ___________________________________________________________________________

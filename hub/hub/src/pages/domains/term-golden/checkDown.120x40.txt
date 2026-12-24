@@ -6,35 +6,35 @@
  Email               3 │   Your domains   Find a domain   Prices   Contacts
 ▌Domains               │  ───────────────━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │
- Vault                 │    What would you like to call it?
+ Demo                  │                                                                                              █
+ Vault                 │    What would you like to call it?                                                           █
+                       │                                                                                              █
+On atlas ▾             │    │ Try a name or a full domain                        Check                                █
+ Programs              │                                                                                              █
+ Schedules             │    Endings to check                                                                          █
+ Scripts               │    (•) Suggested  ( ) Cheapest first year                                                    █
+ Logs                  │    Enter a name without an ending to compare options.                                        █
+ Tunnels               │                                                                                              █
+ Notes                 │  Popular endings                                                               See all prices█
+ AI    Waiting for you │                                                                                              █
+ VMs                   │                                                                                              █
+                       │    .com                           .net                           .org                        █
+                       │    $18.99 / yr                    $19.99 / yr                    $17.99 / yr                 █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │    .dev          Lowest here      .app                           .ai                         █
+Account                │    $16.99 / yr                    $19.99 / yr                    $69.99 / yr                 █
+ Plans & Billing       │                                                                  2 years minimum             █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │  More low-priced endings                                                                     █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
+                       │    .xyz                           .shop                          .cloud                      █
+ + Rent servers        │    $1.99 first year               $2.99 first year               $4.99 first year            █
+ Guide                 │    ! Renews at $14.99 / yr        ! Renews at $39.99 / yr        ! Renews at $24.99 / yr
+ Support             2 │
                        │
-On atlas ▾             │    │ Try a name or a full domain                         Check
- Programs              │
- Schedules             │    Enter a name without an ending to compare options.
- Scripts               │
- Logs                  │  Popular endings                                                                See all prices
- Tunnels               │
- Notes                 │
- AI                    │    .com                           .net                            .org
- VMs                   │    $18.99 / yr                    $19.99 / yr                     $17.99 / yr
-                       │
-                       │
-                       │
-                       │    .dev          Lowest here      .app                            .ai
-                       │    $16.99 / yr                    $19.99 / yr                     $69.99 / yr
-                       │                                                                   2 years minimum
-Account                │
- Plans & Billing       │
- Referrals             │  Cheapest endings
- Keys and tokens       │
- API                   │
- Notifications      26 │    .page                          .cc                             .me
- Account               │    $12.99 / yr                    $15.99 / yr                     $22.99 / yr
-                       │
- + Rent servers        │
- Guide                 │
- Support             2 │    .blog                          .studio                         .site
-                       │    $27.99 / yr                    $28.99 / yr                     $29.99 / yr
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

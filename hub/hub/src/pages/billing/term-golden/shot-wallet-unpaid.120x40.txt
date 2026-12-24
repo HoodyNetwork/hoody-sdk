@@ -12,29 +12,29 @@
 On atlas ▾             │  │   $120.00                                                                                │█
  Programs              │  │                                                                                          │█
  Schedules             │  │                                                                                          │█
- Scripts               │  │   Use your balance for servers and renewals.                                             │█
- Logs                  │  │   Review AI usage Reservation history                                                    │█
- Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │  Your servers                                                                                █
+ Scripts               │  │   Pays for servers and domains. Bonus and Referral credit normally pay for servers       │█
+ Logs                  │  │   only.                                                                                  │█
+ Tunnels               │  │   Review AI usage Your reservations                                                      │█
+ Notes                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ AI    Waiting for you │                                                                                              █
+ VMs                   │                                                                                              █
+                       │  Your servers                                                                                █
                        │                                                                                              █
                        │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
                        │                                                                                              █
                        │    DE Bright Lynx                                                         ✗ On hold [Pay now]█
                        │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                     █
-                       │                                                                                              █
 Account                │                                                                                              █
-▌Plans & Billing       │                                                                                              ▀
- Referrals             │  AI usage & limits
- Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- API                   │
- Notifications      26 │                                                         1 server  [↻ Refresh]  View options ▾
- Account               │
-                       │    B Bright Lynx · Pro · Included Hoody AI
- + Rent servers        │    Chat             ██████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  20%
- Guide                 │    Quick decisions  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
- Support             2 │    Web search       ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
-                       │    Speech           Not on this server
-hub.example.test       │    Transcription    Not on this server
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  AI usage & limits
+ API                   │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Notifications      26 │
+ Account               │                                                         1 server  [↻ Refresh]  View options ▾
+                       │
+ + Rent servers        │    B Bright Lynx · Pro · Included Hoody AI
+ Guide                 │    Chat             ██████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  20%
+ Support             2 │    Quick decisions  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
+                       │    Web search       ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
+hub.example.test       │    Speech           Not on this server
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

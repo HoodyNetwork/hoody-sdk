@@ -73,8 +73,10 @@ export function stepSteady<P extends { k: string }>(s: SteadyState<P>, target: P
   // A phase came back while the bar waited to leave or was leaving: the same run goes on, in the same element.
   const base: SteadyState<P> = s.goneAt !== null || s.leavingAt !== null ? { ...s, goneAt: null, leavingAt: null } : s;
   if (want === base.line) {
-    // The same line: nothing waits (the host draws the target's own facts under it, see useSteadyPhase).
-    const next = base.askedAt === null && (base.live || !liveNow) ? base : { ...base, askedAt: null, live: base.live || liveNow };
+    // The same line: nothing waits (the host draws the target's own facts under it, see useSteadyPhase). What it says is kept, so a
+    // line held over or leaving is the last one drawn, never an earlier step. Compared by content: the host makes a new target each time.
+    const same = JSON.stringify(base.shown) === JSON.stringify(target);
+    const next = same && base.askedAt === null && (base.live || !liveNow) ? base : { ...base, shown: same ? base.shown : target, askedAt: null, live: base.live || liveNow };
     return { s: next, wake: null };
   }
   const askedAt = base.askedAt ?? now;

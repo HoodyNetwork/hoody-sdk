@@ -179,6 +179,9 @@ describe('lackOf answers as the server checks', () => {
       expect(lackOf(method, tpl, path, held(DL), false)).toBeNull();
     }
   });
+  it('the API\'s refusal of addresses names their right', () => {
+    expect(LACKS_SENTENCES['This token does not have permission to manage addresses']).toBe('resources.addresses');
+  });
   it('billing details: the server-dependent leaf is a known leaf, and its exact 403 sentence names it', () => {
     expect(SERVER_DEPENDENT_LEAVES).toEqual(['financial.billing.read_details']);
     expect(routeLeaves()).toContain('financial.billing.read_details');

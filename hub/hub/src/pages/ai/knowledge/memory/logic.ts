@@ -335,8 +335,8 @@ export function recordOf(raw: unknown, kind: Kind): MemoryRecord {
   const name = str(pick(r, 'name', 'Name'));
   const id = kind === 'slot' ? name : idOf(pick(r, 'id', 'ID'));
   if (!id) throw new Error('not a record');
-  // Records are the daemon's Go structs (Memory, Lesson, Slot, Observation) sent without json names, so the Go
-  // spelling is read too. An observation's text is its narrative and its time its TS.
+  // A record's fields can come capitalized, so that spelling is read too. An observation's text is its narrative and
+  // its time its TS.
   const obs = kind === 'observation';
   const wire: Record<ProofField, unknown> = {
     content: obs ? pick(r, 'narrative', 'Narrative') : pick(r, 'content', 'Content'),

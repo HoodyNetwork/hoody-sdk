@@ -1,0 +1,11 @@
+{
+  "state.running": "قيد التشغيل",
+  "state.starting": "قيد البدء",
+  "state.stopped": "متوقف",
+  "state.paused": "متوقف مؤقتًا",
+  "state.failed": "فشل",
+  "state.unknown": "الحالة غير معروفة",
+  "state.expired": "منتهي الصلاحية",
+  "state.gone": "لم يعد موجودا",
+  "state.reinstalled": "أعيد تثبيت الخادم"
+}

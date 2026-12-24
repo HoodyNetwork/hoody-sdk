@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
  Weather lookup  ● Working                                                  [⋯]
  /weather  ·  atlas
-
   Overview   Code   Test   Settings
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
                                                                               █
  Address                                                                      █
  People and programs call your script at this address.                        █
- https://atlas-exec-1.cloud.example.test/weather ⧉ copy ⓘ                     █
-                                                                              ▀
- Computer                                                                atlas
- ─────────────────────────────────────────────────────────────────────────────
- File                                                               weather.ts
- ─────────────────────────────────────────────────────────────────────────────
- Schedule                                                                 None
- ─────────────────────────────────────────────────────────────────────────────
- Key                                              Open to anyone with the link
- ─────────────────────────────────────────────────────────────────────────────
+ https://atlas-exec-1.cloud.example.test/weather [copy] ⓘ                     █
+                                                                              █
+ Computer  atlas                                                              █
+ File      weather.ts
+ Schedule  None
+ Key       Open to anyone with the link
 
+
+ Last 24 hours                                         [Open failures in Logs]
+  Calls                     Failed                    Typical time
+  412                       ✗ 3                       38 ms
+ ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃
  ──────────────────────────────────────────────────────────────────────────────
                                               [▷ Try it]  [✦ Ask the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

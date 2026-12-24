@@ -6,7 +6,7 @@
  Email               3 │  · Your server is being replaced.
  Domains               │
  Board                 │    [Your servers]  Refresh
- Demo                  │  Read the 2-minute Guide
+ Demo                  │  Read the Guide
  Vault                 │
                        │
 On this computer       │

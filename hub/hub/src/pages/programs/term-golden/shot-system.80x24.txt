@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  hoody-agent  ● Running                                    + Launch an app  [⋯]
-
  ── At a glance ──────────────────────────────────────────────────────────────█
- Kind                                                         System program ⓘ█
- ─────────────────────────────────────────────────────────────────────────────█
- Up                                                                     5 days█
- ─────────────────────────────────────────────────────────────────────────────█
- Restarts                                        Starts again whenever it ends█
- ─────────────────────────────────────────────────────────────────────────────█
+ Kind      System program ⓘ                                                   █
+ Up        5 days                                                             █
+ Restarts  Starts again whenever it ends                                      █
                                                                               █
- ── Ports ────────────────────────────────────────────────────────────────────▀
- No alias for system programs: their address still shows which computer
- they run on.
- 15000 ✓ Running                                                           [⋯]
-
- ── Sandbox ──────────────────────────────────────────────────────────────────
- Limits what this program can reach: files, network and resources.
+ ── Ports ────────────────────────────────────────────────────────────────────█
+ No alias for system programs: their address still shows which computer       █
+ they run on.                                                                 █
+ 15000 ✓ Running                                                           [⋯]█
+                                                                              █
+ ── Sandbox ──────────────────────────────────────────────────────────────────█
+ Limits what this program can reach: files, network and resources.            █
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ RIGHT NOW                                                                 │
+ │ System programs keep the sandbox they ship with. You can view it          │
+ │ here but not change it.                                                   │
+ └───────────────────────────────────────────────────────────────────────────┘
+
  ──────────────────────────────────────────────────────────────────────────────
                                                           [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

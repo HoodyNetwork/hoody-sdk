@@ -1,0 +1,4 @@
+# core/themeApply.ts and core/themeApply.fake.ts as the designer was first built against them (SHA-256). A record only:
+# no test reads it. They are not the designer's files: a change to this seam starts in core/.
+e0e12918c8c21732cdf84f2a52283105fc0a5bfd535bbdec2821eb2eb747a15b  themeApply.ts
+e6d1ba2532044f73037239dd7a23168dc8cdc53c5283917485318c27d5993458  themeApply.fake.ts

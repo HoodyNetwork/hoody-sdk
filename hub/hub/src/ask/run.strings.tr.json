@@ -1,0 +1,18 @@
+{
+  "run.on": "{{name}} iş akışı çalışıyor",
+  "run.step": "{{name}} iş akışı · {{step}}",
+  "run.stepOf": "{{name}} iş akışı · adım {{n}}/{{total}}: {{step}}",
+  "run.completed": "{{name}} iş akışı tamamlandı",
+  "run.completedIn": "{{name}} iş akışı tamamlandı · {{time}} sürdü",
+  "run.failed": "{{name}} iş akışı başarısız oldu",
+  "run.failedAfter": "{{name}} iş akışı başarısız oldu · {{time}} sonra",
+  "run.cancelled": "{{name}} iş akışı durduruldu",
+  "run.cancelledAfter": "{{name}} iş akışı durduruldu · {{time}} sonra",
+  "run.ended": "{{name}} iş akışı artık çalışmıyor",
+  "run.now": "{{name}} çalışıyor",
+  "run.nowOf": "{{name}} çalışıyor, adım {{n}}/{{total}}",
+  "run.open": "Çalıştırmayı aç",
+  "run.output": "Çıktı",
+  "flow.saved": "{{name}} iş akışı kaydedildi",
+  "flow.open": "İş akışını aç"
+}

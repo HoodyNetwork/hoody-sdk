@@ -6,8 +6,8 @@
 //     (by the catalogue or the Board), not Board-owned, and its value passes the catalogue checks (checkOption); anything else is dropped, never fixed.
 //   - BOARD_OWNED options are set by the Board on every URL and never shown or kept: parent_keys / parent_origin
 //     (Ctrl+Alt+B leaves a terminal or display tile) and embedderOrigin (files).
-//   - BOARD_REFUSED options are ones the catalogue allows but the Board does not offer (
-//     recording and the viewer's retry / give-up knobs). Like a catalogue refusal they are never shown, placed or kept;
+//   - BOARD_REFUSED options are ones the catalogue allows but the Board does not offer (recording, the viewer's
+//     retry / give-up knobs, and printing, which does nothing). Like a catalogue refusal they are never shown, placed or kept;
 //     options.test.ts fails when one leaves the catalogue, so the list cannot go stale.
 //   - tileUrl builds the URL with buildEmbedUrl: typed options as params, passthrough ones as query in the view's
 //     param order. It adds no credential.
@@ -35,6 +35,7 @@ export const BOARD_REFUSED: Readonly<Partial<Record<TileProgram, Readonly<Record
     slow_retry_max_ms: 'retry behaviour',
     soft_giveup_attempts: 'give-up behaviour',
     soft_giveup_ms: 'give-up behaviour',
+    printing: 'no effect: the viewer accepts and ignores it (boards saved earlier may hold it)',
   },
 };
 
@@ -42,6 +43,12 @@ export const BOARD_REFUSED: Readonly<Partial<Record<TileProgram, Readonly<Record
 export function boardRefused(kit: TileProgram, id: string): boolean {
   const m = BOARD_REFUSED[kit];
   return m !== undefined && Object.prototype.hasOwnProperty.call(m, id);
+}
+
+/** The options saved for a tile that it does not keep and the person should hear about. The display's printing never
+ *  did anything, so it goes without a word. */
+export function lostIds(kit: TileProgram, saved: object, kept: object): string[] {
+  return Object.keys(saved).filter((id) => !Object.prototype.hasOwnProperty.call(kept, id) && !(kit === 'display' && id === 'printing'));
 }
 
 /** A kept option value is small: at most this many characters as JSON. */

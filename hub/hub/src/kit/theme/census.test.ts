@@ -97,12 +97,12 @@ describe('made-theme modules', () => {
     expect(bad).toEqual([]);
   });
 
-  it('no source in kit/theme parses text another way', () => {
+  it('no source in kit/theme (sub-folders too, so v3) parses text another way', () => {
     // Comments may name what is not used; code may not use it.
-    const code = (f: string) => readFileSync(join(THEME, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    const bad = readdirSync(THEME)
-      .filter((f) => f.endsWith('.ts') && !isTest(f))
-      .filter((f) => /\bJSON\.parse\b|\beval\s*\(|\bnew\s+Function\b|\bFunction\s*\(/.test(code(f)));
+    const code = (p: string) => readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const all = sources(THEME).filter((p) => p.endsWith('.ts'));
+    expect(all.map(rel)).toContain('kit/theme/v3/read.ts');
+    const bad = all.filter((p) => /\bJSON\.parse\b|\beval\s*\(|\bnew\s+Function\b|\bFunction\s*\(/.test(code(p))).map(rel);
     expect(bad).toEqual([]);
   });
 

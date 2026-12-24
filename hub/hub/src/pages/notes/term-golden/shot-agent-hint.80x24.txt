@@ -12,7 +12,7 @@
      Connect once in Set up, then copy and paste.                             █
                                                                               █
  Acts on                                                                      ▀
- Computer  None chosen yet               Realm     ■ Personal f1f1…f1f1 ⧉
+ Computer  None chosen yet               Realm     ■ Personal f1f1…f1f1 [copy]
 
  i No computer is chosen on this page yet, so each prompt asks your agent to
    ask you which one first. Choose a computer to name it in the prompts.

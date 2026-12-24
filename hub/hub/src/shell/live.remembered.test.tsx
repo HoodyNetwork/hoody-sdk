@@ -9,12 +9,13 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { answers, bootFixtureCore, chooseComputer, dropComputer, queryClient, rememberedComputerId, reply, routingAllows } from '@core';
+import { answers, bootFixtureCore, chooseComputer, computerSel, dropComputer, queryClient, rememberedComputerId, reply, routingAllows } from '@core';
 import { noteRoutingRows } from '@core/routing';
 import { containersRoute } from '@core/shell';
 import { snapshot, target } from '@core/ctx';
 import { definePage, type PageManifest } from '@kit/page';
 import { buildRouter } from '../app/router';
+import { useLinkedComputer } from './LinkedComputer';
 
 function Home() {
   return (
@@ -23,7 +24,17 @@ function Home() {
     </h1>
   );
 }
+/** A page that acts on the shown computer and takes one from its link, as Schedules does: nothing before the link is settled. */
+function Linked() {
+  const link = useLinkedComputer();
+  return link ? null : (
+    <h1 data-hub-title tabIndex={-1}>
+      Linked
+    </h1>
+  );
+}
 const PAGES: PageManifest[] = [
+  definePage({ id: 'linked', path: '/linked', title: 'title', layout: 'settings', load: async () => ({ default: Linked }), status: 'ready', sensitive: false, strings: { title: 'Linked' } }),
   definePage({ id: 'home', path: '/home', title: 'title', layout: 'settings', load: async () => ({ default: Home }), status: 'ready', sensitive: false, strings: { title: 'Home' } }),
 ];
 const first = { id: 'c-first', name: 'first', status: 'running', project_id: 'p1', server_name: 'n1' };
@@ -34,8 +45,8 @@ afterEach(() => {
   queryClient.clear();
 });
 
-async function mount(): Promise<void> {
-  const router = buildRouter(PAGES, { queryClient, shell: true, history: createMemoryHistory({ initialEntries: ['/home'] }) });
+async function mount(path = '/home', heading = 'Home'): Promise<void> {
+  const router = buildRouter(PAGES, { queryClient, shell: true, history: createMemoryHistory({ initialEntries: [path] }) });
   await act(async () => {
     render(
       <QueryClientProvider client={queryClient}>
@@ -44,7 +55,7 @@ async function mount(): Promise<void> {
     );
     await router.load();
   });
-  await screen.findByRole('heading', { level: 1, name: 'Home' });
+  await screen.findByRole('heading', { level: 1, name: heading });
   await waitFor(() => expect(document.body.textContent).not.toMatch(/Loading computers/), { timeout: 8000 });
 }
 
@@ -92,6 +103,22 @@ describe('a remembered computer after a reload', () => {
     await waitFor(() => expect(target()?.container.id).toBe('c-first'));
     expect(document.body.textContent).not.toMatch(/later/);
   });
+  it('on page two and shown already (a link chose it): the top bar names it, never "Computer not listed"', async () => {
+    const later = { id: 'c-later', name: 'later', status: 'running', project_id: 'p1', server_name: 'n2' };
+    bootFixtureCore({
+      realm: 'all',
+      rules: [
+        reply(containersRoute, answers.ok({ data: { computers: [later], pagination: { totalPages: 2 } } }, 200), { when: (q) => q.query.page === '2' }),
+        reply(containersRoute, answers.ok({ data: { computers: [first], pagination: { totalPages: 2 } } }, 200)),
+      ],
+    });
+    queryClient.clear();
+    chooseComputer({ id: 'c-later', project_id: 'p1', server_name: 'n2' });
+    await mount();
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /later.* Computer$/ }).length).toBeGreaterThan(0));
+    expect(document.body.textContent).not.toMatch(/Computer not listed/);
+    expect(target()?.container.id).toBe('c-later');
+  });
   it('on page two after an older routing node was recorded: its row is the evidence, calls to it are admitted', async () => {
     const later = { id: 'c-later', name: 'later', status: 'running', project_id: 'p1', server_name: 'n2' };
     bootFixtureCore({
@@ -118,6 +145,26 @@ describe('a remembered computer after a reload', () => {
     await waitFor(() => expect(target()?.container.id).toBe('c-first'));
     expect(rememberedComputerId()).toBe('c-first');
   });
+});
+
+describe('a link that names a computer, in a fresh tab that remembers another one', () => {
+  const A = { id: `${'a'.repeat(23)}1`, name: 'remembered', status: 'running', project_id: 'p1', server_name: 'n1' };
+  const B = { id: `${'b'.repeat(23)}2`, name: 'linked', status: 'running', project_id: 'p1', server_name: 'n2' };
+  const open = async (page1: readonly unknown[], page2?: readonly unknown[]) => {
+    bootFixtureCore({
+      realm: 'all',
+      rules: [reply(containersRoute, (q) => answers.ok({ data: { computers: [...(q.query.page === '2' ? page2 ?? [] : page1)], pagination: { totalPages: page2 ? 2 : 1 } } }, 200))],
+    });
+    queryClient.clear();
+    remember(A.id);
+    expect(target()).toBeNull();
+    await mount(`/linked?computer=${encodeURIComponent(computerSel(B))}`, 'Linked');
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(target()?.container.id).toBe(B.id);
+    expect(rememberedComputerId()).toBe(B.id);
+  };
+  it('both on page two: the link\'s computer is shown, the remembered one never replaces it', () => open([first], [A, B]));
+  it('both on the one page: the same', () => open([A, B]));
 });
 
 describe('a complete page holding a row without an id', () => {

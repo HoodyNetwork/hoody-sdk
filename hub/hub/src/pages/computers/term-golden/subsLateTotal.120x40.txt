@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                              [Use with your agent]   Browse market
+ Home                  │  Computers                                              [Use with your agent]   Rent a server
 ▌Computers             │  Your servers and subscriptions, and how many computers run on each.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
@@ -11,30 +11,30 @@
                        │    DE Frankfurt                                                                             ██
 On atlas ▾             │    4 vCPU · 8 GB RAM · 80 GB disk                                                           ██
  Programs              │    2 computers ›                                                                            ██
- Schedules             │    Plan limit of 8 computers                                                                ██
+ Schedules             │    Plan limit of 8 computers                                                                ░█
  Scripts               │    ● Payment overdue                                                                        ░█
  Logs                  │    Unpaid since Oct 20, 2026 · $12.00/mo                                                    ░█
- Tunnels               │                                                                                             ░█
- Notes                 │    L Large · Singapore · 8 vCPU · 32 GB · …200a › · Paid plan                               ░█
- AI                    │    320 GB disk                                                                              ░█
- VMs                   │    0 computers ›                                                                            ░█
+ Tunnels               │    AI USE                                                                                   ░█
+ Notes                 │    AI use wasn't read for this server.                                                      ░█
+ AI    Waiting for you │                                                                                             ░█
+ VMs                   │    L Large · Singapore · 8 vCPU · 32 GB · …200a › · Paid plan                               ░█
+                       │    320 GB disk                                                                              ░█
+                       │    0 computers ›                                                                            ░█
                        │    Plan limit of 8 computers                                                                ░█
                        │    ● Active                                                                                 ░█
                        │    Renews Dec 10, 2026                                                                      ░█
-                       │                                                                                             ░█
-                       │    L Large · Singapore · 8 vCPU · 32 GB · …200b › · Paid plan                               ░█
-                       │    320 GB disk                                                                              ░█
-Account                │    0 computers ›                                                                            ░█
- Plans & Billing       │    Plan limit of 8 computers                                                                ░█
- Referrals             │    ● Active                                                                                 ░▀
- Keys and tokens       │    Renews Dec 10, 2026                                                                      ░
- API                   │                                                                                             ░
- Notifications      26 │    L Large · Singapore · 8 vCPU · 32 GB · …200c › · Paid plan                               ░
- Account               │    320 GB disk                                                                              ░
-                       │    0 computers ›                                                                            ░
- + Rent servers        │    Plan limit of 8 computers                                                                ░
- Guide                 │    ● Active                                                                                 ░
- Support             2 │    Renews Dec 10, 2026                                                                      ░
-                       │                                                                                             ░
-hub.example.test       │  1–24 of 64 ‹ ›
+                       │    AI USE                                                                                   ░█
+Account                │    AI use wasn't read for this server.                                                      ░█
+ Plans & Billing       │                                                                                             ░█
+ Referrals             │    L Large · Singapore · 8 vCPU · 32 GB · …200b › · Paid plan                               ░█
+ Keys and tokens       │    320 GB disk                                                                              ░
+ API                   │    0 computers ›                                                                            ░
+ Notifications      26 │    Plan limit of 8 computers                                                                ░
+ Account               │    ● Active                                                                                 ░
+                       │    Renews Dec 10, 2026                                                                      ░
+ + Rent servers        │    AI USE                                                                                   ░
+ Guide                 │    AI use wasn't read for this server.                                                      ░
+ Support             2 │                                                                                             ░
+                       │  1–24 of 64 ‹ ›
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

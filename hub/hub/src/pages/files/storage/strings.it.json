@@ -195,6 +195,8 @@
   "pu.files.inexact": "Il nome contiene caratteri che questa pagina non può mostrare con esattezza.",
   "pu.files.tooBig": "Troppo grande per scaricarlo da qui.",
   "pu.files.failed": "Il download si è interrotto. Nessun file salvato.",
+  "pu.files.terminal": "L’Hub nel terminale non può salvare file. Esegui invece questo comando: salva il file nella cartella da cui lo esegui e sostituisce un eventuale file con lo stesso nome.",
+  "pu.files.command": "Comando di download",
   "pu.files.error": "Impossibile leggere i file.",
   "pu.files.partial": "Impossibile leggere tutto l'elenco. Potrebbero mancare alcuni file.",
   "pu.files.empty": "Nessun file in attesa.",

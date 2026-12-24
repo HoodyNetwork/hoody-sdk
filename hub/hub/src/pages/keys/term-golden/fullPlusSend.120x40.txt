@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    F full-and-send                                        All realms       ● Active          ⋯
  Tunnels               │      Full + 1 more right · Can make keys
  Notes                 │    H hoody-agent auto 7f3a                                All realms       ● Active          ⋯
- AI                    │      Full, without Email · Agent sign-in · Can make keys
+ AI    Waiting for you │      Full, without Email · Agent sign-in · Can make keys
  VMs                   │    S sdk-readonly                                         All realms       ● Active          ⋯
                        │      Read only
                        │

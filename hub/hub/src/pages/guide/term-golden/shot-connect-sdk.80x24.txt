@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Guide
  How to use Hoody: ask your agent, connect your own tools, and find every
  link.
   Ask your agent ▌Connect  Skills  Build your own  Every link  Bots  Tools    ▄
   Try this  Realms  Topics  Keyboard  Look
- terminals, displays, browsers and files.
+ ── Connect ──────────────────────────────────────────────────────────────────
+ Choose how to connect. Your AI tools can use your Hoody computers,
+ terminals, desktops, browsers and files.
   AI chats
   Coding agents   Keep your account key out of browser code and source
   CLI             files.
  ▌SDK
-  HTTP API        SDK                                             ⧉ Copy all
+  HTTP API        SDK                                             [Copy all]
   SSH             1. Install
-  Browser          npm install hoody-sdk                             ⧉ copy
+  Browser          npm install hoody-sdk                             [copy]
                   2. Connect to your computer
-                   import { HoodyClient } from 'hoody-sdk';          ⧉ copy
+                   import { HoodyClient } from 'hoody-sdk';          [copy]
                    const hoody = new HoodyClient({ baseURL:
                    'https://api.hoody.com', token:
                    process.env.HOODY_TOKEN });
                    const box = await
                    hoody.withComputer('c0a7…00a1');
-                  sdk.hoody.com  SDK quick start  Make a key
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -334,7 +334,6 @@ function AccountVault() {
           menu:
             list.data && list.data.length > 0 ? (
               <ActionMenu
-                plain
                 label={t('action.more')}
                 items={[
                   // Export saves a file to the device (exportVault.ts saveExport: a download link). A terminal has no

@@ -185,8 +185,8 @@ describe('Link nav touch box', () => {
     expect(fact.className).toMatch(/\bnav\b/);
     expect(fact.hasAttribute('data-in-text')).toBe(false);
   });
-  it('AskPanel keeps nav on its standalone Agents link; running-text links (NoteFrame, Scripts meta lines) are inline', () => {
-    expect(readFileSync(join(SRC, 'ask/AskPanel.tsx'), 'utf8')).toMatch(/toPage\('ai', aiLinks\.agents, t\('ask\.openAgents'\), \{ variant: 'nav'/);
+  // AskPanel's standalone page links are nav links: read from the drawn popover (ask/AskPanel.targetpop.test.tsx).
+  it('running-text links (NoteFrame, Scripts meta lines) are inline', () => {
     expect(readFileSync(join(SRC, 'pages/notes/parts/NoteFrame.tsx'), 'utf8')).toMatch(/<Link href=\{tabUrl\} variant="inline"/);
     // The kit ComputerLink is inline unless a call asks for nav: the two meta-line calls ask for nothing.
     expect(readFileSync(join(SRC, 'pages/scripts/parts/Detail.tsx'), 'utf8')).toMatch(/<ComputerLink (?![^>]*variant="nav")[^>]*\/>/);

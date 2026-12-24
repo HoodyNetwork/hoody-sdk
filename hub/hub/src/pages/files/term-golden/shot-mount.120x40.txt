@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Files                                                                   [Use with your agent]
  Computers             │  The folders on your computers.
 ▌Files    ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -11,17 +11,17 @@
           │ The address is the key: anyone with it can open and change these files. You manage access in     │
 On atlas ▾│ Keys and tokens.                                                                                 │
  Programs │                                                                                                  │
- Schedules│ https://•••• ⧉ copy [QR] [Open Keys and tokens]                                                  │
+ Schedules│ https://•••• [copy] [QR] [Open Keys and tokens]                                                  │
  Scripts  │                                                                                                  │────────
  Logs     │ Your device                                                                                      │
  Tunnels  │ (•) Mac  ( ) Windows  ( ) Linux  ( ) Phone                                                       │
- Notes    │ Finder opens the files as a read-only drive.                                                     │Copy all
- AI       │ 01  In Finder, choose Go > Connect to Server (Command-K).                                        │        ▄
- VMs      │ 02  Paste the address in the Server Address field.                                               │ ⧉ copy █
+ Notes    │ Finder opens the files as a read-only drive.                                                     │opy all]
+ AI    Wai│ 01  In Finder, choose Go > Connect to Server (Command-K).                                        │        ▄
+ VMs      │ 02  Paste the address in the Server Address field.                                               │ [copy] █
           │ 03  Click Connect.                                                                               │        █
-          │ 04  Open the drive under Locations in the Finder sidebar.                                        │ ⧉ copy █
+          │ 04  Open the drive under Locations in the Finder sidebar.                                        │ [copy] █
           │                                                                                                  │        █
-          │                                                                                          [Close] │ ⧉ copy █
+          │                                                                                          [Close] │ [copy] █
           └──────────────────────────────────────────────────────────────────────────────────────────────────┘        █
                        │  ▸ More lines: background, list, unmount without waiting                                     █
 Account                │    Without waiting, files not yet sent stay in the mount's cache until you run the same mount█
@@ -30,11 +30,11 @@ Account                │    Without waiting, files not yet sent stay in the mo
  Keys and tokens       │                                                                                              █
  API                   │  ── About this computer ─────────────────────────────────────────────────────────────────────█
  Notifications      26 │  The computer these steps are for.                                                           █
- Account               │  Computer      atlas ⧉ copy                                                                  █
+ Account               │  Computer      atlas [copy]                                                                  █
                        │  Access rules  None: the address is the key                                                  ▀
  + Rent servers        │  This session  Can change files
  Guide                 │
  Support             2 │  ────────────────────────────────────────────────────────────────────────────────────────────
                        │
-hub.example.test       │  Files address                   https://••••                             ⧉ copy [QR] [Mount]
+hub.example.test       │  Files address                                https://••••               [copy] [QR] [Mount]
  Page shortcuts paused

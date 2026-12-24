@@ -16,7 +16,7 @@ On atlas ▾             │  another. Changes can take a bit of time to reach e
  Logs                  │    _dmarc                   TXT         v=DMARC1; p=quarantine              1 day            ⋯
  Tunnels               │    _sip._tcp                SRV         10 5 5060 sip.example.net           1 hour           ⋯
  Notes                 │    @ (the domain itself)    MX          10 mx1.example.net                  1 hour           ⋯
- AI                    │    @ (the domain itself)    MX          20 mx2.example.net                  1 hour           ⋯
+ AI    Waiting for you │    @ (the domain itself)    MX          20 mx2.example.net                  1 hour           ⋯
  VMs                   │    @ (the domain itself)    TXT         v=spf1 include:example.net -all     1 hour           ⋯
                        │    api                      A           192.0.2.10                          1 hour           ⋯
                        │    api                      AAAA        2001:db8::10                        1 hour           ⋯

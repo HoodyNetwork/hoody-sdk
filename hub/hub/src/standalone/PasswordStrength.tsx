@@ -1,5 +1,5 @@
-// PasswordStrength.tsx: the strength meter under the new password on "Create your account" (Signup.tsx), as approved
-// in the sign-up design and drawn like the sign-up page a Hoody serves.
+// PasswordStrength.tsx: the strength meter under the new password on "Create your account" (Signup.tsx), drawn
+// like the sign-up page a Hoody serves.
 //
 // Contract:
 //   - Four segments under the field, borderless; as many fill in the level's colour as the score (passwordStrength.ts).

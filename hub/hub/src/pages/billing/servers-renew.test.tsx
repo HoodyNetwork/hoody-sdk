@@ -6,13 +6,15 @@
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { landRenew, renewSent, resetExtendFixture, setRenewQuote } from './fixtures';
+import { answers, reply, type FixtureRule } from '@core';
 import page from './page';
+import { rentalRoute } from './renew.data';
 import strings from './strings.en.json';
 
 const timeout = { timeout: 15000 };
 let qc: Awaited<ReturnType<typeof renderPage>>['queryClient'];
-const open = async (state: string) => {
-  ({ queryClient: qc } = await renderPage(page, { path: '/billing?view=wallet', state }));
+const open = async (state: string, rules: FixtureRule[] = []) => {
+  ({ queryClient: qc } = await renderPage(page, { path: '/billing?view=wallet', state, rules }));
   return screen.findByRole('region', { name: strings['subs.heading'] }, timeout);
 };
 async function tokyo(section: HTMLElement) {
@@ -71,10 +73,31 @@ describe('Dedicated auto-renew', { timeout: 45000 }, () => {
     await userEvent.click(toggle(row)!);
     const d = await dialog();
     expect(d).toHaveTextContent("Tokyo Workshop won't renew. Its rental ends");
+    // When its data is deleted, with the days the rental's own answer gives.
+    await waitFor(() => expect(d).toHaveTextContent('After that, the server is on hold for 7 days and you can still extend it. After the hold, its data is permanently deleted.'), timeout);
     expect(renewSent).toEqual([]);
     await userEvent.click(within(d).getByRole('button', { name: strings['subs.offConfirm'] }));
     await waitFor(() => expect(renewSent).toEqual([{ auto_renew: false }]), timeout);
     await waitFor(async () => expect(toggle(await tokyo(s))).not.toBeChecked(), timeout);
+  });
+
+  it('off: without the number of days the question still says the data is deleted, and names no number', async () => {
+    const asked: string[] = [];
+    const s = await open('wallet-renew-on', [reply(rentalRoute, (req) => { asked.push(req.path); return answers.refused(500, 'SERVER_ERROR'); })]);
+    // Nothing is read for it before the question opens.
+    expect(asked).toEqual([]);
+    await userEvent.click(toggle(await tokyo(s))!);
+    const d = await dialog();
+    expect(d).toHaveTextContent(strings['servers.renewOffHoldNoDays']);
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0), timeout);
+    expect(d).not.toHaveTextContent(/on hold for \d/);
+    expect(within(d).getByRole('button', { name: strings['subs.offConfirm'] })).toBeEnabled();
+  });
+
+  it('on: the question says nothing about deleted data', async () => {
+    const s = await open('wallet-renew-off-90');
+    await userEvent.click(toggle(await tokyo(s))!);
+    expect(await dialog()).not.toHaveTextContent('permanently deleted');
   });
 
   it('a new price is shown and accepted by turning auto-renew off and on', async () => {

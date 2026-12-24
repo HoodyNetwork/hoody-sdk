@@ -63,7 +63,11 @@ test('a script’s History is on the clock its Next run is on, and says so', asy
   expect(f).toContain('09:04');
   expect(f).toContain('Today 08:54');
   expect(f).not.toContain('Today 16:54');
-  expect(f.split('Times are in UTC.').length - 1).toBe(2);
+  // One known run is one line, with no clock beside it: History says the clock for both, once, under its title and over its runs.
+  expect(f.split('Times are in UTC.').length - 1).toBe(1);
+  const history = f.slice(f.lastIndexOf('History'));
+  expect(history.indexOf('Times are in UTC.')).toBeGreaterThan(0);
+  expect(history.indexOf('Times are in UTC.')).toBeLessThan(history.indexOf('Today 08:54'));
 }, 120_000);
 
 test('a loop’s Last result is its last run, not its state twice', async () => {

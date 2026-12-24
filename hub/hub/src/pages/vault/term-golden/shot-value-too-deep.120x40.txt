@@ -1,24 +1,24 @@
  ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Vault  Esc
- Computers             │  deep.config                                                      ⧉ copy [✎ Replace value] [⋯]
+ Computers             │  deep.config                                                      [copy] [✎ Replace value] [⋯]
  Files                 │
- Bots                  │
- Email               3 │  About this entry
- Domains               │  Belongs to                           Personal   Updated                           19 days ago
- Board                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Demo                  │  Size                                    201 B   Created                           22 days ago
-▌Vault                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Bots                  │  Value
+ Email               3 │  │ [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+ Domains               │    [[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+ Board                 │    ]]]]]]]]]]]]]]]]]]]
+ Demo                  │    [Hide value] [Copy value]
+▌Vault                 │  Shown as stored: too large or too deeply nested to format here.
                        │
-On atlas ▾             │  Encryption                      Not marked as encrypted                              Encrypt…
+On atlas ▾             │  ▸ How is the value read, and what about encrypted values?
  Programs              │
- Schedules             │  Value
- Scripts               │  │ [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
- Logs                  │    [[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
- Tunnels               │    ]]]]]]]]]]]]]]]]]]]
- Notes                 │    [Hide value] [Copy value]
- AI                    │  Shown as stored: too large or too deeply nested to format here.
+ Schedules             │
+ Scripts               │  About this entry
+ Logs                  │  Belongs to  Personal                            Updated     19 days ago
+ Tunnels               │  Size        201 B                               Created     22 days ago
+ Notes                 │
+ AI    Waiting for you │  Encryption                                   Not marked as encrypted                Encrypt…
  VMs                   │
-                       │  ▸ How is the value read, and what about encrypted values?
+                       │
                        │
                        │
                        │

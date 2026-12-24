@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New mailbox                                                                          [× Close]
  Computers             │ A new inbox with its own address.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ └────────────────
  Logs                  │ Display name
  Tunnels               │ │ ____________________________________________________________________________________________
  Notes                 │ The name people see next to your address.
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

@@ -16,7 +16,7 @@ On atlas ▾             │  ▸ What is a tunnel for?
  Logs                  │  ▸ When do I tick the password box?
 ▌Tunnels               │  ▸ Why did my tunnel fail to open?
  Notes                 │  ▸ Why doesn't a web address load?
- AI                    │  ▸ What does "Reconnecting or closing" mean?
+ AI    Waiting for you │  ▸ What does "Reconnecting or closing" mean?
  VMs                   │
                        │
                        │

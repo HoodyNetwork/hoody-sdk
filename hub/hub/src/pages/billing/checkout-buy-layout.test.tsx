@@ -19,12 +19,12 @@ async function openBuy(state?: string) {
   resetUnknownCheckouts();
   await renderPage(page, { state, path: BUY });
   const dialog = await screen.findByRole('dialog');
-  const confirm = await within(dialog).findByRole('button', { name: strings['buy.confirm'] }, { timeout: 20000 });
+  const confirm = await within(dialog).findByRole('button', { name: /^Buy Plus/ }, { timeout: 20000 });
   return { dialog, confirm };
 }
 
 /** Confirm as drawn now: the reasoned one (aria-disabled, no action) and the real one are different elements. */
-const confirmNow = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: strings['buy.confirm'] });
+const confirmNow = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: /^Buy Plus/ });
 /** The ids of the words a screen reader hears with Confirm. */
 const describedIds = (dialog: HTMLElement) => (confirmNow(dialog).getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
 /** The words a screen reader hears with Confirm. */
@@ -121,19 +121,24 @@ describe('Buy a plan drawer', () => {
     expect(band!.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('short: the shortfall row beside Add funds says it once, the footer does not repeat it', async () => {
+  it('short: the row says by how much, beside Add funds; the footer says to add it first, and leads there too', async () => {
     const { dialog } = await openBuy('wallet-short');
+    const first = strings['buy.addFirst'].replace('{{amount}}', cents(120));
+    // Said before the box is ticked as well: money comes first.
+    expect(footLine(dialog)?.textContent).toBe(first);
     await userEvent.click(within(dialog).getByRole('checkbox'));
     expect(confirmNow(dialog)).toHaveAttribute('aria-disabled', 'true');
-    const short = strings['buy.short'].replace('{{amount}}', cents(120));
     const warn = dialog.querySelector<HTMLElement>('[data-ledger-tone="warn"]')!;
     expect(warn).not.toBeNull();
     expect(warn.closest('footer')).toBeNull();
-    expect(warn).toHaveTextContent(strings['buy.shortBy']);
+    expect(warn).toHaveTextContent('Short by');
     expect(warn).toHaveTextContent(cents(120));
-    expect(footText(dialog)).not.toContain(short);
-    expect(footLine(dialog)).toBeNull();
-    expect(described(dialog)).toContain(short);
+    expect(within(dialog).getByRole('button', { name: strings.addFunds })).toBeInTheDocument();
+    expect(footLine(dialog)?.textContent).toBe(first);
+    expect(described(dialog)).toContain(first);
+    // The line leads to Add funds, where the purchase waits.
+    await userEvent.click(within(dialog).getByRole('button', { name: first }));
+    expect((await within(dialog).findAllByRole('button', { name: strings['co.backToCheckout'] })).length).toBeGreaterThan(0);
   });
 
   it('blocked and short at once keep both facts', async () => {

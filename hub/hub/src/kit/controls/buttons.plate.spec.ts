@@ -4,9 +4,11 @@
 // its start icon; under the pointer the plate darkens inside a full-ink frame and nothing moves; the name stays the
 // label and the focus ring shows. The plate is a painted background, so its colours are read off the screen.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { gotoHub } from '@app/e2e';
+import { gotoHub, storedLook } from '@app/e2e';
 import gallery from '../gallery/strings.en.json';
 import notes from '../../pages/notes/strings.en.json';
+
+test.use(storedLook('hoody')); // the numbers and colours here are this look's own
 
 const PLUS = 'M4 0H6V4H10V6H6V10H4V6H0V4H4V0Z';
 /** A named specimen of the gallery's button marks (the actions tab repeats some names in its other panels). */

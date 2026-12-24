@@ -1,6 +1,5 @@
-// A support ticket's leading category tile (kit IconMark, optionally badged with an unread dot).
+// A support ticket's leading category tile (kit IconMark). Unread is the row's own dot beside it (messageColumns).
 import { IconMark, type IconMarkProps, type IconName } from '@kit';
-import type { ReactNode } from 'react';
 import { categoryKey, type Category } from '../logic';
 
 /** Kit icon for each support ticket category, shared by row marks and New ticket category buttons. */
@@ -31,8 +30,8 @@ const TONES: Partial<Record<Category, NonNullable<IconMarkProps['tone']>>> = {
   security: 'danger',
 };
 
-/** Leading icon tile for a support ticket category. */
-export function CategoryMark({ category, unread }: { category: string; unread?: ReactNode }) {
+/** Leading icon tile for a support ticket category. `label`: the category's name, where the row does not say it. */
+export function CategoryMark({ category, label }: { category: string; label?: string }) {
   const kind = categoryKey(category).slice('category.'.length) as Category;
-  return <IconMark icon={CATEGORY_ICON[kind]} tone={TONES[kind] ?? 'neutral'} badge={unread} />;
+  return <IconMark icon={CATEGORY_ICON[kind]} tone={TONES[kind] ?? 'neutral'} label={label} />;
 }

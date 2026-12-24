@@ -16,7 +16,7 @@ On atlas ▾             │  10 more kinds
 ▌Logs                  │  ▌ 08:59:31 ● OK                Visits  DELETE 200 Agent: removed /health               95 ms█
  Tunnels               │    08:59:02 ● OK                Visits  PUT 200 Browser: changed /tab/1                 58 ms█
  Notes                 │    08:58:33 ● OK                Visits  POST 200 Screen: sent /input                    21 ms█
- AI                    │    08:58:04 ● OK                Visits  GET 200 Files: opened /upload                  464 ms█
+ AI    Waiting for you │    08:58:04 ● OK                Visits  GET 200 Files: opened /upload                  464 ms█
  VMs                   │    08:57:35 ● OK                Visits  GET 200 Terminal: opened /session/resize       427 ms░
                        │    08:57:06 ● OK                Visits  GET 200 Terminal: opened /session              390 ms░
                        │    08:56:37 ● Not found         Visits  DELETE 404 Agent: tried to remove /health      353 ms░

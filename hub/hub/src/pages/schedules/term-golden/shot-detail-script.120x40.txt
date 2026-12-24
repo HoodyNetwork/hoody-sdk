@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB            Schedules                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Schedules  Esc
- Computers             │  queue-drain  ✗ Failed                                                                    [⋯]█
- Files                 │  Script · Change in Scripts                                                                  █
- Bots                  │                                                                                              █
- Email               3 │  ✗ Failed · exit 1 Today 08:54 See output                                                    █
- Domains               │  queue-drain: lock held by pid 4411                                                          █
- Board                 │                                                                                              █
- Demo                  │  Schedule                                                                    Every 10 minutes█
- Vault                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                              █
-On atlas ▾             │                                                                                              █
- Programs              │  Next run                                                                                    █
-▌Schedules             │  Times are in UTC.                                                                           █
- Scripts               │                                                                                              █
- Logs                  │  in 4 minutes                                                                           09:04█
- Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │  History                                                                                     █
-                       │  Times are in UTC.                                                                           █
-                       │                                                                                              █
-                       │      Started                  Result                                                  Took   █
-                       │    ▸ Today 08:54              ✗ Failed · exit 1                                        8 s   █
-                       │      Today 08:44              ✓ Worked                                                11 s   █
-                       │      Today 08:34              ✓ Worked                                                 9 s   █
-Account                │      Today 08:24              ✓ Worked                                                12 s   █
- Plans & Billing       │      Today 08:14              ✓ Worked                                                10 s   █
- Referrals             │      Today 08:04              ✓ Worked                                                13 s   █
- Keys and tokens       │      Today 07:54              ✓ Worked                                                11 s   █
- API                   │      Today 07:44              ✓ Worked                                                 8 s   █
- Notifications      26 │      Today 07:34              ✓ Worked                                                11 s   ▀
- Account               │      Today 07:24              ✓ Worked                                                 9 s
-                       │  [Show more]
+ Computers             │  queue-drain  ✗ Failed                                                                     [⋯]
+ Files                 │  Script · Change in Scripts
+ Bots                  │
+ Email               3 │  ✗ Failed · exit 1 · Today 08:54                                                    See output
+ Domains               │    queue-drain: lock held by pid 4411
+ Board                 │
+ Demo                  │  Schedule  Every 10 minutes
+ Vault                 │  Next run  in 4 minutes · 09:04
+                       │
+On atlas ▾             │
+ Programs              │  History
+▌Schedules             │  Times are in UTC.
+ Scripts               │
+ Logs                  │      Started                  Result                                                   Took
+ Tunnels               │    ▸ Today 08:54              ✗ Failed · exit 1                                         8 s
+ Notes                 │      Today 08:44              ✓ Worked                                                 11 s
+ AI    Waiting for you │      Today 08:34              ✓ Worked                                                  9 s
+ VMs                   │      Today 08:24              ✓ Worked                                                 12 s
+                       │      Today 08:14              ✓ Worked                                                 10 s
+                       │      Today 08:04              ✓ Worked                                                 13 s
+                       │      Today 07:54              ✓ Worked                                                 11 s
+                       │      Today 07:44              ✓ Worked                                                  8 s
+                       │      Today 07:34              ✓ Worked                                                 11 s
+                       │      Today 07:24              ✓ Worked                                                  9 s
+Account                │  [Show more]
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  Advanced
+ API                   │  Cron expression  */10 * * * * [copy]
+ Notifications      26 │                   Every 10 minutes
+ Account               │  Script           default/1/queue-drain.ts
+                       │  [Show the command]
  + Rent servers        │
  Guide                 │
- Support             2 │  Advanced
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                      [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

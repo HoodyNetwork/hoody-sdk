@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Notes                                      [Use with your agent]   + New note
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
@@ -8,7 +8,7 @@
  ▌   W Weekly plan                       Work               12 minutes ago   ⋯█
      D Deploy checklist       ┌──────────────────────────────────────────────┐█
      R Reading list           │▌ →  Show details                             │█
-     M Meeting notes: storefro│  ⇗  Open in a new tab                        │█
+     M Meeting notes: storefro│  ⇗  Open outside the Hub                     │█
      T Trip ideas             │──────────────────────────────────────────────│█
      B Backup schedule        │     Copy link                                │█
  ▾ borealis · 4  Open Notes ⇗ │     Copy read-only link                      │█

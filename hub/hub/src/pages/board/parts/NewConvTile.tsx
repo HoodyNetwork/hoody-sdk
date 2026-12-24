@@ -16,9 +16,10 @@
 //     box). Text only: no files. The box's placeholder names the computer.
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { providers } from '@core';
-import { CONV_MAX, Composer, TextButton, composerCount, composerPlain, useStarter, type ComposerNote, type ConvRef, type StartAt } from '@kit';
+import { CONV_MAX, Composer, TextButton, composerCount, composerPlain, useStarter, type ComposerNote, type StartAt } from '@kit';
+import { idTail } from '../../ai/links';
 import type { BoardComputer } from '../computers';
-import { NAME_MAX } from '../model/boards';
+import { NAME_MAX, type ConvRef } from '../model/boards';
 import { ChatTileRoot } from './ConvTile';
 import type { FrameHandle } from './Frame';
 import { useT } from './text';
@@ -47,9 +48,11 @@ export interface NewConvTileProps {
   realm: string;
   /** The chat was made: the tile becomes its conversation tile. False: the tile is gone or could not be changed. */
   onOpened: (ref: ConvRef, name: string) => boolean;
+  /** The tile's own note of text in the box that was not sent: read as the box appears (the text went with the one before), then kept. */
+  typed?: { current: boolean };
 }
 
-export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function NewConvTile({ computer, realm, onOpened }, ref) {
+export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function NewConvTile({ computer, realm, onOpened, typed }, ref) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -61,7 +64,13 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
   // The words a start of this tile carried (its name once opened); null: no start of this tile's own is on its way.
   const sent = useRef<string | null>(null);
   const [note, setNote] = useState<'none' | 'refused' | 'untracked' | 'unlinked'>('none');
+  // The box before this one held text that was not sent: said until something is typed here.
+  const [lost, setLost] = useState(() => typed?.current === true);
   useEffect(() => { if (phase.k === 'notSent') sent.current = null; }, [phase]);
+  useEffect(() => {
+    if (typed) typed.current = draft.trim() !== '' && (phase.k === 'none' || phase.k === 'notSent');
+    if (draft !== '') setLost(false);
+  }, [typed, draft, phase.k]);
   useEffect(() => {
     if (!starter || phase.k !== 'opened') return;
     const mine = sent.current !== null;
@@ -70,9 +79,10 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
     if (!starter.settle(phase)) return;
     const name = chatName(sent.current ?? '') || t('picker.convUntitled');
     sent.current = null;
-    if (onOpened(phase.ref, name)) return;
+    // The chat's tile names this computer for certain (idEnd), so it never opens on a second one with its handle.
+    if (onOpened({ ...phase.ref, idEnd: idTail(computer.id) }, name)) return;
     setNote('unlinked');
-  }, [starter, phase, draft, onOpened, t]);
+  }, [starter, phase, draft, onOpened, t, computer.id]);
   useImperativeHandle(ref, () => ({
     focus: () => {
       const r = root.current;
@@ -115,6 +125,7 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
       ),
     });
   }
+  if (phase.k === 'none' && note === 'none' && lost) notes.push({ key: 'lost', text: t('newConv.lost'), status: true });
   if (phase.k === 'none' && note === 'refused') notes.push({ key: 'start', text: t('newConv.notSent'), warn: true, status: true });
   if (phase.k === 'none' && note === 'untracked') notes.push({ key: 'start', text: t('newConv.untracked'), status: true });
   if (phase.k === 'none' && note === 'unlinked') notes.push({ key: 'start', text: t('newConv.unlinked'), status: true });

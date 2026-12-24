@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › news.example.test
  news.example.test  ● Setup incomplete                       [⋯]   ↻ Check now
  ┌───────────────────────────────────────────────────────────────────────────┐█
@@ -8,7 +8,7 @@
  │ Next: step 2, Sign email.                                                 │█
  │ ━━━━━━━━━━━━━━━━━━━━━━━━ ──────────────────────── ━━━━━━━━━━━━━━━━━━━━━━━ │█
  └───────────────────────────────────────────────────────────────────────────┘█
-  ✓  Prove it's yours                                                    Found
+  ✓  Prove it's yours                                                    Found▀
   2  ┌───────────────────────────────────────────────────────────────────────┐
      │ Sign email                                                            │
      │ Add both DKIM records once. You never need to change them.            │
@@ -17,8 +17,8 @@
      │ needs.                                                                │
      │                                                                       │
      │ ● CNAME not found yet                                                 │
-     │ Type                                                            CNAME │
-     │ ───────────────────────────────────────────────────────────────────── │
+     │ Type  CNAME                                                           │
      │ Name                                                                  │
-     │ hdy1._domainkey.news.example.test                              ⧉ copy │
+     │ hdy1._domainkey.news.example.test                              [copy] │
+     │ Value                                                                 │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

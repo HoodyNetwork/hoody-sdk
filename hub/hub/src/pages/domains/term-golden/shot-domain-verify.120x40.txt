@@ -9,32 +9,32 @@
  Demo                  │
  Vault                 │   Overview   DNS   Point at a computer   Orders   Transfer
                        │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  Website                                                                                     █
- Programs              │  Connect www.acme-storefront.com to a computer.                                              █
- Schedules             │  Point to a computer                                                                         █
- Scripts               │                                                                                              █
- Logs                  │  DNS records                                                                                 █
- Tunnels               │  Published                                                                                   █
- Notes                 │  Manage DNS                                                                                  █
- AI                    │                                                                                              █
- VMs                   │  @ Email                                                                                     █
-                       │  Get email at this domain.                                                                   █
-                       │  Set up email                                                                                █
-                       │                                                                                              █
-                       │  Bots                                                                                        █
-                       │  Connect a Bot’s web app.                                                                    █
-                       │  Open Bots                                                                                   █
-Account                │  ── Renewal · Nameservers ───────────────────────────────────────────────────────────────────█
- Plans & Billing       │                                                                                              █
- Referrals             │  Renewal                                                                    [↻ Renew now] [⋯]
- Keys and tokens       │  Auto-renew            On · renews Dec 4, 2026   Renewal price                  $18.99 a year
- API                   │  ─────────────────────────────────────────────   ────────────────────────────────────────────
- Notifications      26 │  Renews early        35 days before it expires   Your wallet          Covers the next renewal
- Account               │  ─────────────────────────────────────────────   ────────────────────────────────────────────
+On atlas ▾             │  Website      Connect www.acme-storefront.com to a computer. · Point to a computer ›
+ Programs              │  DNS records  Published · Manage DNS ›
+ Schedules             │  Email        Get email at this domain. · Set up email ›
+ Scripts               │  Bots         Connect a Bot’s web app. · Open Bots ›
+ Logs                  │
+ Tunnels               │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────
+ Notes                 │
+ AI    Waiting for you │  Renewal                                                                     [↻ Renew now] [⋯]
+ VMs                   │  Auto-renew     On · renews Dec 4, 2026          Renewal price  $18.99 a year
+                       │  Renews early   35 days before it expires        Your wallet    Covers the next renewal
                        │
- + Rent servers        │  Nameservers                                                             [Change nameservers]
- Guide                 │  Managed by                          Hoody DNS
- Support             2 │  ─────────────────────────────────────────────
+                       │  Nameservers                                                              [Change nameservers]
+                       │  Managed by  Hoody DNS
                        │
+                       │
+Account                │  ── Owner · Registration ─────────────────────────────────────────────────────────────────────
+ Plans & Billing       │
+ Referrals             │  Owner                                                                  [✎ Update address] [⋯]
+ Keys and tokens       │  The registry asks the owner to confirm their email once.
+ API                   │
+ Notifications      26 │  Name         Ada Example                        Country      CA Canada
+ Account               │  Owner email  ● Waiting for you
+                       │
+ + Rent servers        │  Registration                                                                              [⋯]
+ Guide                 │  Registered on     Jan 8, 2026                   Transfer lock     On
+ Support             2 │  Expires           Jan 8, 2027                   Domain ID         d000…0002  [copy]
+                       │  Registered under  Your name
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

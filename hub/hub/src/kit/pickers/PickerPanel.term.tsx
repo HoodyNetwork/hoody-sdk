@@ -11,9 +11,10 @@
 //     `maxRows` and more rows than that, it is as tall as its first maxRows rows and scrolls the rest.
 //   - The footer is two buttons under a hairline, outside the list: Tab reaches it, arrows never do.
 import { GLYPH, gutterText } from '@term/kit';
+import { cellWidth, cutCells } from '../../term/prim/TableCells';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './PickerPanel';
-import { Box, Scroll, Text, isPressKey, useFocusChange, useFocusControl, useFocusable, useKeys, type Focusable, type Key } from '../../term/prim';
+import { Box, Scroll, Text, isPressKey, useBoxSize, useFocusChange, useFocusControl, useFocusable, useKeys, type Focusable, type Key } from '../../term/prim';
 import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import { focusInk } from '../../term/prim/FocusInk';
 import type { BoxRenderable } from '../../term/prim/otui';
@@ -34,6 +35,40 @@ export type { PickerPanelProps } from './PickerPanel';
 /** Rows above which the search box shows by itself (the web's constant). */
 export const SEARCH_ABOVE: typeof Web.SEARCH_ABOVE = 7;
 
+/** Cells of its label a row always keeps, so two rows can be told apart in a short one. */
+const LABEL_KEEP = 12;
+/** The same beside an end that never gives way (a row with a note and an aside): fewer, so the end stays whole. */
+const LABEL_LEAST = 6;
+/** A label longer than this moves its own note along and no other row's. */
+const LABEL_COLUMN = 24;
+/** How much sooner the label gives way than what stands at the row's end (that one gives way when the label is at LABEL_KEEP). */
+const LABEL_SHRINK = 1000;
+/** Fewer cells than this of a note say nothing: it is left out. */
+const NOTE_MIN = 3;
+
+/** The cells of a label and its note in `room` cells, one cell between them. The label stays whole while it can; the note
+ *  is cut to the rest and left out under NOTE_MIN. In a short row the blanks that pad a short label to its `column` go
+ *  before the note does, so no place goes missing beside empty cells. */
+function labelAndNote(room: number, label: number, note: number, column: number): { label: number; note: number } {
+  const rest = room - label - 1;
+  const shown = rest >= Math.min(NOTE_MIN, note) ? Math.min(note, rest) : 0;
+  return { label: shown ? Math.max(label, Math.min(column, room - shown - 1)) : Math.min(label, room), note: shown };
+}
+
+/** A label and its note before a row's end that never gives way. One box takes what the row leaves, and the two share it.
+ *  Counted out here and not left to the layout's shrinking, as in ComputerPicker.term.tsx (Aside): with a part that has to
+ *  give up more than it has, the layout shrank nothing, and the state fell off the row's end. */
+function LabelAndNote({ label, note, column, children }: { label: string; note: string; column: number; children: ReactNode }) {
+  const [size, onSize] = useBoxSize();
+  const cells = labelAndNote(size?.width ?? 0, cellWidth(label), cellWidth(note), column);
+  return (
+    <Box dir="row" gap={1} grow={1} basis={0} shrink={1} minWidth={Math.min(LABEL_LEAST, cellWidth(label))} onSize={onSize}>
+      <Box dir="row" shrink={0} width={cells.label}>{children}</Box>
+      {cells.note ? <Text colour="muted" shrink={0}>{cutCells(note, cells.note, 'end')}</Text> : null}
+    </Box>
+  );
+}
+
 interface Stop {
   key: string;
   item?: PickerItem;
@@ -49,6 +84,8 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
   const hintId = useId();
   const isDisabled = useFieldLock(disabledProp);
   const fc = useFocusControl();
+  // The notes between a label and a row's end start in one column.
+  const labelColumn = Math.max(0, ...(items ?? []).map((i) => (i.note && i.aside !== undefined ? cellWidth(i.label) : 0)).filter((n) => n <= LABEL_COLUMN));
   const [query, setQuery] = useState('');
   const [active, setActive] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
@@ -191,15 +228,29 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
           ...(hint && blocked && active === i.id ? { describedBy: hintId } : {}),
         }}
       >
-        {(focused) => (
+        {(focused) => {
+          const words = <Text truncate colour={off ? 'faint' : 'ink'} {...focusInk(focused)} bold={on}>{i.label}</Text>;
+          return (
           <>
             <Box dir="row" gap={1} shrink={0} sem={{ hidden: true }}>
-              <Text colour={off ? 'faint' : 'ink'} {...focusInk(focused)}>{gutterText(focused ? 'cursor' : 'none')}{mark}</Text>
+              {/* The mark never shrinks (it broke over two lines beside a long label). The label gives way, down to
+                  LABEL_KEEP cells, then what stands at the row's end. */}
+              <Text shrink={0} colour={off ? 'faint' : 'ink'} {...focusInk(focused)}>{gutterText(focused ? 'cursor' : 'none')}{mark}</Text>
               {i.lead !== undefined ? <Box dir="row" shrink={0} gap={1}>{i.lead}</Box> : null}
               {i.flag !== undefined ? <Box shrink={0}><CountryFlag code={i.flag} /></Box> : null}
-              <Text truncate colour={off ? 'faint' : 'ink'} {...focusInk(focused)} bold={on}>{i.label}</Text>
-              {i.note ? <Text colour="muted" shrink={0}>{i.note}</Text> : null}
-              {i.aside !== undefined ? <Box dir="row" grow={1} justify="end" shrink={0} gap={1}>{i.aside}</Box> : null}
+              {i.note && i.aside !== undefined ? (
+                // Both: the note takes what the label leaves and is cut there, what stands at the end stays whole.
+                <>
+                  <LabelAndNote label={i.label} note={i.note} column={labelColumn}>{words}</LabelAndNote>
+                  <Box dir="row" shrink={0} gap={1}>{i.aside}</Box>
+                </>
+              ) : (
+                <>
+                  <Box dir="row" shrink={LABEL_SHRINK} minWidth={Math.min(LABEL_KEEP, cellWidth(i.label))}>{words}</Box>
+                  {i.note ? <Text colour="muted" shrink={0}>{i.note}</Text> :
+                    i.aside !== undefined ? <Box dir="row" grow={1} justify="end" shrink={1} minWidth={0} gap={1}>{i.aside}</Box> : null}
+                </>
+              )}
             </Box>
             {i.figures && i.figures.length > 0 ? (
               <Box dir="row" justify="end" pad={{ left: 5 }} shrink={0} sem={{ hidden: true }}>
@@ -209,7 +260,8 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
             {sub ? <Box pad={{ left: 5 }} shrink={0} sem={{ hidden: true }}><Text colour="muted" truncate>{sub}</Text></Box> : null}
             {i.facts ? <Box pad={{ left: 5 }} shrink={0} sem={{ hidden: true }}><Text colour="faint" truncate>{i.facts}</Text></Box> : null}
           </>
-        )}
+          );
+        }}
       </StopBox>
     );
   };

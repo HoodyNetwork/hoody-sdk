@@ -11,7 +11,7 @@
                        │    ▸ Details
 On this computer       │
  Programs              │                  We couldn’t check Free plan availability.
- Schedules             │                  [View shared plans] [Bare metal] [Add funds]
+ Schedules             │                  [View shared plans]  Bare metal  Add funds
  Scripts               │                  Adding funds tops up your wallet. Choose a server separately.
  Logs                  │
  Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -29,9 +29,9 @@ Account                │     Programs at their own link, a terminal, scripts, 
  Referrals             │
  Keys and tokens       │  4. Bots
  API                   │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
- Notifications      26 │     API. They can ask you before risky steps.
+ Notifications      26 │     API. They can ask you before some steps.
  Account               │
-                       │  Read the 2-minute Guide
+                       │  Read the Guide
  + Rent servers        │
  Guide                 │
  Support             2 │

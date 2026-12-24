@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Programs                                                                [Use with your agent]
+ Computers             │  Open ports and aliases on atlas
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
+ Board                 │  Every port a program listens on. Web ports get an address you can open                      █
+ Demo                  │  or share.                                                                                   █
+ Vault                 │    Port             Program         Kind         Address                   Aliases           █
+                       │  ▌ 3000             node             Web         Open port 3000            shop-front       ⋯█
+On atlas ▾             │    4100             hoody-notes      Web         Open port 4100            —                ⋯█
+▌Programs              │                      Hoody Kit                                                               █
+ Schedules             │    5432             postgres         Other       No web address            —                 █
+ Scripts               │    8001             node             Web         Open port 8001            api-two          ⋯█
+ Logs                  │    9229             node             Local only  Only inside atlas         —                 █
+ Tunnels               │  2 ports Hoody uses itself are not shown.                                                    █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  ── Free addresses ─────────────────────────────────────────────────── [Get a free address] ─█
+ VMs                   │  Short names that each open one app or script, free with your plan. HTTPS                    █
+                       │  is included.                                                                                █
+                       │  │ i No new addresses are possible right now. Try again later.                               █
+                       │    Address                             Opens                                     State       █
+                       │    corner-bakery.link.example          node, port 3000                           ● Off      ⋯▀
+                       │                                        Addresses on link.example are switched
+                       │                                        off by Hoody for now.
+Account                │    still-river-falcon-42.link.example  node, port 8001                           ● Off      ⋯
+ Plans & Billing       │                                        Addresses on link.example are switched
+ Referrals             │                                        off by Hoody for now.
+ Keys and tokens       │    team-dashboard.link.example         App on port 8443                          ● Off      ⋯
+ API                   │                                        Addresses on link.example are switched
+ Notifications      26 │                                        off by Hoody for now. A move to another
+ Account               │                                        computer is still under way.
+                       │    summer-menu.link.example            node, port 3000                           ● Off      ⋯
+ + Rent servers        │                                        Addresses on link.example are switched
+ Guide                 │                                        off by Hoody for now. It stays off until
+ Support             2 │                                        you turn it on.
+                       │  Used in your plan: 5 of 25. Changes left: 21.
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,14 @@
+{
+  "where.question": "Où voulez-vous votre serveur ?",
+  "where.fixed": "L’emplacement d’un serveur ne peut pas être modifié par la suite.",
+  "where.auto": "Automatique",
+  "where.one": "Emplacement de votre serveur",
+  "where.label": "Emplacement",
+  "where.count_one": "{{count}} au choix, à l’étape du paiement dans le Hub web",
+  "where.count_many": "{{count}} au choix, à l’étape du paiement dans le Hub web",
+  "where.count_other": "{{count}} au choix, à l’étape du paiement dans le Hub web",
+  "what.in":"{{plan}}, emplacement : {{place}}",
+  "what.inAuto": "{{plan}}, emplacement : {{place}} (automatique)",
+  "go": "Acheter {{plan}} pour {{amount}}",
+  "goNoPrice": "Acheter {{plan}}"
+}

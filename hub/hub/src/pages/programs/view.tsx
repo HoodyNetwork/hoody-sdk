@@ -5,8 +5,8 @@
 // demand, and Launch an app; the apps page's AppsSection, loaded on demand, with its own app-prefixed URL keys) and
 // Ports & aliases (?tab=ports: every open port of the computer and its aliases, parts/PortsTab).
 import {
-  AgentHint, Button, ComputerLink, ComputerRequired, DataTable, EmptyState, Link, ListDetailPage, StatusPill, Tag, When, createColumnHelper,
-  followPageLink, useDataView, useGo, usePageLink, useSearchParam, useStringParts, useStrings, UnreachableState, type PageViews, type RowAction,
+  AgentHint, Button, ComputerLink, ComputerRequired, DataTable, EmptyState, Link, LinkedComputerPage, ListDetailPage, StatusPill, Tag, When, createColumnHelper,
+  followPageLink, useDataView, useGo, useLinkedComputer, usePageArrangement, usePageLink, useSearchParam, useStringParts, useStrings, UnreachableState, type PageViews, type RowAction,
 } from '@kit';
 import { reachOf, portAddress, programModel as model, programProof as proves, temporaryStopProves, useAgentScopeFacts, useCan, useChangesVersion, type Target } from '@core';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -17,6 +17,7 @@ import { logsLinkFor } from '../logs/links';
 import { links as scriptsLinks } from '../scripts/links';
 import { NEW_PARAM } from './links';
 import { useNewProgramAsk } from './newAsk';
+import { useProgramsView } from './viewRoute';
 import { coreHolds, discardPress, dismissPress, errorKind, heldOf, liveHold, readOverview, completePress, useAliases, useComputer, useOpScope, useOverview, usePress, useReceipt, type CoreHold } from './data';
 import {
   type Action, type Row, STATE_FILTERS, duration, portText, programAliases, rangeSize, rangeText, searchText, stateTest, tone,
@@ -53,14 +54,25 @@ function opOfHold(h: CoreHold): Op {
   return { ...base, ...(h.hold ? { hold: h.hold } : {}), ...(p.action === 'restart' && h.key ? { key: h.key } : {}) };
 }
 
+/** A link that names its computer (`?computer=`) shows that one first: Stop, Restart and Remove act on the computer shown. */
 export default function ProgramsPage() {
+  const t = useStrings(strings);
+  const link = useLinkedComputer();
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Programs />;
+}
+
+function Programs() {
   const t = useStrings(strings);
   const tp = useStringParts(strings);
   const ts = useStrings(sbStrings);
   const { items, byId } = pageFaq(t);
   const go = useGo();
   const computer = useComputer();
-  const [tab, setTab] = useSearchParam('tab');
+  // The tab drawn and the tab bar's choice (viewRoute.ts: the route first, then the theme's default tab).
+  const { tab, choose: chooseTab } = useProgramsView();
+  // The theme's arrangement of the Running tab (running/main): a block it leaves out is not drawn. FULL (no theme)
+  // draws every one in today's place.
+  const runningArr = usePageArrangement('programs').screen('running', 'main');
   // The open program's sandbox-wait line (in its Detail body), which its footer actions point at.
   const waitId = useId();
   // A stopped computer shows the stopped state below and no list: its daemon is not polled meanwhile.
@@ -576,7 +588,7 @@ export default function ProgramsPage() {
   // stopping, closes them too, so coming back never reopens an ask left behind.
   // The tab as drawn (below: 'ports' and 'apps' are their own screens, any other value is Running), so a move
   // between two URLs that both draw Running (no tab, an unknown one) is no tab change.
-  const shownTab = tab === 'ports' || tab === 'apps' ? tab : 'running';
+  const shownTab = tab;
   const stopped = computer.data?.running === false;
   const shownAt = useRef({ tab: shownTab, stopped });
   useEffect(() => {
@@ -649,12 +661,14 @@ export default function ProgramsPage() {
   if (computer.data === null) {
     return <ComputerRequired state="none" header={{ title: t('title'), ...(computer.read ? {} : { subtitle: t('subtitle.none') }), actions: hint }} title={t('st.title.noComputer')} body={t('st.pick')} />;
   }
-  // The computer is stopped: the shared stopped state with this page's words and its Open Computers (none, and no
-  // default either, while this load has no Computers page).
+  // The computer is not running: the shared state with this page's words when it is stopped (the shared ones when it is
+  // paused, starting, failed, …) and its Open Computers (none, and no default either, while this load has no Computers
+  // page).
   if (!computer.data.running) {
     return (
       <ComputerRequired
         state="stopped"
+        lifecycle={computer.data.lifecycle}
         header={{ title: t('title'), actions: hint }}
         name={name}
         title={t('st.title.stopped')}
@@ -672,7 +686,7 @@ export default function ProgramsPage() {
     label: t('tabs.label'),
     items: TAB_IDS.map((id) => ({ id, label: t(`tab.${id}`) })),
     value,
-    onChange: (id: string) => setTab(id === 'running' ? undefined : id, { replace: true }),
+    onChange: (id: string) => chooseTab(id as ProgramsTab, { replace: true }),
   });
   // Ports & aliases: every open port of the computer and its aliases (reads only; changes open on Computers).
   if (tab === 'ports') {
@@ -680,7 +694,7 @@ export default function ProgramsPage() {
       label: t('tabs.label'),
       items: TAB_IDS.map((id) => ({ id, label: t(`tab.${id}`) })),
       value: 'ports' as const,
-      onChange: (id: ProgramsTab) => setTab(id === 'running' ? undefined : id),
+      onChange: (id: ProgramsTab) => chooseTab(id),
     };
     return <PortsTab header={header(t('subtitle.ports', { name }))} views={views} name={name} target={scope.target} {...(onAlias ? { onAlias } : {})} {...(onManagePorts ? { onManage: onManagePorts } : {})} {...(scriptHref ? { scriptHref } : {})} {...(desktopHref ? { desktopHref } : {})} />;
   }
@@ -842,6 +856,9 @@ export default function ProgramsPage() {
       mode="side"
       storageKey="programs"
       faq={{ items }}
+      // The theme's arrangement of the Running tab: a slot whose block it leaves out is not drawn (FULL: every one).
+      arrangement={runningArr}
+      blocks={{ faq: 'programs.faq', list: 'programs.running-list', detailFooter: 'programs.program-footer' }}
       // One accent per screen: while the open program offers Start a port (its Ports section's own primary), the
       // header's Launch an app turns quiet.
       header={{ ...header(undefined, true), context: summary, ...(current?.range && current.can.portStart ? { primaryQuiet: true } : {}) }}

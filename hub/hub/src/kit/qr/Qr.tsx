@@ -11,7 +11,7 @@
 // Esc, outside click, route change, page hide, `resetKey` change such as a realm switch), and
 // only one QR surface is open at a time. An address that changes while the surface is open
 // closes it rather than showing the new one.
-import { createContext, type ReactElement, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createContext, type ReactElement, type ReactNode, type RefObject, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay, Popover as AriaPopover } from 'react-aria-components';
 import { Button, IconButton, cx } from '../controls/Button';
 import { ExtLink, webAddress } from '../controls/Link';
@@ -19,7 +19,7 @@ import { useCopy } from '../data/Ids';
 import { Icon } from '../icons';
 import { useWipeOn } from '../forms/wipe';
 import { InfoTip } from '../overlays/InfoTip';
-import { useIsPhone } from '../overlays/shared';
+import { afterFrames, useIsPhone } from '../overlays/shared';
 import { useStrings } from '../strings';
 import { HUB_MARK_VIEW_BOX } from '../hubMark.pure';
 import { BOT_LOGO_PATH, KEY_PATH, LOGO_PATH, matrixPath, qrMatrix, standInMatrix, type QrMatrix, type QrReachKind } from './qr';
@@ -350,16 +350,31 @@ export interface QrButtonProps {
   size?: 'sm' | 'md';
   /** Receives a function that opens the surface (for a page-level shortcut). */
   openRef?: (open: (() => void) | null) => void;
+  /** No button of its own: the surface opens through `openRef` (an entry of a row's menu) and sits at this element (the
+   *  row's actions), whose menu button takes the focus back. */
+  anchor?: RefObject<HTMLElement | null>;
   /** Extra class for the component root. */
   className?: string;
   /** The mark in the middle of the code: 'bot' on a Bot's address (default 'hoody'). */
   logo?: QrLogoKind;
 }
 
+/** With an `anchor` the surface was opened by a menu entry that is gone by the time it closes, so nothing could give the
+ *  focus back: once the surface is off the page and the focus fell to it, the anchor's menu button takes it. */
+function GiveBack({ to }: { to: RefObject<HTMLElement | null> }) {
+  useEffect(() => () => {
+    afterFrames(() => {
+      if (document.activeElement === document.body) to.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus();
+    });
+  }, [to]);
+  return null;
+}
+
 /** An icon button (the kit's icon-only ghost look, `size` md or sm) that opens the QR surface for one address. */
-export function QrButton({ url, name, secret = true, keyed = secret, reach, resetKey, shortcut, size = 'md', openRef, className, logo = 'hoody' }: QrButtonProps) {
+export function QrButton({ url, name, secret = true, keyed = secret, reach, resetKey, shortcut, size = 'md', openRef, anchor, className, logo = 'hoody' }: QrButtonProps) {
   const t = useStrings(strings);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const own = useRef<HTMLButtonElement>(null);
+  const triggerRef: RefObject<HTMLElement | null> = anchor ?? own;
   const [mode, setMode] = useState<'closed' | 'popover' | 'large'>('closed');
   const [revealed, setRevealed] = useState(false);
   const shown = useRef<string | undefined>(undefined);
@@ -370,11 +385,14 @@ export function QrButton({ url, name, secret = true, keyed = secret, reach, rese
     shown.current = undefined;
     setRevealed(false);
     setMode((m) => {
-      if (m !== 'closed' && document.activeElement === document.body) requestAnimationFrame(() => triggerRef.current?.focus());
+      if (m !== 'closed' && document.activeElement === document.body) requestAnimationFrame(() => {
+        const at = triggerRef.current;
+        (at?.matches('button') ? at : at?.querySelector<HTMLElement>('button[aria-haspopup]'))?.focus();
+      });
       return 'closed';
     });
     if (closeActive === close) closeActive = null;
-  }, []);
+  }, [triggerRef]);
 
   const open = useCallback(() => {
     if (!url || !available) return;
@@ -429,18 +447,20 @@ export function QrButton({ url, name, secret = true, keyed = secret, reach, rese
   return (
     <>
       {/* An address with no code keeps the button focusable (aria-disabled, the kit's disabled look): its name says why. */}
-      <IconButton
-        ref={triggerRef}
-        icon="qr"
-        label={label}
-        size={size}
-        shortcut={available ? shortcut : undefined}
-        aria-disabled={available ? undefined : 'true'}
-        aria-expanded={mode !== 'closed'}
-        aria-haspopup="dialog"
-        onPress={() => (mode === 'closed' ? open() : close())}
-        className={className}
-      />
+      {anchor ? null : (
+        <IconButton
+          ref={own}
+          icon="qr"
+          label={label}
+          size={size}
+          shortcut={available ? shortcut : undefined}
+          aria-disabled={available ? undefined : 'true'}
+          aria-expanded={mode !== 'closed'}
+          aria-haspopup="dialog"
+          onPress={() => (mode === 'closed' ? open() : close())}
+          className={className}
+        />
+      )}
       <AriaPopover
         triggerRef={triggerRef}
         isOpen={mode === 'popover' && live !== undefined}
@@ -450,12 +470,14 @@ export function QrButton({ url, name, secret = true, keyed = secret, reach, rese
         className={s.popover}
       >
         <Dialog className={s.dialog} aria-label={t('qr.title', { name })}>
+          {anchor ? <GiveBack to={anchor} /> : null}
           {panel('popover')}
         </Dialog>
       </AriaPopover>
       <ModalOverlay isOpen={mode === 'large' && live !== undefined} onOpenChange={(o) => !o && close()} isDismissable className={s.scrim}>
         <Modal className={cx(s.modal, phone && s.sheetModal)}>
           <Dialog className={s.dialog} aria-label={t('qr.title', { name })}>
+            {anchor ? <GiveBack to={anchor} /> : null}
             {panel(phone ? 'sheet' : 'large')}
           </Dialog>
         </Modal>

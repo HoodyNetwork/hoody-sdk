@@ -1,28 +1,20 @@
 // The options of the page's pickers: sorted, each saying what it is. Pure.
-import type { ComputerChoice, Option, ProgramChoice, RealmColor } from '@kit';
+import { listedChoice, type ComputerChoice, type Option, type ProgramChoice, type RealmColor } from '@kit';
 import { hubLocale } from '@kit/pure';
 
 /** Names in the Hub's language order (never the browser's locale). */
 const byName = (a: string, b: string): number => a.localeCompare(b, hubLocale(), { sensitivity: 'base', numeric: true });
 
-export interface PickComputer { id: string; name: string; running?: boolean; location?: string; flag?: string; color?: string }
+export interface PickComputer { id: string; name: string; running?: boolean; state?: ComputerChoice['shown']; location?: string; flag?: string; color?: string }
 
-/** The kit ComputerPicker's rows: name order with the current computer first; each says its realm, place and whether
- *  it runs (in words as well as the dot), and carries its colour as listed (the picker's mark normalises it). */
-export function computerChoices(list: readonly PickComputer[], currentId: string, realm: { name: string; color?: RealmColor } | null, t: (k: 'pick.running' | 'pick.stopped') => string): ComputerChoice[] {
+/** The kit ComputerPicker's rows: name order with the current computer first; each says its realm, place and state
+ *  (the picker words it), and carries its colour as listed (the picker's letter normalises it). */
+export function computerChoices(list: readonly PickComputer[], currentId: string, realm: { name: string; color?: RealmColor } | null): ComputerChoice[] {
   return list
     .slice()
     .sort((a, b) => (a.id === currentId ? -1 : b.id === currentId ? 1 : byName(a.name, b.name)))
-    .map((c) => ({
-      id: c.id,
-      name: c.name,
-      running: c.running !== false,
-      state: t(c.running === false ? 'pick.stopped' : 'pick.running'),
-      ...(c.location ? { place: c.location } : {}),
-      ...(c.flag ? { flag: c.flag } : {}),
-      ...(c.color ? { color: c.color } : {}),
-      ...(realm ? { realm: realm.color ? { name: realm.name, color: realm.color } : { name: realm.name } } : {}),
-    }));
+    .map((c) => listedChoice({ ...c, running: c.running !== false, state: c.state ?? (c.running === false ? 'stopped' : 'running') },
+      realm && (realm.color ? { name: realm.name, color: realm.color } : { name: realm.name })));
 }
 
 export interface PickModel { spec: string; label: string }

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Bots  Esc
- SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ ━━━━━━━━━━───────────────────────────────────────────────────────────────────
                                                                               █
-  Messages   Tasks · 2   Chat apps · 2   Link and keys                        █
- ━━━━━━━━━━───────────────────────────────────────────────────────────────────█
+ [ ] Hide task updates  Archive                                               █
                                                                               █
-  ● Up to date  [ ] Hide task updates  Archive                                █
+                                             Direct message 19 days ago [Copy]█
+                                                 Here are the monthly orders. █
+                                            ▤ orders.csv CSV · 28 B · Attached█
+                                            ▤ notes.md Markdown · File expired█
                                                                               █
-                                                   Direct message 19 days ago █
-                                                Here are the monthly orders.  █
-                                           ▤ orders.csv CSV · 28 B · Attached █
-                                           ▤ notes.md Markdown · File expired █
-                                                                              █
-  Chief 19 days ago                                                           █
-  ▣ chart.png Picture · 364 B · Shared                                        █
-                                                                              █
-  ┌─────────────────────────────────────────────────────────────────────────┐ █
-  │ Message the Bot                                                         │ █
-  └─────────────────────────────────────────────────────────────────────────┘ █
-                                   Write a message first.  [⇗ Talk]  [Send ↵] █
+ Chief 19 days ago [Copy]                                                     █
+ ▣ chart.png Picture · 364 B · Shared                                         █
                                                                               █
                                                                               █
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ ! 1 task needs approval · 1 working                                          █
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Message the Bot                                                           │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ Enter send · Alt+Enter or Ctrl+J new line · PgUp scroll                      █
+
+ Typing · Esc leaves the field · Ctrl+K commands

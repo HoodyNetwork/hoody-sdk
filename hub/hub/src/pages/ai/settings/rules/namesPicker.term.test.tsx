@@ -25,6 +25,7 @@ beforeEach(() => { session = beginTermSession(); bootFixtureCore({}); });
 afterEach(() => { t?.renderer.destroy(); t = null; bump('signout'); session?.end(); session = null; });
 
 let value: string[] = [];
+let waiting: boolean[] = [];
 function Host({ start }: { start: string[] }) {
   const [names, setNames] = useState<string[]>(start);
   value = names;
@@ -43,6 +44,7 @@ function Host({ start }: { start: string[] }) {
       valid={(n) => /^[a-z0-9][a-z0-9_-]*$/.test(n)}
       invalidText={strings['problem.agent_name']}
       onRefusedChange={() => {}}
+      onWaitingChange={(w) => { waiting.push(w); }}
     />
   );
 }
@@ -72,6 +74,21 @@ test('no agent chosen: the field says every agent; a typed name is added as a ta
   expect(queryAllByRole(sem(), 'button', { name: 'ops-bot' }).length, f).toBe(1);
   expect(queryAllByRole(sem(), 'button', { name: 'general' }).length, f).toBe(0);
   expect(f).not.toContain(strings['dlg.agentsNone']);
+}, 30_000);
+
+test('a name typed but not added is reported while the field still has the focus; added, nothing waits any more', async () => {
+  waiting = [];
+  t = await drawTest(mounted([]), { width: 100, height: 30 });
+  let f = await t.settle();
+  const [box] = queryAllByRole(sem(), 'combobox', { name: strings['dlg.agentsPick'] });
+  act(box!, 'type', 'ops-bot');
+  f = await t.settle();
+  expect(value, f).toEqual([]);
+  expect(waiting.at(-1), f).toBe(true);
+  act(box!, 'type', '\r');
+  f = await t.settle();
+  expect(value, f).toEqual(['ops-bot']);
+  expect(waiting.at(-1), f).toBe(false);
 }, 30_000);
 
 test('an edited rule shows its names as tags, in order; removing one leaves the others', async () => {

@@ -324,6 +324,12 @@ const hhmm = (at: number): string => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
+/** Copy on one message, always in its sender line and always shown (no hover, no room between messages to put it in). */
+export const MessageCopy: typeof Web.MessageCopy = ({ text }) => {
+  const t = useStrings(strings);
+  return text ? <CopyButton text={text} label={t('agent.copy')} withLabel /> : null;
+};
+
 /** Copy · cost · time · the host's turn menu. Always shown (a terminal has no hover). */
 export const ReplyFooter: typeof Web.ReplyFooter = ({ text, cost, at, menu }) => {
   const t = useStrings(strings);

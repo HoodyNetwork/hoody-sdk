@@ -8,33 +8,33 @@
  Board                 │
  Demo                  │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
  Vault                 │                                                                                              █
+                       │  ◷ Loading…                                                                                  █
+On this computer       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   █
+ Programs              │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         █
+ Schedules             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                            █
+ Scripts               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             █
+ Logs                  │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                            █
+ Tunnels               │                                                                                              █
+ Notes                 │  Bare metal                                              From $29.90/mo  [Browse machines →] █
+ AI                    │    ▸ Your own physical server  Instant delivery                                              █
+ VMs                   │                                                                                              █
+                       │   Free · $0/mo @ 3 mailboxes @hoody.email · 5 emails a day                        About Free █
                        │                                                                                              █
-On this computer       │  ◷ Loading…                                                                                  █
- Programs              │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   █
- Schedules             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         █
- Scripts               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                            █
- Logs                  │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             █
- Tunnels               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                            █
- Notes                 │                                                                                              █
- AI                    │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- VMs                   │  │               Bare metal                                                                 │█
-                       │  │               Your own physical server                                                   │
-                       │  │               A whole machine for you alone, fully run by Hoody. Nothing on              │
-                       │  │               it is shared with another customer.                                        │
-                       │  │               ◷ Instant delivery                                                         │
-                       │  │               @ 100 mailboxes · 2,000 emails a day                                       │
-                       │  │               ✓ Email on your own domain: you@yourdomain.com                             │
-Account                │  │                                                                                          │
-▌Plans & Billing       │  │ From $30                                                                                 │
- Referrals             │  │ / 30 days                                                                                │
- Keys and tokens       │  │                                                                                          │
- API                   │  │ [Browse mac…                                                                             │
- Notifications       2 │  │                                                                                          │
- Account               │  │ Total privacy                 Security by isolation          All the power is yours      │
-                       │  │ No other customers on the     No neighbours sharing          Every core, every GB of     │
- + Rent servers        │  │ machine. Your computers,      memory, disks or network.      memory and disk, and a      │
- Guide                 │  │ files and traffic stay on     Run full virtual machines      guaranteed network speed.   │
- Support               │  │ hardware only you use.        with their own kernel (KVM)    Hoody handles updates,      │
-                       │  │                               .                              security and hardware       │
-hub.example.test       │  │                                                              monitoring.                 │
+                       │  Without a server: 1 mailbox @hoody.email · receive only                                     █
+                       │                                                                                              █
+                       │  Included with every plan                                                                    █
+                       │
+Account                │
+▌Plans & Billing       │    Full Linux computers           The Hoody Kit                 Bots you can share
+ Referrals             │    Each with its own files        Built-in tools for you and    One link per Bot: people
+ Keys and tokens       │    and network, running even      your AI, each at its own      chat on the web, agents
+ API                   │    when you quit the Hub.         URL.                          call it by API or MCP.
+ Notifications       2 │
+ Account               │
+                       │    Full SSH access                Sites & domains               Encryption on every host
+ + Rent servers        │    SSH with your key, a           Host sites on your            Full-disk encryption is
+ Guide                 │    terminal on the web, or        computers. Connect your       always on, with keys held
+ Support               │    the Hoody CLI.                 own domains, HTTPS            off the machine.
+                       │                                   included.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

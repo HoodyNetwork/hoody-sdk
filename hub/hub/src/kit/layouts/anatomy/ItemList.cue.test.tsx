@@ -41,6 +41,27 @@ describe('ItemList: an open row shows that it opens', () => {
   });
 });
 
+describe('ItemList: where the status sits', () => {
+  it('beside the title by default; on its own line between the title and the meta with statusBelow', async () => {
+    const status = { tone: 'neutral', label: 'Idle' } as const;
+    await show(() => (
+      <ItemList
+        label="Tasks"
+        items={[
+          { id: 'a', title: 'Beside', href: '/guide', status, meta: ['Last report'] },
+          { id: 'b', title: 'Below', href: '/guide', status, statusBelow: true, meta: ['Last report'] },
+        ]}
+      />
+    ));
+    const [beside, below] = within(screen.getByRole('list', { name: 'Tasks' })).getAllByRole('listitem');
+    const lineOf = (row: HTMLElement) => within(row).getByRole('link').parentElement!;
+    expect(lineOf(beside!)).toHaveTextContent('Idle');
+    expect(lineOf(below!)).not.toHaveTextContent('Idle');
+    const parts = [...lineOf(below!).parentElement!.children].map((el) => el.textContent);
+    expect(parts).toEqual(['Below', 'Idle', 'Last report']);
+  });
+});
+
 describe('ActionBar: the hooks the ⋯ height rule reads', () => {
   it('names its size, and marks its ⋯ as the three-dot button', async () => {
     await show(() => (

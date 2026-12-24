@@ -30,8 +30,9 @@ function stateOf<D>(q: Read<D>, rows = 3): SectionState {
   return { kind: 'loading', rows };
 }
 
-/** The sharing section's own state: what its body, bands and actions draw from. */
-export function useSharing(m: Mailbox) {
+/** The sharing section's own state: what its body, bands and actions draw from. `onSaved`: the mailbox as a save left it
+ *  (sharing moves its revision too). */
+export function useSharing(m: Mailbox, onSaved: (m: Mailbox) => void) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
   const go = useGo();
@@ -64,9 +65,13 @@ export function useSharing(m: Mailbox) {
   const members = source.useQuery<Members, string>('members', shown ?? '', { enabled: shown !== null && !off && membersRead });
   // Only the account's own projects can take its mailbox (the list also holds projects others shared with it).
   const ownProjects = projects.data?.filter((p) => p.userId === account);
-  const share = useWrite<ShareVars>('mailboxShare');
+  const share = useWrite<ShareVars, Mailbox | null>('mailboxShare');
 
-  const run = async (vars: ShareVars) => tell(t, t('share.failed'), await share.run(vars), () => share.check());
+  const run = async (vars: ShareVars) => {
+    const r = await share.run(vars);
+    if (r.outcome === 'done' && r.data) onSaved(r.data);
+    return tell(t, t('share.failed'), r, () => share.check());
+  };
   const shareOff = writeOff ?? sendWhy ?? (!allowed ? t('ent.sharing_allowed.off') : !picked ? t('share.pickFirst') : undefined);
   // Stopping hands the mailbox back: in the section's menu, confirmed, like the other removals (never a button beside Manage).
   const stop = { id: 'share-stop', label: t('share.stop'), icon: 'x', tone: 'danger', onAction: () => setStopping(true), isDisabled: writeOff !== undefined, disabledReason: writeOff } as const;

@@ -1,6 +1,6 @@
 // Hooks in the computer's settings hold the agent's steps until
-// someone trusts them. The column shows one card after the last turn whose step a hook held: it says so and offers
-// no link out of the Hub. The Hub reads no hooks and sends no trust.
+// someone trusts them. The column shows one card after the last turn whose step a hook held: it says so and links to
+// the hooks in the AI settings, never out of the Hub. The card reads no hooks and sends no trust.
 import { act, render, screen } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -63,12 +63,12 @@ describe('the card for hooks that hold the agent', () => {
     expect(screen.queryByText(strings['ask.hooksTitle'])).toBeNull();
   });
 
-  it('a held step: says a hook waits for trust, offers no link, with no read and no trust sent', async () => {
+  it('a held step: says a hook waits for trust and where to review it, with no read and no trust sent', async () => {
     const t = await setup({});
     t.view();
     expect(screen.getByRole('region', { name: strings['ask.hooksTitle'] })).toBeTruthy();
     expect(screen.getByText(strings['ask.hooksBody'])).toBeTruthy();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([[strings['ask.openHooks'], '/ai/rules']]);
     // No trust control at all, and nothing about hooks went to the agent.
     expect(screen.queryByRole('button', { name: /trust/i })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();

@@ -17,7 +17,7 @@
 //  - at open, ONLY a last journal line without a newline is dropped (its write never returned). A bad sum, a gap in
 //    the sequence or malformed content anywhere else makes the store unusable: nothing is repaired, the file is kept;
 //  - a second opener finds the lock held and gets a read-only store that writes nothing;
-//  - bounds: a value over 256 KiB or a store over 8 MiB refuses the write.
+//  - bounds: a value over 1 MiB or a store over 8 MiB refuses the write.
 // A value read back comes from this process's copy, which changes only AFTER the write and its fsync returned.
 import crypto from 'node:crypto';
 import nodeFs from 'node:fs';
@@ -33,9 +33,12 @@ export class HubStoreError extends Error {
   }
 }
 
-export const VALUE_MAX = 256 * 1024;
+/** One value. The chat records are one value, and keep what became of every settled request while their chat is remembered (about 50
+ *  bytes an answer, up to 130 a queued message): past this bound no message or answer could be sent from the terminal any more. Not more:
+ *  every write writes the whole value and waits for the disk (about a quarter of a second near the bound on a very busy machine). */
+export const VALUE_MAX = 1024 * 1024;
 export const STORE_MAX = 8 * 1024 * 1024;
-export const COMPACT_AT = 1024 * 1024;
+export const COMPACT_AT = 4 * 1024 * 1024;
 const DIR_MODE = 0o700;
 const FILE_MODE = 0o600;
 

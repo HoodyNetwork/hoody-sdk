@@ -9,32 +9,32 @@
  Demo                  │
  Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                   █
                        │                                                                                              █
-On atlas ▾             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Programs              │  │ ✦ Recommended · 2 on this plan                                                           │█
- Schedules             │  │ Plus                                                                                     │█
- Scripts               │  │ $10 / month                                                                              │█
- Logs                  │  │ Paid monthly from your wallet                                                            │▀
- Tunnels               │  │                                                                                          │
- Notes                 │  │                      │                      │                     │                      │
- AI                    │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
- VMs                   │  │ vCPU                 │ Memory               │ Disk                │ Network              │
-                       │  │                      │                      │                     │                      │
-                       │  │                                                                                          │
-                       │  │ Host a site or keep a bot running.                                                       │
-                       │  │ Up to 12 computers                                                                       │
-                       │  │ @ —                                                                                      │
-                       │  │ ✦ Included Hoody AI                                                                      │
-Account                │  │ 25 Bot URLs to share your Bots                                                           │
-▌Plans & Billing       │  │ 50 custom URLs for sites and domains                                                     │
- Referrals             │  │ 25 snapshots per computer                                                                │
- Keys and tokens       │  │ DE FI SG 3 locations                                                                     │
- API                   │  │                                                                                          │
- Notifications      26 │  │ The lowest monthly rate among these plans.                                               │
- Account               │  │                                                                                          │
-                       │  │                                                                           Choose Plus →  │
- + Rent servers        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Guide                 │
- Support             2 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Shared server · 2 on this plan                                                           │
-hub.example.test       │  │ Pro                                                                                      │
+On atlas ▾             │  Available in Germany, Finland, Singapore · Choose in checkout                               █
+ Programs              │  Plus  ✦ Recommended · 2 on this plan                           $10 / month   Choose Plus →  █
+ Schedules             │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
+ Scripts               │    Up to 12 computers · Email —                                                              █
+ Logs                  │    Host a site or keep a bot running.                                                        █
+ Tunnels               │    The lowest monthly rate among these plans.                                                █
+ Notes                 │    ▸ Everything in Plus                                                                      █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────── █
+                       │  Pro  Shared server · 2 on this plan                             $25 / month  [Choose Pro →]
+                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+                       │    Up to 30 computers · Email —
+                       │    Build larger projects in parallel.
+                       │    ▸ Everything in Pro
+                       │
+Account                │  Paid monthly from your wallet
+▌Plans & Billing       │
+ Referrals             │  ───────────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │  Bare metal                                              From $29.90/mo  [Browse machines →]
+ Notifications      26 │    ▸ Your own physical server  Instant delivery
+ Account               │
+                       │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free. @ —      About Free
+ + Rent servers        │
+ Guide                 │  Included with every plan
+ Support             2 │
+                       │
+hub.example.test       │    Full Linux computers           The Hoody Kit                 Bots you can share
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

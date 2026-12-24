@@ -1,5 +1,6 @@
 // Ask the Agent in the terminal: a prose part (kind 'prose') opens to its paragraphs with one blank row between them,
 // a data part to its lines as they are.
+import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { useEffect } from 'react';
@@ -33,7 +34,7 @@ let t: TestTerm | null = null;
 beforeAll(() => installStyleTable(120));
 afterAll(() => setStyleTable(null));
 beforeEach(() => { startFixtureMode(); });
-afterEach(() => { t?.renderer.destroy(); t = null; resetAskAgentForTests(); });
+afterEach(() => { t?.renderer.destroy(); t = null; resetAskAgentForTests(); resetCore(); }); // signed out for the next file (one process)
 const tree = () => semanticsOf(t!.renderer as unknown as SemRoot);
 
 test('a prose part opens to its paragraphs, one blank row apart; a data part keeps its lines together', async () => {

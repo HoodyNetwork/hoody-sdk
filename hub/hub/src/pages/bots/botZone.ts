@@ -3,18 +3,17 @@
 //
 // Contract, in plain words:
 //   - botZoneFor and platformDomain give what the SDK's give for the same input.
-//   - botZoneFor is a first-match chain, production first: never a map or a list.
+//   - botZoneFor gives nothing for a platform with no Bot zone.
 //   - zoneOfApiHost gives the zone of the platform an API host belongs to (the page's realm API domain, such as
 //     api.<platform>), or '' when the host is empty or its platform has no Bot zone. It never guesses a zone.
 
-/** The production Bot zone. */
+/** The Hoody Bot zone. */
 export const BOT_URL_ZONE = 'hoody.bot';
 
 /** The platform an API host is assumed to belong to when it names none (the SDK's DEFAULT_PLATFORM_DOMAIN). */
 export const DEFAULT_PLATFORM_DOMAIN = 'hoody.com';
 
-/** The platform this build is made for. Unless it is the production platform, it gets its Bot zone
- *  written relative to its name. */
+/** The platform this build is made for. */
 export const BUILD_PLATFORM_DOMAIN = 'hoody.com';
 
 const REALM_API_PREFIX = /^[a-f0-9]{24}\.api\./i;

@@ -81,6 +81,7 @@
 .frame:has([data-featured]) { --cut-edge: var(--hx-feature-edge); }
 .machine[data-unavailable] { color: var(--quiet); background: var(--hx-bg); }
 .processor { display: none; }
+
 @container machine (inline-size >= 490px) {
   .machine[data-featured] {
     grid-template-columns: minmax(0, 1fr) clamp(0px, 100% - 26rem, 22%) auto;
@@ -117,7 +118,7 @@
   font-variant-numeric: tabular-nums;
 }
 .amount { align-items: baseline; color: var(--quiet); }
-.price { font: var(--t-display); color: var(--hx-ink); }
+.price { font: var(--t-readout); color: var(--hx-ink); }
 [data-featured] .price { color: var(--hx-feature-ink); }
 .duration { flex-wrap: wrap; color: var(--quiet); }
 .duration > bdi + bdi { padding-inline-start: var(--sp-2); border-inline-start: var(--bw) solid var(--rule); margin-inline-start: var(--sp-1); }
@@ -149,12 +150,13 @@
   .machine { --inset: var(--sp-4); }
   .specs { gap: var(--sp-2); }
   .spec strong { font-size: var(--fs-lg); }
-  .price { font: var(--t-readout); }
   .location { column-gap: var(--sp-2); }
 }
+
 @container machine (inline-size >= 455px) {
   .spec:nth-child(4) { justify-self: end; }
 }
+
 @container machine (inline-size < 455px) {
   .machine {
     grid-template-columns: minmax(0, 1fr);

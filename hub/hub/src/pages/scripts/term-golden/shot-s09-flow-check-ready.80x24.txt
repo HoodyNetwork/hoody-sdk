@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  New script
  ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ▌4 Check it
   5 Make it live
@@ -6,7 +6,7 @@
  ── Check it ─────────────────────────────────────────────────────────────────█
  This is what goes live. Read the summary; the code is below if you want      █
  it.                                                                          █
- THE CHECK                                                                    █
+ The check                                                                    █
  No problems found in the code.                                               █
                                                                               ▀
  Where it answers
@@ -17,7 +17,7 @@
  Link             No public link
 
  Its address, once it is live
- https://atlas-exec-1.cloud.example.test/notes ⧉ copy ⓘ
+ https://atlas-exec-1.cloud.example.test/notes [copy] ⓘ
  ──────────────────────────────────────────────────────────────────────────────
  Nothing is live yet. You confirm on the next step.
  [Back]                                                    [Cancel]   Continue

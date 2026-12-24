@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents   Automations  ▌Knowledge   Settings
   Skills  ▌Instructions   Memory
  Instructions  ● On                                                [Read again]
@@ -6,19 +6,19 @@
  ! These instructions changed since you opened them, so  Keep mine  Load theirs
    nothing was saved. Your text and switch are still
    here.
-                                                                       ⧉ copy
-    Answer in English.
-  - Keep pull requests small.                                                 ▄
+ Text       3 lines added, 2 removed
+                                                                       [copy] █
+    Answer in English.                                                        █
+  - Keep pull requests small.                                                 █
   - Ask before you add a dependency.                                          █
   + Keep pull requests small and explain why a change is needed.              █
   + Run the tests before you say a change is done.                            █
   + Write the summary first.                                                  █
  ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Give agents these instructions  [■ on ]
- On. This text is added
- whenever an agent's
- instructions are built, unless
- the chat's or agent's prompt
- settings leave it out.
+
+ Give agents these instructions                                       [■ on ]
+ On. This text is added whenever an agent's instructions are built,
+ unless the chat's or agent's prompt settings leave it out.
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

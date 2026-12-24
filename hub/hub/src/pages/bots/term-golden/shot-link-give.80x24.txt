@@ -12,13 +12,13 @@
 
  ── Browser access ────────────────────────────────────────────────────────────
 
- Allow other websites (CORS)     [■ on ]
- CORS: lets a page on another
- website call the link from a
- browser.
+ Allow other websites (CORS)                                           [■ on ]
+ CORS: lets a page on another website call the link from a browser.
 
 
  ▸ When should I turn CORS off?
+
+
 
  ──────────────────────────────────────────────────────────────────────────────
                                                          [Cancel]  Create link

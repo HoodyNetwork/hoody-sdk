@@ -16,7 +16,7 @@ On this computer       │
  Logs                  │  ▸ What is the default Bot of a realm?
  Tunnels               │  ▸ What is a link, and what do keys do?
  Notes                 │  ▸ What do Other websites (CORS) and the call limits mean?
- AI                    │  ▸ What does Allow everything do, and what does mixed mean?
+ AI    Waiting for you │  ▸ What does Allow everything do, and what does mixed mean?
  VMs                   │  ▸ Who becomes the owner of a chat app, and how do others join?
                        │  ▸ What does the warning that privacy is on mean?
                        │  ▸ What does the Bot read in a group?

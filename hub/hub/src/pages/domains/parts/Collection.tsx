@@ -42,9 +42,10 @@ export function Name({ name }: { name: string }) {
   return <bdi className={s.name}>{name}</bdi>;
 }
 
-export function LowestPrice({ popular = false }: { popular?: boolean }) {
+/** The "Lowest price" mark; `wrap` lets its words wrap where it may be narrower than they are (a card on a phone). */
+export function LowestPrice({ popular = false, wrap = false }: { popular?: boolean; wrap?: boolean }) {
   const t = useStrings(strings);
-  return <Tag tone="accent">{t(popular ? 'price.lowestPopular' : 'price.lowest')}</Tag>;
+  return <Tag tone="accent" wrap={wrap}>{t(popular ? 'price.lowestPopular' : 'price.lowest')}</Tag>;
 }
 
 /** Keep a different renewal beside a first-year rate even when the renewal column is hidden. */

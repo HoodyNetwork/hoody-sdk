@@ -13,10 +13,10 @@ On atlas ▾             │    in 4 minutes                Watch the build   Ag
  Programs              │    in 8 minutes              ! sync-photos   Command               ✗ Failed       [■ on ]    ⋯
 ▌Schedules             │    in 9 hours                  Nightly backup   Command            ✓ Worked       [■ on ]    ⋯
  Scripts               │    in 13 hours                 nightly-digest   Script             ✓ Worked             −    ⋯
- Logs                  │    in 15 hours                 morning-check   Agent timer         · In chat      [■ on ]    ⋯
+ Logs                  │    in 15 hours                 morning-check   Agent timer         · Ran          [■ on ]    ⋯
  Tunnels               │    in 20 hours               ! POST hooks.example.org              ✗ Failed       [■ on ]    ⋯
  Notes                 │    in 3 days                   rotate-logs   Command               ✓ Worked       [■ on ]    ⋯
- AI                    │    in 9 days                   cleanup-tmp   Command               · Not run yet  [■ on ]    ⋯
+ AI    Waiting for you │    in 9 days                   cleanup-tmp   Command               · Not run yet  [■ on ]    ⋯
  VMs                   │    Paused after failed runs  ! Unnamed loop   Agent loop           ✗ Failed       [□ off]    ⋯
                        │    Script is turned off        archive   Script                    ! Skipped            −    ⋯
                        │    Invalid schedule          ! night-sweep   Command               · Not run yet  [■ on ]    ⋯

@@ -16,7 +16,7 @@ On atlas ▾             │      ! mystery                                     
  Logs                  │        docs-preview                                ● Stopped                     —                          ! Old rules draining         Never              Off              ⋯
  Tunnels               │        legacy-cron                                 ● Turned off                  —                          · Policy set, turned off     —                  Off              ⋯
  Notes                 │        report-builder                              ● Starts when used            —                          ! Restricts nothing          —                  —                ⋯
- AI                    │
+ AI    Waiting for you │
  VMs                   │  ▾ Temporary programs · 1
                        │        http-server                                 ● Running · Ends 09:40 AM     —                          —                            —                  —                ⋯
                        │

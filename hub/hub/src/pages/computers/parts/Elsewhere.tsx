@@ -1,6 +1,6 @@
-// "On <name>": what the computer holds, as one Overview section. First the tabs of this page with a count where the
-// computer's row or a read this page already makes says one (programs from the Programs tab's read while it runs,
-// snapshots and own addresses from the list row), then the other pages that show this computer (files, schedules,
+// "On <name>": what the computer holds, as one Overview section. First the tabs of this page that have a count here
+// (programs from the Programs tab's read while it runs, own addresses from the list row; Backups has none, and its tab
+// stands above), then the other pages that show this computer (files, schedules,
 // logs, Bots, Board, SSH keys). Each row uses the row system: an icon first, a sentence-case name, a navigation link at the end.
 // A page this load does not serve is left out; pages that act on the current computer make this one current first.
 import { hubLocale, AnatomySection, Icon, Link, TextButton, followPageLink, useGo, usePageLink, useStrings, type IconName, type PageLink } from '@kit';
@@ -14,13 +14,14 @@ import { links as logs } from '../../logs/links';
 import { links as schedules } from '../../schedules/links';
 import { usePrograms } from '../data';
 import { links } from '../links';
-import { bucket, handleOf } from '../logic';
+import { bucket, selOf } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
 import { IdRow, touchClass } from './PartBits';
 import { FactRow, FactRows } from './TabRows';
 
-/** `current`: the page acts on the current computer, so following the link makes this one current first. */
+/** `current`: the page acts on the current computer, so following the link makes this one current first. Schedules and SSH keys carry
+ *  the computer in the address too: opened in a second tab, or copied, the link runs no press. */
 interface Place {
   id: 'files' | 'schedules' | 'logs' | 'keys' | 'board' | 'bots';
   icon: IconName;
@@ -30,15 +31,15 @@ interface Place {
 
 /** Builds the list of cross-page destinations for a computer. */
 export function placesOf(c: Computer): Place[] {
-  const handle = handleOf(c);
+  const handle = selOf(c);
   return [
     // Files reads its list only so far (a realm past that limit): the exact id lets it read this computer by itself.
     { id: 'files', icon: 'files', href: `${files.at(handle)}&cid=${encodeURIComponent(c.id)}`, current: false },
-    { id: 'schedules', icon: 'schedules', href: schedules.list, current: true },
+    { id: 'schedules', icon: 'schedules', href: schedules.computer(handle), current: true },
     { id: 'logs', icon: 'logs', href: logs.computer(handle), current: false },
     { id: 'bots', icon: 'bot', href: bots.byComputer(handle), current: false },
     { id: 'board', icon: 'board', href: board.board, current: true },
-    { id: 'keys', icon: 'key', href: keys.ssh, current: true },
+    { id: 'keys', icon: 'key', href: keys.sshOf(handle), current: true },
   ];
 }
 
@@ -51,7 +52,7 @@ function countWords(n: unknown, words: { none: string; some: (count: number) => 
 /** Renders the "On <name>" Overview group listing this computer's tabs and served Hub pages. */
 export function OnThis({ c, current }: { c: Computer; current: boolean }) {
   const t = useStrings(strings);
-  const handle = handleOf(c);
+  const handle = selOf(c);
   const running = bucket(c.status) === 'running';
   // The Programs tab's own read (the same cache entry), only while the computer runs.
   const programs = usePrograms(c, running);
@@ -104,25 +105,19 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
     >
       <nav aria-label={t('goto.title', { name: c.name })}>
         <FactRows label={t('on.title', { name: c.name })}>
-          <FactRow lead={<Icon name="programs" />} name={t('tab.programs')} end={<NavTo href={links.programs(handle)}>{programWords}</NavTo>}>
-            {null}
+          <FactRow lead={<Icon name="programs" />} name={t('tab.programs')}>
+            <NavTo href={links.programs(handle)}>{programWords}</NavTo>
           </FactRow>
-          <FactRow lead={<Icon name="clock" />} name={t('tab.backups')} end={<NavTo href={links.item(handle) + '&tab=backups'}>{t('on.seeList')}</NavTo>}>
-            {null}
+          <FactRow lead={<Icon name="globe" />} name={t('on.addresses')}>
+            <NavTo href={links.ports(handle)}>{addressWords}</NavTo>
           </FactRow>
-          <FactRow lead={<Icon name="globe" />} name={t('on.addresses')} end={<NavTo href={links.ports(handle)}>{addressWords}</NavTo>}>
-            {null}
-          </FactRow>
-          {places.map((p) => (
-            <FactRow
-              key={p.id}
-              lead={<Icon name={p.icon} />}
-              name={t(`goto.${p.id}`)}
-              end={<PlaceLink place={p} link={served[p.id]!} onFollow={p.current && !current ? () => chooseComputer(c) : undefined} />}
-            >
-              {null}
+          {places.length > 0 ? (
+            <FactRow links lead={<Icon name="apps" />} name={t('goto.title', { name: c.name })}>
+              {places.map((p) => (
+                <PlaceLink key={p.id} place={p} link={served[p.id]!} onFollow={p.current && !current ? () => chooseComputer(c) : undefined} />
+              ))}
             </FactRow>
-          ))}
+          ) : null}
         </FactRows>
       </nav>
     </AnatomySection>
@@ -130,9 +125,9 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
 }
 
 /** A value that opens another place: ink, underlined on hover, with its ›. */
-function NavTo({ href, onPress, children }: { href: string; onPress?: (() => void) | undefined; children: ReactNode }) {
+function NavTo({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link variant="nav" href={href} {...(onPress ? { onPress } : {})}>
+    <Link variant="nav" href={href}>
       <IdRow>
         {children}
         <Icon name="chevron-right" size="sm" />
@@ -144,7 +139,8 @@ function NavTo({ href, onPress, children }: { href: string; onPress?: (() => voi
 function PlaceLink({ place, link, onFollow }: { place: Place; link: PageLink; onFollow: (() => void) | undefined }) {
   const t = useStrings(strings);
   const go = useGo();
-  const words = t(`on.${place.id}`);
+  // The page's own name; what it holds is said by the page.
+  const words = <IdRow><Icon name={place.icon} size="sm" />{t(`goto.${place.id}`)}</IdRow>;
   if (link.kind !== 'hub') {
     return (
       <TextButton
@@ -160,8 +156,8 @@ function PlaceLink({ place, link, onFollow }: { place: Place; link: PageLink; on
     );
   }
   return (
-    <NavTo href={place.href} onPress={onFollow}>
+    <Link variant="nav" href={place.href} {...(onFollow ? { onPress: onFollow } : {})}>
       {words}
-    </NavTo>
+    </Link>
   );
 }

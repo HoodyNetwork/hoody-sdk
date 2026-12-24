@@ -11,30 +11,30 @@
                        │  The model your AI helper and your Bots use unless told otherwise.                        █
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────█
  Programs              │                                                                                           █
- Schedules             │  AI helper and tasks             Hoody Free  Included                             [Change]█
- Scripts               │  The model for chat and                                                                   █
- Logs                  │  everyday work on this                                                                    █
- Tunnels               │  computer.
- Notes                 │
-▌AI                    │  Bots                            Hoody Free  Included                             [Change]
- VMs                   │  Bots follow the default.
-                       │
+ Schedules             │  AI helper and tasks                        Hoody Free ▂▄___  Included           [Change] █
+ Scripts               │  The model for chat and everyday work on                                                  █
+ Logs                  │  this computer.                                                                           █
+ Tunnels               │
+ Notes                 │  Bots                                       Hoody Free ▂▄___  Included           [Change]
+▌AI    Waiting for you │  Bots follow the default.
+ VMs                   │
                        │
                        │
                        │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
                        │  The AI providers this computer can use, and how each one connects.
                        │  / Search                                                         30 accounts  [↻ Refresh]
-Account                │
- Plans & Billing       │    Provider                 How it connects         Status               Used by
- Referrals             │    H Hoody AI               Included with Hoody     ● Ready              14 Bots
- Keys and tokens       │    A AI21 Labs              Your key                ● Ready              0 Bots          ⋯
- API                   │    A Alibaba Qwen           Your key                ● Ready              0 Bots          ⋯
- Notifications      26 │    A Anthropic              Your key                ● Ready              0 Bots          ⋯
- Account               │    B Baidu Ernie            Your key                ● Ready              1 Bot           ⋯
-                       │    C Cerebras               Your key                ● Ready              2 Bots          ⋯
- + Rent servers        │
- Guide                 │  Showing 6 of 30  Show more
- Support             2 │
                        │
-hub.example.test       │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+Account                │    Provider                 How it connects         Status               Used by
+ Plans & Billing       │    H Hoody AI               Included with Hoody     ● Ready              14 Bots
+ Referrals             │    A AI21 Labs              Your key                ● Ready              0 Bots          ⋯
+ Keys and tokens       │    A Alibaba Qwen           Your key                ● Ready              0 Bots          ⋯
+ API                   │    A Anthropic              Your key                ● Ready              0 Bots          ⋯
+ Notifications      26 │    B Baidu Ernie            Your key                ● Ready              1 Bot           ⋯
+ Account               │    C Cerebras               Your key                ● Ready              2 Bots          ⋯
+                       │
+ + Rent servers        │  Showing 6 of 30  Show more
+ Guide                 │
+ Support             2 │
+                       │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+hub.example.test       │  Use your own Claude plan through Claude Code on this computer.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

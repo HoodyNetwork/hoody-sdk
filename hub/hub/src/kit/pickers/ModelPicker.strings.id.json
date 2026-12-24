@@ -10,6 +10,7 @@
   "mp.state.unknown": "Tidak pasti",
   "mp.setup": "Siapkan {{provider}} untuk menggunakannya",
   "mp.setupNone": "Hubungkan {{provider}} di halaman AI untuk menggunakannya",
+  "mp.setupNoneOn": "Untuk menggunakannya, pilih {{computer}} di bilah atas dan hubungkan {{provider}} di halaman AI",
   "mp.current": "Saat ini",
   "mp.default": "Bawaan komputer ini",
   "mp.recommended": "Disarankan",

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents   Automations  ▌Knowledge   Settings
   Skills  ▌Instructions   Memory
  Instructions  ● On                                                [Read again]
  Set the guidance this realm’s agents receive on this computer.
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Give agents these instructions  [■ on ]                                      █
- On. This text is added                                                       █
- whenever an agent's                                                          █
- instructions are built, unless                                               █
- the chat's or agent's prompt                                                 █
- settings leave it out.                                                       █
-                                                                              █
-                                                                              █
- Instructions text                                                            █
- │ Answer in English.                                                         █
-   Keep pull requests small and explain why a change is needed.               █
-   Run the tests before you say a change is done.                             █
-                                                                              █
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Give agents these instructions                                        [■ on ]
+ On. This text is added whenever an agent's instructions are built,
+ unless the chat's or agent's prompt settings leave it out.
+
+
+ Instructions text
+ │ Answer in English.
+   Keep pull requests small and explain why a change is needed.
+   Run the tests before you say a change is done.
 
 
 
+
+
+ Chats use your changes on the next turn. Helpers and workflow steps already
+ running keep their original instructions.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

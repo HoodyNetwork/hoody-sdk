@@ -1,10 +1,10 @@
  ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Bots  Esc
- Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ Computers             │  Chief  ! 1 task needs approval · 1 working                                     [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys
- Domains               │  ───────────────────────────────────────━━━━━━━━━━━━━━━───────────────────────────────────────
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━─────────────────
  Board                 │
  Demo                  │    ── Access by link ───────────────────────────────────────────────────────────────────────
  Vault                 │
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │                                  Create the link first              Needs an active key
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │    ── Other Bots ───────────────────────────────────────────────────────────────────────────
                        │    Messaging isn't available for this Bot.
                        │

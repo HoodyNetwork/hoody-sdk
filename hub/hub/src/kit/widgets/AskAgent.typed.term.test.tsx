@@ -1,6 +1,7 @@
 // "Ask the Agent" in the terminal, typing in the words box: the first keystroke switches the drawer to what Send sends
 // (here a longer context), and the box being typed in stays on screen with what was typed. The terminal drawer scrolls
 // to a field only when focus moves, so the text that changes sits below the box (AskAgent `readsBelow`).
+import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -32,7 +33,7 @@ let t: TestTerm | null = null;
 beforeAll(() => installStyleTable(120));
 afterAll(() => setStyleTable(null));
 beforeEach(() => { startFixtureMode(); });
-afterEach(() => { t?.renderer.destroy(); t = null; resetAskAgentForTests(); });
+afterEach(() => { t?.renderer.destroy(); t = null; resetAskAgentForTests(); resetCore(); }); // signed out for the next file (one process)
 const tree = () => semanticsOf(t!.renderer as unknown as SemRoot);
 
 for (const [w, h] of [[80, 24], [120, 40]] as const) {

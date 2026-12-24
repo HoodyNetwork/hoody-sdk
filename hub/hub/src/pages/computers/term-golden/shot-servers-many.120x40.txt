@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                              [Use with your agent]   Browse market
+ Home                  │  Computers                                              [Use with your agent]   Rent a server
 ▌Computers             │  Your servers and subscriptions, and how many computers run on each.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
@@ -10,31 +10,31 @@
  Vault                 │    DE Frankfurt                                                                             ██
                        │    4 vCPU · 8 GB RAM · 80 GB disk                                                           ██
 On atlas ▾             │    2 computers ›                                                                            ██
- Programs              │    Plan limit of 8 computers                                                                ██
- Schedules             │    ● Payment overdue                                                                        ██
- Scripts               │    Unpaid since Oct 20, 2026 · $12.00/mo                                                    ██
- Logs                  │                                                                                             ██
- Tunnels               │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …100c › · Bare metal              ██
- Notes                 │    1 TB disk                                                                                ░█
- AI                    │    0 computers ›                                                                            ░█
- VMs                   │    ● Active 6 days left                                                                     ░█
+ Programs              │    Plan limit of 8 computers                                                                ░█
+ Schedules             │    ● Payment overdue                                                                        ░█
+ Scripts               │    Unpaid since Oct 20, 2026 · $12.00/mo                                                    ░█
+ Logs                  │    AI USE                                                                                   ░█
+ Tunnels               │    Chat            ██████████ ✗ 100%                                                        ░█
+ Notes                 │    Quick decisions ████████░░ ! 80%                                                         ░█
+ AI    Waiting for you │    Web search      ██░░░░░░░░ 20%                                                           ░█
+ VMs                   │    Speech          ░░░░░░░░░░ 0%                                                            ░█
+                       │    Transcription   Not on this server                                                       ░█
+                       │    [ Full: Get more AI]                                                                     ░█
                        │                                                                                             ░█
-                       │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1000 › · Bare metal              ░█
+                       │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …100c › · Bare metal              ░█
                        │    1 TB disk                                                                                ░█
                        │    0 computers ›                                                                            ░█
-                       │    ● Active 2 days left                                                                     ░█
-                       │                                                                                             ░█
-Account                │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1003 › · Bare metal              ░█
- Plans & Billing       │    1 TB disk                                                                                ░█
- Referrals             │    0 computers ›                                                                            ░█
- Keys and tokens       │    ● Active 23 days left                                                                    ░
- API                   │                                                                                             ░
- Notifications      26 │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1006 › · Bare metal              ░
- Account               │    1 TB disk                                                                                ░
+Account                │    ● Active 6 days left                                                                     ░█
+ Plans & Billing       │    AI USE                                                                                   ░█
+ Referrals             │    Chat            ████░░░░░░ 40%                                                           ░█
+ Keys and tokens       │    Quick decisions ░░░░░░░░░░ 0%                                                            ░
+ API                   │    Web search      █████████░ ! 90%                                                         ░
+ Notifications      26 │    Speech          Not on this server                                                       ░
+ Account               │    Transcription   No reading                                                               ░
+                       │    [ Running low: Get more AI]                                                              ░
+ + Rent servers        │                                                                                             ░
+ Guide                 │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1000 › · Bare metal              ░
+ Support             2 │    1 TB disk                                                                                ░
                        │    0 computers ›                                                                            ░
- + Rent servers        │    ● Active 4 days left                                                                     ░
- Guide                 │                                                                                             ░
- Support             2 │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1009 › · Bare metal              ░
-                       │    1 TB disk                                                                                ░
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

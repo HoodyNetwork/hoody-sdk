@@ -3,3 +3,4 @@
 import type * as Web from './detailLook';
 
 export const SWITCH_SAYS_STATE: typeof Web.SWITCH_SAYS_STATE = false;
+export const FACT_LINES: typeof Web.FACT_LINES = 'start';

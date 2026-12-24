@@ -4,7 +4,7 @@
 // (tileConv). One tile has one value everywhere, so a link pasted through the picker and a tile convTile made are the
 // same tile, in memory, in storage and in a two-tab merge.
 import { describe, expect, it } from 'vitest';
-import { convTile, convTileUrl, hubOrigin, parseConvTileUrl, tileConv } from '../links';
+import { convTile, convTileUrl, hubOrigin, newConvTileUrl, parseConvTileUrl, parseNewConvTileUrl, tileConv } from '../links';
 import { addTile, freshRealm, isRefusal, setTile, type Board, type ConvRef, type RealmBoards, type Refusal, type Tile } from './boards';
 import { merge } from './merge';
 import { parseRealmBoards, toStored } from './persist';
@@ -81,6 +81,24 @@ describe('conv_tile_link_is_the_canonical_hub_link', () => {
       expect(tileConv({ url: other }, ORIGIN), other).toBeNull();
     }
     expect(parseConvTileUrl(u, '')).toBeNull();
+  });
+  it('an AI chat link with the end of its computer\'s id is a conversation too, kept as it is; an end that is not one is a web tile', () => {
+    const u = convTileUrl(ORIGIN, ref);
+    const own: ConvRef = { ...ref, idEnd: 'b5c6d7e84f2a' };
+    expect(convTileUrl(ORIGIN, own)).toBe(`${u}&idend=b5c6d7e84f2a`);
+    expect(tileConv({ url: `${u}&idend=b5c6d7e84f2a` }, ORIGIN)).toEqual(own);
+    for (const bad of [`${u}&idend=`, `${u}&idend=4f2a`, `${u}&idend=B5C6D7E84F2A`, `${u}&idend=b5c6d7e84f2a&x=1`, `${u}&cid=b5c6d7e84f2a`]) expect(parseConvTileUrl(bad, ORIGIN), bad).toBeNull();
+    // A whole id, or any other end the Board would not read back, is never written.
+    for (const idEnd of ['c0a71500a3f4b5c6d7e84f2a', '4f2a', 'B5C6D7E84F2A']) expect(convTileUrl(ORIGIN, { ...ref, idEnd }), idEnd).toBe('');
+  });
+  it('a new conversation\'s link keeps the end of its computer\'s id the same way; one from before is read as it was', () => {
+    const at = { computer: ref.computer, realm: ref.realm }, own = { ...at, idEnd: 'b5c6d7e84f2a' };
+    const old = newConvTileUrl(ORIGIN, at), u = newConvTileUrl(ORIGIN, own);
+    expect(u).toBe(`${old}&idend=b5c6d7e84f2a`);
+    expect(parseNewConvTileUrl(u, ORIGIN)).toEqual(own);
+    expect(parseNewConvTileUrl(old, ORIGIN)).toEqual(at);
+    for (const bad of [`${old}&idend=`, `${old}&idend=4f2a`, `${u}&x=1`]) expect(parseNewConvTileUrl(bad, ORIGIN), bad).toBeNull();
+    for (const idEnd of ['c0a71500a3f4b5c6d7e84f2a', '4f2a', 'B5C6D7E84F2A']) expect(newConvTileUrl(ORIGIN, { ...at, idEnd }), idEnd).toBe('');
   });
   it('tileConv reads only web tiles', () => {
     expect(tileConv({ url: convTileUrl(ORIGIN, ref), name: 'Orders fix' }, ORIGIN)).toEqual(ref);

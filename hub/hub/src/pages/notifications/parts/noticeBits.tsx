@@ -26,16 +26,6 @@ export function isolated(text: string): ReactNode {
   return <bdi>{text}</bdi>;
 }
 
-/** A feed row's marks (level, tags) after its title: the title wraps, so they are never cut. */
-export function titleMarks(marks: readonly ReactNode[]): ReactNode {
-  return marks;
-}
-
-/** A feed row's sentence, its direction its own. Its marks are not here: they follow the title. */
-export function rowSentence(_marks: readonly ReactNode[], text: string): ReactNode {
-  return <bdi>{text}</bdi>;
-}
-
 /** One more word on a notice's line of facts (it is read). */
 export function metaWord(text: string): ReactNode {
   return <span>{text}</span>;

@@ -60,6 +60,7 @@
   "delete.title": "이 채팅을 삭제할까요?",
   "delete.go": "채팅 삭제",
   "delete.body": "채팅과 기록을 삭제하면 복구할 수 없어요. 채팅에서 실행 중인 작업도 모두 중지돼요.",
+  "delete.bodyOn": "{{computer}}의 채팅과 기록을 삭제하면 복구할 수 없어요. 채팅에서 실행 중인 작업도 모두 중지돼요.",
   "delete.live": "채팅이 다른 곳에서 아직 열려 있어요. 그곳에서 닫은 뒤 “채팅 삭제”를 다시 누르세요.",
   "delete.missing": "액세스할 수 있는 채팅 중 이 채팅을 찾지 못했어요. 삭제된 항목은 없어요.",
   "delete.absent": "액세스할 수 있는 채팅 중 이 채팅을 더 이상 찾을 수 없어요. 삭제됐을 수 있어요.",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "이 채팅에서는 꺼져 있어요.",
   "autoReview.src.agent.on": "켜짐: 채팅의 에이전트가 켜요.",
   "autoReview.src.agent.off": "꺼짐: 채팅의 에이전트가 꺼요.",
-  "autoReview.src.default": "꺼짐: 켜는 설정이 없어요.",
+  "autoReview.src.default": "꺼져 있어요. 이 채팅에서는 여기서 켤 수 있어요.",
   "autoReview.dismiss": "추적 중단",
   "autoReview.dismissWarn": "반영되지 않았다는 것을 알 때만 추적을 중단하세요.",
   "reviewNow.title": "지금 리뷰",
@@ -118,5 +119,12 @@
   "review.err.other": "에이전트가 이 요청을 받아들이지 않았어요. 바뀐 것은 없어요.",
   "autoReview.src.settings.chatOn": "이 컴퓨터에서는 꺼져 있어요. 이 채팅 자체의 켜짐 설정을 지우려면 끄세요.",
   "review.err.changed": "이 설정은 읽은 뒤 다른 곳에서 바뀌었어요. 아무것도 바뀌지 않았어요. 확인한 뒤 다시 저장하세요.",
-  "review.appliesUnconfirmed": "지금 적용되지만 저장은 확인되지 않아 다시 시작하면 되돌아갈 수 있어요."
+  "review.appliesUnconfirmed": "지금 적용되지만 저장은 확인되지 않아 다시 시작하면 되돌아갈 수 있어요.",
+  "autoReview.nowUnsaved": "먼저 스위치를 저장하거나 원래대로 되돌리세요.",
+  "autoReview.nowWaits": "스위치 변경이 끝날 때까지 기다려 주세요.",
+  "chip.on": "리뷰 켜짐",
+  "chip.off": "리뷰 꺼짐",
+  "chip.blocked": "리뷰 불가",
+  "chip.unknown": "리뷰",
+  "chip.name": "{{state}}: 에이전트 작업의 자동 리뷰"
 }

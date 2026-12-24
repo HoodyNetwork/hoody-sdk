@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines                             [Use with your agent]   + New VM
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
@@ -6,16 +6,16 @@
  ── VMs ──────────────────────────────────────────────────────────────────────█
  / Search               Filters ▾          17 VMs  [↻ Refresh]  View options ▾█
    Name                    State ↑                     Memory        CPUs     █
-     batch                 ✗ Failed                         —           —    ⋯█
-     import-1              ✗ Not created                    —           —    ⋯█
-     ghost                 ● Needs repair                   —           —     █
-     build                 ● Creating                       —           —     █
-     cache                 ● Starting                       —           —    ⋯█
-     old-api               ● Stopping                       —           —    ⋯▀
-     web-1                 ● Running                        —           —    ⋯
-     stuck                 ! Not answering                  —           —    ⋯
-     db-1                  ● Paused                         —           —    ⋯
-     win11                 ● Stopped                        —           —    ⋯
+   batch                   ✗ Failed                         —           —    ⋯█
+   import-1                ✗ Not created                    —           —    ⋯█
+   ghost                   ● Needs repair                   —           —     █
+   build                   ● Creating                       —           —     █
+   cache                   ● Starting                       —           —    ⋯█
+   old-api                 ● Stopping                       —           —    ⋯▀
+   web-1                   ● Running                        —           —    ⋯
+   stuck                   ! Not answering                  —           —    ⋯
+   db-1                    ● Paused                         —           —    ⋯
+   win11                   ● Stopped                        —           —    ⋯
  1–10 of 17 ‹ ›
  ── This computer ────────────────────────────────────────────────────────────
  VMs need a bare-metal server, with KVM on for the computer.

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Replace value                                                                        [× Close]
  Computers             │ deploy.notes · Replaces the old value · Old value not shown
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ ─────────────────
  Logs                  │     Stored as entered, readable by your tools and agents.
  Tunnels               │ ( ) Encrypt with a password
  Notes                 │     Encrypted on this device before it is sent.
- AI                    │
+ AI    Waiting for you │
  VMs                   │ ▾ Optional metadata  Your notes. Not encrypted.
                        │   [ ] Change metadata
                        │       Off: the entry keeps its metadata as it is.
@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │
 hub.example.test       │
- Page shortcuts paused
+ Typing · page shortcuts paused

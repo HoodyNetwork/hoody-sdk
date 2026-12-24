@@ -23,7 +23,7 @@ On this computer       │    Chief · atlas     ◆ Waiting for you [Review] $4
                        │  ! Server cedar rental ends in 3 days           12 of 100
                        │    19 days ago                                  sent today
                        │  ✓ Computer dune is running         19 days ago ! 1 email held for you to look at
-                       │  Mark all read                                  [Write an email]  [New throwaway address]
+                       │  [Mark all read]                                [Write an email]  [New throwaway address]
 Account                │
  Plans & Billing       │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
  Referrals             │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything

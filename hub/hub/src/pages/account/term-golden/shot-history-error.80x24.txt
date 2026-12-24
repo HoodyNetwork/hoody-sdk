@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device    1 ›
@@ -13,7 +13,7 @@
    ▸ Details
 
  ── SSH keys ─────────────────────────────────────────────────────────────────█
- Each computer takes one SSH key, set on that computer.                       ▀
+ Each computer takes one SSH key, set on that computer.                       █
  / Search                                             5 computers  [↻ Refresh]
  Only the computers in this realm are listed. Pick All realms in the realm
  menu to see every computer.

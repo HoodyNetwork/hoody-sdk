@@ -16,24 +16,24 @@ On atlas ▾             │  Method  Address
  Logs                  │
  Tunnels               │  Test name
  Notes                 │  │ ____________________________________________________________________________ [Save as test]
- AI                    │  Enter a test name to save this request.
+ AI    Waiting for you │  Enter a test name to save this request.
  VMs                   │
                        │
                        │  Answer
                        │  ● Passed · 200 41 ms
-                       │  Content type                 application/json   Size                                     30 B
-                       │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+                       │  Content type  application/json                  Size          30 B
                        │  ▸ Headers (2)
-Account                │  [▾ Hide body]
- Plans & Billing       │                                                                                        ⧉ copy
- Referrals             │   {"id":"42","status":"shipped"}
+                       │  [▾ Hide body]
+Account                │                                                                                        [copy]
+ Plans & Billing       │   {"id":"42","status":"shipped"}
+ Referrals             │
  Keys and tokens       │
- API                   │
- Notifications      26 │  Saved tests
- Account               │  finds an order                                                               [▷ Run test] [⋯]
-                       │    GET /orders/42
- + Rent servers        │  unknown order is 404                                                         [▷ Run test] [⋯]
- Guide                 │    GET /orders/0
+ API                   │  Saved tests
+ Notifications      26 │  finds an order                                                               [▷ Run test] [⋯]
+ Account               │    GET /orders/42
+                       │  unknown order is 404                                                         [▷ Run test] [⋯]
+ + Rent servers        │    GET /orders/0
+ Guide                 │
  Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                         [▷ Try it]  [✦ Fix with the assistant]

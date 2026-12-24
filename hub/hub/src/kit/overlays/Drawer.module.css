@@ -214,6 +214,7 @@
 @media (width >= 600px) {
   .title {
     font: var(--t-stat);
+    font-family: var(--font-head); /* as Dialog's title: words, never a look's figure face */
   }
 }
 
@@ -242,6 +243,8 @@
   --sg-fill: transparent;
   --sg-pad: 0px;
   --sg-pane: 0px;
+  --sg-ends: 0px;
+  --part-bleed: var(--surface-inset); /* a SubSection's band runs to the drawer's edges */
   --form-surface: var(--drawer-body-bg); /* a FormSection summary stays above the footer on the body's fill */
 
   overflow: auto;
@@ -498,5 +501,93 @@
   .head {
     max-block-size: 32dvh;
     overflow: auto;
+  }
+}
+
+/* placement="inline" (Drawer.tsx): the same head, body and footer as one card in the page's flow, as wide as the column
+   the caller puts it in. Its fill is the card tone, its edge the card line; nothing scrolls inside it (the page does),
+   and the footer stays at the bottom of the scroll box while the card is in view, so Send is in reach of a long text.
+   The head is a card's (a group title, not a panel's), and the footer lays out as a narrow drawer's under 480 px of its
+   own width. */
+.inline {
+  --pad-drawer: var(--sp-4);
+  --surface-inset: var(--sp-4);
+  --pane-inset: 0px;
+  --drawer-bar-bg: var(--hx-card);
+  --drawer-body-bg: var(--hx-card);
+  --ring-gap: var(--drawer-body-bg);
+  --group-control-h: var(--ctl-h);
+  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+  --search-max-w: none;
+  --search-grow: 1;
+
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  background: var(--drawer-body-bg);
+  border: var(--bw) solid var(--hx-line-2);
+  border-radius: var(--r-2);
+  container: drawer-inline / inline-size;
+
+  /* Brought into view under a sticky detail header (DetailPage), never behind it. */
+  scroll-margin-block: calc(var(--detail-head-live, 0px) + var(--sp-4)) var(--sp-4);
+}
+
+.inline .head {
+  min-block-size: 0;
+  padding-block: var(--sp-3);
+}
+
+.inline .head:has(.subtitle) {
+  min-block-size: 0;
+}
+
+.inline .title {
+  font: var(--t-group);
+  letter-spacing: normal;
+}
+
+.inline .body {
+  flex: none;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+
+/* A field brought into view (focus, Tab) stops clear of the sticky footer. */
+.inline .body :is(input, textarea, select, button, [tabindex]) {
+  scroll-margin-block-end: calc(var(--inline-foot-h, 0px) + var(--sp-2));
+}
+
+/* Stuck, the footer's lower edge is the scroll box's visible lower edge (Drawer.tsx measures the box's end padding). */
+.inline .foot {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--inline-foot-under, 0px));
+  z-index: var(--z-raised);
+  max-block-size: none;
+  overflow: visible;
+  min-block-size: 0;
+  border-end-start-radius: var(--r-2);
+  border-end-end-radius: var(--r-2);
+}
+
+@container drawer-inline (width < 480px) {
+  .inline .foot {
+    --foot-share: 1 1 auto;
+
+    flex-wrap: wrap-reverse;
+  }
+
+  .inline .outcome,
+  .inline .askText {
+    order: 1;
+  }
+
+  .inline .outcome:not(:empty),
+  .inline .askText {
+    flex-basis: 100%;
+  }
+
+  .inline .outcome:empty {
+    display: none;
   }
 }

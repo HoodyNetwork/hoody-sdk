@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { can, type Action, type CapFacts } from './capability';
 import type { ActiveSource, ConvSnapshot, ConversationSource } from './source';
+import { withGateArm } from './gateArm';
 import { SessionView } from './SessionView';
 
 const facts: CapFacts = {
@@ -221,6 +222,28 @@ describe('gates on an active source', () => {
     render(<SessionView source={src} size="l" typing />);
     fireEvent.click(screen.getByRole('button', { name: /Allow once/ }));
     expect(src.decide).toHaveBeenCalledWith({ id: 'g1', generation: 3 }, { choice: 'once', reason: undefined });
+  });
+  it('one approval in the place of another: a press in the first moment, meant for the first, answers nothing', async () => {
+    let now = 1000;
+    const restore = withGateArm(600, () => now);
+    try {
+      let s: ConvSnapshot = { ...snap({ gates: [gate] }), facts: { ...facts, mode: 'active' } };
+      const subs = new Set<() => void>();
+      const src = { ...activeSource(s), snapshot: () => s, subscribe: (fn: () => void) => { subs.add(fn); return () => subs.delete(fn); } };
+      render(<SessionView source={src} size="l" typing />);
+      now += 5000;
+      s = { ...s, gates: [{ ...gate, key: 'g2', ref: { id: 'g2', generation: 1 } }] };
+      act(() => { subs.forEach((f) => f()); });
+      // The moment starts when the change is drawn (useGateArm): a frame first.
+      await act(async () => { await new Promise<void>((done) => { requestAnimationFrame(() => done()); }); });
+      now += 100;
+      fireEvent.click(screen.getByRole('button', { name: /Allow once/ }));
+      expect(src.decide).not.toHaveBeenCalled();
+      now += 600;
+      fireEvent.click(screen.getByRole('button', { name: /Allow once/ }));
+      expect(src.decide).toHaveBeenCalledTimes(1);
+      expect(src.decide).toHaveBeenCalledWith({ id: 'g2', generation: 1 }, { choice: 'once', reason: undefined });
+    } finally { restore(); }
   });
 });
 

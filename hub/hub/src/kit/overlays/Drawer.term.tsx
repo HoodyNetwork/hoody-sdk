@@ -22,7 +22,7 @@
 // Narrow terminals (the rule for every overlay; no phone sheet or tray): a Drawer takes its whole pane under 75 columns;
 // a Popover, Menu, InfoTip or Tooltip stays anchored and is clamped inside the screen; a Dialog is clamped to the width.
 import { focusInk } from '../../term/prim/FocusInk';
-import { Children, Fragment, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import type * as Web from './Drawer';
 import { Button } from '../controls/Button';
@@ -30,14 +30,14 @@ import { useStrings } from '../strings';
 import { DrawerContext, drawsSomething, NavGuard, useDrawer, useDrawerReports, type DrawerApi } from './Drawer.shared';
 import { useCloseOnContextEnd, useOverlayStack } from './shared';
 import strings from './strings.en.json';
-import { Box, PaneSize, Pressable, Scroll, Text, useFocusable, useKeys, isPressKey, type Focusable, type Key } from '../../term/prim';
+import { Box, PaneSize, Pressable, Scroll, Text, useFocusable, type Focusable } from '../../term/prim';
 import type { ScrollBoxRenderable } from '../../term/prim/otui';
 import { Layer, useLayer } from '../../term/prim/Overlay';
-import { Measure, PAGE_STRIP_MIN, PressFace, usePaneRect } from '@term/kit';
+import { Measure, PAGE_STRIP_MIN, useBodyKeys, usePaneRect } from '@term/kit';
 import { PressOnce, surfaceOf } from '../controls/termPress';
 import { useTermSize } from '../layouts/termParts';
 import { Dom, RowItem } from '../../term/jsx/dom';
-import { mergeRefs, useSem } from '../../term/prim/semantics';
+import { DiscardAsk } from './termDiscardAsk';
 
 export type { DrawerProps, DrawerSize, DrawerReportState } from './Drawer';
 export { useDrawer, useDrawerParam } from './Drawer.shared';
@@ -87,19 +87,6 @@ export const DrawerCancel: typeof Web.DrawerCancel = ({ label, variant = 'second
     </Button>
   );
 };
-
-/** A button that takes the focus when it mounts (the ask's Keep editing). */
-function FocusedButton({ label, onPress, tone }: { label: string; onPress: () => void; tone?: 'danger' }) {
-  const f = useFocusable({ onKey: (k: Key) => { if (isPressKey(k)) { onPress(); return true; } return false; } });
-  useEffect(() => { f.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const semRef = useSem({ name: label }, { role: 'button', focus: f });
-  const ref = useMemo(() => mergeRefs(f.ref, semRef), [f.ref, semRef]);
-  return (
-    <Box dir="row" shrink={0} boxRef={ref} onPress={() => { f.focus(); onPress(); }}>
-      <PressFace label={label} kind={tone === 'danger' ? 'danger' : 'secondary'} focused={f.focused} />
-    </Box>
-  );
-}
 
 function HeadButton({ label, name, disabled, onPress, rest }: { label: string; name: string; disabled: boolean; onPress: () => void; /** The layer's resting control (its ×). */ rest?: boolean }) {
   const layer = useLayer();
@@ -179,11 +166,9 @@ function PrimarySlot({ children }: { children?: ReactNode }) {
   return <PressOnce.Provider value={surfaceOf(useLayer())}>{children}</PressOnce.Provider>;
 }
 
-/** The scrolling body. It follows the focus (Tab), and PageUp / PageDown / Home / End scroll it when the focused control
- *  does not take the key, as a page's body does (layouts/termScroll): text below the last control was out of reach at
- *  80x24 (a free server panel's "Renewal and billing"). Inside the Layer, so only this drawer's keys. */
-function DrawerBody({ topNote, children }: { topNote?: string | number | null; children?: ReactNode }) {
-  const ref = useRef<ScrollBoxRenderable | null>(null);
+/** The scrolling body. It follows the focus (Tab), and scrolls on the Page keys (term/prim/bodyKeys). Inside the
+ *  Layer, so only this drawer's keys. */
+function DrawerBody({ topNote, scroll: ref, children }: { topNote?: string | number | null; scroll: RefObject<ScrollBoxRenderable | null>; children?: ReactNode }) {
   // topNote (DrawerProps): back to the top when what stands there changed, never on the first render.
   const seen = useRef(topNote);
   useEffect(() => {
@@ -192,18 +177,7 @@ function DrawerBody({ topNote, children }: { topNote?: string | number | null; c
     const r = ref.current;
     if (topNote !== null && topNote !== undefined && r && !r.isDestroyed) r.scrollTo(0);
   }, [topNote]);
-  useKeys((k) => {
-    const r = ref.current;
-    // Nothing to scroll: the key goes on (to a handler inside the body, if one ever takes Page keys).
-    if (!r || r.isDestroyed || k.meta || k.ctrl || r.scrollHeight <= r.viewport.height) return false;
-    // The page body's steps (layouts/termScroll scrollStep; not imported: the import graph counts that file as web).
-    if (k.name === 'pagedown') r.scrollBy(0.9, 'viewport');
-    else if (k.name === 'pageup') r.scrollBy(-0.9, 'viewport');
-    else if (k.name === 'home') r.scrollTo(0);
-    else if (k.name === 'end') r.scrollTo(Number.MAX_SAFE_INTEGER);
-    else return false;
-    return true;
-  });
+  useBodyKeys(ref);
   // One blank row under the header's rule where the terminal has rows to spare: a body that starts with a card starts
   // with that card's titled rule, and two rules on consecutive rows read as one thick line.
   const { height } = useTermSize();
@@ -247,6 +221,7 @@ export const Drawer: typeof Web.Drawer = ({
     setAskState(next);
   }, []);
   const [askPulse, setAskPulse] = useState(0);
+  const bodyScroll = useRef<ScrollBoxRenderable | null>(null);
   const asking = useCallback((next: Ask | null) => {
     if (next) setAskPulse((n) => n + 1);
     setAsk(next);
@@ -400,14 +375,10 @@ export const Drawer: typeof Web.Drawer = ({
             {/* Fills the width it gets (never a counted rule that wraps when the panel is clamped). */}
             <Box height={1} shrink={0} border={['top']} borderColour="line" />
             {tabs}
-            <PaneSize shrink={1}><DrawerBody topNote={topNote}>{children}</DrawerBody></PaneSize>
+            <PaneSize shrink={1}><DrawerBody topNote={topNote} scroll={bodyScroll}>{children}</DrawerBody></PaneSize>
             {(busyRefused || escRefused) && <Text colour="warn" shrink={0}>! {busyRefused ? t('busyLeave') : t('busyHint')}</Text>}
             {ask && !busy ? (
-              <Box key={askPulse} dir="row" gap={2} border={['top']} borderColour="warn" shrink={0}>
-                <Text colour="warn" bold grow={1}>! {discardText ?? t('discardAsk')}</Text>
-                <FocusedButton label={t('keepEditing')} onPress={keep} />
-                <FocusedButtonPlain label={discardLabel ?? t('discard')} onPress={discard} />
-              </Box>
+              <DiscardAsk key={askPulse} text={discardText ?? t('discardAsk')} keepLabel={t('keepEditing')} discardLabel={discardLabel ?? t('discard')} body={bodyScroll} onKeep={keep} onDiscard={discard} />
             ) : (
               hasFooter && (footer !== undefined ? (
                 // The rule on its own box: the engine places wrap-reverse lines over a border of the wrapping box.
@@ -439,8 +410,3 @@ export const Drawer: typeof Web.Drawer = ({
     </Layer>
   );
 };
-
-/** The ask's Discard: the kit's danger button look, never focused first. */
-function FocusedButtonPlain({ label, onPress }: { label: string; onPress: () => void }) {
-  return <Button tone="danger" onPress={onPress}>{label}</Button>;
-}

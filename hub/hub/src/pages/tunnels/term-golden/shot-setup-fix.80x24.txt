@@ -11,7 +11,7 @@
      │     a web address.               │ │     Any TCP service, such as a   │█
      │                                  │ │     database.                    │█
      └──────────────────────────────────┘ └──────────────────────────────────┘█
-     ▸ Which one should I pick?                                               ▀
+     ▸ Which one should I pick?                                               █
 
   2  ┌───────────────────────────────────────────────────────────────────────┐
      │ On your device                                                        │

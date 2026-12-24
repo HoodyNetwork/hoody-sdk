@@ -10,6 +10,7 @@
   "mp.state.unknown": "Unklar",
   "mp.setup": "Richte {{provider}} ein, um das Modell zu nutzen",
   "mp.setupNone": "Verbinde {{provider}} auf der KI-Seite, um das Modell zu nutzen",
+  "mp.setupNoneOn": "Um das Modell zu nutzen, wähle oben in der Leiste {{computer}} und verbinde {{provider}} auf der KI-Seite",
   "mp.current": "Aktuell",
   "mp.default": "Standard dieses Computers",
   "mp.recommended": "Empfohlen",

@@ -122,6 +122,7 @@
   "select.more_one": "{{count}} weiterer Treffer. Gib mehr ein, um die Liste einzugrenzen.",
   "select.more_other": "{{count}} weitere Treffer. Gib mehr ein, um die Liste einzugrenzen.",
   "faq.title": "Fragen",
+  "faq.all": "Alle {{total}} Fragen",
   "faq.peek": "Antwort",
   "upgrade.near": "Bald am Limit: {{label}}",
   "upgrade.full": "Voll: {{label}}",

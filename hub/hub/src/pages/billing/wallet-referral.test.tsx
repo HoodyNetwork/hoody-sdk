@@ -32,10 +32,19 @@ async function card(state?: string): Promise<HTMLElement> {
   return el!;
 }
 
+/** Every text of the card that names Referral credit, without the balance's own note: that one stands there for every
+ *  account ("normally pay for servers only"), so it says nothing about a row. Anything else that names it counts. */
+function named(c: HTMLElement): HTMLElement[] {
+  const note = within(c).getByText(strings.generalNote);
+  return within(c)
+    .queryAllByText(/referral credit/i)
+    .filter((el) => el !== note);
+}
+
 describe('wallet card: Referral credit', () => {
   it('wallet_card_line_only_above_zero: an account with Referral credit sees it under the balance', async () => {
     const c = await card('wallet-referral');
-    expect(within(c).getByText(/referral credit/i)).toBeInTheDocument();
+    expect(named(c).map((el) => el.textContent)).toEqual([strings.referralLabel]);
     expect(within(c).getByText(/\$12\.40/)).toBeInTheDocument();
     expect(within(c).getByText('$42.50')).toBeInTheDocument();
     expect(within(c).queryByText(/owed/i)).toBeNull();
@@ -52,7 +61,8 @@ describe('wallet card: Referral credit', () => {
     const def = fixtures.states[fixtures.default] as { balance?: { data?: Record<string, unknown> } };
     expect(def.balance?.data).toMatchObject({ referral: '0.00', owed: '0.00' });
     const c = await card();
-    expect(within(c).queryByText(/referral credit/i)).toBeNull();
+    expect(named(c)).toEqual([]);
+    expect(c.querySelector('[data-referral], [data-owed]')).toBeNull();
     expect(within(c).queryByText(/owed/i)).toBeNull();
   });
 
@@ -76,7 +86,7 @@ describe('wallet card: Referral credit', () => {
   it('no link while the load does not serve the Referrals page, and none with nothing to show', async () => {
     served.ids = new Set();
     let c = await card('wallet-referral');
-    expect(within(c).getByText(/referral credit/i)).toBeInTheDocument();
+    expect(named(c).map((el) => el.textContent)).toEqual([strings.referralLabel]);
     expect(within(c).queryByRole('button', { name: 'Referrals' })).toBeNull();
     served.ids = new Set(['referrals']);
     c = await card();

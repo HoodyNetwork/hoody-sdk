@@ -12,7 +12,13 @@ const TRUST = 'Only share it with people you trust.';
 const REST = "The same key can open the computer's other programs too, its terminal included.";
 
 async function noteOf(group: HTMLElement): Promise<string> {
-  await userEvent.click(within(group).getByRole('button', { name: 'QR code' }));
+  // A program's row holds the code in its menu; a table row keeps its own button.
+  const own = within(group).queryByRole('button', { name: 'QR code' });
+  if (own) await userEvent.click(own);
+  else {
+    await userEvent.click(within(group).getByRole('button', { name: /^Actions for / }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: strings['use.qr'] }));
+  }
   const surface = await screen.findByRole('dialog', {}, { timeout: 3000 });
   await userEvent.click(within(surface).getByRole('button', { name: TRUST }));
   const note = (await screen.findByRole('dialog', { name: TRUST }, { timeout: 3000 })).textContent ?? '';

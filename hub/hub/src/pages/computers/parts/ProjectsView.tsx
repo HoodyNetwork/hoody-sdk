@@ -10,7 +10,7 @@ import { FreePlanAvailability } from '@kit';
 import { useCan, useCore } from '@core';
 import { DataTable, EmptyState, SrOnly, TextButton, createColumnHelper, useDataView, useStrings } from '@kit';
 import { useMachinesView } from './machinesView';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useMembers, useMyLevels, useProjectRules } from '../data';
 import { handleOf } from '../logic';
 import strings from '../strings.en.json';
@@ -63,6 +63,7 @@ export function ProjectsView({
   newOpen,
   onNewClose,
   onDeleteExpired,
+  zero,
 }: {
   projects: Project[] | undefined;
   computers: Computer[] | undefined;
@@ -75,6 +76,8 @@ export function ProjectsView({
   onNewClose: () => void;
   /** Opens the page's delete dialog for an expired computer of a project's Computers tab. */
   onDeleteExpired?: (c: Computer) => void;
+  /** No project, and no server to run one on: the page's zero state, in the empty table's place. */
+  zero?: ReactNode;
 }) {
   const t = useStrings(strings);
   // Cards or List, shared with the other machine lists (useMachinesView).
@@ -168,8 +171,8 @@ export function ProjectsView({
   return (
     <>
       <div className={styles.workspace}>
-        <ProjectGuide />
-        <DataTable
+        {!zero && <ProjectGuide />}
+        {zero ?? <DataTable
           label={t('proj.title')}
           countLabel={(n) => t('count.projects', { count: n })}
           view={view}
@@ -211,8 +214,8 @@ export function ProjectsView({
               ]),
             ];
           }}
-        />
-        {!loading && !error && projects?.length === 0 && <FreePlanAvailability compact />}
+        />}
+        {!zero && !loading && !error && projects?.length === 0 && <FreePlanAvailability compact />}
       </div>
       {open?.kind === 'add' && (
         <AddComputer project={open.p} computers={computers} realms={realms} onClose={() => setOpen(null)} />

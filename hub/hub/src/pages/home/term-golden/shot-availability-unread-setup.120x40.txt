@@ -20,7 +20,7 @@ On this computer       │  ── Bots ─────────────�
  VMs                   │  ! Server cedar rental ends in 3 days
                        │    19 days ago
                        │  ✓ Computer dune is running         19 days ago
-                       │  Mark all read
+                       │  [Mark all read]
                        │
                        │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
                        │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything

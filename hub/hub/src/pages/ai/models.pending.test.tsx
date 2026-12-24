@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen } from '@app/testing';
 import { answers, buyerFixtures, freeTierRoute, reply } from '@core';
-import availability from '../../kit/states/strings.en.json';
+import availability from '@kit/states/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 

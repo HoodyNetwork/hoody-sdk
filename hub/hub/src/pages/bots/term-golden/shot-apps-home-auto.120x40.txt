@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,21 +7,21 @@
  Domains               │ │ People                    │   ── Chats ───────────────────────────────────────────────────
  Board                 │ │▌Chats                     │   A private chat shows here when someone writes to the Bot; a
  Demo                  │ │ Settings                  │   group, when it asks to join.
- Vault                 │                             │     Ana  Home chat  ● Approved…                              ⋯
-                       │                             │     Home chat (automatic)
+ Vault                 │                             │     Ana                                                      ⋯
+                       │                             │     ● Approved · Home chat (automatic) · Direct message
 On atlas ▾             │                             │
  Programs              │                             │
  Schedules             │                             │
  Scripts               │                             │   ▾ Add the Bot to a group
  Logs                  │                             │     IN THE CHAT APP ──────────────────────────────────────────
- Tunnels               │                             │     01  Send /setprivacy ⧉ copy to @BotFather and choose
+ Tunnels               │                             │     01  Send /setprivacy [copy] to @BotFather and choose
  Notes                 │                             │         Disable
- AI                    │                             │         It then sees messages that mention it. Making it an
+ AI    Waiting for you │                             │         It then sees messages that mention it. Making it an
  VMs                   │                             │         admin of the group works too.
                        │                             │     02  Add your bot to the group
-                       │                             │         Its name is @atlas_support_bot ⧉ copy. In the group’s
+                       │                             │         Its name is @atlas_support_bot [copy]. In the group’s
                        │                             │         info, choose Add members.
-                       │                             │     03  Send /bind ⧉ copy in the group
+                       │                             │     03  Send /bind [copy] in the group
                        │                             │         You, or someone with “Stop and steer work”.
                        │                             │
 Account                │                             │     BACK HERE ────────────────────────────────────────────────

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,34 +7,34 @@
  Domains               │ │▌People                    │   ── People ──────────────────────────────  + Add a person  ─  █
  Board                 │ │ Chats                     │   People join by sending the owner code or a pairing code to   █
  Demo                  │ │ Settings                  │   the Bot in a private message.                                █
- Vault                 │                             │     Ana…                                                    ⋯  █
-                       │                             │                                                                █
-On atlas ▾             │                             │     Ben…                                                    ⋯  █
+ Vault                 │                             │     Ana                                                     ⋯  █
+                       │                             │     Language English · Owner · Talk to the Bot, Stop and       █
+On atlas ▾             │                             │     steer work, Decide approvals                               █
  Programs              │                             │                                                                █
- Schedules             │                             │     Unnamed person…                                         ⋯  █
- Scripts               │                             │                                                                █
+ Schedules             │                             │     Ben                                                     ⋯  █
+ Scripts               │                             │     Talk to the Bot, Stop and steer work                       █
  Logs                  │                             │                                                                █
- Tunnels               │                             │                                                                █
- Notes                 │                             │                                                                █
- AI                    │                             │   ── Invite someone ─────────────────────────────────────────  █
- VMs                   │                             │   BACK HERE ─────────────────────────────────────────────────  █
+ Tunnels               │                             │     Unnamed person                                          ⋯  █
+ Notes                 │                             │     Language French · Talk to the Bot · User ID 5151003        █
+ AI    Waiting for you │                             │                                                                █
+ VMs                   │                             │                                                                █
+                       │                             │                                                                █
+                       │                             │                                                                █
+                       │                             │   ── Invite someone ─────────────────────────────────────────  █
+                       │                             │   BACK HERE ─────────────────────────────────────────────────  █
                        │                             │   01  Pick their rights and create the code.                   █
                        │                             │   02  Send the code to the person.                             █
-                       │                             │                                                                █
-                       │                             │   IN THEIR CHAT APP ─────────────────────────────────────────  █
-                       │                             │   03  They send it to @atlas_support_bot in a private          █
-                       │                             │       Telegram chat.                                           █
 Account                │                             │                                                                █
- Plans & Billing       │                             │   The code                         Works once, for 15 minutes  █
- Referrals             │                             │   ───────────────────────────────────────────────────────────  █
- Keys and tokens       │                             │   How you send it                            Any way you like  █
- API                   │                             │   ───────────────────────────────────────────────────────────  █
- Notifications      26 │                             │   Once it is used                   They show up in this list  █
- Account               │                             │   ───────────────────────────────────────────────────────────  █
-                       │                             │                                                                █
- + Rent servers        │                             │   Rights                                                       ▀
- Guide                 │                             │   [x] Talk to the Bot
- Support             2 │                             │   [ ] Stop and steer work
-                       │                             │   [ ] Decide approvals
-hub.example.test       │                             │
+ Plans & Billing       │                             │   IN THEIR CHAT APP ─────────────────────────────────────────  █
+ Referrals             │                             │   03  They send it to @atlas_support_bot in a private          █
+ Keys and tokens       │                             │       Telegram chat.                                           █
+ API                   │                             │                                                                █
+ Notifications      26 │                             │   The code         Works once, for 15 minutes                  █
+ Account               │                             │   How you send it  Any way you like                            █
+                       │                             │   Once it is used  They show up in this list                   ▀
+ + Rent servers        │                             │
+ Guide                 │                             │   Rights
+ Support             2 │                             │   [x] Talk to the Bot
+                       │                             │   [ ] Stop and steer work
+hub.example.test       │                             │   [ ] Decide approvals
  Page shortcuts paused

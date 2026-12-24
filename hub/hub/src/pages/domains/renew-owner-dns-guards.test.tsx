@@ -166,8 +166,75 @@ describe('a renewal price whose read again failed is not sent', () => {
     await user.click(await within(dialog).findByRole('button', { name: 'Renew for $16.99' }, { timeout: 20000 }));
     await waitFor(() => expect(quotes).toBeGreaterThan(1));
     expect(await within(dialog).findByText(strings['quote.failed'], undefined, { timeout: 10000 })).toBeTruthy();
-    await waitFor(() => expect(isOff(lastButton(dialog, 'Renew for $16.99'))).toBe(true));
+    // No price is known, so the button names none.
+    await waitFor(() => expect(isOff(lastButton(dialog, strings['renew.ctaNoPrice']))).toBe(true));
+    expect(within(dialog).queryByRole('button', { name: 'Renew for $16.99' })).toBeNull();
   });
+
+  /** Renew now of ada.dev with a price; `wallet.answer` (when set) answers the next price reads instead. */
+  const renewing = async (coverage: 'covers_term' | 'covers_nothing') => {
+    const wallet: { coverage: typeof coverage; answer: FixtureAnswer | null; reads: number } = { coverage, answer: null, reads: 0 };
+    const s = seq(routes.renew, refused(402, 'INSUFFICIENT_BALANCE'));
+    const quote = reply(routes.quote, (req: FixtureRequest) => {
+      wallet.reads += 1;
+      return wallet.answer ?? ok({ name: 'ada.dev', action: 'renew', years: Number(req.query.years ?? 1), total_cents: 1699, renewal_charge_cents: 1699, currency: 'USD', new_expires_at: iso(Date.now() + 430 * DAY), grace: false, https_only: true, first_year_discount: null, wallet_coverage: wallet.coverage });
+    });
+    await renderPage(page, { path: '/domains/ada.dev?renewal=now', rules: [quote, s.rule] as never });
+    const dialog = await screen.findByRole('dialog', { name: RENEW }, { timeout: 20000 });
+    await within(dialog).findByText(strings['renew.dueNow'], undefined, { timeout: 20000 });
+    return { wallet, s, dialog, user: userEvent.setup() };
+  };
+  const funds = (dialog: HTMLElement) => within(dialog).queryByRole('link', { name: strings['buy.addFunds'] });
+
+  it('Check again that fails: the wallet row stays, the focus stays on its button (now the one Try again), and it goes on from there', async () => {
+    const { wallet, s, dialog, user } = await renewing('covers_nothing');
+    const check = within(dialog).getByRole('button', { name: strings['buy.checkBalance'] });
+    wallet.answer = answers.pending5xx(503);
+    await user.click(check);
+    await waitFor(() => expect(check.textContent).toBe(strings.tryAgain));
+    expect(check.isConnected).toBe(true);
+    expect(document.activeElement).toBe(check);
+    expect(within(dialog).getAllByRole('button', { name: strings.tryAgain })).toHaveLength(1);
+    expect(within(dialog).getByText(strings['quote.failed'])).toBeTruthy();
+    expect(funds(dialog)).toBeTruthy();
+    expect(isOff(lastButton(dialog, strings['renew.ctaNoPrice']))).toBe(true);
+    // Read, and the wallet covers it: the row goes and Renew is on.
+    wallet.answer = null;
+    wallet.coverage = 'covers_term';
+    await user.click(check);
+    await waitFor(() => expect(isOff(lastButton(dialog, 'Renew for $16.99'))).toBe(false));
+    expect(funds(dialog)).toBeNull();
+    expect(within(dialog).queryByText(strings['quote.failed'])).toBeNull();
+    expect(s.bodies).toEqual([]);
+    // The pressed button went with the row: the heading that was over it has the focus.
+    expect(check.isConnected).toBe(false);
+    expect(document.activeElement).toBe(within(dialog).getByRole('heading', { name: strings['quote.facts'] }));
+  }, 60_000);
+
+  it('Check again refused for this domain: the row and the focus stay, with no top-up offered', async () => {
+    const { wallet, dialog, user } = await renewing('covers_nothing');
+    const check = within(dialog).getByRole('button', { name: strings['buy.checkBalance'] });
+    wallet.answer = refused(409, 'DOMAIN_TLD_NOT_SUPPORTED');
+    await user.click(check);
+    expect(await within(dialog).findByText(strings['refusal.DOMAIN_TLD_NOT_SUPPORTED'])).toBeTruthy();
+    expect(funds(dialog)).toBeNull();
+    expect(document.activeElement).toBe(check);
+  }, 60_000);
+
+  it('Renew while the price is read again: off, and a press sends nothing', async () => {
+    const { wallet, s, dialog, user } = await renewing('covers_term');
+    const renew = () => lastButton(dialog, 'Renew for $16.99');
+    await waitFor(() => expect(isOff(renew())).toBe(false));
+    const at = wallet.reads;
+    wallet.answer = answers.slow({ statusCode: 200, message: 'OK', data: {} }, 600_000);
+    act(() => { void invalidate(['quote']); });
+    await waitFor(() => expect(wallet.reads).toBe(at + 1));
+    await waitFor(() => expect(isOff(renew())).toBe(true));
+    expect(within(dialog).getAllByText(strings['buy.off.price']).length).toBeGreaterThan(0);
+    await user.click(renew());
+    await new Promise((r) => { setTimeout(r, 300); });
+    expect(s.bodies).toEqual([]);
+  }, 60_000);
 });
 
 describe('renewal bounds of an ending the catalogue no longer lists', () => {

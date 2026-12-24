@@ -27,10 +27,10 @@ test('the waiting fixture chat opens with its transcript and its approval card, 
   const s = await renderPage({ page: 'ai', path: `/ai/c/s-wait?computer=atlas.00a1&realm=${REALM}`, cols: 120, rows: 40, settleMs: 3000 });
   close = () => s.close();
   expect(s.failures).toEqual([]);
-  await until(s, (f) => f.includes('Allow this action?') || f.includes('gone or not reachable'));
+  await until(s, (f) => f.includes('Allow this action on atlas?') || f.includes('gone or not reachable'));
   expect(s.frame).not.toContain('gone or not reachable');
   expect(s.frame).toContain('deploy');
-  expect(s.frame).toContain('Allow this action?');
+  expect(s.frame).toContain('Allow this action on atlas?');
   const traps = (activeStrictGlobals()?.ledger() ?? []).filter((r) => /src\/(ask|pages\/ai)\//.test(r.stack)).map((r) => r.name);
   expect(traps).toEqual([]);
 }, 180_000);

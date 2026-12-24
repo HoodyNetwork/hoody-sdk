@@ -283,7 +283,7 @@
   "acc.p.secretCloseGo": "閉じる",
   "perm.project.title": "プロジェクト",
   "perm.project.lede": "{{name}}を管理できるユーザーは、プロジェクトで決まります。管理できるユーザーは、起動や停止、ファイルを開く操作、ルールの変更ができます。",
-  "perm.project.open": "「プロジェクト」を開く",
+  "perm.project.open": "プロジェクトを開く",
   "perm.project.name": "プロジェクト",
   "perm.project.owner": "所有者",
   "perm.project.owner.you": "自分",

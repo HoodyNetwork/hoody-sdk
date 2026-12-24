@@ -442,6 +442,11 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
   // A typed name the picker refused is still in its field: the rule is not saved without it (its field says why).
   const [toolsRefused, setToolsRefused] = useState(false);
   const [agentsRefused, setAgentsRefused] = useState(false);
+  // What was typed into the two name fields: text not added yet, and the names added by typing.
+  const [toolsWaiting, setToolsWaiting] = useState(false);
+  const [agentsWaiting, setAgentsWaiting] = useState(false);
+  const [toolsTyped, setToolsTyped] = useState<readonly string[]>([]);
+  const [agentsTyped, setAgentsTyped] = useState<readonly string[]>([]);
   const [scope, setScope] = useState<RuleScope>(editing?.scope ?? addScopes[0] ?? 'user');
   const [touched, setTouched] = useState(false);
   const replaceId = editing?.rule.id ?? null;
@@ -476,6 +481,10 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
     return { value: x.name, label: x.name, ...(key in toolNames ? { description: tn(key as keyof typeof toolNames) } : {}) };
   }) : undefined;
   const toolsFailed = !!catalogue.error || catalogue.data === null;
+  // What a close would lose is what was typed: the rule's text, a name typed and added, or text still in a name field. A pick
+  // from a list (a name, the kind, the place) or a name taken off is one press to do again: no question for it.
+  const typed = (list: readonly string[], names: readonly string[]) => names.some((n) => list.includes(n));
+  const dirty = text !== (editing?.rule.text ?? '') || (isChecked && toolsWaiting) || agentsWaiting || typed(tools, toolsTyped) || typed(agents, agentsTyped);
   return (
     <Dialog
       isOpen
@@ -485,6 +494,7 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
       size="lg"
       primaryLabel={editing ? t('dlg.save') : t('dlg.add')}
       primaryDisabled={(problem !== null || agentsRefused || (isChecked && toolsRefused)) && touched}
+      dirty={dirty}
       busy={busy}
       {...(outcome ? { outcome } : {})}
       onPrimary={() => {
@@ -521,6 +531,8 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
             notFound={t('dlg.notFound')}
             valid={(n) => TOOL_NAME.test(n)}
             onRefusedChange={setToolsRefused}
+            onWaitingChange={setToolsWaiting}
+            onTypedNames={(more) => setToolsTyped((had) => [...had, ...more])}
             invalidText={t('problem.tool_name')}
             errorMessage={showProblem && (problem === 'tools_many' || problem === 'tool_name') ? word(t, `problem.${problem}`) : undefined}
           />
@@ -540,6 +552,8 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
           notFound={t('dlg.notFound')}
           valid={(n) => AGENT_NAME.test(n)}
           onRefusedChange={setAgentsRefused}
+          onWaitingChange={setAgentsWaiting}
+          onTypedNames={(more) => setAgentsTyped((had) => [...had, ...more])}
           invalidText={t('problem.agent_name')}
           errorMessage={showProblem && (problem === 'agents_many' || problem === 'agent_name') ? word(t, `problem.${problem}`) : undefined}
         />

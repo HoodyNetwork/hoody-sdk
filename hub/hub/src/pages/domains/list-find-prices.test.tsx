@@ -286,14 +286,14 @@ describe('Find a domain', () => {
   it('the quote\'s own "not HTTPS only" wins over the catalogue', async () => {
     await renderPage(page, { path: '/domains/new?quote=ada-labs.dev', rules: [quote({ https_only: false })] });
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-labs.dev' });
-    await within(dialog).findByText(strings['quote.dueNow']);
+    await within(dialog).findByText('You pay now');
     expect(within(dialog).queryByText(strings['quote.browsers'])).toBeNull();
   });
 
   it('a wallet answer the page does not know reads "Unknown", never a missing row', async () => {
     await renderPage(page, { path: '/domains/new?quote=ada-labs.dev', rules: [quote({ wallet_coverage: 'covers_later' })] });
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-labs.dev' });
-    await within(dialog).findByText(strings['quote.dueNow']);
+    await within(dialog).findByText('You pay now');
     expect(within(dialog).getByText(strings['quote.wallet'])).toBeTruthy();
     expect(within(dialog).getByText(strings['renew.coverage.other'])).toBeTruthy();
   });

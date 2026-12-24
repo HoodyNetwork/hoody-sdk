@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -9,25 +9,25 @@
  Demo                  │ │ Set┌──────────────────────────────────────────────────────────┐
  Vault                 │      │ Approve testgroup?                                 Esc × │mands and      [How to fix]
                        │      │ ──────────────────────────────────────────────────────── │
-On atlas ▾             │      │ Everyone in the group can read the Bot's replies there.  │…               [Approve] ⋯
+On atlas ▾             │      │ Everyone in the group can read the Bot's replies there.  │                [Approve] ⋯
  Programs              │      │                                                          │
- Schedules             │      │                                [Cancel]   Approve group  │oved…                     ⋯
- Scripts               │      └──────────────────────────────────────────────────────────┘
- Logs                  │                             │
- Tunnels               │                             │     Ana ● Approved…                                          ⋯
+ Schedules             │      │                                [Cancel]   Approve group  │rivate chat with the Bot.
+ Scripts               │      └──────────────────────────────────────────────────────────┘read this group.
+ Logs                  │                             │      · Sees only commands and replies to it while privacy is
+ Tunnels               │                             │        on (unless the Bot is an admin of this group).
  Notes                 │                             │
- AI                    │                             │
- VMs                   │                             │
-                       │                             │   ▸ Add the Bot to a group
+ AI    Waiting for you │                             │     Support chat                                             ⋯
+ VMs                   │                             │     ● Approved · Home chat · Group
+                       │                             │      · Sees only commands and replies to it while privacy is
+                       │                             │        on (unless the Bot is an admin of this group).
                        │                             │
-                       │
-                       │
-                       │
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
+                       │                             │     Ana                                                      ⋯
+                       │                             │     ● Approved · Direct message
+                       │                             │
+Account                │                             │
+ Plans & Billing       │                             │
+ Referrals             │                             │   ▸ Add the Bot to a group
+ Keys and tokens       │                             │
  API                   │
  Notifications      26 │
  Account               │

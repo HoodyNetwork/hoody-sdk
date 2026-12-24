@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import strings from './strings.en.json';
 import { attemptQuote } from './checkout-live';
 import { billingTermProves, withPlanTerms, withSubTerms } from './data';
-import { cardTerm, cardTermLines, pickTerm, planCard, subRows, switchableTerms, termName, termOffer, termShortPrice, termUnion } from './logic';
+import { cardTerm, cardTermLines, pickTerm, day, planCard, subRows, switchableTerms, termName, termOffer, termShortPrice, termUnion } from './logic';
 import { planPrices, priceCell } from './plans-compare-logic';
 import type { RawPlan, RawSub, Word } from './types';
 
@@ -232,13 +232,15 @@ describe('the checkout quote of a term', () => {
     expect(q.notes[1]!.v).toMatchObject({ eff: '$12.50' });
     expect(say(q.notes[1]!)).toMatch(/^Paid until .+ \(\$12\.50\/mo\)\.$/);
   });
-  it('monthly: the plan and the charge only', () => {
+  it('monthly: the plan and the charge, and the day it renews as the answer gives it', () => {
     const q = attemptQuote('buy', { ...buy12, ...view(1500, [1]) }, { ...env, termMonths: 1 });
     expect(q.lines.slice(0, 2)).toEqual([
       { label: 'co.plan', cents: 1500 },
       { label: 'buy.chargeNow', cents: 1500, strong: true },
     ]);
-    expect(q.notes.map((w) => w.k)).toEqual(['co.newServer']);
+    expect(q.notes).toEqual([{ k: 'co.newServer' }, { k: 'co.renewsFromWallet', v: { date: day(buy12.paid_through), price: '$15.00' } }]);
+    // No date in the answer: no date is made up.
+    expect(attemptQuote('buy', { ...buy12, ...view(1500, [1]), paid_through: null }, { ...env, termMonths: 1 }).notes).toEqual([{ k: 'co.newServer' }]);
   });
   it('a price for another term than the one asked for, or none it can read, is blocked (Check again)', () => {
     expect(attemptQuote('buy', buy12, { ...env, termMonths: 3 }).blocked).toEqual({ k: 'term.mismatch', v: { count: 12 } });

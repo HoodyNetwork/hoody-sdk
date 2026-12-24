@@ -60,6 +60,7 @@
   "delete.title": "Hapus chat ini?",
   "delete.go": "Hapus chat",
   "delete.body": "Chat dan riwayatnya dihapus secara permanen. Semua yang sedang berjalan di chat ini berhenti.",
+  "delete.bodyOn": "Chat dan riwayatnya di {{computer}} dihapus secara permanen. Semua yang sedang berjalan di chat ini berhenti.",
   "delete.live": "Chat masih terbuka di tempat lain. Tutup di sana, lalu tekan Hapus chat lagi.",
   "delete.missing": "Chat ini tidak ditemukan untuk akun Anda. Tidak ada yang dihapus.",
   "delete.absent": "Chat ini sudah tidak ditemukan untuk akun Anda. Chat mungkin sudah dihapus.",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "Nonaktif untuk chat ini.",
   "autoReview.src.agent.on": "Aktif: agen chat mengaktifkannya.",
   "autoReview.src.agent.off": "Nonaktif: agen chat menonaktifkannya.",
-  "autoReview.src.default": "Nonaktif: tidak ada yang mengaktifkannya.",
+  "autoReview.src.default": "Nonaktif. Aktifkan di sini untuk chat ini.",
   "autoReview.dismiss": "Hentikan pelacakan",
   "autoReview.dismissWarn": "Hentikan pelacakan hanya jika Anda tahu tindakan ini tidak berhasil.",
   "reviewNow.title": "Tinjau sekarang",
@@ -118,5 +119,12 @@
   "review.err.other": "Agen tidak menerima ini. Tidak ada yang berubah.",
   "autoReview.src.settings.chatOn": "Nonaktif di komputer ini. Nonaktifkan untuk menghapus pengaturan Aktif milik chat ini.",
   "review.err.changed": "Pengaturan ini diubah di tempat lain sejak dibaca. Tidak ada yang diubah: periksa lalu simpan lagi.",
-  "review.appliesUnconfirmed": "Berlaku sekarang; penyimpanannya tidak terkonfirmasi, jadi mulai ulang bisa membatalkannya."
+  "review.appliesUnconfirmed": "Berlaku sekarang; penyimpanannya tidak terkonfirmasi, jadi mulai ulang bisa membatalkannya.",
+  "autoReview.nowUnsaved": "Simpan sakelar dulu, atau kembalikan seperti semula.",
+  "autoReview.nowWaits": "Tunggu sampai perubahan sakelar selesai.",
+  "chip.on": "Tinjauan aktif",
+  "chip.off": "Tinjauan nonaktif",
+  "chip.blocked": "Tinjauan terhalang",
+  "chip.unknown": "Tinjauan",
+  "chip.name": "{{state}}: tinjauan otomatis atas pekerjaan agen"
 }

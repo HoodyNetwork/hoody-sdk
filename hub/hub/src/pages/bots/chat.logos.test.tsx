@@ -32,7 +32,7 @@ describe('the Chat apps list', () => {
     await apps('noChannels');
     const tab = (await screen.findByText(strings['chan.empty'])).closest('section') as HTMLElement;
     for (const k of Object.keys(NAME) as Kind[]) {
-      // The empty list's platform row names the app once (the section's description names no app).
+      // Each app's own Set up row names it once (the section's description names no app).
       const items = within(tab).getAllByText(NAME[k]);
       expect(items).toHaveLength(1);
       for (const item of items) {
@@ -42,14 +42,16 @@ describe('the Chat apps list', () => {
     }
   });
 
-  it("each app's row shows its app's logo before the app's name in the Kind column, never a letter tile", async () => {
+  it("each row starts with its app's logo, named, before the connection's name, never a letter tile; Kind names the app", async () => {
     await apps();
     const rows: Record<string, Kind> = { 'Support chat': 'telegram', 'Team workspace': 'slack', 'Community server': 'discord' };
     for (const [label, k] of Object.entries(rows)) {
       const row = await screen.findByRole('row', { name: new RegExp(label) });
-      const kind = row.querySelectorAll('td')[1] as HTMLElement;
-      expect([label, markIn(kind)]).toEqual([label, k]);
-      expect(markBefore(kind.querySelector('svg'))).toBe(NAME[k]);
+      const [app, kind] = row.querySelectorAll('td');
+      expect([label, markIn(app as HTMLElement)]).toEqual([label, k]);
+      expect(markBefore(app?.querySelector('svg'))).toBe(label);
+      expect(within(app as HTMLElement).getByRole('img', { name: NAME[k] })).toBeInTheDocument();
+      expect(kind).toHaveTextContent(NAME[k]);
       expect(row.querySelector('[class*="monogram"]')).toBeNull();
     }
   });

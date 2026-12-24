@@ -1138,7 +1138,7 @@
      "enum": [
       false
      ],
-     "publicDescription": "Set false to turn print forwarding off."
+     "publicDescription": "Accepted, has no effect."
     },
     "file_transfer": {
      "wire": "file_transfer",

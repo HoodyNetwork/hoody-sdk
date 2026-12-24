@@ -7,16 +7,16 @@
  Domains               │  ── People you invited ──────────────────────────────────────────────────────────────────────
  Board                 │  ────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  Signed up ⓘ                     7
+ Vault                 │  Signed up                                    7
                        │  used one of your codes
 On atlas ▾             │
- Programs              │  Paying ⓘ                        Fewer than 3
+ Programs              │  Paying ⓘ                                     Fewer than 3
  Schedules             │  made a qualifying payment
  Scripts               │
- Logs                  │  Active ⓘ                        Fewer than 3
- Tunnels               │  earned you credit recently
+ Logs                  │  Active                                       Fewer than 3
+ Tunnels               │  earned you credit this month or last month
  Notes                 │
- AI                    │  You see totals only. For privacy, one or two people appear as “Fewer than 3”.
+ AI    Waiting for you │  You see totals only. For privacy, one or two people appear as “Fewer than 3”.
  VMs                   │
                        │
                        │  ── Monthly ─────────────────────────────────────────────────────────────────────────────────

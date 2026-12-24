@@ -1,0 +1,13 @@
+{
+  "where.question": "Where should your server be?",
+  "where.fixed": "The location can't be changed later.",
+  "where.auto": "Automatic",
+  "where.one": "Your server's location",
+  "where.label": "Location",
+  "where.count_one": "{{count}} to choose from, at checkout in the web Hub",
+  "where.count_other": "{{count}} to choose from, at checkout in the web Hub",
+  "what.in":"{{plan}} in {{place}}",
+  "what.inAuto": "{{plan}} in {{place}} (Automatic)",
+  "go": "Buy {{plan}} for {{amount}}",
+  "goNoPrice": "Buy {{plan}}"
+}

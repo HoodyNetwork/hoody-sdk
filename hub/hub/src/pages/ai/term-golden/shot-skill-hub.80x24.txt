@@ -1,0 +1,13 @@
+ Skill Hub                                                            [× Close]
+ Find skills others have published, read one, then install exactly
+ what you read.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ! Skills are written by other people. Read one before you install it: it
+ │   installs off and not trusted.
+ │   What on and trusted mean
+
+ │ / change                                  ×    Search
+
+ Filters ▾                                 1 skill  [↻ Refresh]  View options ▾
+   Skill                     Published at ⓘ                Installs ⓘ
+   changelog                 atlas/skills              1,200 installs    [Read]

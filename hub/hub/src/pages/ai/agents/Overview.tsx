@@ -64,14 +64,13 @@ export function AgentOverview({ agent, onModelSaved, onEffortSaved }: AgentOverv
         <Facts items={facts} layout="spec" featured={0} label={t('ov.facts')} />
       </SubSection>
       {advisories.length > 0 && (
-        <section className={s.advisory} aria-label={t('ov.advisory')}>
-          <h3 className={s.groupHead}>{t('ov.advisory')}</h3>
-          <ul>
+        <SubSection title={t('ov.advisory')} state={{ kind: 'ready' }}>
+          <ul className={s.advisory}>
             {advisories.map((a) => (
               <li key={a}>{a}</li>
             ))}
           </ul>
-        </section>
+        </SubSection>
       )}
     </article>
   );

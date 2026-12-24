@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                              [Use with your agent]   Browse market
+ Home                  │  Computers                                              [Use with your agent]   Rent a server
 ▌Computers             │  Your servers and subscriptions, and how many computers run on each.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
@@ -7,7 +7,7 @@
  Domains               │
  Board                 │  · No servers
  Demo                  │  We couldn’t check Free plan availability.
- Vault                 │  [View shared plans] [Bare metal] [Add funds]
+ Vault                 │  [View shared plans]  Bare metal  Add funds
                        │  Adding funds tops up your wallet. Choose a server separately.
 On this computer       │  Try again
  Programs              │
@@ -16,7 +16,7 @@ On this computer       │  Try again
  Logs                  │  ▸ What does a new computer come with?
  Tunnels               │  ▸ What are realms and projects?
  Notes                 │  ▸ What does First project mean?
- AI                    │  ▸ How do People and Access rules work together?
+ AI                    │  ▸ How do I let somebody else use a computer?
  VMs                   │  ▸ What can I do in a project shared with me?
                        │  ▸ Why is a project marked “Not in this realm”?
                        │  ▸ Who can open my computer's programs?

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
- Chief  ● Working                                                 [■ Stop] [⋯]█
- SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps        █
-                                                                              █
-  Messages   Tasks · 2   Chat apps · 2   Link and keys                        █
- ───────────━━━━━━━━━━━───────────────────────────────────────────────────────█
-                                                                              █
-  ── Open tasks ───────────────────────────────────────────────────────────── █
-  Message a helper to steer its work. Use the task menu to stop it.           █
-  Need approval                                                             1 █
-  ─────────────────────────────────────────────────────────────────────────── █
-  In progress                                                               1 █
-  ─────────────────────────────────────────────────────────────────────────── █
-  Total open                                                                2 █
-  ─────────────────────────────────────────────────────────────────────────── █
-                                                                              █
-                                                                              █
-  / Search tasks                                         2 tasks  [↻ Refresh] █
-    Task                          Computer    State                           █
-      Read deploy log             atlas       ● Working           [Message] ⋯
-    ◷ Draft reply to a reader ·…  atlas       ! Needs approval    [Message] ⋯
+ Chief  ● Working                                                  [■ Stop] [⋯]
+ SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ ───────────━━━━━━━━━━━────────────────────────────────────────────────────────
+
+ ── Open tasks ────────────────────────────────────────────────────────────────
+ Open a task to see its progress and review requests.
+ Need you     1                           Total open   2
+ In progress  1
+
+
+ / Search tasks                                            2 tasks  [↻ Refresh]
+     Task                           Computer    State
+ ▾ Waiting for you · 1
+     ◷ Draft reply to a reader ·…   atlas       ! Needs approval    [Message] ⋯
+ ▾ Other open tasks · 1
+       Read deploy log · Running…   atlas       ● Working           [Message] ⋯
+
+
+ Show finished tasks (1)
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

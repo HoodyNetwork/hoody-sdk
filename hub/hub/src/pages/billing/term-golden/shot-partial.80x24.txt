@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -10,15 +10,15 @@
  │   $42.50                           │  │ T Tokyo Workshop                  │
  │                                    │  │   Rental ends Nov 14, 2026        │
  │                                    │  │                                   │
- │   Use your balance for servers     │  │ Manage servers and renewals       │
- │   and renewals.                    │  └───────────────────────────────────┘
- │   Review AI usage                  │
- │                                    │
- │   Reservation history              │
- └────────────────────────────────────┘
+ │   Pays for servers and domains.    │  │ Manage servers and renewals       │
+ │   Bonus and Referral credit        │  │                                   │
+ │   normally pay for servers only.   │  │                                   │
+ │   Review AI usage                  │  │                                   │
+ │                                    │  │                                   │
+ │   Your reservations                │  │                                   │
+ └────────────────────────────────────┘  └───────────────────────────────────┘
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │  GitHub bonus                                                             │
  │ Claim $10.00 in wallet credit.                                            │
- │ [Claim bonus] GitHub account: @octocat                                    │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  New script
  ✓1 What it does  ▌2 Where it answers   3 Build it   4 Check it
   5 Make it live
@@ -10,7 +10,7 @@
  ┃ ● atlas ▾                                                                  █
  Address                                                                      █
  │ /count-last-week                                                     ✓ Free█
- https://atlas-exec-1.cloud.example.test/count-last-week ⧉ copy ⓘ             ▀
+ https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ             ▀
  When it runs
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
  │ (•) Only when its address is       │ │ ( ) Also on a schedule             │

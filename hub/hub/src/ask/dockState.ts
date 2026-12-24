@@ -5,7 +5,7 @@
 // that chunk before its first render (app/main.tsx), so the shell never draws without them; until it is bound (a
 // terminal's shell start, a test that loads no engine) the dot is off and no count is shown, as with no engine at all.
 import { useMemo, useSyncExternalStore } from 'react';
-import { useShellData, useStrings } from '@kit';
+import { focusCard, useShellData, useStrings } from '@kit';
 import { hostEnv, useChatAttentionRev, useCurrentComputer, type Target } from '@core';
 import { snapshot, subscribe } from '@core/shell';
 import type { Activity } from './activity';
@@ -58,12 +58,14 @@ export function holdAskComposer(el: HTMLTextAreaElement | null): () => void {
   };
 }
 
-/** Focus the Ask dock: an open card's first button, else the composer. False when the panel is not mounted. */
+/** Focus the Ask dock: an open card that can be answered (kit focusCard: its answer field, else the card itself, never
+ *  Allow once, so a typed "yes, but" allows nothing), else the composer. False when the panel is not mounted. */
 export function focusAsk(): boolean {
-  const card = panelEl?.querySelector<HTMLElement>('[data-ask-gate] button:not([disabled])');
-  const el = card ?? composerEl;
-  if (!el) return false;
-  el.focus({ preventScroll: false });
+  // A plain list: the terminal's own selector reader (term/jsx/element.ts) knows no :is().
+  const card = panelEl?.querySelector<HTMLElement>('[data-ask-gate] button:not([disabled]), [data-ask-gate] textarea:not([disabled]), [data-ask-gate] input:not([disabled])')?.closest<HTMLElement>('[data-ask-gate]');
+  if (card) { focusCard(card, 'field', true); return true; }
+  if (!composerEl) return false;
+  composerEl.focus({ preventScroll: false });
   return true;
 }
 /** Whether focus is inside the Ask panel now (Ctrl/⌘J toggles between dock and page). */

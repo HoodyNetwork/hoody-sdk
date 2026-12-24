@@ -138,6 +138,7 @@
   "problem.header_key": "Header names use letters, numbers and dashes.",
   "problem.header_reserved": "The agent sets Accept, Content-Type, Last-Event-ID and every header starting with Mcp- itself. Remove that header.",
   "problem.duplicate_key": "Each name can be used once.",
+  "problem.unadded": "What you typed in Value name or Value is not added yet. Fill in both and press Add a value, or empty both fields.",
   "allRealms": "Pick one realm from the realm menu at the top (on a phone, tap the realm square) to see its MCP servers.",
   "noComputer": "Pick a computer in the top bar to see its MCP servers.",
   "dlg.envHint": "Environment values: Values are saved on {{computer}} and never shown again, here or anywhere. To change one, type a new value.",

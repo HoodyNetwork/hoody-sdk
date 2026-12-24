@@ -11,30 +11,30 @@
                        │                                                                                              █
 On atlas ▾             │    │ ada-studio                                         Check                                █
  Programs              │                                                                                              █
- Schedules             │    Enter a name without an ending to compare options.                                        █
- Scripts               │                                                                                              █
- Logs                  │                                                                                              █
- Tunnels               │  Results                                                                                     █
- Notes                 │  Price and availability are checked again when you register.                                 █
- AI                    │                                                                                              █
- VMs                   │  Filters ▾                                              10 names  [↻ Refresh]  View options ▾█
+ Schedules             │    Endings to check                                                                          █
+ Scripts               │    (•) Suggested  ( ) Cheapest first year                                                    █
+ Logs                  │    Changing this starts a new check. Names you type with an                                  █
+ Tunnels               │    ending are checked as typed.                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Results                                                                                     █
+                       │  Checking 10 names together. This can take up to 15 seconds.                                 █
+                       │                                                                                              █
+                       │  Filters ▾                                              10 names  [↻ Refresh]  View options ▾█
                        │                                                                                              █
                        │    ada-studio.studio                                                              ● Checking…█
                        │                                                                                              █
-                       │                                                                                              █
-                       │    ada-studio.com                                                                 ● Checking…█
-                       │                                                                                              █
 Account                │                                                                                              █
- Plans & Billing       │    ada-studio.net                                                                 ● Checking…█
- Referrals             │                                                                                              █
+ Plans & Billing       │    ada-studio.com                                                                 ● Checking…█
+ Referrals             │
  Keys and tokens       │
- API                   │    ada-studio.org                                                                 ● Checking…
+ API                   │    ada-studio.net                                                                 ● Checking…
  Notifications      26 │
  Account               │
-                       │    ada-studio.ai                                                                  ● Checking…
+                       │    ada-studio.org                                                                 ● Checking…
  + Rent servers        │
  Guide                 │
- Support             2 │    ada-studio.dev                                                                 ● Checking…
+ Support             2 │    ada-studio.ai                                                                  ● Checking…
                        │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

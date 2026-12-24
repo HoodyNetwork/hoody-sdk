@@ -24,4 +24,21 @@ describe('wizard flow: the footer band is padded as the step card', () => {
   it('the card it matches is padded by the same token behind a line of the same width', () => {
     expect(rule('.panelHead')).toMatch(/padding: [^;]*var\(--pad-card\);/);
   });
+
+  // The step's card and the footer are one frame in a look that rounds its cards: the card is square where the footer
+  // goes on, and the footer carries the lower corners.
+  it('the footer has the card corners below, and the card above it none there', () => {
+    const foot = rule('.wizardFooter.flowFooter');
+    const above = rule('.wizardBody:has(+ .flowFooter) > .panel:last-child,\n.wizardBody:has(+ .flowFooter) > :last-child > .panel:last-child');
+    for (const end of ['start', 'end']) expect(foot).toContain(`border-end-${end}-radius: var(--r-card);`);
+    expect(above).toContain('border-radius: var(--r-card) var(--r-card) 0 0;');
+    // The edge line draws one radius for all corners: this card shows its own border instead, in the same colour.
+    expect(above).toContain('border-color: var(--card-edge);');
+    expect(rule('.wizardBody:has(+ .flowFooter) > .panel:last-child > [data-card-edge],\n.wizardBody:has(+ .flowFooter) > :last-child > .panel:last-child > [data-card-edge]')).toContain('display: none;');
+  });
+
+  it('on a phone the word of Back takes no room, so its arrow stands in the middle of a full touch target', () => {
+    expect(rule('  .wizardFooter .wizardBack > :has(> .wizardBackLabel)')).toMatch(/min-inline-size: 0;/);
+    expect(rule('  .wizardFooter .wizardBack')).toMatch(/min-inline-size: var\(--touch-min\);/);
+  });
 });

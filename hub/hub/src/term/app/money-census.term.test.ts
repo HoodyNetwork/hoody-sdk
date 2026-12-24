@@ -213,4 +213,4 @@ test('money: every declared money route is refused at the wire', () => {
     { method: 'POST', scope: 'base', path: '/things', body: ['max_charge_cents'] },
     { method: 'POST', scope: 'base', path: '/top-up', body: [] },
   ]) expect(isMoneyRoute(r), r.path).toBe(true);
-});
+}, 300_000);

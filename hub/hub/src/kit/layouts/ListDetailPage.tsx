@@ -29,6 +29,7 @@ import { PageHeader, type PageHeaderProps } from './PageHeader';
 import { PaneSeparator, type PaneRange, useElementWidth, usePaneWidth } from './PaneSeparator';
 import { type PageViews, ViewStrip } from './views';
 import { DetailPaneContext, type DetailPane, ListPaneContext, type ListPane, useDetailPane } from './pane';
+import { keepSlot, type ArrangedSlots } from './annotate';
 import lay from './Layouts.module.css';
 import s from './ListDetailPage.module.css';
 
@@ -44,6 +45,10 @@ export interface ListDetailPageProps<K extends string = string> {
   header?: PageHeaderProps;
   /** 'fill' for a rich object with tabs, 'side' for a light record. Default 'fill'. */
   mode?: 'fill' | 'side';
+  /** Where an open detail goes (a theme's `detail`):'side' (default) beside the list while the page
+   *  holds both panes; 'replace' in the list's place at every width, as the one-pane screen below 846 px draws it (the
+   *  list, header and list's views give way, "‹ <page>" leads back, Esc closes). */
+  detailAt?: 'side' | 'replace';
   /** Above the list: notices. Search and filters belong to the DataTable's own toolbar. */
   toolbar?: ReactNode;
   /** The page's view switch: under the header and above the banner, at the same place as a DetailPage's,
@@ -91,6 +96,11 @@ export interface ListDetailPageProps<K extends string = string> {
   /** Actions pinned to the bottom of the detail or inspector: a sticky, flush footer
    * with a hairline above it. Primary last; the Outcome line goes on its start side. */
   detailFooter?: ReactNode;
+  /** A theme's arrangement of this screen (annotate.ts): with `blocks`, a slot prop whose block it leaves out is not
+   *  drawn. Absent or null: every prop as given. */
+  arrangement?: ArrangedSlots | null;
+  /** The block each slot prop carries (`toolbar`, `banner`, `list`, `faq`, `detailFooter`), by the prop's name. */
+  blocks?: Readonly<Partial<Record<'toolbar' | 'banner' | 'list' | 'faq' | 'detailFooter', string>>>;
   /** Extra class for the component root. */
   className?: string;
 }
@@ -115,15 +125,16 @@ function isTyping(el: EventTarget | null): boolean {
 export function ListDetailPage<K extends string = string>({
   header,
   mode = 'fill',
-  toolbar,
+  detailAt = 'side',
+  toolbar: givenToolbar,
   views,
   viewsBelongToList,
   emptyAsFrame,
-  banner,
-  list,
+  banner: givenBanner,
+  list: givenList,
   state,
   empty,
-  faq,
+  faq: givenFaq,
   detail,
   selected: selectedProp,
   closeDetail = false,
@@ -133,9 +144,16 @@ export function ListDetailPage<K extends string = string>({
   storageKey,
   inspectorWidth = 440,
   listWidth = 340,
-  detailFooter,
+  detailFooter: givenDetailFooter,
+  arrangement,
+  blocks,
   className,
 }: ListDetailPageProps<K>) {
+  const toolbar = keepSlot(givenToolbar, 'toolbar', arrangement, blocks);
+  const banner = keepSlot(givenBanner, 'banner', arrangement, blocks);
+  const list = keepSlot(givenList, 'list', arrangement, blocks) ?? null;
+  const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
+  const detailFooter = keepSlot(givenDetailFooter, 'detailFooter', arrangement, blocks);
   const t = useStrings(kitStrings);
   const [selParam, setSel] = useSelection(selectionParam);
   const hasDetail = detail !== null && detail !== undefined;
@@ -186,10 +204,11 @@ export function ListDetailPage<K extends string = string>({
       if (detailRef.current === null || !document.activeElement || document.activeElement === document.body) requestAnimationFrame(focusActiveRow);
       return;
     }
-    if (mode !== 'fill') return;
+    // A side inspector leaves focus on the row it follows, unless the detail replaces the list (the row is gone then).
+    if (mode !== 'fill' && detailAt !== 'replace') return;
     if (detailRef.current?.contains(document.activeElement)) return;
     requestAnimationFrame(() => detailRef.current?.querySelector<HTMLElement>('[data-hub-title]')?.focus({ preventScroll: true }));
-  }, [selKey, mode, focusActiveRow]);
+  }, [selKey, mode, detailAt, focusActiveRow]);
 
   // Phone footer with the on-screen keyboard open: the bottom bar is under the keyboard,
   // so the sticky footer follows the visual viewport's bottom edge instead and Save stays reachable.
@@ -220,7 +239,7 @@ export function ListDetailPage<K extends string = string>({
 
   // `\` hides or shows the list beside a fill-mode detail. A page key (usePageShortcuts): never under
   // an open dialog or in a field, and listed in the `?` sheet.
-  usePageShortcuts([{ key: '\\', label: listHidden ? t('listDetail.showList') : t('listDetail.hideList'), run: toggleList, enabled: mode === 'fill' && hasDetail }]);
+  usePageShortcuts([{ key: '\\', label: listHidden ? t('listDetail.showList') : t('listDetail.hideList'), run: toggleList, enabled: mode === 'fill' && hasDetail && detailAt !== 'replace' }]);
 
   // Esc: fill detail → back to the list row (selection kept); list → clear the
   // selection; side inspector → close. Keys from overlays (portals) are not ours.
@@ -246,7 +265,10 @@ export function ListDetailPage<K extends string = string>({
   };
 
   // One pane under the page width that holds both minimums: the list is then the whole screen, on the same rail grid.
-  const stacked = useContainerNarrow(STACK_MAX_PX + 1, splitRef);
+  const narrowPage = useContainerNarrow(STACK_MAX_PX + 1, splitRef);
+  // detailAt 'replace': an open detail is the one pane at every width (the CSS `.replace.hasDetail` draws it as below 846).
+  const replaced = detailAt === 'replace' && hasDetail;
+  const stacked = narrowPage || replaced;
   const parentPlace = useEmptyPlace();
   const listPane = useMemo<ListPane>(
     () => ({ list: true, ...(mode === 'fill' ? (hasDetail ? { presentation: 'list', rail: true } : stacked ? { rail: true } : {}) : hasDetail ? { follow } : {}) }),
@@ -263,7 +285,8 @@ export function ListDetailPage<K extends string = string>({
 
   return (
     <div
-      className={cx(s.page, s[mode], hasDetail && s.hasDetail, listHidden && s.listHidden, className)}
+      className={cx(s.page, s[mode], hasDetail && s.hasDetail, listHidden && s.listHidden, detailAt === 'replace' && s.replace, className)}
+      data-detail-at={detailAt === 'replace' ? 'replace' : undefined}
       style={{ ['--ld-list-w' as string]: `${listW}px`, ['--ld-insp-w' as string]: `${inspW}px` }}
     >
       {header && (
@@ -326,6 +349,8 @@ const KEYBOARD_MIN = 120;
 export interface DetailHeaderProps {
   /** Title shown above the content. */
   title: ReactNode;
+  /** The title is a sentence (a message's subject): it takes the lines it needs and is never cut. A name stays one line. */
+  titleWraps?: boolean;
   /** A mark that belongs WITH the name (a computer's colour mark, an avatar): drawn before the title on its line,
    *  centred on it, and kept beside it when the header stacks. Not a status (that is `status`) and not a control row. */
   leading?: ReactNode;
@@ -414,7 +439,7 @@ function useStickyHeight(ref: RefObject<HTMLElement | null>): void {
  * always starts at the pane's inset), × in a side-mode inspector. It fits its own
  * width, not the page's: when the actions leave the name less than DETAIL_TITLE_FLOOR (or the
  * row overflows), the name takes its own line and wraps, and the actions go to the line below. */
-export function DetailHeader({ title, leading, status, meta, actions, menu, menuLabel, accent, ruled, className }: DetailHeaderProps) {
+export function DetailHeader({ title, titleWraps, leading, status, meta, actions, menu, menuLabel, accent, ruled, className }: DetailHeaderProps) {
   const t = useStrings(kitStrings);
   const pane = useDetailPane();
   const ref = useRef<HTMLElement>(null);
@@ -429,7 +454,7 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
   const end =
     paneCtl || (menu && menu.length > 0) ? (
       <div className={s.detailEnd} data-detail-end="">
-        {menu && menu.length > 0 && <ActionMenu plain items={menu} label={menuLabel} />}
+        {menu && menu.length > 0 && <ActionMenu items={menu} label={menuLabel} />}
         {paneCtl && pane.mode === 'fill' && (
           <IconButton
             className={s.paneCtl}
@@ -451,6 +476,7 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
         anchor(el);
       }}
       className={cx(s.detailHeader, stacked && s.detailStacked, narrow && s.detailNarrow, ruled && s.detailRuled, className)}
+      data-acts=""
       data-ruled={ruled ? '' : undefined}
     >
       {band && <span className={s.detailAccent} aria-hidden="true" data-detail-accent={band} style={{ ['--computer' as string]: band }} />}
@@ -461,7 +487,7 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
               {leading}
             </span>
           )}
-          <h2 className={s.detailTitle} tabIndex={-1} data-hub-title="">
+          <h2 className={cx(s.detailTitle, titleWraps && s.detailTitleWraps)} tabIndex={-1} data-hub-title="">
             {title}
           </h2>
           {status && !narrow && <span className={s.detailStatus}>{status}</span>}
@@ -488,7 +514,7 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
  * DetailHeader h2), so a section in it is an h3. */
 export function DetailBody({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <div className={cx(s.detailBody, className)}>
+    <div className={cx(s.detailBody, className)} data-parts="" data-acts="">
       <HeadingBelow level={2}>{children}</HeadingBelow>
     </div>
   );
@@ -518,7 +544,7 @@ export function DetailFooter({ notice, body, start, children }: DetailFooterProp
       {notice && <div className={s.footerNotice}>{notice}</div>}
       {body !== undefined && body !== null && body !== false && <div className={s.footerBody}>{body}</div>}
       {hasActions && (
-        <div className={s.footerActions}>
+        <div className={s.footerActions} data-acts="">
           {start !== undefined && start !== null && start !== false && <div className={s.footerStart}>{start}</div>}
           {children}
         </div>

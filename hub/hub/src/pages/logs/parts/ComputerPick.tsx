@@ -10,7 +10,7 @@ export interface ComputerPickProps {
   shell: ShellData;
   currentId: string;
   onPick: (id: string) => void;
-  t: (k: 'f.computer' | 'pick.running' | 'pick.stopped' | 'comp.notLoaded') => string;
+  t: (k: 'f.computer' | 'comp.notLoaded') => string;
 }
 
 /** Toolbar computer selector backed by the shell's computer list. */
@@ -21,11 +21,12 @@ export function ComputerPick({ shell, currentId, onPick, t }: ComputerPickProps)
   if (rows.length <= 1 && !read) return null;
   const realm = shell.realmId === 'all' ? null : shell.realms.find((r) => r.id === shell.realmId) ?? null;
   const unknown = read === 'unknown';
-  const computers: ComputerChoice[] | undefined = rows.length ? computerChoices(rows, currentId, realm, t) : unknown ? [] : undefined;
+  const computers: ComputerChoice[] | undefined = rows.length ? computerChoices(rows, currentId, realm) : unknown ? [] : undefined;
   return (
     <ComputerPicker
       label={t('f.computer')}
       size="toolbar"
+      givesWay
       computers={computers}
       value={currentId}
       placeholder={unknown ? t('comp.notLoaded') : undefined}

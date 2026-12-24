@@ -9,7 +9,7 @@
  Demo                  │    Choose a shared plan to get started, or rent a whole server with bare
  Vault                 │    metal.
                        │
-On this computer       │     View shared plans  [Bare metal] [Add funds]  Try again
+On this computer       │     View shared plans   Bare metal  Add funds  Try again
  Programs              │    Adding funds tops up your wallet. Choose a server separately.
  Schedules             │
  Scripts               │

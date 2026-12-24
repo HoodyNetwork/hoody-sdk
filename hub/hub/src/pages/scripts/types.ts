@@ -1,4 +1,5 @@
 // Shapes of the scripts page: what the Exec kit, the agent and the Hoody API answer, as the page reads them.
+import type { ComputerStanding } from '@core';
 
 /** What this computer's Exec kit can do (health.features). Anything absent shows "Update this computer". */
 export interface Caps {
@@ -96,6 +97,8 @@ export interface CompScripts {
   /** name.last4, never the full id. */
   handle: string;
   state: CompState;
+  /** How it stands (core computerStanding), for the words of one that is not on. */
+  lifecycle?: ComputerStanding;
   serverName: string;
   realmIds: string[];
   /** The computer's colour as the API keeps it: drawn only through the kit's ComputerMark, which normalises it. */

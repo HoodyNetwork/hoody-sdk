@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New key                                                                              [× Close]
  Computers             │ One key per person or program makes access easy to revoke.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,34 +7,34 @@
  Domains               │ │ default                                                                                    █
  Board                 │ Up to 32 letters, digits, spaces, dots, dashes or underscores.                               █
  Demo                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Vault                 │ Where and when can this key be used?                                                         █
-                       │ Limit by IP address or expiry date.                                                          █
-On atlas ▾             │                                                                                              █
- Programs              │ Allowed addresses                                                                            █
- Schedules             │ │ 203.0.113.57                                                                               █
- Scripts               │                                                                                              █
- Logs                  │                                                                                              █
- Tunnels               │ IPv4 addresses or ranges, one per line or separated by commas (up to 32). Empty means any    █
- Notes                 │ address can use it.                                                                          █
- AI                    │ [Add my IP] ✓ Added 203.0.113.57                                                             █
- VMs                   │                                                                                              █
-                       │ Expires on                                                                                   █
-                       │ │ YYYY-MM-DD                                                                                 █
-                       │ Optional. Leave it empty and the key never expires; a date you pick ends at the end of that  █
-                       │ day (UTC).                                                                                   █
+ Vault                 │ What can this key do?                                                                        █
+                       │                                                                                              █
+On atlas ▾             │ (•) Can only chat                                                                            █
+ Programs              │     Sees only messages sent with this key and the Bot's replies to them. Can't see your      █
+ Schedules             │     messages or tasks, start or stop work, or decide approvals.                              █
+ Scripts               │     Everyone who uses the same key sees the same messages. The Bot still knows what you told █
+ Logs                  │     it. This is not yet a way to put a Bot on a public website.                              █
+ Tunnels               │ ( ) Full access                                                                              █
+ Notes                 │     Reads the whole conversation, yours included, and sees your tasks. Can have the Bot start█
+ AI    Waiting for you │     and stop work and can decide approvals. That work can run commands and change files on   █
+ VMs                   │     your computer, often without asking you.                                                 █
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-                       │ Who can see these notes?                                                                     █
+                       │ Where and when can this key be used?                                                         █
+                       │ Limit by IP address or expiry date.                                                          █
+                       │                                                                                              █
+                       │ Allowed addresses                                                                            █
+                       │ │ 203.0.113.57                                                                               █
 Account                │                                                                                              █
- Plans & Billing       │ Private notes                                                                                █
- Referrals             │ │                                                                                            █
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │ Only you see these.                                                                          █
- Account               │                                                                                              █
-                       │ Note for the holder                                                                          █
- + Rent servers        │ │                                                                                            █
- Guide                 │                                                                                              █
- Support             2 │
+ Plans & Billing       │                                                                                              ▀
+ Referrals             │ IPv4 addresses or ranges, one per line or separated by commas (up to 32). Empty means any
+ Keys and tokens       │ address can use it.
+ API                   │ [Add my IP] ✓ Added 203.0.113.57
+ Notifications      26 │
+ Account               │ Expires on
+                       │ │ YYYY-MM-DD
+ + Rent servers        │ Optional. Leave it empty and the key never expires; a date you pick ends at the end of that
+ Guide                 │ day (UTC).
+ Support             2 │ ─────────────────────────────────────────────────────────────────────────────────────────────
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                            [Cancel]  Make key
  Page shortcuts paused

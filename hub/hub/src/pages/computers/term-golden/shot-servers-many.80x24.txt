@@ -1,5 +1,5 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                               [Use with your agent]   Browse market
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Computers                               [Use with your agent]   Rent a server
  Your servers and subscriptions, and how many computers run on each.
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
@@ -8,17 +8,17 @@
    DE Frankfurt                                                              ██
    4 vCPU · 8 GB RAM · 80 GB disk                                            ██
    2 computers ›                                                             ██
-   Plan limit of 8 computers                                                 ██
-   ● Payment overdue                                                         ██
-   Unpaid since Oct 20, 2026 · $12.00/mo                                     █
-   D Dedicated · Singapore · 16 dedicated cores · 64 GB · …100c › …          █
-   1 TB disk                                                                 █
-   0 computers ›                                                             █
-   ● Active 6 days left                                                      █
-   D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1000 › …          ░
+   Plan limit of 8 computers                                                 ░█
+   ● Payment overdue                                                         ░█
+   Unpaid since Oct 20, 2026 · $12.00/mo                                     ░
+   AI USE                                                                    ░
+   Chat            ██████████ ✗ 100%                                         ░
+   Quick decisions ████████░░ ! 80%                                          ░
+   Web search      ██░░░░░░░░ 20%                                            ░
+   Speech          ░░░░░░░░░░ 0%                                             ░
+   Transcription   Not on this server                                        ░
+   [ Full: Get more AI]                                                      ░
+   D Dedicated · Singapore · 16 dedicated cores · 64 GB · …100c › …          ░
    1 TB disk                                                                 ░
    0 computers ›                                                             ░
-   ● Active 2 days left                                                      ░
-   D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1003 › …          ░
-   1 TB disk                                                                 ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

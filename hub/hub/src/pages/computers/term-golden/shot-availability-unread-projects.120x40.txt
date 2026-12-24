@@ -14,7 +14,7 @@ On this computer       │    servers.                     │  it.             
  Schedules             │  · No projects here
  Scripts               │    Make a project to group computers.
  Logs                  │  We couldn’t check Free plan availability.
- Tunnels               │  [View shared plans] [Bare metal] [Add funds]
+ Tunnels               │  [View shared plans]  Bare metal  Add funds
  Notes                 │  Adding funds tops up your wallet. Choose a server separately.
  AI                    │  Try again
  VMs                   │
@@ -23,7 +23,7 @@ On this computer       │    servers.                     │  it.             
                        │  ▸ What does a new computer come with?
                        │  ▸ What are realms and projects?
                        │  ▸ What does First project mean?
-                       │  ▸ How do People and Access rules work together?
+                       │  ▸ How do I let somebody else use a computer?
 Account                │  ▸ What can I do in a project shared with me?
  Plans & Billing       │  ▸ Why is a project marked “Not in this realm”?
  Referrals             │  ▸ Who can open my computer's programs?

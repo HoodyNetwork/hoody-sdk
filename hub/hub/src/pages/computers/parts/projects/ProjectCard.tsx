@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Button, CutFrame, Disclosure, Icon, Link, Popover, RowNote, Tag, TextButton, Tooltip, useContainerNarrow, useStrings } from '@kit';
+import { Button, ComputerRows, CutFrame, Disclosure, Icon, Link, Popover, RowNote, Tag, TextButton, Tooltip, useContainerNarrow, useStrings } from '@kit';
 import { handleOf } from '../../logic';
 import { links } from '../../links';
 import strings from '../../strings.en.json';
 import type { Computer, Project, Realm } from '../../types';
-import { OutsideTag, RealmChips, StatePill } from '../Bits';
+import { OutsideTag, RealmChips } from '../Bits';
+import { computerRowOf } from '../computerRow';
 import { Line } from '../PartBits';
 import { MachineMark } from '../MachineMark';
 import type { PermsTab } from '../ProjectPerms';
@@ -109,14 +110,7 @@ export function ProjectCard({ project, shared, realms, machines, people, rules, 
             <ComputerCount project={project} count={machines.length} />
             {add}
           </div>
-          {machines.slice(0, LIMIT).map((c) => (
-            <div className={s.machine} key={c.id}>
-              <Link variant="nav" className={s.computer} href={links.item(handleOf(c))}>
-                <Icon name="computer" size="sm" tone="muted" /><bdi>{c.name}</bdi>
-              </Link>
-              <StatePill status={c.status} plain />
-            </div>
-          ))}
+          <ComputerRows computers={machines.slice(0, LIMIT).map(computerRowOf)} />
           {machines.length > LIMIT && (
             <Link variant="nav" className={s.more} href={computerList(project)}>{t('proj.more', { count: machines.length - LIMIT })}</Link>
           )}

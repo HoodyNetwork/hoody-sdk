@@ -102,7 +102,7 @@ describe('inlineFonts and buildCsp', () => {
   });
 
   // Each directive in full: pictures data:/blob: only, no media, no native form submission, no ws: at all, and the
-  // plain-http loopback sources only in a file that lists an alternative Hoody.
+  // plain-http loopback sources only in a local build with the optional second origin.
   const directives = (csp: string) => Object.fromEntries(csp.split('; ').map((d) => [d.split(' ')[0], d.slice(d.indexOf(' ') + 1)]));
   it('a file that lists one Hoody: https and wss only, nothing on this machine', () => {
     const d = directives(buildCsp(["'sha256-a'"], ["'sha256-b'"], false));
@@ -121,7 +121,7 @@ describe('inlineFonts and buildCsp', () => {
       'object-src': "'none'",
     });
   });
-  it('a file that lists an alternative: also this machine over plain http, never ws:', () => {
+  it('a local build with the optional second origin: also this machine over plain http, never ws:', () => {
     const csp = buildCsp(["'sha256-a'"], ["'sha256-b'"], true);
     expect(directives(csp)['connect-src']).toBe('https: wss: http://localhost:* http://127.0.0.1:*');
     expect(csp).not.toContain('ws://');
@@ -142,10 +142,10 @@ describe('listsAlternative', () => {
     expect(listsAlternative(src('https://api.one.test', 'https://api.one.test'))).toEqual({ alt: false });
     expect(listsAlternative(src('https://api.one.test', 'https://api.one.test', false))).toEqual({ alt: false });
   });
-  it('refuses two different origins in a shared.js without the alternative (a published one)', () => {
+  it('refuses two different origins in a shared.js without the STANDALONE_ALT flag', () => {
     expect(listsAlternative(src('https://api.one.test', 'https://api.two.test', false))).toHaveProperty('problem');
   });
-  it('a published shared.js (no STANDALONE_ALT flag, no second origin at all) lists one Hoody', () => {
+  it('a shared.js with STANDALONE_ORIGIN alone lists one Hoody', () => {
     expect(listsAlternative("'use strict';\nvar STANDALONE_ORIGIN = 'https://api.one.test';\nvar X = 1;\n")).toEqual({ alt: false });
   });
   it('refuses a source where either is missing, written twice or not a plain literal', () => {
@@ -165,23 +165,23 @@ describe('listsAlternative', () => {
   });
 });
 
-describe('sharedForInline: a shared.js that lists one Hoody goes in without its unread second origin', () => {
+describe('sharedForInline: a shared.js goes in without an optional second origin it never reads', () => {
   const src = (a: string, b: string, flag = true, tail = '') =>
     `'use strict';\nvar STANDALONE_ORIGIN = '${a}';\nvar STANDALONE_ALT_ORIGIN = '${b}';\n${flag ? 'var STANDALONE_ALT = STANDALONE_ALT_ORIGIN !== STANDALONE_ORIGIN;\n' : ''}var X = 1;\n${tail}`;
   const ONE = 'https://api.one.test';
   it('the same origins and no STANDALONE_ALT flag: the declaration line goes, every other line stays', () => {
     expect(sharedForInline(src(ONE, ONE, false))).toEqual({ text: `'use strict';\nvar STANDALONE_ORIGIN = '${ONE}';\n\nvar X = 1;\n` });
   });
-  it('a published shared.js (no second origin at all) is inlined as written', () => {
-    const published = `'use strict';\nvar STANDALONE_ORIGIN = '${ONE}';\nvar X = 1;\n`;
-    expect(sharedForInline(published)).toEqual({ text: published });
+  it('a shared.js with STANDALONE_ORIGIN alone is inlined as written', () => {
+    const alone = `'use strict';\nvar STANDALONE_ORIGIN = '${ONE}';\nvar X = 1;\n`;
+    expect(sharedForInline(alone)).toEqual({ text: alone });
   });
   it('a file with CRLF line ends is read the same way: the declaration with its carriage return goes', () => {
     const crlf = src(ONE, ONE, false).replace(/\n/g, '\r\n');
     expect(sharedForInline(crlf)).toEqual({ text: `'use strict';\r\nvar STANDALONE_ORIGIN = '${ONE}';\r\n\nvar X = 1;\r\n` });
     expect(sharedForInline(src(ONE, ONE).replace(/\n/g, '\r\n'))).toEqual({ text: src(ONE, ONE).replace(/\n/g, '\r\n') });
   });
-  it('a shared.js that still carries the alternative is inlined as written, the same origins included', () => {
+  it('a shared.js with the STANDALONE_ALT flag is inlined as written, the same origins included', () => {
     for (const s of [src(ONE, ONE), src(ONE, 'https://api.two.test')]) expect(sharedForInline(s)).toEqual({ text: s });
   });
   it('refuses what listsAlternative refuses: two different origins without the flag, a literal that is not plain, one written twice', () => {
@@ -194,12 +194,12 @@ describe('sharedForInline: a shared.js that lists one Hoody goes in without its 
       expect(sharedForInline(bad), JSON.stringify(bad)).toEqual(listsAlternative(bad));
     }
   });
-  it('refuses a shared.js that lists one Hoody but still names the second origin anywhere else', () => {
+  it('refuses a shared.js without the flag that names the optional second origin beyond its declaration', () => {
     for (const tail of ['if (STANDALONE_ALT_ORIGIN) X = 2;\n', '// STANDALONE_ALT_ORIGIN is the second origin\n', `window.y = STANDALONE_ALT_ORIGIN;\n`]) {
       expect(sharedForInline(src(ONE, ONE, false, tail)), tail).toEqual({ problem: 'shared.js: it lists one Hoody, yet names STANDALONE_ALT_ORIGIN beyond its declaration' });
     }
   });
-  it('the real shared.js: inlined as written while it carries the alternative or names no second origin; one that lists one Hoody loses at most the declaration and still parses', () => {
+  it('the real shared.js: inlined as written, or without at most the declaration it never reads, and it still parses', () => {
     const shared = fs.readFileSync(path.resolve(__dirname, '../../../public/auth/shared.js'), 'utf8');
     const out = sharedForInline(shared);
     expect(out).toHaveProperty('text');

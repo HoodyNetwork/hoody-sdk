@@ -1,6 +1,8 @@
 // Vitest: the Bare metal list sizes its From and Processor columns in the type their cells draw. The price is a
 // semibold MarkCell and the model is drawn in --t-group, so both are measured that way (meta.fitType, and the price's
 // floor too). A plain-weight measure cut the price to "$119 for 30 da…" at 1100 px and broke "AMD Ryzen 9 / 5950X".
+// The column is measured by what its cell shows ("$119" under "From · 30 days"; words.ts priceShown), never by the
+// full words only a screen reader hears.
 // jsdom has no canvas: a weight-aware stand-in makes a semibold run wider than a regular one, as Geist's is.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -54,11 +56,12 @@ async function listWidths() {
 }
 
 describe('the Bare metal list at 1100 px', () => {
-  it('fits the semibold price whole, wider than a regular-weight measure would make it', async () => {
+  it('fits the semibold price whole as its cell shows it, wider than a regular-weight measure would make it', async () => {
     const { table, widthOf } = await listWidths();
-    const prices = [...new Set((table.textContent ?? '').match(/\$\d[\d,.]* for \d+ days/g) ?? [])];
-    expect(prices).toContain('$119 for 30 days');
-    expect(widthOf(strings['col.from'])).toBeGreaterThanOrEqual(fitWidth(prices, { type: 'strong' }));
+    // The drawn price: the cell's visible part (the full words are its screen-reader text).
+    const prices = [...new Set([...table.querySelectorAll('tbody tr > td:last-child [aria-hidden="true"]')].map((el) => (el.textContent ?? '').trim()))];
+    expect(prices).toContain('$119');
+    expect(widthOf(strings['col.from'])).toBeGreaterThanOrEqual(fitWidth(prices, { type: 'strong', tabular: true }));
     expect(fitWidth(prices, { type: 'strong' })).toBeGreaterThan(fitWidth(prices));
   });
 

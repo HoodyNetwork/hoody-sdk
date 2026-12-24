@@ -16,7 +16,7 @@ On atlas ▾             │    atlas                      Bare metal          �
  Logs                  │    ember                      Shared              —                      ● Needs a look
  Tunnels               │    fjord                      Shared              —                      ● Paused
  Notes                 │    granite                    Bare metal          ● On                   ● Running           ⋯
- AI                    │    harbor                     Shared              —                      ● Running
+ AI    Waiting for you │    harbor                     Shared              —                      ● Running
 ▌VMs                   │
                        │
                        │

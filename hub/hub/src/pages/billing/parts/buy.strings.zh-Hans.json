@@ -1,0 +1,12 @@
+{
+  "where.question": "你的服务器要放在哪里？",
+  "where.fixed": "之后无法更改服务器的地域。",
+  "where.auto": "自动",
+  "where.one": "你的服务器所在地域",
+  "where.label": "地域",
+  "where.count_other": "在网页版 Hub 结账时从 {{count}} 个地域中选择",
+  "what.in":"{{plan}}，位于 {{place}}",
+  "what.inAuto": "{{plan}}，位于 {{place}}（自动）",
+  "go": "以 {{amount}} 购买 {{plan}}",
+  "goNoPrice": "购买 {{plan}}"
+}

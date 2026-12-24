@@ -195,6 +195,8 @@
   "pu.files.inexact": "此页面无法准确显示名称中的部分字符。",
   "pu.files.tooBig": "文件过大，无法在此下载。",
   "pu.files.failed": "下载未完成。未保存任何内容。",
+  "pu.files.terminal": "终端版 Hub 无法保存文件。请改为运行以下命令：它会将文件保存到运行命令时所在的文件夹，并替换其中的同名文件。",
+  "pu.files.command": "下载命令",
   "pu.files.error": "无法读取文件。",
   "pu.files.partial": "未能读取整个列表，可能有部分文件未显示。",
   "pu.files.empty": "没有保留的文件。",

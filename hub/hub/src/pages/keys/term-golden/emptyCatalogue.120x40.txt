@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    H hoody-agent auto 7f3a                    All realms     No end date      ● Active       ⋯
  Tunnels               │      Unknown · Agent sign-in · Can make keys
  Notes                 │    S sdk-readonly                             All realms     Nov 20, 2026     ● Active       ⋯
- AI                    │      Unknown
+ AI    Waiting for you │      Unknown
  VMs                   │
                        │
                        │  Questions

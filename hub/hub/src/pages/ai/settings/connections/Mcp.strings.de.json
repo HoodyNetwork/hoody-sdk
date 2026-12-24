@@ -137,6 +137,7 @@
   "problem.env_key": "Namen von Umgebungsvariablen dürfen nur Buchstaben, Ziffern und Unterstriche enthalten. Sie dürfen nicht mit einer Ziffer beginnen.",
   "problem.header_key": "Header-Namen dürfen nur Buchstaben, Ziffern und Bindestriche enthalten.",
   "problem.header_reserved": "Der Agent setzt Accept, Content-Type, Last-Event-ID und alle Header, die mit Mcp- beginnen, selbst. Entferne den betreffenden Header.",
+  "problem.unadded": "Was du bei „Name des Werts“ oder „Wert“ eingegeben hast, ist noch nicht hinzugefügt. Fülle beide Felder aus und drücke „Wert hinzufügen“, oder leere beide Felder.",
   "problem.duplicate_key": "Jeder Name darf nur einmal vorkommen.",
   "allRealms": "Wähle oben im Realm-Menü ein Realm, um seine MCP-Server zu sehen. Tippe dafür auf dem Smartphone auf die quadratische Realm-Schaltfläche.",
   "noComputer": "Wähle oben in der Leiste einen Computer, um seine MCP-Server zu sehen.",

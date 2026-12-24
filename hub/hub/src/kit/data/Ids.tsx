@@ -450,7 +450,8 @@ export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, 
         </div>}
         <pre
           className={cx(s.pre, wrap === undefined ? s.phoneWrap : wrap && s.wrap, maxHeight === 'md' && s.maxMd)}
-          dir={header ? 'ltr' : undefined}
+          // A program's output reads left to right in every language, as a titled block does.
+          dir={header || lang === 'ansi' ? 'ltr' : undefined}
           translate="no"
           {...(wrap && !maxHeight ? {} : { tabIndex: 0, role: 'region', 'aria-label': label ?? header ?? ti('code.region') })}
         >

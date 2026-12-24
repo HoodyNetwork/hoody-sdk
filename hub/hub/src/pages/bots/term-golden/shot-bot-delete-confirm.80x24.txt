@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Bots  Esc
-
-  │ i Update ·  Read deploy log  · on atlas                      19 days ago
-  │ T┌────────────────────────────────────────────────────────────────────┐
-  │ ▸│ ! Delete Chief?                                              Esc × │
-     │ ────────────────────────────────────────────────────────────────── │
-  │ i│ The Bot, its conversation and its archive are deleted.             │o
-  │ T│                                                                    │
-  │ r│ • Its link stops working and its keys are removed.                 │
-     │ • Running tasks are stopped where possible.                        │
-     │                                                                    │go
-     │ Type Chief to confirm                                              │.
-     │ ┌────────────────────────────────────────────────────────────────┐ │
-  Chi│ │                                                                │ │
-  Und│ └────────────────────────────────────────────────────────────────┘ │
-     │                                                                    │   █
-  ┌──│                                             [Cancel]  [Delete Bot] │─┐ █
-  │ M└────────────────────────────────────────────────────────────────────┘ │ █
-  └─────────────────────────────────────────────────────────────────────────┘ █
-                                   Write a message first.  [⇗ Talk]  [Send ↵] █
+ │ Task "Read deploy log" started on atlas.
+ │ ▸ Advanced details
+     ┌────────────────────────────────────────────────────────────────────┐
+ │ i │ ! Delete Chief?                                              Esc × │go
+ │ Th│ ────────────────────────────────────────────────────────────────── │
+ │ ra│ The Bot, its conversation and its archive are deleted.             │
+     │                                                                    │
+     │ • Its link stops working and its keys are removed.                 │py]
+     │ • Running tasks are stopped where possible.                        │g.
+     │                                                                    │
+ Chie│ Type Chief to confirm                                              │
+ Unde│ ┌────────────────────────────────────────────────────────────────┐ │
+     │ │                                                                │ │
+     │ └────────────────────────────────────────────────────────────────┘ │
+ ! 1 │                                                                    │   █
+ ┌───│                                             [Cancel]  [Delete Bot] │──┐█
+ │ Me└────────────────────────────────────────────────────────────────────┘  │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
                                                                               █
                                                                               █
  Typing · page shortcuts paused

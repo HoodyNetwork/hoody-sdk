@@ -41,8 +41,9 @@ export interface ConversationProvider {
   list?(account: string, at: ShownComputer, realm: string): Promise<ConvListAnswer>;
   /** The chat was deleted (a confirmed hard delete): whatever the provider keeps of it on this browser (a saved copy of its
    *  transcript) goes, for `account` (the account the delete was sent under; the account shown when it is not given), and nothing
-   *  it was about to keep of it is kept. The whole reference: a chat of the same id on another computer keeps what it has. */
-  forget?(chat: ConvRef, account?: string): void;
+   *  it was about to keep of it is kept. The whole reference: a chat of the same id on another computer keeps what it has.
+   *  `id`: the computer's id, where the page knows it (its name can be another computer's by now). */
+  forget?(chat: ConvRef, account?: string, id?: string): void;
 }
 
 let provider: ConversationProvider | null = null;
@@ -55,8 +56,8 @@ export function provideConversations(p: ConversationProvider | null): void {
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 const current = () => provider;
 /** Tells the provider a chat was deleted (ConversationProvider.forget): a page calls it once the delete is confirmed. */
-export function forgetConversation(chat: ConvRef, account?: string): void {
-  try { provider?.forget?.(chat, account); } catch { /* a provider that cannot forget keeps nothing more for it to remove */ }
+export function forgetConversation(chat: ConvRef, account?: string, id?: string): void {
+  try { provider?.forget?.(chat, account, id); } catch { /* a provider that cannot forget keeps nothing more for it to remove */ }
 }
 
 /** The source of `ref` while the component is mounted, or null (no provider, no account, or the computer is not named).

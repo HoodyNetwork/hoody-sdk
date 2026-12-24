@@ -1,5 +1,5 @@
 // Vitest: the other pages in "On <name>" show a row only for a page this load serves; the tabs of this page (programs,
-// backups, addresses) are always there, so the section never stands empty.
+// addresses) are always there, so the section never stands empty.
 import type { ReactElement } from 'react';
 import { definePage } from '@kit';
 import { renderPage } from '@app/testing';
@@ -26,12 +26,14 @@ const c = computers[0]!;
 const title = strings['goto.title'].replace('{{name}}', c.name);
 
 describe('computers: the other pages in On <name> follow the served pages', () => {
-  it('shows a row for each served page and none for the others', async () => {
+  it('three rows: programs, addresses, and one line with a link for each served page and none for the others', async () => {
     served.pages = new Set(['schedules', 'logs']);
     await render(<OnThis c={c} current />);
     const nav = screen.getByRole('navigation', { name: title });
-    expect(within(nav).getByRole('link', { name: strings['on.schedules'] })).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: strings['on.logs'] })).toBeInTheDocument();
+    expect(nav.querySelectorAll('dt')).toHaveLength(3);
+    const links = nav.querySelector('dl > div:last-child') as HTMLElement;
+    expect(within(links).getByText(title, { selector: 'dt' })).toBeInTheDocument();
+    expect(within(links).getAllByRole('link').map((l) => l.textContent)).toEqual([strings['goto.schedules'], strings['goto.logs']]);
     expect(within(nav).queryByText(strings['goto.bots'])).toBeNull();
   });
 
@@ -39,8 +41,10 @@ describe('computers: the other pages in On <name> follow the served pages', () =
     served.pages = new Set();
     await render(<OnThis c={c} current={false} />);
     const nav = screen.getByRole('navigation', { name: title });
-    expect(within(nav).getByText(strings['tab.backups'], { selector: 'dt' })).toBeInTheDocument();
-    expect(within(nav).queryByText(strings['goto.files'], { selector: 'dt' })).toBeNull();
+    expect(within(nav).getByText(strings['tab.programs'], { selector: 'dt' })).toBeInTheDocument();
+    expect(within(nav).getByText(strings['on.addresses'], { selector: 'dt' })).toBeInTheDocument();
+    expect(nav.querySelectorAll('dt')).toHaveLength(2);
+    expect(within(nav).queryByText(strings['goto.files'])).toBeNull();
     // Nothing that makes the computer current is served, so the section says nothing about it.
     expect(screen.queryByText(/your current computer\.$/)).toBeNull();
   });

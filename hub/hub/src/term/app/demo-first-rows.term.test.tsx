@@ -40,7 +40,7 @@
 // | 13 | Logs: a script's runs (the hand-off from Scripts) list its calls | 'Logs: a script\'s runs open' |
 // | 14 | Scripts: a script's Overview shows its last 24 hours | 'Scripts: the first script\'s Overview shows its calls' |
 // | 15 | Tunnels: the connected laptop's two shares | 'Tunnels: the connected laptop shows' |
-// | 16 | Notifications: the inbox is caught up, and the newest notice opens from the archive | 'Notifications: the inbox is caught up', 'Notifications: the newest notice opens' |
+// | 16 | Notifications: the inbox lists its notices, all read, and the newest one opens | 'Notifications: the inbox lists the read notices', 'Notifications: the newest notice opens' |
 // | 17 | Account: the profile shows a verified address and a display name | 'Account: the profile shows a verified address and a display name' |
 // | 18 | Billing: the servers for rent list their prices | 'Billing: the servers for rent show their prices' |
 // | 19 | Billing: renting a server shows its price and hands the payment to the web Hub (no Confirm), as the live terminal | NOT HERE: this process builds the Hub with fixtures on, so the drawer reads the fixture-only listing; the built bundle draws it: scripts/term/build/ship-gate.ts DEMO_CHECKS 'billing-rent' (its data: demo-world 'the rent drawer\'s listing') |
@@ -257,22 +257,23 @@ const MONEY_HANDOFF = 'Payments and plan changes are made in the web Hub. The te
  *  only come from a step drawn at open. */
 const MONEY_TROUBLE = ['Purchase not completed', "didn't go through", 'may have gone through', 'may already have gone through', "couldn't confirm", 'Charging your wallet'];
 
-/** The hand-off box's rows (`┃ │ … │`: the drawer's edge, then the box), trimmed and joined, as
- *  pages/billing/money-handoff.term.test.tsx reads them: the words wrap at a space the frame drops, and nothing drawn
- *  beside the box gets in between. */
-const handoffBox = (s: string): string => s.split('\n').map((r) => /[┃│] │ (.*?) │/.exec(r)?.[1]?.trim() ?? '').filter((r) => r !== '').join(' ');
+/** The hand-off box's rows (`│ … │` ending the row), trimmed and joined, as pages/billing/money-handoff.term.test.tsx
+ *  reads them: the words wrap at a space the frame drops, and nothing drawn beside the box gets in between. */
+const handoffBox = (s: string): string => s.split('\n').map((r) => /│ ([^│]*) │[\s█░▀▄]*$/.exec(r)?.[1]?.trim() ?? '').filter((r) => r !== '').join(' ');
 
 test('Billing: Add funds hands the payment to the web Hub', async () => {
-  const s = await drawn('billing', '/billing?sheet=funds', 'Payments and plan', 'Continue to payment');
+  const s = await drawn('billing', '/billing?sheet=funds', '[c Copy link]', 'Continue to payment');
   expect(handoffBox(s)).toContain(MONEY_HANDOFF);
   expect(s).toContain('[c Copy link]');
   for (const failed of ['Continue to payment', ...MONEY_TROUBLE]) expect(s.replace(/\s+/g, ' ')).not.toContain(failed);
 });
 
-test('Notifications: the inbox is caught up', async () => {
-  const s = await drawn('notifications', '/notifications', 'You’re all caught up', DIDNT_LOAD);
-  for (const failed of ['Could not load your notifications.', DIDNT_LOAD]) expect(s).not.toContain(failed);
-  expect(s).toContain('You’re all caught up');
+test('Notifications: the inbox lists the read notices', async () => {
+  // Read notices stay in the inbox, and none is unread: no "Mark all read" button.
+  const s = await drawn('notifications', '/notifications', 'Snapshot of atlas is ready', DIDNT_LOAD);
+  for (const failed of ['Could not load your notifications.', 'Mark all read', DIDNT_LOAD]) expect(s).not.toContain(failed);
+  expect(s).toContain('Snapshot of atlas is ready');
+  expect(s).toContain('8 notices');
 });
 
 test('Notifications: the newest notice opens', async () => {

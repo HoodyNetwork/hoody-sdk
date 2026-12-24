@@ -11,30 +11,30 @@
                        │                                                                                           █
 On this computer       │  ── Profile ──────────────────────────────────────────────────────────────────────────────█
  Programs              │  ✗ This didn't load                                                                       █
- Schedules             │    No answer from the server. Check your connection, then try again.                      ▀
+ Schedules             │    No answer from the server. Check your connection, then try again.                      █
  Scripts               │    [Try again]
  Logs                  │    ▸ Details
  Tunnels               │
  Notes                 │
- AI                    │  ── Password ─────────────────────────────────────────────────────────────────────────────
+ AI    Waiting for you │  ── Password ─────────────────────────────────────────────────────────────────────────────
  VMs                   │
-                       │  Password                        [Change password]
-                       │  Changing it signs you out
-                       │  everywhere.
+                       │  Password                                                               [Change password]
+                       │  Changing it signs you out everywhere.
                        │
                        │
                        │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
-Account                │  │ ✗ Couldn't read your two-step sign-in status
- Plans & Billing       │  │   The Hub could not tell whether it is on or off.
- Referrals             │  │   ▸ Details
- Keys and tokens       │  │   [Try again]
+                       │  │ ✗ Couldn't read your two-step sign-in status
+Account                │  │   The Hub could not tell whether it is on or off.
+ Plans & Billing       │  │   ▸ Details
+ Referrals             │  │   [Try again]
+ Keys and tokens       │
  API                   │
- Notifications       2 │
-▌Account               │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
-                       │
- + Rent servers        │  No passcode
- Guide                 │  The terminal Hub has no
- Support               │  passcode lock.
-                       │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
-hub.example.test       │  [c Copy link] [r QR code]
+ Notifications       2 │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
+▌Account               │
+                       │  No passcode
+ + Rent servers        │  The terminal Hub has no passcode lock.
+ Guide                 │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
+ Support               │  [c Copy link] [r QR code]
+                       │  https://hub.example.test/auth/home?realm=f1f1…f1f1#/account
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

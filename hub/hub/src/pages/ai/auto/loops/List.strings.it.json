@@ -40,7 +40,6 @@
   "empty.title": "Nessun ciclo su {{computer}}",
   "empty.body": "Avvia un ciclo da una chat per ripetervi un prompt a intervalli regolari.",
   "error.title": "Impossibile leggere i cicli",
-  "error.body": "L'agente su {{computer}} non ha risposto. Riprova.",
   "d.prompt": "Prompt",
   "d.started": "Avviato",
   "d.lastRun": "Ultima esecuzione",

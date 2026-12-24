@@ -20,5 +20,8 @@
   "tm.wholeRefused": "Impossibile creare un fork della chat",
   "tm.wholeUnknown": "Fork della chat da confermare",
   "tm.wholeNone": "Nessun fork creato dalla chat",
-  "tm.wholeCheckDesc": "Verifica se il fork richiesto da questa chat è stato creato."
+  "tm.wholeCheckDesc": "Verifica se il fork richiesto da questa chat è stato creato.",
+  "tm.hoody": "Continua su Hoody",
+  "tm.hoodyDesc": "Crea un fork di questa conversazione in una nuova chat con un modello Hoody. Questa chat resta com'è.",
+  "tm.hoodyUsed": "Il piano di questa chat è esaurito per ora. Crea un fork della conversazione in una nuova chat con un modello Hoody. Questa chat resta com'è."
 }

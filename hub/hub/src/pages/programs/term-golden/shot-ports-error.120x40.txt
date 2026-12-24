@@ -16,7 +16,7 @@ On atlas ▾             │    [Try again]                                     
  Logs                  │  Short addresses that point to a web port or a program. Each one can also                    █
  Tunnels               │  open at a domain you own.                                                                   █
  Notes                 │  ✗ This didn't load                                                                          █
- AI                    │    The server had a problem. Try again in a moment.                                          █
+ AI    Waiting for you │    The server had a problem. Try again in a moment.                                          █
  VMs                   │    [Try again]                                                                               █
                        │    ▸ Details                                                                                 █
                        │                                                                                              █

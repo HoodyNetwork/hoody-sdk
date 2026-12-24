@@ -34,17 +34,25 @@ describe('the activation prerequisites', () => {
       expect(c.ok ? [] : c.missing, a).toEqual([p]);
     }
   });
-  it('a Strict chat also needs the approver lease; held elsewhere says so', () => {
-    expect(why('send', { approval: 'always', prereq: { approver: 'missing' } as CapFacts['prereq'] })).toBe('prerequisites');
-    expect(why('decide', { approval: 'always', gate: 'confirm', prereq: { approver: 'elsewhere' } as CapFacts['prereq'] })).toBe('approver_elsewhere');
-    expect(why('send', { approval: 'always', prereq: { approver: 'held' } as CapFacts['prereq'] })).toBe('ok');
+  it('while a card waits, a Strict chat also needs the approver lease; held elsewhere says so', () => {
+    const card = { approval: 'always' as const, state: 'running' as const, turn: true, gate: 'confirm' as const };
+    expect(why('decide', { ...card, prereq: { approver: 'missing' } as CapFacts['prereq'] })).toBe('prerequisites');
+    expect(why('decide', { ...card, prereq: { approver: 'elsewhere' } as CapFacts['prereq'] })).toBe('approver_elsewhere');
+    expect(why('decide', { ...card, prereq: { approver: 'held' } as CapFacts['prereq'] })).toBe('ok');
   });
-  it('Strict needs a HELD lease: "notNeeded" is not one, for send, compact, decide and answer alike', () => {
-    const strict = { approval: 'always' as const, prereq: { approver: 'notNeeded' } as CapFacts['prereq'] };
-    expect(missingPrerequisites(f(strict))).toEqual(['approver']);
-    for (const a of ['send', 'compact'] as const) expect(why(a, strict), a).toBe('prerequisites');
-    expect(why('decide', { ...strict, state: 'running', turn: true, gate: 'confirm' })).toBe('prerequisites');
-    expect(why('answer', { ...strict, state: 'running', turn: true, gate: 'question' })).toBe('prerequisites');
+  it('the lease must be HELD: "notNeeded" is not one, for decide and answer alike', () => {
+    const strict = { approval: 'always' as const, state: 'running' as const, turn: true, prereq: { approver: 'notNeeded' } as CapFacts['prereq'] };
+    expect(missingPrerequisites(f({ ...strict, gate: 'confirm' }))).toEqual(['approver']);
+    expect(why('decide', { ...strict, gate: 'confirm' })).toBe('prerequisites');
+    expect(why('answer', { ...strict, gate: 'question' })).toBe('prerequisites');
+  });
+  it('with nothing waiting a Strict chat takes a message whoever holds the lease: the page gives it back with the last card', () => {
+    for (const approver of ['notNeeded', 'missing', 'elsewhere', 'held'] as const) {
+      const strict = { approval: 'always' as const, prereq: { approver } as CapFacts['prereq'] };
+      expect(missingPrerequisites(f(strict)), approver).toEqual([]);
+      for (const a of ['send', 'compact'] as const) expect(why(a, strict), `${a} ${approver}`).toBe('ok');
+      expect(why('autoApproveTurn', strict), approver).toBe('strict_refuses_automatic');
+    }
   });
   it('a default chat never needs the approver lease', () => {
     expect(why('send', { approval: 'default', prereq: { approver: 'missing' } as CapFacts['prereq'] })).toBe('ok');
@@ -55,7 +63,7 @@ describe('the activation prerequisites', () => {
     expect(why('check', { unsettledSends: 0 })).toBe('nothing_to_check');
   });
   it('missingPrerequisites lists them in order', () => {
-    expect(missingPrerequisites(f({ approval: 'always', prereq: { journal: false, recovery: false, attachment: false, approver: 'missing' } }))).toEqual(['journal', 'recovery', 'attachment', 'approver']);
+    expect(missingPrerequisites(f({ approval: 'always', gate: 'confirm', prereq: { journal: false, recovery: false, attachment: false, approver: 'missing' } }))).toEqual(['journal', 'recovery', 'attachment', 'approver']);
     expect(missingPrerequisites(f())).toEqual([]);
   });
 });
@@ -112,7 +120,7 @@ describe('sending', () => {
     expect(SENDING.has('stopJob')).toBe(true);
     expect(why('stopJob', { mode: 'read' })).toBe('read_only');
     expect(why('stopJob', { prereq: { journal: false } as CapFacts['prereq'] })).toBe('prerequisites');
-    expect(why('stopJob', { approval: 'always', prereq: { approver: 'elsewhere' } as CapFacts['prereq'] })).toBe('approver_elsewhere');
+    expect(why('stopJob', { approval: 'always', prereq: { approver: 'elsewhere' } as CapFacts['prereq'] })).toBe('ok');
     expect(why('stopJob', { backend: 'bot' })).toBe('bot');
   });
   it('Compact now is refused while a gate waits ("Answer the waiting approval first")', () => {
@@ -130,7 +138,7 @@ describe('decisions', () => {
     expect(why('decide', g({ gate: 'question' }))).toBe('no_gate');
     expect(why('decide', f())).toBe('no_gate');
   });
-  it.each([['policy', 'gate_policy'], ['helper', 'gate_helper'], ['addressing', 'gate_addressing'], ['held', 'gate_held']] as const)('a gate blocked by %s is %s', (b, r) => {
+  it.each([['policy', 'gate_policy'],['addressing', 'gate_addressing'], ['held', 'gate_held']] as const)('a gate blocked by %s is %s', (b, r) => {
     expect(why('decide', g({ gateBlocked: b }))).toBe(r);
   });
   it('a decision on its way cannot be decided again', () => {
@@ -209,10 +217,9 @@ describe('a chat asleep on the computer (the agent let it go idle)', () => {
       expect(why(a, { asleep: true }), a).toBe('ok');
     }
   });
-  it('a Strict chat asleep: a merely missing approver lease does not hold the send (the message wakes it); one held elsewhere does', () => {
+  it('a Strict chat asleep, nothing waiting: the approver lease holds no send, wherever it is; the other prerequisites do', () => {
     expect(why('send', { asleep: true, approval: 'always', prereq: { approver: 'missing' } as CapFacts['prereq'] })).toBe('ok');
-    expect(why('send', { asleep: true, approval: 'always', prereq: { approver: 'elsewhere' } as CapFacts['prereq'] })).toBe('approver_elsewhere');
-    expect(why('send', { asleep: false, approval: 'always', prereq: { approver: 'missing' } as CapFacts['prereq'] })).toBe('prerequisites');
+    expect(why('send', { asleep: true, approval: 'always', prereq: { approver: 'elsewhere' } as CapFacts['prereq'] })).toBe('ok');
     expect(why('send', { asleep: true, approval: 'always', prereq: { approver: 'missing', journal: false } as CapFacts['prereq'] })).toBe('prerequisites');
   });
   it('a truer reason wins: closed, read-only, Strict, policy, nothing to trim', () => {

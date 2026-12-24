@@ -1,18 +1,15 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  ‹ 2   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  ─────━━━━━━━━━━━━━────────────────────────────────────────────────────────────
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ ACCESS                                                                    │█
  │ Now: rules set outside the Hub decide who can open the programs.          │█
- │ Its project has access rules too.                                         │
- └───────────────────────────────────────────────────────────────────────────┘
-
+ │ Its project has access rules too.                                         │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              ▀
  ── Who can open its programs ──────────────────────────── [✦ Ask the Agent] ─
  This covers the computer's programs opened through their web addresses:
  terminal, files, display and the others.
@@ -21,4 +18,7 @@
  Everyone else
    Kept out
  This computer's own rules say:
+ Only members of hub-my-ip can open the programs, and only what its rule
+ allows. Everyone else is kept out.
+ Its project has access rules too. They can let more people in, ask for a
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

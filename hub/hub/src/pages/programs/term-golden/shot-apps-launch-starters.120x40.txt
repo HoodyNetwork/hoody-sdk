@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Launch an app                                                                        [× Close]
- Computers             │ Start a program on atlas. It opens in a window, a terminal or a web page.
+ Computers             │ Start a program on atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
  Email               3 │ ┃ /  Search apps, programs and coding agen…     [All categories ▾]                           █
@@ -16,7 +16,7 @@ On atlas ▾             │   ( ) F Firefox                                    
  Logs                  │         Web                                                                                  █
  Tunnels               │                                                                                              █
  Notes                 │   ( ) J JupyterLab                                                           ● Ready        ⋯█
- AI                    │         Web                                                                                  █
+ AI    Waiting for you │         Web                                                                                  █
  VMs                   │                                                                                              █
                        │   ( ) O Open WebUI                                                           ✗ Port in use  ⋯▀
                        │         Web

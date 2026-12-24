@@ -13,10 +13,10 @@ On atlas ▾             │  ────────────────�
  Programs              │                                                                                           █
  Schedules             │  AI helper and tasks                                                                      █
  Scripts               │  Claude Sonnet needs a key from Anthropic before it can answer.                           █
- Logs                  │  Claude Sonnet ● Needs a key                  Connect Anthropic  [Use Hoody Free] [Change]█
+ Logs                  │  Claude Sonnet ● Needs a key                 Connect Anthropic  [Use Hoody Free] [Change] █
  Tunnels               │                                                                                           ▀
- Notes                 │  Bots                            Hoody Free  Included                             [Change]
-▌AI                    │  Bots follow the default.
+ Notes                 │  Bots                                       Hoody Free ▂▄___  Included           [Change]
+▌AI    Waiting for you │  Bots follow the default.
  VMs                   │
                        │
                        │
@@ -33,7 +33,7 @@ Account                │    Provider                 How it connects         S
  Account               │  Use your own Claude plan through Claude Code on this computer.
                        │  ─────────────────────────────────────────────────────────────────────────────────────────
  + Rent servers        │
- Guide                 │  Claude Code on this computer    [Open a terminal to install] Do it myself
+ Guide                 │  Claude Code on this computer                   [Open a terminal to install] Do it myself
  Support             2 │  Claude Code is not installed
                        │
 hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────

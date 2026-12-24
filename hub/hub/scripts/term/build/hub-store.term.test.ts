@@ -278,8 +278,17 @@ describe('the journal', () => {
     expect(fs.readFileSync(J(), 'utf8')).not.toContain(CANARY);
     expect(open().journalGet('b')).toBe('1');
   });
-  test('bounds: 256 KiB a value, 8 MiB a store, 1 MiB before a compaction', () => {
-    expect([VALUE_MAX, STORE_MAX, COMPACT_AT]).toEqual([256 * 1024, 8 * 1024 * 1024, 1024 * 1024]);
+  test('bounds: 1 MiB a value, 8 MiB a store, 4 MiB before a compaction', () => {
+    expect([VALUE_MAX, STORE_MAX, COMPACT_AT]).toEqual([1024 * 1024, 8 * 1024 * 1024, 4 * 1024 * 1024]);
+  });
+  test('the records of a long use fit: 10,000 settled requests are kept, and read back after a restart', () => {
+    const v = JSON.stringify(Object.fromEntries(Array.from({ length: 10_000 }, (_, i) => [`hx-${i.toString(16).padStart(24, '0')}`, { state: 'settled' }])));
+    expect(Buffer.byteLength(v)).toBeGreaterThan(256 * 1024);
+    const s = open();
+    s.journalSet('records', v);
+    s.close();
+    opened.length = 0;
+    expect(open().journalGet('records')).toBe(v);
   });
   test('a value over the bound, or one that would take the store over its bound, is refused; the store stays usable', () => {
     const s = open({ limits: { valueMax: 1000, storeMax: 5000 } });

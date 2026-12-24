@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents   Automations  ▌Knowledge   Settings
   Skills  ▌Instructions   Memory
  Instructions  ● On                                                [Read again]
@@ -6,10 +6,10 @@
  ◷ The answer to your save didn't arrive. [Check what is saved]  Stop tracking…
    It may have been saved. We have not
    sent it again.
- instructions are built, unless
- the chat's or agent's prompt
- settings leave it out.
-                                                                              ▄
+ Give agents these instructions                                       [■ on ]
+ On. This text is added whenever an agent's instructions are built,           ▄
+ unless the chat's or agent's prompt settings leave it out.                   █
+                                                                              █
                                                                               █
  Instructions text (unavailable)                                              █
  │ Answer in English.                                                         █
@@ -18,7 +18,7 @@
    Write the summary first.                                                   █
                                                                               █
                                                                               █
-                                                                              █
+                                                                              ▀
 
  Chats use your changes on the next turn. Helpers and workflow steps already
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

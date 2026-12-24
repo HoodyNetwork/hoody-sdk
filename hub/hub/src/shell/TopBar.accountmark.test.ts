@@ -1,6 +1,6 @@
 // @vitest-environment node
-// The account button's letter tile and caret room in the top bar. A look whose buttons have round ends (Studio, Aurora)
-// drew the square tile over the button's own outline at its start corners and left the caret 6 px from the round end.
+// The account button's letter tile and caret room in the top bar. A look whose buttons are rounded (Studio) or have
+// round ends (Aurora) drew the square tile over the button's own outline at its start corners and left the caret 6 px from the round end.
 // Two tokens carry it: the tile's corner (--topbar-avatar-r) and the room after the caret (--topbar-account-pad-end).
 // Their defaults keep every other look as it was. Read from the sources.
 import { readFileSync } from 'node:fs';
@@ -23,10 +23,12 @@ const decls = (selector: string) => {
   });
   return out;
 };
-const ROUND_ENDS = ['studio', 'aurora'];
+const ROUND_ENDS = ['aurora'];
+// Studio's buttons are rounded plates: the tile follows the plate's corner, less the inset it stands at.
+const ROUND_PLATE = ['studio'];
 // Fresh draws its top bar frameless with a round letter tile; its buttons have no round ends, so the caret keeps its room.
 const ROUND_TILE = ['fresh'];
-const OTHERS = LOOK_NAMES.filter((l) => !ROUND_ENDS.includes(l) && !ROUND_TILE.includes(l));
+const OTHERS = LOOK_NAMES.filter((l) => !ROUND_ENDS.includes(l) && !ROUND_PLATE.includes(l) && !ROUND_TILE.includes(l));
 
 describe('the account button in the top bar', () => {
   it('draws its letter tile with the tile corner token, at every width', () => {
@@ -60,6 +62,16 @@ describe('the account button in the top bar', () => {
       for (const mode of ['light', 'dark'] as const) {
         const map = tokenMap(look, mode);
         expect(map.get('--topbar-avatar-r'), `${look} ${mode}`).toBe('var(--r-round)');
+        expect(map.get('--topbar-account-pad-end'), `${look} ${mode}`).toBe('calc(var(--sp-2) + var(--sp-half))');
+      }
+  });
+
+  it('a look with rounded plates draws a tile whose corner runs beside the plate\'s, and gives the caret more room, light and dark', () => {
+    // The tile stands --sp-1 inside the button (its padding-inline above): its corner is the button's less that inset.
+    for (const look of ROUND_PLATE)
+      for (const mode of ['light', 'dark'] as const) {
+        const map = tokenMap(look, mode);
+        expect(map.get('--topbar-avatar-r'), `${look} ${mode}`).toBe('calc(var(--r-1) - var(--sp-1))');
         expect(map.get('--topbar-account-pad-end'), `${look} ${mode}`).toBe('calc(var(--sp-2) + var(--sp-half))');
       }
   });

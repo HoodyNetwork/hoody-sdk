@@ -3,7 +3,7 @@
 // pane. Layout needs a real browser, not jsdom. The fixture computers and realms have short names, so both texts are set
 // long in place, as the title spec does.
 import { type Page, expect, test } from '@playwright/test';
-import { gotoHub } from '@app/e2e';
+import { gotoHub, hubUrl } from '@app/e2e';
 import strings from './strings.en.json';
 
 const LONG_REALM = 'Research and development, Frankfurt office, second floor';
@@ -63,8 +63,11 @@ test('a long realm name stays inside the picker at phone width', async ({ page }
 
 test('a long realm name stays inside the picker of a narrow split pane', async ({ page }) => {
   // Just above the two-pane width with the sidebar collapsed to its rail: each pane is about 430 px.
+  // Under All realms (the fixtures' fxrealm=all): with one realm chosen the top bar names it from this width on, and the
+  // trigger draws no chip.
   await page.setViewportSize({ width: 1024, height: 800 });
-  await gotoHub(page, '/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=%2Fsrv');
+  await page.goto(hubUrl('/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=%2Fsrv').replace('/?', '/?fxrealm=all&'));
+  await page.locator('#hub-main').waitFor();
   const b = page.getByRole('button', { name: pickerName(strings['pane.b']), exact: true });
   await expect(b).toContainText('atlas');
   expectInside(await measure(page, paneLabel(strings['pane.b'])));

@@ -10,7 +10,7 @@
 //     that closes because a gate arrived puts focus on that card itself (no key decides from there).
 //   - The phone sheet. Below 840 an open Details sheet covers the whole page, so a gate that ARRIVES closes it: a gate
 //     identity (key, id, generation) not seen waiting before. A gate already waiting when the person opens Details never does.
-//   - Activity's Show brings that gate's own card: focus goes to its first control (Show was pressed on purpose); on
+//   - Activity's Show brings that gate's own card: focus goes to its answer field or the card itself (focusCard.ts); on
 //     the phone the sheet closes first and focus follows once it is gone.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { EmptyState } from '../states/States';
@@ -75,6 +75,8 @@ export interface ConversationViewProps {
   onSwitchModel?: () => void;
   /** Destination for changing the current plan. */
   upgradeHref?: string;
+  /** The way on when the newest turn met its model's limit (see SessionView). */
+  limitOffer?: ReactNode;
   /** The host's Stop of the running turn, drawn in the working bar (see SessionView). */
   stop?: ConvStop | null;
 }
@@ -88,7 +90,7 @@ function bring(root: HTMLElement, id: string | null): void {
   const wrap = id ? wrapOf(root, id) : undefined;
   if (!wrap) return;
   wrap.scrollIntoView?.({ block: 'nearest' });
-  focusCard(wrap, 'control');
+  focusCard(wrap);
 }
 
 /** Render a conversation and the controls that apply to it. */
@@ -173,7 +175,7 @@ export function ConversationView(p: ConversationViewProps) {
         main={(
           <>
             <ConvHeader size={size} title={snap.title} meta={snap.meta} detailsOpen={detailsOpen} onDetails={toggle} onBack={p.onBack} actions={p.actions} capability={p.capability} model={p.model} onModel={p.onModel} />
-            <SessionView source={source} size={size} typing={p.typing || editing} empty={empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} onSwitchModel={p.onSwitchModel} upgradeHref={p.upgradeHref} />
+            <SessionView source={source} size={size} typing={p.typing || editing} empty={empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} onSwitchModel={p.onSwitchModel} upgradeHref={p.upgradeHref} limitOffer={p.limitOffer} />
             {/* As wide as the thread above it, centred: a wide screen does not stretch the composer past the transcript. */}
             {p.composer != null && p.composer !== false && (
               <div className={s.composerLane} data-composer-lane="">

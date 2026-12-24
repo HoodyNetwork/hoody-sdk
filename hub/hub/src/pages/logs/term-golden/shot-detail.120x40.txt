@@ -11,24 +11,24 @@
                        │
 On atlas ▾             │
  Programs              │  Request
- Schedules             │  Method                                                                            GET  ⧉ copy
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
-▌Logs                  │  Status                                                                            200  ⧉ copy
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │  Request ID                                                                  e3f5…5d29  ⧉ copy
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
- VMs                   │  Visitor address                                                                93.184.216.225
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Program                                                                         files  ⧉ copy
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Method           GET  [copy]
+ Scripts               │  Status           200  [copy]
+▌Logs                  │  Request ID       e3f5…5d29  [copy]
+ Tunnels               │  Visitor address  93.184.216.225
+ Notes                 │  Program          files  [copy]
+ AI    Waiting for you │  Address          /download/backup.tar.gz  [copy]
+ VMs                   │
                        │
-                       │  Address                                                       /download/backup.tar.gz  ⧉ copy
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Details
+                       │  Level  info  [copy]
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
- Referrals             │  Details
- Keys and tokens       │  Level                                                                            info  ⧉ copy
- API                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │

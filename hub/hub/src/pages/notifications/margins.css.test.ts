@@ -37,7 +37,7 @@ describe('notifications CSS: padding or gap, not margin', () => {
   });
 });
 
-describe('Inbox CSS: the unread mark is the table row mark', () => {
+describe('Inbox CSS: the unread dot is the kit message row', () => {
   const inbox = rules(read('parts/Inbox.module.css'));
   it('the cards over the feed sit 12 px above the table (padding, not a margin)', () => {
     expect(inbox.find(([sels]) => sels.includes('.cardsRow'))?.[1].get('padding-block-end')).toBe('var(--sp-3)');
@@ -59,10 +59,10 @@ describe('Inbox CSS: the unread mark is the table row mark', () => {
   it('draws no severity colour of its own: the icon takes the kit Icon tone', () => {
     expect(inbox.some(([sels]) => sels.some((x) => /\.sev[A-Z]|\.readSev/.test(x)))).toBe(false);
     // The row's icon is the notice's kind, in a kit Icon tone: the level's when it shows one, quiet once read.
-    expect(read('parts/Inbox.tsx')).toMatch(/\{kindMark\(KIND_ICON\[c\.getValue\(\)\], showsLevel\(n\) \? \(unreadRow \? levelTone\(n\) : QUIET_TONE\[levelTone\(n\)\]\) : unreadRow \? 'ink' : 'muted', /);
+    expect(read('parts/Inbox.tsx')).toMatch(/return kindMark\(KIND_ICON\[kind\], showsLevel\(n\) \? \(quiet \? QUIET_TONE\[levelTone\(n\)\] : levelTone\(n\)\) : quiet \? 'muted' : 'ink', /);
     expect(read('parts/noticeBits.tsx')).toMatch(/return <Icon name=\{icon\} tone=\{tone\} size="sm" label=\{label\} \/>;/);
   });
-  it('quiet (read) text is the muted text token', () => {
-    expect(inbox.find(([sels]) => sels.includes('.readText'))?.[1].get('color')).toBe('var(--hx-muted)');
+  it('bold and quiet titles are the kit message row’s, none of its own', () => {
+    expect(inbox.some(([sels]) => sels.some((x) => /[uU]nread|\.read/.test(x)))).toBe(false);
   });
 });

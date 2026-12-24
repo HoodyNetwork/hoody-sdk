@@ -1,16 +1,16 @@
-// Two-step sign-in as setting rows: the state, the backup codes left and the actions, then the "ask for a code
-// when API keys change" switch. An unreadable status is one failure block with one Try again; it never guesses "off". A
-// change whose outcome is unknown replaces the actions with a banner above the row that names the change and offers
+// Two-step sign-in as setting rows: its state and action, the backup codes left, then the "ask for a code when API keys
+// change" switch. On the web they are lines of the Security card (view.tsx puts them in the card's SettingGroup). An
+// unreadable status is one failure block with one Try again; it never guesses "off". A change whose outcome is unknown replaces the actions with a banner above the row that names the change and offers
 // Check again, until the status is read back. An account with no password is told to set one first: turning two-step
 // sign-in on asks for it.
-import { Button, OutcomeBanner, Row, SettingGroup, SettingRow, SettingSwitch, Skeleton, StatusPill, Tag, Why, useStrings } from '@kit';
+import { Button, OutcomeBanner, Row, SettingRow, SettingSwitch, Skeleton, Spinner, StatusPill, useStrings } from '@kit';
 import { hostEnv } from '@core';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { pressContext, provenBy, type ShownHold, useNewCodes, useProfile, useSetGate, useStartSetup, useTurnOff, useTwoFactor, useVerifySetup } from '../data';
-import { pageFaq } from '../faq';
 import { errorKey, limitWords, refusal } from '../logic';
 import strings from '../strings.en.json';
 import { type OpName, locks, releaseOp, useAnyPending, useOpLock } from './locks';
+import m from './Mono.module.css';
 
 export interface TwoFactorSectionProps {
   onOpen: (sheet: 'setup' | 'codes' | 'off' | 'gate-off') => void;
@@ -20,6 +20,8 @@ export interface TwoFactorSectionProps {
 export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
   const t = useStrings(strings);
   const web = hostEnv().browserPage === true;
+  // The line's name describes its button to a screen reader: "Turn off" alone does not say what.
+  const nameId = useId();
   const status = useTwoFactor();
   // Only a profile that says so counts (one that could not be read, or does not report it, keeps the usual words).
   const noPassword = useProfile().data?.hasPassword === false;
@@ -137,12 +139,25 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
     />
   );
 
+  // On the web these are lines of the Security card: what is no line (a banner) takes the card's whole width between them.
+  // data-place names the first thing drawn here; a link to two-step sign-in opens the card (SettingsPage `also`).
+  const place = 'two-step';
+  const wide = (node: ReactNode, at?: string) => (web ? <div className={m.wide} data-place={at}>{node}</div> : node);
+  const heldBanner = pending ? wide(banner, place) : null;
+  const rowPlace = pending ? undefined : place;
+
   // A held change keeps its banner while the status is still being read: its Check again needs no status first.
   if (status.isPending)
     return (
       <>
-        {pending && banner}
-        <Skeleton variant="rows" rows={3} />
+        {heldBanner}
+        {web ? (
+          <SettingRow label={t('2fa.title')} data-place={rowPlace}>
+            <Spinner />
+          </SettingRow>
+        ) : (
+          <Skeleton variant="rows" rows={3} />
+        )}
       </>
     );
   const f = status.error ? null : status.data;
@@ -151,26 +166,29 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
   if (f === null || f === undefined) {
     return (
       <>
-        {pending && banner}
+        {heldBanner}
         {/* One failure block (its mark, the words, one Try again), never a setting row with the title as its label. */}
-        <OutcomeBanner
-          kind="failed"
-          title={t('2fa.unreadLine')}
-          body={t('2fa.unreadHelp')}
-          error={status.error}
-          actions={
-            <Button size="sm" busy={status.isFetching} onPress={() => void status.refetch()}>
-              {t('sum.tryAgain')}
-            </Button>
-          }
-        />
+        {wide(
+          <OutcomeBanner
+            kind="failed"
+            title={t('2fa.unreadLine')}
+            body={t('2fa.unreadHelp')}
+            error={status.error}
+            actions={
+              <Button size="sm" busy={status.isFetching} onPress={() => void status.refetch()}>
+                {t('sum.tryAgain')}
+              </Button>
+            }
+          />,
+          rowPlace,
+        )}
       </>
     );
   }
 
   const label = f.enabled ? t('2fa.on') : f.setupUnfinished ? t('2fa.unfinished') : t('2fa.off');
   const statePill = (
-    <StatusPill tone={f.enabled ? 'ok' : f.setupUnfinished ? 'warn' : 'neutral'} dot={f.enabled}>
+    <StatusPill tone={f.enabled ? 'ok' : f.setupUnfinished ? 'warn' : 'neutral'} dot={web || f.enabled}>
       {label}
     </StatusPill>
   );
@@ -178,33 +196,30 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
   const codeTone = f.codesLeft !== null && f.codesLeft <= 2 ? 'warn' : 'neutral';
   const statusActions = pending ? undefined : f.enabled ? (
     <>
-      <Button onPress={() => onOpen('codes')}>{t('2fa.newCodes')}</Button>
-      <Button tone="danger" onPress={() => onOpen('off')}>
+      {!web && <Button onPress={() => onOpen('codes')}>{t('2fa.newCodes')}</Button>}
+      <Button tone="danger" aria-describedby={web ? nameId : undefined} onPress={() => onOpen('off')}>
         {t('2fa.turnOff')}
       </Button>
     </>
   ) : (
     // With no password the first step is Set a password (the Password row): Turn on is not the next thing to press.
-    <Button variant={noPassword ? 'secondary' : 'primary'} onPress={() => onOpen('setup')}>
+    <Button variant={noPassword ? 'secondary' : 'primary'} aria-describedby={web ? nameId : undefined} onPress={() => onOpen('setup')}>
       {t(f.setupUnfinished ? '2fa.restart' : '2fa.turnOn')}
     </Button>
   );
-  // On the web, keep the status dot+word under the label so the description takes the full left track and actions align
-  // at the card edge with the switch row beneath; on the terminal, keep the compact status column.
+  // On the web the app and its backup codes are two lines of the card, each with its state and its one action; the
+  // terminal keeps both in one compact row.
   const statusRow = web ? (
     <SettingRow
-      label={t('2fa.app')}
-      help={
-        <>
-          {statePill}
-          {codes && <>{'\u2002'}<Tag tone={codeTone}>{codes}</Tag></>}
-          {'\n'}
-          {t(f.enabled ? '2fa.leadOn' : noPassword ? '2fa.leadOffNoPassword' : '2fa.leadOff')}
-        </>
-      }
+      label={t('2fa.title')}
+      labelId={nameId}
+      data-place={rowPlace}
+      help={t(f.enabled ? '2fa.leadOn' : noPassword ? '2fa.leadOffNoPassword' : '2fa.leadOff')}
       // While a change may have gone through its banner takes the actions' place: nothing is offered twice.
       actions={statusActions}
-    />
+    >
+      {statePill}
+    </SettingRow>
   ) : (
     <SettingRow
       label={t('2fa.title')}
@@ -217,6 +232,15 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
       </Row>
     </SettingRow>
   );
+  const codesRow = web && f.enabled ? (
+    <SettingRow
+      label={t('2fa.codes')}
+      help={t('2fa.codesHelp')}
+      actions={pending ? undefined : <Button onPress={() => onOpen('codes')}>{t('2fa.newCodes')}</Button>}
+    >
+      {f.codesLeft === null ? null : <StatusPill tone={codeTone}>{t('2fa.left', { n: f.codesLeft })}</StatusPill>}
+    </SettingRow>
+  ) : null;
   const gateRow = f.enabled ? (
     <SettingSwitch
       label={t('2fa.gate')}
@@ -256,23 +280,12 @@ export function TwoFactorSection({ onOpen }: TwoFactorSectionProps) {
   ) : null;
   return (
     <>
-      {/* Above the row and as wide as the section: the banner never squeezes into the value column. */}
-      {pending && banner}
-      {web ? (
-        <SettingGroup>
-          {statusRow}
-          {gateRow}
-        </SettingGroup>
-      ) : (
-        <>
-          {statusRow}
-          {gateRow}
-        </>
-      )}
-      {f.enabled && gateError && <OutcomeBanner kind="failed" body={gateError} onDismiss={() => setGateError(null)} />}
-      <Why question={t('2fa.why.q')} faq={{ item: pageFaq(t).byId.twoStep, label: t('2fa.more') }}>
-        {t('2fa.why.a')}
-      </Why>
+      {/* Above the row and as wide as the card: the banner never squeezes into the value column. */}
+      {heldBanner}
+      {statusRow}
+      {codesRow}
+      {gateRow}
+      {f.enabled && gateError && wide(<OutcomeBanner kind="failed" body={gateError} onDismiss={() => setGateError(null)} />)}
     </>
   );
 }

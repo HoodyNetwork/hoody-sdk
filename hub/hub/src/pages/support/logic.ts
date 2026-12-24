@@ -197,19 +197,25 @@ export function statusWord(t: Ticket): StatusWord {
   return closedForGood(t) ? 'closedForGood' : 'closed';
 }
 
-/** The nav count over the pages read so far: null (no badge) while a page is pending, failed, or the bound was reached
- *  with more still to read. It never shows a number it could not complete. */
-export function unreadCount(pages: readonly (TicketPage | undefined)[], bound = COUNT_PAGES): number | null {
-  let n = 0;
+/** The ids of the unread tickets over the pages read so far (what Mark all read covers): null while a page is pending,
+ *  failed, or the bound was reached with more still to read. */
+export function unreadIds(pages: readonly (TicketPage | undefined)[], bound = COUNT_PAGES): readonly string[] | null {
+  const ids: string[] = [];
   for (let i = 0; i < pages.length; i++) {
     const p = pages[i];
     if (!p) return null;
     if (p.dropped > 0) return null;
-    n += p.tickets.filter((t) => t.unread).length;
-    if (p.nextCursor === null) return n;
+    for (const t of p.tickets) if (t.unread) ids.push(t.id);
+    if (p.nextCursor === null) return ids;
     if (i + 1 >= bound) return null;
   }
   return null;
+}
+
+/** The nav count over the same pages: null (no badge) wherever unreadIds is. It never shows a number it could not
+ *  complete. */
+export function unreadCount(pages: readonly (TicketPage | undefined)[], bound = COUNT_PAGES): number | null {
+  return unreadIds(pages, bound)?.length ?? null;
 }
 
 // The API's text cleaning and its size rules (one copy, shared with the abuse notice reply): kit/data/apiText.ts.

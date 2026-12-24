@@ -3,7 +3,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { ColumnDef } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { act, useState, type ReactNode } from 'react';
 import { hostEnv } from '../../core/host-env';
 import { beginTermSession, type TermSession } from '../../term/env/session';
 import { drawTest } from '../../term/prim/testing';
@@ -98,4 +98,26 @@ test("hiding a column in the View menu keeps the web's density in the same entry
   const saved = JSON.parse(store().getItem(KEY) ?? 'null') as Record<string, unknown>;
   expect(saved.density).toBe('compact');
   expect(saved.hidden).toEqual(['ram']);
+}, 30_000);
+
+test('two tables drawn at one place keep their own columns, there and back, and a switch stores neither as the other', async () => {
+  const key = (k: string) => `hub.v3.table.${k}`;
+  store().setItem(key('rules'), JSON.stringify({ hidden: ['ram'] }));
+  store().setItem(key('dests'), JSON.stringify({ hidden: [] }));
+  const hidden = (k: string) => (JSON.parse(store().getItem(key(k)) ?? 'null') as { hidden?: string[] }).hidden;
+  let show: (k: string) => void = () => {};
+  function Place() {
+    const [k, setK] = useState('rules');
+    show = setK;
+    return <DataTable label="Things" data={rows} columns={columns} getRowId={(r) => r.id} storageKey={k} presentation="table" />;
+  }
+  const t = await drawTest(<FocusRoot><Routed><Place /></Routed></FocusRoot>, { width: 60, height: 10 });
+  try {
+    expect(await t.settle()).not.toContain('ram-8g');
+    await act(async () => { show('dests'); });
+    expect(await t.settle()).toContain('ram-8g');
+    await act(async () => { show('rules'); });
+    expect(await t.settle()).not.toContain('ram-8g');
+    expect([hidden('rules'), hidden('dests')]).toEqual([['ram'], []]);
+  } finally { t.renderer.destroy(); }
 }, 30_000);

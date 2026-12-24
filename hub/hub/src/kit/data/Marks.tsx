@@ -18,16 +18,19 @@ export interface IconMarkProps {
   size?: 'sm' | 'md';
   /** A mark pinned to the tile's top end corner (an UnreadMark): it keeps its own words for a screen reader. */
   badge?: ReactNode;
+  /** What the icon stands for, where the row has no room to say it in words: shown under the pointer and read aloud. */
+  label?: string;
   /** Extra class for the component root. */
   className?: string;
 }
 
 /** A tinted square with an icon at the start of a row: the row's text names it, so the icon is hidden from assistive
- *  tech; a badge keeps its own words. */
-export function IconMark({ icon, tone = 'neutral', size = 'sm', badge, className }: IconMarkProps) {
+ *  tech (`label` names it where the text does not); a badge keeps its own words. */
+export function IconMark({ icon, tone = 'neutral', size = 'sm', badge, label, className }: IconMarkProps) {
   return (
-    <span className={cx(s.iconMark, size === 'md' && s.iconMarkMd, tone !== 'neutral' && s[`tone_${tone}`], className)} data-tone={tone}>
+    <span className={cx(s.iconMark, size === 'md' && s.iconMarkMd, tone !== 'neutral' && s[`tone_${tone}`], className)} data-tone={tone} title={label}>
       <Icon name={icon} size={size === 'md' ? 'md' : 'sm'} />
+      {label !== undefined && <span className={SR_ONLY}>{label}</span>}
       {badge != null && badge !== false && <span className={s.badge}>{badge}</span>}
     </span>
   );
@@ -41,6 +44,13 @@ export interface UnreadMarkProps {
   label?: string;
   /** Extra class for the component root. */
   className?: string;
+}
+
+/** The needs-you mark: the accent square the AI list and the section rail draw beside what waits for the person, edged
+ *  where a look's accent is pale on its ground (--hx-mark-needs-edge). Decoration only: the words beside it, or the
+ *  control's name, say what waits, so it is hidden from assistive tech. */
+export function NeedsMark({ className }: { className?: string }) {
+  return <span className={cx(s.needsMark, className)} aria-hidden="true" data-needs-mark="" />;
 }
 
 /** The one way a conversation list says "unread": an 8 px ink dot (never the accent, never colour alone: the words go

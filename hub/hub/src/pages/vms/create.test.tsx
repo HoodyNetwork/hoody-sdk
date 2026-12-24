@@ -47,7 +47,8 @@ describe('New VM: the form', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['create.open'] }, WAIT));
     const d = await drawer();
     expect(within(d).getByText(strings['create.sum.label'])).toBeInTheDocument();
-    expect(within(d).getByText(/2 GB RAM · 2 cores · 20 GB disk/)).toBeInTheDocument();
+    // The summary's line, whole: the cards of System say the same sizes, without the screen.
+    expect(within(d).getByText(`2 GB RAM · 2 CPUs · 20 GB disk · UEFI · ${strings['create.sum.screenOn']}`)).toBeInTheDocument();
   });
 
   it('Create with a field missing sends nothing and names the field', async () => {

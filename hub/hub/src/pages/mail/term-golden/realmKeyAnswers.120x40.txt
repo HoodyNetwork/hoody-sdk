@@ -3,38 +3,38 @@
  Computers             │     Mail                │ Daily counts start again at Oct 24, 2026, 12:00 AM.
  Files                 │   @ Addresses           │
  Bots                  │     Domains             │ ── Sending today ──────────────────────────────────────────────────█
-▌Email               3 │     Forwarding          │ Emails sent today                                         up to 500█
- Domains               │     Webhooks            │ ───────────────────────────────────────────────────────────────────█
+▌Email               3 │     Forwarding          │ Emails sent today  up to 500                                       █
+ Domains               │     Webhooks            │                                                                    █
  Board                 │     Senders             │                                                                    █
- Demo                  │  ▌  Usage               │                                                                    █
- Vault                 │                         │ Sent today per mailbox                                             █
-                       │   Inboxes               │ ada@hoody.email                                 4 of 250 █░░░░░░░░░█
-On atlas ▾             │   Aada@hoody.email2     │ ───────────────────────────────────────────────────────────────────█
- Programs              │   Awork@ada.hoody.ema…  │ work@ada.hoody.email                            4 of 250 █░░░░░░░░░█
- Schedules             │   Oorders@hoodymail.t…  │ ───────────────────────────────────────────────────────────────────█
- Scripts               │                         │ orders@hoodymail.test                           4 of 250 █░░░░░░░░░█
- Logs                  │                         │ ───────────────────────────────────────────────────────────────────█
+ Demo                  │  ▌  Usage               │ Sent today per mailbox                                             █
+ Vault                 │                         │ ada@hoody.email                                 4 of 250 █░░░░░░░░░█
+                       │   Inboxes               │ work@ada.hoody.email                            4 of 250 █░░░░░░░░░█
+On atlas ▾             │   A ada@hoody.email  2  │ orders@hoodymail.test                           4 of 250 █░░░░░░░░░█
+ Programs              │   A work@ada.hoody.… 1  │                                                                    █
+ Schedules             │   O orders@hoodymail.…  │ ── Storage ────────────────────────────────────────────────────────█
+ Scripts               │                         │ Account storage     up to 10 GB                                    █
+ Logs                  │                         │ Fast-reading space  up to 500 MB                                   █
  Tunnels               │                         │                                                                    █
- Notes                 │                         │ ── Storage ────────────────────────────────────────────────────────
- AI                    │                         │ Account storage                                         up to 10 GB
- VMs                   │                         │ ───────────────────────────────────────────────────────────────────
-                       │                         │ Fast-reading space                                     up to 500 MB
-                       │                         │ ───────────────────────────────────────────────────────────────────
-                       │                         │
-                       │                         │
-                       │                         │ Storage per mailbox
-                       │                         │ ada@hoody.email                           174 MB of 2 GB █░░░░░░░░░
-Account                │                         │ ───────────────────────────────────────────────────────────────────
- Plans & Billing       │                         │ work@ada.hoody.email                       61 MB of 2 GB █░░░░░░░░░
- Referrals             │                         │ ───────────────────────────────────────────────────────────────────
- Keys and tokens       │                         │ orders@hoodymail.test                     174 MB of 2 GB █░░░░░░░░░
- API                   │                         │ ───────────────────────────────────────────────────────────────────
- Notifications      26 │                         │
- Account               │                         │ Recent mail kept ready to open. Being full is normal. The account
-                       │                         │ total is shown in All realms.
- + Rent servers        │                         │ [Show all realms]
- Guide                 │                         │
- Support             2 │                         │ ── Addresses ──────────────────────────────────────────────────────
-                       │                         │ Mailboxes                                                  up to 10
-hub.example.test       │                         │ ───────────────────────────────────────────────────────────────────
+ Notes                 │                         │                                                                    █
+ AI    Waiting for you │                         │ Storage per mailbox                                                █
+ VMs                   │                         │ ada@hoody.email                           174 MB of 2 GB █░░░░░░░░░█
+                       │                         │ work@ada.hoody.email                       61 MB of 2 GB █░░░░░░░░░█
+                       │                         │ orders@hoodymail.test                     174 MB of 2 GB █░░░░░░░░░█
+                       │                         │                                                                    █
+                       │                         │ Recent mail kept ready to open. Being full is normal. The account  █
+                       │                         │ total is shown in All realms.                                      ▀
+                       │                         │ [Show all realms]
+Account                │                         │
+ Plans & Billing       │                         │ ── Addresses ──────────────────────────────────────────────────────
+ Referrals             │                         │ Mailboxes               up to 10
+ Keys and tokens       │                         │ Names on Hoody domains  up to 3
+ API                   │                         │ Aliases                 up to 100
+ Notifications      26 │                         │ Throwaways              up to 300
+ Account               │                         │ Throwaways today        up to 100
+                       │                         │ Custom domains          up to 5
+ + Rent servers        │                         │
+ Guide                 │                         │ ── Automation ─────────────────────────────────────────────────────
+ Support             2 │                         │ Webhooks              up to 20
+                       │                         │ Webhook calls today   up to 10,000
+hub.example.test       │                         │ AI filter runs today  up to 1,000
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

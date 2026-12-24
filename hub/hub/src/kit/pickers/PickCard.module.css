@@ -17,6 +17,7 @@
   margin: 0;
   padding: var(--sp-3);
   border: var(--bw) solid var(--card-edge);
+  border-radius: var(--r-card); /* a card's corner, cut or nested (tokens.css corner roles) */
   background: var(--hx-input-bg);
   color: var(--hx-ink);
   font: var(--t-body);

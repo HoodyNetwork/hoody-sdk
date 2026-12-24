@@ -24,7 +24,7 @@ On this computer       │  ── Bots ─────────────�
                        │  ! Server cedar rental ends in 3 days           12 of 100
                        │    19 days ago                                  sent today
                        │  ✓ Computer dune is running         19 days ago ! 1 email held for you to look at
-Account                │  Mark all read                                  [Write an email]  [New throwaway address]
+Account                │  [Mark all read]                                [Write an email]  [New throwaway address]
  Plans & Billing       │
  Referrals             │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
  Keys and tokens       │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything

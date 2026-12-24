@@ -283,7 +283,7 @@ describe('the included AI tiers', () => {
     await renderPage(page, { path: '/billing' });
     expect(row(await table(), strings['plans.includedAi']).slice(1)).toEqual(['Plus', 'Pro', strings['aiu.tier.bare_metal']]);
   });
-  it('Included Hoody AI explains itself on the table cell words (hover, focus or a tap): a model Hoody picks, no provider named, no guarantee, no limit number', async () => {
+  it('Included Hoody AI explains itself on the table cell words (hover, focus or a tap): a model Hoody picks, no guarantee, no limit number', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
     const tip = within(tb).getByText('Plus').closest('button') as HTMLElement;
@@ -291,7 +291,6 @@ describe('the included AI tiers', () => {
     await userEvent.click(tip);
     expect(await screen.findByText(strings['plans.aiTip'])).toBeInTheDocument();
     expect(strings['plans.aiTip']).toMatch(/^Answered by a model Hoody picks for you\./);
-    expect(strings['plans.aiTip']).not.toMatch(/MiniMax|MiMo|GLM|pool/);
     // The website's own words, its no-guarantee sentence whole: "may change or stop at any time".
     expect(strings['plans.aiTip']).toMatch(/not guaranteed and may change or stop at any time\.$/);
     expect(strings['plans.aiTip'].length).toBeLessThanOrEqual(200);

@@ -16,7 +16,7 @@ On this computer       │    ▸ Details
  Logs                  │  Questions
  Tunnels               │  ▸ What should I never put in a ticket?
  Notes                 │  ▸ Why does my message look plain?
- AI                    │  ▸ Why is there a limit on tickets?
+ AI    Waiting for you │  ▸ Why is there a limit on tickets?
  VMs                   │
                        │
                        │

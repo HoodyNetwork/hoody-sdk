@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines                             [Use with your agent]   + New VM
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
@@ -6,12 +6,12 @@
  ── VMs ──────────────────────────────────────────────────────────────────────█
  / Search               Filters ▾            1 VM  [↻ Refresh]  View options ▾█
    Name                    State ↑                     Memory        CPUs     █
-     cache                 ● Starting                    1 GB           1    ⋯█
+   cache                   ● Starting                    1 GB           1    ⋯█
  ── This computer ────────────────────────────────────────────────────────────█
  VMs need a bare-metal server, with KVM on for the computer.                  █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Run VMs on this computer        [■ on ]                                      █
+ Run VMs on this computer                                             [■ on ] █
  KVM is on for this computer.                                                 █
                                                                               █
                                                                               ▀

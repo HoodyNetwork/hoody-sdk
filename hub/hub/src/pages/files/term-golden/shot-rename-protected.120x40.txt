@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
@@ -16,7 +16,7 @@ On atlas ▾             │ │ Give it a new name in ada.                     
  Logs                  │ │                                                                    │3 AM  File             ⋯
  Tunnels               │ │ Type hosts-link to rename it                                       │3 AM  Text document    ⋯
  Notes                 │ │ │ ________________________________________________________________ │3 AM  PDF              ⋯
- AI                    │ │ This is part of the computer's system. Renaming it can stop        │
+ AI    Waiting for you │ │ This is part of the computer's system. Renaming it can stop        │
  VMs                   │ │ programs from working.                                             │
                        │ │                                                                    │
                        │ │                                                 [Cancel]   Rename  │

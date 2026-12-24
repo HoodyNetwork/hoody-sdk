@@ -91,8 +91,29 @@ describe('billing pageFaq', () => {
     expect(byId.retrySafe.a).toMatch(/confirm both first/);
   });
 
-  it('the retention days are shown only when known, and the answer says so', () => {
-    expect(byId.autoRenew.a).toContain('when it is known');
+  it('how to cancel names the switch and its place, that paying brings the server back only for a while, and that a card is never charged', () => {
+    expect(byId.autoRenew.q).toMatch(/cancel a server/);
+    expect(byId.autoRenew.q).toMatch(/renewal isn't paid/);
+    expect(byId.autoRenew.a).toMatch(/^Before the renewal date, turn off Auto-renew for it in Your servers, under Wallet & usage\. What you have paid for keeps running, then it stops\./);
+    // A bare-metal server that renews shows the day of the wallet payment, so no "date shown" as the end.
+    expect(byId.autoRenew.a).not.toMatch(/date shown/);
+    expect(byId.autoRenew.a).toMatch(/For a while after that you can still pay to bring it back; then it is permanently deleted/);
+    expect(byId.autoRenew.a).toMatch(/never your card/);
+  });
+
+  it('the paying question is about servers only, and no answer speaks of an AI Balance (nobody can buy one)', () => {
+    expect(byId.planPay.q).toBe('How do I pay for a server?');
+    for (const f of [pageFaq(t as never), pageFaq(t as never, true)]) for (const i of f.items) expect(i.a).not.toMatch(/AI Balance/);
+  });
+
+  it('the hints above the servers keep what decides about money: never the card, and what happens without auto-renew or enough balance', () => {
+    for (const hint of [strings['servers.planHint'], strings['servers.renewHint']]) {
+      expect(hint).toMatch(/never your card/);
+      expect(hint).toMatch(/If it is off or the balance is too low, the (server stops|rental ends)/);
+    }
+    expect(strings['servers.planHint']).toMatch(/^Auto-renew is free to turn on\./);
+    // A row that renews shows the day of the wallet payment, up to a day before the rental ends: no "date shown" here.
+    expect(strings['servers.renewHint']).not.toMatch(/date shown/);
   });
 
   it('the day count of the hold is not written into the answer (it is data)', () => {

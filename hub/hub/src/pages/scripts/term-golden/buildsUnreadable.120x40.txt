@@ -16,7 +16,7 @@ On atlas ▾             │  ▾ atlas · 7                                    
  Logs                  │      Answers ok.                              Last run succeeded                             █
  Tunnels               │      Notify me  Idea                          ● Working            /notify                  ⋯█
  Notes                 │      Sends a push notification.               Last run succeeded                             █
- AI                    │      Old report                               ● Turned off         /old-report              ⋯█
+ AI    Waiting for you │      Old report                               ● Turned off         /old-report              ⋯█
  VMs                   │      Turned off while we move to the digest.                                                 █
                        │      Order status                             ✗ Failing            /orders/:id              ⋯█
                        │      Look up one order by its id.             Last run failed                                █

@@ -18,6 +18,12 @@ export interface RowAction extends MenuAction {
   short?: string;
   /** An icon button shown on row hover and focus with a fine pointer in table rows (up to two). Needs `icon`. */
   hover?: boolean;
+  /** A list row's quick word, for a pointer that hovers and for the keyboard: a labelled button that shows while the
+   * pointer is on the row or the keyboard focus is in it, on a place every row keeps free, so nothing moves. The one
+   * action that is also listed: it stays in ⋯, which is its way on a touch screen, for a screen reader (the word is
+   * hidden from it) and while it is off with a reason. At most one per row, never with `inline`; a table row, a rail, a
+   * card and a terminal draw no word. */
+  onPoint?: boolean;
   /** Single key on the keyboard-active row ('s'); shown as the menu item's shortcut. */
   key?: string;
   /** The row's own open: a row click, Enter on the focused row and, without hover (touch), the row's chevron run it.

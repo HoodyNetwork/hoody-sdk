@@ -65,6 +65,9 @@ export interface InlineActionsProps {
   label?: string;
   /** Choose the component size for the available space. */
   size?: 'sm' | 'md';
+  /** These actions answer a request that waits for the person (an agent's approval): in a terminal the keyboard never
+   *  lands on one by itself when another control goes. On the web it never does. */
+  answers?: boolean;
 }
 
 /** Actions that stay on their line at every width: one to three that answer what is right above

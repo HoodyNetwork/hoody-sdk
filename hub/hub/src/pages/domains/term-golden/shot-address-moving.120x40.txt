@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ team-dashboard.link.example                                                          [× Close]
+ Computers             │ Moving to atlas. It opens on cedar until atlas is ready.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ https://team-dashboard.link.example/  [copy]
+▌Domains               │
+ Board                 │ ● Moving
+ Demo                  │
+ Vault                 │ [Cancel the move]
+                       │
+On atlas ▾             │ Computer
+ Programs              │ │ ● atlas ▾
+ Schedules             │
+ Scripts               │ What it opens (unavailable)
+ Logs                  │ │ Another app, by port ▾
+ Tunnels               │
+ Notes                 │ Port the app listens on (unavailable)
+ AI    Waiting for you │ │ 8443
+ VMs                   │
+                       │ [x] The app serves HTTPS itself
+                       │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ This address
+                       │
+                       │ [Turn off] [Take off this computer] [Delete]
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ No changes yet.                                                                [Close]   Save
+ Page shortcuts paused

@@ -1,6 +1,6 @@
 // The programs page's data: its routes, queries and mutations, declared in one place, on core
 // (defineQuery / defineMutation): live in the Hub, core's fixture transport in dev, shots and tests.
-import { queryClient, aliasList, capture, computerRuntime, computerState, defineMutation, defineRoute, execIndex, execRoot, programProves, restartReceiptVerdict, temporaryStopProves, defineQuery, fixtureComputer, fixtureModeActive, heldChanges, programLock, programOp, programRoutes, useCore, useCurrentComputer, type HubError, type ProgramAct, type ProgramOp, type ProgramOverviewWire, type ProgramRestartReceipt, type HeldChange, type Target, type AliasRow } from '@core';
+import { queryClient, aliasList, capture, computerRuntime, computerSel, computerStanding, computerState, type ComputerStanding,defineMutation, defineRoute, execIndex, execRoot, programProves, restartReceiptVerdict, temporaryStopProves, defineQuery, fixtureComputer, fixtureModeActive, heldChanges, programLock, programOp, programRoutes, useCore, useCurrentComputer, type HubError, type ProgramAct, type ProgramOp, type ProgramOverviewWire, type ProgramRestartReceipt, type HeldChange, type Target, type AliasRow } from '@core';
 import { useShellData, type OutcomeKind } from '@kit';
 import { useMemo } from 'react';
 import type { Action, RawOverview } from './logic';
@@ -14,9 +14,11 @@ type Receipt = ProgramRestartReceipt;
 
 export interface Computer {
   name: string;
-  /** How other pages address it in a URL: the name and the last four hex of the id (never the full id). */
+  /** How a link to another page names it (core computerSel, never the full id); '' while its name is not known. */
   handle: string;
   running: boolean;
+  /** How it stands (core computerStanding), for the words of one that is not running. */
+  lifecycle?: ComputerStanding;
 }
 
 /** The shell's selected computer, the same one the top bar's switcher shows (null: none picked). With none shown,
@@ -29,12 +31,12 @@ export function useComputer(): { data: Computer | null; read?: 'loading' | 'unkn
   const id = target.container.id;
   const row = shell.computers.find((c) => c.id === id);
   // No name yet (the computer list still loading): no handle, so no link is built with a bare '.abcd'.
-  const handle = (name: string) => (name ? `${name}.${id.slice(-4)}` : '');
-  if (row) return { data: { name: row.name, handle: handle(row.name), running: row.running ?? true } };
+  const handle = (name: string) => (name ? computerSel({ id, name }) : '');
+  if (row) return { data: { name: row.name, handle: handle(row.name), running: row.running ?? true, ...(row.lifecycle ? { lifecycle: row.lifecycle } : {}) } };
   // No shell provider (Vitest) or no list yet in fixtures: the fixture world, as the shell's own fallback does. Fixture
   // mode only (live-pages guard): a live page never reads the fixture world, in any build.
   const w = fixtureModeActive() ? fixtureComputer(id) : undefined;
-  return { data: { name: w?.name ?? '', handle: handle(w?.name ?? ''), running: w ? computerState(w.status) === 'running' : true } };
+  return { data: { name: w?.name ?? '', handle: handle(w?.name ?? ''), running: w ? computerState(w.status) === 'running' : true, ...(w ? { lifecycle: computerStanding(w) } : {}) } };
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────────────────

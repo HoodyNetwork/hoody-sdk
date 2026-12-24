@@ -31,5 +31,6 @@
   "cards.recipeBody": "脚本每小时检查一次页面，发生变更时通知你。",
   "cards.open": "打开",
   "cards.docs": "文档",
-  "cards.try": "试用"
+  "cards.try": "试用",
+  "rows.label": "可前往的位置"
 }

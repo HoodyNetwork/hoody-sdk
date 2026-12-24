@@ -62,6 +62,14 @@ export function renewAnswerOf(raw: unknown): { id: string; renew: MetalRenew } |
   return HEX24.test(id) && renew ? { id, renew } : null;
 }
 
+/** GET /rentals/{id}: how many whole days the server is held after its rental ends, before its data is deleted. Null when
+ *  the answer names another rental or says no such number, never a guess. */
+export function holdDaysOf(raw: unknown, id: string): number | null {
+  const d = obj(obj(raw)?.data);
+  const days = d?.hold_days;
+  return str(d?.id) === id && typeof days === 'number' && Number.isSafeInteger(days) && days >= 1 ? days : null;
+}
+
 /** What one switch send carries: the rental (its whole id) and the value. */
 export interface RenewVars {
   id: string;

@@ -48,3 +48,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* What waits, in place of the card (tile.tsx WaitingLine, a kit Band): kept at its height above the log. */
+.tileWaiting {
+  flex: 0 0 auto;
+  min-inline-size: 0;
+}

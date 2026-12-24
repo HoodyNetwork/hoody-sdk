@@ -11,30 +11,30 @@
                        │  Use your own Claude plan through Claude Code on this computer.
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
  Programs              │
- Schedules             │  Claude Code on this computer    [Open a terminal to sign in] Do it myself
+ Schedules             │  Claude Code on this computer                   [Open a terminal to sign in] Do it myself
  Scripts               │  Not signed in to Claude Code
  Logs                  │                                                                                           █
  Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────█
  Notes                 │                                                                                           █
-▌AI                    │  Sign-in on other computers      [Copy sign-in…]                                          █
- VMs                   │  Copy Claude Code's sign-in                                                               █
-                       │  from a computer where it works                                                           █
-                       │  to another computer of this                                                              █
-                       │  realm.                                                                                   ▀
+▌AI    Waiting for you │  Sign-in on other computers                                               [Copy sign-in…] █
+ VMs                   │  Copy Claude Code's sign-in from a computer where it works to another                     █
+                       │  computer of this realm.                                                                  █
+                       │                                                                                           █
+                       │  Settings on other computers                                             [Copy settings…] ▀
+                       │  Copy Claude Code's settings, agents, commands and skills to another
+                       │  computer of this realm. Sign-ins and chats are never copied.
                        │
-                       │  Settings on other computers     [Copy settings…]
-                       │  Copy Claude Code's settings,
-Account                │  agents, commands and skills to
- Plans & Billing       │  another computer of this
- Referrals             │  realm. Sign-ins and chats are
- Keys and tokens       │  never copied.
- API                   │
+Account                │
+ Plans & Billing       │
+ Referrals             │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │  Use your own Antigravity sign-in on this computer.
+ API                   │  ─────────────────────────────────────────────────────────────────────────────────────────
  Notifications      26 │
- Account               │
-                       │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
- + Rent servers        │  Use your own Antigravity sign-in on this computer.
- Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Account               │  Antigravity
+                       │  Antigravity is not available on this computer
+ + Rent servers        │
+ Guide                 │
  Support             2 │
-                       │  Antigravity
-hub.example.test       │  Antigravity is not available
+                       │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
+hub.example.test       │  Each server you own has its own Hoody AI allowance, shared by every
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

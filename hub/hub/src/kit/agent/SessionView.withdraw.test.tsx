@@ -24,7 +24,8 @@ function source(s: ConvSnapshot, answer: WithdrawOutcome | Promise<WithdrawOutco
   const src = { ...read, send: vi.fn(), stop: vi.fn(), decide: vi.fn(), answer: vi.fn(), check: vi.fn(), dismissDecision: vi.fn(), canDismiss: () => false, ...(withMethod ? { withdraw } : {}) } as unknown as ActiveSource;
   return { src, withdraw };
 }
-const labels = () => screen.queryAllByRole('button').map((b) => b.textContent);
+/** The buttons drawn, besides Copy (every message has it). */
+const labels = () => screen.queryAllByRole('button').filter((b) => !b.closest('[data-message-copy]')).map((b) => b.textContent);
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe('Check again under a queued message whose take-back is unknown', () => {

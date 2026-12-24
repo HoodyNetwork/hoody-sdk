@@ -14,7 +14,7 @@ import {
   ModalOverlay,
   SearchField,
 } from 'react-aria-components';
-import { computerHandle, computerHref, useCan } from '@core';
+import { computerHref, computerSel, useCan } from '@core';
 import { lockNow, lockSettings } from '@core/shell';
 import { IconButton } from '@kit/controls/Button';
 import { usePanelViewport } from '@kit/overlays/usePanelViewport';
@@ -30,6 +30,8 @@ import { NavItemsProbes, type NavItem } from './navCount';
 import { runPageShortcut, usePageShortcutGroups } from './pageShortcuts';
 import { servesPath } from './pageLinks';
 import { loadDeep } from './search/deep';
+import { resetHref } from './resetLoad';
+import { endThemePreview } from './themePreview';
 import { SearchHideProbes } from './search/hide';
 import { prepare, search, type Prepared, type SearchKind } from './search/match';
 import type { DeepEntry } from './search/types';
@@ -43,6 +45,7 @@ import { PLANS_TAIL } from './nav';
 const LOCK_NOW = 'lock:now';
 /** Sign out: run in place through the shell's sign-out (ShellData.signOut), never a route. */
 const SIGN_OUT = 'do:sign-out';
+const RESET_THEME = 'do:reset-theme';
 /** Get a computer: the Computers page's own drawer. */
 const GET_COMPUTER = 'do:get-computer';
 const GET_COMPUTER_TO = '/computers?get=1';
@@ -83,10 +86,13 @@ export interface CommandPaletteProps {
   pages: readonly PageManifest[];
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  /** A theme draws (a preview, a given shell or the account's ready-made theme): "Theme: reset to default" is offered
+   *  (it reloads this page as a reset load, shellBoundary's Reset link). FULL drawn: not offered, as today. */
+  themed?: boolean;
 }
 
 /** Show the keyboard search dialog and run the selected result. */
-export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPaletteProps) {
+export function CommandPalette({ pages, isOpen, onOpenChange, themed = false }: CommandPaletteProps) {
   const t = useStrings(strings);
   const n = useStrings(words);
   const viewport = usePanelViewport(isOpen);
@@ -213,7 +219,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
   const computerEntries = useMemo(
     () =>
       computers.flatMap((c) => {
-        const to = computerHref(computerHandle(c));
+        const to = computerHref(computerSel(c));
         if (!c.name || !servesPath(pages, to)) return [];
         return [prepare<Entry>({ id: `computer:${c.id}`, kind: 'command', label: c.name, to, icon: 'hoody-virtual-server', keywords: '', where: t('top.computer') })];
       }),
@@ -257,6 +263,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
       ? { id: GET_COMPUTER, kind: 'command', label: getLabel, to: GET_COMPUTER_TO, icon: 'plus', keywords: 'new create add rent buy' }
       : null;
   const signOutEntry: Entry | null = signOut ? { id: SIGN_OUT, kind: 'command', label: t('account.signOut'), to: '', icon: 'logout', keywords: 'logout leave' } : null;
+  const resetEntry: Entry | null = themed ? { id: RESET_THEME, kind: 'command', label: t('palette.resetTheme'), to: '', icon: 'reload', keywords: 'default full hub theme reset' } : null;
   // Read at each open (the palette renders again when it opens): a passcode set since the last open shows.
   const lockable = isOpen && lockSettings() !== null;
   const typed = query.trim();
@@ -270,6 +277,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
             ...(lockable ? [prepare<Entry>({ id: LOCK_NOW, kind: 'command', label: t('lock.now'), to: '', icon: 'lock', keywords: 'passcode' })] : []),
             ...(getEntry ? [prepare(getEntry)] : []),
             ...(signOutEntry ? [prepare(signOutEntry)] : []),
+            ...(resetEntry ? [prepare(resetEntry)] : []),
             ...prepared.filter((p) => !(p.item.cmd && hides[p.item.cmd.page]?.commands?.includes(p.item.cmd.id))),
             ...computerEntries,
             ...realmEntries,
@@ -355,6 +363,14 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
                 if (k === LOCK_NOW) {
                   onOpenChange(false);
                   lockNow();
+                  return;
+                }
+                if (k === RESET_THEME) {
+                  onOpenChange(false);
+                  // The Reset link's way (shellBoundary.tsx): a drawing preview ends as 'reset', then this page loads
+                  // again as a reset load (`?hub-theme=default`, nothing stored).
+                  endThemePreview('reset');
+                  window.location.assign(resetHref());
                   return;
                 }
                 if (k === SIGN_OUT) {

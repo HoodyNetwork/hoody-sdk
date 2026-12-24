@@ -16,7 +16,7 @@ On atlas ▾             │    computers. Write one, or ask the assistant to
  Logs                  │    [A tiny note keeper]
  Tunnels               │
  Notes                 │  ▸ Advanced
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │  Questions
                        │  ▸ What is a script?

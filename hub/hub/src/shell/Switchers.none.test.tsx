@@ -12,7 +12,7 @@ import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { ComputerSwitcher, PhoneContext } from './Switchers';
 
-vi.mock('@core', () => ({ useSetupState: () => ({ data: { kind: 'empty' } }), useCan: () => true }));
+vi.mock('@core', () => ({ useSetupState: () => ({ data: { kind: 'empty' } }), useCan: () => true, computerColor: () => null }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const C1 = '6a00000000000000000000a1';
@@ -50,7 +50,7 @@ describe('computer menu: All computers', () => {
     mount(<ComputerSwitcher />, { computerId: undefined });
     expect(screen.getByRole('button', { name: / Computer$/ })).toHaveTextContent('All computers');
     await openMenu();
-    expect(rows().map((r) => r.textContent)).toEqual(['All computers', 'alphaRunning', 'betaNot running', 'Get a computer']);
+    expect(rows().map((r) => r.textContent)).toEqual(['All computers', 'alphaRunning', 'betaStopped', 'Get a computer']);
     expect(screen.getByRole('menuitemradio', { name: 'All computers' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('menuitemradio', { name: 'alpha' })).toHaveAttribute('aria-checked', 'false');
   });

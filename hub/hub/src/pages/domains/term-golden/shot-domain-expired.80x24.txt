@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › borealis.shop
  borealis.shop  ● Expired
  Expired Nov 5, 2026
@@ -9,16 +9,16 @@
  ── Renewal · Nameservers ────────────────────────────────────────────────────█
                                                                               █
  Renewal                                                                      █
- Auto-renew                        Off   Renewal price           $39.99 a year█
- ─────────────────────────────────────   ─────────────────────────────────────█
+ Auto-renew     Off                      Renewal price  $39.99 a year         █
                                                                               █
  Nameservers                                              [Change nameservers]█
- Managed by                  Hoody DNS                                        █
- ─────────────────────────────────────                                        █
+ Managed by  Hoody DNS                                                        █
+                                                                              █
+ ── Owner · Registration ─────────────────────────────────────────────────────█
+                                                                              █
+ Owner                                                  [✎ Update address] [⋯]█
+ Name             Ada Example            Email on record  a**@example.com     █
+ Owner email      ● Confirmed            Country          CA Canada           ▀
 
- ── Owner · Registration ─────────────────────────────────────────────────────
-
- Owner                                                  [✎ Update address] [⋯]
- Name                      Ada Example   Email on record       a**@example.com
- ─────────────────────────────────────   ─────────────────────────────────────
+ Registration                                                              [⋯]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

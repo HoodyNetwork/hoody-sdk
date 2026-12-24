@@ -45,7 +45,7 @@ describe('Broadcast mounted', () => {
       await user.click(screen.getByRole('button', { name: 'Broadcast' }));
       const panel = await screen.findByRole('dialog', { name: 'Broadcast this Board' });
       expect(within(panel).getByRole('status')).toHaveTextContent(/Loading/);
-      expect(within(panel).queryByText('Broadcasting needs a computer. Get one or move one here on the Computers page.')).toBeNull();
+      expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
     } finally { restore(); }
   });
   it('computers read failed: the mounted panel shows the read error, and Try again reads again', async () => {
@@ -57,7 +57,7 @@ describe('Broadcast mounted', () => {
       await act(async () => { render(<Broadcast computers={null} read={{ failed: true, retry }} />, { wrapper: CoreQueryProvider }); });
       await user.click(screen.getByRole('button', { name: 'Broadcast' }));
       const panel = await screen.findByRole('dialog', { name: 'Broadcast this Board' });
-      expect(within(panel).queryByText('Broadcasting needs a computer. Get one or move one here on the Computers page.')).toBeNull();
+      expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
       await user.click(within(panel).getByRole('button', { name: 'Try again' }));
       expect(retry).toHaveBeenCalledTimes(1);
     } finally { restore(); }

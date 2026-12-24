@@ -123,6 +123,7 @@
   "select.more_one": "{{count}} more match. Type to narrow the list.",
   "select.more_other": "{{count}} more match. Type to narrow the list.",
   "faq.title": "Questions",
+  "faq.all": "All {{total}} questions",
   "faq.peek": "Answer",
   "upgrade.near": "Running low: {{label}}",
   "upgrade.full": "Full: {{label}}",

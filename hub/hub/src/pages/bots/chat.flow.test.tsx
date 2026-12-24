@@ -31,10 +31,13 @@ const step = (k: keyof typeof strings) => new RegExp(`^${strings[k]}`);
 const whole = (text: string) => (_: string, el: Element | null) => !!el && (el.textContent ?? '').includes(text) && ![...el.children].some((c) => (c.textContent ?? '').includes(text));
 
 describe('waiting on the person, without a click', () => {
-  it('the Chat apps tab carries a plain count: an asking group, an app without an owner, Telegram privacy on', async () => {
+  // Each app's mark on the tab, with its dot (tabApps.ts).
+  const dots = (tab: HTMLElement) => [...tab.querySelectorAll<HTMLElement>('[data-mark]')].map((m) => [m.dataset.mark, m.dataset.dot]);
+
+  it('the Chat apps tab marks the apps that wait: an asking group and Telegram privacy on, an app without an owner', async () => {
     await open('channelGroupAsks');
-    const tab = await screen.findByRole('tab', { name: new RegExp(strings['tab.apps']) });
-    expect(tab).toHaveTextContent(`${strings['tab.apps']} · 3`);
+    const tab = await screen.findByRole('tab', { name: strings['tab.apps'] });
+    expect(dots(tab)).toEqual([['telegram', 'warn'], ['slack', 'warn'], ['discord', 'still']]);
   });
 
   it('the Work tab carries its plain open tasks count', async () => {
@@ -43,11 +46,11 @@ describe('waiting on the person, without a click', () => {
     expect(tab).toHaveTextContent(new RegExp(`^${strings['tab.work']} · \\d+$`));
   });
 
-  it('while every app is paused the badge counts nothing (a paused app asks nothing)', async () => {
+  it('while every app is paused the tab marks them paused, none waiting (a paused app asks nothing)', async () => {
     await open('channelsPaused');
-    const tab = await screen.findByRole('tab', { name: new RegExp(strings['tab.apps']) });
+    const tab = await screen.findByRole('tab', { name: strings['tab.apps'] });
     // channelsPaused: the Slack app has no owner and the Telegram privacy note stays, but both apps are paused.
-    expect(tab).toHaveTextContent(new RegExp(`^${strings['tab.apps']}$`));
+    expect(dots(tab)).toEqual([['telegram', 'still'], ['slack', 'still'], ['discord', 'still']]);
   });
 
   it("each app's row names what waits, and Review opens the app's Chats on the asking group", async () => {

@@ -30,6 +30,7 @@ import { Band } from '../states/Band';
 import { PanelSummary } from '../states/PanelSummary';
 import { Skeleton } from '../states/States';
 import { useStrings } from '../strings';
+import { SpeedBars } from '../widgets/SpeedBars';
 import type { OtherWayOrAi, SetupRequest } from './ModelBrowser';
 import { optionId, type ListOption } from './ModelListbox';
 import { ModelPickList, type HeadingItem, type OptionItem } from './ModelPickList';
@@ -730,6 +731,7 @@ export function ModelPickBody(p: ModelPickBodyProps) {
           icon="hoody-ai"
           label={kt('mc.current')}
           value={current ? labelFor(current) : inheritLabel}
+          beside={<SpeedBars spec={current} />}
           meta={currentProvider ? { value: currentProvider } : undefined}
         />
       )}
@@ -763,9 +765,10 @@ export function ModelPickBody(p: ModelPickBodyProps) {
       )}
       {!p.setup && inUseCard}
       {consentBar}
+      {/* One long list that scrolls by itself: the account cards stand above it, never below its end. */}
+      {!p.setup && p.accounts && <MembershipOptions accounts={p.accounts} computer={p.computerName} locked={p.locked} query={query} />}
       {body}
       {!p.setup && starBar}
-      {!p.setup && p.accounts && <MembershipOptions accounts={p.accounts} computer={p.computerName} locked={p.locked} query={query} />}
       <div role="status" aria-live="polite" className={s.srOnly}>
         {live}
       </div>

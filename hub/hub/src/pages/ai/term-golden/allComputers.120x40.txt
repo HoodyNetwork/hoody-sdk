@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            AI                                   ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   New chat
+ Computers             │  ▌✦ Chats ●     Agents     Automations     Knowledge     Settings
+ Files                 │  / Search                   Filters ▾
+ Bots                  │  5 chats  (•) This computer  ( ) All computers  [↻ Refresh]
+ Email               3 │
+ Domains               │  ▾ Needs you · 1
+ Board                 │        Deploy the staging site                                                               ⋯
+ Demo                  │        last month
+ Vault                 │
+                       │  ▾ Today · 2
+On atlas ▾             │        Fix the failing checkout tests                                                        ⋯
+ Programs              │        2 minutes ago
+ Schedules             │       Review the release notes                                                               ⋯
+ Scripts               │       3 hours ago ·  Claude Code
+ Logs                  │
+ Tunnels               │  ▾ Yesterday · 1
+ Notes                 │       Answer the support ticket                                                              ⋯
+▌AI    Waiting for you │       yesterday ·  Bot support-desk
+ VMs                   │
+                       │  ▾ Older · 1
+                       │       Plan the backup job                                                                    ⋯
+                       │       last month
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │ ───────────────────────────────────────────────────────────────────────────────────────────────
+                       │  atlas · All realms                                                              [AI settings]
+hub.example.test       │  1 needs you
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

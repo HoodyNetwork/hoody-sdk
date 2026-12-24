@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ada-studio.com                                                                       [× Close]
  Computers             │ Nothing is charged here.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -9,14 +9,14 @@
  Demo                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │ Price
                        │
-On atlas ▾             │ Due when you register                   $18.99   Your wallet                 Covers this price
- Programs              │ ──────────────────────────────────────────────   ─────────────────────────────────────────────
- Schedules             │ Then each year                          $18.99   Renew after expiry                     $18.99
- Scripts               │ ──────────────────────────────────────────────   ─────────────────────────────────────────────
- Logs                  │ Would expire on                   Nov 11, 2027   Restore                           Not offered
- Tunnels               │ ──────────────────────────────────────────────   ─────────────────────────────────────────────
+On atlas ▾             │ Due when you register  $18.99                    Your wallet            Covers this price
+ Programs              │ Then each year         $18.99                    Renew after expiry     $18.99
+ Schedules             │ Would expire on        Nov 11, 2027              Restore                Not offered
+ Scripts               │
+ Logs                  │
+ Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

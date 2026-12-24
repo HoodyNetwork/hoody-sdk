@@ -54,6 +54,8 @@ export default [
   { name: 'error', state: 'error' },
   { name: 'limited', state: 'limited' },
   { name: 'empty-invite', state: 'empty' },
+  { name: 'empty-no-server', state: 'emptyNoServer', path: '/servers' },
+  { name: 'empty-no-project', state: 'emptyNoProject', path: '/projects' },
   { name: 'empty-provisioning', state: 'emptyProvisioning' },
   { name: 'empty-waiting', state: 'emptyWaiting', extra: ['390-dark'] },
   { name: 'empty-capacity', state: 'emptyCapacity' },

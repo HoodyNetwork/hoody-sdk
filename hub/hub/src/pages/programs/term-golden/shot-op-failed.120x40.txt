@@ -7,31 +7,31 @@
  Domains               │  │   [Hide this note]
  Board                 │
  Demo                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
- Vault                 │  Kind                                                                             Your program
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  Restarts                                                           Stays stopped when it ends
-▌Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │  Last stop                                                          Stopped yesterday · exit 0
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  Kind       Your program
+                       │  Restarts   Stays stopped when it ends
+On atlas ▾             │  Last stop  Stopped yesterday · exit 0
+▌Programs              │
+ Schedules             │  Startup                                      [□ off] Start with the computer
+ Scripts               │
  Logs                  │
- Tunnels               │  Startup                         [□ off] Start with the computer
- Notes                 │
- AI                    │
- VMs                   │  ── Sandbox ────────────────────────────────────────────────────────────────── [Add sandbox] ─
-                       │  Limits what this program can reach: files, network and resources.
-                       │
-                       │  Saved policy
+ Tunnels               │  ── Sandbox ────────────────────────────────────────────────────────────────── [Add sandbox] ─
+ Notes                 │  Limits what this program can reach: files, network and resources.
+ AI    Waiting for you │
+ VMs                   │  Saved policy
                        │  None
                        │
-                       │  Used at next start                                                                    Nothing
-Account                │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │  Inbound firewall now                        Rules of an earlier run stay until that run stops
- Referrals             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Keys and tokens       │  Running program  Not reported. The computer does not say whether the running program is the
- API                   │                   sandboxed one: a policy applies when the program starts.
- Notifications      26 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Used at next start    Nothing
+                       │  Inbound firewall now  Rules of an earlier run stay until that run stops
+                       │  Running program       Not reported. The computer does not say whether the running program is
+                       │                        the sandboxed one: a policy applies when the program starts.
+Account                │
+ Plans & Billing       │  ▸ Technical details
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
-                       │  ▸ Technical details
+                       │
  + Rent servers        │
  Guide                 │
  Support             2 │

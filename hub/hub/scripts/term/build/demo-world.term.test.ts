@@ -158,6 +158,8 @@ const KNOWN_GAPS: Readonly<Record<string, readonly string[]>> = {
   '/realms': ['.data.total', ...ENVELOPE],
   '/servers': ['.data[].id'],
   '/users/auth/me': ENVELOPE,
+  // The demo never serves this record: the whole answer is written by hand (demo-answers.ts), checked against the schema below.
+  '/users/me/free-tier-status': ['.data.can_claim', '.data.claim_check', '.data.free_eligible', '.data.free_ineligibility_reason', '.data.free_server_waiting', '.data.gate_enabled', '.data.has_free_server', '.data.hold', '.data.signup_code_failed', '.data.unlocked', ...ENVELOPE],
   '/vault/keys': ['.message'],
   '/vault/keys/hoody.realm-aliases': ['.data.created_at', '.data.key', '.data.realm_id', '.data.size_bytes', '.data.updated_at', ...ENVELOPE],
   '/vault/stats': ['.message'],

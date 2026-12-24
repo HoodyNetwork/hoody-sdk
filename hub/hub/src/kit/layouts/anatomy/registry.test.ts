@@ -82,6 +82,9 @@ function slotHits(page: string): string[] {
       'export function ComputerReads(p: any) { return <div />; }',
       'export function GroupNotes(p: any) { return <div />; }',
       'export function SessionTab(p: any) { return <div>{p.extra}</div>; }',
+      'export function SessionView(p: any) { return <div>{p.empty}{p.limitOffer}</div>; }',
+      'export function ConversationView(p: any) { return <div>{p.limitOffer}</div>; }',
+      'export function ContinueOnHoody(p: any) { return <div />; }',
     ].join('\n'),
   };
   const r = A.scan({ ...kit, 'pages/x/view.tsx': page }, { registry: A.loadRegistry(join(import.meta.dirname)) });
@@ -124,9 +127,13 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slots.ConfirmDialog).toEqual({ titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions' });
     expect(loaded.slots.DangerConfirm).toEqual({ titleMark: 'mark', body: 'inline-text' });
     expect(loaded.slots.OutcomeBanner).toEqual({ ...base.slots.OutcomeBanner, body: 'inline-text' });
-    // A Drawer's foot `reason` is one line of inline text, `primaryOnPhone` the open step's primary the foot mirrors under 600 px.
-    expect(loaded.slots.Drawer).toEqual({ subtitle: 'inline-text', actions: 'actions', primary: 'actions', secondary: 'actions', outcome: 'outcome', footer: 'footer', reason: 'inline-text', primaryOnPhone: 'actions' });
-    expect(loaded.slotTypes.outcome).toEqual(['Outcome']);
+    // A Drawer's foot `reason` is words or the one line that leads to what is missing, `primaryOnPhone` the open step's primary the foot mirrors under 600 px.
+    expect(loaded.slots.Drawer).toEqual({ subtitle: 'inline-text', actions: 'actions', primary: 'actions', secondary: 'actions', outcome: 'outcome', footer: 'footer', reason: 'foot-reason', primaryOnPhone: 'actions' });
+    expect(loaded.slotTypes['foot-reason']).toEqual([...loaded.slotTypes['inline-text']!, 'ReasonLine']);
+    // The Bot's picture on a chat's activity line, and a toolbar's start control.
+    expect(loaded.slots.ActivityLine).toEqual({ mark: 'line-mark', ...base.slots.ActivityLine });
+    expect(loaded.slotTypes['line-mark']).toEqual(['BotMark']);
+    expect(loaded.slots.Toolbar).toEqual({ start: 'toolbar' });    expect(loaded.slotTypes.outcome).toEqual(['Outcome']);
     expect(loaded.slotTypes.mark).toEqual(['ComputerMark']);
     expect(loaded.slots.ActionMenu).toEqual({ trigger: 'menu-trigger' });
     expect(loaded.slots.Tabs).toEqual({ before: 'tabs-control', after: 'tabs-control', end: 'tabs-end' });
@@ -145,12 +152,16 @@ describe('kit/layouts/anatomy registries', () => {
     // The text list is the detector default plus the kit's ComputerLink; a cell takes every text part, RowNote, CellLines,
     // MarkCell (a leading mark before the words), ProviderMark (an AI account's row names its provider after the provider's mark) and ScaleBar (a plan beside the others) and SrOnly (words only a screen reader gets, beside a row's mark).
     expect(loaded.slotTypes.text).toEqual([...base.slotTypes.text!, 'ComputerLink']);
-    expect(loaded.slotTypes.cell).toEqual([...loaded.slotTypes.text!, 'RowNote', 'CellLines', 'MarkCell', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly']);
+    expect(loaded.slotTypes.cell).toEqual([...loaded.slotTypes.text!, 'RowNote', 'CellLines', 'MarkCell', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars']);
     expect(loaded.slots.CellLines).toEqual({ children: 'cell' });
     expect(loaded.slots.MarkCell).toEqual({ mark: 'cell', children: 'cell', after: 'cell' });
     expect(loaded.slotTypes['conv-usage']).toEqual(['UsageTab']);
     expect(loaded.slotTypes['conv-reviews']).toEqual(['ReviewReports']);
     expect(loaded.slotTypes['conv-session']).toEqual(['SessionView', 'SessionTab']);
+    // The way on under a turn that met its model's limit: the kit's one offer, in both views (the detector default holds the same).
+    expect(loaded.slots.SessionView).toEqual({ empty: 'empty', limitOffer: 'limit-offer' });
+    expect(loaded.slots.ConversationView!.limitOffer).toBe('limit-offer');
+    expect(loaded.slotTypes['limit-offer']).toEqual(['ContinueOnHoody']);
     // The Session tab's `extra`: the host's own sections of the chat's settings, a list-detail pane's parts.
     expect(loaded.slots.SessionTab).toEqual({ extra: 'pane' });
     expect(loaded.slots.FeaturePlate).toEqual({ identity: 'plate-identity', tools: 'plate-tools', footer: 'plate-footer' });
@@ -160,8 +171,8 @@ describe('kit/layouts/anatomy registries', () => {
     // The pick cards: a PickCard holds nothing pressable; a CardGrid gives one PickCard per item.
     expect(loaded.slots.PickCard).toEqual({ mark: 'card-mark', end: 'card-tag', line: 'card-text', note: 'card-text', meta: 'card-text' });
     expect(loaded.slots.CardGrid).toEqual({ renderCard: 'pick-card', empty: 'empty' });
-    expect(loaded.slotTypes['card-mark']).toEqual(['Monogram']);
-    expect(loaded.slotTypes['card-tag']).toEqual(['StatusPill']);
+    expect(loaded.slotTypes['card-mark']).toEqual(['Monogram', 'ComputerLetter']);
+    expect(loaded.slotTypes['card-tag']).toEqual(['StatusPill', 'ComputerStatePill']);
     expect(loaded.slotTypes['card-text']).toEqual(['StatusPill', 'Monogram', 'ComputerMark', 'Icon', 'Kbd', 'Spinner']);
     expect(loaded.slotTypes['pick-card']).toEqual(['PickCard']);
     // A TextField's prefix and suffix sit inside the field's border: words, a small mark, or one compact control.
@@ -182,6 +193,9 @@ describe('kit/layouts/anatomy registries', () => {
     const rest = structuredClone(loaded);
     delete rest.exceptions;
     delete rest.portals;
+    rest.slots.ActivityLine = base.slots.ActivityLine!;
+    delete rest.slots.Toolbar;
+    for (const k of ['foot-reason', 'line-mark']) delete rest.slotTypes[k];
     rest.slots.DataTable = base.slots.DataTable!;
     rest.slots.ConversationView = base.slots.ConversationView!;
     for (const k of ['toolbar', 'toolbar-note', 'card', 'expanded', 'cell', 'conv-usage', 'conv-session', 'conv-reviews']) delete rest.slotTypes[k];
@@ -399,6 +413,14 @@ describe('kit/layouts/anatomy registries', () => {
     expect(slotHits(page('suffix={<Button />}'))).toEqual(['TextField.suffix: <Button> in a field-affix slot']);
     expect(slotHits(page('prefix={<ItemList />}'))).toEqual(['TextField.prefix: <ItemList> in a field-affix slot']);
     expect(slotHits(page('suffix={<span>ms</span>}'))).toEqual(['TextField.suffix: a raw <span> in a field-affix slot']);
+  });
+
+  it('limitOffer of a chat view: ContinueOnHoody passes, a local part that renders one too; a button or raw markup is the hit', () => {
+    const page = (el: string, extra = '') => `import { SessionView, ConversationView, ContinueOnHoody, Button } from '@kit';\n${extra}export function V({ on }: { on: boolean }) { return ${el}; }`;
+    expect(slotHits(page('<SessionView limitOffer={on ? <ContinueOnHoody /> : undefined} />'))).toEqual([]);
+    expect(slotHits(page('<ConversationView limitOffer={on ? <Offer /> : undefined} />', 'function Offer() { return <ContinueOnHoody />; }\n'))).toEqual([]);
+    expect(slotHits(page('<SessionView limitOffer={<Button />} />'))).toEqual(['SessionView.limitOffer: <Button> in a limit-offer slot']);
+    expect(slotHits(page('<ConversationView limitOffer={<p>x</p>} />'))).toEqual(['ConversationView.limitOffer: a raw <p> in a limit-offer slot']);
   });
 
   it('RailPane handle: it takes the one PaneSeparator; another kit part is a hit', () => {

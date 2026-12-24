@@ -16,7 +16,7 @@ On atlas ▾             │    cedar This computer is stopped. Computers
  Logs                  │    ember This computer needs attention before its notes can be read. Computers
  Tunnels               │
 ▌Notes                 │    fjord This computer is stopped. Computers
- AI                    │
+ AI    Waiting for you │
  VMs                   │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
                        │
                        │

@@ -3,7 +3,7 @@
 // nothing to run a Bot on, with no Create Bot. An eligible account keeps the form.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
-import availability from '../../kit/states/strings.en.json';
+import availability from '@kit/states/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 

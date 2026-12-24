@@ -4,23 +4,23 @@
  Files                 │
  Bots                  │  │ ! Open WebUI is already open, or something else is using its address.
  Email               3 │
- Domains               │  Opens in                                                                                  Web
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  Started                                                                        40 minutes ago
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Source                                                                               Registry
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
-▌Programs              │  Handle                                                                      b8c9…b8c9  ⧉ copy
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │
- Logs                  │                                                                                        ⧉ copy
- Tunnels               │   $ open-webui serve --port 18080
- Notes                 │
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  Opens in  Web
+ Board                 │  Started   40 minutes ago
+ Demo                  │  Source    Registry
+ Vault                 │  Handle    b8c9…b8c9  [copy]
+                       │
+On atlas ▾             │                                                                                        [copy]
+▌Programs              │   $ open-webui serve --port 18080
+ Schedules             │
+ Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │
+ Tunnels               │  Remove from this list                                                               [Remove]
+ Notes                 │  Only this row goes. Nothing on the computer changes.
+ AI    Waiting for you │
  VMs                   │
-                       │  Remove from this list           [Remove]
-                       │  Only this row goes. Nothing on
-                       │  the computer changes.
+                       │
+                       │
+                       │
                        │
                        │
                        │

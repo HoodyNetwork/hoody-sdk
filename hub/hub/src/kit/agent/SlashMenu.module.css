@@ -8,7 +8,7 @@
   flex-direction: column;
   max-height: calc(8 * var(--pop-row-h));
   border: var(--bw) solid var(--pop-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2); /* a floating shell's corner (tokens.css corner roles) */
   background: var(--pop-bg);
   box-shadow: var(--sh-pop);
 }

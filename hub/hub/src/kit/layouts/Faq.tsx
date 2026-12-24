@@ -9,11 +9,12 @@
 // steps (every line starts "1. ", "2. "…). The section and the peek draw the blocks the same way; an answer with no blank
 // line is one paragraph, as it always was.
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Button } from '../controls/Button';
 import { Disclosure } from '../controls/Disclosure';
 import { Link, type LinkProps } from '../controls/Link';
 import { useFaqHref, useFaqPush, useGo, useLandedMark, useLocationEntry, useLocationHash } from '../nav';
 import { Popover } from '../overlays/Popover';
-import { afterFrames, onOverlayClosed, onOverlaysIdle, overlaysBusy } from '../overlays/shared';
+import { afterFrames, onOverlayClosed, onOverlaysIdle, overlaysBusy, useIsPhone } from '../overlays/shared';
 import { motionOff } from '../perf';
 import strings from '../strings.en.json';
 import { useStrings } from '../strings';
@@ -122,6 +123,11 @@ function triggerOf(id: string): HTMLElement | null {
   return document.getElementById(anchorId(id))?.querySelector<HTMLElement>('button[aria-expanded]') ?? null;
 }
 
+/** The "all questions" button that holds the item `id` back on a phone: its anchor opens the list, so a link goes there. */
+function foldOf(id: string): HTMLElement | null {
+  return [...document.querySelectorAll<HTMLElement>('[data-faq-folded]')].find((el) => el.dataset.faqFolded?.split(' ').includes(id)) ?? null;
+}
+
 // ── "Here" mark and scroll ────────────────────────────────────────────────────────────
 
 // The "here" mark (markHere) is the page's one mark, shared with settings sections: hereMark.ts.
@@ -160,6 +166,10 @@ const OVERLAY = '[role="dialog"], [role="alertdialog"], [data-hub-overlay]';
 const behindOverlay = (): boolean => overlaysBusy();
 
 
+/** A phone folds a list of seven questions or more to its first four: fewer would save a line or two for one more press. */
+const LONG = 7;
+const FIRST = 4;
+
 /** List expandable questions and support links to individual answers. */
 export function Faq({ faq, titleLevel = 2, className }: FaqProps) {
   if (import.meta.env.DEV) validate(faq.items);
@@ -173,6 +183,19 @@ export function Faq({ faq, titleLevel = 2, className }: FaqProps) {
   const items = faq.items;
   const ids = items.map((i) => i.id).join('|');
   const target = targetOf(hash);
+  // On a phone a long list shows its first questions and a button for all of them; a link to a question further down
+  // opens the whole list. From a 600 px viewport up every question is in the page, as in the terminal.
+  const phone = useIsPhone();
+  const [all, setAll] = useState(false);
+  const wanted = target?.kind === 'item' && items.findIndex((i) => i.id === target.id) >= FIRST;
+  if (wanted && !all) setAll(true);
+  const folded = phone && !all && !wanted && items.length >= LONG;
+  const showAll = () => {
+    setAll(true);
+    // The button goes away with the press: the focus goes on to the first question it brought.
+    const next = items[FIRST]!.id;
+    afterFrames(() => triggers.current.get(next)?.focus({ preventScroll: true }));
+  };
   const key = `${entry}|${hash}`;
   // Without a history key (a router that gives none) the section remembers for itself.
   const own = useRef<string | null>(null);
@@ -286,7 +309,7 @@ export function Faq({ faq, titleLevel = 2, className }: FaqProps) {
         {t('faq.title')}
       </H>
       <div className={s.items}>
-        {items.map((item) => (
+        {(folded ? items.slice(0, FIRST) : items).map((item) => (
           <Disclosure
             key={item.id}
             id={anchorId(item.id)}
@@ -311,6 +334,11 @@ export function Faq({ faq, titleLevel = 2, className }: FaqProps) {
           </Disclosure>
         ))}
       </div>
+      {folded ? (
+        <div className={s.all} data-faq-folded={items.slice(FIRST).map((i) => i.id).join(' ')}>
+          <Button literal variant="secondary" fullWidth onPress={showAll}>{t('faq.all', { total: items.length })}</Button>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -342,7 +370,7 @@ export function FaqLink({ item, children }: FaqLinkProps): ReactNode {
   const onPressCapture = (e: MouseEvent<HTMLSpanElement>) => {
     if (!plain(e)) return;
     const from = e.target instanceof Element ? e.target : null;
-    const mode = from?.closest(OVERLAY) ? 'overlay' : reachable(triggerOf(item.id)) ? null : 'page';
+    const mode = from?.closest(OVERLAY) ? 'overlay' : reachable(triggerOf(item.id) ?? foldOf(item.id)) ? null : 'page';
     if (!mode && !atAnchor) return;
     e.preventDefault();
     e.stopPropagation();

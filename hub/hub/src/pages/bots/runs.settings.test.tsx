@@ -123,8 +123,8 @@ describe('Settings > Runs on (merged into Model)', () => {
 
   it('choosing Claude account and haiku sends only backend and delegated_model, fenced by the uid; what Claude Code needs is said', async () => {
     await show(botWith(LLM));
-    // The card says what the account runs through (Claude Code on this computer) and that it is ready there.
-    expect(claudeRadio()).toHaveAccessibleDescription(`${mcStrings['mc.via.claude'].replace('{{computer}}', 'c1')}\n${mcStrings['mc.account.ready']}`);
+    // The card says that the account is ready on this computer, then what it runs through.
+    expect(claudeRadio()).toHaveAccessibleDescription(`${mcStrings['mc.account.ready']}\n${mcStrings['mc.via.claude']}`);
     await userEvent.click(claudeRadio());
     await userEvent.click(modelPicker());
     await userEvent.click(await screen.findByRole('option', { name: 'haiku' }));
@@ -188,7 +188,7 @@ describe('Settings > Runs on (merged into Model)', () => {
   it('Claude Code not installed on the computer is said on the account card', async () => {
     h.claude = { state: 'absent', models: [] };
     await show(botWith(LLM));
-    expect(claudeRadio()).toHaveAccessibleDescription(`${mcStrings['mc.via.claude'].replace('{{computer}}', 'c1')}\n${mcStrings['mc.account.setup']}`);
+    expect(claudeRadio()).toHaveAccessibleDescription(`${mcStrings['mc.account.setup']}\n${mcStrings['mc.via.claude']}`);
     // The way forward is named: where the setup is finished, with its button.
     expect(screen.getByText(mcStrings['mc.account.where'])).toBeInTheDocument();
     expect(screen.getByRole('button', { name: mcStrings['mc.account.connect.claude'] })).toBeInTheDocument();

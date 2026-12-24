@@ -1,7 +1,7 @@
 // The guide page's data: the live facts that fill commands and addresses, read through @core
 // (the computer list of the shown realm, the realm view, the proxy domain from the agent base
 // address), and the topics other pages contribute through their manifests.
-import { computerPlace, computersPage, computerState, containersRoute as coreContainersRoute, pickComputer, realmSetOf, stringOrEmpty as str, proxyDomain, useCurrentComputer, useRealms, type ComputerRow } from '@core';
+import { computerPlace, computersPage, computerShownState, containersRoute as coreContainersRoute, pickComputer, realmSetOf, stringOrEmpty as str, proxyDomain, useCurrentComputer, useRealms, type ComputerRow } from '@core';
 import { countryFlag, useContributions } from '@kit';
 import { currentPlatformHosts } from '@kit';
 import { useCallback, useMemo } from 'react';
@@ -18,6 +18,7 @@ interface RawComputer {
   realm_ids?: unknown;
   server_name?: unknown;
   ssh_hostname?: unknown;
+  color?: unknown;
   server?: { city?: unknown; country?: unknown } | null;
 }
 
@@ -84,7 +85,8 @@ export function useGuideFacts(): GuideFactsResult {
         node,
         serverName: computerPlace(pick),
         flag: serverFlag(str(pick.server?.country).toUpperCase()),
-        state: computerState(pick.status),
+        state: computerShownState(pick),
+        ...(typeof pick.color === 'string' ? { color: pick.color } : {}),
         ssh: str(pick.ssh_hostname) || undefined,
       };
     }

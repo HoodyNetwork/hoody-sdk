@@ -24,7 +24,7 @@
 // adds Try again. One of the chat's own computers missing from a whole list is "no longer in this realm". Listed but not running:
 // the label says its state.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { buildPortUrl, computerState, maskAddress, useComputersAll, useCore, type ComputerState, type LinkRead } from '@core';
+import { buildPortUrl, computerSel, computerState, maskAddress, useComputersAll, useCore, type ComputerState, type LinkRead } from '@core';
 
 /** One of the chat's computers: where it lives (its record) and where it runs (its work). On the AI page, the dock and a Board chat
  *  tile both are the chat's binding. */
@@ -175,6 +175,11 @@ export function ownerOf(read: Pick<LinkRead, 'project' | 'computer'>, host: Pick
 
 /** The Hub page each kit host opens, by its name; a kit host with none is marked for Copy only. */
 export const KIT_PAGES: Readonly<Record<string, string>> = { cron: '/schedules', logs: '/logs', tunnel: '/tunnels', notifications: '/notifications' };
+
+/** That page for the computer the mark names (core computerSel; its page shows that computer first, shell/LinkedComputer.tsx), never the
+ *  top bar's. Notifications are the account's: no computer. */
+const pageOf = (page: string, id: string | null | undefined, name: string): string =>
+  id && page !== '/notifications' ? `${page}?computer=${encodeURIComponent(computerSel({ id, name }))}` : page;
 
 export type MarkKind = 'program' | 'place' | 'port' | 'local' | 'script' | 'kit' | 'hub' | 'other';
 
@@ -349,7 +354,7 @@ export function markOf(read: LinkRead, host: Pick<LinkHostValue, 'computers' | '
   };
   // A script on a computer of yours, under the proxy or shaped like one elsewhere: the mark opens the Scripts page; its
   // address runs only from "Run it in a new tab", on a computer the list proves yours.
-  if (script) return { ...base, kind: 'script', what: { k: 'path', path: pathOf(href) }, open: { k: 'hub', path: '/scripts' }, runTab: owner.k === 'own' ? href : null, board: null };
+  if (script) return { ...base, kind: 'script', what: { k: 'path', path: pathOf(href) }, open: { k: 'hub', path: pageOf('/scripts', read.computer, owner.name) }, runTab: owner.k === 'own' ? href : null, board: null };
   switch (read.family) {
     case 'program': {
       const place = PLACE_PROGRAMS.includes(read.name ?? '') ? placeOf(href) : '';
@@ -364,7 +369,7 @@ export function markOf(read: LinkRead, host: Pick<LinkHostValue, 'computers' | '
         : { ...base, kind: 'port', what: { k: 'port', n: read.n ?? '' }, open: { k: 'tab', href }, board: portTarget() };
     case 'kit': {
       const page = KIT_PAGES[read.name ?? ''];
-      return { ...base, kind: 'kit', what: { k: 'kit', kit: read.name ?? '' }, open: page ? { k: 'hub', path: page } : null, board: null };
+      return { ...base, kind: 'kit', what: { k: 'kit', kit: read.name ?? '' }, open: page ? { k: 'hub', path: pageOf(page, read.computer, owner.name) } : null, board: null };
     }
     default:
       return null;

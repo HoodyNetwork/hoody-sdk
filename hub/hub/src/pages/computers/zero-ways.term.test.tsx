@@ -1,15 +1,17 @@
 // The Computers zero states in a terminal. The free-server check runs in a web browser: its states hand it off (the
 // reason, the address, Copy link) instead of "open it here and scan the code" or a Go to Home that only hands off
 // again, and a terminal hears no return to the page, so the list and the check states offer Check again, which reads the
-// setup and the list again (never a claim) and moves the screen on. Each state carries its mark, a failed setup read
-// is the kit's error state with Details, the state starts under the page's tabs (no spacer rows), the first read says
-// what it does, the invite field is named once, and a login that may not get computers is told which login can.
+// setup and the list again (never a claim) and moves the screen on. A state with nothing to sell carries its mark, a
+// failed setup read is the kit's error state with Details, the state starts under the page's tabs (no spacer rows), the
+// first read says what it does, and a login that may not get computers is told which login can. An account with no
+// server sees the two paid offers, then "or" and the invite code, on Computers, Servers and Projects alike.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, queryAllByRole, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
 import kit from '@kit/strings.en.json';
 import states from '@kit/states/strings.en.json';
 import handoff from '@kit/states/Handoff.term.strings.en.json';
+import { onboardingStrings as offer } from '../onboarding/fixtures.links';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -17,6 +19,8 @@ afterEach(() => { s?.close(); s = null; });
 
 const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: never; stdin: never }; return semanticsOf({ root: r.root, stdin: r.stdin }); };
 const all = (role: Role, name: string): SemNode[] => queryAllByRole(tree(), role, { name });
+/** Every node in drawing order. */
+const flatTree = (nodes: readonly SemNode[]): SemNode[] => nodes.flatMap((n) => [n, ...flatTree(n.children)]);
 /** The frame's text as one line: borders, the scrollbar and wrapping dropped, so a sentence reads whole. */
 const flat = (frame: string): string => frame.split('\n').map((l) => l.replace(/[│┌┐└┘─█▀▄]/g, ' ').trim()).join(' ').replace(/\s+/g, ' ');
 async function open(fx: string, cols = 80, rows = 24, o: Parameters<typeof renderPage>[0] = { page: 'computers' }): Promise<string> {
@@ -87,17 +91,12 @@ test('Check again after the browser check reads the setup and the list again, an
   expect(s!.failures).toEqual([]);
 }, 240_000);
 
-test('each state carries its mark on its title line', async () => {
+test('a state with nothing to sell carries its mark on its title line', async () => {
   // The terminal kit draws one mark per tone for an empty state (States.term.tsx emptyTone): "!" for the warn icon,
-  // "·" for every other icon. The error, check and info icons the web shows (ZeroState MARK) draw "·" here.
+  // "·" for every other icon. The error and info icons the web shows draw "·" here.
   const marks: ReadonlyArray<readonly [fx: string, mark: string, title: string]> = [
     ['emptyExpired', '·', strings['zero.expired.title']],
-    ['emptyCheckRefused', '·', strings['zero.checkRefused.title']],
-    ['emptyReviewDenied', '·', strings['zero.reviewDenied.title']],
-    ['emptyHeld', '!', strings['zero.held.title']],
-    ['emptyEmailChange', '!', strings['zero.emailChange.title']],
     ['emptyReinstalled', '!', strings['zero.reinstalled.title']],
-    ['emptyCheckPassed', '·', strings['zero.checkPassed.title']],
     ['emptyLimited', '·', strings['zero.empty.title']],
   ];
   for (const [fx, mark, title] of marks) {
@@ -131,13 +130,25 @@ test('the state starts right under the tabs, and the first read says what it doe
   expect(flat(slow), slow).toContain(strings['zero.loading']);
 }, 240_000);
 
-test('the invite field is named once and starts at the state\'s own edge', async () => {
-  const frame = await open('empty', 120, 40);
-  const lines = frame.split('\n');
-  expect(frame.split(strings['zero.invite.label']).length - 1, frame).toBe(1);
-  const title = lines.find((l) => l.includes(strings['zero.invite.title'])) ?? '';
-  const label = lines.find((l) => l.includes(strings['zero.invite.label'])) ?? '';
-  expect(label.indexOf(strings['zero.invite.label']), frame).toBe(title.indexOf(strings['zero.invite.title']));
+test('no server at all: the title, what both come with, both offers, "or", then the code\'s title and field, on all three views', async () => {
+  for (const [fx, path] of [['empty', '/computers'], ['emptyNoServer', '/computers/servers'], ['emptyNoProject', '/computers/projects']] as const) {
+    const frame = await open(fx, 120, 60, { page: 'computers', path });
+    const nodes = tree();
+    const at = (ok: (n: SemNode) => boolean): number => flatTree(nodes).findIndex(ok);
+    const places = [
+      at((n) => n.name === 'Linux desktop · Terminal · Files · Bots · AI · Web addresses'),
+      at((n) => n.name === offer['offer.shared.go']),
+      at((n) => n.name === offer['offer.metal.go']),
+      at((n) => n.name === offer['offer.or']),
+      at((n) => n.role === 'heading' && n.name === offer['offer.codeTitle']),
+      at((n) => n.role === 'textbox' && n.name === strings['zero.invite.label']),
+    ];
+    expect({ fx, title: flat(frame).includes(strings['zero.buy.title']) }, frame).toEqual({ fx, title: true });
+    expect(places, frame).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(s!.failures).toEqual([]);
+    s!.close(); s = null;
+  }
 }, 240_000);
 
 test('a login that may not get computers is told which login can', async () => {

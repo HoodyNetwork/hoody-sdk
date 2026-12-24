@@ -8,7 +8,7 @@
    again.                                                                     █
                                                                               █
  To                                                                           █
- Recipients are fixed on a reply.                                             ▀
+ Recipients are fixed on a reply.                                             █
  billing@acme.example.test
 
  Subject (read only)

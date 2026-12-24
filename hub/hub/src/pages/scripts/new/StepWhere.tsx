@@ -113,7 +113,7 @@ export function StepWhere(p: StepWhereProps) {
           suffix={tag ? <StatusPill tone={tag.tone}>{t(`flow.where.tag.${tag.word}`)}</StatusPill> : undefined}
         />
         {p.check.state === 'taken' ? (
-          <div>
+          <div data-act-slot="">
             <TextButton literal onPress={() => p.onUseFree((p.check as { free: string }).free)}>
               {t('flow.where.useFree', { route: p.check.free })}
             </TextButton>

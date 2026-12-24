@@ -32,6 +32,12 @@ const ownDomain = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-fact
 const OWN = /^Email on your own domain: you@yourdomain\.com$/;
 /** The email line's value: the words, or a dash. */
 const fact = (el: HTMLElement) => line(el).querySelector<HTMLElement>('[data-fact-value]')!;
+/** The open tip's rows once it shows: the label, the value and, where it has one, the small second line. */
+const tipRows = async () => {
+  const labels = await within(await screen.findByRole('dialog')).findAllByRole('term');
+  for (const dt of labels) expect(dt).toBeVisible();
+  return labels.map((dt) => [dt, ...(dt.nextElementSibling?.childNodes ?? [])].map((n) => n.textContent ?? ''));
+};
 /** An offer's included AI line. */
 const aiLine = (el: HTMLElement) => within(el).getByText('Included Hoody AI').closest('div')!;
 /** The texts of every alert on the screen, sorted. */
@@ -44,11 +50,11 @@ describe('the email line on the plan offers', () => {
     const plus = await card('Plus');
     const pro = await card('Pro');
     const bare = await card(strings['plans.bareMetal']);
-    await waitFor(() => expect(fact(free)).toHaveTextContent(/^3 mailboxes · 5 emails a day$/));
+    await waitFor(() => expect(fact(free)).toHaveTextContent(/^3 mailboxes @hoody\.email · 5 emails a day$/));
     // Each paid offer says its own plan's limits (the answer's paid_plans, by the plan's ai_tier).
-    expect(fact(plus)).toHaveTextContent(/^10 mailboxes · 50 emails a day$/);
-    expect(fact(pro)).toHaveTextContent(/^10 mailboxes · 250 emails a day$/);
-    expect(fact(bare)).toHaveTextContent(/^100 mailboxes · 2,000 emails a day$/);
+    expect(fact(plus)).toHaveTextContent(/^10 mailboxes @hoody\.email · 50 emails a day$/);
+    expect(fact(pro)).toHaveTextContent(/^10 mailboxes @hoody\.email · 250 emails a day$/);
+    expect(fact(bare)).toHaveTextContent(/^100 mailboxes @hoody\.email · 2,000 emails a day$/);
     // Named "Email" for a screen reader: the mail glyph carries the name.
     for (const c of [free, plus, bare]) expect(within(line(c)).getByRole('img', { name: strings['plans.email'] })).toBeTruthy();
     // A paid offer: the email line, its own-domain line, then its included AI line.
@@ -63,7 +69,10 @@ describe('the email line on the plan offers', () => {
     const free = await card(strings['plans.free']);
     (await within(fact(free)).findByRole('button', { name: /3 mailboxes/ })).focus();
     await userEvent.keyboard('{Enter}');
-    expect(await screen.findByText(/^Each account can send up to 5 emails a day\. Storage: .+ per mailbox\. Own domains: not included\. Forwarding: no\. Mail kept: 180 days\.$/)).toBeVisible();
+    expect(await tipRows()).toEqual([
+      ['Addresses', 'you@hoody.email'], ['Sending', 'Up to 5 emails a day'], ['Storage', expect.stringMatching(/^\d+ MB per mailbox$/)],
+      ['Own domains', 'Not included'], ['Forwarding', 'No'], ['Mail kept', '180 days'],
+    ]);
   });
 
   it('a plan with own domains says it in plain sight on its own line: the paid offers and the Bare metal band, not Free', async () => {
@@ -109,19 +118,23 @@ describe('the email line on the plan offers', () => {
     await renderPage(page, { path: '/billing' });
     const plus = await card('Plus');
     await userEvent.click(await within(fact(plus)).findByRole('button', { name: /10 mailboxes/ }));
-    // Plus sends up to 50 a day from the start (its ramp starts at its limit): the limit is the tip's first sentence.
-    const tip = await screen.findByText(/^Each account can send up to 50 emails a day\. Storage: .+ per mailbox\. Own domains: 1\. Forwarding: yes\. Mail kept: until you delete it\.$/);
-    expect(tip).toBeVisible();
+    // Plus sends up to 50 a day from the start (its ramp starts at its limit): no second line under it.
+    expect(await tipRows()).toEqual([
+      ['Addresses', 'you@hoody.email'], ['Sending', 'Up to 50 emails a day'], ['Storage', '2 GB per mailbox'],
+      ['Own domains', '1'], ['Forwarding', 'Yes'], ['Mail kept', 'Until you delete it'],
+    ]);
     expect(screen.getByRole('link', { name: strings['plans.emailUsage'] })).toHaveAttribute('href', expect.stringMatching(/\/mail\/usage$/));
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByText(/Storage: /)).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Storage', { selector: 'dt' })).toBeNull());
   });
 
   it('Pro\'s tip gives Pro\'s own limits: 250 a day, starting at 50 for new accounts, and 3 own domains', async () => {
     await renderPage(page, { path: '/billing' });
     const pro = await card('Pro');
     await userEvent.click(await within(fact(pro)).findByRole('button', { name: /10 mailboxes/ }));
-    expect(await screen.findByText(/^Each account can send up to 250 emails a day, starting at 50 for new accounts\. Storage: .+ per mailbox\. Own domains: 3\. Forwarding: yes\. Mail kept: until you delete it\.$/)).toBeVisible();
+    const rows = await tipRows();
+    expect(rows[1]).toEqual(['Sending', 'Up to 250 emails a day', 'New accounts start at 50 a day']);
+    expect(rows[3]).toEqual(['Own domains', '3']);
   });
 
   it('without paid_plans in the answer, each paid offer says the subserver plan\'s limits, as before', async () => {
@@ -130,8 +143,8 @@ describe('the email line on the plan offers', () => {
     await renderPage(page, { path: '/billing' });
     const plus = await card('Plus');
     const pro = await card('Pro');
-    await waitFor(() => expect(fact(plus)).toHaveTextContent(/^10 mailboxes · 500 emails a day$/));
-    expect(fact(pro)).toHaveTextContent(/^10 mailboxes · 500 emails a day$/);
+    await waitFor(() => expect(fact(plus)).toHaveTextContent(/^10 mailboxes @hoody\.email · 500 emails a day$/));
+    expect(fact(pro)).toHaveTextContent(/^10 mailboxes @hoody\.email · 500 emails a day$/);
   });
 
   it('a plan paid_plans leaves out reads the subserver plan\'s limits; the other keeps its own', async () => {
@@ -140,18 +153,18 @@ describe('the email line on the plan offers', () => {
     await renderPage(page, { path: '/billing' });
     const plus = await card('Plus');
     const pro = await card('Pro');
-    await waitFor(() => expect(fact(plus)).toHaveTextContent(/^10 mailboxes · 40 emails a day$/));
-    expect(fact(pro)).toHaveTextContent(/^10 mailboxes · 250 emails a day$/);
+    await waitFor(() => expect(fact(plus)).toHaveTextContent(/^10 mailboxes @hoody\.email · 40 emails a day$/));
+    expect(fact(pro)).toHaveTextContent(/^10 mailboxes @hoody\.email · 250 emails a day$/);
   });
 
   it('the receiving no-server plan (the API\'s default answer) reads one mailbox, receive only, in the quiet line', async () => {
     await renderPage(page, { path: '/billing' });
     await card(strings['plans.free']);
-    expect(await screen.findByText(/^Without a server: 1 mailbox · receive only$/)).toBeVisible();
+    expect(await screen.findByText(/^Without a server: 1 mailbox @hoody\.email · receive only$/)).toBeVisible();
     expect(screen.queryByText(/^Without a server: no email$/)).toBeNull();
   });
 
-  it('a no-server plan staff set to no mailbox still says no email in that line', async () => {
+  it('a no-server plan with no mailbox still says no email in that line', async () => {
     const NONE = MAIL_PLANS.no_server as MailPlanLimits;
     fx.mail = { data: { ...MAIL_PLANS, no_server: { ...NONE, max_mailboxes: 0 } } satisfies MailPlans };
     await renderPage(page, { path: '/billing' });

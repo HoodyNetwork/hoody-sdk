@@ -1,24 +1,24 @@
  Get a computer                                                       [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
- │ ( ) A new computer                 │ │ (•) A copy of one of yours         │█
- │     Start with Debian 13.          │ │     Same files, on the same        │█
- │                                    │ │     server.                        │█
- └────────────────────────────────────┘ └────────────────────────────────────┘█
-                                                                              █
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Copy from                       │ / Search                                   █
-                                  ( ) █ atlas Running                         █
-                                                                   Swift Otter█
-                                  ( ) █ borealis Running                      █
-                                                                   Bright Lynx█
-                                  ( ) █ cedar Stopped                         █
-                                                                   Swift Otter█
-                                  ( ) █ dune Starting
-                                                                    Vivid Hawk
-                                  ( ) █ ember Failed
-                                                                   Bright Lynx
-                                  ( ) █ fjord Paused
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ ( ) A new computer                 │ │ (•) A copy of one of yours         │
+ │     Start with Debian 13.          │ │     Same files, on the same        │
+ │                                    │ │     server.                        │
+ └────────────────────────────────────┘ └────────────────────────────────────┘
+
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Copy from                       │ / Search
+                                  ( ) █ atlas    Swift Otter         ● Running
+                                  ( ) █ borealis Bright Lynx         ● Running
+                                  ( ) █ cedar    Swift Otter         ● Stopped
+                                  ( ) █ dune     Vivid Hawk          ● Starting
+                                  ( ) █ ember    Bright Lynx         ✗ Failed
+                                  ( ) █ fjord    Vivid Hawk          ● Paused
+                                  ( ) █ granite  Swift Otter         ● Running
+                                  ( ) █ harbor   Vivid Hawk          ● Running
+
+
+
  ──────────────────────────────────────────────────────────────────────────────
  Pick the computer to copy.                                [Cancel]  Make copy

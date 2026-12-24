@@ -10,26 +10,26 @@
  Vault                 │  │ i Realm Personal · Choosing this realm's memory host… ·   Use this computer   Hide details
                        │  │   memory on
 On atlas ▾             │
- Programs              │    ── Memory on or off ─────────────────────────────────────────────────────────────────────
+ Programs              │    ─────────────────────────────────────────────────────────────────────────────────────────
  Schedules             │
- Scripts               │    Agents remember what they       [■ on ]
- Logs                  │    learn in realm Personal
- Tunnels               │    Turns memory on or off for
- Notes                 │    every agent in realm Personal
-▌AI                    │    on atlas. What is stored
- VMs                   │    stays.
-                       │
-                       │
-                       │
+ Scripts               │    Agents remember what they learn in realm Personal                                [■ on ]
+ Logs                  │    Turns memory on or off for every agent in realm Personal on atlas. What is
+ Tunnels               │    stored stays.
+ Notes                 │
+▌AI    Waiting for you │
+ VMs                   │
                        │
                        │    Memory hosts
-                       │    State                Choosing a memory host   Computers             atlas · this computer
-Account                │    ───────────────────────────────────────────   ───────────────────────────────────────────
- Plans & Billing       │
+                       │    State      Choosing a memory host             Computers  atlas · this computer
+                       │
+                       │
+                       │  ✗ Memory for realm Personal can't be read right now
+Account                │    Try again in a moment. Nothing was changed.
+ Plans & Billing       │    [Try again]
  Referrals             │
- Keys and tokens       │  ✗ Memory for realm Personal can't be read right now
- API                   │    Try again in a moment. Nothing was changed.
- Notifications      26 │    [Try again]
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │

@@ -1,0 +1,17 @@
+{
+  "title": "Tarif kaufen",
+  "about": "Du fügst einen separaten Server hinzu.",
+  "question": "Wo soll dein Server stehen?",
+  "fixed": "Der Standort eines Servers lässt sich später nicht ändern.",
+  "auto": "Automatisch",
+  "autoLine": "Aktuell ist das Deutschland. Der Standort steht fest, sobald du bestätigst.",
+  "one": "Standort deines Servers",
+  "full": "Voll",
+  "germany": "Deutschland",
+  "singapore": "Singapur",
+  "then": "Danach jeden Monat",
+  "reason": "Lade dein Wallet zuerst um 6,80 $ auf.",
+  "done": "Plus gehört dir",
+  "paid": "Bezahlt bis 11. Dezember.",
+  "in": "Dein neuer Server steht in Deutschland."
+}

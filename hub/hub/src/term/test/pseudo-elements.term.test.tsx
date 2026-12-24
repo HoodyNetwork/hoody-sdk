@@ -89,14 +89,19 @@ test('the real stylesheets: a command line gets its prompt (kit/data/Ids.module.
   expect(f.filter((l) => l !== '')).toEqual(['$ hoody login']);
 }, 120_000);
 
-test('the real stylesheets: the Files bar, stacked, breaks before its actions (files.module.css `.barStacked .barActions::before` on a display: contents group)', async () => {
-  const F = 'pages/files/files.module.css';
-  const c = (n: string): string => `${F}#${n}`;
+test('a bar, stacked, breaks before its actions (`.barStacked .barActions::before` with flex-basis: 100% on a display: contents group)', async () => {
   clearStyleLedger();
-  setStyleTable(resolverFor(buildTable({ width: 'narrow', only: [F] }).table));
+  setStyleTable(resolverFor(tableOf(`
+    .bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .crumbs { min-width: 0; overflow: hidden; }
+    .barActions { display: contents; }
+    .barActions > :first-child { margin-inline-start: auto; }
+    .barStacked { flex-wrap: wrap; }
+    .barStacked .barActions::before { content: ''; flex-basis: 100%; height: 0; }
+  `)));
   const bar = (stacked: boolean): ReactElement => (
     <Box dir="column" width={60} height={4}>
-      <div className={stacked ? `${c('bar')} ${c('barStacked')}` : c('bar')}><span>Up</span><span className={c('crumbs')}>/home</span><div className={c("barActions")}><button>Find</button><button>New folder</button></div></div>
+      <div className={stacked ? `${cls('bar')} ${cls('barStacked')}` : cls('bar')}><span>Up</span><span className={cls('crumbs')}>/home</span><div className={cls('barActions')}><button>Find</button><button>New folder</button></div></div>
     </Box>);
   t = await drawTest(bar(false), { width: 60, height: 4 });
   const one = (await t.settle()).split('\n').map((l) => l.trimEnd()).filter((l) => l !== '');

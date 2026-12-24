@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]
  Home                  │ Buy ada-studio.com                                                                   [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │                                                                                              █
- Bots                  │ Term                                                                                         █
- Email                 │ │ 1 year ▾                                                                                   █
-▌Domains               │                                                                                              █
- Board                 │ [x] Renew automatically from my wallet, 35 days before it expires                            █
- Demo                  │                                                                                              █
- Vault                 │ Registered to                                                                                █
-                       │ │ Someone new: enter their details ▾                                                         █
-On this computer       │                                                                                              █
- Programs              │ [x] Save these details as a contact for next time                                            █
- Schedules             │                                                                                              █
- Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Logs                  │ Owner                                                                                        █
- Tunnels               │ We don't verify the owner's name, phone or address, but please use real ones: they're how you█
- Notes                 │ prove a domain is yours. The owner email usually has to be confirmed through a link sent to  █
- AI                    │ it, and a domain can be paused until it is.                                                  █
- VMs                   │                                                                                              ▀
-                       │ First name
-                       │ │ ___________________________________________________________________________________________
+ Bots                  │   You buy                                                                                    █
+ Email                 │   ada-studio.com                                                                             █
+▌Domains               │   Includes Hoody DNS for records and pointing.                                               █
+ Board                 │                                                                                              █
+ Demo                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Vault                 │ How many years?                                                                              █
+                       │                                                                                              █
+On this computer       │ │ 1 year ▾                                                                                   █
+ Programs              │                                                                                              █
+ Schedules             │ [x] Renew automatically from my wallet, 35 days before it expires                            █
+ Scripts               │                                                                                              █
+ Logs                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Tunnels               │ Who will own it?                                                                             █
+ Notes                 │                                                                                              █
+ AI                    │ Registered to
+ VMs                   │ │ Someone new: enter their details ▾
                        │
-                       │ Last name
-                       │ │ ___________________________________________________________________________________________
+                       │ [x] Save these details as a contact for next time
                        │
-Account                │ Organisation (optional)
- Plans & Billing       │ │ ___________________________________________________________________________________________
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Owner
+                       │ We don't verify the owner's name, phone or address, but please use real ones: they're how you
+Account                │ prove a domain is yours. The owner email usually has to be confirmed through a link sent to
+ Plans & Billing       │ it, and a domain can be paused until it is.
  Referrals             │
- Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────
- API                   │ How to reach the owner
+ Keys and tokens       │ First name
+ API                   │ │ ___________________________________________________________________________________________
  Notifications         │
- Account               │ Email
-                       │ │ ada@example.com
+ Account               │ Last name
+                       │ │ ___________________________________________________________________________________________
  + Rent servers        │
- Guide                 │ Phone
- Support               │ │ [Code ▾] __________________________________________________________________________________
+ Guide                 │ Organisation (optional)
+ Support               │ │ ___________________________________________________________________________________________
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ Accept the agreement first.                                         [Cancel]   Buy for $18.99
+hub.example.test       │ Accept the agreement first.                          [Cancel]   Buy ada-studio.com for $18.99
  Page shortcuts paused

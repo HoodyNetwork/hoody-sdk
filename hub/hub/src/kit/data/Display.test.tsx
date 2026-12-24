@@ -91,7 +91,8 @@ describe('Tag and Monogram', () => {
         <Tag tone="warn">Needs a key</Tag>
       </>,
     );
-    expect(screen.getByText('Needs a key').className).not.toBe(screen.getByText('Included').className);
+    const tag = (words: string) => screen.getByText(words).closest('[data-hx-tag]')!;
+    expect(tag('Needs a key').className).not.toBe(tag('Included').className);
   });
 
   it('a removable tag has a remove button named with its label that calls onRemove', () => {

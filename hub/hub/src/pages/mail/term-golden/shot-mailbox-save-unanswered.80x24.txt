@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Addresses › ada@hoody.email
+ ada@hoody.email
+ ◷ This change may have gone through.            [Check again]  [Stop tracking]
+  Name and signature   AI filter   Auto-reply   Sharing    3 ›
+ ━━━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────
+ ── Name and signature ───────────────────────────────────────────────────────█
+ Display name                                                                 █
+ │ Ada Lovelace                                                               ▀
+ The name people see next to your address.
+ Signature
+ │ Ada
+   Sent from Hoody
+
+
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Plus addressing                  ┌────────────────────────────────────── F6 ─┐
+ Add +anything before the @ (you+s│ ◷ This may have gone through    × Dismiss │
+ you, tagged so you can filter it.│ It may have gone through. Check before    │
+                                  │ you try again.                            │
+ ◷ May have gone through          │ Details  [Check again]                    │
+ ── AI filter ────────────────────└───────────────────────────────────────────┘
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

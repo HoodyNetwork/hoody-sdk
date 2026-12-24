@@ -1,7 +1,7 @@
  ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Bots  Esc
  Computers             │  Chief  ● Waiting for you                                                         [■ Stop] [⋯]
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
  Email               3 │    ┌─ ! Needs you ─────────────────────────────────────────────────────────────────────────┐
  Domains               │    │  Allow this action?  Use a tool                                                       │
@@ -11,15 +11,15 @@
                        │    │ [Deny n]  [Allow once y]  Add a reason                                                │
 On atlas ▾             │    └───────────────────────────────────────────────────────────────────────────────────────┘
  Programs              │
- Schedules             │   Messages   Tasks · 2   Chat apps · 2   Link and keys
- Scripts               │  ───────────────────────━━━━━━━━━━━━━━━───────────────────────────────────────────────────────
+ Schedules             │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Scripts               │  ───────────────────────━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────
  Logs                  │
  Tunnels               │    ── Chat apps ───────────────────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─
  Notes                 │    3 apps · 2 waiting for you · 4 people · 3 chats
- AI                    │      App                 Kind        State        Needs you
- VMs                   │      Support chat        Telegram    ● Running    No home chat        [Choose a home chat] ⋯
-                       │      Team workspace      Slack       ● No owner   No owner yet                [Owner code] ⋯
-                       │      Community server    Discord     ● Paused     Nothing                         [Manage] ⋯
+ AI    Waiting for you │      App                    Kind     State        Needs you
+ VMs                   │      Support chat           Telegram ● Running    No home chat        [Choose a home chat] ⋯
+                       │      Team workspace         Slack    ● No owner   No owner yet                [Owner code] ⋯
+                       │      Community server       Discord  ● Paused     Nothing                         [Manage] ⋯
                        │
                        │
                        │

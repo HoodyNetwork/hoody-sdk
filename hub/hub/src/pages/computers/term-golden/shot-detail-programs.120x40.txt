@@ -4,34 +4,34 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
- Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
  Vault                 │  ───────────────────────────────────────────────────━━━━━━━━━━────────────────────────────────
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-On atlas ▾             │  │ ✓Running 1 web                                                                            │
- Programs              │  │ ✗Needs a look 1 worker                                                                    │
- Schedules             │  │ Stopped 1 cron-sync                                                                       │
- Scripts               │  │ System programs 3 All running                                                             │
- Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Tunnels               │  ── Programs ──────────────────────────────────────────── [+ New program…]  + Launch an app  ─
- Notes                 │  What keeps running in the background on atlas. Start, stop or restart a
- AI                    │  program, or read its logs.
- VMs                   │  / Search programs                                                     6 programs  [↻ Refresh]
-                       │
+                       │  ✓ Running          1 · web
+On atlas ▾             │  ✗ Needs a look     1 · worker
+ Programs              │    Stopped          1 · cron-sync
+ Schedules             │    System programs  3 · All running
+ Scripts               │
+ Logs                  │  ── Programs ──────────────────────────────────────────── [+ New program…]  + Launch an app  ─
+ Tunnels               │  What keeps running in the background on atlas. Start, stop or restart a
+ Notes                 │  program, or read its logs.
+ AI    Waiting for you │  / Search programs                                                     6 programs  [↻ Refresh]
+ VMs                   │
                        │  ▾ Needs a look · 1
                        │          worker                                                            ✗ Failed  [Start] ⋯
                        │          Starts at boot Logs ›
                        │
                        │  ▾ Running · 1
-Account                │          web                                                               ● Running         ⋯
- Plans & Billing       │          Up 3d 2h · Port 3000 · Starts at boot Logs ›
- Referrals             │
- Keys and tokens       │  ▾ Stopped · 1
- API                   │          cron-sync                                                         ● Stopped [Start] ⋯
- Notifications      26 │          Not started at boot Logs ›
- Account               │
-                       │  ▸ System programs · 3
+                       │          web                                                               ● Running         ⋯
+Account                │          Up 3d 2h · Port 3000 · Starts at boot Logs ›
+ Plans & Billing       │
+ Referrals             │  ▾ Stopped · 1
+ Keys and tokens       │          cron-sync                                                         ● Stopped [Start] ⋯
+ API                   │          Not started at boot Logs ›
+ Notifications      26 │
+ Account               │  ▸ System programs · 3
+                       │
  + Rent servers        │
  Guide                 │
  Support             2 │

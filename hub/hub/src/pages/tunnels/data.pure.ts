@@ -1,7 +1,7 @@
 // The Tunnels page's queries and computer read (split out of data.ts so the terminal build shares them; the notes are at
 // the top of data.ts). One query object each (defineQuery at module scope), never re-created. data.ts re-exports the
 // public names and keeps useTunnels; overviewQ, sessionsQ and healthQ are for data.ts.
-import { computerState, defineQuery, fixtureComputer, fixtureModeActive, programRoutes, useCurrentComputer, type ProgramOverviewWire, type Target } from '@core';
+import { computerSel, computerStanding, computerState, type ComputerStanding,defineQuery, fixtureComputer, fixtureModeActive, programRoutes, useCurrentComputer, type ProgramOverviewWire, type Target } from '@core';
 import { useShellData } from '@kit';
 import { parseBindings, parseHealth, parseSessions, parseTunnels, tunnelProgram, type ProgramGate } from './logic';
 import { routes } from './routes';
@@ -14,9 +14,11 @@ export const OVERVIEW_MS = 30_000;
 export interface Computer {
   id: string;
   name: string;
-  /** How other pages address it in a URL: the name and the last four hex of the id (never the full id). */
+  /** How a link to another page names it (core computerSel, never the full id); '' while its name is not known. */
   handle: string;
   running: boolean;
+  /** How it stands (core computerStanding), for the words of one that is not running. */
+  lifecycle?: ComputerStanding;
 }
 
 /** The shown computer (the shell's), as Programs reads it. With none shown, `read` carries the shell's computer list
@@ -27,11 +29,11 @@ export function useComputer(): { data: Computer | null; target: Target | null; r
   if (!target) return shell.computersRead ? { data: null, target, read: shell.computersRead } : { data: null, target };
   const id = target.container.id;
   const row = shell.computers.find((c) => c.id === id);
-  const handle = (name: string) => (name ? `${name}.${id.slice(-4)}` : '');
-  if (row) return { data: { id, name: row.name, handle: handle(row.name), running: row.running ?? true }, target };
+  const handle = (name: string) => (name ? computerSel({ id, name }) : '');
+  if (row) return { data: { id, name: row.name, handle: handle(row.name), running: row.running ?? true, ...(row.lifecycle ? { lifecycle: row.lifecycle } : {}) }, target };
   // Fixture mode only (live-ends / live-pages guards): a live page never reads the fixture world, in any build.
   const w = fixtureModeActive() ? fixtureComputer(id) : undefined;
-  return { data: { id, name: w?.name ?? '', handle: handle(w?.name ?? ''), running: w ? computerState(w.status) === 'running' : true }, target };
+  return { data: { id, name: w?.name ?? '', handle: handle(w?.name ?? ''), running: w ? computerState(w.status) === 'running' : true, ...(w ? { lifecycle: computerStanding(w) } : {}) }, target };
 }
 
 // The daemon is program index 1; the same key as Programs' overview read (one cache entry, each page its own select).

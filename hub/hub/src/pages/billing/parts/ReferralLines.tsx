@@ -1,6 +1,6 @@
 // The wallet band's Referral credit and owed rows (WalletRail.tsx), in their own module so the terminal can lay them out
 // itself (ReferralLines.term.tsx: the sentence wraps, the links follow on their own row).
-import { FaqLink, Ledger, Row, Stack, TextButton, followPageLink, useGo, usePageLink } from '@kit';
+import { Button, FaqLink, Ledger, Row, Stack, followPageLink, useGo, usePageLink } from '@kit';
 import { type Balance } from '../data';
 import { centsFromUsd, usd } from '../logic';
 import { pageFaq } from '../faq';
@@ -46,7 +46,9 @@ export function ReferralLines({ t, balance }: { t: T; balance: Balance }) {
         ]}
       />
       <Row gap={3} wrap>
-        {referrals && <TextButton onPress={() => followPageLink(referrals, go)}>{t('referralLink')}</TextButton>}
+        {referrals && (
+          <Button variant="ghost" size="sm" onPress={() => followPageLink(referrals, go)}>{t('referralLink')}</Button>
+        )}
         <FaqLink item={byId.walletCredit}>{t('credit.more')}</FaqLink>
       </Row>
     </Stack>

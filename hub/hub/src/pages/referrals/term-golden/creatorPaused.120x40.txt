@@ -16,7 +16,7 @@ On atlas ▾             │                                                    
  Logs                  │  Your own codes                                                                              █
  Tunnels               │  maya-builds  Your own                                                                       █
  Notes                 │                                                                                              █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │  ── Referral credit ─────────────────────────────────────────────────────────── [Withdraw…] ─█
                        │  Available                                         $12.40                                    █
                        │    Spent first on servers.                                                                   █
@@ -32,9 +32,9 @@ Account                │    Why credit is held                                
  Notifications      26 │  ── People you invited ──────────────────────────────────────────────────────────────────────
  Account               │  ────────────────────────────────────────────────────────────────────────────────────────────
                        │
- + Rent servers        │  Signed up ⓘ                     7
+ + Rent servers        │  Signed up                                    7
  Guide                 │  used one of your codes
  Support             2 │
-                       │  Paying ⓘ                        Fewer than 3
+                       │  Paying ⓘ                                     Fewer than 3
 hub.example.test       │  made a qualifying payment
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

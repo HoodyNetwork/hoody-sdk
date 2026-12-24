@@ -1,3 +1,24 @@
+/* The well's corner, its inner corner (the corner less the line) and a control's corner (--r-1, which a "here" pulse
+   rounds by). Registered as lengths, so a look's unitless 0 (the default look's --r-0, Swiss's --r-1) resolves to 0px:
+   every max() and inset that reads them stays valid in every look. */
+@property --faq-mark-r {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --faq-r {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --faq-in-r {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
 /* FAQ rows keep their two-column disclosure layout. Align their text and heading with the table inset. */
 .faq {
   --ring-gap: var(--hx-faq-well);
@@ -8,6 +29,15 @@
   flex-direction: column;
   min-width: 0;
   border: var(--bw) solid var(--hx-faq-border);
+
+  /* A content container's corner, never cut (tokens.css corner roles). Nothing is clipped (a focus ring may stand
+     outside the well): what paints to its edge rounds inside its corner instead (--faq-in-r, the corner less the line),
+     the title bar at the top and the bottom row's cells below. */
+  --faq-mark-r: var(--r-1);
+  --faq-r: var(--r-card);
+  --faq-in-r: max(0px, var(--faq-r) - var(--bw));
+
+  border-radius: var(--r-card);
   background: var(--hx-faq-well);
   scroll-margin-block-start: var(--sp-4);
 }
@@ -16,6 +46,8 @@
   margin: 0;
   padding: var(--sp-3) var(--sp-4);
   border-block-end: var(--bw) solid var(--hx-faq-bar-line);
+  border-start-start-radius: var(--faq-in-r);
+  border-start-end-radius: var(--faq-in-r);
   background: var(--hx-faq-bar-bg);
   color: var(--hx-ink);
   font: var(--t-group);
@@ -45,6 +77,10 @@
 
   position: relative;
   min-inline-size: 0;
+
+  /* A bottom-row cell's round corners (below); none elsewhere. */
+  border-end-start-radius: var(--faq-cell-ees, 0);
+  border-end-end-radius: var(--faq-cell-eee, 0);
   scroll-margin-block-start: var(--sp-4);
 }
 
@@ -52,9 +88,54 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
+/* The bottom row meets the well's round corners (an open card's plate, a "here" pulse): the last cell always takes the
+   end corner, and the start corner in one column or when it spans the row; in two columns with an even count the
+   start corner is the cell before it. The two corners are custom properties (--faq-cell-ees, --faq-cell-eee), so the
+   open card's focus overlay and its forced-colours bar follow them. */
+.item:last-child {
+  --faq-cell-eee: var(--faq-in-r);
+}
+
+.items:not(:has(> .item:nth-child(4))) > .item:last-child,
+.item:last-child:nth-child(odd) {
+  --faq-cell-ees: var(--faq-in-r);
+}
+
+@container faq (width < 860px) {
+  .item:last-child {
+    --faq-cell-ees: var(--faq-in-r);
+  }
+}
+
+/* A phone's long list: the button for all questions has the well's last row, so the question above it has no corner. */
+.all {
+  padding: var(--sp-3) var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.items:not(:last-child) > .item:last-child {
+  --faq-cell-ees: 0px;
+  --faq-cell-eee: 0px;
+}
+
+/* A "here" pulse (here.css, which rounds what it marks by --r-1) keeps the well's corners: a bottom-row card its round
+   bottom corners, the whole well its own corner (never less than --r-1, so the default look pulses as it did). */
+.items > .item[data-hub-here] {
+  border-end-start-radius: max(var(--faq-mark-r), var(--faq-cell-ees, 0px));
+  border-end-end-radius: max(var(--faq-mark-r), var(--faq-cell-eee, 0px));
+}
+
+.faq[data-hub-here] {
+  border-radius: max(var(--faq-mark-r), var(--faq-r));
+}
+
 @container faq (width >= 860px) {
   .items:has(> .item:nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .items:has(> .item:nth-child(4)) > .item:nth-last-child(2):nth-child(odd) {
+    --faq-cell-ees: var(--faq-in-r);
   }
 
   .items:has(> .item:nth-child(4)) .item + .item {
@@ -210,6 +291,10 @@
 .item[data-expanded]:has(:is(h2, h3, h4, h5, h6) > button[data-focus-visible])::after {
   position: absolute;
   inset: var(--sp-1);
+
+  /* Concentric with a bottom-row card's round corner, so the ring stays inside the well. */
+  border-end-start-radius: max(0px, var(--faq-cell-ees, 0px) - var(--sp-1));
+  border-end-end-radius: max(0px, var(--faq-cell-eee, 0px) - var(--sp-1));
   box-shadow: var(--focus-ring);
   content: '';
   pointer-events: none;
@@ -307,6 +392,14 @@
   text-decoration: underline;
 }
 
+/* On a coarse pointer the link keeps its touch-sized box (Link.module.css), but the box takes one text line's height in
+   the sentence, so it never pushes the lines of its paragraph apart. */
+@media (pointer: coarse) {
+  .inText > a {
+    margin-block: calc((1lh - var(--touch-min)) / 2);
+  }
+}
+
 /* Forced colors (Windows high contrast) drop box-shadow, so the focus ring above would vanish: a solid outline in the
    system Highlight colour instead (as Button's). */
 @media (forced-colors: active) {
@@ -319,7 +412,7 @@
      layer, which takes no room from the card. */
   .item[data-expanded]::before {
     position: absolute;
-    inset-block: 0;
+    inset-block: 0 var(--faq-cell-ees, 0); /* it stops above a bottom-row card's round start corner */
     inset-inline-start: 0;
     border-inline-start: var(--hx-faq-bar-w) solid CanvasText;
     content: '';

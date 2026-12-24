@@ -12,11 +12,11 @@
 On atlas ▾             │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
  Programs              │  │                                           │  │   Rental ends Nov 14, 2026                │█
  Schedules             │  │                                           │  │                                           │█
- Scripts               │  │   Use your balance for servers and        │  │ S Swift Otter                             │█
- Logs                  │  │   renewals.                               │  │   Renews Nov 22, 2026                     │█
- Tunnels               │  │   Review AI usage Reservation history     │  │                                           │█
- Notes                 │  └───────────────────────────────────────────┘  │ Manage servers and renewals               │
- AI                    │                                                 └───────────────────────────────────────────┘
+ Scripts               │  │   Pays for servers and domains. Bonus     │  │ S Swift Otter                             │█
+ Logs                  │  │   and Referral credit normally pay for    │  │   Renews Nov 22, 2026                     │█
+ Tunnels               │  │   servers only.                           │  │                                           │█
+ Notes                 │  │   Review AI usage Your reservations       │  │ Manage servers and renewals               │
+ AI    Waiting for you │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
  VMs                   │
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
                        │  │  GitHub bonus                                                                            │
@@ -27,11 +27,11 @@ On atlas ▾             │  │   $42.50                                  │ 
 Account                │
 ▌Plans & Billing       │
  Referrals             │  Your servers
- Keys and tokens       │  Dedicated servers don’t auto-renew. Choose Extend rental before the end date to pay from
- API                   │  your wallet. Adding funds alone won’t extend it. Turning on plan auto-renew is free. At
- Notifications      26 │  renewal we use referral credit, then your wallet balance. If it’s off or funds run short,
- Account               │  the server stops.
-                       │  What happens when auto-renew is off
+ Keys and tokens       │  Bare-metal servers end on the date shown unless you choose Extend rental. Adding funds alone
+ API                   │  doesn't extend them. Auto-renew is free to turn on. With it on, a plan renews from your
+ Notifications      26 │  wallet, never your card. If it is off or the balance is too low, the server stops on the
+ Account               │  date shown.
+                       │  How to cancel a server
  + Rent servers        │
  Guide                 │  / Search                   Filters ▾                                  7 servers  [↻ Refresh]
  Support             2 │

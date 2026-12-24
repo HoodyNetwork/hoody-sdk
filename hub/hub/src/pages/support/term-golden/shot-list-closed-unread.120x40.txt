@@ -3,12 +3,12 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects          ( ) All  ( ) Waiting for you  ( ) Waiting for support  (•) Closed
- Email               3 │  3 tickets  [↻ Refresh]  View options ▾
+ Email               3 │  3 tickets  [Mark every ticket read (2)]  [↻ Refresh]  View options ▾
  Domains               │
- Board                 │    Subject                          Category            Last message  Status
- Demo                  │  ▌ • Refund for the October charge  Billing               9 days ago  · Closed
- Vault                 │      How do I add a domain?         Networking            9 days ago  · Closed
-                       │      Old question about bots        Bots                  9 days ago  · Closed for good
+ Board                 │     Subject                        Category             Last message  Status
+ Demo                  │  ▌• Refund for the October charge  Billing                9 days ago  · Closed
+ Vault                 │     How do I add a domain?         Networking             9 days ago  · Closed
+                       │     Old question about bots        Bots                   9 days ago  · Closed for good
 On atlas ▾             │
  Programs              │
  Schedules             │  Questions
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  ▸ Why does my message look plain?
  Tunnels               │  ▸ Why is there a limit on tickets?
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

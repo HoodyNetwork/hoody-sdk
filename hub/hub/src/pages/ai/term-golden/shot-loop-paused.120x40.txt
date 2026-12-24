@@ -9,18 +9,18 @@
  Demo                  │
  Vault                 │
                        │
-On atlas ▾             │  Every                                  30 min   In chat                    Dependency updates
- Programs              │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Schedules             │  Runs                                  3 of 50   Started                          10 hours ago
- Scripts               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Logs                  │  Spent                                   $0.04   Last run                       12 minutes ago
- Tunnels               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Notes                 │
-▌AI                    │  Prompt                                                            Look for dependency updates
- VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Kept  Lives in the agent’s memory on atlas: it ends when its chat closes and is lost if the
-                       │        agent restarts.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  Every     30 min                                In chat   Dependency updates
+ Programs              │  Runs      3 of 50                               Started   10 hours ago
+ Schedules             │  Spent     $0.04                                 Last run  12 minutes ago
+ Scripts               │
+ Logs                  │  Prompt    Look for dependency updates
+ Tunnels               │  Kept      Lives in the agent’s memory on atlas: it ends when its chat closes and is lost if
+ Notes                 │            the agent restarts.
+▌AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
                        │
                        │
                        │

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
  ‹ 7   SSH keys   Emails   Elsewhere   This device   Questions
@@ -13,9 +13,9 @@
                      ada@laptop
    borealis          · No key
    cedar             RSA …lyCedar9
-   fjord             · No key                                                 █
-   granite           ED25519 …Granite7                                        ▀
-                     ci-deploy@build-runner-07.acme.example (rotated
+   fjord             · No key                                                 ▄
+   granite           ED25519 …Granite7                                        █
+                     ci-deploy@build-runner-07.acme.example (rotated          ▀
                      2026-11-01, owner platform team, read-only)
  ── Emails ───────────────────────────────────────────────────────────────────
  What Hoody also sends to your email address.

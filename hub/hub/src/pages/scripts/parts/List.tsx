@@ -78,15 +78,17 @@ export function useScriptsView(items: ScriptItem[] | undefined, computers: CompS
       }),
       col.accessor('calls', {
         header: t('col.calls'),
-        meta: { align: 'end', width: '176px', priority: 2 },
+        meta: { align: 'end', width: '176px', priority: 2, wraps: true },
+        // The failed calls stand under the count in the table (parts.module.css .calls), so no language cuts their number;
+        // a list row and the terminal say both on one line, with the dot between them.
         cell: (c) => {
           const v = c.getValue();
           if (v === null) return <span className={s.faint}>—</span>;
           const f = c.row.original.failed ?? 0;
           return (
-            <span>
+            <span className={s.calls}>
               {t('calls.today', { count: v })}
-              {f > 0 ? <span className={s.failedN}> · {t('calls.failedN', { count: f })}</span> : null}
+              {f > 0 ? <span className={s.failedN}><span className={s.callsDot}> · </span><bdi>{t('calls.failedN', { count: f })}</bdi></span> : null}
             </span>
           );
         },

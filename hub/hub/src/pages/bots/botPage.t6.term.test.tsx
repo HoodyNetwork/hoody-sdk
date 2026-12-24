@@ -7,7 +7,7 @@
 //   - Work at 80 columns keeps its State column; what a task waits on can be read whole from its focused clock.
 //   - Chat apps: State stays at 80 columns (the Kind gives way first); the Kind starts under its header.
 //   - A waiting card never takes the keyboard by itself (as on the web): not when the Bot is
-//     opened on it, not when it is drawn again on the same tab (Try again after a failed read, a read that recovers), not
+//     opened on it, not when a read fails and recovers (the pane and its card stay; the activity line says so), not
 //     when an overlay the Bot was opened into closes, and a held Enter from the list never answers it. Only a person who
 //     moves to Deny and presses it denies.
 import { afterEach, expect, test } from 'bun:test';
@@ -15,6 +15,7 @@ import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { focusedNode, semanticsOf } from '../../term/prim/semantics';
 import { queryClient } from '@core';
 import { withGateArm } from '@kit/agent/gateArm';
+import S from './strings.en.json';
 
 let s: PageSession | null = null;
 let unArm: (() => void) | null = null;
@@ -65,7 +66,7 @@ test('the header: the Fix reason carries the warn mark', async () => {
 
 test('Where this Bot lives: one sentence with the computer named in it', async () => {
   await open('idle');
-  const f = await press('+2');
+  const f = await press('Where this Bot lives');
   expect(f, f).toMatch(/This Bot runs on atlas\. It/);
   expect(f, f).not.toMatch(/This Bot {2,}atl/);
 }, 180_000);
@@ -84,15 +85,27 @@ test('the Restart confirm names the Bot', async () => {
 test('Work: a waiting state is never cut, carries the warn mark, and what it waits on follows the title', async () => {
   const f = await open('working', '&tab=work', 120, 40, 'Draft reply to a reader');
   const row = line(f, /Draft reply to a reader/);
-  expect(row, f).toContain('! Waiting for approval');
-  expect(row, f).toMatch(/Draft reply to a reader · Waiting/);
-  expect(row, f).not.toMatch(/Waiting for…/);
+  expect(row, f).toContain('! Needs approval');
+  // At this width the title keeps its room and what it waits on is cut (the clock's name says it whole).
+  expect(row, f).toMatch(/◷ Draft reply to a reader ·/);
+  expect(row, f).not.toMatch(/Needs…/);
 }, 180_000);
 
 test('Work at 80 columns: the State column stays, each state whole (the Computer gives way first)', async () => {
   const f = await open('working', '&tab=work', 80, 24, 'Draft reply');
   expect(f, f).toContain('● Working');
-  expect(f, f).toContain('! Waiting for approval');
+  expect(f, f).toContain('! Needs approval');
+}, 180_000);
+
+test('Work: a kept search hiding the task that needs approval says so, and Show all tasks shows it (the terminal keeps running)', async () => {
+  const f = await open('working', '&tab=work&wq=deploy%20log', 120, 40, 'Read deploy log');
+  // (The note wraps in the narrow column; its title is cut to the column once both tasks share the list.)
+  expect(f).toContain('waiting for you is hidden by');
+  expect(f).not.toContain('Draft reply to a rea');
+  const after = await press('Show all tasks');
+  expect(after).toContain('Draft reply to a rea');
+  expect(after).not.toContain('waiting for you is hidden by');
+  expect(after).toContain('Read deploy log');
 }, 180_000);
 
 test('Work: what a task waits on can be read whole, from its focused clock', async () => {
@@ -164,27 +177,39 @@ test('opened on a waiting card, the keyboard is not on it', async () => {
   await enterAnswersNothing();
 }, 180_000);
 
+// A read that fails after the Bot was read keeps the pane and its card where they are (measured live: a refresh's 503 blanked
+// the whole pane for a "Couldn't read this Bot" page); a notice says the refresh failed, the activity line that the computer is
+// not answering, and the card is not drawn again, so it never takes the keyboard.
+// The line's own words: the computer not answering, with or without work that may go on there.
+const unreachable = new RegExp([S['line.unreachable'], S['line.unreachableWork']].map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
-  test(`the card drawn again on the same tab (Try again after a failed read) does not take the keyboard (${cols}x${rows})`, async () => {
+  test(`a failed refresh keeps the card, says so, and its Try again does not give the card the keyboard (${cols}x${rows})`, async () => {
     await openGate(`/bots${SEL}`, cols, rows, 'Allow once');
     failViewRead();
-    await until(() => s!.frame.includes("Couldn't read this Bot"));
-    expect(s!.frame).toContain("Couldn't read this Bot");
+    await until(() => s!.frame.includes('refresh this Bot') && unreachable.test(s!.frame));
+    expect(s!.frame).toContain('refresh this Bot');
+    expect(s!.frame).toMatch(unreachable);
+    expect(s!.frame).not.toContain("Couldn't read this Bot");
     for (let i = 0; i < 80 && !/^Try again/.test(focused()); i++) await s!.keys.press('tab');
     expect(focused()).toMatch(/^Try again/);
     await s!.keys.press('return');
-    await until(() => s!.frame.includes('Allow once'));
+    await until(() => !s!.frame.includes('refresh this Bot'));
+    expect(s!.frame).not.toContain('refresh this Bot');
     expect(s!.frame).toContain('Allow once');
     await enterAnswersNothing();
   }, 180_000);
 }
 
-test('the card drawn again when a failed read recovers by itself does not take the keyboard', async () => {
+test('a failed refresh that recovers by itself does not give the card the keyboard', async () => {
   await openGate(`/bots${SEL}`, 120, 40, 'Allow once');
   failViewRead();
-  await until(() => s!.frame.includes("Couldn't read this Bot"));
+  await until(() => s!.frame.includes('refresh this Bot') && unreachable.test(s!.frame));
+  expect(s!.frame).toContain('refresh this Bot');
+  expect(s!.frame).toMatch(unreachable);
   void viewQuery()?.fetch();
-  await until(() => s!.frame.includes('Allow once'));
+  await until(() => !s!.frame.includes('refresh this Bot') && !unreachable.test(s!.frame));
+  expect(s!.frame).not.toContain('refresh this Bot');
+  expect(s!.frame).not.toMatch(unreachable);
   expect(s!.frame).toContain('Allow once');
   await enterAnswersNothing();
 }, 180_000);
@@ -197,6 +222,17 @@ for (const extra of ['&do=stop', '&settings=model', '&do=delete']) {
     await enterAnswersNothing();
   }, 180_000);
 }
+
+// The page's guard of a changed approval (kit useGateArm) counts drawn frames in a browser. A terminal has none: its clean-up
+// must not even name them, or the whole Hub ends when the Bot is left.
+test('a Bot that waits for an approval can be left again: the list comes back and no browser global was touched (80x24)', async () => {
+  await openGate(`/bots${SEL}`, 80, 24, 'Allow once');
+  for (let i = 0; i < 5 && s!.frame.includes('Allow once'); i++) { await s!.keys.press('escape'); await sleep(300); await s!.settle(); }
+  expect(s!.frame).not.toContain('Allow once');
+  expect(s!.frame).toContain('Support');
+  expect(s!.traps, s!.trapsAt.join('\n')).toEqual([]);
+  expect(s!.failures).toEqual([]);
+}, 180_000);
 
 test('Enter held on the list row opens the Bot and never answers its card (80x24)', async () => {
   await openGate('/bots', 80, 24, 'Chief');

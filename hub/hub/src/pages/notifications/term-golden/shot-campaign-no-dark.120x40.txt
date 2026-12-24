@@ -16,7 +16,7 @@ On atlas ▾             │  follow what we build next.
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

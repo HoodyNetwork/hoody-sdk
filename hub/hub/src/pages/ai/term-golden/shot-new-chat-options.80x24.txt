@@ -16,9 +16,9 @@
  everything on: it approves                                                   █
  actions for you, though some                                                 █
  can still ask. Turn it off in                                                █
- the chat, or pick Ask every
+ the chat, or pick Ask every                                                  ▀
  time here.
 
- Automatic review                [□ off]
+ Automatic review                                                     [□ off]
  ──────────────────────────────────────────────────────────────────────────────
                                                                           Done

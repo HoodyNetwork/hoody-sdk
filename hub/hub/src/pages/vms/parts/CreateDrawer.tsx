@@ -278,6 +278,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     <Stack gap={3}>
       <SegmentedControl<'store' | 'path'>
         label={t('create.imageFrom')}
+        fit="content"
         value={form.imageFrom}
         onChange={(v) => patch({ imageFrom: v })}
         items={[

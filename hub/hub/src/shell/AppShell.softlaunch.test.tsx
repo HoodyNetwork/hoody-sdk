@@ -71,7 +71,9 @@ async function shell(pages: PageManifest[]) {
 }
 
 const band = () => document.querySelector<HTMLElement>('[data-hub-softlaunch]');
-const shellRoot = () => document.getElementById('hub-main')?.parentElement as HTMLElement;
+const shellRoot = () => document.querySelector<HTMLElement>('[data-hub-shell]') as HTMLElement;
+/** `a` comes before `b` in document (and so focus) order. */
+const before = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 beforeEach(() => {
   window.localStorage.removeItem(SOFT_LAUNCH_SEEN_KEY);
@@ -96,11 +98,17 @@ describe('the soft-launch band in the shell', () => {
     await shell([page('board', 'Board', 1), page('support', 'Support', 2)]);
     const b = band() as HTMLElement;
     expect(b).not.toBeNull();
-    const kids = [...shellRoot().children];
-    // The band sits in the notice row (notices.tsx NoticeRow), the row in the shell's notice box.
-    const row = kids.indexOf(b.closest('[data-hub-notice-row]')?.parentElement as HTMLElement);
-    expect(kids[row - 1]).toBe(document.querySelector('a[href="#hub-main"]'));
-    expect(kids.indexOf(shellRoot().querySelector('header') as HTMLElement)).toBeGreaterThan(row);
+    // The band sits in the notice row (notices.tsx NoticeRow), the row in the shell's notice region. Read
+    // as focus order (the skip link the first stop, then the notice row, then the sidebar and the top bar), not as the
+    // shell element's child indexes, so a shell document that moves the regions keeps the rule.
+    const row = b.closest('[data-hub-notice-row]') as HTMLElement;
+    const skip = document.querySelector('a[href="#hub-main"]') as HTMLElement;
+    const stops = [...shellRoot().querySelectorAll<HTMLElement>('a[href], button, [data-hub-notice-row]')];
+    expect(stops[0]).toBe(skip);
+    expect(before(skip, row)).toBe(true);
+    expect(stops.filter((el) => before(el, row) && !row.contains(el))).toEqual([skip]);
+    expect(before(row, shellRoot().querySelector('nav') as HTMLElement)).toBe(true);
+    expect(before(row, shellRoot().querySelector('header') as HTMLElement)).toBe(true);
     expect(within(b).getByRole('status')).toHaveTextContent(strings['softLaunch.support']);
     expect(within(b).getByRole('link', { name: strings['softLaunch.support'] })).toHaveAttribute('href', '#/support'); // the Hub's hash route
     expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBe('1');

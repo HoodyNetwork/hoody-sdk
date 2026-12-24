@@ -6,10 +6,10 @@
  The address and its visitor keys stay the same. Calls start reaching the Bot
  on the computer you pick.
 
- ( ) SG atlas (unavailable)
-     Running · Current
- ( ) US cinder
-     Running
+ ( ) atlas (unavailable)
+     SG Singapore · Swift Otter · Running · Current
+ ( ) cinder
+     US Ashburn · Vivid Hawk · Running
 
 
 

@@ -6,35 +6,35 @@
  Email               3 │  Only one free computer is given per mailbox. You can rent a server for                      █
  Domains               │  more computers.                                                                             █
  Board                 │                                                                                              █
- Demo                  │  Choose a shared plan to get started, or rent a whole server with bare                       █
- Vault                 │  metal.                                                                                      █
-                       │  [View shared plans] [Bare metal] [Add funds]                                                █
-On this computer       │  Adding funds tops up your wallet. Choose a server separately.                               █
- Programs              │                                                                                              █
- Schedules             │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Scripts               │  Your own computers in the cloud, each with an                                       [× Hide]█
- Logs                  │  AI agent. Reach them from anywhere.                                                         █
- Tunnels               │                                                                                              █
- Notes                 │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
- AI                    │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
- VMs                   │                                                                                              █
-                       │  Open-source SDK and CLI                                                                     █
-                       │                                                                                              █
-                       │  [Star on GitHub]                                                                            █
+ Demo                  │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+ Vault                 │                                                                                              █
+                       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
+On this computer       │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █
+ Programs              │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │                    █
+ Schedules             │  ┃ shared machine.                 ┃  │ From $29.90 / month             │                    █
+ Scripts               │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │                    █
+ Logs                  │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │                    █
+ Tunnels               │  ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │                    █
+ Notes                 │  ┃ vCPU cores                    3 ┃  │ Cores                         4 │                    █
+ AI                    │  ┃ Memory                     6 GB ┃  │ Memory                    32 GB │                    █
+ VMs                   │  ┃ Disk                      75 GB ┃  │ Disk              2x 480 GB SSD │                    █
+                       │  ┃ Computers              Up to 12 ┃  │ Location         CA Beauharnois │                    █
+                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └─────────────────────────────────┘                    █
                        │                                                                                              █
                        │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  HOW HOODY FITS TOGETHER                                                                     █
+                       │  Your own computers in the cloud, each with an                                       [× Hide]█
+                       │  AI agent. Reach them from anywhere.                                                         █
 Account                │                                                                                              █
- Plans & Billing       │  1. Realms                                                                                   █
- Referrals             │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
- Keys and tokens       │                                                                                              █
- API                   │  2. Computers                                                                                █
- Notifications      26 │     Real Linux machines that you own, each with its own address.                             █
- Account               │                                                                                              █
-                       │  3. On each computer                                                                         █
- + Rent servers        │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
- Guide                 │     there.
+ Plans & Billing       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+ Referrals             │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+ Keys and tokens       │
+ API                   │  Open-source SDK and CLI
+ Notifications      26 │
+ Account               │  [Star on GitHub]
+                       │
+ + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │  HOW HOODY FITS TOGETHER
  Support             2 │
-                       │  4. Bots
-hub.example.test       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+                       │  1. Realms
+hub.example.test       │     Separate spaces for work, a client or a project. The menu at the top picks one.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

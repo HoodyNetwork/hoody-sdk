@@ -1,0 +1,17 @@
+{
+  "title": "Buy a plan",
+  "about": "You’re adding a separate server.",
+  "question": "Where should your server be?",
+  "fixed": "The location can't be changed later.",
+  "auto": "Automatic",
+  "autoLine": "Right now that is Germany. The location is set when you confirm.",
+  "one": "Your server's location",
+  "full": "Full",
+  "germany": "Germany",
+  "singapore": "Singapore",
+  "then": "Then each month",
+  "reason": "Add $6.80 to your wallet first.",
+  "done": "Plus is yours",
+  "paid": "Paid until Dec 11.",
+  "in": "Your new server is in Germany."
+}

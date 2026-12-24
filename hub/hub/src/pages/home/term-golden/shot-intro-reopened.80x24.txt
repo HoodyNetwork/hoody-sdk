@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Good morning, Ada                                                  [Customize]
  ■ Personal · ✓ atlas (Running) · SG Swift Otter
 
@@ -18,7 +18,7 @@
  ── Your computer ─────────────────────────────────────────────── View all › ─
  atlas ● Running · SG Swift Otter · Up 5d 0h
 
- Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
- Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
- Files ⇗     ⧉ copy [QR] [Put Files on Board]
+ Terminal ⇗  [copy] [QR] [Put Terminal on Board]
+ Desktop ⇗   [copy] [QR] [Put Desktop on Board]
+ Files ⇗     [copy] [QR] [Put Files on Board]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

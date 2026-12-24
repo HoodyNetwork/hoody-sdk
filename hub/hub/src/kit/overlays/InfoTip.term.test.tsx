@@ -11,10 +11,12 @@
 // | 6 | One InfoTip at a time | same | 'one at a time' |
 // | 7 | Placed at the end when 280 px fit, else below | 35 columns at the end, else below | 'placement' |
 // | 8 | plainText, INFO_TIP_MAX, InfoLine (no tip = the label alone) | same | 'helpers' |
+// | 9 | (terminal) A pinned note has the keys, and what counts the layers is told | the top bar's hint goes | 'pinned under a counting page' |
 import { expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
 import { drawTest } from '../../term/prim/testing';
 import { FocusRoot, Pressable, Text } from '../../term/prim';
-import { OverlayHost } from '../../term/prim/Overlay';
+import { OverlayHost, useLayerCount } from '../../term/prim/Overlay';
 import { queryAllByRole, semanticsOf } from '../../term/prim/semantics';
 import { INFO_TIP_MAX, InfoLine, InfoTip, plainText } from './InfoTip';
 
@@ -111,6 +113,34 @@ test('pin: ? pins it with a title; the page gets no keys; outside press closes; 
   f = await esc(t2);
   expect(f).not.toContain('About Schedule');
   t2.renderer.destroy();
+});
+
+// The Hub's page scope and its top bar count the layers that take the keys (App.tsx PageRoot, TermShell TopHint). The
+// glance is a layer already, so Enter opened no other and they were never told: the bar went on offering keys that were
+// off. And the scope that gets its keys back must not take the mark's focus for a new one.
+function Counted({ children }: { children: ReactNode }) {
+  const n = useLayerCount({ trapping: true });
+  return <><Text>{n > 0 ? '[note has the keys]' : '[page has the keys]'}</Text><FocusRoot active={n === 0}>{children}</FocusRoot></>;
+}
+test('pinned under a counting page: told at once that the note has the keys, and at Esc or an outside press that the page has them again, with no glance left', async () => {
+  for (const close of ['esc', 'outside'] as const) {
+    const t = await drawTest(<OverlayHost><Counted><Page log={[]} /></Counted></OverlayHost>, { width: 80, height: 24 });
+    t.mockInput.pressTab();
+    await wait();
+    let f = await t.settle();
+    expect(f).toContain(TEXT.slice(0, 20));
+    expect(f).toContain('[page has the keys]');
+    t.mockInput.pressEnter();
+    await wait();
+    f = await t.settle();
+    expect(f).toContain('About Schedule');
+    expect(f).toContain('[note has the keys]');
+    if (close === 'esc') f = await esc(t);
+    else { await t.mockMouse.click(70, 20); await wait(); f = await t.settle(); }
+    expect([close, f.includes('[page has the keys]')]).toEqual([close, true]);
+    expect([close, f.includes(TEXT.slice(0, 20))]).toEqual([close, false]);
+    t.renderer.destroy();
+  }
 });
 
 test('one at a time: pinning one hides another', async () => {

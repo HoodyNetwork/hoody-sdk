@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › acme-storefront.com
  acme-storefront.com  ● Active
  Auto-renews Dec 4, 2026
@@ -16,7 +16,7 @@
                                                                               █
  Port                                                                         █
  │ [−] 80                                                                  [+]█
- Usually 80 or 3000.                                                          ▀
+ Usually 80 or 3000.
 
  ( ) Replace the record
      Delete the record in the way so pointing can take over.

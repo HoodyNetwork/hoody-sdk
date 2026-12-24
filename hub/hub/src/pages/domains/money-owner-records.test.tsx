@@ -90,7 +90,7 @@ describe('Try again after a failed contacts read keeps the typed owner', () => {
     const rules = [reply(routes.contacts, () => ok({ items: [contactRow(1, 'Personal', true), contactRow(2, 'Work', false)] }))];
     const { dialog } = await openCheckout(rules);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
     expect((within(dialog).getByRole('checkbox', { name: AGREE }) as HTMLInputElement).checked).toBe(true);
     await user.click(within(dialog).getByRole('button', { name: new RegExp(strings['buy.owner.label']) }));
@@ -112,8 +112,8 @@ describe('the owner option shows what the registry gets', () => {
 describe('a buy and a renewal give up after the API budget', () => {
   it('register sends 45 s, renew 35 s as the call timeout', () => {
     const owner = { kind: 'saved' as const, id: hex('c7', 1) };
-    const reg = table.changes.register.input!({ name: 'a.com', years: 1, owner, autoRenew: true, maxCents: 1, key: 'hub-k-12345678', press: 'p', before: [] } as never);
-    const ren = table.changes.renew.input!({ domain: 'a.com', years: 1, expected: iso(Date.now()), maxCents: 1, key: 'hub-k-12345678', press: 'p' } as never);
+    const reg = table.changes.register.input!({ name: 'a.com', years: 1, owner, autoRenew: true, maxCents: 1, key: 'hub-k-12345678', before: [] } as never);
+    const ren = table.changes.renew.input!({ domain: 'a.com', years: 1, expected: iso(Date.now()), maxCents: 1, key: 'hub-k-12345678' } as never);
     expect(reg.timeoutMs).toBe(REGISTER_TIMEOUT_MS);
     expect(REGISTER_TIMEOUT_MS).toBe(45_000);
     expect(ren.timeoutMs).toBe(RENEW_TIMEOUT_MS);
@@ -154,9 +154,9 @@ describe('a buy is proved by its own name only', () => {
     void r;
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, 'Buy ada-studio.com for $18.99'));
     // Proved by the read-back (automatic or Check again): the checkout closes.
     const check = await within(dialog).findAllByRole('button', { name: /Check again/ }).catch(() => []);
     if (check[0] && screen.queryByRole('dialog', { name: 'Buy ada-studio.com' })) await user.click(check[0]);
@@ -229,9 +229,9 @@ describe('a held purchase is reachable from Find', () => {
     ];
     const { dialog } = await openCheckout(rules);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, 'Buy ada-studio.com for $18.99'));
     await within(dialog).findByText(strings['held.buy']);
     // Find again with no checkout in the address (a reload of /domains/new): core still holds the order.
     cleanup();
@@ -248,7 +248,7 @@ describe('Add funds comes back to the same choices', () => {
     const rules = [reply(routes.contacts, () => ok({ items: [contactRow(1, 'Personal', true), contactRow(2, 'Work', false)] })), reply(routes.limits, () => ok({ registrations_day: { used: 0, max: 5 }, domains_held: { used: 1, max: 50 }, contacts: { used: 2, max: 20 }, years_per_order: { max: 3 }, dns_writes_enabled: true, point_enabled: true, purchase_enabled: true }))];
     const handle = contactHandle({ id: hex('c7', 2), label: 'Work' });
     const { dialog } = await openCheckout(rules, `/domains/new?quote=ada-studio.com&co=${encodeURIComponent(`3-0-${handle}`)}`);
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: new RegExp(strings['quote.term']) }).textContent).toContain('3'));
     expect(within(dialog).getByRole('button', { name: new RegExp(strings['buy.owner.label']) }).textContent).toContain('Work');
     expect((within(dialog).getByRole('checkbox', { name: say('buy.renewal.auto', { days: 35 }) }) as HTMLInputElement).checked).toBe(false);
@@ -261,9 +261,9 @@ describe('a not-found answer to a held send proves nothing', () => {
     const s = seq(routes.register, answers.pending5xx(502), refused(404, 'DOMAIN_CONTACT_NOT_FOUND'));
     const { dialog } = await openCheckout([s.rule]);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, 'Buy ada-studio.com for $18.99'));
     await within(dialog).findByText(strings['held.buy']);
     await user.click(lastButton(dialog, strings['buy.again']));
     await user.click(within(await screen.findByRole('alertdialog', { name: say('buy.againTitle', { name: 'ada-studio.com' }) })).getByRole('button', { name: strings['buy.againGo'] }));
@@ -290,11 +290,12 @@ describe('contacts but no default: the buyer picks the owner', () => {
   it('Buy is off with "choose an owner" until a pick', async () => {
     const rules = [reply(routes.contacts, () => ok({ items: [contactRow(1, 'Personal', false), contactRow(2, 'Work', false)] }))];
     const { dialog } = await openCheckout(rules);
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     const user = userEvent.setup();
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    expect(within(dialog).getAllByText(strings['buy.off.owner']).length).toBeGreaterThan(0);
-    expect(isOff(lastButton(dialog, 'Buy for $18.99'))).toBe(true);
+    // Beside the picker, and as the footer's reason.
+    await waitFor(() => expect(within(dialog).getAllByText(strings['buy.owner.pick']).length).toBeGreaterThan(1));
+    expect(isOff(lastButton(dialog, 'Buy ada-studio.com for $18.99'))).toBe(true);
   });
 });
 
@@ -327,7 +328,7 @@ describe('a short wallet can be read again from the checkout', () => {
     coverage = 'covers_term';
     await user.click(again);
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await waitFor(() => expect(isOff(lastButton(dialog, 'Buy for $18.99'))).toBe(false), { timeout: 10000 });
+    await waitFor(() => expect(isOff(lastButton(dialog, 'Buy ada-studio.com for $18.99'))).toBe(false), { timeout: 10000 });
   });
 });
 
@@ -335,9 +336,9 @@ describe('"switched off" only when buying is off', () => {
   it('purchases on, register 503 DOMAINS_TEMPORARILY_UNAVAILABLE: "couldn\'t be placed right now"', async () => {
     const { dialog } = await openCheckout([reply(routes.register, () => refused(503, 'DOMAINS_TEMPORARILY_UNAVAILABLE', undefined, { 'retry-after': '60' }))]);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, 'Buy ada-studio.com for $18.99'));
     expect(await within(dialog).findByText(named(strings['refusal.moneyNotNow']))).toBeTruthy();
     expect(within(dialog).queryByText(named(strings['refusal.moneyOff']))).toBeNull();
   });
@@ -365,9 +366,9 @@ describe('a buy the automatic read-back proves opens its order', () => {
     ];
     const { dialog } = await openCheckout(rules);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, 'Buy ada-studio.com for $18.99'));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Buy ada-studio.com' })).toBeNull(), { timeout: 10000 });
   });
 });
@@ -611,7 +612,7 @@ describe('while a first-year discount runs, only the shortest term', () => {
     const discount = { register_cents: 499, list_register_cents: 1899, ends_at: iso(Date.now() + 20 * DAY) };
     const rules = [reply(routes.check, () => ok({ items: [{ name: 'ada-studio.com', status: 'available', price: { register_cents: 499, renew_cents: 1899, currency: 'USD', first_year_discount: discount }, modes: ['own_name'] }] }))];
     const { dialog } = await openCheckout(rules);
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     expect(isOff(within(dialog).getByRole('button', { name: new RegExp(strings['quote.term']) }))).toBe(true);
   });
 });
@@ -661,9 +662,9 @@ describe('a saved owner goes with the version the buyer saw', () => {
     const rules = [reply(routes.contacts, () => ok({ items: [contactRow(1, 'Personal', true, { updated_at: '2026-12-09T10:00:00.000Z' })] })), s.rule];
     const { dialog } = await openCheckout(rules);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, 'Buy ada-studio.com for $18.99'));
     await waitFor(() => expect(s.bodies).toHaveLength(1));
     expect(s.bodies[0]).toMatchObject({ contact_id: hex('c7', 1), contact_updated_at: '2026-12-09T10:00:00.000Z' });
     expect(await within(dialog).findByText(named(strings['buy.ownerChanged']))).toBeTruthy();
@@ -700,7 +701,7 @@ describe('Replace goes with the records it was given on', () => {
 describe('Add funds from checkout leaves the way back for the payment-return band', () => {
   it('a short wallet in checkout: Add funds pressed, core keeps a domain resume record for this account, with the choices in its path', async () => {
     const { dialog } = await openCheckout([reply(routes.quote, () => ok(quote({ wallet_coverage: 'covers_nothing' })))]);
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     // Only shown: no record (a checkout only looked at never takes over a later top-up's way back).
     expect(commerce.readBuyResume()).toBeNull();
     const user = userEvent.setup();
@@ -721,7 +722,10 @@ describe('REGISTRANT_CHANGE_UNAVAILABLE with reason transfer_lock_opt_out (the r
     const dialog = await screen.findByRole('dialog', { name: say('owner.changeTitle', { name: 'ada.dev' }) }, { timeout: 20000 });
     const user = userEvent.setup();
     await user.click(within(dialog).getByRole('radio', { name: named(strings['owner.optOut']) }));
-    await user.click(within(dialog).getByRole('checkbox', { name: named(strings['owner.agree']) }));
+    // Once the owner's read is in: it names the agreement.
+    const box = within(dialog).getByRole('checkbox', { name: named(strings['owner.agree']) });
+    await waitFor(() => expect(box).toBeEnabled(), { timeout: 20000 });
+    await user.click(box);
     await user.type(within(dialog).getByLabelText(named(strings['code.password'])), 'correct horse');
     await user.click(lastButton(dialog, strings['owner.change']));
     return { dialog, user };

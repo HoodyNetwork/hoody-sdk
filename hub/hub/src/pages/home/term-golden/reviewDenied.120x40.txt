@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Your request wasn’t approved ────────────────────────────────────────────────────────────█
- Email               3 │  You can still use an invite code or rent a server.                                          █
- Domains               │                                                                                              █
- Board                 │  The team gave this reason. We could not confirm this account. An invite                     █
- Demo                  │  code still works.                                                                           █
+ Bots                  │  ── Start here ──────────────────────────────────────────────────────────────── 0 of 3 done ─█
+ Email               3 │  1 Claim your server                                                                         █
+ Domains               │    Choose below how to get it.                                                               █
+ Board                 │  2 Open your computer  After your server is there                                            █
+ Demo                  │  3 Make your first Bot  The last step                                                        █
  Vault                 │                                                                                              █
-                       │  Invite code                                                                                 █
-On this computer       │  │ ___________________________________________  Redeem code                                  █
+                       │  ── Your request wasn’t approved ────────────────────────────────────────────────────────────█
+On this computer       │  You can still use an invite code or rent a server.                                          █
  Programs              │                                                                                              █
- Schedules             │  Choose a shared plan to get started, or rent a whole server with bare                       █
- Scripts               │  metal.                                                                                      █
- Logs                  │  [View shared plans] [Bare metal] [Add funds]                                                █
- Tunnels               │  Adding funds tops up your wallet. Choose a server separately.                               █
+ Schedules             │  The team gave this reason. We could not confirm this account. An invite                     █
+ Scripts               │  code still works.                                                                           █
+ Logs                  │                                                                                              █
+ Tunnels               │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
  Notes                 │                                                                                              █
- AI                    │  ────────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │  Your own computers in the cloud, each with an                                       [× Hide]█
-                       │  AI agent. Reach them from anywhere.                                                         █
-                       │                                                                                              █
-                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
-                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
-                       │                                                                                              █
-                       │  Open-source SDK and CLI                                                                     █
-Account                │                                                                                              █
- Plans & Billing       │  [Star on GitHub]                                                                            █
- Referrals             │                                                                                              █
- Keys and tokens       │  ────────────────────────────────────────────────────────────────────────────────────────────█
- API                   │  HOW HOODY FITS TOGETHER                                                                     █
- Notifications      26 │                                                                                              ▀
- Account               │  1. Realms
-                       │     Separate spaces for work, a client or a project. The menu at the top picks one.
- + Rent servers        │
- Guide                 │  2. Computers
- Support             2 │     Real Linux machines that you own, each with its own address.
+ AI                    │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
+ VMs                   │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █
+                       │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │                    █
+                       │  ┃ shared machine.                 ┃  │ From $29.90 / month             │                    █
+                       │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │                    █
+                       │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │
+                       │  ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │
+                       │  ┃ vCPU cores                    3 ┃  │ Cores                         4 │
+Account                │  ┃ Memory                     6 GB ┃  │ Memory                    32 GB │
+ Plans & Billing       │  ┃ Disk                      75 GB ┃  │ Disk              2x 480 GB SSD │
+ Referrals             │  ┃ Computers              Up to 12 ┃  │ Location         CA Beauharnois │
+ Keys and tokens       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └─────────────────────────────────┘
+ API                   │
+ Notifications      26 │  ── or ──
+ Account               │
+                       │  Have an invite code?
+ + Rent servers        │  Use it to request the Free plan. No payment needed.
+ Guide                 │
+ Support             2 │  │ ___________________________________________ [Redeem code]
                        │
-hub.example.test       │  3. On each computer
+hub.example.test       │  ────────────────────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

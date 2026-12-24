@@ -6,6 +6,7 @@ import {
   ConfirmDialog,
   DetailPage,
   CopyField,
+  Faq,
   InfoTip,
   Link,
   OutcomeBanner,
@@ -27,6 +28,7 @@ import {
 } from "@kit";
 import {
   capture,
+  computerSel,
   heldChanges,
   keepsChanges,
   onBump,
@@ -126,8 +128,6 @@ export function SshTab({
 }) {
   const t = useStrings(strings);
   const chrome = useKeysChrome({ tab: "ssh", counts: { keys: keysCount, shared: sharedCount } });
-  // The page's questions, the same list as API keys' (that tab, at the page path, is where the search index reads them).
-  const faq = { items: pageFaq(t).items };
   const comp = useTopComputer();
   const readFail = useComputerReadFail(comp.error);
   /** The shell's realm switch; undefined while the session is pinned to one realm. */
@@ -135,7 +135,7 @@ export function SshTab({
   const freshComputer = useFreshComputer();
   const settleChange = useSettleChange();
   const computersLink = usePageLink("computers");
-  /** The computer opened on Computers, addressed by its handle (name.last4): a full id never enters a URL. Without
+  /** The computer opened on Computers, named by core computerSel: a full id never enters a URL. Without
    *  its name (a hold for a computer not on screen) the list. Null while this Hub hides Computers: no link then. */
   const computerHref = (id: string, name: string | null): string | null =>
     !computersLink
@@ -143,7 +143,7 @@ export function SshTab({
       : computersLink.kind !== "hub"
         ? computersLink.href
         : name
-          ? computers.item(`${name}.${id.slice(-4)}`)
+          ? computers.item(computerSel({ id, name }))
           : computers.list;
   const set = useSetSshKey();
   const [editing, setEditing] = useState(false);
@@ -653,7 +653,7 @@ export function SshTab({
           {/* Only with a key set: without one the command could not sign in. */}
           {host && display ? (
             <SettingRow label={t("ssh.connect")}>
-              <CopyField value={`ssh ${host}`} copyName={t("ssh.host")} appearance="ticket" />
+              <CopyField value={`ssh ${host}`} copyName={t("ssh.host")} />
             </SettingRow>
           ) : null}
           {display && !editing ? (
@@ -792,7 +792,7 @@ export function SshTab({
   }
 
   return (
-    <DetailPage header={chrome.header} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined} faq={faq}>
+    <DetailPage header={chrome.header} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
       {c && (
         <div className={s.sshSub}>
           <RowNote>{t("ssh.sub")}</RowNote>
@@ -801,6 +801,8 @@ export function SshTab({
       {body}
       {/* With no computer on screen, or one that can no longer be read (deleted), the banners sit below. */}
       {(!c || !!comp.error) && bannerNodes}
+      {/* The page's questions, drawn as on Shared access. The search index reads them on API keys, at the page path. */}
+      <Faq faq={pageFaq(t)} />
     </DetailPage>
   );
 }

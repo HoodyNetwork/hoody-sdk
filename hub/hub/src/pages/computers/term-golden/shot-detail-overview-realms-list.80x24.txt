@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY  Computers ┌─ atlas is in 30 realms ─────────────────────────────┐
-  Computers   Servers   P│ ┃ /  Search realms                                █ │
- ━━━━━━━━━━━─────────────│                                                   █ │
- ‹ Computers  Esc        │ █   Personal                           f1f1…f1f1 ⧉█ │
- atlas  ● Running  Curren│ █   Acme client                        f2f2…f2f2 ⧉█ │
- SG Swift Otter · Singapo│ █   Lab                                f3f3…f3f3 ⧉█ │
-                         │ █   Unnamed realm                      1010…1010 ⧉█ │
-  Overview   Connect   Pe│ █   Unnamed realm                      1111…1111 ⧉█ │
- ━━━━━━━━━━──────────────│ █   Unnamed realm                      1212…1212 ⧉█ │
- ────────────────────────│ █   Unnamed realm                      1313…1313 ⧉█ │
- Kind                    │ █   Unnamed realm                      1414…1414 ⧉█ │
- ────────────────────────│ █   Unnamed realm                      1515…1515 ⧉█ │
- Location                │ █   Unnamed realm                      1616…1616 ⧉  │
- ────────────────────────│ █   Unnamed realm                      1717…1717 ⧉  │
- Datacenter              │ █   Unnamed realm                      1818…1818 ⧉  │
- ────────────────────────│ █   Unnamed realm                      1919…1919 ⧉  │
- Paid until              │ █   Unnamed realm                      1a1a…1a1a ⧉  │
- ────────────────────────│ █   Unnamed realm                      1b1b…1b1b ⧉  │
- Project                 │ █   Unnamed realm                      1c1c…1c1c ⧉  │
- ────────────────────────│ █   Unnamed realm                      1d1d…1d1d ⧉  │
- Colour                  │ █   Unnamed realm                      1e1e…1e1e ⧉  │
- ────────────────────────└─────────────────────────────────────────────────────┘
- Realms                    █  Personal █  Acme client █  Lab +27 more · Manage
+ ‹ Computers  Esc        │ ┃ /  Search realms                                █ │
+ atlas  ● Running  Curren│                                                   █ │
+ SG Swift Otter · Singapo│ █   Personal                      f1f1…f1f1 [copy]█ │
+ Created 2 months ago    │ █   Acme client                   f2f2…f2f2 [copy]█ │
+  Overview   Connect   Pe│ █   Lab                           f3f3…f3f3 [copy]█ │
+ ━━━━━━━━━━──────────────│ █   Unnamed realm                 1010…1010 [copy]█ │
+                         │ █   Unnamed realm                 1111…1111 [copy]█ │
+ ── Access ──────────────│ █   Unnamed realm                 1212…1212 [copy]█ │
+ [Access of atlas: Has ac│ █   Unnamed realm                 1313…1313 [copy]█ │
+                         │ █   Unnamed realm                 1414…1414 [copy]█ │
+  SSH key                │ █   Unnamed realm                 1515…1515 [copy]█ │
+  SHA256:Xq0hF1x…JkHo  Ke│ █   Unnamed realm                 1616…1616 [copy]  │
+                         │ █   Unnamed realm                 1717…1717 [copy]  │
+ ── Where it runs ───────│ █   Unnamed realm                 1818…1818 [copy]  │
+ Server      SG Swift Ott│ █   Unnamed realm                 1919…1919 [copy]  │
+ Kind        Bare metal  │ █   Unnamed realm                 1a1a…1a1a [copy]  │
+ Location    SG Singapore│ █   Unnamed realm                 1b1b…1b1b [copy]  │
+ Datacenter  SIN-DC1     │ █   Unnamed realm                 1c1c…1c1c [copy]  │
+ Paid until  Dec 10, 2026│ █   Unnamed realm                 1d1d…1d1d [copy]  │
+ Project     Home base [c│ █   Unnamed realm                 1e1e…1e1e [copy]  │
+ Colour      █#3B82F6    └─────────────────────────────────────────────────────┘
+ Realms      █  Personal █  Acme client █  Lab +27 more · Manage
  Typing · page shortcuts paused

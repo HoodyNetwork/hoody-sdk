@@ -16,7 +16,7 @@ On atlas ▾             │    H htop                                          
  Logs                  │    V VS Code                                          ● Starting                     Web                   20 seconds ago                                                   ⋯█
  Tunnels               │      Registry                                                                                                                                                                █
  Notes                 │    S Shared folder                                    ● Stopped                      Web                   5 hours ago                             [Open again]             ⋯█
- AI                    │      Registry                                                                                                                                                                █
+ AI    Waiting for you │      Registry                                                                                                                                                                █
  VMs                   │    B btop                                             ✗ Error                        Terminal              yesterday                               [Open again]             ⋯█
                        │      Installed                                                                                                                                                               █
                        │    S sqlite-web                                       ● Check needed                 Web                   3 minutes ago                           [Check again]            ⋯█

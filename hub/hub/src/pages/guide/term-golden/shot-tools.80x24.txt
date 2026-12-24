@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Guide
  How to use Hoody: ask your agent, connect your own tools, and find every
  link.
   Ask your agent  Connect  Skills  Build your own  Every link  Bots ▌Tools
   Try this  Realms  Topics  Keyboard  Look
+ ── Tools ────────────────────────────────────────────────────────────────────
+ The tools, for when you want to see or touch. Each one opens on the
  computer picked in the top bar: atlas.
  Agent
  Your AI next to your files. Watch it, steer it.
  New conversation  Docs
 
- Terminal
+ Terminal                                                                     ▀
  A full shell in a tab, shared with your agent.
- Open  Add to Board  Docs                                                     ▀
+ Open  Add to Board  Docs
 
- Display
+ Desktop
  The computer's desktop, live, on any device.
  Open  Add to Board  Docs
 
  Files
  Browse, edit and download what is on disk.
- Open  Add to Board  Docs
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

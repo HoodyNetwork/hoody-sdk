@@ -1,0 +1,1716 @@
+[
+ {
+  "width": 390,
+  "state": "base",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL"
+  ],
+  "areas": "\"notice\" \"top\" \"line\" \"main\"",
+  "cols": "390px",
+  "rows": "0px 48px 0px 852px",
+  "vars": {
+   "sidebarW": "200px",
+   "railW": "56px",
+   "topbarH": "48px",
+   "dockCur": "400px",
+   "padEnd": "calc(56px + 0px)"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 48,
+    "w": 390,
+    "h": 852,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": -359,
+    "y": 0,
+    "w": 359,
+    "h": 900,
+    "pos": "fixed",
+    "vis": "hidden"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 48,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "x": 0,
+    "y": 844,
+    "w": 390,
+    "h": 56,
+    "pos": "fixed",
+    "vis": "visible"
+   }
+  }
+ },
+ {
+  "width": 390,
+  "state": "railOn",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL"
+  ],
+  "areas": "\"notice\" \"top\" \"line\" \"main\"",
+  "cols": "390px",
+  "rows": "0px 48px 0px 852px",
+  "vars": {
+   "sidebarW": "200px",
+   "railW": "56px",
+   "topbarH": "48px",
+   "dockCur": "400px",
+   "padEnd": "calc(56px + 0px)"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 48,
+    "w": 390,
+    "h": 852,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": -359,
+    "y": 0,
+    "w": 359,
+    "h": 900,
+    "pos": "fixed",
+    "vis": "hidden"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 48,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "x": 0,
+    "y": 844,
+    "w": 390,
+    "h": 56,
+    "pos": "fixed",
+    "vis": "visible"
+   }
+  }
+ },
+ {
+  "width": 390,
+  "state": "railOff",
+  "classes": [
+   "AppShell-module__shell_8w3-E"
+  ],
+  "areas": "\"notice\" \"top\" \"line\" \"main\"",
+  "cols": "390px",
+  "rows": "0px 48px 0px 852px",
+  "vars": {
+   "sidebarW": "200px",
+   "railW": "56px",
+   "topbarH": "48px",
+   "dockCur": "400px",
+   "padEnd": "calc(56px + 0px)"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 48,
+    "w": 390,
+    "h": 852,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": -359,
+    "y": 0,
+    "w": 359,
+    "h": 900,
+    "pos": "fixed",
+    "vis": "hidden"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 48,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "x": 0,
+    "y": 844,
+    "w": 390,
+    "h": 56,
+    "pos": "fixed",
+    "vis": "visible"
+   }
+  }
+ },
+ {
+  "width": 390,
+  "state": "askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__dock_sheet_Jn6Iy"
+  ],
+  "areas": "\"notice\" \"top\" \"line\" \"main\"",
+  "cols": "390px",
+  "rows": "0px 48px 0px 852px",
+  "vars": {
+   "sidebarW": "200px",
+   "railW": "56px",
+   "topbarH": "48px",
+   "dockCur": "400px",
+   "padEnd": "calc(56px + 0px)"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 48,
+    "w": 390,
+    "h": 852,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": -359,
+    "y": 0,
+    "w": 359,
+    "h": 900,
+    "pos": "fixed",
+    "vis": "hidden"
+   },
+   "dock": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 48,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 390,
+  "state": "railOn+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__dock_sheet_Jn6Iy"
+  ],
+  "areas": "\"notice\" \"top\" \"line\" \"main\"",
+  "cols": "390px",
+  "rows": "0px 48px 0px 852px",
+  "vars": {
+   "sidebarW": "200px",
+   "railW": "56px",
+   "topbarH": "48px",
+   "dockCur": "400px",
+   "padEnd": "calc(56px + 0px)"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 48,
+    "w": 390,
+    "h": 852,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": -359,
+    "y": 0,
+    "w": 359,
+    "h": 900,
+    "pos": "fixed",
+    "vis": "hidden"
+   },
+   "dock": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 48,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 390,
+  "state": "railOff+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__dock_sheet_Jn6Iy"
+  ],
+  "areas": "\"notice\" \"top\" \"line\" \"main\"",
+  "cols": "390px",
+  "rows": "0px 48px 0px 852px",
+  "vars": {
+   "sidebarW": "200px",
+   "railW": "56px",
+   "topbarH": "48px",
+   "dockCur": "400px",
+   "padEnd": "calc(56px + 0px)"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 48,
+    "w": 390,
+    "h": 852,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": -359,
+    "y": 0,
+    "w": 359,
+    "h": 900,
+    "pos": "fixed",
+    "vis": "hidden"
+   },
+   "dock": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 48,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 390,
+  "state": "focus",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"main\"",
+  "cols": "390px",
+  "rows": "900px",
+  "vars": {
+   "sidebarW": "200px",
+   "railW": "56px",
+   "topbarH": "48px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": null,
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 390,
+  "state": "focus+askOpen",
+  "error": "TimeoutError: locator.click: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^Focus/ }).first()\u001b[22m\n\u001b[2m    - locator resolved to <button data-rac=\"\" tabindex=\"0\" type=\"button\" id=\"react-aria-_r_3e_\" aria-label=\"Focus mode\" data-react-aria-pressable=\"true\" class"
+ },
+ {
+  "width": 390,
+  "state": "focusPinned",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"notice\" \"main\"",
+  "cols": "390px",
+  "rows": "40px 860px",
+  "vars": {
+   "sidebarW": "200px",
+   "railW": "56px",
+   "topbarH": "48px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 40,
+    "w": 390,
+    "h": 860,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": null,
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 390,
+  "state": "more",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL"
+  ],
+  "areas": "\"notice\" \"top\" \"line\" \"main\"",
+  "cols": "390px",
+  "rows": "0px 48px 0px 852px",
+  "vars": {
+   "sidebarW": "200px",
+   "railW": "56px",
+   "topbarH": "48px",
+   "dockCur": "400px",
+   "padEnd": "calc(56px + 0px)"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 48,
+    "w": 390,
+    "h": 852,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": -359,
+    "y": 0,
+    "w": 359,
+    "h": 900,
+    "pos": "fixed",
+    "vis": "hidden"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 48,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "x": 0,
+    "y": 844,
+    "w": 390,
+    "h": 56,
+    "pos": "fixed",
+    "vis": "visible"
+   }
+  }
+ },
+ {
+  "width": 1024,
+  "state": "base",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "56px 968px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 56,
+    "y": 56,
+    "w": 968,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 56,
+    "y": 0,
+    "w": 968,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1024,
+  "state": "railOn",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "56px 968px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 56,
+    "y": 56,
+    "w": 968,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 56,
+    "y": 0,
+    "w": 968,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1024,
+  "state": "railOff",
+  "classes": [
+   "AppShell-module__shell_8w3-E"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 784px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 784,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 784,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1024,
+  "state": "askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__dock_overlay_bL-eK"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "56px 968px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 56,
+    "y": 56,
+    "w": 968,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": {
+    "x": 624,
+    "y": 56,
+    "w": 400,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 56,
+    "y": 0,
+    "w": 968,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1024,
+  "state": "railOn+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__dock_overlay_bL-eK"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "56px 968px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 56,
+    "y": 56,
+    "w": 968,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": {
+    "x": 624,
+    "y": 56,
+    "w": 400,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 56,
+    "y": 0,
+    "w": 968,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1024,
+  "state": "railOff+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__dock_overlay_bL-eK"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 784px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 784,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": {
+    "x": 624,
+    "y": 56,
+    "w": 400,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 784,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1024,
+  "state": "focus",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"main\"",
+  "cols": "1024px",
+  "rows": "900px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": null,
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1024,
+  "state": "focus+askOpen",
+  "error": "TimeoutError: locator.click: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^Focus/ }).first()\u001b[22m\n\u001b[2m    - locator resolved to <button id=\"_r_39_\" data-rac=\"\" tabindex=\"0\" data-words=\"\" type=\"button\" aria-keyshortcuts=\"F\" data-variant=\"secondary\" data-hub-res"
+ },
+ {
+  "width": 1024,
+  "state": "focusPinned",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"notice\" \"main\"",
+  "cols": "1024px",
+  "rows": "40px 860px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 40,
+    "w": 1024,
+    "h": 860,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": null,
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1440,
+  "state": "base",
+  "classes": [
+   "AppShell-module__shell_8w3-E"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 1200px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "360px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 1200,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 1200,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1440,
+  "state": "railOn",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "56px 1384px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "360px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 56,
+    "y": 56,
+    "w": 1384,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 56,
+    "y": 0,
+    "w": 1384,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1440,
+  "state": "railOff",
+  "classes": [
+   "AppShell-module__shell_8w3-E"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 1200px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "360px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 1200,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 1200,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1440,
+  "state": "askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__dock_push_OkiOO"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 840px 360px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "360px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 840,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": {
+    "x": 1080,
+    "y": 56,
+    "w": 360,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 1200,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1440,
+  "state": "railOn+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__dock_push_OkiOO"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "56px 1024px 360px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "360px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 56,
+    "y": 56,
+    "w": 1024,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": {
+    "x": 1080,
+    "y": 56,
+    "w": 360,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 56,
+    "y": 0,
+    "w": 1384,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1440,
+  "state": "railOff+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__dock_push_OkiOO"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 840px 360px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "360px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 840,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": {
+    "x": 1080,
+    "y": 56,
+    "w": 360,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 1200,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1440,
+  "state": "focus",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"main\"",
+  "cols": "1440px",
+  "rows": "900px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "360px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": null,
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1440,
+  "state": "focus+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__dock_push_OkiOO",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"main\"",
+  "cols": "1440px",
+  "rows": "900px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "360px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 1440,
+  "state": "focusPinned",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"notice\" \"main\"",
+  "cols": "1440px",
+  "rows": "40px 860px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "360px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 40,
+    "w": 1440,
+    "h": 860,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": null,
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 2560,
+  "state": "base",
+  "classes": [
+   "AppShell-module__shell_8w3-E"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 2320px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 2320,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 2320,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 2560,
+  "state": "railOn",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "56px 2504px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 56,
+    "y": 56,
+    "w": 2504,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 56,
+    "y": 0,
+    "w": 2504,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 2560,
+  "state": "railOff",
+  "classes": [
+   "AppShell-module__shell_8w3-E"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 2320px 0px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 2320,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": null,
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 2320,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 2560,
+  "state": "askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__dock_push_OkiOO"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 1920px 400px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 1920,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": {
+    "x": 2160,
+    "y": 56,
+    "w": 400,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 2320,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 2560,
+  "state": "railOn+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__rail_YJ-FL",
+   "AppShell-module__dock_push_OkiOO"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "56px 2104px 400px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 56,
+    "y": 56,
+    "w": 2104,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": {
+    "x": 2160,
+    "y": 56,
+    "w": 400,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 56,
+    "y": 0,
+    "w": 2504,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 2560,
+  "state": "railOff+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__dock_push_OkiOO"
+  ],
+  "areas": "\"notice notice notice\" \"side top top\" \"side line line\" \"side main dock\"",
+  "cols": "240px 1920px 400px",
+  "rows": "0px 56px 0px 844px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 240,
+    "y": 56,
+    "w": 1920,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "dock": {
+    "x": 2160,
+    "y": 56,
+    "w": 400,
+    "h": 844,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "x": 240,
+    "y": 0,
+    "w": 2320,
+    "h": 56,
+    "pos": "static",
+    "vis": "visible"
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 2560,
+  "state": "focus",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"main\"",
+  "cols": "2560px",
+  "rows": "900px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 0,
+    "w": 2560,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": null,
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 2560,
+  "state": "focus+askOpen",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__dock_push_OkiOO",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"main\"",
+  "cols": "2560px",
+  "rows": "900px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 0,
+    "w": 2560,
+    "h": 900,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ },
+ {
+  "width": 2560,
+  "state": "focusPinned",
+  "classes": [
+   "AppShell-module__shell_8w3-E",
+   "AppShell-module__focus_9acPJ"
+  ],
+  "areas": "\"notice\" \"main\"",
+  "cols": "2560px",
+  "rows": "40px 860px",
+  "vars": {
+   "sidebarW": "240px",
+   "railW": "56px",
+   "topbarH": "56px",
+   "dockCur": "400px",
+   "padEnd": "0px"
+  },
+  "boxes": {
+   "main": {
+    "x": 0,
+    "y": 40,
+    "w": 2560,
+    "h": 860,
+    "pos": "relative",
+    "vis": "visible"
+   },
+   "sidebar": {
+    "hidden": true
+   },
+   "dock": null,
+   "topbar": {
+    "hidden": true
+   },
+   "bottom": {
+    "hidden": true
+   }
+  }
+ }
+]

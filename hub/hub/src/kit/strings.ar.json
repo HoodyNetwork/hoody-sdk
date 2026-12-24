@@ -134,6 +134,7 @@
   "select.more_many": "{{count}} نتيجة أخرى مطابقة. اكتب لتصفية القائمة.",
   "select.more_other": "النتائج الأخرى المطابقة: {{count}}. اكتب لتصفية القائمة.",
   "faq.title": "الأسئلة",
+  "faq.all": "كل الأسئلة ({{total}})",
   "faq.peek": "إجابة",
   "upgrade.near": "قريب من النفاد: {{label}}",
   "upgrade.full": "ممتلئ: {{label}}",

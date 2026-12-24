@@ -16,7 +16,7 @@ On atlas ▾             │  │ Bots                    Alt+J                 
  Logs                  │  │ Topics                  Go to
  Tunnels               │  │▌Keyboard                g then h                    Home
  Notes                 │  │ Look                    g then c                    Computers
- AI                    │                            g then b                    Bots
+ AI    Waiting for you │                            g then b                    Bots
  VMs                   │   [j] [k] move between     g then a                    Apps
                        │   sections                 g then p                    Programs
                        │                            g then s                    Schedules

@@ -11,29 +11,29 @@
                        │  How to start                                                                                █
 On atlas ▾             │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
  Programs              │  │                            │ │                            │ │                            │█
- Schedules             │  │  ✦  Describe it            │ │   Start from an idea       │ │   Write the code myself    │█
-▌Scripts               │  │  The assistant builds it   │ │  Ready-made scripts you    │ │  For when you already      │█
- Logs                  │  │  from your words.          │ │  set up in a minute.       │ │  know the code.            │█
- Tunnels               │  │                            │ │                            │ │                            │█
- Notes                 │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
- AI                    │  What it does                                                                                █
- VMs                   │  │                                                                                           █
+ Schedules             │  │  (•) Describe it           │ │  ( ) Start from an idea    │ │  ( ) Write the code        │█
+▌Scripts               │  │  The assistant builds it   │ │  Ready-made scripts you    │ │      myself                │█
+ Logs                  │  │  from your words.          │ │  set up in a minute.       │ │  For when you already      │█
+ Tunnels               │  │                            │ │                            │ │  know the code.            │█
+ Notes                 │  └────────────────────────────┘ └────────────────────────────┘ │                            │█
+ AI    Waiting for you │                                                                └────────────────────────────┘█
+ VMs                   │  What it does                                                                                █
+                       │  │                                                                                           █
                        │                                                                                              █
                        │                                                                                              █
                        │  Examples to start from                                                                      █
                        │  [Summarise a web page with AI] [Check my website every hour] [Post events to my team chat]  █
                        │  [Turn messy text into clean data] [A to-do API that remembers]                              █
-                       │  [Answer questions from my files]                                                            █
-Account                │                                                                                              █
+Account                │  [Answer questions from my files]                                                            █
  Plans & Billing       │                                                                                              █
- Referrals             │
- Keys and tokens       │
- API                   │  Questions
- Notifications      26 │  ▸ What is a script?
- Account               │  ▸ Do I need to know how to code?
-                       │  ▾ What can a script do?
- + Rent servers        │    It answers its address, runs on a schedule, or both. In the
- Guide                 │    code it can use AI with no key to set up, open and read web
+ Referrals             │                                                                                              █
+ Keys and tokens       │  Questions
+ API                   │  ▸ What is a script?
+ Notifications      26 │  ▸ Do I need to know how to code?
+ Account               │  ▾ What can a script do?
+                       │    It answers its address, runs on a schedule, or both. In the
+ + Rent servers        │    code it can use AI with no key to set up, open and read web
+ Guide                 │    pages in this computer's browser, send you a notification,
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: where it answers.
 hub.example.test       │                                                                           [Cancel]   Continue

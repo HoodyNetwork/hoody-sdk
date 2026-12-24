@@ -1,6 +1,6 @@
 // GateCard.term: the approval and question cards in a terminal. Same props, same callbacks and the same rules as the web
-// card (decisions stay pending until the agent answers; a lost answer offers only Check again / Stop tracking; a blocked
-// gate sends the person to the Agent; text shown as written must be acknowledged before Allow), plus three terminal
+// card (decisions stay pending until the agent answers; a lost answer offers only Check again / Stop tracking; a View request
+// says who can answer it; a Strict chat's approvals held elsewhere can be taken over; text shown as written must be acknowledged before Allow), plus three terminal
 // safety rules, because a terminal has no pointer hover and keys arrive in bursts:
 //   1. Impossible to miss: a bordered card in the warning colour titled "! Needs you", the exact action in words, then
 //      what runs (command, file, diff) whole or folded as on the web.
@@ -8,17 +8,21 @@
 //      reaches the screen through safeText, which strips every escape, and markdown styles are bold, italic, underline and
 //      colour only), and SessionView.term draws the card in its own area below the transcript's scroll, never inside it. A
 //      reply that prints a look-alike frame stays plain text in the transcript (hostile.term.test.tsx).
-//   2. Focus lands on the SAFE choice. On arrival (the person is not typing) focus goes to Deny, never to Allow. Deny is
-//      also first in the row, so Tab order starts there. While the person types in the composer, focus stays there.
-//   3. A new card ignores presses for GATE_ARM.ms (gateArm.ts) after it first draws: a key already on its way (Enter
-//      typed into the composer a moment before, a held key) cannot answer it. The card says so while it lasts.
-// Keys inside the card: y = Allow once, n = Deny (bare keys only; a held key's repeats never decide), Enter / Space press
-// the focused button. Nothing outside the card (the composer, the transcript) answers it.
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+//   2. Typed text never decides. On arrival (the person is not typing) focus goes to the card itself, never to Deny or
+//      Allow: characters typed there do nothing at all, here or on the page, so "yes, but ..." allows nothing (the web's rule,
+//      focusCard.ts). Tab moves on to the card's controls; Deny is first in the row. A question that is answered in a field
+//      starts in that field. While the person types in the composer, focus stays there.
+//   3. A new card ignores presses for GATE_ARM.ms (gateArm.ts) after it first draws, and after it can be decided again (the
+//      approvals were taken over): a key already on its way (Enter typed into the composer a moment before, a second Enter meant
+//      for Take over, a held key) cannot answer it. The card says so while it lasts.
+// Keys on the card's buttons: y = Allow once, n = Deny (bare keys only; a held key's repeats never decide), Enter / Space
+// press the focused button. Nothing else (the card itself, the composer, the transcript) answers it.
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { GateComputer } from './gateComputer';
 import type * as Web from './GateCard';
-import type { CardProps, GateChoice, DecidedView } from './GateCard';
+import type { CardProps, GateChoice, DecidedView, GateView } from './GateCard';
 import { Box, Text } from '@term/prim';
-import { Pressable, focusInk, type Focusable, type Key } from '@term/kit';
+import { Pressable, focusInk, mergeRefs, useFocusable, useFocusControl, useSem, type Key } from '@term/kit';
 import { TextButton } from '../controls/Link';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStopQuestion } from '../states/stopQuestion';
@@ -29,15 +33,19 @@ import { RadioGroup } from '../forms/more';
 import { useStrings } from '../strings';
 import { asLine, clean, gateInput, scrubSecrets, type InputPart, type WfName } from './code';
 import { GATE_ARM, gateArmed } from './gateArm';
+import { GateAskedContext } from './gateBring';
 import { useDecline } from './useDecline';
 import { ELSE, questionChoices } from './questionChoices';
 import { FoldedCode, Prose } from './Reply';
+import modeStrings from './ApprovalMode.strings.en.json';
 import strings from './Conversation.strings.en.json';
 
 export type { GateQuestionView, GateView, GateChoice, DecidedView, CardProps } from './GateCard';
 // The web card's "Allow everything" context, from its shared module: the terminal card offers no such choice, but the kit
 // barrel exports it from './agent/GateCard', which this file is in the terminal build.
 export { GateAllowAll } from './gateAllowAll';
+// The computer the card acts on, named in its heading as on the web (gateComputer.ts, shared with the web card).
+export { GateComputer } from './gateComputer';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
@@ -94,8 +102,8 @@ function Part({ p }: { p: InputPart }): ReactElement {
 }
 
 /** A card button: `[Label k]`, on the focus plate while focused (focusInk; bold and underlined in mono), `…` while busy, faint when it cannot act. */
-function CardButton({ label, keyHint, busy, disabled, primary, onPress, onKey, handle }: {
-  label: string; keyHint?: string; busy?: boolean; disabled?: boolean; primary?: boolean; onPress: () => void; onKey?: (k: Key) => boolean; handle?: { current: Focusable | null };
+function CardButton({ label, keyHint, busy, disabled, primary, onPress, onKey }: {
+  label: string; keyHint?: string; busy?: boolean; disabled?: boolean; primary?: boolean; onPress: () => void; onKey?: (k: Key) => boolean;
 }): ReactElement {
   const off = !!disabled || !!busy;
   return (
@@ -105,7 +113,6 @@ function CardButton({ label, keyHint, busy, disabled, primary, onPress, onKey, h
       disabled={!!disabled}
       onPress={() => { if (!off) onPress(); }}
       onKey={onKey}
-      handle={handle}
       sem={{ name: label, disabled: !!disabled, busy: !!busy }}
     >
       {({ focused }) => (
@@ -142,24 +149,26 @@ function Lost({ question, sent, onCheck, checkUnavailable, onDismiss, t }: { que
   );
 }
 
-function InAgent({ t }: { t: T }) {
-  return (
-    <Box dir="row" gapX={1} wrap>
-      <Text colour="muted">{t('agent.continueInAgent')}</Text>
-    </Box>
-  );
+function OnlyStarter({ canStop, t }: { canStop?: boolean; t: T }) {
+  return <Text colour="muted">{t(canStop ? 'agent.onlyStarter' : 'agent.onlyStarterNoStop')}</Text>;
 }
 
 function AskedBy({ helper, t }: { helper: CardProps['helper']; t: T }) {
-  if (!helper || helper === true) return null;
+  if (!helper) return null;
   const name = clean(scrubSecrets(helper.name), 80).text.trim();
   return <Text colour="muted">{name ? t('agent.helperAsked', { name }) : t('agent.helperAskedAnon')}</Text>;
 }
 
-/** When the card first drew, and whether it takes presses yet; re-renders once when the window ends. */
-function useArm(): { armed: () => boolean; holding: boolean } {
+/** When the card first drew, or could be decided again (`shut` ended), and whether it takes presses yet; re-renders once when the
+ *  window ends. */
+function useArm(shut: boolean): { armed: () => boolean; holding: boolean } {
   const since = useRef(GATE_ARM.now());
   const [holding, setHolding] = useState(!gateArmed(since.current));
+  const was = useRef(shut);
+  useLayoutEffect(() => {
+    if (was.current && !shut) { since.current = GATE_ARM.now(); setHolding(!gateArmed(since.current)); }
+    was.current = shut;
+  }, [shut]);
   useEffect(() => {
     if (!holding) return undefined;
     const id = setTimeout(() => setHolding(false), Math.max(0, GATE_ARM.ms - (GATE_ARM.now() - since.current)));
@@ -168,15 +177,42 @@ function useArm(): { armed: () => boolean; holding: boolean } {
   return { armed: () => gateArmed(since.current), holding };
 }
 
-/** A bare letter (no Ctrl, Alt, Meta), not a held key's repeat. */
-const bare = (k: Key, ch: string): boolean => k.name === ch && !k.ctrl && !k.meta && !(k as { option?: boolean }).option && !(k as { repeated?: boolean }).repeated;
+/** Runs `go` each time the card is asked for again after it was drawn (GateAskedContext). A number that falls is another
+ *  card being asked for: this one stays out of it. */
+function useAsked(go: () => void): void {
+  const asked = useContext(GateAskedContext);
+  const was = useRef(asked);
+  useEffect(() => {
+    const more = asked > was.current;
+    was.current = asked;
+    if (more) go();
+  });
+}
+
+/** A key with Ctrl, Alt or Cmd held (`super`: Cmd, in terminals that report it). */
+const chord = (k: Key): boolean => k.ctrl || k.meta || !!(k as { option?: boolean }).option || !!(k as { super?: boolean }).super;
+
+/** A bare letter (no Ctrl, Alt, Cmd), not a held key's repeat. */
+const bare = (k: Key, ch: string): boolean => k.name === ch && !chord(k) && !(k as { repeated?: boolean }).repeated;
+
+/** A character typed on the card itself is taken and does nothing; Space, Enter, Tab, Esc, arrows and Ctrl, Alt or Cmd keys go on. */
+const character = (k: Key): boolean => {
+  if (chord(k)) return false;
+  const c = k.name || k.sequence;
+  return [...c].length === 1 && c > ' ' && c !== '\u007f';
+};
+
+/** The first thing the question asks for is written in a field (no listed options). */
+const startsInField = (g: GateView): boolean => (g.questions?.length ? (g.questions[0]?.options.length ?? 0) : (g.options?.length ?? 0)) === 0;
 
 /** Terminal GateCard — collect a decision or answer and keep pending recovery actions available. */
 export const GateCard: typeof Web.GateCard = (p) => {
   const t = useStrings(strings);
   const kt = useStrings(kitStrings);
-  const blocked = p.gate.blocked === 'policy' || !!p.gate.invalid || p.helper === true;
+  const blocked = p.gate.blocked === 'policy' || !!p.gate.invalid;
   const busy = p.pending || p.unknown;
+  const idle = !p.addressing && !p.held && !busy && !blocked;
+  const hold = p.unavailable && idle ? p.hold : undefined;
   // Stop tracking is a warned question, bound to the attempt the card was drawn for (dismissAttempt), as on the web.
   const stop = useStopQuestion(p.dismissAttempt, !!p.onDismiss);
   const dismiss = p.onDismiss;
@@ -184,20 +220,53 @@ export const GateCard: typeof Web.GateCard = (p) => {
   const q = p.addressing || p.held ? { ...asked, pending: true } : asked;
   const confirm = p.gate.kind === 'confirm';
   const title = (p.helper ? t('agent.helperGate') : t('agent.needsYou'));
+  // The card itself: a place for the keyboard that is no Tab stop and decides nothing.
+  const self = useFocusable({ tabStop: false, onKey: character });
+  const fc = useFocusControl();
+  const semRef = useSem({ name: confirm ? t('agent.needsApproval') : t('agent.needsAnswer') }, { role: 'region', focus: self });
+  const boxRef = useMemo(() => mergeRefs(self.ref, semRef), [self.ref, semRef]);
+  // Arrival: the card takes the focus unless the person is typing. A question that starts in a field gives it to that (Question);
+  // a field that is off cannot take it, so the card does.
+  const first = useRef(true);
+  const fieldOff = q.pending || p.unknown || !!p.unavailable || blocked;
+  const inField = !confirm && startsInField(p.gate) && !fieldOff;
+  useEffect(() => {
+    if (!first.current) return;
+    first.current = false;
+    // In a text field anywhere on the screen (a search beside the chat, a page's field beside the Ask pane): the keyboard stays there.
+    if (p.typing || inField || fc.fieldInUse()) return; // @guard:typing
+    self.focus();
+  }, [p.typing, inField, self, fc]);
+  // Asked for (Show): the same place, also while the person was typing elsewhere: they asked to go to it.
+  useAsked(() => { if (!inField) self.focus(); });
+  // Take over goes once the Hub holds the approvals: the keyboard it had stays on the card, never on a choice.
+  const takeFocused = useRef(false);
+  const taking = hold?.take ? () => { takeFocused.current = true; hold.take!.onPress(); } : undefined;
+  const holding = !!hold;
+  useEffect(() => {
+    if (holding || !takeFocused.current) return;
+    takeFocused.current = false;
+    if (!p.typing && !fc.fieldInUse()) self.focus(); // @guard:typing
+  }, [holding, p.typing, fc, self]);
   return (
     <Box
       dir="column"
       border
-      borderColour="warn"
+      borderColour={self.focused ? 'focus' : 'warn'}
       title={' ! ' + title + ' '}
       padX={1}
       shrink={0}
-      sem={{ role: 'region', name: confirm ? t('agent.needsApproval') : t('agent.needsAnswer') }}
+      boxRef={boxRef}
     >
-      {confirm ? <Approval {...q} blocked={blocked} t={t} /> : <Question {...q} blocked={blocked} t={t} />}
+      {confirm ? <Approval {...q} blocked={blocked} t={t} /> : <Question {...q} blocked={blocked} toCard={self.focus} t={t} />}
       {p.addressing && !blocked ? <Text colour="muted">{t('agent.gateAddressing')}</Text> : null}
       {!p.addressing && p.held === 'full' && !blocked ? <Text colour="muted">{t('agent.gateHeldFull')}</Text> : null}
-      {p.unavailable && !p.addressing && !p.held && !busy && !blocked ? <Text colour="muted">{p.unavailable}</Text> : null}
+      {hold ? (
+        <Box dir="column" shrink={0}>
+          <Text colour="muted">{hold.text}</Text>
+          {hold.take && taking ? <Box dir="row"><CardButton label={hold.take.label} busy={hold.take.busy} disabled={hold.take.busy} onPress={taking} /></Box> : null}
+        </Box>
+      ) : p.unavailable && idle ? <Text colour="muted">{p.unavailable}</Text> : null}
       <ConfirmDialog
         isOpen={stop.open}
         onOpenChange={(o) => !o && stop.close()}
@@ -210,11 +279,13 @@ export const GateCard: typeof Web.GateCard = (p) => {
   );
 };
 
-function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, typing, onDecide, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, onDecide, onCheck, checkUnavailable, onDismiss, canStop, blocked, t }: CardProps & { blocked: boolean; t: T }) {
   const [reasonOpen, setReasonOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [pressed, setPressed] = useState<GateChoice | null>(null);
-  const arm = useArm();
+  const arm = useArm(!!unavailable);
+  const ts = useStrings(modeStrings);
+  const on = useContext(GateComputer);
   const tool = gate.tool ?? '';
   const cwd = gate.params && typeof gate.params.cwd === 'string' && gate.params.cwd ? asLine(gate.params.cwd, 600) : null;
   // The folder shows once, as its own "in <folder>" line: its "cwd" row is left out (the web card shows both).
@@ -229,7 +300,7 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, typ
   const [seenSig, setSeenSig] = useState<string | null>(null);
   const allowShut = blind || (marked && seenSig !== sig);
   const busy = pending || unknown || !!unavailable;
-  const session = gate.offerSession && !helper;
+  const session = gate.offerSession;
   const busyOn = (c: GateChoice) => pending && (pressed ?? 'once') === c;
   // Every decision goes through here: the arming window and the card's own state are checked at the press.
   const decide = (c: GateChoice) => {
@@ -245,19 +316,10 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, typ
     if (bare(k, 'n')) { decide('deny'); return true; }
     return false;
   };
-  // Arrival: focus to Deny (the safe choice) unless the person is typing; never to Allow.
-  const denyRef = useRef<Focusable | null>(null);
-  const first = useRef(true);
-  useEffect(() => {
-    if (!first.current) return;
-    first.current = false;
-    if (typing) return; // @guard:typing
-    denyRef.current?.focus();
-  }, [typing]);
   return (
     <Box dir="column" shrink={0}>
       <Box dir="row" gapX={1} wrap>
-        <Text bold inverse colour="warn">{' ' + t('agent.allowTitle') + ' '}</Text>
+        <Text bold inverse colour="warn">{' ' + (on ? t('agent.allowTitleOn', { computer: clean(on, 60).text }) : t('agent.allowTitle')) + ' '}</Text>
         <Text bold>{t(actionKey(tool))}</Text>
         {gate.risk ? <Text colour="warn">{'(' + clean(scrubSecrets(gate.risk), 60).text + ')'}</Text> : null}
       </Box>
@@ -267,13 +329,19 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, typ
         {dir ? <Text colour="muted">{t('agent.inFolder', { dir })}</Text> : null}
         {dirs.length > 0 ? <Text colour="acc">{dirs.map((d) => d.text).join('  ')}</Text> : null}
         <AskedBy helper={helper} t={t} />
-        {!helper && !blocked && !unknown ? <Text colour="muted">{t(session ? 'agent.coversSession' : 'agent.coversCall')}</Text> : null}
+        {!blocked && !unknown ? <Text colour="muted">{t(session ? 'agent.coversSession' : 'agent.coversCall')}</Text> : null}
+        {/* What the wider choice covers, said before the press as on the web card. */}
+        {session && !blocked && !unknown ? (
+          <Text colour="muted">
+            {(tool === 'bash' ? ts('am.card.session.bash') : ts(tool.startsWith('exec_') ? 'am.card.session.action' : 'am.card.session.tool', { tool: clean(scrubSecrets(tool), 60).text.trim() })) + (helper ? ` ${t('agent.helperSession')}` : '')}
+          </Text>
+        ) : null}
       </Box>
-      {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
+      {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <OnlyStarter canStop={canStop} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         <Box dir="column" shrink={0}>
           {marked && !blind ? <Checkbox label={t(onlyLong ? 'agent.longSeen' : 'agent.asWrittenSeen')} isSelected={seenSig === sig} onChange={(v) => setSeenSig(v ? sig : null)} isDisabled={busy} /> : null}
           <Box dir="row" gapX={2} wrap>
-            <CardButton label={t('agent.deny')} keyHint="n" busy={busyOn('deny')} disabled={busy} onPress={() => decide('deny')} onKey={keys} handle={denyRef} />
+            <CardButton label={t('agent.deny')} keyHint="n" busy={busyOn('deny')} disabled={busy} onPress={() => decide('deny')} onKey={keys} />
             <CardButton label={t('agent.allowOnce')} keyHint="y" primary busy={busyOn('once')} disabled={busy || allowShut} onPress={() => decide('once')} onKey={keys} />
             {session ? <CardButton label={t('agent.allowSession')} busy={busyOn('session')} disabled={busy || allowShut} onPress={() => decide('session')} onKey={keys} /> : null}
             {!reasonOpen ? <TextButton isDisabled={busy} onPress={() => setReasonOpen(true)}>{t('agent.addReason')}</TextButton> : null}
@@ -286,19 +354,35 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, typ
   );
 }
 
-function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Question({ gate, pending, unknown, gone, helper, unavailable, typing, onAnswer, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, canStop, blocked, toCard, t }: CardProps & { blocked: boolean; toCard: () => void; t: T }) {
   const kt = useStrings(kitStrings);
   const attempt = useDecline(unknown);
   const { comment, setComment } = attempt;
   const declining = comment !== null && (!!onDecline || pending || unknown || attempt.outcome === 'sending');
   const commentRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (declining) commentRef.current?.focus(); }, [declining]);
+  // Arrival on a question that starts in a field: that field, unless the person is typing elsewhere.
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const first = useRef(true);
+  const fc = useFocusControl();
+  const inField = startsInField(gate);
+  useEffect(() => {
+    if (!first.current) return;
+    first.current = false;
+    if (inField && !typing && !fc.fieldInUse()) fieldRef.current?.focus();
+  }, [inField, typing, fc]);
+  // Asked for while a decline is on its way: every field is off, so the card itself.
+  useAsked(() => {
+    if (!inField) return;
+    if (attempt.outcome === 'sending') toCard();
+    else (fieldRef.current ?? commentRef.current)?.focus();
+  });
   const groups = gate.questions && gate.questions.length
     ? gate.questions.map((q) => ({ id: q.id, text: q.question, options: q.options }))
     : [{ id: '', text: gate.question ?? '', options: gate.options ?? [] }];
   const [picked, setPicked] = useState<ReadonlyMap<string, string>>(new Map());
   const [other, setOther] = useState<ReadonlyMap<string, string>>(new Map());
-  const arm = useArm();
+  const arm = useArm(!!unavailable);
   const put = (m: ReadonlyMap<string, string>, id: string, v: string): ReadonlyMap<string, string> => new Map(m).set(id, v);
   const value = (g: { id: string; options: string[] }): string => {
     const v = picked.get(g.id);
@@ -333,14 +417,14 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer,
               />
             ) : null}
             {g.options.length === 0 || picked.get(g.id) === ELSE ? (
-              <TextField label={groups.length > 1 ? t('agent.somethingElseFieldN', { n: gi + 1 }) : t('agent.somethingElseField')} placeholder={gate.placeholder ? clean(scrubSecrets(gate.placeholder), 200).text : undefined} value={other.get(g.id) ?? ''} onChange={(v) => setOther((m) => put(m, g.id, v))} isDisabled={busy || blocked} />
+              <TextField label={groups.length > 1 ? t('agent.somethingElseFieldN', { n: gi + 1 }) : t('agent.somethingElseField')} placeholder={gate.placeholder ? clean(scrubSecrets(gate.placeholder), 200).text : undefined} value={other.get(g.id) ?? ''} onChange={(v) => setOther((m) => put(m, g.id, v))} isDisabled={busy || blocked} {...(gi === 0 ? { inputRef: fieldRef } : {})} />
             ) : null}
           </Box>
         ))}
         <AskedBy helper={helper} t={t} />
       </Box>
       {(declineRefused || attempt.outcome === 'refused') && !unknown && !pending ? <Text colour="warn">{t('agent.declineRefused')}</Text> : null}
-      {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
+      {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <OnlyStarter canStop={canStop} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         <Box dir="row" gap={1}>
           {onDecline ? <CardButton label={kt(declining ? 'action.back' : 'action.cancel')} disabled={busy} onPress={attempt.toggle} /> : null}
           {declining ? <CardButton label={t('agent.decline')} primary busy={pending || attempt.outcome === 'sending'} disabled={busy} onPress={decline} />

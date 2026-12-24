@@ -52,7 +52,7 @@
   "read.group.access_one": "{{count}} ordinateur ne permet pas au Hub de le lire.",
   "read.group.access_many": "{{count}} ordinateurs ne permettent pas au Hub de les lire.",
   "read.group.access_other": "{{count}} ordinateurs ne permettent pas au Hub de les lire.",
-  "read.permission": "Ce lien de partage n’a pas l’autorisation nécessaire. Demandez l’accès au propriétaire.",
+  "read.permission": "La clé d’accès de cette session ne le permet pas. Demandez l’accès à la personne qui vous a donné la clé. Si la clé est à vous, connectez-vous plutôt à votre compte.",
   "read.group.permission_one": "{{count}} ordinateur nécessite une autre autorisation.",
   "read.group.permission_many": "{{count}} ordinateurs nécessitent une autre autorisation.",
   "read.group.permission_other": "{{count}} ordinateurs nécessitent une autre autorisation.",

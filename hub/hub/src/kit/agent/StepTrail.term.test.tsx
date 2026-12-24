@@ -31,6 +31,18 @@ test('closed: the summary row with the outcome; Enter opens the step rows', asyn
   expect(f).toContain('Exited with code 1');
 }, 60_000);
 
+test('a step a person refused says Denied, closed and open, and never Failed', async () => {
+  const denied: typeof block = { ...block, state: 'denied', rows: [{ id: 'a', state: 'denied', verb: 'Run', summary: '$ bun test' }] };
+  term = await drawTest(<FocusRoot><Box dir="column" width={60} height={8}><StepTrail b={denied} /></Box></FocusRoot>, { width: 60, height: 8 });
+  expect(await term.settle()).toContain('▸ 2 steps · 3s ✗ Denied');
+  term.mockInput.pressTab();
+  term.mockInput.pressEnter();
+  const f = await term.settle();
+  expect(f).toContain('✗ Run $ bun test');
+  expect(f.split('Denied').length - 1).toBe(2);
+  expect(f).not.toContain('Failed');
+}, 60_000);
+
 test('stepText: a command, a background command, plain text', () => {
   expect(stepText('$ ls -la')).toEqual({ text: 'ls -la', command: true, background: false });
   expect(stepText('[bg] $ sleep 9')).toEqual({ text: 'sleep 9', command: true, background: true });

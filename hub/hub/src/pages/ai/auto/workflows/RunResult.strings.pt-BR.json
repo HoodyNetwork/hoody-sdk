@@ -1,0 +1,11 @@
+{
+  "output": "Saída",
+  "step": "Saída de {{step}}",
+  "empty": "Vazio",
+  "none": "Nenhuma saída foi salva para esta execução.",
+  "cut": "Só uma parte desta saída foi guardada.",
+  "left": "A saída desta etapa não foi guardada.",
+  "took": "Durou {{time}}",
+  "needs": "Requer sua atenção",
+  "needsTip": "A conversa espera sua resposta. Abra a conversa para responder."
+}

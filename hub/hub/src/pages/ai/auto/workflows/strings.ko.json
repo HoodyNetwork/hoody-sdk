@@ -48,7 +48,7 @@
   "wf.answerTogether": "{{list}} 함께 실행",
   "wf.originTip.yours": "이 컴퓨터에 직접 저장했거나 에이전트가 저장한 워크플로예요.",
   "wf.originTip.project": "폴더의 .hoody 파일에서 가져와요.",
-  "wf.originTip.system": "에이전트에 기본으로 포함돼요. 숨길 수는 있지만 삭제할 수는 없어요.",
+  "wf.originTip.system": "기본 제공 워크플로예요. 숨길 수는 있지만 삭제할 수는 없어요.",
   "wf.originTip.customized": "기본 제공 워크플로에 변경 사항을 적용한 버전이에요. 초기화하면 기본 제공 버전으로 돌아가요.",
   "wf.hidden": "숨김",
   "wf.hiddenTip": "에이전트는 이 워크플로를 볼 수 없어요. 내 화면에는 계속 표시돼요.",

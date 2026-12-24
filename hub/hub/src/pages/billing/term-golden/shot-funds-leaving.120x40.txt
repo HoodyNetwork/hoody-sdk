@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add funds                                                                            [× Close]
  Computers             │ Continue on the provider's page.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ └────────────────
  Logs                  │
  Tunnels               │ Your wallet gets the full amount once the card payment is confirmed. If the payment page
  Notes                 │ doesn't open automatically, continue using the button below.
- AI                    │
+ AI    Waiting for you │
  VMs                   │ ▸ How does adding funds work?
                        │
                        │

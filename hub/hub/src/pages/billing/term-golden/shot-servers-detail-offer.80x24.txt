@@ -1,23 +1,23 @@
- ≡  ▐━┓ HOODY  Plans & Billing             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Plans   Bare metal   Wallet & usage   Documents
- ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Plans & Billing  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
  ‹ Plans & Billing  Esc
  AMD EPYC 7443P  ● Pre-order                                                  █
  Frankfurt, Germany · delivered in about 3 days                               █
                                                                               █
-
- Choose a rental period
- Term
+ Choose a rental period                                                       █
+ Term                                                                         █
  (•) $178 for 30 days                                             $149 / month
  ( ) $419 for 90 days                                $139.67 / month  Save 6%
  Rental                                                                   $149
  One-time setup                                                            $29
  ─────────────────────────────────────────────────────────────────────────────
  Total first payment                                                      $178
- Monthly rates compare 30 days of rental. You pay for the full term up front.
+ Billed every 30 days.
  The setup fee is paid once. Renewals cost the rental only.
- Delivery  Delivered within about 3 days of payment. Then about 30 minutes of
+ Delivery        Delivered within about 3 days of payment. Then about 30
+                 minutes of setup.
+ After the term  Held 14 days after the term. After the hold the server is
+                 released and its data is deleted.
  ──────────────────────────────────────────────────────────────────────────────
  $178 for 30 days                                        Your balance covers it
                                                         Reserve this pre-order

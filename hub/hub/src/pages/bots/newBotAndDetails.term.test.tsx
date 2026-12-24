@@ -29,6 +29,8 @@ async function press(text: string): Promise<void> {
 
 test('New Bot without a link: Create Bot shows the Bot done, no Link or Key step and no key', async () => {
   s = await renderPage({ page: 'bots', path: '/bots?drawer=new&initial=c-atlas', cols: 120, rows: 40, settleMs: 3000 });
+  // The Public link row, off, says what a link gives: an address ending in the Bot domain, whole on one line.
+  expect(await until((x) => x.includes('.hoody.bot'))).toContain('Gives this Bot its own address ending in .hoody.bot,');
   await press('Create Bot');
   const f = await until((x) => x.includes('The Bot is ready') || x.includes('Copy the key'));
   expect(f).toContain('The Bot is ready');

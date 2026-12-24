@@ -26,8 +26,10 @@ export interface SGate {
   /** The addressable id, or 'd:<kind>:<dnum>' for a gate /state shows before its ref is published. */
   key: string;
   gate: Gate;
-  /** The helper that parked it (answered in the Agent), or null for the lead's own. */
+  /** The helper that parked it, or null for the lead's own. */
   helper: string | null;
+  /** A helper's: the tool call that started the helper, when the agent names it (its step says what the helper was asked to do). */
+  call?: string;
   addressing: boolean;
   src: 'event' | 'state';
   /** The seq of its opening event, or the watermark of the snapshot that showed it (null: not comparable). A
@@ -66,6 +68,8 @@ function copy(b: Book): Book {
 function str(v: unknown): string { return typeof v === 'string' ? v : ''; }
 function num(v: unknown): number | null { return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null; }
 function kindOf(v: unknown): 'confirm' | 'question' | null { return v === 'confirm' || v === 'question' ? v : null; }
+/** The call that started the helper `d` names, on a helper's gate only. */
+function callOf(helper: string | null, d: Rec): { call?: string } { const c = str(d.parent_tool_call_id); return helper && c ? { call: c } : {}; }
 function dnumOf(kind: string, d: Rec): number | null { return num(kind === 'confirm' ? d.gate_id : d.question_id); }
 
 function markClosed(b: Book, kind: string, dnum: number | null, seq: number | null): void {
@@ -121,7 +125,7 @@ export function onEnvelope(b0: Book, env: unknown): FrameOut {
     const helper = str(d.helper_id) || null;
     b.list = b.list.filter((x) => !(x.addressing && sameDnum(x, kind, g.dnum) && x.helper === helper));
     const i = b.list.findIndex((x) => x.key === g.id);
-    const sg: SGate = { key: g.id, gate: g, helper, addressing: false, src: 'event', at: seq, turn: str(env.turn_id) || null };
+    const sg: SGate = { key: g.id, gate: g, helper, ...callOf(helper, d), addressing: false, src: 'event', at: seq, turn: str(env.turn_id) || null };
     if (i < 0) b.list.push(sg);
     else if ((b.list[i] as SGate).gate.generation !== g.generation || (b.list[i] as SGate).src === 'state') b.list[i] = sg;
     out.changed = true;
@@ -251,7 +255,7 @@ export function onState(b0: Book, body: unknown): StateOut {
         if (up !== have) b.list = b.list.map((x) => (x === have ? up : x));
         keep.add(up);
       } else {
-        const sg: SGate = { key: g.id, gate: g, helper: s.helper, addressing: false, src: 'state', at: wm, turn: s.helper ? null : cur };
+        const sg: SGate = { key: g.id, gate: g, helper: s.helper, ...callOf(s.helper, s.desc), addressing: false, src: 'state', at: wm, turn: s.helper ? null : cur };
         b.list = b.list.filter((x) => !(x.addressing && sameDnum(x, s.kind, s.dnum) && x.helper === s.helper));
         b.list.push(sg);
         keep.add(sg);
@@ -268,7 +272,7 @@ export function onState(b0: Book, body: unknown): StateOut {
     g.id = ''; g.generation = -1;
     const have = b.list.find((x) => x.key === key);
     if (have) { const up = { ...have, gate: g }; b.list = b.list.map((x) => (x === have ? up : x)); keep.add(up); }
-    else { const sg: SGate = { key, gate: g, helper: s.helper, addressing: true, src: 'state', at: wm, turn: s.helper ? null : cur }; b.list.push(sg); keep.add(sg); }
+    else { const sg: SGate = { key, gate: g, helper: s.helper, ...callOf(s.helper, s.desc), addressing: true, src: 'state', at: wm, turn: s.helper ? null : cur }; b.list.push(sg); keep.add(sg); }
   }
   // What the snapshot does not hold is gone only when the snapshot is provably not older than what showed it: a
   // frame at or below its watermark, or any earlier snapshot (they arrive here in order, see above).

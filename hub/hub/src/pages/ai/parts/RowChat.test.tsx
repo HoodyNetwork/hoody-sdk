@@ -102,6 +102,21 @@ describe('the row menu', () => {
     expect(a.close).not.toHaveBeenCalled();
     expect(a.delete).not.toHaveBeenCalled();
   });
+  it('Delete\'s confirm names the row\'s computer when the list says it (one list of several computers); otherwise the plain body', async () => {
+    const named = (r: ChatRow): RowChatWhere | null => { const w = whereOf(r); return w ? { ...w, name: r.computer === 'c-borealis' ? 'borealis' : 'atlas' } : null; };
+    const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => v[k] ?? '');
+    const b = fake();
+    const { unmount } = render(<Host rows={[ROW_B]} apis={{ 'c-borealis': b }} opts={{ where: named }} />);
+    await openMenu('c-borealis');
+    await userEvent.click(await item(strings['menu.delete']));
+    expect((await dlg()).textContent).toContain(fill(strings['delete.bodyOn'], { computer: 'borealis' }));
+    expect(b.delete).not.toHaveBeenCalled();
+    unmount();
+    render(<Host rows={[ROW_A]} apis={{ 'c-atlas': fake() }} />);
+    await openMenu('c-atlas');
+    await userEvent.click(await item(strings['menu.delete']));
+    expect((await dlg()).textContent).toContain(strings['delete.body']);
+  });
   it('a row whose computer is not shown has no actions', () => {
     const seen: unknown[] = [];
     function Probe() { const rc = useRowChat({ where: whereOf }); seen.push(rc.actions(row({ computer: 'c-gone', handle: 'gone.0000' }))); return null; }

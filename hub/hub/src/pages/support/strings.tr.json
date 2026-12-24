@@ -213,5 +213,7 @@
   "count_one": "{{count}} talep",
   "count_other": "{{count}} talep",
   "countMore_one": "{{count}} yüklendi, daha fazlası var",
-  "countMore_other": "{{count}} yüklendi, daha fazlası var"
+  "countMore_other": "{{count}} yüklendi, daha fazlası var",
+  "markAll.failed": "Tüm talepler okundu olarak işaretlenemedi",
+  "markAll.every": "Tüm talepleri okundu olarak işaretle"
 }

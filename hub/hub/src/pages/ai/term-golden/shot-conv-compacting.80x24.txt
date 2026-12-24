@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  AI                          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  [Back to chats] Plan the backup job                    ● Running [⋯] [Details]
  atlas · Personal
 ────────────────────────────────────────────────────────────────────────────────
 
- ⧉ Copy
+ [Copy]
 
  Saved progress
 
 
- │ You
+ │ You [Copy]
  │ /compact                                                                    █
                                                                                █
  This visit                                                                    █
                                                                                █
  Messages here may also appear in saved history.                               █
                                                                                █
- Compacting the conversation… Summing up earlier messages so the chat  [■ Stop]
+ Compacting the conversation… Summing up earlier messages so the chat    [Stop]
                               fits.
  ┌────────────────────────────────────────────────────────────────────────────┐
- │ Message your agent                                                         │
+ │ Message your agent on atlas…                                               │
  └────────────────────────────────────────────────────────────────────────────┘
- [+]  [/ Commands]  [Ask when needed]                             [Send ↵]  [▾]
+ [+]  [/ Commands]  [Ask when needed] [Review]                    [Send ↵]  [▾]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

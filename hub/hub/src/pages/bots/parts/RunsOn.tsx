@@ -34,13 +34,20 @@ interface Props {
 type Accounts = NonNullable<ModelChooserProps['accounts']>;
 export type Member = NonNullable<Accounts['selected']>;
 
-/** The same scoped status read drives the account cards and their detail fields. */
-export function botAccounts(here: DelegatedHere | null | undefined, selected: Member | undefined, onChoose: (member: Member) => void): Accounts {
+/**
+ * The same scoped status read drives the account cards and their detail fields. Both cards always stand: while the reads run
+ * they say so, and where the computer's agent is too old to run a Bot on them (`cap` false) or does not know Antigravity
+ * (its answer names none) they say that. `cap` null (the read failed): a press asks again.
+ */
+export function botAccounts(here: DelegatedHere | null | undefined, selected: Member | undefined, onChoose: (member: Member) => void, cap: LeadCap = true, retryCap?: () => void): Accounts {
+  if (cap === false) return { claude: 'unavailable', antigravity: 'unavailable' };
+  if (cap === null) return { claude: 'unknown', antigravity: 'unknown', ...(retryCap ? { onChoose: retryCap } : {}) };
+  if (cap === undefined || here === undefined) return { selected, claude: 'checking', antigravity: 'checking', onChoose };
   const agy = here?.agy;
   return {
     selected,
     claude: here?.state === 'absent' ? 'setup' : here?.state ?? 'unknown',
-    antigravity: agy?.signedOut ? 'signedOut' : agy?.state === 'absent' ? 'setup' : agy?.state ?? (selected === 'antigravity' ? 'unknown' : undefined),
+    antigravity: agy?.signedOut ? 'signedOut' : agy?.state === 'absent' ? 'setup' : agy?.state ?? (here === null || selected === 'antigravity' ? 'unknown' : 'unavailable'),
     onChoose,
   };
 }

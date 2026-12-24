@@ -6,7 +6,7 @@ import type { PageAllow } from '@app/conformance/allow';
 // passes, so drop its row when convenient). Delete the file when it is empty.
 export const allow: PageAllow = {
   'std.classicLink': {
-    // Exactly one control: "Show the welcome again" in AskSection (homeInHub). No classic URL reopens the Welcome
+    // Exactly one control: "What is Hoody?" in AskSection (homeInHub). No classic URL reopens the Welcome
     // (the classic Guide does it with in-page state); on a classic-only Home the action would mislead.
     'parts/Sections.tsx': 1,
   },

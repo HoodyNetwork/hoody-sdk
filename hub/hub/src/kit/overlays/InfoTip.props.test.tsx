@@ -29,7 +29,7 @@ describe('Tag tip', () => {
   it('without a tip the tag is the same span with its words', () => {
     const { container } = render(<Tag>System</Tag>);
     // data-hx-tag is the Tag's own mark (a text surface holding Tags spaces its lines for them: states/emptyTags.test.tsx).
-    expect(container.innerHTML).toBe(`<span class="${ds.tag} ${ds.tag_neutral}" data-hx-tag="">System</span>`);
+    expect(container.innerHTML).toBe(`<span class="${ds.tag} ${ds.tag_neutral}" data-hx-tag=""><span class="${ds.word}" data-hx-word="">System</span></span>`);
   });
 
   it('with a tip the tag words are the InfoTip term, named by those words', () => {

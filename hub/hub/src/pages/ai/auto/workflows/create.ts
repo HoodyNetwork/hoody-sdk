@@ -20,7 +20,7 @@ export const NAME_MAX = 64;
 
 export type NameProblem = 'empty' | 'spaces' | 'long' | 'control' | 'chars' | 'dots' | 'reserved';
 
-// C0, DEL and C1 controls (the agent's firstControlChar refuses them), and the line and paragraph separators.
+// C0, DEL and C1 controls (the agent refuses them), and the line and paragraph separators.
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 const PATH_CHARS = /[/\\%]/;
 

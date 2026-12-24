@@ -1,6 +1,6 @@
 // Vitest: the live terminal's money hand-off (parts/moneyHandoff.term.tsx) never reaches the web. On the web no live
 // gate is installed, parts/moneyHandoff.tsx answers "not handed off" and draws nothing, and a checkout's review and the
-// Add funds drawer keep their footers exactly as before: Confirm purchase and Continue to payment, no hand-off words.
+// Add funds drawer keep their footers exactly as before: the Buy button and Continue to payment, no hand-off words.
 // The web side does not read the gate at all, so even a gate set by mistake changes nothing here.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
@@ -47,7 +47,7 @@ describe('web: no money hand-off', () => {
     const dialog = await openDialog('/billing?checkout=buy&plan=fam-plus', (d) => within(d).findByRole('checkbox', undefined, { timeout: 20000 }));
     // As checkout-standalone.test.tsx's served case: the terms ticked, Confirm is there and can act.
     await userEvent.click(within(dialog).getByRole('checkbox'));
-    expect(within(dialog).getByRole('button', { name: strings['buy.confirm'] })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: /^Buy Plus/ })).toBeEnabled();
     expect(dialog.textContent).not.toContain(TERM_WORDS);
   });
 
@@ -73,7 +73,7 @@ describe('single-file billing destinations', () => {
       within(d).findByRole('link', { name: strings['co.standaloneOpen'] }, { timeout: 20000 }));
     const band = within(dialog);
     expect(band.getByRole('link', { name: strings['co.standaloneOpen'] })).toHaveAttribute('href', file.host + '/billing?' + search + '&from=%2Fhome%3Fsetup%3D1');
-    for (const label of [strings['buy.confirm'], strings['subs.payConfirm'], strings['up.confirm'], strings['top.go']]) {
+    for (const label of [/^Buy Plus/, strings['subs.payConfirm'], strings['up.confirm'], strings['top.go']]) {
       expect(band.queryByRole('button', { name: label })).toBeNull();
     }
   });

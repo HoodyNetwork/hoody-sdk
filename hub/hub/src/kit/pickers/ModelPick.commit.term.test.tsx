@@ -9,6 +9,7 @@
 //     proves nothing
 //   - an answer after the panel went closes nothing
 import { providers } from '@core';
+import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { useState } from 'react';
@@ -25,7 +26,7 @@ const PENDING = 'Not confirmed yet.';
 
 let t: TestTerm | null = null;
 beforeEach(() => { startFixtureMode(); });
-afterEach(() => { t?.renderer.destroy(); t = null; });
+afterEach(() => { t?.renderer.destroy(); t = null; resetCore(); }); // signed out for the next file (one process)
 
 const calls = { commit: [] as PickDraft[], done: 0 };
 let setValueOut: (v: PickDraft) => void = () => {};

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › files-1
  files-1  ● Stopped                                                 Start   [⋯]
  A VM inside atlas.
@@ -8,9 +8,9 @@
  The VM's disk, its disc drives and its shared folder.
  │ ! The shared folder is over its size limit. The VM will not start until it
  │   is under the limit or the limit is raised in Settings.
- Size                             20 GB   In use                 12 GB of 10 GB
- ──────────────────────────────────────   ─────────────────────────────────────
+ Size    20 GB                            In use  12 GB of 10 GB
  Drive 1 · Empty                                                            [⋯]
+
 
 
 

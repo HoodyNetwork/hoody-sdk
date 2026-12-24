@@ -482,6 +482,15 @@ function useDrawnBars(focus: boolean): readonly Announcement[] {
   return useMemo(() => (off ? NONE : focus ? bars.filter(pinned) : bars), [bars, off, focus]);
 }
 
+/** The notice row holds an incident nobody may close (NoticeRow's data-hub-notice-pinned, in focus mode or out of
+ *  it: focus draws only those, and out of focus one of them is drawn whenever one is up). The shell controller's
+ *  `pinned` fact, which picks the ShellGrid's focusPinned state. */
+export function useNoticePinned(): boolean {
+  const bars = useAnnouncements();
+  const off = useMaintenance().on;
+  return !off && bars.some(pinned);
+}
+
 export interface NoticeRowProps {
   /** Focus mode: the shell draws no chrome. */
   hidden?: boolean;

@@ -4,7 +4,7 @@
   "place": "Accounts of",
   "place.realm": "This realm",
   "place.global": "Global",
-  "place.globalOff": "Shared access does not reach Global.",
+  "place.globalOff": "This sign-in does not reach Global.",
   "place.globalOk": "Global serves folders outside a realm.",
   "place.globalNote": "Accounts for folders outside a realm.",
   "place.inRealm": "this realm",

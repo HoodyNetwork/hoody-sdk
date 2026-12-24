@@ -89,6 +89,8 @@ export interface PickRow {
   project: string;
   server: string;
   status: string;
+  /** Its server ended (the API's server_expired). */
+  expired?: boolean;
   realms: string[];
   /** The computer's colour as the API keeps it: drawn only through the kit's ComputerMark, which normalises it. */
   color?: string;
@@ -109,7 +111,7 @@ export function rowsOf(list: readonly unknown[]): PickRow[] {
     const realms = realmSetOf(c.realm_ids);
     if (!realms) continue;
     seen.add(c.id);
-    out.push({ id: c.id, name: str(c.name) || maskId(c.id), project: str(c.project_alias) || str(c.project_name), server: computerPlace(c), status: str(c.status), realms, ...(typeof c.color === 'string' ? { color: c.color } : {}) });
+    out.push({ id: c.id, name: str(c.name) || maskId(c.id), project: str(c.project_alias) || str(c.project_name), server: computerPlace(c), status: str(c.status), ...(c.server_expired === true ? { expired: true } : {}), realms, ...(typeof c.color === 'string' ? { color: c.color } : {}) });
   }
   return out.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || (a.id < b.id ? -1 : 1));
 }

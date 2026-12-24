@@ -18,6 +18,48 @@
   }
 }
 
+/* One block with the card's inset in a flush section body; a rule parts it from the rows after it. */
+.padded {
+  min-inline-size: 0;
+
+  /* The section's own room under its head band (--sp-3) is part of the inset above the block. */
+  padding: calc(var(--pad-card) - var(--sp-3)) var(--pad-card) var(--pad-card);
+  border-block-end: var(--bw) solid var(--hx-line-2);
+}
+
+/* Two equal parts of a flush section body. Each pays the card's inset itself, so its title band (anatomy.module.css
+   .partBand) runs to the part's own edges. */
+.halves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+/* Rows that begin the body have the section's room above them: the same under them before the parts' bands. */
+.factRows:first-child + .halves {
+  padding-block-start: var(--sp-3);
+}
+
+.half {
+  --part-bleed: var(--pad-card);
+
+  min-inline-size: 0;
+  padding-inline: var(--pad-card);
+  padding-block-end: var(--pad-card);
+}
+
+/* From here each part holds a step's link whole (in a terminal of 120 columns a half would cut it). */
+@container taba (width >= 780px) {
+  .halves {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* The seam between the two parts. */
+  .half + .half {
+    border-inline-start: var(--bw) solid var(--hx-line);
+  }
+}
+
 /* A list of rows, edge to edge in a flush section body. Two across on a wide tab when asked. */
 .rows {
   display: grid;
@@ -95,6 +137,14 @@
   padding-inline: var(--pad-card) var(--sp-2);
 }
 
+/* A row whose quiet line must show whole (TabRows Row `metaWhole`: Connect's masked program addresses): the lead
+   starts from its content's width, not 7rem, so a row too narrow for the lead and its actions side by side moves the
+   actions to a line of their own (as a row with five actions already does) before the address is cut. It still
+   shrinks, alone on its line, in a row narrower than its content. */
+.row[data-meta-whole] > .rowLead {
+  flex-basis: auto;
+}
+
 /* The lead mark: a small plate holding the glyph. */
 .mark {
   display: inline-flex;
@@ -109,8 +159,10 @@
   color: var(--hx-ink);
 }
 
+/* It gives way in a narrow row: said outright, since a box in the terminal shrinks only when told to. */
 .rowText {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   min-inline-size: 0;
 }
@@ -130,6 +182,22 @@
   color: var(--hx-muted);
   font: var(--t-small);
   overflow-wrap: anywhere;
+}
+
+/* What a press does and the address it opens, on one line: the address is cut before anything wraps. */
+.rowMeta[data-one-line] {
+  flex-wrap: nowrap;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.rowMeta[data-one-line] > :first-child {
+  flex: none;
+}
+
+.rowAddress {
+  display: flex;
+  min-inline-size: 0;
 }
 
 /* Frameless actions at the row's end: quiet at rest, full ink when the row is hovered or holds the focus. */
@@ -228,6 +296,11 @@
   overflow-wrap: anywhere;
 }
 
+/* Several links, each a mark and its word: twice the gap a mark keeps from its word, so each pair reads as one. */
+.factWords[data-links] {
+  column-gap: var(--sp-4);
+}
+
 .factEnd {
   display: inline-flex;
   grid-row: 1 / span 2;
@@ -247,6 +320,11 @@
     grid-row: 3;
     grid-column: 2;
     justify-content: flex-start;
+  }
+
+  /* Framed buttons under the value (the SSH card's key row) keep off its line. */
+  .factRows:has(+ .halves) .factEnd {
+    padding-block-start: var(--sp-2);
   }
 }
 

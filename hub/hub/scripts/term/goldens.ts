@@ -736,9 +736,25 @@ export interface PagesRun { results: PageResult[]; died: Problem[]; ms: number }
 /** The line a page's golden child writes to stderr once its first frame is drawn (runGoldenPages' watchdog). */
 export const FIRST_FRAME_MARK = 'GOLDEN_FIRST_FRAME';
 /** How long a page child may run without drawing its first frame (boot is 1-4 s; the dev loader import alone takes 17-28 s on a loaded host): past it the child is stopped and
- *  reported as "no first frame" instead of waiting for the 30 min timeout (an import deadlock can draw no frame
+ *  reported as "no first frame" instead of waiting for the page's cap (pageCapMs; an import deadlock can draw no frame
  *  for the whole run). HUB_GOLDEN_FIRST_FRAME_MS overrides it (HUB_: passed to check.ts children). */
 export const FIRST_FRAME_MS = Number(process.env.HUB_GOLDEN_FIRST_FRAME_MS ?? 120_000);
+
+/** A page child's run cap: PAGE_CAP_MIN_MS, or PAGE_MS_PER_GOLDEN for each frame file the page stores, whichever is
+ *  longer. A flat 30 min stopped computers (888 goldens: 38 min on a host at load 65-120, about 2.6 s a frame) while
+ *  programs (145) ends in 4 min; 4 s a golden leaves room for a busier host and still stops a case that never
+ *  settles. */
+export const PAGE_CAP_MIN_MS = 1_800_000;
+export const PAGE_MS_PER_GOLDEN = 4_000;
+export const pageCapMs = (goldens: number): number => Math.max(PAGE_CAP_MIN_MS, goldens * PAGE_MS_PER_GOLDEN);
+/** The frame files a page stores (`<case>.<cols>x<rows>.txt` in its golden folder; 0 for a page with none yet). */
+export function storedGoldens(page: string): number {
+  try { return fs.readdirSync(goldenDir(page)).filter((f) => /\.\d+x\d+\.txt$/.test(f)).length; } catch { return 0; }
+}
+/** A child's last lines for a message, without the first-frame mark (a run stopped after its first frame would
+ *  otherwise end its message with the mark, read as "no first frame"). */
+export const tailLines = (text: string): string =>
+  text.trim().split('\n').filter((l) => l.trim() !== '' && l.trim() !== FIRST_FRAME_MARK).slice(-2).join(' | ');
 
 /** Reads a child's stream to its end; calls onMark once when FIRST_FRAME_MARK appears (also split across chunks). */
 export async function readWatching(stream: ReadableStream<Uint8Array>, onMark: () => void): Promise<string> {
@@ -770,19 +786,22 @@ export async function runGoldenPages(ids: readonly string[], o: { jobs?: number;
       const p = spawnGroup(cmd, { cwd: HUB, env });
       let killed = false;
       let noFirst = false;
-      const timer = setTimeout(() => { killed = true; void stopGroup(p); }, 1_800_000);
+      let drew = false;
+      const goldens = storedGoldens(id);
+      const capMs = pageCapMs(goldens);
+      const timer = setTimeout(() => { killed = true; void stopGroup(p); }, capMs);
       const first = setTimeout(() => { noFirst = true; void stopGroup(p); }, FIRST_FRAME_MS);
-      const [out, err] = await Promise.all([new Response(p.stdout).text(), readWatching(p.stderr, () => clearTimeout(first))]);
+      const [out, err] = await Promise.all([new Response(p.stdout).text(), readWatching(p.stderr, () => { drew = true; clearTimeout(first); })]);
       const code = await p.exited;
       clearTimeout(timer);
       clearTimeout(first);
       if (noFirst) {
-        died.push({ file: `src/pages/${id}`, rule: 'no-first-frame', message: sd(`the golden run of "${id}" drew no first frame in ${Math.round(FIRST_FRAME_MS / 1000)} s and was stopped (a possible import deadlock: scripts/term/goldens-entry.term.test.ts): ${(out + err).trim().split('\n').slice(-2).join(' | ')}`, 400), fix: `\`NODE_ENV=test bun scripts/term/goldens.ts --page ${id}\` and see where it stops before its first render.` });
+        died.push({ file: `src/pages/${id}`, rule: 'no-first-frame', message: sd(`the golden run of "${id}" drew no first frame in ${Math.round(FIRST_FRAME_MS / 1000)} s and was stopped (a possible import deadlock: scripts/term/goldens-entry.term.test.ts): ${tailLines(`${out}\n${err}`)}`, 400), fix: `\`NODE_ENV=test bun scripts/term/goldens.ts --page ${id}\` and see where it stops before its first render.` });
         continue;
       }
       const line = out.split('\n').find((l) => l.startsWith('GOLDEN_RESULT '));
       if (!line) {
-        died.push({ file: `src/pages/${id}`, rule: killed ? 'timeout' : 'crash', message: sd(`the golden run of "${id}" ${killed ? 'was stopped after 30 min (a case that never settles: run the page alone to see which)' : 'died'} (exit ${code}): ${(out + err).trim().split('\n').slice(-2).join(' | ')}`, 400), fix: `\`NODE_ENV=test bun scripts/term/goldens.ts --page ${id}\` and fix what kills it.` });
+        died.push({ file: `src/pages/${id}`, rule: killed ? 'timeout' : 'crash', message: sd(`the golden run of "${id}" ${killed ? `was stopped after ${Math.round(capMs / 60_000)} min, its cap for ${goldens} stored frames (${drew ? 'after its first frame' : 'no frame drawn'}; a case that never settles, or a host too busy: run the page alone to see which)` : 'died'} (exit ${code}): ${tailLines(`${out}\n${err}`)}`, 400), fix: `\`NODE_ENV=test bun scripts/term/goldens.ts --page ${id}\` and fix what kills it.` });
         continue;
       }
       let r: PageResult;

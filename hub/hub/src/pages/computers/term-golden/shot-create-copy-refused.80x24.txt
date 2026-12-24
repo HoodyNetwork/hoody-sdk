@@ -3,16 +3,16 @@
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ ( ) A new computer                 │ │ (•) A copy of one of yours         │█
  │     Start with Debian 13.          │ │     Same files, on the same        │█
- │                                    │ │     server.                        │
+ │                                    │ │     server.                        │▀
  └────────────────────────────────────┘ └────────────────────────────────────┘
 
  ─────────────────────────────────────────────────────────────────────────────
 
  Copy from                       │ / Search
-                                  ( ) █ atlas Running
-                                                                   Swift Otter
-                                  ( ) █ borealis Running
-                                                                   Bright Lynx
+                                  ( ) █ atlas    Swift Otter        ● Running
+                                  ( ) █ borealis Bright Lynx        ● Running
+                                  (•) █ cedar    Swift Otter        ● Stopped
+                                  ( ) █ dune     Vivid Hawk         ● Starting
  ──────────────────────────────────────────────────────────────────────────────
  ✗ Didn't go through
  You don't have permission to do this in this realm. This

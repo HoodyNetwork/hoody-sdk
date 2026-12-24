@@ -5,12 +5,9 @@
   min-inline-size: 0;
 }
 
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-3);
-  min-inline-size: 0;
+/* Nothing to say: no gap of its own between the band and the list. */
+.bar:empty {
+  display: none;
 }
 
 .status {

@@ -156,13 +156,21 @@
 
 /* Leave the head's usual gap for a notice or a freshly issued key. */
 .key {
-  display: grid;
-  grid-template-columns: var(--icon-lg) minmax(0, 1fr);
-  min-block-size: var(--touch-min);
-  align-content: center;
+  display: flex;
   gap: var(--sp-1) var(--sp-3);
   align-items: center;
   color: var(--hx-muted);
+}
+
+/* Web only: name and state over the key's facts. The terminal reads @supports as false and keeps all of it on the one line a
+   list row has there (two lines in it showed neither). */
+@supports (overflow: clip) {
+  .key {
+    display: grid;
+    grid-template-columns: var(--icon-lg) minmax(0, 1fr);
+    min-block-size: var(--touch-min);
+    align-content: center;
+  }
 }
 
 .keyMark {

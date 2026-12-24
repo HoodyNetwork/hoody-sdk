@@ -15,8 +15,8 @@
 //     typed, every group with a match shows open, rows that arrive or move later included, unless the person folds it
 //     again for that query; clearing the search brings back the folds from before it.
 //   - `keepOrder` draws groups and rows in the caller's order (no picked-first move), for a caller whose order is the point.
-//   - A row with a `note` or an `aside` is one line: the label, its note, and the aside at the line's end (wrapping
-//     under the label when the panel is narrow).
+//   - A row with a `note` or an `aside` is one line: the label, its note, and the aside at the line's end. With both, the
+//     note goes under the label, so the notes of a list start in one line.
 //   - Keyboard: one tab stop for the list (roving), arrows/Home/End move, Space picks or ticks, Enter picks
 //     (single) or calls `onConfirm` (multi). ArrowDown from the last row enters the create slot, ArrowUp from
 //     its first control comes back. The slot is not searched and stays after any state but loading.
@@ -166,7 +166,7 @@ const PickerRow = memo(function PickerRow({ i, mode, id, on, isDisabled, hintId,
       ) : (
         <span className={s.dot} aria-hidden="true">{on && <Icon name="check" size="sm" />}</span>
       )}
-      <span className={cx(s.text, (i.note !== undefined || i.aside !== undefined || !!i.figures?.length) && s.line)}>
+      <span className={cx(s.text, (i.note !== undefined || i.aside !== undefined || !!i.figures?.length) && s.line)} data-lead={i.lead !== undefined || undefined}>
         <span className={s.label}>
           {i.lead ?? (i.icon && <Icon name={i.icon} size="sm" />)}
           {i.flag !== undefined ? <CountryFlag code={i.flag}>{i.label}</CountryFlag> : i.label}

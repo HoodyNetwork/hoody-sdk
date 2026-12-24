@@ -26,12 +26,6 @@
       "text": "Couldn't read this browser's address",
       "owner": "pages",
       "reason": "the terminal frame does not draw the state the web shot waits for; draw it in the .term sibling"
-    },
-    {
-      "case": "shot-twofa-off",
-      "text": "A password alone signs in",
-      "owner": "pages",
-      "reason": "the terminal frame does not draw the state the web shot waits for; draw it in the .term sibling"
     }
   ],
   "sameAsDefault": [
@@ -44,7 +38,6 @@
     "email-wrong",
     "end-pending",
     "end-rate",
-    "history-error",
     "history-pairs",
     "identity-error",
     "ip-error",

@@ -1,16 +1,16 @@
- ≡  ▐━┓ HOODY  Notes                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Notes  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Notes  Esc
  Weekly plan                                       [⇗ Open outside the Hub] [⋯]
  atlas · Work · Changed 12 minu┌──────────────────────────────────────────────┐
-                               │▌    Copy link                                │
-  ┌────────────────────────────│     Copy read-only link                      │
-  │ ⇗ A note is a page of the N│     Copy for an agent                        │
-  │ The button above opens the │     Put on Board                             │
-  │ Open the Notes list on the │  ↓  Download Markdown                        │
-  │ https://hub.example.test/au│       The terminal can't save a file. Open   │
-  │ notes                      │       the note outside the Hub to download   │
-  │ [c Copy link] [r QR code]  │       it.                                    │
-  └────────────────────────────│     Open computer                            │
+  ┌────────────────────────────│▌    Copy link                                │
+  │ ⇗ A note is a page of the N│     Copy read-only link                      │
+  │ The button above opens the │     Copy for an agent                        │
+  │ Open the Notes list on the │     Put on Board                             │
+  │ https://hub.example.test/au│  ↓  Download Markdown                        │
+  │ notes                      │       The terminal can't save a file. Open   │
+  │ [c Copy link] [r QR code]  │       the note outside the Hub to download   │
+  └────────────────────────────│       it.                                    │
+                               │     Open computer                            │
                                │──────────────────────────────────────────────│
                                │     Delete note…                             │
                                └──────────────────────────────────────────────┘

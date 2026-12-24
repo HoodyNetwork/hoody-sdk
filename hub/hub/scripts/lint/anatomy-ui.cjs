@@ -1298,7 +1298,7 @@ const RULE_DEFS = [
             const recvName = recv && (ts.isIdentifier(recv) ? recv.text : ts.isPropertyAccessExpression(recv) ? recv.name.text : null);
             const prm = cb && cb.parameters[0];
             const typed = (recv && ts.isIdentifier(recv) && COMP_TYPE.test(U.typeText(recv) || '')) || (prm && prm.type && COMP_TYPE.test(prm.type.getText()));
-            const mark = cb && U.findEl(file, cb.body, (f) => U.nameOf(f) === 'ComputerMark', isMap); // a nested .map() is its own site
+            const mark = cb && U.findEl(file, cb.body, (f) => U.nameOf(f) === 'ComputerMark' || U.nameOf(f) === 'ComputerLetter', isMap); // a nested .map() is its own site
             const rows = cb && U.returnsOf(cb).some((r) => {
               const e = unparen(r);
               return e && ctx.isJsxEl(e) && COMPUTER_ROWS.has(U.nameOf(ctx.facts(file, e)));

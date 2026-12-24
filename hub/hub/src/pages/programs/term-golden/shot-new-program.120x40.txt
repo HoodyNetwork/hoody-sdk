@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New program                                                                          [× Close]
- Computers             │ Add program keeps it. Run now starts it once.
+ Computers             │ Runs a command of yours on this computer, in the background.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
  Email               3 │ How it runs                                                                                  █
@@ -16,7 +16,7 @@ On atlas ▾             │ └────────────────
  Logs                  │   More about Keep it and Run once                                                            █
  Tunnels               │                                                                                              █
  Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- AI                    │ What to run                                                                                  █
+ AI    Waiting for you │ What to run                                                                                  █
  VMs                   │                                                                                              █
                        │ Name * (required)                                                                            █
                        │ │ ___________________________________________________________________________________________█

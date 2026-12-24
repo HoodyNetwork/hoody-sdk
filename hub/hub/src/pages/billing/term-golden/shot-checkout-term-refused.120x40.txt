@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Buy a plan                                                                           [× Close]
  Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
  Email               3 │ │ ! That billing term is no longer available. Nothing was charged. Choose another term.
  Domains               │
- Board                 │
- Demo                  │   Your purchase                                                                  Charged now
- Vault                 │   Plus                                                                           $10.00
-                       │   You’re adding a separate server.
-On atlas ▾             │
- Programs              │   Your free server
- Schedules             │   Vivid Hawk
- Scripts               │    stays as it is.
- Logs                  │
- Tunnels               │
- Notes                 │ Billing term
- AI                    │ ┃ Monthly ▾
+ Board                 │   You buy
+ Demo                  │   Plus
+ Vault                 │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+                       │
+On atlas ▾             │ Where should your server be?
+ Programs              │ The location can't be changed later.
+ Schedules             │ (•) Automatic
+ Scripts               │     Right now that is Frankfurt, Germany. The location is set when you confirm.
+ Logs                  │ ( ) DE Frankfurt, Germany
+ Tunnels               │ ( ) FI Helsinki, Finland
+ Notes                 │ ( ) SG Singapore
+ AI    Waiting for you │ ( ) US New York, United States (unavailable)                                              Full
  VMs                   │
-                       │ Location
-                       │ │ Automatic (best available) ▾
-                       │ Right now that is Frankfurt, Germany. The location is set when you confirm.
+                       │ Billing term
+                       │ ┃ Monthly ▾
                        │
-                       │ Charged now                                                                             $10.00
-                       │ Wallet balance                                                                         $500.00
+                       │   You pay now                                                                         $10.00
+                       │   Plus in Frankfurt, Germany (Automatic)
+                       │   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
 Account                │
-▌Plans & Billing       │ ▸ What you get
- Referrals             │
- Keys and tokens       │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- API                   │     the Terms of Service and Privacy Policy.
+▌Plans & Billing       │   Wallet balance now                                                                 $500.00
+ Referrals             │   Wallet balance after                                                               $490.00
+ Keys and tokens       │
+ API                   │ ▸ What you get
  Notifications      26 │
- Account               │
-                       │
+ Account               │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+                       │     the Terms of Service and Privacy Policy.
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ Tick the box to agree to the terms first.                         [Cancel]   Confirm purchase
+hub.example.test       │ Tick the box to agree to the terms first.                      [Cancel]   Buy Plus for $10.00
  Page shortcuts paused

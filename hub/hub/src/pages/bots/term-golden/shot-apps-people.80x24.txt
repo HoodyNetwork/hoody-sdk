@@ -4,17 +4,17 @@
                                                                               █
    Chat app sections                                                People ▾  █
                                                                               █
- │ Setup                                                                      █
- │▌People                                                                     █
- │ Chats                                                                      █
- │ Settings                                                                   █
                                                                               █
    ── People ────────────────────────────────────────────  + Add a person  ─  █
    People join by sending the owner code or a pairing code to the Bot in a    █
    private message.                                                           █
-     Ana…                                                                  ⋯
-     Ben…                                                                  ⋯
-     Unnamed person…                                                       ⋯
+     Ana                                                                   ⋯  █
+     Language English · Owner · Talk to the Bot, Stop and steer work, Decide  █
+     approvals                                                                █
+     Ben                                                                   ⋯  █
+     Talk to the Bot, Stop and steer work                                     ▀
+     Unnamed person                                                        ⋯
+     Language French · Talk to the Bot · User ID 5151003
 
 
    ── Invite someone ───────────────────────────────────────────────────────

@@ -5,7 +5,7 @@
 // command it starts or the host it sends to; env and header VALUES are never shown, and a value typed for a change goes only
 // into that change's request. A lost answer is held as unknown and never resent.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the table's URL state, not page code
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { createBrowserHistory, createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
@@ -14,12 +14,13 @@ import { heldChanges, queryClient, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
 import type { LeaseHandle, LeaseManager, LeaseRef } from '@kit';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { McpSection } from './Mcp';
 import { MCP_LOCK, notFoundOf } from './mcp.data';
 import { createSettingsSessions, setSettingsSessionsForTests, type SessionApi, type SettingsSessions } from '../rules/Session';
 import strings from './Mcp.strings.en.json';
 import formWords from '@kit/forms/forms.strings.en.json';
+import overlayWords from '@kit/overlays/strings.en.json';
 import newStrings from '../../new/NewChat.strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
@@ -87,13 +88,18 @@ function Host() {
   setShown = set;
   return target && shown ? <McpSection computer="atlas" target={target} realm={placeRealm ?? realm} /> : null;
 }
-async function show() {
-  const router = createRouter({ routeTree: createRootRoute({ component: Host }), history: createMemoryHistory({ initialEntries: ['/ai/connections'] }) });
+/** `browser`: over the browser's own history, with AI models before this page (a memory history asks no guard on Back). */
+async function show(browser = false) {
+  if (browser) window.history.replaceState(null, '', '/ai/models');
+  const history = browser ? createBrowserHistory() : createMemoryHistory({ initialEntries: ['/ai/connections'] });
+  const router = createRouter({ routeTree: createRootRoute({ component: Host }), history });
   await act(async () => {
     render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
     await router.load();
   });
+  if (browser) await act(async () => { await router.navigate({ to: '/ai/connections' as never }); });
   await flush();
+  return router;
 }
 
 const scopeOf = (b: Record<string, unknown> | null) => String(b?.scope ?? 'user');
@@ -455,6 +461,67 @@ describe('changes', () => {
     expect(await screen.findByText(strings.saved)).toBeInTheDocument();
   });
 
+  it('typed text survives: Cancel on the confirm goes back to the filled form, whose own Cancel asks first', async () => {
+    await show();
+    await fillAdd({ name: 'files', command: 'npx', args: '@mcp/fs' });
+    await userEvent.click(within(await confirmDialog()).getByRole('button', { name: overlayWords.cancel }));
+    await flush();
+    const dlg = await screen.findByRole('dialog', { name: strings['dlg.addTitle'] });
+    expect(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.name']}`) })).toHaveValue('files');
+    expect(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.command']}`) })).toHaveValue('npx');
+    await userEvent.click(within(dlg).getByRole('button', { name: overlayWords.cancel }));
+    expect(within(dlg).getByRole('alert')).toHaveTextContent(overlayWords.discardAsk);
+    await userEvent.click(within(dlg).getByRole('button', { name: overlayWords.discard }));
+    await flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('Back on the confirm goes back to the filled form, and stays on the page', async () => {
+    const start = window.location.href;
+    const router = await show(true);
+    onTestFinished(() => { router.history.destroy(); window.history.replaceState(null, '', start); });
+    await fillAdd({ name: 'files', command: 'npx' });
+    await confirmDialog();
+    await act(async () => { window.history.back(); });
+    await flush();
+    expect(router.state.location.pathname).toBe('/ai/connections');
+    const dlg = await screen.findByRole('dialog', { name: strings['dlg.addTitle'] });
+    expect(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.name']}`) })).toHaveValue('files');
+    // The form's own guard asks from here.
+    await act(async () => { window.history.back(); });
+    await flush();
+    expect(within(dlg).getByRole('alert')).toHaveTextContent(overlayWords.discardAsk);
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('a name and value typed but not added hold Review back with the reason; added, they go with the change', async () => {
+    await show();
+    await userEvent.click(await screen.findByRole('button', { name: strings.add }));
+    const dlg = await screen.findByRole('dialog');
+    await userEvent.type(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.name']}`) }), 'files');
+    await userEvent.type(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.command']}`) }), 'npx');
+    const boxes = within(dlg).getAllByRole('textbox', { name: new RegExp(`^${strings['dlg.newName']}`) });
+    await userEvent.type(boxes[boxes.length - 1]!, 'TOKEN');
+    await userEvent.type(dlg.querySelector('input[type="password"]') as HTMLElement, SECRET);
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.next'] }));
+    expect(within(dlg).getByText(strings['problem.unadded'])).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.addValue'] }));
+    expect(within(dlg).queryByText(strings['problem.unadded'])).toBeNull();
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.next'] }));
+    await flush();
+    await confirmSave();
+    expect(writes()[0]!.body.server).toMatchObject({ name: 'files', env: { TOKEN: SECRET } });
+  });
+
+  it('nothing typed in the add form: Cancel closes it with no question', async () => {
+    await show();
+    await userEvent.click(await screen.findByRole('button', { name: strings.add }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: overlayWords.cancel }));
+    await flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('add an address: the confirm names the host it sends to', async () => {
     await show();
     await userEvent.click(await screen.findByRole('button', { name: strings.add }));
@@ -555,6 +622,39 @@ describe('changes', () => {
     const again = await screen.findByRole('dialog');
     expect(within(again).getByText(strings['conflict.now'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
     expect((within(again).getByRole('textbox', { name: new RegExp(`^${strings['dlg.args']}`) }) as HTMLTextAreaElement).value).toContain('@mcp/pg@2');
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('Compare, then another value under the same name: it counts as typed, on the form and on the confirm; untouched, the form closes with no question', async () => {
+    over.upsert = agentConflict;
+    await show();
+    await fillAdd({ name: 'gh', command: 'npx', env: ['GITHUB_TOKEN', SECRET] });
+    await confirmSave();
+    const reopen = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: strings['conflict.compare'] }));
+      return screen.findByRole('dialog');
+    };
+    // The kept draft stays with the page: closing the form over it loses nothing.
+    const plain = await reopen();
+    await userEvent.click(within(plain).getByRole('button', { name: overlayWords.cancel }));
+    await flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const dlg = await reopen();
+    const boxes = within(dlg).getAllByRole('textbox', { name: new RegExp(`^${strings['dlg.newName']}`) });
+    await userEvent.type(boxes[boxes.length - 1]!, 'GITHUB_TOKEN');
+    await userEvent.type(dlg.querySelector('input[type="password"]') as HTMLElement, `${SECRET}-2`);
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.addValue'] }));
+    await userEvent.click(within(dlg).getByRole('button', { name: overlayWords.cancel }));
+    expect(within(dlg).getByRole('alert')).toHaveTextContent(overlayWords.discardAsk);
+    await userEvent.click(within(dlg).getByRole('button', { name: overlayWords.keepEditing }));
+    // On to the confirm and back out of it: the form is there again, and still asks.
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.next'] }));
+    await userEvent.click(within(await confirmDialog()).getByRole('button', { name: overlayWords.cancel }));
+    await flush();
+    const back = await screen.findByRole('dialog');
+    expect(back.textContent).not.toContain(SECRET);
+    await userEvent.click(within(back).getByRole('button', { name: overlayWords.cancel }));
+    expect(within(back).getByRole('alert')).toHaveTextContent(overlayWords.discardAsk);
     expect(writes()).toHaveLength(1);
   });
 
@@ -1107,9 +1207,14 @@ describe('an open dialog across a session replacement', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings.add }));
     const dlg = await screen.findByRole('dialog');
     await userEvent.type(within(dlg).getByRole('textbox', { name: new RegExp(`^${strings['dlg.name']}`) }), 'files');
+    // A press on the place behind the dialog asks first, since a name is typed; then the switch goes.
     await userEvent.click(screen.getByRole('radio', { name: strings['place.folder'] }));
+    expect(within(dlg).getByRole('alert')).toHaveTextContent(overlayWords.discardAsk);
+    await userEvent.click(within(dlg).getByRole('button', { name: overlayWords.discard }));
     await flush();
     expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: strings['place.folder'] }));
+    await flush();
     await screen.findByText(/^pg ·/);
     await userEvent.click(screen.getByRole('radio', { name: strings['place.realm'] }));
     await flush();

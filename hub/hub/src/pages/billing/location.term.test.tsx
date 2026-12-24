@@ -1,81 +1,84 @@
-// The Location choice of Buy a plan in a terminal of 80x24 and 120x40: the same choice with the same words as on the
-// web: Automatic first, the plan's locations as city and country, a full one listed as Full and not choosable, and the
-// line under the choice saying where the server will be. Fixtures only: nothing is sent.
+// The Location choice of Buy a plan in a terminal of 80x24 and 120x40: the same question with the same words as on the
+// web, asked under what is bought: Automatic first, then every location of the plan in view as city and country, a full
+// one marked Full and not choosable; the price says which place was chosen. Fixtures only: nothing is sent.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { setLiveGate, type LiveGate } from '../../core/live-gate';
 import strings from './strings.en.json';
 
+const QUESTION = 'Where should your server be?';
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; setLiveGate(null); });
 
-/** Clicks the first line holding `text`, on the text. */
-async function clickText(text: string): Promise<string> {
-  const frame = await s!.settle();
-  const lines = frame.split('\n');
-  const y = lines.findIndex((l) => l.includes(text));
-  expect(y).toBeGreaterThan(0);
-  await s!.click(lines[y]!.indexOf(text) + 2, y);
-  return s!.settle();
-}
+const flat = (frame: string): string => frame.replace(/[┃│]/g, ' ').replace(/\s+/g, ' ');
+/** The line holding `text`, or -1. */
+const lineOf = (frame: string, text: string): number => frame.split('\n').findIndex((l) => l.includes(text));
+
 async function openBuy(cols: number, rows: number, fx?: string): Promise<string> {
   s = await renderPage({ page: 'billing', path: '/billing?checkout=buy&plan=fam-plus', fx, cols, rows });
-  await s.settle();
-  await s.keys.press('end');
   return s.settle();
+}
+/** Everything the drawer holds, top to bottom, a page at a time. */
+async function wholeDrawer(first: string): Promise<string> {
+  let all = first;
+  for (let i = 0; i < 6; i += 1) { await s!.keys.press('pagedown'); all += `\n${await s!.settle()}`; }
+  return all;
+}
+/** Scrolls down until `text` is on screen, then clicks it. */
+async function clickText(text: string): Promise<string> {
+  for (let i = 0; i < 8; i += 1) {
+    const frame = await s!.settle();
+    const y = lineOf(frame, text);
+    if (y > 0) { await s!.click(frame.split('\n')[y]!.indexOf(text) + 2, y); return s!.settle(); }
+    await s!.keys.press('pagedown');
+  }
+  throw new Error(`never on screen: ${text}`);
 }
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
-  test(`${cols}x${rows}: the choice is there, Automatic by default, with where that is now`, async () => {
-    const frame = await openBuy(cols, rows);
-    expect(frame).toContain(strings['loc.label']);
-    expect(frame).toContain(strings['loc.auto']);
-    // The words wrap at 80 columns (the page behind shows beside the drawer): the first sentence is on one line.
-    expect(frame).toContain(strings['loc.autoNow'].replace('{{place}}', 'Frankfurt, Germany').split('. ')[0]!);
+  test(`${cols}x${rows}: the question is on the first screen, Automatic says where that is now, every location is listed`, async () => {
+    const first = await openBuy(cols, rows);
+    expect(first).toContain(QUESTION);
+    expect(first).toContain('(•) Automatic');
+    const all = await wholeDrawer(first);
+    expect(flat(all)).toContain('Right now that is Frankfurt, Germany.');
+    for (const name of ['Frankfurt, Germany', 'Helsinki, Finland', 'Singapore', 'New York, United States']) expect(all).toContain(name);
+    // On its own line: one place, one line.
+    expect(all).toMatch(/New York, United States[^\n]* Full/);
+    expect(flat(all)).toContain('Plus in Frankfurt, Germany (Automatic)');
   }, 180_000);
 
-  test(`${cols}x${rows}: the list names each location; the full one says Full and cannot be chosen; a choice says where the server will be`, async () => {
+  test(`${cols}x${rows}: a full location cannot be chosen; another one can, and the price names it`, async () => {
     await openBuy(cols, rows);
-    const open = await clickText(strings['loc.auto']);
-    for (const name of ['Frankfurt, Germany', 'Helsinki, Finland', 'Singapore', 'New York, United States']) expect(open).toContain(name);
-    const full = open.split('\n').find((l) => l.includes('New York, United States'))!;
-    expect(full).toContain(strings['loc.full']);
-    // The full one: a click chooses nothing (the list stays or closes on Automatic).
-    await clickText('New York, United States');
-    await s!.keys.press('escape');
-    expect(await s!.settle()).toContain(strings['loc.auto']);
-    await clickText(strings['loc.auto']);
-    await clickText('Helsinki, Finland');
-    await s!.keys.press('end');
-    const chosen = await s!.settle();
-    expect(chosen).toContain(strings['loc.chosen'].replace('{{place}}', 'Helsinki, Finland').split('. ')[0]!);
-    expect(chosen).toContain('Helsinki, Finland ▾');
-    expect(chosen).not.toContain(strings['loc.auto']);
+    const full = await clickText('New York, United States');
+    expect(full).not.toMatch(/\(•\)[^\n]*New York/);
+    await s!.keys.press('home');
+    const chosen = await clickText('Helsinki, Finland');
+    expect(chosen).toMatch(/\(•\)[^\n]*Helsinki, Finland/);
+    expect(flat(await wholeDrawer(chosen))).toContain('Plus in Helsinki, Finland');
   }, 240_000);
 }
 
 test('80x24: the list cannot be read: said, Automatic stays, and the purchase is not blocked', async () => {
-  let all = await openBuy(80, 24, 'regions-error');
-  for (let i = 0; i < 4; i += 1) { await s!.keys.press('pageup'); all += await s!.settle(); }
-  expect(all).toContain(strings['loc.auto']);
-  expect(all).toContain(strings['loc.listErr'].split('. ')[0]!);
-  expect(all).toContain('Confirm purchase');
-  expect(all).not.toContain('Frankfurt');
+  const all = await wholeDrawer(await openBuy(80, 24, 'regions-error'));
+  expect(all).toContain('Automatic');
+  expect(flat(all)).toContain(strings['loc.listErr'].split('. ')[0]!);
+  expect(all).toContain('Buy Plus for $10.00');
+  expect(all).not.toContain('Helsinki');
 }, 180_000);
 
 // The live terminal sends no payment (its checkout hands off to the web Hub), so it offers no Location choice: the
 // place of a server is permanent and a choice made here could not be carried there.
 const GATE: LiveGate = { direct: () => Promise.reject(Object.assign(new Error('not sent'), { kind: 'not_sent', notSent: true })) };
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
-  test(`${cols}x${rows}, live terminal: no Location choice, one line that it is chosen at checkout in the web Hub`, async () => {
+  test(`${cols}x${rows}, live terminal: no Location choice and no place named, one line that says how many there are to choose from in the web Hub`, async () => {
     setLiveGate(GATE);
     s = await renderPage({ page: 'billing', path: '/billing?checkout=buy&plan=fam-plus', fx: null, cols, rows });
-    await s.settle();
-    await s.keys.press('end');
-    const frame = (await s.settle()).replace(/[┃│]/g, ' ').replace(/\s+/g, ' ');
-    expect(frame).toContain(strings['loc.atCheckout']);
-    expect(frame).not.toContain(strings['loc.auto']);
-    expect(frame).not.toContain(strings['loc.autoNow'].split('{{place}}')[0]!.trim());
-    expect(frame).not.toContain('Confirm purchase');
+    const all = flat(await wholeDrawer(await s.settle()));
+    // Four in the list, one of them full: three can be chosen.
+    expect(all).toContain('Location 3 to choose from, at checkout in the web Hub');
+    expect(all).not.toContain(QUESTION);
+    expect(all).not.toContain('Plus in ');
+    expect(all).not.toContain('Buy Plus for');
   }, 180_000);
 }

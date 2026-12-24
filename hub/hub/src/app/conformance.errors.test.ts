@@ -559,7 +559,6 @@ const E1_BASELINE: Readonly<Record<string, number>> = {
   'pages/computers/parts/Overview.tsx': 1,
   'pages/computers/parts/Run.tsx': 2,
   'pages/computers/parts/ServerDetail.commands.tsx': 6,
-  'pages/computers/parts/ZeroState.tsx': 1,
   'pages/computers/widget.tsx': 1,
   'pages/demo/view.tsx': 1,
   'pages/files/storage/StorageTab.tsx': 4,

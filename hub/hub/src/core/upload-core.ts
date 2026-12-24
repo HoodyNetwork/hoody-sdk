@@ -9,12 +9,16 @@
 //   - sendBlob(fetchFn, spec, blob, signal): one fetch, never retried: the plan's URL, method and headers, the blob
 //     as the body, `redirect: 'manual'`, credentials omitted, no-store, cut at spec.timeoutMs. It resolves:
 //       {answered: false, why: network | timeout | aborted}: no answer; the request may have reached the computer;
+//       {answered: false, why: not_sent, code}: fetchFn refused it before anything left, and said so with the `notSent`
+//       marker (the terminal's transport; a browser's fetch never sets it). code: aborted or timeout when that cut it,
+//       stale for a dead session or mount, else the refusal's own code;
 //       {answered: true, redirected: true, status}: a redirect, never followed (the body is not sent again);
 //       {answered: true, status, …, bytes | over}: the whole answer, read up to spec.maxBytes (over: past it, the
 //       read stopped on purpose).
 //     A status alone is not an answer: a read that fails, or an abort or the timeout before the answer is read to its
 //     end (after its last chunk too), is {answered: false} like no answer at all. An abort cancels the read.
-//     It never rejects. Which of these are unknown outcomes is upload.ts's rule (all but a 2xx or an error answer).
+//     It never rejects. Which of these are unknown outcomes is upload.ts's rule (all but a 2xx, an error answer or
+//     not_sent).
 //   - workerHandler(post, fetchFn): the worker's message loop: {op: 'hash' | 'send' | 'abort', id, …} in, one
 //     {id, …} answer per hash or send out.
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -30,6 +34,7 @@ export interface SendSpec {
 
 export type SendResult =
   | { readonly answered: false; readonly why: 'network' | 'timeout' | 'aborted' }
+  | { readonly answered: false; readonly why: 'not_sent'; readonly code: string }
   | { readonly answered: true; readonly redirected: true; readonly status: number }
   | {
     readonly answered: true; readonly redirected?: false; readonly status: number;
@@ -103,6 +108,14 @@ async function readAnswer(res: Response, limit: number, signal: AbortSignal): Pr
   return { bytes: out };
 }
 
+/** The code of a rejection that says nothing was sent (`notSent: true`, the marker alone: never its text), or null. */
+function unsentCode(e: unknown): string | null {
+  const x = e as { notSent?: unknown; stale?: unknown; superseded?: unknown; code?: unknown } | null;
+  if (typeof x !== 'object' || x === null || x.notSent !== true) return null;
+  if (x.stale === true || x.superseded === true) return 'stale';
+  return typeof x.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(x.code) ? x.code : 'NOT_SENT';
+}
+
 /** Sends one blob once (see the contract). Never rejects. */
 export async function sendBlob(fetchFn: FetchFn, spec: SendSpec, blob: Blob, signal?: AbortSignal): Promise<SendResult> {
   let why: 'timeout' | 'aborted' | '' = '';
@@ -119,7 +132,9 @@ export async function sendBlob(fetchFn: FetchFn, spec: SendSpec, blob: Blob, sig
         method: spec.method, headers: { ...spec.headers }, body: blob, signal: ac.signal,
         redirect: 'manual', credentials: 'omit', cache: 'no-store',
       });
-    } catch {
+    } catch (e) {
+      const unsent = unsentCode(e);
+      if (unsent !== null) return { answered: false, why: 'not_sent', code: why || unsent };
       return { answered: false, why: why || 'network' };
     }
     const s = res.status;

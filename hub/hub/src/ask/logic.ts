@@ -30,6 +30,8 @@ import { hash53 } from '@core/pure';
 import { addEdit, editOf, settleEdit, withoutContent, type Edit } from './edits';
 import * as A from './attach';
 import { clean, scrubSecrets } from './code';
+import * as R from './run';
+import type { RunAt } from './run';
 
 export type Rec = Record<string, unknown>;
 
@@ -333,7 +335,12 @@ export interface ForkBody {
   fork: string;
   /** 0-based turn to copy through (explicit 0 is the first turn); absent: through the parent's last turn. */
   fork_turn_idx?: number;
+  /** The new chat runs on a Hoody model, whatever the parent runs on; absent: as the parent. */
+  backend?: 'llm';
 }
+/** What a fork record was asked for: the parent chat, the 0-based turn it copies through (null: the whole chat) and, in `on`, that the
+ *  new chat runs on a Hoody model (whole chats only). `bad`: the stored identity could not be read. */
+export interface ForkOrigin { s: string; i: number | null; on?: 'llm'; bad?: true }
 /** A model id as the agent names it: provider/model. */
 const MODEL = /^[a-z0-9][a-z0-9._-]{0,63}\/[A-Za-z0-9][A-Za-z0-9._:\/-]{0,127}$/;
 /** An agent name as the agent's definitions name it. */
@@ -554,8 +561,8 @@ export function gateOf(ref: unknown, kind: Gate['kind'], payload: unknown): Gate
       g.questions = qs;
     }
   }
-  // The Hub holds no approver lease: a gate that requires one is decided in the Agent.
-  if (g.leaseRequired) g.blocked = 'policy';
+  // `leaseRequired` blocks nothing by itself: the page takes the chat's approver lease for a parked card, and the capability table lets
+  // a decision go only while it is held.
   return g;
 }
 
@@ -567,7 +574,11 @@ export function gateOf(ref: unknown, kind: Gate['kind'], payload: unknown): Gate
  *  run: its result never came back). */
 /** A picture a step saved on the computer, as its tool's result names it. */
 export interface StepPic { path: string; name: string; bytes?: number }
-export interface Step { id: string; name: string; summary: string; ok: boolean | null; n: number; seg: number; at?: number; end?: number; why?: string; held?: true; unknown?: true; pics?: StepPic[] }
+export interface Step { id: string; name: string; summary: string; ok: boolean | null; n: number; seg: number; at?: number; end?: number; why?: string; held?: true; unknown?: true; pics?: StepPic[];
+  /** A person refused this call at its approval: it did not run, and it did not fail. */
+  denied?: true;
+  /** The workflow this step saves (upsert_workflow): saved once its result says so. */
+  saves?: string }
 
 // The image tool's result is JSON naming the files it saved: {images: [{path, width, height, bytes}], ...}. Only that tool's
 // successful result is read, only as JSON of a bounded size, and only paths that are one picture file directly inside a
@@ -600,6 +611,16 @@ const WHY_MAX = 300, WHY_LINE = 8192;
 const UNKNOWN_TEXT = /^\[no result: the (?:turn ended|agent restarted) before this tool finished; it may have run\b/;
 const UNKNOWN_DELEGATED = 'The turn ended before this call reported its result. It may have run';
 const HELD_TEXT = /^Blocked: [^\n]*Don't retry this tool or try another route to the same effect; tell the person\b/;
+// A call a person refused at its approval comes back as an error with no code, and this constant text (its first and
+// its last sentence, a reason the person typed between them, all on one line). Nothing else the agent sends says who
+// refused. The whole result must be that text: a command that ran and printed it has its exit code after it. A
+// refusal nobody was asked for ("Permission denied", a session rule, a timeout) has other words, and so has a step
+// another program's agent refused by itself: they stay failed steps.
+const DENY_TAIL = '. Do not achieve the same effect another way (another tool, bash, a different path); if you still need it, say so in your reply.';
+/** The agent's text for a call a person refused without a reason. */
+export const PERSON_REFUSED = `The user refused this action${DENY_TAIL}`;
+const personRefused = (x: string): boolean =>
+  x === PERSON_REFUSED || (x.startsWith('The user refused this action — their reason: ') && x.endsWith(DENY_TAIL) && !x.includes('\n'));
 // A failed step's reason has credential-shaped parts masked (best effort; it is shown only to the person whose
 // computer wrote it). The JWT mask is a linear function (maskJwt); the masks run on one line of at most WHY_LINE
 // characters, so their work stays small on hostile text (a longer line is not masked or shown at all). A header's
@@ -672,12 +693,13 @@ export function maskSecrets(line: string): string {
 const ESCAPES = /\u001b\][^\u0007\u001b\n]*(?:\u0007|\u001b\\)|\u001b\[[0-?]*[ -/]*[@-~]/g;
 const WHY_WINDOW = 65536;
 /** A tool result's ok and failure facts, from a live event.tool_result or a history tool_result block. */
-export function resultOf(r: Record<string, unknown>): Pick<Step, 'ok' | 'why' | 'held' | 'unknown'> {
+export function resultOf(r: Record<string, unknown>): Pick<Step, 'ok' | 'why' | 'held' | 'unknown' | 'denied'> {
   if (r.is_error !== true) return { ok: true };
-  const out: Pick<Step, 'ok' | 'why' | 'held' | 'unknown'> = { ok: false };
+  const out: Pick<Step, 'ok' | 'why' | 'held' | 'unknown' | 'denied'> = { ok: false };
   const text = typeof r.output === 'string' ? r.output : '', code = typeof r.error_code === 'string' ? r.error_code : '';
   if (code === 'hook_held' || (!code && HELD_TEXT.test(text))) out.held = true;
   else if (code === 'outcome_unknown' || (!code && (UNKNOWN_TEXT.test(text) || text.startsWith(UNKNOWN_DELEGATED)))) out.unknown = true;
+  else if (!code && personRefused(text)) out.denied = true;
   else {
     // The window ends at its last whole line (none when the first line alone is longer): a line cut at the window
     // could hold the start of a credential whose end was not read.
@@ -764,6 +786,8 @@ export interface AskState {
    *  live, or a message the review machinery wrote in a saved turn), and who wrote the correction. Every segment before one is an
    *  earlier answer: drawn with the steps, never as a second reply. Only grows; never two entries for one segment. */
   fixes: readonly { seg: number; by: 'review' | 'other'; round?: number }[];
+  /** The workflow runs of this turn, in order, each with where it began (run.ts): its line is drawn there, what came before it stands. */
+  runs: readonly RunAt[];
   /** Where the text of the model response now streaming starts, and where the last finished one's started (null: none yet, or
    *  already dropped). A filtered response's text is dropped back to there (FILTERED_RETRY). */
   respAt: TextPos;
@@ -862,7 +886,7 @@ export function initial(o: { turnId?: unknown; inc?: unknown; seq?: unknown; loo
     gate: null, gateSrc: null, gateAt: null, decision: null, onceOnly: false, resolved: null,
     error: null, cost: null, responses: [], responsesSkipped: 0, streamDone: 0,
     done: null, discarded: false, terminal: null,
-    stopping: false, resync: false, gap: false, cleared: false, compacting: false, review: null, reviewSince: null, fixes: [], respAt: { seg: 0, len: 0, replyLen: 0, cut: false }, lastResp: null, lastDoneEmpty: false, doneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, prevDoneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, replayedTo: null, unsureTo: null, unsureHard: null, missed: [], rejectPending: false, rejectFrom: null, rejectWhy: 'rejected', acceptedTo: null, carried: [], cancelFrom: null, cancelChecked: false, gapWithheld: false, replayAt: null, replayAnchor: null, placed: [], bareFlushes: 0, doneRetired: false, reviewSeg: null, ended: false,
+    stopping: false, resync: false, gap: false, cleared: false, compacting: false, review: null, reviewSince: null, fixes: [], runs: [], respAt: { seg: 0, len: 0, replyLen: 0, cut: false }, lastResp: null, lastDoneEmpty: false, doneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, prevDoneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, replayedTo: null, unsureTo: null, unsureHard: null, missed: [], rejectPending: false, rejectFrom: null, rejectWhy: 'rejected', acceptedTo: null, carried: [], cancelFrom: null, cancelChecked: false, gapWithheld: false, replayAt: null, replayAnchor: null, placed: [], bareFlushes: 0, doneRetired: false, reviewSeg: null, ended: false,
     epoch: 0, retired: [], gateRev: 0, replyDropped: false, stateLeftOut: false,
     closed: [], gapNext: false,
   };
@@ -1382,6 +1406,51 @@ function paymentFailure(d: Rec): AskState['creditFailure'] {
   if (payment) return isObj(d.diag) && d.diag.provider === 'hoody-ai' ? 'hoody' : 'provider';
 }
 
+/** The text from here on is another writer's: a new segment, unless a replay is being matched inside the text this page holds. */
+function newPart(s: AskState, backlog?: boolean): void {
+  acceptAt(s, backlog);
+  if (!s.replayAt && s.segs[s.segs.length - 1] !== '') s.segs.push('');
+  requestBoundary(s);
+}
+/** An event of a workflow run (run.ts). A replay of one already counted changes nothing. */
+function onRun(s: AskState, type: string, d: Rec, backlog?: boolean): void {
+  const cur = s.runs.at(-1);
+  const put = (run: R.RunView, more?: Partial<RunAt>) => { if (cur) s.runs = [...s.runs.slice(0, -1), { ...cur, ...more, run }]; };
+  if (type === 'event.workflow_start') {
+    const run = R.runStarted(d);
+    if (!run.name || s.runs.some((x) => (run.id ? x.run.id === run.id : x.run.state === 'running'))) return;
+    newPart(s, backlog);
+    // (told after its turn ended: it does not run any more, how it ended may still come)
+    s.runs = [...s.runs, R.runAt(s.terminal || s.done ? { ...run, state: 'ended' } : run, s.segs.length - 1, s.stepsTotal)];
+  } else if (type === 'event.workflow_complete') {
+    if (cur && !R.otherRun(cur.run, d)) {
+      const last = s.segs.length - (s.segs.at(-1) ? 1 : 2);
+      s.runs = [...s.runs.slice(0, -1), R.overAt(cur, R.runEnded(cur.run, d), last, s.stepsTotal)];
+      return;
+    }
+    // Its start was missed: only that it ended, and how, is known.
+    const run = R.runEnded(null, d);
+    if (run.name) s.runs = [...s.runs, R.runAt(run, s.segs.length - 1, s.stepsTotal)];
+  } else if (!cur) return;
+  else if (type === 'event.workflow_step_start') {
+    const run = R.stepStarted(cur.run, d);
+    if (run === cur.run) return;
+    // (steps side by side share one part: their text comes interleaved)
+    if (cur.run.open.length > 0) { put(run, { many: true }); return; }
+    newPart(s, backlog);
+    put(run, { from: s.segs.length - 1, many: false });
+  } else {
+    const { run, output } = R.stepEnded(cur.run, d);
+    if (run === cur.run) return;
+    if (run.open.length) { put(run); return; }
+    // Nothing runs now: what comes next is another writer's, whoever wrote last.
+    // (a command that printed nothing leaves its empty part to the next writer)
+    newPart(s, backlog);
+    const from = s.segs.length - 1;
+    put(run, { from, many: false, ends: [...cur.ends, { seg: from, step: s.stepsTotal, many: cur.many }], ...(output && cur.from < from ? { out: [...cur.out, [cur.from, from - 1] as const] } : {}) });
+  }
+}
+
 function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): void {
   if (s.provisional && env.turn_id === s.turnId) delete s.provisional;
   const ev = env.event, d: Rec = isObj(ev.data) ? ev.data : {};
@@ -1474,7 +1543,7 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
       // (the next response starts after it: a new model request, as after a retry)
       requestBoundary(s);
       s.gapNext = false;
-      const st: Step = { id: str(d.tool_id), name: str(d.name), summary: str(d.summary), ok: null, n: s.stepsTotal, seg: s.segs.length - 1 };
+      const st: Step = { id: str(d.tool_id), name: str(d.name), summary: str(d.summary), ok: null, n: s.stepsTotal, seg: s.segs.length - 1, ...R.savesFlow(str(d.name), d.arguments) };
       if (safeInt(now)) st.at = now;
       s.stepsTotal++;
       s.steps.push(st);
@@ -1561,9 +1630,16 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
         if (c) s.responses.push(c); else s.responsesSkipped++;
       }
       return;
+    case 'event.workflow_start':
+    case 'event.workflow_step_start':
+    case 'event.workflow_step_done':
+    case 'event.workflow_complete':
+      if (!d.helper_id) onRun(s, ev.type, d, backlog);
+      return;
     case 'event.agent_done':
       // The turn stopped running: its receipt, not this frame, says how it ended.
       s.done = { outcome: str(d.outcome), code: str(d.error_code) };
+      s.runs = R.closedBy(s.runs, isObj(d.workflow_note) ? d.workflow_note.note : undefined, { seg: s.segs.length - 1, step: s.stepsTotal });
       s.gate = null;
       s.compacting = false;
       // The turn ended failed on a refused or filtered response and no error frame placed it: the same careful boundary as a receipt
@@ -1967,6 +2043,8 @@ function step(s: AskState, a: Action | null | undefined): AskState {
           retryAt: prior?.retryAt ?? (RFC3339.test(str(r.retry_at)) ? (r.retry_at as string) : null),
           effects: prior?.effects === true || r.effects_may_have_occurred === true,
         };
+        // (an agent that stopped sends no end event: its run does not go on; a later end event still says how it ended)
+        s.runs = R.closedBy(s.runs, undefined, { seg: s.segs.length - 1, step: s.stepsTotal });
         s.gate = null;
         s.decision = null;
         s.stopping = false;
@@ -2187,7 +2265,9 @@ export function signInView(r: SignInResult): SignInView {
   if (r.kind === 'notAllowed') return { prove: false, hold: false, key: r.reason === 'otherAccount' ? 'ask.otherAccount' : r.reason === 'admin' ? 'ask.signAdmin' : r.reason === 'notOwner' ? 'ask.signNotOwner' : 'ask.signShared' };
   switch (r.reason) {
     case 'key': return { prove: false, hold: false, key: 'ask.signInInAgent' };
-    case 'disabled': return { prove: false, hold: false, key: 'ask.signNotOffered' };
+    // Not proven to be this account's computer, or a sign-in set on the computer itself: sending again meets the same answer,
+    // so these say what an agent that takes no sign-in from the Hub says, never "try once more".
+    case 'disabled': case 'notThisBox': case 'computerLogin': return { prove: false, hold: false, key: 'ask.signNotOffered' };
     case 'cancelled': return { prove: false, hold: false, key: 'ask.signCancelled' };
     case 'busy': return { prove: false, hold: false, key: 'ask.signBusy' };
     case 'ownerUnread': return { prove: false, hold: false, key: 'ask.signOwnerUnread' };
@@ -2312,7 +2392,7 @@ export interface AskRecord {
    *  (null: the whole chat). Part of the record's identity with k1 and s: no save drops or changes it. A fork has no first message:
    *  k2 is minted to keep the record well-formed and is never sent. `bad`: the stored identity could not be read (the parent and turn are
    *  unknown): the record is kept as an unresolved fork that only its key can settle, and it blocks a new fork until it is resolved. */
-  fk?: { s: string; i: number | null; bad?: true };
+  fk?: ForkOrigin;
   /** Decisions sent and not settled yet (gate id → request id; a new decision waits while K3_MAX are unsettled; at
    *  most JOURNAL_MAX stored): no tab decides those gates again until the agent's evidence settles them. */
   da?: Record<string, string>;
@@ -2373,7 +2453,8 @@ export function validRec(x: unknown): AskRecord | null {
   // unresolved fork whose parent and turn are unknown, which only a read of its key can settle.
   if (x.fk !== undefined) {
     r.fk = isObj(x.fk) && !Array.isArray(x.fk) && seg(x.fk.s) && (x.fk.i === null || (typeof x.fk.i === 'number' && Number.isSafeInteger(x.fk.i) && x.fk.i >= 0))
-      ? { s: x.fk.s as string, i: x.fk.i as number | null }
+      && (x.fk.on === undefined || (x.fk.on === 'llm' && x.fk.i === null))
+      ? { s: x.fk.s as string, i: x.fk.i as number | null, ...(x.fk.on === 'llm' ? { on: 'llm' as const } : {}) }
       : { s: '', i: null, bad: true };
   }
   if (isObj(x.da) && !Array.isArray(x.da)) {

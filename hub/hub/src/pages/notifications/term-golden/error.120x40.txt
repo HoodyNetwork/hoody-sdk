@@ -4,19 +4,19 @@
  Files                 │   Inbox 2   Notices   Get notified
  Bots                  │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
  Email                 │
- Domains               │  / Search                   Filters ▾
- Board                 │  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ Domains               │  / Search                   Filters ▾         [Show oldest first]  [↻ Refresh]  View options ▾
+ Board                 │
  Demo                  │
- Vault                 │
-                       │  ✗ Unread notifications
-On this computer       │    The server had a problem. Try again in a moment.
- Programs              │    [Try again]
- Schedules             │    ▸ Details
+ Vault                 │  ✗ Notifications
+                       │    The server had a problem. Try again in a moment.
+On this computer       │    [Try again]
+ Programs              │    ▸ Details
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

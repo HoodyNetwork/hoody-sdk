@@ -2,10 +2,10 @@
 // (source, how it went, when, search, program, script) through the kit's data view, so Back,
 // reload and deep links work; the controller (controller.ts) reads, pages and watches it live.
 import {
-  AgentHint, Button, ComputerMark, EmptyState, FilterChips, FiltersButton, IconButton, ListDetailPage, TablePage, ComputerRequired, DateTimeField, SearchField, SegmentedControl, Select, Skeleton, Stack, Switch, TextButton, Toolbar,
+  AgentHint, Button, EmptyState, FilterChips, FiltersButton, IconButton, ListDetailPage, TablePage, ComputerRequired, LinkedComputerPage, useLinkedComputer,DateTimeField, SearchField, SegmentedControl, Select, Skeleton, Stack, Switch, TextButton, Toolbar,
   ActionMenu, ConfirmDialog, createColumnHelper, formatNumber, lazyPanel, showToast, useContainerNarrow, useDataView, useMedia, useShortScreen, useRowFit, type RowNeed, useGo, usePageLink, usePathname, usePageShortcuts, useShellData, followPageLink, useSearch, useStrings, type FilterChip, type FilterOption,
 } from '@kit';
-import { computerHandle, computersPage, hostEnv, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
+import { computerSel, computersPage, hostEnv, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { prefStore, useComputer, useLogs, useLogsApi, useSnapshot } from './data';
 import { errorAlone, type Computer, type Logs } from './controller';
@@ -49,11 +49,17 @@ const srcNeed: RowNeed = (el) => el.querySelector<HTMLElement>('[data-src-group]
 
 /** The search field's share of the bar's one line (its flex basis in Logs.module.css .search). */
 const SEARCH_BASIS = 160;
-/** The bar's start on one line: every control's own width, the search field at its basis, and the gaps between them. */
+/** A control's share of the bar's one line: its own width, but no more than its flex basis where it has one. The computer
+ *  grows into the free room once the line has broken, and that room is not what it needs (the kit ComputerPicker's `givesWay`). */
+const lineShare = (k: HTMLElement): number => {
+  const basis = parseFloat(getComputedStyle(k).flexBasis);
+  return basis > 0 ? Math.min(k.offsetWidth, basis) : k.offsetWidth; // "auto" reads as NaN
+};
+/** The bar's start on one line: every control's share, the search field at its basis, and the gaps between them. */
 const barNeed: RowNeed = (el) => {
   const kids = [...el.children] as HTMLElement[];
   const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
-  return kids.reduce((w, k) => w + (k.hasAttribute('data-bar-search') ? SEARCH_BASIS : k.offsetWidth), 0) + gap * Math.max(0, kids.length - 1);
+  return kids.reduce((w, k) => w + (k.hasAttribute('data-bar-search') ? SEARCH_BASIS : lineShare(k)), 0) + gap * Math.max(0, kids.length - 1);
 };
 
 /** A pane too short for the open problem list and a full page of log rows (the list would keep fewer than about 14):
@@ -62,7 +68,14 @@ export const STRIP_FOLD_QUERY = '(max-height: 1249px)';
 
 const WINDOW_MS: Record<string, number> = { '15m': 15 * 60_000, '1h': 60 * 60_000, '24h': 24 * 3600_000, '7d': 7 * 86400_000 };
 
+/** A link that names its computer shows that computer's logs, or says why not. */
 export default function LogsPage() {
+  const t = useStrings(strings);
+  const link = useLinkedComputer();
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Logs />;
+}
+
+function Logs() {
   const t = useStrings(strings);
   const core = useCore();
   const computer = useComputer();
@@ -75,7 +88,7 @@ export default function LogsPage() {
   if (computer.isError || (c && !api)) return <ComputerRequired state="failed" header={header} {...(computer.isError && 'listUnknown' in computer && computer.listUnknown ? { title: t('comp.failed') } : {})} onRetry={() => void computer.refetch()} />;
   // No computer to name: the header keeps its title alone (the subtitle speaks of "this computer").
   if (!c) return <ComputerRequired state="none" header={{ title: t('title') }} body={t('st.pick')} />;
-  if (!c.running) return <ComputerRequired state="stopped" header={header} name={c.name} />;
+  if (!c.running) return <ComputerRequired state="stopped" lifecycle={c.lifecycle} header={header} name={c.name} />;
   if (!api) return null;
   return <Loaded key={`${c.id}:${core.gen}`} computer={c} api={api} />;
 }
@@ -134,7 +147,6 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
       { id: 'program', label: t('prog.pick'), value: () => '', options: programOptions(snap?.programs?.list ?? [], t).map((o) => ({ value: o.value, label: o.label })) },
       // A dynamic or catch-all script is named as the Scripts page names it ("Users by id"), never by its bracket file name.
       { id: 'script', label: t('src.scripts'), value: () => '', options: search.script ? [{ value: search.script, label: handoffName(search.script) }] : [] },
-      { id: 'computer', label: t('f.computer'), value: () => '', options: [{ value: search.computer || computer.name, label: computer.name, mark: <ComputerMark color={computer.color} /> }] },
     ],
     pageSize: 100,
     more: true,
@@ -149,11 +161,12 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   const setQ = view.setQ;
   const shownQ = view.query.q;
   const typedQ = view.q;
-  const apply = useCallback((next: ViewState, opts?: { keepSel?: boolean; dropComputer?: boolean }) => {
+  // A link's computer is never part of it: LinkedComputer has taken it out of the address before this is drawn.
+  const apply = useCallback((next: ViewState, opts?: { keepSel?: boolean }) => {
     if (next.search !== shownQ || typedQ !== shownQ) setQ(next.search, { now: true });
     const sp = searchFromView(next);
-    go(hrefFor('/logs', { ...sp, ...(search.computer && !opts?.dropComputer ? { computer: search.computer } : {}), ...(opts?.keepSel && search.sel ? { sel: search.sel } : {}) }), { replace: true });
-  }, [go, search.computer, search.sel, setQ, shownQ, typedQ]);
+    go(hrefFor('/logs', { ...sp, ...(opts?.keepSel && search.sel ? { sel: search.sel } : {}) }), { replace: true });
+  }, [go, search.sel, setQ, shownQ, typedQ]);
 
   // The view follows the URL only: a bare /logs is the default view.
   const pathname = usePathname();
@@ -194,8 +207,8 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   }, [logs, currentKey]);
   const select = useCallback((it: DataItem | undefined) => {
     const sp = searchFromView(view0);
-    go(hrefFor('/logs', { ...sp, ...(search.computer ? { computer: search.computer } : {}), ...(it ? { sel: it.k } : {}) }), { replace: !it || !!search.sel });
-  }, [go, view0, search.computer, search.sel]);
+    go(hrefFor('/logs', { ...sp, ...(it ? { sel: it.k } : {}) }), { replace: !it || !!search.sel });
+  }, [go, view0, search.sel]);
 
   // ── Explain ───────────────────────────────────────────────────────────────────────
   const aliveRef = useRef(true);
@@ -209,9 +222,14 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     setFlow(f);
     f.start();
   }, [logs, computer.id, target, core.realm]);
+  // Account: older entries the read never looked at may match as well (Snapshot.newestOnly). The count is a lower bound then, with
+  // every page shown too, and no row is not "no match".
+  const newestOnly = typeof snap?.newestOnly === 'number';
+  const moreRows = !!snap?.moreRows || newestOnly;
+  const unfinished = !!snap?.unfinished || newestOnly;
   const subjectOf = useCallback(() => (snap ? sentence({
-    v, err: !!snap.err, loading: snap.loading, stats: snap.stats, kinds: snap.groups ? snap.groups.groups.length : null, rows: snap.rows, moreRows: snap.moreRows, t: tx, clock: shortClock,
-  }) : ''), [snap, v, tx]);
+    v, err: !!snap.err, loading: snap.loading, stats: snap.stats, kinds: snap.groups ? snap.groups.groups.length : null, rows: snap.rows, moreRows, unfinished, t: tx, clock: shortClock,
+  }) : ''), [snap, v, tx, moreRows, unfinished]);
   // The model chooser reads and sets up on the page's computer; the shell's selected computer is that one (Loaded's key).
   const explainTarget = target && target.container.id === computer.id ? target : null;
   // The realm of the drawer's Claude Code read: under All realms the computer's own, from the shell's computer list (read
@@ -298,14 +316,14 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         : t('sc.for', { script: scriptName });
     }
     if (notesHasErr) {
-      return t('sum.rowsPlain', { count: formatNumber(snap.rows) + (snap.moreRows ? '+' : ''), what: noun(onlyChanges ? 'changes' : v.source, snap.moreRows ? 2 : snap.rows, tx) });
+      return t('sum.rowsPlain', { count: formatNumber(snap.rows) + (moreRows ? '+' : ''), what: noun(onlyChanges ? 'changes' : v.source, moreRows ? 2 : snap.rows, tx) });
     }
     if (!snap.stats && snap.rows > 0 && rowsSpanBeyond) {
-      return t('sum.rowsPlain', { count: formatNumber(snap.rows) + (snap.moreRows ? '+' : ''), what: noun(v.source, snap.moreRows ? 2 : snap.rows, tx) });
+      return t('sum.rowsPlain', { count: formatNumber(snap.rows) + (moreRows ? '+' : ''), what: noun(v.source, moreRows ? 2 : snap.rows, tx) });
     }
     return sentence({
-      v, err: !!snap.err, loading: snap.loading, stats: snap.stats, kinds: snap.groups && !stripLineShown ? snap.groups.groups.length : null, rows: snap.rows, moreRows: snap.moreRows, t: tx, clock: shortClock,
-      narrowed: view.chips.some((x) => (x.id === 'computer' || x.id === 'program' || x.id === 'script') && x.value !== undefined),
+      v, err: !!snap.err, loading: snap.loading, stats: snap.stats, kinds: snap.groups && !stripLineShown ? snap.groups.groups.length : null, rows: snap.rows, moreRows, unfinished, t: tx, clock: shortClock,
+      narrowed: view.chips.some((x) => (x.id === 'program' || x.id === 'script') && x.value !== undefined),
     });
   })();
   const subtitle = v.source === 'scripts' && v.script && subtitleText && onScripts ? (
@@ -351,7 +369,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     label: t('v.open', { name: x.name ?? '' }),
     onAction: () => apply({ ...DEFAULT_VIEW, source: x.source ?? 'everything', severity: x.severity ?? 'all', window: x.window ?? '1h', program: x.program ?? null, script: x.script ?? null }),
   }));
-  const reset = () => { view.clearAll(); apply({ ...DEFAULT_VIEW }, { dropComputer: true }); };
+  const reset = () => { view.clearAll(); apply({ ...DEFAULT_VIEW }); };
   // Result and When are the kit filter chips (the control every list page uses); on a phone they fold into the
   // kit Filters button. When always has a value (default 1 hour), so its chip is required: no Any, no ×.
   const sevChip: FilterChip | null = sevFor(v.source)
@@ -385,11 +403,10 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     '-' as const,
     { id: 'save', label: t('v.save'), opens: true, onAction: () => setSaving(true) },
     // A link needs the address this Hub is open at: a host without one (a terminal) has no such item.
-    ...(at ? [{ id: 'link', label: t('v.copy'), description: t('v.copyDesc'), icon: 'link' as const, copy: shareLink(hrefFor('/logs', shareSearch(view0, search.computer || computerHandle(computer))), at), isDisabled: !shareLink('/logs', at), onAction: () => undefined }] : []),
+    ...(at ? [{ id: 'link', label: t('v.copy'), description: t('v.copyDesc'), icon: 'link' as const, copy: shareLink(hrefFor('/logs', shareSearch(view0, computerSel(computer))), at), isDisabled: !shareLink('/logs', at), onAction: () => undefined }] : []),
     ...savedItems,
     ...(savedItems.length ? [{ id: 'clear', label: t('v.clear'), tone: 'danger' as const, opens: true, onAction: () => setClearAsk(true) }] : []),
   ];
-  const computerPickShown = !narrow && !!shell.setComputer && (shell.computers.length > 1 || (!shell.computers.length && !!shell.computersRead));
   // What you look at, then what you do: Live, Refresh and frameless ⋯ sit at the toolbar's end on one line.
   const bar = (
     <Toolbar
@@ -398,7 +415,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
       start={
         <div ref={startRef} className={s.barStart}>
           {sourceControl}
-          {!narrow && <ComputerPick shell={shell} currentId={computer.id} onPick={(id) => { shell.setComputer?.(id); if (search.computer) apply(v, { dropComputer: true }); }} t={(k) => t(k)} />}
+          {!narrow && <ComputerPick shell={shell} currentId={computer.id} onPick={(id) => shell.setComputer?.(id)} t={(k) => t(k)} />}
           {filters}
           {searchKind(v.source) && (narrow || searchFit === 0 || searchOpen || view.q !== '' ? (
             <SearchField
@@ -432,12 +449,11 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     </div>
   );
 
-  // Never draw a chip that repeats a visible picker (Program on Programs tab, Computer when ComputerPick shows).
+  // Never draw a chip that repeats a visible picker (Program on Programs tab).
   const chips = view.chips.filter((x) => {
     if (x.value === undefined) return false;
     if (x.id === 'program' && v.source === 'programs') return false;
-    if (x.id === 'computer' && computerPickShown) return false;
-    return x.id === 'computer' || x.id === 'program' || x.id === 'script';
+    return x.id === 'program' || x.id === 'script';
   });
   // Show "Clear all" only at the end of a non-empty chip row (never floating alone on a blank line).
   const clearAll = chips.length === 1 && filtersOff(v) ? <Button size="sm" variant="ghost" onPress={reset}>{t('act.reset')}</Button> : null;
@@ -463,20 +479,25 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         />
       );
   } else if (snap.err && !snap.items.length) {
-    body = <div className={STATE_CLASS}><StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onScripts={onScripts} onGuide={onGuide} /></div>;
+    // Told to slow down in the middle of a search that found nothing yet: Retry goes on from there, not from the start.
+    body = <div className={STATE_CLASS}><StateBox t={t} err={snap.err} onRetry={() => (snap.unfinished && snap.err?.code === 'rate_limited' ? logs.older() : logs.refresh())} onHome={onComputers} onScripts={onScripts} onGuide={onGuide} /></div>;
   } else if (!snap.loading && !snap.items.length) {
+    // An unfinished search has not reached the oldest entry yet: never "no matches", and the way on is right here. An account
+    // read of the newest entries only (newestOnly) says the same; its way on is in the line above.
+    const more = snap.unfinished;
     const filtered = v.severity !== 'all' || v.search !== '' || chips.length > 0;
     const whenText = t(typeof v.window === 'object' ? 'when.around' : (`when.${v.window}` as never), typeof v.window === 'object' ? { time: shortClock(v.window.around) } : undefined);
     body = (
       <div className={STATE_CLASS}>
         <EmptyState
           place="frame"
-          icon={filtered ? 'search' : 'logs'}
-          title={t(filtered ? 'st.noMatchesTitle' : 'st.emptyTitle')}
-          body={filtered ? t('st.emptyFiltered', { when: whenText }) : home && pageLinks[home.page] ? `${t('st.empty', { when: whenText })} ${t('lk.empty')}` : t('st.empty', { when: whenText })}
+          icon={filtered || unfinished ? 'search' : 'logs'}
+          title={t(unfinished ? 'st.noneYetTitle' : filtered ? 'st.noMatchesTitle' : 'st.emptyTitle')}
+          body={unfinished ? t('st.noneYet', { when: whenText }) : filtered ? t('st.emptyFiltered', { when: whenText }) : home && pageLinks[home.page] ? `${t('st.empty', { when: whenText })} ${t('lk.empty')}` : t('st.empty', { when: whenText })}
           size={EMPTY_SIZE}
-          {...(filtered
-            ? { action: <Button onPress={() => { view.clearAll(); apply({ ...DEFAULT_VIEW, source: v.source, window: v.window }, { dropComputer: true }); }}>{t('clear')}</Button> }
+          {...(more
+            ? { action: <Button variant="secondary" busy={snap.olderBusy} onPress={() => logs.older()}>{t('act.searchOlder')}</Button> }
+            : filtered ? { action: <Button onPress={() => { view.clearAll(); apply({ ...DEFAULT_VIEW, source: v.source, window: v.window }); }}>{t('clear')}</Button> }
             : home && pageLinks[home.page] ? { action: <Button variant="secondary" onPress={() => openPlace(home.page, home.path)}>{t(home.label)}</Button> } : {})}
         />
       </div>
@@ -548,7 +569,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   );
 
   // Where the open row leads (its computer, program, Bot or script), for the inspector's ⋯ and its footer.
-  const placeLinks = current ? rowLinks(current, { handle: computerHandle(computer), script: v.script }).filter((l) => pageLinks[l.page]).map((l) => ({ id: l.id, label: t(l.label), onPress: () => openPlace(l.page, l.path) })) : [];
+  const placeLinks = current ? rowLinks(current, { handle: computerSel(computer), script: v.script }).filter((l) => pageLinks[l.page]).map((l) => ({ id: l.id, label: t(l.label), onPress: () => openPlace(l.page, l.path) })) : [];
   const onAroundRow = (ms: number): void => apply({ ...v, window: { around: ms } });
 
   return (

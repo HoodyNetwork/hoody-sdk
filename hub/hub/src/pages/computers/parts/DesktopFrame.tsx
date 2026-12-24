@@ -9,6 +9,7 @@
 //
 // Their own file so a terminal, which cannot draw a frame or this window, can put a hand-off and a plain row of the
 // same controls in their place (DesktopFrame.term.tsx).
+import { noteComputerOpened } from '@core';
 import { Button, IconMark, InfoTip, LinkButton, OutcomeBanner, Row, Select, Skeleton, StatusPill, useStrings, type SelectProps, type Tone } from '@kit';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DESKTOP_FRAME_SANDBOX, DESKTOP_SLOW_MS } from '../desktop';
@@ -139,7 +140,7 @@ export function DesktopFrame({ url, allow, title }: { url: string; allow: string
           sandbox={DESKTOP_FRAME_SANDBOX}
           allow={allow}
           referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
+          onLoad={() => { setLoaded(true); noteComputerOpened(url); }}
         />
       </div>
       <div ref={leave} tabIndex={-1} className={d.foot}>

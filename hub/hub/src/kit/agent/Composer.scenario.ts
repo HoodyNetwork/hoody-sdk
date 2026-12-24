@@ -17,6 +17,8 @@ const box = { role: 'textbox' as const, name: strings['agent.composer'] };
 export default scenarios('Composer', Composer, {
   ignored: {
     flush: 'read: look only, the inset around the box',
+    inline: 'look only: the web puts the draft and its end controls on one row; the terminal composer keeps its own rows',
+    keepPlace: 'read: look only, the terminal keeps the rows of the key line under the box; the web has no such line (Composer.place.term.test.tsx)',
     plate: 'look only: the web plate frames the box on three sides for the AI start page; the terminal composer keeps its own full frame',
     screenshot: 'web only: a screenshot of a display is a picture taken and previewed in a dialog, which a terminal cannot show, so the terminal add menu has no screenshot item',
   },
@@ -36,6 +38,15 @@ export default scenarios('Composer', Composer, {
       props: (s) => base(s, { draft: 'hello' }),
       steps: [{ press: { role: 'button', name: new RegExp(strings['agent.send']) } }],
       expect: { calls: { onSend: 1 } },
+    },
+    {
+      name: 'a card that arrives while the person writes holds the first Send back',
+      covers: ['gateId', 'onGateHeld'],
+      props: (s) => base(s, { draft: 'hello', gateId: null, onGateHeld: s.fn('onGateHeld') }),
+      // The host answers the edit with a card.
+      control: { value: 'gateId', onChange: 'setDraft' },
+      steps: [{ type: [box, 'x'] }, { press: { role: 'button', name: new RegExp(strings['agent.send']) } }],
+      expect: { calls: { onGateHeld: 1, onSend: 0 } },
     },
     {
       name: 'Send sends nothing when the host says it cannot, and says why',

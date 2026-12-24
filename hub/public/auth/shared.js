@@ -963,8 +963,8 @@ function apiCallBase(opts) {
 // request helpers reuse framedSensitiveRoute() rather than keeping a copy.
 // Entries: path (relative to API_BASE, query ignored) and the methods it covers ('*' = all).
 var FRAMED_SENSITIVE_ROUTES = [
-  // The application carries private answers and issues mailbox edit credentials.
-  { methods: '*', path: /^\/(?:public|admin)\/reseller-applications(?:\/|$)/ },
+  // The application carries private answers and issues mailbox edit credentials: whatever the first part of the path.
+  { methods: '*', path: /^\/[^/]+\/reseller-applications(?:\/|$)/ },
   // Token mint, list, introspection, realm edits and revoke (the boot token included).
   { methods: '*', path: /^\/auth\/tokens(?:\/|$)/ },
   // 2FA setup, codes, the token gate and disabling 2FA. The sign-in step (/2fa/verify, sent with
@@ -1566,12 +1566,13 @@ async function apiCall(method, path, body, bearerToken, _retried, opts, _opUid) 
 //
 // `/auth/home` may carry the Hub's own state (`hub`, v3's `preview=1`, and `view`, see HUB_VIEWS) in this exact
 // order and spelling, so a preview link or a deep link survives an OAuth sign-in. The view list
-// in this regex is kept equal to HUB_VIEWS by a unit test.
+// in this regex is kept equal to HUB_VIEWS by a unit test. A reset to the default Hub (`hub-theme=default`, the
+// Hub's shell/resetLoad.ts) rides last, after that state or alone, so a reset load survives the round trip too.
 function safeFinalPath(p) {
   if (typeof p !== 'string') return null;
   if (p.length > 200) return null;
   if (!/^\/auth\/(home|2fa)$/.test(p)
-    && !/^\/auth\/home\?(?:hub=(?:v3(?:&preview=1)?)(?:&view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs))?|view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs))$/.test(p)) return null;
+    && !/^\/auth\/home\?(?:(?:hub=(?:v3(?:&preview=1)?)(?:&view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs))?|view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs))(?:&hub-theme=default)?|hub-theme=default)$/.test(p)) return null;
   return p;
 }
 
@@ -1600,6 +1601,9 @@ function hubStateQuery(search) {
     if (hub || preview) parts.push('hub=' + (hub || 'v3'));
     if (preview) parts.push('preview=1');
     if (view && HUB_VIEWS.indexOf(view) !== -1) parts.push('view=' + view);
+    // A reset to the default Hub (a `hub-theme=default` field, any one of them when the key repeats, as the Hub's
+    // shell/resetLoad.ts reads it) rides last, once (safeFinalPath's form).
+    if (q.getAll('hub-theme').indexOf('default') >= 0) parts.push('hub-theme=default');
     return parts.length ? '?' + parts.join('&') : '';
   } catch (e) { return ''; }
 }

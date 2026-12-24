@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Buy a plan                                                                           [× Close]
  Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │
- Domains               │   Your purchase                                                                  Charged now
- Board                 │   Plus                                                                           $10.00
- Demo                  │   You’re adding a separate server.
- Vault                 │
-                       │   Your free server
-On atlas ▾             │   Vivid Hawk
- Programs              │    stays as it is.
- Schedules             │
- Scripts               │
- Logs                  │ Location
- Tunnels               │ │ Automatic (best available) ▾
- Notes                 │ Right now that is Frankfurt, Germany. The location is set when you confirm.
- AI                    │
- VMs                   │ Charged now                                                                             $10.00
-                       │ Wallet balance                                                                           $5.00
-                       │ Referral credit (used first)                                                             $4.00
-                       │ ! Short by                                                                               $1.00
-                       │   [Add funds]
+ Email               3 │   You buy
+ Domains               │   Plus
+ Board                 │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Demo                  │
+ Vault                 │ Where should your server be?
+                       │ The location can't be changed later.
+On atlas ▾             │ (•) Automatic
+ Programs              │     Right now that is Frankfurt, Germany. The location is set when you confirm.
+ Schedules             │ ( ) DE Frankfurt, Germany
+ Scripts               │ ( ) FI Helsinki, Finland
+ Logs                  │ ( ) SG Singapore
+ Tunnels               │ ( ) US New York, United States (unavailable)                                              Full
+ Notes                 │
+ AI    Waiting for you │   You pay now                                                                         $10.00
+ VMs                   │   Plus in Frankfurt, Germany (Automatic)
+                       │   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
                        │
-                       │ ▸ What you get
+                       │   Wallet balance now                                                                   $5.00
+                       │   Referral credit (used first)                                                         $4.00
+                       │   ! Short by                                                                           $1.00
+                       │     [Add funds]
 Account                │
-▌Plans & Billing       │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
- Referrals             │ If a renewal isn't paid, the server is stopped and kept 7 days, then permanently deleted.
- Keys and tokens       │
- API                   │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- Notifications      26 │     the Terms of Service and Privacy Policy.
+▌Plans & Billing       │ ▸ What you get
+ Referrals             │
+ Keys and tokens       │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ API                   │     the Terms of Service and Privacy Policy.
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │                                                                   [Cancel]   Confirm purchase
+hub.example.test       │ Add $1.00 to your wallet first.                                [Cancel]   Buy Plus for $10.00
  Page shortcuts paused

@@ -32,7 +32,7 @@ export const allow: PageAllow = {
   // layout:begin (page-anatomy debt, one row per file and scope. Lower or delete rows as sites are fixed; never add one.)
   'layout.actionRow': {
     'folders/Repository.tsx': 1,
-    'knowledge/memory/Admin.tsx': 2,
+    'knowledge/memory/Admin.tsx': 1,
     'new/NewChat.tsx': 2,
     'new/NewChat.tsx overlay:ai.new.model': 1, // Grouped action controls rendered outside an ActionSpec slot.
     'parts/ChatList.tsx': 1,
@@ -54,7 +54,6 @@ export const allow: PageAllow = {
     'auto/workflows/Source.module.css': 1,
     'folders/FolderPage.module.css': 1,
     'folders/Repository.module.css': 2,
-    'knowledge/memory/Admin.module.css': 1,
     'knowledge/memory/Memory.module.css': 2,
     'new/NewChat.module.css': 1,
     'parts/parts.module.css': 1,
@@ -80,10 +79,7 @@ export const allow: PageAllow = {
     'knowledge/instructions/InstructionsView.tsx overlay:ai-instructions-abandon': 3,
     'knowledge/skills/List.tsx': 1,
     'knowledge/skills/Trust.tsx overlay:ai-skill-trust': 5, // Scoped to this overlay by its literal overlayId.
-    'parts/Claude.tsx': 2, // the one body (ClaudeBody); both sections draw it inside ClaudeCopies, which the rule cannot resolve (layout.explainGap)
-    'parts/Connect.tsx overlay:ai-connect-drawer': 1, // Scoped to this overlay by its literal overlayId.
     'parts/Default.tsx overlay:ai-default-model-impact': 2, // Scoped to this overlay by its literal overlayId.
-    'parts/EndpointStep.tsx overlay:ai-endpoint-allow-again': 1, // Scoped to this overlay by its literal overlayId.
     'safety.tsx': 1, // the Pause row's help (the kit's pause description, usePauseDescription) counts as authored text
     'settings/connections/Accounts.tsx': 3, // the section's own words: subtitle, place help, the table's empty state
     'settings/connections/Accounts.tsx overlay:ai-github-add': 2, // the add drawer's own words
@@ -93,8 +89,9 @@ export const allow: PageAllow = {
     'settings/rules/Rules.tsx overlay:ai-rule-edit': 2, // the rule dialog's field hints, keyed to its overlay
   },
   'layout.explainGap': {
-    'agents/AgentsView.tsx': 4, // the agent detail's gaps, and the Tools save bar's FormFooter props and its portal into the page's footer
+    'agents/AgentsView.tsx': 2, // the agent detail's gaps, and the Tools save bar's FormFooter props and its portal into the page's footer
     'agents/Model.tsx overlay:ai.agent.model': 1, // Dynamic or helper-composed text in this region is opaque to static counting.
+    'agents/Overview.tsx': 1, // the Worth a look lines in their own SubSection: at most three sentences, each only when it applies, from an array of conditional spreads the rule cannot read
     'agents/Tools.tsx': 1, // each tools group is a kit Disclosure, so its tool list's gap is counted in the fold's region
     'auto/loops/Edit.tsx overlay:ai-loops-delete': 1,
     'auto/loops/Edit.tsx overlay:ai-loops-extend': 2,
@@ -105,6 +102,7 @@ export const allow: PageAllow = {
     'auto/todos/Actions.tsx overlay:ai-todos-run': 1,
     'auto/todos/Thread.tsx': 4,
     'auto/workflows/List.tsx': 1,
+    'auto/workflows/RunResult.tsx': 1, // the run's named outputs, as many as the workflow names: the only words in the map are the one word "Empty", in the place of an output with nothing to show
     'auto/workflows/Source.tsx': 1, // the TheirsView diff rows
     'autoFixtures.ts': 1,
     'folders/FolderPage.tsx': 1,
@@ -138,17 +136,16 @@ export const allow: PageAllow = {
     'settings/rules/Hooks.tsx': 5,
     'settings/rules/Rules.tsx': 3, // Stop tracking's confirm counts on the page root (safety.tsx); the card's state words are one gap
     'settings/rules/Where.tsx': 1, // the section's choose-a-folder words in state=, the same gap as Rules.tsx
-    'tab.tsx': 26, // the AI tab's own gaps (Conversation's main/source/composer/usage/activityExtra/session props, Pane, Summary, the tab's routed views); the header's capability line is read as text (anatomy literalText ConversationView.capability)
+    'tab.tsx': 25, // the AI tab's own gaps (Conversation's main/source/composer/usage/activityExtra/session/top props, Pane, Summary, the tab's routed views); the header's capability line is read as text (anatomy literalText ConversationView.capability)
   },
   'layout.heading': {
-    'agents/Overview.tsx': 1,
     'agents/Source.tsx': 1,
     'auto/workflows/Source.tsx': 1,
     'parts/Main.tsx': 1,
     'parts/Pane.tsx': 1,
   },
   'layout.landmark': {
-    'agents/Overview.tsx': 3,
+    'agents/Overview.tsx': 2,
     'folders/FolderPage.tsx': 3,
     'folders/Repository.tsx': 1,
     'parts/Main.tsx': 1,
@@ -208,7 +205,7 @@ export const allow: PageAllow = {
     'parts/Accounts.tsx': 1,
     'parts/ChatList.tsx': 7, // a value written directly in a slot that takes no text must be one the check can read, and the agent sign-in box (app/AgentSignIn) sits in DataTable's empty slot for a signed-out agent; the kit has no empty-slot part for it
     'parts/Conversation.tsx': 4, // a value written directly in a slot that takes no text must be one the check can read
-    'parts/Default.tsx overlay:ai-default-model-impact': 2, // the confirm's body is a PanelSummary of the change's effects, and its value is the impact head (label and count)
+    'parts/Default.tsx overlay:ai-default-model-impact': 3, // the confirm's body is a PanelSummary of the change's effects, its value is the impact head (label and count), and the model's speed marks stand beside it (SpeedBars)
     'parts/Pane.tsx': 1, // a value written directly in a slot that takes no text must be one the check can read
     'parts/Spending.tsx': 1,
     'parts/Summary.tsx': 1, // a value written directly in a slot that takes no text must be one the check can read
@@ -223,11 +220,12 @@ export const allow: PageAllow = {
     'agents/List.tsx': 1, // the table's `empty` prop holds an EmptyState (the DataTable empty slot; the kit state renderer is a Section's)
     'agents/Source.tsx': 3,
     'agents/Tools.tsx': 4, // +1: the failed tools read (ComputerReads) replaces the content; no kit holder with state yet
-    'auto/loops/List.tsx': 3,
+    'auto/loops/List.tsx': 2,
     'auto/todos/List.tsx': 3,
     'auto/todos/Thread.tsx': 2,
     'auto/workflows/Graph.tsx': 1,
     'auto/workflows/List.tsx': 2,
+    'auto/workflows/Runs.tsx': 1, // the All runs table's `empty` prop holds an EmptyState (the DataTable empty slot; the kit state renderer is a Section's)
     'auto/workflows/Source.tsx': 2,
     'folders/FolderPage.tsx': 5,
     'folders/PRs.tsx': 7,
@@ -291,7 +289,7 @@ export const allow: PageAllow = {
     'parts/ChatList.tsx': 1,
   },
   'ui.pageLook': {
-    'agents/agents.module.css': 6,
+    'agents/agents.module.css': 3,
     'agents/Source.module.css': 13,
     'agents/Tools.module.css': 2, // the tools fold's own head and title rules
     'auto/todos/List.module.css': 5,

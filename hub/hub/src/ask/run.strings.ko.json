@@ -1,0 +1,18 @@
+{
+  "run.on": "워크플로 {{name}} 실행 중",
+  "run.step": "워크플로 {{name}} · {{step}}",
+  "run.stepOf": "워크플로 {{name}} · {{total}}단계 중 {{n}}단계: {{step}}",
+  "run.completed": "워크플로 {{name}} 완료",
+  "run.completedIn": "워크플로 {{name}} 완료 · {{time}} 걸림",
+  "run.failed": "워크플로 {{name}} 실패",
+  "run.failedAfter": "워크플로 {{name}} 실패 · {{time}} 후",
+  "run.cancelled": "워크플로 {{name}} 중지됨",
+  "run.cancelledAfter": "워크플로 {{name}} 중지됨 · {{time}} 후",
+  "run.ended": "워크플로 {{name}} 실행이 끝났어요",
+  "run.now": "{{name}} 실행 중",
+  "run.nowOf": "{{name}} 실행 중, {{total}}단계 중 {{n}}단계",
+  "run.open": "실행 열기",
+  "run.output": "출력",
+  "flow.saved": "워크플로 {{name}} 저장됨",
+  "flow.open": "워크플로 열기"
+}

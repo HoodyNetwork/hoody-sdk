@@ -12,5 +12,8 @@
   "termReason": "メールの書式付き表示にはブラウザーが必要です。",
   "termWhat": "書式付き表示",
   "openReady": "メールを開く準備ができました。",
-  "openNow": "開く"
+  "openNow": "開く",
+  "showMore": "さらに表示",
+  "showLess": "表示を減らす",
+  "expandView": "表示を広げる"
 }

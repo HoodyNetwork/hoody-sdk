@@ -16,7 +16,7 @@ test('Guide: the facts rail names the server with its country code, no flag emoj
   const frame = await s.settle();
   expect(s.failures).toEqual([]);
   // The rail is narrow: the server's label ("Swift Otter") is cut with an ellipsis after the city.
-  expect(frame).toContain('SG Singapore · Swif');
+  expect(frame).toContain('SG Singapore · Sw');
   expect(INDICATOR.test(frame)).toBe(false);
 }, 120_000);
 

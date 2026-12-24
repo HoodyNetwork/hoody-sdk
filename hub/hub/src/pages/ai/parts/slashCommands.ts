@@ -8,8 +8,8 @@
 // Automation), then the skills: Your skills, then Hoody platform. A skill is listed under Hoody platform only when the /skills
 // read proves the copy in use comes from the bundled root (or the agent's own list says so, once it names each skill's source); anything not proved (no read yet, a failed read or refresh, a copy
 // from any other root) is listed under Your skills. The same read gives an open chat's skills their "Not trusted" mark. Nothing the agent
-// lists is hidden: a built-in the agent runs only in its terminal app is listed too, and picking it says so in the chat (a host
-// note) and sends nothing. With no agent list on an open chat (the 404
+// lists is hidden: a built-in that does not run in a chat (`terminal`) is listed too, and picking it says so in the chat, with
+// where to do it instead (a host note), and sends nothing. With no agent list on an open chat (the 404
 // fallback), the agent's /clear, /skills, /hooks and /memory are offered too: the agent ran them long before the route.
 //
 // The host can carry out a built-in itself (`runs`, by name): /clear asks first (it cannot be undone) and then sends
@@ -60,6 +60,13 @@ const CATEGORY_RANK: Record<SlashCategory, number> = { conversation: 0, session:
 const HINT: Partial<Record<string, Key>> = { compact: 'slash.hint.compact', hooks: 'slash.hint.hooks', memory: 'slash.hint.memory', fork: 'slash.hint.fork', trim: 'slash.hint.trim', copy: 'slash.hint.copy' };
 /** A Hub description for a fallback built-in (the agent's list, when read, carries its own). */
 const DESC: Partial<Record<string, Key>> = { clear: 'slash.desc.clear', skills: 'slash.desc.skills', hooks: 'slash.desc.hooks', memory: 'slash.desc.memory' };
+/** Where a person does what a built-in that does not run here is for. */
+const NOT_HERE: Partial<Record<string, Key>> = {
+  goto: 'slash.not.goto', permissions: 'slash.not.permissions', git: 'slash.not.git', github: 'slash.not.github', autoreply: 'slash.not.autoreply',
+  loop: 'slash.not.loops', loops: 'slash.not.loops', todo: 'slash.not.todos', todos: 'slash.not.todos',
+};
+/** The note for a picked or sent built-in that does not run here (takes `{{name}}`). */
+export const notHereKey = (name: string): Key => (Object.hasOwn(NOT_HERE, name) && NOT_HERE[name]) || 'slash.terminalNote';
 
 export interface MenuInput {
   builtins: readonly AgentBuiltin[];
@@ -67,7 +74,7 @@ export interface MenuInput {
   skills: readonly (SlashCommand & { bundled?: true; source?: string })[];
   /** The /skills read, for the agent's list: the copy in use per name gives its mark and its root. */
   join: SkillList | undefined;
-  /** A built-in the agent runs only in its terminal app was picked or sent: the host says so. Absent: no host to say it. */
+  /** A built-in that does not run in a chat was picked or sent: the host says so. Absent: no host to say it. */
   terminalOnly?: (name: string) => void;
   /** The host's own way to carry out a built-in, by name (SlashCommand.run): it beats the terminal-only note. */
   runs?: HostRuns;

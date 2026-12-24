@@ -233,6 +233,8 @@ export class Recover {
     // A key marked bound elsewhere is never read: its receipt names a session, not the binding the marker proved (records.ts).
     const mk = this.records.lookupK1(scope.h, realm, k1, scope.acct);
     if (mk.t === 'found' && mk.rec.xb) return fallback('elsewhere');
+    // Another computer may have the same handle (name.last4): only the record's own one knows its key; any other would answer "never made".
+    if (mk.t === 'found' && mk.rec.c !== destOf(io)) return fallback('wrongDestination');
     // The call runs in a later microtask than the guard above: the shown account is looked at again in the call's own turn, and a page
     // that moved in between calls nothing (`null`).
     const res = await this.callIfShown(scope.acct, () => io.createKeyGet(k1, realm));
@@ -243,7 +245,7 @@ export class Recover {
   }
   /** The retire of a fork's create key, by the holder of its target lock T (`hold`; null: T was not free, and nothing is called). It runs
    *  only inside the key's free send lock, and under both locks looks again: the account, this page's own admission, and the record
-   *  (found, still unresolved, this k1, this fork, and the very lock `hold` holds). Anything else retires nothing. */
+   *  (found, still unresolved, this k1, this fork, the very lock `hold` holds, and the computer `io` asks). Anything else retires nothing. */
   async retireFork(io: AgentIO, hold: ForkHold | null, scope: OpScope, realm: string, k1: string, fk: ForkRef): Promise<Verdict> {
     const id = { acct: scope.acct, h: scope.h, k: k1, route: 'create' as const };
     const no = (why: string): Verdict => unknownVerdict('retire', id, why);
@@ -257,6 +259,7 @@ export class Recover {
       const lk = this.records.lookupK1(scope.h, realm, k1, scope.acct);
       if (lk.t === 'unreadable') return no('unreadable');
       if (lk.t !== 'found' || lk.rec.xb || lk.rec.s !== null || lk.rec.k1 !== k1 || !sameFk(fk, lk.rec.fk) || lockNameOf(lk.rec, scope) !== hold.name) return no('notTracked');
+      if (lk.rec.c !== destOf(io)) return no('wrongDestination');
       const res = await this.callIfShown(scope.acct, () => io.createKeyRetire(k1, realm));
       return res === null || moved() ? no('account') : classifyKeyRetire(id, res);
     });

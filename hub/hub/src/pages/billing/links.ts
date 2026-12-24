@@ -128,6 +128,11 @@ export const links = {
   reserve: (offer: string, days: number, from?: string) => `/billing${query({ view: 'servers', checkout: 'reserve', item: offer, days, from })}`,
 } as const;
 
+// The market's rules the first-run offers read it by (pages/onboarding/offers.ts): one row rule and one "cheapest month"
+// for the whole Hub, so the price a new account sees is the one this page names.
+export { listingsOf } from './servers/listing';
+export { cheapestMonth, delivery, splitTerm, type Listing } from './servers/logic';
+
 export const availabilityLinks = {
   plans: links.plans, servers: links.servers(), funds: links.funds(),
   subscriptions: links.subscriptions, reservations: links.servers({ tab: 'reservations' }),

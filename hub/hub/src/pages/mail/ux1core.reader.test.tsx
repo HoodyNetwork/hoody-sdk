@@ -26,9 +26,12 @@ const msg = async (mb: string, mid: string) => parseMessage(dataOf(await api(rou
 const titles = () => log.toasts.map((x) => x.title);
 /** The open reader's own action menu: the ⋯ in the reader's header, beside Reply. */
 async function readerMenu(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  const reply = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-  const section = (reply.closest('header') ?? document.body) as HTMLElement;
-  await user.click(within(section).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+  await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+  // The pane's own header: the nearest one outside the conversation (each email has its own inside it).
+  const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
+  let head: Element | undefined;
+  for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
+  await user.click(within(head as HTMLElement).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
 }
 /** A button of the open reader's footer (the moves, Forward and Reply all sit under the email). */
 async function footerButton(name: string): Promise<HTMLElement> {

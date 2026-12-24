@@ -4,7 +4,7 @@
 // server, even a full one (its "no room" reason and Get a new server).
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
-import availability from '../../kit/states/strings.en.json';
+import availability from '@kit/states/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -20,6 +20,8 @@ describe('Get a computer with no server', () => {
     expect(d.querySelector('a[href*="billing?view=plans"]')).toBeTruthy();
     expect(d.querySelector('a[href*="billing?view=servers"]')).toBeTruthy();
     expect(d.querySelector('a[href*="billing?sheet=funds"]')).toBeTruthy();
+    // One of the three is a button, the first; the other two are links beside it.
+    expect([...d.querySelectorAll('a[data-variant][href*="billing?"]')].map((a) => a.textContent)).toEqual([availability['availability.plans']]);
     expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();
     expect(within(d).queryByRole('textbox', { name: strings['field.name'] })).toBeNull();
     expect(d).not.toHaveTextContent(/Get your free server|Claim your free server/i);

@@ -1,0 +1,143 @@
+// One address: its link to copy, its state in plain words (read again every few seconds while it is on its way), what it
+// opens and on which computer, and turning it off, taking it off its computer or deleting it. Save sends one request with
+// only what changed, so it counts as one change.
+import { AddressField, Band, Button, ComputerPicker, Drawer, Form, FormSection, HeldBand, InlineActions, PageLinkTo, PickerField, Stack, StatusPill, useStrings } from '@kit';
+import { useState } from 'react';
+import { links as supportLinks } from '../../support/links';
+import type { AskKind } from './Confirm';
+import { useAddress } from './data';
+import { draftOf, opensReading, targetOfDraft, type OpensDraft } from './draft';
+import { OpensFields, useApps } from './Fields';
+import { moving, shownOf, targetKey, targetReserved, type Address } from './logic';
+import strings from './strings.en.json';
+import { RefusedBand, type AddressChanges, type Refusals } from './use';
+import { STATE_TONE, at, noteOf, useLimitsNow, type Computers } from './words';
+
+export function EditDrawer({ first, changes, refused, computers, onClose, onAsk }: {
+  /** The address as the list or the create's answer has it, until its own read answers. */
+  first: Address;
+  /** The list's own refusals: a question asked from here answers here. */
+  refused: Refusals;
+  changes: AddressChanges; computers: Computers; onClose: () => void; onAsk: (kind: AskKind, a: Address) => void;
+}) {
+  const t = useStrings(strings);
+  const read = useAddress(first.id);
+  // Gone after it was shown: the drawer keeps it as it was and says so.
+  const gone = read.data === null;
+  const a = read.data ?? first;
+  const now = useLimitsNow();
+  // null: untouched, the form shows the address as it reads now.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [draft, setDraft] = useState<OpensDraft | null>(null);
+  const [pressed, setPressed] = useState(false);
+  const computerId = chosen ?? a.computerId ?? undefined;
+  const computer = computerId ? computers.byId.get(computerId) : undefined;
+  const { apps, reading } = useApps(computer);
+  const fields = draft ?? draftOf(a.target);
+  const target = targetOfDraft(fields, apps);
+  const newComputer = computerId !== undefined && computerId !== a.computerId;
+  const newTarget = target !== null && targetKey(target) !== targetKey(a.target);
+  const held = changes.held.filter((h) => h.address === a.id);
+  const state = shownOf(a);
+  // Under Hoody's stop or a domain switched off, only off, taking it off its computer and deleting are taken.
+  const locked = gone ? t('edit.gone') : state === 'frozen' ? t('act.frozen') : a.domainOff ? t('act.domainOff') : held.length > 0 ? t('act.waiting') : undefined;
+  // While it moves the API takes another computer only as long as the move is prepared, and another app only with one.
+  const midMove = moving(a) && a.move?.phase !== 'preparing' ? t('act.moving') : undefined;
+  const appWaits = moving(a) && !newComputer;
+  // Back to the computer it still is on: the API brings the old app back unless the one shown here is sent too.
+  const goesBack = newComputer && moving(a) && computerId === a.move?.from;
+  const wait = now.changeAt ? t('limit.wait', { at: at(now.changeAt) }) : undefined;
+  // From no computer to one always counts among the changes of a short time; the others only sometimes, so the API says.
+  const attachWait = newComputer && a.computerId === null && now.soonAt ? t('limit.soon', { at: at(now.soonAt) }) : undefined;
+  const off = locked ?? midMove ?? (appWaits && newTarget ? t('act.moving') : undefined) ?? wait ?? attachWait ?? (newComputer && opensReading(fields, reading) ? t('need.reading') : target === null ? t('need.opens') : newTarget && targetReserved(target) ? t('need.port') : !newComputer && !newTarget ? t(a.computerId ? 'need.changes' : 'need.computer') : undefined);
+  const waiting = gone ? t('edit.gone') : held.length > 0 ? t('act.waiting') : changes.running ? t('act.running') : undefined;
+  const stopsOff = waiting ? { disabledReason: waiting } : {};
+  const onOff = waiting ?? wait;
+  const turnsOn = state === 'off' && !a.domainOff;
+  const cancels = a.move?.canCancel === true;
+  const save = async () => {
+    setPressed(true);
+    if (off !== undefined || target === null || changes.running) return;
+    const r = await changes.update.run({ id: a.id, host: a.host, set: { ...(newTarget || goesBack ? { target } : {}), ...(newComputer ? { computerId } : {}) } });
+    if (refused.settle(t('fail.save'), r) || r.outcome === 'pending') {
+      setChosen(null);
+      setDraft(null);
+      setPressed(false);
+    }
+  };
+  const turnOn = async () => { refused.settle(t('fail.save'), await changes.update.run({ id: a.id, host: a.host, set: { enabled: true } })); };
+  const cancel = async () => { refused.settle(t('fail.cancel'), await changes.cancelMove.run({ id: a.id, host: a.host, from: a.move?.from ?? null })); };
+  return (
+    <Drawer
+      resizeKey="addresses-edit"
+      overlayId="addresses-edit"
+      size="sm"
+      isOpen
+      onOpenChange={(o) => (o ? undefined : onClose())}
+      title={a.host}
+      // Hoody's stop has a band of its own: its reason can be long.
+      subtitle={gone || state === 'frozen' ? undefined : noteOf(t, a, computers.byId) ?? undefined}
+      dirty={newComputer || (draft !== null && (target === null || newTarget))}
+      busy={changes.update.running}
+      reason={off}
+      cancel={t('close')}
+      primary={<Button variant="primary" busy={changes.update.running} isDisabled={off !== undefined} disabledReason={off} onPress={() => void save()}>{t('edit.save')}</Button>}
+    >
+      <Form layout="bare" busy={changes.update.running} onSubmit={() => void save()}>
+        <Stack gap={5}>
+          <Stack gap={3}>
+            {held.map((h) => (
+              <HeldBand key={h.key} text={h.text} readOnly={false} onCheck={h.check} onDismiss={h.stop} overlayId="addresses-held-edit" inFlight={h.checking} attempt={h.key} />
+            ))}
+            <RefusedBand refused={refused.shown} onDismiss={refused.clear} />
+            {gone || state === 'frozen' ? (
+              <Band
+                tone={gone ? 'warn' : 'danger'} icon="warn" /* noDetails: gone, or Hoody's stop: not a failed request */
+                actions={gone ? undefined : <PageLinkTo href={supportLinks.newTicket}>{t('support')}</PageLinkTo>}
+              >
+                {gone ? t('edit.gone') : a.frozenReason ? t('note.frozen', { reason: a.frozenReason }) : t('note.frozenPlain')}
+              </Band>
+            ) : null}
+            <AddressField url={a.url} label={t('edit.address')} />
+            {gone ? null : <StatusPill plain dot live={state === 'getting_ready' || state === 'moving'} tone={STATE_TONE[state]}>{t(`state.${state}`)}</StatusPill>}
+            {!gone && (cancels || turnsOn) ? (
+              <InlineActions
+                label={t('col.state')}
+                actions={[
+                  ...(turnsOn ? [{ id: 'on', label: t('act.on'), ...(onOff ? { disabledReason: onOff } : {}), onPress: () => void turnOn() }] : []),
+                  ...(cancels ? [{ id: 'cancel', label: t('act.cancel'), dismiss: true, ...stopsOff, onPress: () => void cancel() }] : []),
+                ]}
+              />
+            ) : null}
+          </Stack>
+          <FormSection>
+            <PickerField label={t('f.computer')}>
+              <ComputerPicker
+                label={t('f.computer')}
+                computers={computers.loading ? undefined : computers.choices}
+                value={computerId}
+                onChange={setChosen}
+                placeholder={a.computerId && !computer ? t('computer.other') : t('f.computerPick')}
+                status={computers.failed ? { error: computers.error, onRetry: computers.retry } : undefined}
+                isDisabled={locked !== undefined || midMove !== undefined}
+              />
+            </PickerField>
+            <OpensFields computer={computer} apps={apps} reading={reading} draft={fields} onChange={setDraft} shown={pressed} isDisabled={locked !== undefined || appWaits} />
+          </FormSection>
+          {gone ? null : (
+            <FormSection title={t('edit.manage')}>
+              <InlineActions
+                label={t('edit.manage')}
+                actions={[
+                  ...(a.enabled && state !== 'detached' ? [{ id: 'off', label: t('act.off'), ...stopsOff, opens: 'dialog' as const, onPress: () => onAsk('off', a) }] : []),
+                  ...(a.computerId ? [{ id: 'detach', label: t('act.detach'), ...stopsOff, opens: 'dialog' as const, onPress: () => onAsk('detach', a) }] : []),
+                  { id: 'delete', label: t('act.delete'), tone: 'danger' as const, ...stopsOff, opens: 'dialog' as const, onPress: () => onAsk('delete', a) },
+                ]}
+              />
+            </FormSection>
+          )}
+        </Stack>
+      </Form>
+    </Drawer>
+  );
+}

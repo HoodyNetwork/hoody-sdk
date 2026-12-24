@@ -3,10 +3,10 @@
 // links work. Commands and web requests can be created or edited here; scripts, agent timers and loops
 // are changed where they were made.
 import {
-  ActionMenu, AgentHint, Band, Button, CellLines, Disclosure, Row, RowNote, Stack, ConfirmDialog, DataTable, EmptyState, FirstUseState, Icon, ListDetailPage, Switch, Tag, ComputerRequired, TextButton, When, askOn, createColumnHelper, followPageLink, showToast, startAgentConversation, useAskDock, useDataView, useGo, useMedia, usePageLink, useSearchParam, type MenuEntry, type Presentation, useStrings, type AskStartOutcome,
+  ActionMenu, AgentHint, Band, Button, CellLines, Disclosure, Row, RowNote, Stack, ConfirmDialog, DataTable, EmptyState, FirstUseState, Icon, ListDetailPage, Switch, Tag, ComputerRequired, LinkedComputerPage, useLinkedComputer, TextButton, When, askOn, createColumnHelper, followPageLink, showToast, startAgentConversation, useAskDock, useDataView, useGo, useMedia, usePageLink, useSearchParam, type MenuEntry, type Presentation, useStrings, type AskStartOutcome,
 } from '@kit';
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
-import { capture, chooseComputer, computerHandle, useAgentScopeFacts } from '@core';
+import { capture, chooseComputer, computerDisplayState, computerSel, useAgentScopeFacts } from '@core';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { type ActArgs, type SaveArgs, dismissAct, dismissSave, holdAct, holdSave, realmNow, settleAct, settleSave, useAct, useComputer, useComputerKey, useSave, useSchedules } from './data';
 import { useScheduleFailAlert } from './failAlert';
@@ -74,7 +74,15 @@ type Confirm = { kind: 'delete' | 'loop'; key: string; computer: string; variant
 const inRealm = (a: string): boolean => a === 'loop.pause' || a === 'loop.run' || a === 'loop.del';
 const RUN_ACTS: ReadonlySet<string> = new Set(['run', 'exec.run', 'loop.run']);
 
+/** A link that names its computer (schedulesHref) shows that computer's schedules, or says why not: Run, Pause and Delete act on
+ *  the computer shown, so nothing of the page is drawn before that is the link's. */
 export default function SchedulesPage() {
+  const t = useStrings(strings);
+  const link = useLinkedComputer();
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Schedules />;
+}
+
+function Schedules() {
   const t = useStrings(strings);
   const go = useGo();
   const computer = useComputer();
@@ -160,7 +168,7 @@ export default function SchedulesPage() {
   // A script row opens that script selected on the Scripts page: the selected computer's handle and the row's path. With
   // either unknown there is no link at all, never one to the bare list or to another computer's script. A row read for another
   // computer (the first render after a switch still holds the old list) gets no link either.
-  const handle = computer.data?.name && computerKey ? computerHandle({ id: computerKey, name: computer.data.name }) : '';
+  const handle = computer.data?.name && computerKey ? computerSel({ id: computerKey, name: computer.data.name }) : '';
   const onScriptsFor = useCallback(
     (row: SchedRow): (() => void) | undefined => {
       if (!scriptsLink) return undefined;
@@ -483,10 +491,10 @@ export default function SchedulesPage() {
             ? relText(r.last.at, now, r.sched.zone === 'utc' ? 'utc' : zone.offset ?? zone.mine)
             : null;
           const badge = <LastPill tone={lastTone(r.last)}>{lastShort(t, r.last, (at) => whenText(t, at, now, zone, r.sched.zone))}</LastPill>;
-          return rel && !termNameCell ? (
+          return timeline && !termNameCell ? (
             <span className={s.lastInline}>
               {badge}
-              <RowNote><When at={r.last.at!} text={rel} /></RowNote>
+              {rel && <RowNote><When at={r.last.at!} text={rel} /></RowNote>}
             </span>
           ) : badge;
         },
@@ -572,25 +580,23 @@ export default function SchedulesPage() {
     ...(!m || m.rows.length || view.isFiltered || data.error ? { primary: { label: t('action.new'), icon: 'plus' as const, onPress: () => setEdit('new') } } : {}),
   });
 
-  // Whole-page states share the full-width list card frame (`emptyAsFrame`) with empty and no-match states.
-  const framedState = (content: React.ReactNode) => (
-    <ListDetailPage emptyAsFrame header={{ title: t('title') }} list={content} detail={null} />
-  );
+  // A page without a running computer draws the shared state as Programs, Tunnels and Logs do: the centred card under the header.
+  const stateHeader = { title: t('title') };
 
   // No computer chosen: "none" only on a known list. A list still loading reads as loading; one not loaded says
   // so, with Try again, never "No computer selected".
   const chosen = !!computer.data;
   const listRetry = computer.retry;
   if (!chosen && (computer.read === 'unknown' || (computer.read === 'loading' && askedAgain))) {
-    return framedState(
+    return (
       <ComputerRequired
-        inline
         state="failed"
+        header={stateHeader}
         title={t('st.title.computersUnknown')}
         body={t('st.computersUnknown')}
         {...(listRetry ? { onRetry: () => retryList(listRetry) } : {})}
         retrying={computer.read === 'loading'}
-      />,
+      />
     );
   }
   if (!chosen && computer.read === 'loading') {
@@ -605,10 +611,10 @@ export default function SchedulesPage() {
     );
   }
   if (computer.data === null) {
-    return framedState(<ComputerRequired inline state="none" title={t('st.title.noComputer')} body={t('st.pick')} />);
+    return <ComputerRequired state="none" header={stateHeader} title={t('st.title.noComputer')} body={t('st.pick')} />;
   }
   if (computer.data && computer.data.status.toLowerCase() !== 'running') {
-    return framedState(<ComputerRequired inline state="stopped" name={name} title={t('st.title.stopped')} body={t('st.stopped', { name })} />);
+    return <ComputerRequired state="stopped" lifecycle={computer.data.lifecycle ?? computerDisplayState(computer.data.status)} header={stateHeader} name={name} title={t('st.title.stopped')} body={t('st.stopped', { name })} />;
   }
 
   const errCode = (data.error as { kind?: string } | null | undefined)?.kind;

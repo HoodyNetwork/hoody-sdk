@@ -43,6 +43,7 @@
     "send-done",
     "send-failed",
     "send-funds",
+    "send-funds-bare",
     "send-gone",
     "send-justtaken",
     "send-limit",

@@ -15,9 +15,9 @@
 // its own WebClient service (part of desktop Windows, startup Manual, not started by default) and moves up to about
 // 50 MB by default; iOS Files' Connect to Server is SMB only; Ctrl+L opens the address bar on every GNOME Files; a click
 // in the empty area right of the path makes Dolphin's location bar editable. Commands use the kit CodeBlock lines: shown masked, Copy real.
-import { AddressText, AnatomySection, Button, CodeBlock, CopyButton, Dialog, Disclosure, IconButton, Link, QrButton, Row, Stack, StepList, SubSection, SystemSteps, followPageLink, useGo, usePageLink, useStrings, webAddress, type PageLink } from '@kit';
+import { AddressText, AnatomySection, Button, CodeBlock, CopyButton, Dialog, Disclosure, Link, QrButton, Row, Stack, StepList, SubSection, SystemSteps, followPageLink, useGo, usePageLink, useStrings, webAddress, type MenuAction, type PageLink } from '@kit';
 import { maskAddress } from '@core';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import strings from './Mount.strings.en.json';
 import pcStrings from './pc/pc.strings.en.json';
 
@@ -39,20 +39,16 @@ const davfsOf = (u: string): string => `sudo mount -t davfs -o uid=$(id -u),gid=
 const WEBCLIENT_ALLOW = 'sc.exe config webclient start= demand';
 const WEBCLIENT_START = 'net start webclient';
 
-/** The entry: an icon button on a Connect row (compact), or a short ghost button. Both open the dialog. `pcHref`: the
- *  computer's "Use from your PC" tab (links.pc), where the command line and SDK ways are: the Connect row passes it. */
-export function MountButton({ name, url, pcHref, isDisabled, compact }: { name: string; url: string; pcHref?: string; isDisabled?: boolean; compact?: boolean }) {
+/** The dialog from a row's menu (Connect's Files row): the entry to put in it ([] without an address), and the dialog to
+ *  draw beside it. `pcHref`: the computer's "Use from your PC" tab (links.pc), where the command line and SDK ways are. */
+export function useMountEntry({ name, url, pcHref }: { name: string; url: string; pcHref?: string }): { entries: MenuAction[]; dialog: ReactNode } {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);
-  if (!url) return null;
-  return (
-    <>
-      {compact
-        ? <IconButton icon="link" variant="ghost" size="md" label={t('mount.action')} isDisabled={isDisabled} onPress={() => setOpen(true)} />
-        : <Button size="sm" variant="ghost" icon="link" isDisabled={isDisabled} onPress={() => setOpen(true)}>{t('mount.short')}</Button>}
-      {open ? <MountDialog name={name} url={url} pcHref={pcHref} onClose={() => setOpen(false)} /> : null}
-    </>
-  );
+  if (!url) return { entries: [], dialog: null };
+  return {
+    entries: [{ id: 'mount', label: t('mount.action'), icon: 'link', opens: true, onAction: () => setOpen(true) }],
+    dialog: open ? <MountDialog name={name} url={url} pcHref={pcHref} onClose={() => setOpen(false)} /> : null,
+  };
 }
 
 /** Modal dialog showing the masked files address and per-system network-drive mount steps. */

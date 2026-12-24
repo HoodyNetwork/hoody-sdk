@@ -459,7 +459,7 @@ describe('The owner\'s dialog, and one whose level is not known, is unchanged', 
     await waitFor(() => expect(text()).toBe(open + end), { timeout: 8000 });
     await waitFor(() => expect(isOff(goOf(d))).toBe(false));
     await userEvent.click(goOf(d));
-    const hidden = `${ask}${n} was not deleted because it still held computers. None are listed for you now: they may have been moved or deleted since, or they may be on a server you can't see. Close this and open Delete again to check. If it is refused again, contact support.${end}`;
+    const hidden = `${ask}${n} was not deleted because it still held computers. None are listed for you now: they may have been deleted since, or they may be on a server you can't see. Close this and open Delete again to check. If it is refused again, contact support.${end}`;
     await waitFor(() => expect(text()).toBe(hidden), { timeout: 8000 });
     expect(projectCalls).toEqual([count, count, del, count]);
   }, 40000);

@@ -21,6 +21,7 @@ export const allow: PageAllow = {
   },
   'layout.explainGap': {
     'parts/PasswordSheet.tsx overlay:account-password-sheet': 1,
+    'parts/ProfileFacts.tsx': 6, // the account's own values (name, date, id) in setting rows: read from data, no explanation
     'parts/ProfileSection.tsx': 3,
     'parts/SetupSheet.tsx overlay:account-setup-sheet': 1,
     'parts/WipeSection.tsx overlay:account-wipe-confirm': 1,

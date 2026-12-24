@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
- Computers                               [Use with your agent]   Browse market
+ Computers                                                [Use with your agent]
  Your servers and subscriptions, and how many computers run on each.
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
- · No servers                                                                 █
- The Free plan isn’t available for your account or region right now. Paid     █
- plans are available.                                                         █
- [View shared plans] [Bare metal] [Add funds]                                 █
- Adding funds tops up your wallet. Choose a server separately.                █
+ ── Get your own computers and Bots ──────────────────────────────────────────█
+ The Free plan isn’t available for your account or region right now. Take a   █
+ shared plan, or rent a whole machine.                                        █
                                                                               █
- Questions                                                                    █
- ▸ What does a new computer come with?                                        █
- ▸ What are realms and projects?                                              █
- ▸ What does First project mean?                                              █
- ▸ How do People and Access rules work together?                              █
- ▸ What can I do in a project shared with me?                                 █
- ▸ Why is a project marked “Not in this realm”?                               █
- ▸ Who can open my computer's programs?                                       █
- ▸ How does the firewall work, and what does No internet block?               █
- ▸ How do I use a computer as a proxy, and what is an exit?                   █
- ▸ How do I use my own domain for a web address?                              █
- ▸ How do I get a shell on my computer?
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses                 █
+                                                                              █
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────┐█
+ ┃ Shared plan                 · Plus ┃  │ Bare metal     · Instant delivery │█
+ ┃ Your own Computers+Bots on a       ┃  │ A whole machine for you alone.    │█
+ ┃ shared machine.                    ┃  │ From $29.90 / month               │█
+ ┃ From $10 / month                   ┃  │ For 30 days, paid from your       │
+ ┃ Paid monthly from your wallet      ┃  │ wallet                            │
+ ┃  Get a shared plan                 ┃  │ [Rent a whole machine]            │
+ ┃ vCPU cores                       3 ┃  │ Cores                           4 │
+ ┃ Memory                        6 GB ┃  │ Memory                      32 GB │
+ ┃ Disk                         75 GB ┃  │ Disk                2x 480 GB SSD │
+ ┃ Computers                 Up to 12 ┃  │ Location           CA Beauharnois │
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

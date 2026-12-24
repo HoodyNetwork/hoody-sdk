@@ -1,7 +1,7 @@
 // Pure rules of the computers page: states and
 // their allowed actions, the access padlock, id masking, handles for the URL, listeners and
 // server rows. No React, no I/O.
-import { computerPresentation, serverDisplay, serverDisplays, serverFragment, subscriptionPresentation, type ServerPresentation, commerceRules, computerDisplayState, paidPlaceable, type ComputerDisplayState } from '@core';
+import { computerPresentation, serverDisplay, serverDisplays, serverFragment, subscriptionPresentation, type ServerPresentation, commerceRules, computerDisplayState, computersByHandle, computerSel, isoTime, namesOneComputer, paidPlaceable, type ComputerDisplayState } from '@core';
 import { hubLocale, formatMemory, formatPercent } from '@kit';
 import type { Computer, Project, Server, Subscription, Usage } from './types';
 
@@ -101,31 +101,55 @@ export function cleanRename(v: string): string | null {
 
 // ── URL handles: the selection in the URL is never a full id ───────────────────────────
 
-/** `name.abcd`: the name and the last four hex of the id. Names hold no dot. */
+/** `name.abcd`: the name and the last four hex of the id. Names hold no dot. A project's address, and a computer's in links from
+ *  before; two computers may share one (selOf names one). */
 export function handleOf(c: Pick<Computer, 'id' | 'name'>): string {
   return `${c.name}.${c.id.slice(-4)}`;
 }
 
-/** The listed computer a handle names. The name in a handle goes out of date with a rename (this tab's, another
- *  tab's, a kept link), the id's last four never do: a handle no computer has exactly names the one listed computer
- *  whose id ends with its four-character tail. Two computers with that tail name neither (never a guess). `byTail:
- *  false` (a list still being read, or one that failed or was capped): only an exact handle names a computer, since a
- *  computer on a page not read yet may share the tail. */
+/** A computer's address on this page and its row's id in the list: core computerSel, so two computers with one name and
+ *  the same last four stay two rows with a page each. */
+export const selOf = (c: Pick<Computer, 'id' | 'name'>): string => computerSel(c);
+
+/** The listed computers with exactly the name (and id end, when it has one) of a link. */
+function exactlyNamed(list: readonly Computer[], handle: string): Computer[] {
+  return handle.lastIndexOf('.') < 1 ? list.filter((c) => c.name === handle) : computersByHandle(list, handle);
+}
+/** The listed computers with the id end of a link, whatever their name. */
+function endingAs(list: readonly Computer[], handle: string): Computer[] {
+  const tail = handle.slice(handle.lastIndexOf('.') + 1);
+  return handle.lastIndexOf('.') >= 1 && (tail.length === 4 || tail.length === 12) ? list.filter((c) => c.id.endsWith(tail)) : [];
+}
+
+/** The one listed computer a link names (selOf, or a handle from before). The name in a link goes out of date with a
+ *  rename (this tab's, another tab's, a kept link), the end of the id never does: a link no computer has exactly names the
+ *  one listed computer whose id ends as it says. Two that match name neither (never a guess: pickByHandle has them).
+ *  `byTail: false` (a list still being read, or one that failed or was capped): only an exact match names a computer, since
+ *  a computer on a page not read yet may share the end. */
 export function findByHandle(list: readonly Computer[], handle: string | undefined, o: { byTail?: boolean } = {}): Computer | undefined {
   if (!handle) return undefined;
-  const dot = handle.lastIndexOf('.');
-  if (dot < 1) return list.find((c) => c.name === handle);
-  const name = handle.slice(0, dot);
-  const tail = handle.slice(dot + 1);
-  const exact = list.find((c) => c.name === name && c.id.endsWith(tail));
-  if (exact || tail.length !== 4 || o.byTail === false) return exact;
-  const byTail = list.filter((c) => c.id.endsWith(tail));
-  return byTail.length === 1 ? byTail[0] : undefined;
+  const exact = exactlyNamed(list, handle);
+  const hits = exact.length || o.byTail === false ? exact : endingAs(list, handle);
+  return hits.length === 1 ? hits[0] : undefined;
+}
+
+/** The computers a person has to choose from when a link from before (a name, or a name and four characters) does not name one for
+ *  certain: every match when there are two; the only match while part of the list is missing for good (`list: 'partial'`), as the
+ *  part not read may hold another. Empty when there is nothing to ask. */
+export function pickByHandle(all: readonly Computer[], handle: string | undefined, list: 'whole' | 'reading' | 'partial'): Computer[] {
+  if (!handle || namesOneComputer(handle)) return [];
+  const exact = exactlyNamed(all, handle);
+  if (exact.length) return exact.length > 1 || list === 'partial' ? exact : [];
+  const ending = list === 'reading' ? [] : endingAs(all, handle);
+  return ending.length > 1 ? ending : [];
 }
 
 // ── list: search, filters, counts ──────────────────────────────────────────────────────
 
-export function stateGroup(status: string | undefined): 'running' | 'stopped' | 'problems' | 'starting' {
+/** `expired`: the row's server_expired. Such a computer reads "Expired" whatever its status says, so it is a problem,
+ *  never one of the stopped (nothing here can start it). */
+export function stateGroup(status: string | undefined, expired = false): 'running' | 'stopped' | 'problems' | 'starting' {
+  if (expired) return 'problems';
   const b = bucket(status);
   if (b === 'running') return 'running';
   if (b === 'stopped' || b === 'paused') return 'stopped';
@@ -160,12 +184,13 @@ export function serverLabel(c: Partial<Computer>): { name: string; place: string
 
 /** The summary strip's split of a list: every computer is in exactly one part, so the parts add up to the list's
  *  length. Paused counts with stopped (as the state filter groups it); `other` is what is neither running, stopped,
- *  failed nor starting (being deleted, its server reinstalled, a state the page does not know). */
+ *  failed nor starting (expired, being deleted, its server reinstalled, a state the page does not know). */
 export function stripParts(list: readonly Computer[]): { running: number; stopped: number; failed: number; starting: number; other: number } {
   const n = { running: 0, stopped: 0, failed: 0, starting: 0, other: 0 };
   for (const c of list) {
     const b = bucket(c.status);
-    if (b === 'running') n.running++;
+    if (c.server_expired === true) n.other++;
+    else if (b === 'running') n.running++;
     else if (b === 'stopped' || b === 'paused') n.stopped++;
     else if (b === 'failed') n.failed++;
     else if (b === 'starting') n.starting++;
@@ -620,6 +645,24 @@ export function dateOf(v: unknown): Date | null {
   if (typeof v !== 'string' || v === '') return null;
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * When the computer was created for the person, as the header ("Created 5 minutes ago") and Details show it: the row's
+ * `owned_since` (when the account got it: the build's time, or the hand-over of one from the pre-made pool, whose
+ * `created_at` is the pool's), else its `created_at` (a computer from before the API stamped `owned_since`). Each is
+ * taken only when it is an API date-time (core's strict isoTime: a date and a time with its zone, an impossible
+ * calendar date refused, never rolled over) in 1971 or later (a zero stamp is no creation): null when neither is, so
+ * the page never shows "Invalid Date", 1970 or a date the API did not send.
+ */
+export function createdOf(c: Pick<Computer, 'created_at' | 'owned_since'>): Date | null {
+  const moment = (v: unknown): Date | null => {
+    const ms = isoTime(v);
+    if (ms === undefined) return null;
+    const d = new Date(ms);
+    return d.getUTCFullYear() > 1970 ? d : null;
+  };
+  return moment(c.owned_since) ?? moment(c.created_at);
 }
 
 /** "Nov 5, 2026": the one date format of the Overview. */

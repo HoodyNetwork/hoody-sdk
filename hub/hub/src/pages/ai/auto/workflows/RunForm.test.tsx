@@ -53,7 +53,26 @@ describe('Run… drawer', () => {
     expect(f.sent.starts).toEqual([{ inputs: { repo: 'shop' } }]);
     expect(screen.getByText(words('run.out.started', { name: 'deploy' }))).toBeTruthy();
     expect(screen.getByRole('link', { name: words('run.open') }).getAttribute('href')).toBe('/chat/global/s1');
+    // The agent's answer names no run yet (runApi.ts): then there is no run to open.
+    expect(screen.queryByRole('link', { name: words('run.openRun') })).toBeNull();
     expect(startButton()).toBeNull();
+    // The run goes on whatever the drawer does: its way out says Close (also the ✕), never Cancel.
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    expect(screen.getByText(words('run.close'))).toBeTruthy();
+  });
+  it('before a start the way out is Cancel', () => {
+    open(fake([]));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    expect(screen.queryByText(words('run.close'))).toBeNull();
+  });
+  it('a start whose run is known links the run too', async () => {
+    const f = fake([{ ok: true, body: { session_id: 's1', run_id: 'r1' } }]);
+    open(f);
+    type('repo', 'shop');
+    fireEvent.click(startButton()!);
+    await settle();
+    expect(screen.getByRole('link', { name: words('run.openRun') }).getAttribute('href')).toContain('view=runs&runsel=r1');
+    expect(screen.getByRole('link', { name: words('run.open') }).getAttribute('href')).toBe('/chat/global/s1');
   });
   it('a lost answer is unknown: no Start run, and reopening the drawer neither forgets it nor sends again', async () => {
     const f = fake([LOST]);

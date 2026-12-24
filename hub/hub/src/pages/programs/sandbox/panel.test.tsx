@@ -113,6 +113,13 @@ describe('status shapes', () => {
     expect(screen.getByText(t('sb.live.degraded'))).toBeInTheDocument();
   });
 
+  it('a hint about the running program is shown in its own words, and the firewall reads as it is', async () => {
+    panel({ status: { '7': statusSamples.runningHint } });
+    expect(await screen.findByText(statusSamples.runningHint.problems[0])).toBeInTheDocument();
+    expect(screen.getByText(t('sb.live.ok', { count: 1 }))).toBeInTheDocument();
+    expect(screen.queryByText(t('sb.live.degraded'))).toBeNull();
+  });
+
   it('a policy that no longer validates: nothing used at next start, the reason shown', async () => {
     panel({ status: { '7': statusSamples.invalid } });
     expect(await screen.findByText(t('sb.effective.notValid'))).toBeInTheDocument();
@@ -222,6 +229,34 @@ describe('editor', () => {
     await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.remove') }));
     await userEvent.click(await screen.findByRole('button', { name: t('sb.ed.removeGo') }));
     await waitFor(() => expect(w.sent).toEqual([{ id: '7', body: { sandbox: null } }]));
+  });
+
+  it('Allow Docker: off at first, warns when on, and is sent with the whole block', async () => {
+    const w: SandboxWorld = { status: { '7': statusSamples.limitsOnly }, sent: [] };
+    panel(w);
+    const d = await openEditor();
+    const sw = within(d).getByRole('switch', { name: t('sb.ed.keepDocker') });
+    expect(sw).not.toBeChecked();
+    expect(within(d).queryByText(t('sb.ed.keepDocker.on'))).toBeNull();
+    await userEvent.click(sw);
+    expect(within(d).getByText(t('sb.ed.keepDocker.on'))).toBeInTheDocument();
+    await userEvent.click(saveButton(d));
+    await waitFor(() => expect(w.sent).toHaveLength(1));
+    expect(w.sent?.[0]).toEqual({ id: '7', body: { sandbox: { process: { max_memory: '512M', max_pids: 256, private_tmp: true, keep_docker_group: true } } } });
+  });
+
+  it('a stored Docker access is shown in the saved policy and can be turned off', async () => {
+    const block = { process: { max_memory: '512M', keep_docker_group: true } };
+    const w: SandboxWorld = { status: { '7': statusFor(block) }, sent: [] };
+    panel(w);
+    expect(await screen.findByText(t('sb.w.docker'))).toBeInTheDocument();
+    const d = await openEditor();
+    const sw = within(d).getByRole('switch', { name: t('sb.ed.keepDocker') });
+    expect(sw).toBeChecked();
+    await userEvent.click(sw);
+    await userEvent.click(saveButton(d));
+    await waitFor(() => expect(w.sent).toHaveLength(1));
+    expect(w.sent?.[0]).toEqual({ id: '7', body: { sandbox: { process: { max_memory: '512M' } } } });
   });
 
   it('a stored field this Hub cannot carry turns editing off (a whole-block save would drop it)', async () => {

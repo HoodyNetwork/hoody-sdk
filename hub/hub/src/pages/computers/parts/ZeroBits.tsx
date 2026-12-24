@@ -1,13 +1,13 @@
 // The zero state's parts that are drawn or worded differently in the terminal (ZeroBits.term.tsx): its place on the
-// page, the line while the first setup read is out, the invite code's card, the Check again where a return to the page
-// cannot be heard, and the way to the free-server check. ZeroState.tsx holds every rule; these only draw.
+// page, the line while the first setup read is out, the Check again where a return to the page cannot be heard, and the
+// way to the free-server check. ZeroState.tsx and NoServer.tsx hold every rule; these only draw.
 import { Button, Skeleton, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import type { ZeroKind } from '../data';
 import strings from '../strings.en.json';
 import s from './parts.module.css';
 
-/** The zero state's place on the page: a centred column with room above and below. */
+/** The zero state's place on the page: a centred column, or the page's own width for the card with the offers. */
 export function ZeroWrap({ children }: { children: ReactNode }) {
   return <div className={s.zeroWrap}>{children}</div>;
 }
@@ -15,11 +15,6 @@ export function ZeroWrap({ children }: { children: ReactNode }) {
 /** The first setup read is still out: a placeholder, nothing to say yet (never "being prepared"). */
 export function ZeroLoading() {
   return <Skeleton variant="rows" rows={2} />;
-}
-
-/** The invite code's card (its field and Redeem). */
-export function InviteCard({ children }: { children: ReactNode }) {
-  return <div className={s.card}>{children}</div>;
 }
 
 /** Check again on a state that ends away from the page (on the list, the free-server check). None on the web: a return

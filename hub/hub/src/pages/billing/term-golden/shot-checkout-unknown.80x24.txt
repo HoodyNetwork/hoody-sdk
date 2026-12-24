@@ -5,8 +5,8 @@
  │   This may have gone through. Check again looks up the purchase without
  │   sending it again.
 
- If the first request arrived, you’ll see its result without a new charge.
- Otherwise this one goes through now and charges up to $10.00.
+
+
 
 
 
@@ -21,4 +21,4 @@
 
 
  ──────────────────────────────────────────────────────────────────────────────
-                        [Close]  [Send the same request again]   ↻ Check again
+                                                       [Close]   ↻ Check again

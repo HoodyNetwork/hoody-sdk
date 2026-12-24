@@ -1,8 +1,8 @@
 // Playwright on the real layout:
-// - Connect's program links (AddressList/AddressRow) show every address whole on phones, and no row overflows; at each
-//   list-width switch the rows keep that, with 44px row actions on a touch screen. A program address grants access, so
-//   it is drawn masked (kit/data/Address.tsx, `https://••••`): the check is that the masked form is shown and never cut
-//   by the row's ellipsis, not a width the masked text cannot reach;
+// - Connect's program links (pages/computers/parts/Connect.tsx: TabA press rows) show every program's name whole on
+//   phones, and no row overflows; at list widths from a phone's to a wide panel's the rows keep that, the actions beside
+//   the name or on a line of their own under it, never over it, with 44px row actions on a touch screen. A program
+//   address grants access, so a row draws it masked, on the line under the name, where it is cut first;
 // - the Projects note outside the realm has breathing room above the table (TablePage notice slot);
 // - Notifications' "Mark all read" outcome wraps inside the header instead of running past it;
 // - AI Spending's credit note has its own line under the period and Add AI credit, never between them;
@@ -10,28 +10,52 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { gotoHub, noSideScroll } from '@app/e2e';
+import { gotoHub, hubUrl, noSideScroll } from '@app/e2e';
+import computers from '../../pages/computers/strings.en.json';
 
-/** A program address as a row shows it: the masked form, whole (no ellipsis). */
-const WHOLE = { masked: true, cut: false };
+/** A program's name as a row shows it: there, whole (no ellipsis), with its masked address under it (that one may be cut). */
+const WHOLE = { named: true, address: true, cut: false };
 
-for (const width of [360, 390]) {
-  test(`Connect: every address keeps a usable width at ${width}`, async ({ page }) => {
+// Arabic: the rows run right to left, and the program names are longer than the English ones.
+for (const [width, lang] of [[360, 'en'], [390, 'en'], [390, 'ar']] as const) {
+  test(`Connect: every program name is whole at ${width}${lang === 'en' ? '' : ` (${lang})`}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await gotoHub(page, '/computers?sel=atlas.00a1&tab=connect');
+    if (lang === 'en') await gotoHub(page, '/computers?sel=atlas.00a1&tab=connect');
+    else {
+      // ?lang= on the address chooses the language for this load: the fixtures Hub keeps it in the address
+      // (vite.config.mts drops the served page's fouc.js block) and app/lang-start.ts reads it at boot. A translation
+      // that misses the boot's wait (app/lang-boot.ts WAIT_MS: a cold dev server under load) draws the page in English
+      // by design and the next load tries again: up to three loads (three times the test's time), then the language is
+      // asserted. A goto to the address the page is already on only moves to its hash (no new boot), so a retry
+      // reloads; first it gives the late translation up to 10 s to finish arriving (the network at rest; a best effort,
+      // the assertion below is the check).
+      test.setTimeout(test.info().timeout * 3);
+      for (let load = 0; load < 3; load++) {
+        if (load === 0) await page.goto(hubUrl('/computers?sel=atlas.00a1&tab=connect').replace('/?', `/?lang=${lang}&`));
+        else {
+          await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+          await page.reload();
+        }
+        await page.locator('#hub-main').waitFor();
+        if ((await page.evaluate(() => document.documentElement.lang)) === lang) break;
+      }
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    }
     const list = page.locator('section#connect-links ul');
     await list.locator('li').first().waitFor();
     const rows = await list.evaluate((ul) =>
       [...ul.querySelectorAll<HTMLElement>(':scope > li')].map((li) => {
-        // Cut: the address is not drawn (an empty box), its own ellipsis box (the nearest one hiding its overflow,
-        // kit/data/Address.module.css .text) holds more than it shows, or a box between it and the nearest scroller
+        // Cut: the name is not drawn (an empty box), its own ellipsis box (itself or the nearest one in its row hiding
+        // its overflow) holds more than it shows, or a box between it and the nearest scroller
         // that clips an axis (hidden or clip) does not hold it on that axis. A scroller and the boxes past it only clip
-        // what is scrolled away, so they are not asked.
+        // what is scrolled away, so they are not asked. Past the row only the name's place counts: a card's edge line
+        // (kit/layouts/CardEdge) lies on its border, so the card holds a pixel more than it shows, whatever the name does.
         const cutBy = (el: HTMLElement): boolean => {
           const a = el.getBoundingClientRect();
           if (a.width < 1 || a.height < 1) return true;
           let ellipsis = false;
-          for (let box = el.parentElement; box; box = box.parentElement) {
+          for (let box: HTMLElement | null = el; box; box = box.parentElement) {
             const cs = getComputedStyle(box);
             const x = /hidden|clip/.test(cs.overflowX);
             const y = /hidden|clip/.test(cs.overflowY);
@@ -39,7 +63,7 @@ for (const width of [360, 390]) {
               if (/auto|scroll/.test(`${cs.overflowX} ${cs.overflowY}`)) break;
               continue;
             }
-            if (!ellipsis) {
+            if (!ellipsis && li.contains(box)) {
               ellipsis = true;
               if (box.scrollWidth > box.clientWidth) return true;
             }
@@ -53,19 +77,20 @@ for (const width of [360, 390]) {
           }
           return false;
         };
-        const addr = li.querySelector<HTMLElement>('[dir="ltr"]');
+        const name = li.querySelector<HTMLElement>('strong');
         const r = li.getBoundingClientRect();
         const buttons = [...li.querySelectorAll<HTMLElement>('button:not([tabindex="-1"])')].map((b) => b.getBoundingClientRect());
         return {
-          addr: addr ? { masked: /^https?:\/\/•+$/.test(addr.textContent ?? ''), cut: cutBy(addr) } : null,
+          name: name ? { named: (name.textContent ?? '') !== '', address: (li.textContent ?? '').includes('https://'), cut: cutBy(name) } : null,
           overflow: li.scrollWidth - li.clientWidth,
           outside: buttons.filter((b) => b.right > r.right + 1 || b.left < r.left - 1).length,
         };
       }),
     );
-    expect(rows.length).toBeGreaterThan(0);
+    // Every program with a page (computers/links.ts KIT_PROGRAMS less Workspaces), in either language.
+    expect(rows.length).toBe(10);
     for (const row of rows) {
-      expect(row.addr, JSON.stringify(rows)).toEqual(WHOLE);
+      expect(row.name, JSON.stringify(rows)).toEqual(WHOLE);
       expect(row.overflow, JSON.stringify(rows)).toBeLessThanOrEqual(1);
       expect(row.outside, JSON.stringify(rows)).toBe(0);
     }
@@ -73,9 +98,9 @@ for (const width of [360, 390]) {
   });
 }
 
-// The address list lays its rows out by its own width (container queries, kit/data/Address.module.css): one column below
-// 380, name and actions over the address below 640, all three side by side from 640. On a touch screen each row action is a
-// 44px target, so the rows are checked at the list widths just below and at each switch, with both pointers.
+// Connect's rows are flex rows (pages/computers/parts/TabA.module.css .row): the lead (mark, name, "New tab") and the actions share a line while the lead fits beside them whole, and the actions take a line of their own
+// under the lead when it does not. On a touch screen each row action is a 44px target, so the rows are checked at list
+// widths from a small phone's to a wide panel's, with both pointers.
 const LINKS = 'section#connect-links ul';
 
 /** Steps the viewport until the address list's content box is exactly `target` px wide (the side layout is not linear). */
@@ -90,12 +115,16 @@ async function listAt(page: Page, target: number): Promise<void> {
   throw new Error(`the address list never measured ${target}px`);
 }
 
-const SWITCHES: Array<[number, number]> = [[379, 1], [380, 2], [639, 2], [640, 3]]; // [list width, grid columns]
+// A 360 and a 390 phone's list, wider lists, and a tab wide enough for two rows across (760; TabA.module.css
+// `.rows[data-across='2']`, a running computer's links). Two actions a row fit beside the lead on every one of them.
+const WIDTHS = [328, 358, 420, 640, 760];
+/** The widths at which every row in the fixtures keeps its actions beside its lead. */
+const ALL_BESIDE = new Set([328, 358, 420, 640]);
 for (const coarse of [true, false]) {
   test.describe(coarse ? 'Connect rows on a touch screen' : 'Connect rows with a mouse', () => {
     test.use(coarse ? { hasTouch: true, isMobile: true } : {});
-    for (const [width, columns] of SWITCHES) {
-      test(`Connect: at a ${width}px list every address keeps a usable width and the row actions fit (${columns} column${columns > 1 ? 's' : ''})`, async ({ page }) => {
+    for (const width of WIDTHS) {
+      test(`Connect: at a ${width}px list every program name is whole and the row actions fit`, async ({ page }) => {
         await page.setViewportSize({ width: width + 32, height: 900 });
         await gotoHub(page, '/computers?sel=atlas.00a1&tab=connect');
         await page.locator(`${LINKS} li`).first().waitFor();
@@ -103,15 +132,12 @@ for (const coarse of [true, false]) {
         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(coarse);
         const rows = await page.locator(LINKS).evaluate((ul) =>
           [...ul.querySelectorAll<HTMLElement>(':scope > li')].map((li) => {
-            // Cut: the address is not drawn (an empty box), its own ellipsis box (the nearest one hiding its overflow,
-            // kit/data/Address.module.css .text) holds more than it shows, or a box between it and the nearest scroller
-            // that clips an axis (hidden or clip) does not hold it on that axis. A scroller and the boxes past it only clip
-            // what is scrolled away, so they are not asked.
+            // Cut: as at the phone widths above.
             const cutBy = (el: HTMLElement): boolean => {
               const a = el.getBoundingClientRect();
               if (a.width < 1 || a.height < 1) return true;
               let ellipsis = false;
-              for (let box = el.parentElement; box; box = box.parentElement) {
+              for (let box: HTMLElement | null = el; box; box = box.parentElement) {
                 const cs = getComputedStyle(box);
                 const x = /hidden|clip/.test(cs.overflowX);
                 const y = /hidden|clip/.test(cs.overflowY);
@@ -119,7 +145,7 @@ for (const coarse of [true, false]) {
                   if (/auto|scroll/.test(`${cs.overflowX} ${cs.overflowY}`)) break;
                   continue;
                 }
-                if (!ellipsis) {
+                if (!ellipsis && li.contains(box)) {
                   ellipsis = true;
                   if (box.scrollWidth > box.clientWidth) return true;
                 }
@@ -134,16 +160,27 @@ for (const coarse of [true, false]) {
               return false;
             };
             const r = li.getBoundingClientRect();
-            const addr = li.querySelector<HTMLElement>('[dir="ltr"]');
+            const name = li.querySelector<HTMLElement>('strong');
             const bs = [...li.querySelectorAll<HTMLElement>('button:not([tabindex="-1"])')].map((b) => b.getBoundingClientRect());
             const overlaps = bs.filter((b, i) => bs.some((c, j) => j > i && b.left < c.right - 0.5 && c.left < b.right - 0.5 && b.top < c.bottom - 0.5 && c.top < b.bottom - 0.5)).length;
+            // Where the actions sit against the lead (the row's first box: mark, name, "New tab").
+            const lead = (li.firstElementChild as HTMLElement).getBoundingClientRect();
+            const group = li.querySelector<HTMLElement>(':scope > [role="group"]')?.getBoundingClientRect();
+            const place = !group
+              ? 'none'
+              : group.top >= lead.bottom - 0.5
+                ? 'below'
+                : group.left >= lead.right - 0.5 || group.right <= lead.left + 0.5
+                  ? 'beside'
+                  : 'over';
             return {
-              columns: getComputedStyle(li).gridTemplateColumns.split(' ').length,
-              addr: addr ? { masked: /^https?:\/\/•+$/.test(addr.textContent ?? ''), cut: cutBy(addr) } : null,
+              place,
+              left: Math.round(r.left),
+              name: name ? { named: (name.textContent ?? '') !== '', address: (li.textContent ?? '').includes('https://'), cut: cutBy(name) } : null,
               overflow: li.scrollWidth - li.clientWidth,
               outside: bs.filter((b) => b.right > r.right + 1 || b.left < r.left - 1 || b.bottom > r.bottom + 1 || b.top < r.top - 1).length,
-              // The row's actions: its buttons but the address itself (a secret address is a button that opens it).
-              buttons: bs.length - (addr?.closest('button') ? 1 : 0),
+              // The row's actions: its buttons but the lead itself (the button that opens the program).
+              buttons: bs.length - (name?.closest('button') ? 1 : 0),
               small: bs.filter((b) => b.width < 44 - 0.5 || b.height < 44 - 0.5).length,
               overlaps,
             };
@@ -151,14 +188,15 @@ for (const coarse of [true, false]) {
         );
         const why = JSON.stringify(rows);
         expect(rows.length, why).toBeGreaterThan(0);
-        // The programs with a page (computers/links.ts KIT_PROGRAMS, less Workspaces: parts/Connect.tsx OPEN): Agent, Terminal, Desktop, Files (Mount adds a fifth
-        // action), Browser, Code, Notes, SQLite, Pipe, Cron and Notifications, each with Copy, QR code and Open,
-        // plus Put on Board for the ones the Board has a tile for (not Pipe, Cron, Notifications); the address
-        // button, in the size, overlap and outside checks too, is not counted here.
-        expect(rows.map((row) => row.buttons), why).toEqual([4, 4, 4, 5, 4, 4, 4, 4, 3, 3, 3]);
+        // The programs with a page (computers/links.ts KIT_PROGRAMS, less Workspaces: parts/Connect.tsx OPEN): Terminal,
+        // Desktop, Files, Browser, Code, Notes, SQLite, Pipe, Cron and Notifications, each with Copy and its menu (QR
+        // code, Put on Board, Mount); the lead, in the size, overlap and outside checks too, is not counted here.
+        expect(rows.map((row) => row.buttons), why).toEqual(Array.from({ length: 10 }, () => 2));
+        if (width === 760) expect(new Set(rows.map((row) => row.left)).size, `two rows across: ${why}`).toBe(2);
         for (const row of rows) {
-          expect(row.columns, why).toBe(columns);
-          expect(row.addr, why).toEqual(WHOLE);
+          if (ALL_BESIDE.has(width)) expect(row.place, why).toBe('beside');
+          else expect(['beside', 'below'], why).toContain(row.place);
+          expect(row.name, why).toEqual(WHOLE);
           expect(row.overflow, why).toBeLessThanOrEqual(1);
           expect(row.outside, why).toBe(0);
           expect(row.overlaps, why).toBe(0);
@@ -174,22 +212,39 @@ test('Projects: the outside-realm note has room above the table', async ({ page 
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoHub(page, '/computers/projects', { state: 'projectOutside' });
   await page.locator('table').first().waitFor();
-  const gap = await page.evaluate(() => {
+  // The note itself, by its words: a kit Band, a live region. The guide's own sentences name realms too.
+  const note = page.locator('#hub-main [role="status"]').filter({ hasText: computers['proj.outsideNote'] });
+  await expect(note).toHaveCount(1);
+  await expect(note).toBeVisible();
+  const m = await note.evaluate((el) => {
     const table = document.querySelector('table');
-    const p = [...document.querySelectorAll('p')].find((x) => /realm/i.test(x.textContent ?? '') && x.compareDocumentPosition(table as Node) & Node.DOCUMENT_POSITION_FOLLOWING);
-    if (!p || !table) return null;
+    if (!table || !(el.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING)) return null;
+    // What stands right under the note (the guide, or the table's own frame): the first box after it that is drawn.
+    let next: Element | null = null;
+    for (let at: Element | null = el; at && !next && at.id !== 'hub-main'; at = at.parentElement)
+      for (let s = at.nextElementSibling; s && !next; s = s.nextElementSibling) if (s.getBoundingClientRect().height > 0) next = s;
     // The table's framed box (its panel), or the table itself.
-    const box = (table.closest('section, [class*="wrap"]') as HTMLElement | null) ?? table;
-    return Math.round(box.getBoundingClientRect().top - p.getBoundingClientRect().bottom);
+    const box = table.closest('section, [class*="wrap"]') ?? table;
+    const foot = el.getBoundingClientRect().bottom;
+    return { next: next ? Math.round(next.getBoundingClientRect().top - foot) : null, table: Math.round(box.getBoundingClientRect().top - foot) };
   });
-  expect(gap).not.toBeNull();
-  expect(gap as number).toBeGreaterThanOrEqual(8);
+  expect(m, 'the note stands above the table').not.toBeNull();
+  expect(m?.next, JSON.stringify(m)).toBeGreaterThanOrEqual(8);
+  expect(m?.table, JSON.stringify(m)).toBeGreaterThanOrEqual(8);
 });
+
+/** Mark all read, and yes to the question it asks with more than 20 unread. */
+async function pressMarkAll(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Mark all read \(\d+\)$/ }).click();
+  const ask = page.getByRole('alertdialog', { name: 'Mark the whole Inbox read?' });
+  await ask.getByRole('button', { name: 'Mark all read', exact: true }).click();
+  await expect(ask).toHaveCount(0);
+}
 
 test('Notifications: a failed Mark all read wraps inside the header at 390', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await gotoHub(page, '/notifications', { state: 'ack-failed' });
-  await page.getByRole('button', { name: 'Mark all read' }).click();
+  await pressMarkAll(page);
   const line = page.locator('header [data-outcome="failed"]').first();
   await line.waitFor();
   const m = await line.evaluate((el) => {
@@ -207,7 +262,7 @@ for (const width of [390, 1440]) {
   test(`Notifications: an unknown Mark all read stays visible and whole in the header at ${width} (unknown outcome unchanged)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await gotoHub(page, '/notifications', { state: 'ack-lost' });
-    await page.getByRole('button', { name: 'Mark all read' }).click();
+    await pressMarkAll(page);
     const line = page.locator('header [data-outcome="pending"]').first();
     await expect(line).toBeVisible();
     await expect(line).toContainText('May have gone through');
@@ -293,7 +348,8 @@ for (const width of [360, 390]) {
           .filter((el) => getComputedStyle(el).display === 'grid')
           .map((el) => {
             const cs = getComputedStyle(el);
-            const cols = cs.gridTemplateColumns.split(' ').map(parseFloat).filter((n) => !Number.isNaN(n));
+            // An `auto-fit` column without an item is 0 px wide and has no gap, so it takes no room.
+            const cols = cs.gridTemplateColumns.split(' ').map(parseFloat).filter((n) => n > 0);
             const gap = parseFloat(cs.columnGap) || 0;
             const need = cols.reduce((a, b) => a + b, 0) + gap * Math.max(0, cols.length - 1);
             const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);

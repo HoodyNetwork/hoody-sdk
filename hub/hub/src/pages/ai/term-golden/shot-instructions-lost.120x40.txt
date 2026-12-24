@@ -9,28 +9,28 @@
  Demo                  │
  Vault                 │  ──────────────────────────────────────────────────────────────────────────────────────────
                        │
-On atlas ▾             │  Give agents these instructions  [■ on ]
- Programs              │  On. This text is added
- Schedules             │  whenever an agent's
- Scripts               │  instructions are built, unless
- Logs                  │  the chat's or agent's prompt
- Tunnels               │  settings leave it out.
- Notes                 │
-▌AI                    │
- VMs                   │
-                       │  Instructions text (unavailable)
-                       │  │ Answer in English.
-                       │    Keep pull requests small and explain why a change is needed.
+On atlas ▾             │  Give agents these instructions                                                    [■ on ]
+ Programs              │  On. This text is added whenever an agent's instructions are built, unless the
+ Schedules             │  chat's or agent's prompt settings leave it out.
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Instructions text (unavailable)
+▌AI    Waiting for you │  │ Answer in English.
+ VMs                   │    Keep pull requests small and explain why a change is needed.
                        │    Run the tests before you say a change is done.
                        │    Write the summary first.
                        │
-Account                │
- Plans & Billing       │
+                       │
+                       │
+                       │
+Account                │  Chats use your changes on the next turn. Helpers and workflow steps already running keep
+ Plans & Billing       │  their original instructions.
  Referrals             │
- Keys and tokens       │  Chats use your changes on the next turn. Helpers and workflow steps already running keep
- API                   │  their original instructions.
+ Keys and tokens       │  ● Unsaved changes                                                         [Discard] [Save]
+ API                   │
  Notifications      26 │
- Account               │  ● Unsaved changes                                                         [Discard] [Save]
+ Account               │
                        │
  + Rent servers        │
  Guide                 │

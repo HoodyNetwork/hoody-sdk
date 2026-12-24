@@ -46,6 +46,7 @@ import {
   ruleParts,
   ruleSentence,
   summaryOf,
+  tidyList,
   type Action,
   type Direction,
   type FwForm,
@@ -833,7 +834,11 @@ function RuleDrawer({ editing, busy, locked, lockedWhy, captured, outcome, onCha
   // reason). Only an untouched form keeps the placeholder.
   const onlyNeeded = Object.keys(p).length > 0 && Object.values(p).every((v) => v === 'needed');
   const missing = !onlyNeeded || sameForm(form, blankForm(form.direction)) ? null : p.ports === 'needed' ? 'ports' : p.description === 'needed' ? 'description' : null;
-  const cut = cutsOff(form);
+  // Nothing is said about ports until some are typed: to cutsOff and blocksSsh a rule with no port is one the host holds
+  // without any (it blocks them all), but here an empty box is a form not filled in yet. Ports the field itself refuses (too
+  // long a list) can't be sent, so they block nothing.
+  const portsTyped = tidyList(form.ports) !== '' && !p.ports;
+  const cut = portsTyped ? cutsOff(form) : [];
   const replace = editing?.mode === 'edit' && editPlan(editing.old, form).kind === 'replace';
   // A refusal shows in the footer in the page's own words ("another change is still being checked"), with the kit's
   // Details for the API's answer behind it.
@@ -892,7 +897,7 @@ function RuleDrawer({ editing, busy, locked, lockedWhy, captured, outcome, onCha
           <Select<Protocol> label={t('fw.form.protocol')} options={PROTO_OPTS.map((v) => ({ value: v, label: t(`fw.form.protocol.${v}`) }))} value={form.protocol} onChange={(v) => set({ protocol: v })} />
           {form.protocol !== 'icmp4' ? (
             <Stack gap={1}>
-              <TextField label={t('fw.form.ports')} description={blocksSsh(form) ? t('fw.form.ports.helpSsh') : t('fw.form.ports.help')} value={form.ports} onChange={(v) => set({ ports: v })} errorMessage={err('ports', touched(form.ports) || p.ports !== 'needed')} inputMode="numeric" mono />
+              <TextField label={t('fw.form.ports')} description={portsTyped && blocksSsh(form) ? t('fw.form.ports.helpSsh') : t('fw.form.ports.help')} value={form.ports} onChange={(v) => set({ ports: v })} errorMessage={err('ports', touched(form.ports) || p.ports !== 'needed')} inputMode="numeric" mono />
               {cut.length ? (
                 <QuietNote>
                   {cut.length > 5 ? t('fw.cut.inlineMany', { count: cut.length }) : t('fw.cut.inline', { ports: cut.join(', ') })}

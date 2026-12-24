@@ -1,5 +1,5 @@
  New TODO                                                             [× Close]
- Add a task to a folder on atlas.
+ Add a TODO to a folder on atlas.
  ──────────────────────────────────────────────────────────────────────────────
  (•) Write it  ( ) Ask the agent
 

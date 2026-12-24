@@ -3,7 +3,7 @@ import { buyerFixtures } from '@core';
 // The list states (many, empty, none running, partial, error, pending) and the Bot states
 // (waiting for approval or an answer, gate recovery, working, paused, link and key states,
 // chat app states) all build on one base dataset; each state changes only what it names.
-import { fixtureWorld, answers, manyComputers, lifecycleFixtures, providers, reply, versionRoute, worldColours, type FixtureRequest, type FixtureRule, agent } from '@core';
+import { fixtureWorld, answers, botsListRoute, manyComputers, lifecycleFixtures, providers, reply, versionRoute, worldColours, type FixtureRequest, type FixtureRule, agent } from '@core';
 import { botMessageByKey } from '@ask/io';
 import { defineFixtures, type StateOpen } from '@app/fixtures';
 import { ROUTES, logOf } from './data';
@@ -81,12 +81,19 @@ const providerRulesFor = (list: readonly ModelRow[], delayMs?: number, methods =
   const all = list.map((m) => (m.source === 'fusion' ? { spec: m.spec, display_name: m.label, source: 'fusion', members } : { spec: m.spec, display_name: m.label }));
   const ready = all.filter((m) => list.find((x) => x.spec === m.spec)?.ready === 'ready');
   return [
-    reply(providers.providerRoutes.version, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null })),
+    // A current agent: it runs the ChatGPT sign-in, and nobody has signed in yet.
+    reply(providers.providerRoutes.version, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [{ name: providers.CAPS.device, supported: true, available: true }] })),
+    reply(providers.providerRoutes.auth, answers.ok({ auth: { ready: false, api_key_stored: false, oauth_stored: false } })),
+    reply(providers.providerRoutes.oauthStart, answers.ok({ job_id: 'job-1', user_code: 'ABCD-1234', verification_uri: 'https://auth.openai.com/codex/device' })),
+    reply(providers.providerRoutes.oauthPoll, answers.ok({ state: 'pending', user_code: 'ABCD-1234', verification_uri: 'https://auth.openai.com/codex/device' })),
+    reply(providers.providerRoutes.oauthCancel, answers.ok({ state: 'cancelled' })),
     reply(providers.providerRoutes.providers, answers.ok({ providers: provs }, delayMs)),
     reply(providers.providerRoutes.models, (req: FixtureRequest) => answers.ok({ models: req.query.ready === 'true' ? ready : all }, delayMs)),
   ];
 };
-const providerRules = providerRulesFor(models);
+/** Claude Code and Antigravity are installed and signed in on the sample computers. */
+const signedInAgents = ['claude', 'antigravity'].map((name) => ({ name, installed: true, install_state: 'ok', logged_in: 'logged_in', enabled: true, startable: true, login_verified: true }));
+const providerRules: FixtureRule[] = [...providerRulesFor(models), reply(agent.agentRoutes.acp, answers.ok({ status: 'ok', report: { agents: signedInAgents } }))];
 
 /** A computer whose agent lists Claude Code and an Anthropic that needs a key: the chooser's Anthropic setup offers the
  *  Claude plan beside the API key (the agent names each provider's methods, as a current agent does). */
@@ -261,11 +268,12 @@ function linkFields(r: BotRow, over: Partial<BotLink>): Omit<BotLink, 'open'> {
     cors: true,
     limits: { key_rpm: 60, bot_rpm: 120, key_concurrency: 4, bot_concurrency: 8 },
     keys: [
-      keyOf('k1a2b3c4d5e6', 'website widget', { allowlist: ['203.0.113.0/24'], notes: 'Used by the shop widget', holderNote: 'Questions about this key: ask the shop team.' }),
-      keyOf('k9z8y7x6w5v4', 'ci checks', { enabled: false }),
-      keyOf('k5t6u7i8o9p0', 'old demo', { expiresAt: ago(60 * 24 * 2) }),
+      keyOf('k1a2b3c4d5e6', 'website widget', { access: 'chat', accessChosen: true, allowlist: ['203.0.113.0/24'], notes: 'Used by the shop widget', holderNote: 'Questions about this key: ask the shop team.' }),
+      keyOf('k9z8y7x6w5v4', 'ci checks', { access: 'full', accessChosen: true, enabled: false }),
+      keyOf('k5t6u7i8o9p0', 'old demo', { access: 'full', accessChosen: false, expiresAt: ago(60 * 24 * 2) }),
     ],
     keysKnown: true,
+    keyAccess: true,
     propagation: { state: 'applied', pending: 0, failed: 0, succeeded: 3, targets: 3 },
     // A list row carries no address state (the API sends it only on a single link's answer).
     address: { state: 'unknown', readyAt: null },
@@ -305,6 +313,46 @@ const markdownRows: LogRow[] = ([
   ['user', 'هل يمكنك إعادة تشغيل المدونة غدًا أيضًا؟', null],
 ] as Array<[LogRow['kind'], string, LogRow['sender']]>).map(([kind, text, sender], i) => ({ seq: 300 + i, kind, text, at: ago((5 - i) * 3), raw: null, delegateTitle: null, sender }));
 
+// One turn of a Chief-like thread as the operator reads it (the reading-rhythm case): the Bot's numbered choices, a task's
+// update, a one-word reply from the person, the Bot's answer, the task's report, then a summary with headings, inline code
+// and a table; the next approval waits at the end (the state's gate).
+const rhythmRows: LogRow[] = ([
+  ['user', 'List all files on atlas, including the ones only root can read.', 'sess-chief', null, null],
+  ['bot', 'I need one more approval before the task can go on.\n\nYour earlier "Approve" covered only the previous request. This is a separate one:\n\n1. **Approve**: let it run this one command\n2. **Approve for the session**: let this task run `bash` commands without asking again for the rest of this task (every later `bash` call by it, not just this one)\n3. **Deny**: refuse (tell me your reason or what you would prefer instead)', 'sess-chief', null, null],
+  ['note', '[gate] gate-2cb2 on sess-a1 "bash: sudo find /root -xdev -type f -print 2>/dev/null >> /home/user/file-listing.txt; sort -u /home/user/file-listing.t…" answered outside the Bot: auto-approved (allow everything is on)', 'sess-a1', 'List all files on atlas', null],
+  ['user', 'approve', null, null, null],
+  ['bot', 'That request was already taken care of: allow everything was on, so it was approved just before your "approve" arrived. Nothing more is needed from you.\n\nThe task is going on with the full file listing. I will report when it finishes.', 'sess-chief', null, null],
+  ['report', '[report] sess-a1 "List all files on atlas" completed: /root holds files only readable with sudo, included for a complete listing. claims: Built a filesystem-wide listing of 341,614 regular files (excluding /proc, /sys, /dev and /run) and saved it to /home/user/file-listing.txt.', 'sess-a1', 'List all files on atlas', null],
+  ['bot', 'The full file listing is done. Summary:\n\n### Files found: 341,614 regular files\n\nSaved to `/home/user/file-listing.txt` (28 MB). It leaves out `/proc`, `/sys`, `/dev`, `/run`, plus one deny-listed secrets folder.\n\n### Per top-level folder\n\n| Folder | Files |\n|---|---|\n| /usr | 218,346 |\n| /nix | 55,174 |\n| /hoody | 51,034 |\n| /var | 7,275 |\n| /root | 3,260 |\n| /home | 2,736 |\n| /opt | 2,228 |\n| /etc | 1,561 |\n\nWant me to break `/usr` down further, or look for the largest files?', 'sess-chief', null, null],
+  ['user', 'Yes, the 20 largest files please. And check whether anything in /home/user is world-writable.', null, null, { via: 'telegram', who: 'Sam' }],
+  ['bot', 'Starting both now on atlas. The size scan needs one more approval, below.', 'sess-chief', null, null],
+] as Array<[LogRow['kind'], string, string | null, string | null, LogRow['sender']]>).map(([kind, text, sessionId, delegateTitle, sender], i) => ({
+  seq: 500 + i,
+  kind,
+  text,
+  at: ago(9 - i),
+  raw: null,
+  delegateTitle,
+  sessionId,
+  sender,
+}));
+
+// A reply whose table is wider than a phone's column (six columns, words in every one): on a phone it scrolls in its own
+// region with every word whole; at 1440 it fits (activity.rhythm.spec.ts "a six-column table").
+const wideTableRows: LogRow[] = ([
+  ['user', 'Which services run on atlas, and how are they doing?', null, null],
+  ['bot', 'Six services run on atlas:\n\n| Service | Description | Status | Memory | Restarts | Uptime |\n|---|---|---|---|---|---|\n| nginx | Reverse proxy for the shop | running | 212 MB | 0 | 14 days |\n| postgres | Main database | running | 1.4 GB | 1 | 14 days |\n| redis | Session cache | running | 96 MB | 0 | 6 days |\n| worker | Background jobs for orders | restarting | 380 MB | 12 | 3 minutes |\n| backup | Nightly backups to storage | stopped | 0 MB | 0 | none |\n| metrics | Collects server statistics | running | 74 MB | 2 | 9 days |\n\nThe worker keeps restarting. Want me to read its log?', 'sess-chief', null],
+] as Array<[LogRow['kind'], string, string | null, string | null]>).map(([kind, text, sessionId, delegateTitle], i) => ({
+  seq: 600 + i,
+  kind,
+  text,
+  at: ago(2 - i),
+  raw: null,
+  delegateTitle,
+  sessionId,
+  sender: null,
+}));
+
 // A month-old thread that ends where the agent restarted under a running turn: a long history whose Bot reply names two
 // pages on the computer itself (each address's Copy carries a visually hidden status line, an absolute box, mid-thread),
 // the reply the restart cut short, then the three tasks it could not re-attach (queuedGone).
@@ -330,10 +378,20 @@ const queuedGoneRows: LogRow[] = [
   goneTask(204, 'ebad576c-7734-4108-aae7-1b8e0d53f728', 'Processes, ports, and services'),
 ];
 
+// A task's current step started a few minutes before the page was loaded (the row says how long it has run, against the clock).
+const stepAgo = (min: number): string => new Date(Date.now() - min * 60_000).toISOString();
 const delegates: Delegate[] = [
-  { sessionId: 'sess-a1', title: 'Read deploy log', state: 'working', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(14) },
-  { sessionId: 'sess-a2', title: 'Draft reply to a reader', state: 'waiting', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: 'Run a command that changes files in the shop repository', startedAt: ago(30) },
-  { sessionId: 'sess-a3', title: 'Check dependencies', state: 'closed', computerId: 'c-cinder', model: 'hoody-ai/hoody-fast', waitingOn: null, startedAt: ago(600) },
+  { sessionId: 'sess-a1', title: 'Read deploy log', state: 'working', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(14), now: { kind: 'tool', tool: 'bash', since: stepAgo(2) }, asks: [] },
+  { sessionId: 'sess-a2', title: 'Draft reply to a reader', state: 'waiting', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: 'Run a command that changes files in the shop repository', startedAt: ago(30), now: { kind: 'gate', tool: '', since: stepAgo(5) }, asks: [{ id: 'gate-a2-1', kind: 'approval', summary: 'Run a command that changes files in the shop repository' }] },
+  { sessionId: 'sess-a3', title: 'Check dependencies', state: 'closed', computerId: 'c-cinder', model: 'hoody-ai/hoody-fast', waitingOn: null, startedAt: ago(600), lastReport: 'done: every dependency is current' },
+];
+
+// Tasks whose conversations the fixture agent holds (ask/fake.ts seeds s-wait waiting on an approval, s-today working and s-old
+// answered on every fixture computer), so an open task shows its live conversation under hub:dev and in the shots.
+const liveTasks: Delegate[] = [
+  { sessionId: 's-wait', title: 'Deploy the staging site', state: 'waiting', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: 'bash: ./deploy.sh staging', startedAt: ago(40), now: { kind: 'gate', tool: '', since: stepAgo(3) }, asks: [{ id: 'gate-wait-1', kind: 'approval', summary: 'bash: ./deploy.sh staging' }] },
+  { sessionId: 's-today', title: 'Fix the failing checkout tests', state: 'working', computerId: 'c-cinder', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(20), now: { kind: 'tool', tool: 'bash', since: stepAgo(4) }, asks: [] },
+  { sessionId: 's-old', title: 'Plan the backup job', state: 'idle', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(90), asks: [], lastReport: 'done: the backup job runs every night at 02:00' },
 ];
 
 // Work: finished tasks. Their count is its own read (the agent's closed total) and the tasks are read by page when the tab opens them.
@@ -411,13 +469,13 @@ const channelSettings: ChannelSettings = {
 const offer: LinkOffer = { door: 'ready', suggestedLabel: 'quiet-amber-heron-bot', zone: 'hoody.bot' };
 
 const minted: MintResult = {
-  key: keyOf('knew00112233', 'new key'),
+  key: keyOf('knew00112233', 'new key', { access: 'chat', accessChosen: true }),
   // The shape the API mints and the chat page takes (hbk_ and 43 letters or digits), so its Save as HTML is offered; not a real key.
   secret: 'hbk_EXAMPLEnotArealKey0000000000000000000000000',
   curl: 'curl https://chief-shop-bot.hoody.bot/v1/models -H "Authorization: Bearer $HOODY_BOT_KEY"',
 };
 
-const newBotDone: NewBotResult = { state: 'done', botKey: first.key, link: linkOf(first), secret: minted.secret };
+const newBotDone: NewBotResult = { state: 'done', botKey: first.key, link: linkOf(first), secret: minted.secret, keyAccess: 'chat' };
 
 // ── base dataset and the states built on it ─────────────────────────────────────────
 
@@ -429,6 +487,13 @@ const confirmGate = {
   // The agent's pending_gate carries no tool and no helper: a gate here never shows either.
   tool: null,
   advanced: null,
+};
+
+// The rhythm state's waiting approval: the size scan its thread ends on ("The size scan needs one more approval, below").
+const rhythmGate = {
+  ...confirmGate,
+  id: 'gate-3',
+  summary: 'Run a command on atlas: sudo find / -xdev -type f -size +100M -printf "%s %p\\n" | sort -rn | head -20',
 };
 
 const views: Record<string, BotView> = Object.fromEntries(rows.map((r) => [r.key, viewOf(r, r === first ? { gate: confirmGate } : {})]));
@@ -563,6 +628,8 @@ const base = {
   claudeOn: { data: claudeSet },
   // Every computer's agent lists bot_backend (a current agent); runsOld is one that does not.
   leadCap: { data: true },
+  // Every computer's agent takes a key that can only chat.
+  keyAccessCap: { data: true },
   audioTts: { data: audioModels },
   audioStt: { data: audioModels },
   audioVoices: { data: voices },
@@ -580,8 +647,8 @@ const base = {
   archive: { data: archives },
   channels: { data: channelMap },
   // One page of finished tasks (under fixtures every page asked for answers with this one) and the agent's count of them.
-  delegatesFinished: { data: { [first.key]: delegates.filter((d) => d.state === 'closed') } },
-  delegatesClosedCount: { data: { [first.key]: delegates.filter((d) => d.state === 'closed').length } },
+  delegatesFinished: { data: { [first.key]: { rows: delegates.filter((d) => d.state === 'closed'), total: delegates.filter((d) => d.state === 'closed').length } } },
+  delegatesClosedCount: { data: { ...Object.fromEntries(rows.map((r) => [r.key, 0])), [first.key]: delegates.filter((d) => d.state === 'closed').length } },
   delegatesClosedProof: { data: { ['closed:' + first.key]: delegates.filter((d) => d.state === 'closed') } },
   channelSettings: { data: { [first.key]: channelSettings } },
   channelSetup: { data: { [first.key]: telegramSetup } },
@@ -589,7 +656,10 @@ const base = {
 } as const;
 
 /** A row as data.ts rowOf builds it from the Bot that viewOf also reads: the fields they share. */
-const rowFromView = (r: BotRow, v: BotView): BotRow => ({ ...r, name: v.name, role: v.role, uid: v.uid, model: v.model, modelLabel: v.modelLabel, queued: v.queued, status: statusOf(v) });
+const rowFromView = (r: BotRow, v: BotView): BotRow => ({
+  ...r, name: v.name, role: v.role, uid: v.uid, model: v.model, modelLabel: v.modelLabel, queued: v.queued, status: statusOf(v),
+  ...(v.tasksBusy !== undefined ? { tasksBusy: v.tasksBusy } : {}),
+});
 
 /** The list with the first Bot's row built from its page's view: the agent builds both from one Bot. */
 const listFor = (v: BotView) => ({ bots: { data: rows.map((r) => (r === first ? rowFromView(r, v) : r)) } });
@@ -642,10 +712,12 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   botFilesUnavailable: { path: `?sel=${first.key}` },
   botFilesDropUnknown: { path: `?sel=${first.key}` },
   botFileDeliveryUnknown: { path: `?sel=${first.key}` },
+  channelCopied: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
   channelHomeAuto: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
   channelHomeMissing: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
   channelHomeMissingOne: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
   logChannel: { path: `?sel=${first.key}` },
+  rhythm: { path: `?sel=${first.key}` },
   // The address line of a link is on its Link tab.
   linkAddressPending: { path: `?sel=${first.key}&tab=link` },
   linkAddressFailed: { path: `?sel=${first.key}&tab=link` },
@@ -656,6 +728,10 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   linkAddressUnknown: { path: `?sel=${first.key}&tab=link` },
   linkAddressReadyApplying: { path: `?sel=${first.key}&tab=link` },
   linkAddressWorking: { path: `?sel=${first.key}&tab=link` },
+  // The notice about keys made before a key could be limited stands over the key list.
+  oldKeys: { path: `?sel=${first.key}&tab=link` },
+  // Tasks whose conversations the agent holds are seen on the Bot's Tasks tab.
+  tasksLive: { path: `?sel=${first.key}&tab=work` },
 };
 
 /** The agent's [channel] rows for logChannel, parsed as logOf parses them (its failure rows through channelLog). */
@@ -832,6 +908,43 @@ function readProblems(...kinds: (keyof typeof problems)[]) {
   return { ...base, computers: { data: cs }, bots: { data: [] as BotRow[] } };
 }
 
+// The Board's Bot tiles (state boardGates: the Board's waiting tiles, its pictures and terminal goldens): Bots on the shared
+// world's atlas in Global, read by the Board's own keys. Gatekeeper and Second wait on an approval, Quiet waits on nothing,
+// Limit is paused at its own-action limit, Elsewhere has an approval but another program serves it. GET /bots on atlas
+// answers them as the agent does (core's list: the Board picker, the shell badge); the tile views are the same Bots.
+const worldAtlas = fixtureWorld.computers.find((c) => c.name === 'atlas');
+const WORLD_ATLAS_ID = worldAtlas?.id ?? 'c-atlas';
+const BOARD_SEEDS: Seed[] = [
+  { id: 'gatekeeper', name: 'Gatekeeper', computer: WORLD_ATLAS_ID, realm: 'global', role: 'Asks before it deploys', status: 'waiting', link: 'none', idle: 3 },
+  { id: 'second', name: 'Second', computer: WORLD_ATLAS_ID, realm: 'global', role: 'Asks before it deletes', status: 'waiting', link: 'none', idle: 5 },
+  { id: 'quiet', name: 'Quiet', computer: WORLD_ATLAS_ID, realm: 'global', role: 'Waits on nothing', status: 'idle', link: 'none', idle: 30 },
+  { id: 'limit', name: 'Limit', computer: WORLD_ATLAS_ID, realm: 'global', role: 'Paused at its limit', status: 'paused', link: 'none', idle: 40 },
+  { id: 'elsewhere', name: 'Elsewhere', computer: WORLD_ATLAS_ID, realm: 'global', role: 'Another agent program serves this Bot', status: 'idle', link: 'none', idle: 50, locked: true },
+];
+const boardRows: BotRow[] = BOARD_SEEDS.map(row);
+const boardGateOf = (r: BotRow) => ({ ...confirmGate, id: `gate-${r.id}`, summary: `${r.name}: ${confirmGate.summary}` });
+const boardViews: Record<string, BotView> = Object.fromEntries(boardRows.map((r) => [r.key, viewOf(r, r.status === 'waiting' ? { gate: boardGateOf(r) } : {})]));
+// The agent's wire rows of GET /bots: a pending gate, the own-action count and limit, and the served-elsewhere flag.
+const boardWire = boardRows.map((r) => ({
+  id: r.id,
+  realm: r.realm,
+  name: r.name,
+  // pending_gate is always there (the wire contract): null when none waits.
+  pending_gate: r.status === 'waiting' || r.locked ? { session_id: `session-${r.id}`, gate_id: `gate-${r.id}`, generation: 2, type: 'confirm', summary: confirmGate.summary } : null,
+  autonomy: r.status === 'paused' ? { used: 20, max: 20 } : { used: 2, max: 20 },
+  ...(r.locked ? { owned_elsewhere: true } : {}),
+}));
+const boardBotsRule = reply(botsListRoute, (req: FixtureRequest) =>
+  answers.ok(req.target?.container.id === WORLD_ATLAS_ID ? { items: boardWire, suspended_count: 0, meta: { total: boardWire.length } } : { items: [], suspended_count: 0, meta: { total: 0 } }),
+);
+const boardGates = {
+  ...base,
+  computers: { data: [{ ...(computers[0] as Computer), id: WORLD_ATLAS_ID }] },
+  bots: { data: boardRows },
+  view: { data: boardViews },
+  rules: [...providerRules, boardBotsRule],
+};
+
 export default defineFixtures({
   default: 'many',
   states: {
@@ -995,6 +1108,11 @@ export default defineFixtures({
     workersRefused: { ...withFirst({ workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '', parallel: { mode: '', max: null } } }), saveSettings: { outcome: 'failed' as const, code: 'model_unavailable' } },
     // The first Bot's conversation in markdown.
     markdown: { ...withFirst({ gate: null, attention: [] }), log: { data: { ...logs, [first.key]: { rows: markdownRows, live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } } },
+    // One busy turn (rhythmRows): choices, a task update, a one-word reply, a task report, a summary with headings and a
+    // table, and the next approval waiting at the end. The reading rhythm of the thread is judged on it.
+    rhythm: { ...withFirst({ gate: rhythmGate, attention: [] }), log: { data: { ...logs, [first.key]: { rows: rhythmRows, live: 'up_to_date' as const, hasOlder: true, archiveRows: 0 } } } },
+    // A reply with a six-column table (wideTableRows): on a phone it scrolls in its own region, every word whole.
+    wideTable: { ...withFirst({ gate: null, attention: [] }), log: { data: { ...logs, [first.key]: { rows: wideTableRows, live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } } },
     // A long thread whose last reply names a page on the computer itself: the address is not a link, its Copy is (Prose),
     // and Copy's hidden status line ends the thread. The Bot pane scrolls to the thread's end and no further (scroll.end.spec).
     localLinkEnd: {
@@ -1113,6 +1231,10 @@ export default defineFixtures({
     // A file the Bot shared whose delivery could not be confirmed (the agent's file_delivery_unknown row).
     botFileDeliveryUnknown: filesState({ only: 0, rows: [fileUnknownRow] }),
     // Activity, work, chat apps
+    // The same Bot with no open task: nothing in flight, the activity line empty (its height kept).
+    quietNoTasks: { ...base, ...quiet, delegates: { data: { ...delegateMap, [first.key]: [] } } },
+    // At work with no open task: the line says the Bot is working, with its Stop.
+    workingNoTasks: { ...withFirst({ turnRunning: true, turnId: 'turn-7f3a', queued: 0 }), delegates: { data: { ...delegateMap, [first.key]: [] } } },
     reconnecting: { ...base, ...quiet, log: { data: { ...logs, [first.key]: { ...(logs[first.key] as LogPage), live: 'reconnecting' as const } } } },
     noStream: { ...base, ...quiet, log: { data: { ...logs, [first.key]: { ...(logs[first.key] as LogPage), live: 'no_stream' as const } } } },
     logEmpty: { ...base, ...quiet, log: { data: { ...logs, [first.key]: { rows: [], live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } } },
@@ -1121,6 +1243,8 @@ export default defineFixtures({
     stopFailed: { ...base, ...quiet, stopDelegate: { outcome: 'failed' as const, code: 'stop_failed' } },
     stopNotSent: { ...base, ...quiet, stopDelegate: { outcome: 'not_sent' as const, code: 'READ_BACK_FIRST' } },
     noChannels: { ...base, ...quiet, channels: { data: { [first.key]: { channels: [] } } } },
+    // Telegram runs and asks nothing, Discord is paused, Slack is not connected: the tab's marks in all three kinds.
+    channelsSome: { ...base, ...quiet, bots: { data: quiet.bots.data.map((r) => (r.key === first.key ? { ...r, chatApps: ['telegram' as const, 'discord' as const] } : r)) }, channels: { data: { [first.key]: { channels: channelList.filter((c) => c.kind !== 'slack').map((c) => ({ ...c, notes: [] })) } } } },
     channelsPaused: { ...base, ...quiet, channels: { data: { [first.key]: { channels: channelList.map((c) => ({ ...c, state: 'paused' as const, enabled: false })) } } }, channelSettings: { data: { [first.key]: { ...channelSettings, paused: true } } } },
     // The Bot has its chat apps paused while the list still reads them as running (the apps' own state follows later).
     channelsPausedBot: { ...base, ...quiet, channelSettings: { data: { [first.key]: { ...channelSettings, paused: true } } } },
@@ -1157,11 +1281,26 @@ export default defineFixtures({
     newBotLinkPending: { ...base, createBot: { outcome: 'done' as const, data: { ...newBotDone, link: { ...newBotDone.link!, address: { state: 'pending' as const, readyAt: null } } } }, linkAddress: { data: { address: { state: 'pending', readyAt: null }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
     newBotKeyLost: { ...base, createBot: { outcome: 'done' as const, data: { ...newBotDone, state: 'keylost' as const, secret: null } } },
     channelChangeFailed: { ...base, channelChange: { outcome: 'failed' as const, code: 'channel_failed' } },
+    // Two keys from before a key could be limited, and one the owner has decided about.
+    oldKeys: { ...base, link: { data: { ...links, [first.key]: linkOf(first, { keys: [
+      keyOf('k1a2b3c4d5e6', 'website widget', { access: 'full', accessChosen: false }),
+      keyOf('k9z8y7x6w5v4', 'ci checks', { access: 'full', accessChosen: false, enabled: false }),
+      keyOf('k2w3e4r5t6y7', 'team chat', { access: 'full', accessChosen: true }),
+    ] }) } } },
     // A key change the agent refuses (a key's Pause, Resume or Revoke).
     keyChangeFailed: { ...base, keyChange: { outcome: 'failed' as const, code: 'key_failed' } },
-    noFinished: { ...base, ...quiet, delegates: { data: { ...delegateMap, [first.key]: openTasks } }, delegatesFinished: { data: { [first.key]: [] } }, delegatesClosedCount: { data: { [first.key]: 0 } } },
+    noFinished: { ...base, ...quiet, delegates: { data: { ...delegateMap, [first.key]: openTasks } }, delegatesFinished: { data: { [first.key]: { rows: [], total: 0 } } }, delegatesClosedCount: { data: { [first.key]: 0 } } },
+    // Tasks whose conversations the fixture agent holds: opening one shows it live (an approval waiting, a working turn, an answered one).
+    tasksLive: { ...base, delegates: { data: { ...delegateMap, [first.key]: liveTasks } } },
+    // The Bot itself idle (no turn, nothing of its own waiting) while two of its tasks work in the background, one of them on an
+    // approval, and a third finished its work (a quiet thread that must not look stuck): the dock's background line, the
+    // header and the list row say so.
+    tasksBackground: { ...withFirst({ turnRunning: false, turnId: null, sessionModel: null, tasksOpen: 3, tasksBusy: 2 }), delegates: { data: { ...delegateMap, [first.key]: liveTasks } } },
+    // The same Bot once that work is done: its one open task is idle (its report in), so no background line and the header
+    // says Idle again.
+    tasksDone: { ...withFirst({ turnRunning: false, turnId: null, sessionModel: null, tasksOpen: 1, tasksBusy: 0 }), delegates: { data: { ...delegateMap, [first.key]: liveTasks.slice(2) } } },
     // The open list holds only open tasks (it may be cut); the count and the pages of finished ones come from their own reads.
-    manyFinished: { ...base, ...quiet, delegates: { data: { ...delegateMap, [first.key]: openTasks } }, delegatesFinished: { data: { [first.key]: manyClosed.slice(15, 25) } }, delegatesClosedCount: { data: { [first.key]: 25 } } },
+    manyFinished: { ...base, ...quiet, delegates: { data: { ...delegateMap, [first.key]: openTasks } }, delegatesFinished: { data: { [first.key]: { rows: manyClosed.slice(15, 25), total: 25 } } }, delegatesClosedCount: { data: { [first.key]: 25 } } },
     // A count the page cannot read (the open tasks stay as in the base state): the button still offers the finished tasks, without a number.
     finishedCountLost: { ...base, ...quiet, delegatesClosedCount: { error: 'server' as const } },
     channelSetupSlack: { ...base, channelSetup: { data: { [first.key]: slackSetup } } },
@@ -1180,6 +1319,8 @@ export default defineFixtures({
     channelPairing: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, view: settingsView({ gate_deciders: 'named', push_events: ['report', 'gate'], dm_policy: 'pairing' }, 'cht-support') } : c)) } } } },
     // Telegram refuses to connect while the bot has a webhook set: the agent's conflict state.
     channelWebhook: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, state: 'stopped' as const, reason: 'webhook_set' } : c)) } } } },
+    // This computer is a copy: the agent pauses the app here (it belongs to the computer this one was copied from) and still calls it enabled.
+    channelCopied: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, state: 'paused' as const, reason: 'other_computer' } : c)) } } } },
     newBotFailed: { ...base, createBot: { outcome: 'failed' as const, code: 'bot_exists' } },
     // A group sent /bind and waits for the owner's approval: the Telegram app also has privacy mode on (its note).
     channelGroupAsks: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, chats: 3, chatRows: [...c.chatRows, { id: 'cht-test', platformChat: '-100777', kind: 'group' as const, title: 'testgroup', state: 'requested', view: chatView() }] } : c)) } } } },
@@ -1205,5 +1346,6 @@ export default defineFixtures({
     // reads them (channelLog): an audit row stays a note as written; the no-home and the home-gone drops are failure rows, in
     // the page's words; an update stopped by a setting after it was queued is a calm failure row.
     logChannel: { ...base, ...quiet, log: { data: { ...logs, [first.key]: { rows: [...(logs[first.key] as LogPage).rows, ...channelRows], live: 'up_to_date' as const, hasOlder: true, archiveRows: 340 } } } },
+    boardGates,
   },
 });

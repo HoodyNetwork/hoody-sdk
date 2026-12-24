@@ -1,6 +1,7 @@
 // The Ports & aliases tab (?tab=ports): every port the computer listens on, then its aliases, each with its address. The page is a list with nothing to open (ListDetailPage, no detail), like the Running tab. Reads only: the computer's listeners (core
-// computerRuntime, the read Computers' Ports tab uses) and the page's alias read (core aliasList). Nothing is written
-// here: Create alias opens Computers' alias drawer for that port, and Manage on Computers opens that computer's Ports
+// computerRuntime, the read Computers' Ports tab uses) and the page's alias read (core aliasList). Between them, while the
+// API has them, the computer's free addresses (Domains' own section, with its own changes). No alias is written here:
+// Create alias opens Computers' alias drawer for that port, and Manage on Computers opens that computer's Ports
 // tab, where an alias is removed, so each change keeps its one sender and lock.
 // An alias needs nothing running: the aliases section has its own Create alias, shown whatever listens. It opens the
 // same drawer with no port, where the person types one. A port row's Create alias is the shortcut for a port that listens now.
@@ -19,6 +20,7 @@ import {
   type PageHeaderProps, type PageViews, type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useMemo, type ReactNode } from 'react';
+import { ComputerAddresses, useComputerAddresses } from '../../domains/links';
 import { scriptOfLink } from '../../scripts/links';
 import { useAliases, useFolderScripts, useRuntime } from '../data';
 import { pageFaq } from '../faq';
@@ -66,6 +68,9 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
   const yours = runtime.data?.yours;
   const system = runtime.data?.system.length ?? 0;
   const aliasRows = aliases.data;
+  // Free addresses of this computer (Domains owns them), shown only while the API has them.
+  const appOf = useCallback((port: number) => { const l = yours?.find((x) => x.port === port); return l && !l.kit ? l.program ?? null : null; }, [yours]);
+  const addresses = useComputerAddresses({ computer: target?.container.id ?? null, project: target?.project.id ?? '', name, appOf });
 
   // A web port's address on the computer shown (core builds it as Computers does); '' for any other port.
   const portUrl = useCallback((l: Listener) => (l.kind === 'web' && target ? portAddress(target.project, target.container, l.port) : ''), [target]);
@@ -170,6 +175,7 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
   const portActions = (l: Listener): RowActionEntry[] => {
     const url = portUrl(l);
     return [
+      ...(addresses && l.kind === 'web' && !l.kit ? [addresses.give(l.port)] : []),
       ...(onAlias && canAliases && l.kind === 'web' && !l.kit
         ? [{ id: 'alias', label: t('pa.ports.aliasName', { port: l.port }), short: t('pa.ports.alias'), icon: 'link' as const, opens: true, onAction: () => onAlias(l.port) }]
         : []),
@@ -220,6 +226,7 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
               />
             ) : null}
           </AnatomySection>
+          {addresses ? <ComputerAddresses {...addresses.shown} /> : null}
           {canAliases ? (
           <AnatomySection
             id="aliases"

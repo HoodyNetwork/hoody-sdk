@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Addresses › orders@hoodymail.test
  orders@hoodymail.test
  ‹ 2   Auto-reply   Sharing   Storage and data   PGP keys   Mail rules
@@ -6,19 +6,19 @@
  ── Sharing ──────────────────────────────────────────────────────────────────
 
  Realms
+ Where this mailbox shows. With all of them off, it shows only under All
+ realms.
  ─────────────────────────────────────────────────────────────────────────────
 
- Personal                        [■ on ]
+ Personal                                                             [■ on ]
 
- Acme client                     [□ off]
+ Acme client                                                          [□ off]
 
- Lab                             [□ off]
+ Lab                                                                  [□ off] ▄
+                                                                              █
+                                                                              █
+ Project                                                 [› Manage people] [⋯]▀
+ Shared with  Acme storefront
 
- Where this mailbox shows. With none ticked, it shows only when you use your  █
- whole account.                                                               █
-                                                                              ▀
- Project                                                 [› Manage people] [⋯]
- Shared with                                                   Acme storefront
- ─────────────────────────────────────────────────────────────────────────────
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

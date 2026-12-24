@@ -4,7 +4,7 @@
   "place": "账号范围",
   "place.realm": "此领域",
   "place.global": "全局",
-  "place.globalOff": "共享访问权限不适用于全局。",
+  "place.globalOff": "此会话无法访问全局。",
   "place.globalOk": "全局适用于领域之外的文件夹。",
   "place.globalNote": "适用于领域之外的文件夹的账号。",
   "place.inRealm": "此领域",

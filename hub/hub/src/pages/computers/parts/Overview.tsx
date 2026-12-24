@@ -1,8 +1,11 @@
-// Overview shows status, available launchers and the computer's settings.
+// Overview shows status, available launchers and the computer's settings. In a terminal the launchers come first: what
+// the person came for stands on the first screen of 24 rows, and the plate's facts share one column under it.
 // The live meters share the usage query. Missing readings leave their figures unadorned.
 import {
+  ActionBar,
   AnatomySection,
   Band,
+  CodeLine,
   ComputerMark,
   CopyButton,
   ErrorState,
@@ -11,6 +14,7 @@ import {
   Row,
   RowNote,
   Stack,
+  formatDateTime,
   formatMemory,
   formatStorage,
   Icon,
@@ -19,41 +23,34 @@ import {
   InfoTip,
   Link,
   Meter,
-  openOutside,
-  QrButton,
-  qrReachOf,
   Skeleton,
   Switch,
   UpgradeLink,
+  useCanUpgrade,
+  useComputerStateWord,
   useGo,
-  usePageLink,
-  followPageLink,
   useStrings,
+  When,
+  type ActionSpec,
   type Fact,
-  type IconName,
   type PlateStat,
   type SectionState,
 } from '@kit';
-import { chooseComputer, computerColor, imageWords, serverFragment } from '@core';
+import { computerColor, computerSel, computerShownState, hostEnv, imageWords, serverFragment } from '@core';
 import type { ReactNode } from 'react';
-import { subjectOf, useShownRealm, useUsage } from '../data';
-import { BoardAddButton } from '../../board/links';
-import { links as aiLinks } from '../../ai/links';
+import { useCpuReread, useShownRealm, useUsage } from '../data';
 import { links as billingLinks } from '../../billing/links';
 import {
-  type ProgramLink,
-  SLUG,
   access as accessOf,
-  type UseId,
-  USES,
   bucket,
   coresText,
+  createdOf,
   dateOf,
   dayText,
   diskGbOf,
   handleOf,
+  selOf,
   hasSshKey,
-  readinessOf,
   secondsSince,
   serverKindOf,
   serverLabel,
@@ -67,37 +64,22 @@ import {
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm } from '../types';
 import { links } from '../links';
-import { desktopDisplay } from '../desktop';
-import { desktopUrl, programUrl } from '../urls';
-import { AccessLock, ColourButton, Flag, ServerLabel, STATE_TONE } from './Bits';
+import { AccessLock, ColourButton, Flag, ServerLabel } from './Bits';
 import { OnThis } from './Elsewhere';
+import { OpenOn } from './OpenOn';
 import { RealmsLine } from './RealmsLine';
 import { Environment } from './Env';
 import { Features } from './Features';
-import { computerUpgrade } from './upgrade';
+import { computerUpgrade, upgradeReadings } from './upgrade';
 import { serverShown } from './serverShown';
+import { useOut } from './useOut';
 import { useServerOf } from './useServerOf';
 import { IdRow, Mono } from './PartBits';
-import { End, Keep, PressRow, Rows, TabColumn, TabCols } from './TabA';
-import { FactRow, FactRows, RowActions } from './TabRows';
+import { End, Keep, TabColumn, TabCols } from './TabA';
+import { FactRow, FactRows } from './TabRows';
 import s from './parts.module.css';
 
 const READY: SectionState = { kind: 'ready' };
-const USE_ICON: Record<UseId, IconName> = {
-  terminal: 'terminal',
-  screen: 'display',
-  files: 'files',
-  browser: 'browser',
-  agent: 'agent',
-  site: 'globe',
-  ssh: 'key',
-};
-const USE_PROGRAM: Partial<Record<UseId, ProgramLink>> = {
-  terminal: 'terminal',
-  screen: 'screen',
-  files: 'files',
-  browser: 'browser',
-};
 const FAILURES = new Set(['CREATE_NOT_STARTED', 'CREATE_FAILED', 'COPY_FAILED']);
 
 /** Show this computer's state, launchers, placement and access. */
@@ -110,8 +92,10 @@ export function Overview({
   canStart,
   onStart,
   onRealms,
+  onSshKey,
   onColour,
   current = false,
+  busy = false,
 }: {
   c: Computer;
   projects: Project[] | undefined;
@@ -122,53 +106,43 @@ export function Overview({
   onStart: () => void;
   /** Opens the computer's Realms drawer (the one Advanced opens); absent when realms can't be changed here. */
   onRealms?: () => void;
+  /** Opens the SSH key window (the one the menu's "SSH key…" opens); absent when the key can't be changed here. */
+  onSshKey?: () => void;
   /** Opens the colour dialog; absent when the colour can't be changed here. */
   onColour?: () => void;
   /** This computer is the top bar's: following a page that acts on the current computer changes nothing first. */
   current?: boolean;
+  /** A start, stop or restart is out: the header says that ("Starting…"), so the plate says the state itself. */
+  busy?: boolean;
 }) {
   const t = useStrings(strings);
   const go = useGo();
+  const out = useOut();
+  const web = hostEnv().browserPage === true;
   const shownRealm = useShownRealm();
   const b = bucket(c.status);
   const running = b === 'running';
-  const handle = handleOf(c);
+  const handle = selOf(c);
   const usage = useUsage(c.id, usageOn && running);
+  useCpuReread(c.id, usageOn && running, usage);
   // The server's own name (a paid plan's server is not named by the machine it runs on) and its panel's link, by the
   // row's server id (parts/serverShown.ts).
   const own = useServerOf(c);
   const shown = serverShown(c, own);
   const server = shown.name;
-  const sharedNote = server ? t('usage.shared', { server }) : t('usage.sharedNoServer');
+  // On a whole machine the CPU says "4 dedicated cores": the machine is the person's own, and what shares it are their
+  // computers. "None is reserved for this one" right under it read as the opposite; it is for shared hardware.
+  const sharedNote = sizeParts(c).kind === 'dedicated' ? t('create.dedicatedHelp') : server ? t('usage.shared', { server }) : t('usage.sharedNoServer');
   // The size upgrade is the server's: beside the size, or under the usage tiles when one of them is at 75 % or more.
   // One place per tab, never both. The tiles' own condition (drawn only for a settled, successful read), so a pending
-  // or failed refetch that keeps an old reading never moves the link to tiles that are not drawn.
+  // or failed refetch that keeps an old reading never moves the link to tiles that are not drawn. The CPU counts only
+  // once it stayed high (upgradeReadings).
   const tilesShown = usageOn && running && !usage.isPending && !usage.isError && Boolean(usage.data);
-  const tiles = tilesShown && usage.data ? usageReadings(usage.data).map((r) => r.v) : [];
+  const tiles = tilesShown && usage.data ? upgradeReadings(usage.data).map((r) => r.v) : [];
   const up = computerUpgrade(own, tiles);
+  const canUp = useCanUpgrade(up.available);
   const upAtUsage = tiles.some((v) => v !== null && v >= 75);
   const upLink = up.available === 'none' ? null : <UpgradeLink available={up.available} prominence={up.prominence} href={billingLinks.plans} label={t('ov.upgrade')} />;
-
-  // The Agent tile starts a conversation in the Hub's own AI page, which talks to the current computer's agent: this one
-  // is made current first when it is not. No AI page served = no Agent tile.
-  const aiLink = usePageLink('ai');
-  const address = (use: UseId): string => {
-    if (use === 'screen') return desktopUrl(c, 1);
-    const program = USE_PROGRAM[use];
-    return program ? programUrl(c, program) : '';
-  };
-  const open = (use: UseId) => {
-    const prog = USE_PROGRAM[use];
-    if (prog) {
-      const u = address(use);
-      if (u) openOutside(u);
-    } else if (use === 'agent') {
-      if (!aiLink) return;
-      if (!current) chooseComputer(c);
-      if (aiLink.kind === 'hub') go(aiLinks.newChat); else followPageLink(aiLink, go);
-    } else if (use === 'ssh') go(links.connect(handle));
-    else go(links.ports(handle));
-  };
 
   // ── Status and usage ──────────────────────────────────────────────────────────────────────────────────────────
   const sz = sizeParts(c);
@@ -184,16 +158,21 @@ export function Overview({
   const withUp = (id: 'cpu' | 'memory' | 'disk', words: string): ReactNode =>
     upLink && !upAtUsage && sizeFirst === id ? (
       <IdRow>
-        {words}
+        {/* A terminal has no arrow in a link and no space wide enough to part the two: "1 vCPU · Get more power ›".
+            Only where the link is drawn, so neither sign ever stands alone. */}
+        {!web && canUp ? `${words} ·` : words}
         {upLink}
+        {!web && canUp ? '›' : null}
       </IdRow>
     ) : (
       words
     );
   // The plate: the state is its sentence, the size its figures (each with its live reading while Usage shows), the
   // rest its quiet facts.
-  const stateTone = STATE_TONE[b] ?? 'neutral';
-  const leadTone = stateTone === 'ok' || stateTone === 'warn' || stateTone === 'danger' ? stateTone : 'neutral';
+  const stateWord = useComputerStateWord();
+  const state = computerShownState(c);
+  // The dot of the state's pill in the header above it.
+  const leadTone = state === 'running' ? 'ok' : state === 'failed' || state === 'expired' ? 'danger' : state === 'unknown' ? 'warn' : 'neutral';
   const readings = reading ? usageReadings(reading) : [];
   const readingOf = (id: UsageId): ReactNode => {
     const r = readings.find((x) => x.id === id);
@@ -223,16 +202,51 @@ export function Overview({
     ...(upFor !== null ? [{ label: t('ov.upFor'), value: upText(upFor, t) }] : []),
     ...(reading && typeof reading.processes === 'number' ? [{ label: t('ov.processes'), value: String(reading.processes) }] : []),
   ];
+  // SSH, whole on one row. Without a key: the address, and the button that adds one right beside it (the Connect tab's
+  // window). With one: the command ready to paste, that the key is set, and where it is managed.
+  const keyOn = hasSshKey(c);
+  const command = `ssh ${host}`;
+  const sshLabel = keyOn ? t('ov.sshCommand') : t('ov.sshAddress');
+  const sshText = keyOn ? command : host;
+  const sshCopy = <CopyButton text={sshText} label={t('copy.what', { what: sshLabel })} />;
+  const sshShown: Fact = { label: sshLabel, value: <CodeLine value={sshText} copyLabel={t('copy.what', { what: sshLabel })} /> };
+  const keyAdd: ActionSpec | undefined = !keyOn && onSshKey ? { id: 'ssh-key', label: t('ov.sshAdd'), icon: 'key', opens: 'dialog', onPress: onSshKey } : undefined;
+  // Only for who may change a key: the Keys page tells anyone else that keys are managed from the account.
+  const keyChange: ActionSpec | undefined = !keyOn || !onSshKey
+    ? undefined
+    : out.has.keys
+      ? { id: 'ssh-keys', label: t('ssh.key.manage'), onPress: () => out.sshKeys(computerSel(c)) }
+      : { id: 'ssh-key', label: t('ssh.key.replace'), icon: 'key', opens: 'dialog', onPress: onSshKey };
+  const keyAction = keyAdd ?? keyChange;
+  const keyBar = keyAction ? <ActionBar label={t('ssh.title')} size="sm" secondary={[keyAction]} /> : null;
+  // Beside its own "Add SSH key" button "Not set" would say the same thing twice.
+  const keyFact: Fact | null = keyAdd ? null : { label: t('ssh.fact.key'), value: t(keyOn ? 'ssh.key.on' : 'ssh.key.off') };
   const footFacts: Fact[] = [
-    ...(host ? [{ label: t('ov.sshAddress'), value: host, mono: true, copy: host }] : []),
     ...(shared ? [{ label: t('ov.cpuMemory'), value: t('ov.sharedCompute') }] : []),
     ...(failure ? [{ label: t('ov.failed'), value: t(`ov.failed.${failure}` as 'ov.failed.CREATE_FAILED'), wide: true }] : []),
   ];
+  const stateItem: PlateStat = {
+    id: 'state',
+    dot: leadTone,
+    label: t('ov.state'),
+    value: stateWord(state),
+    detail: web && leadFacts.length ? <Facts items={leadFacts} layout="line" label={t('ov.state')} /> : null,
+  };
+  // In a terminal every fact is a row of its own, so all the labels share one column. The header above says the state in
+  // the same word, so the plate leaves it out; while a start, stop or restart is out the header says that instead
+  // ("Starting…"), and the plate says the state.
+  const stateInHead = !busy;
+  const asItem = (f: Fact): PlateStat => ({ label: f.label, value: f.value, detail: f.copy ? <CopyButton text={f.copy} label={t('copy.what', { what: f.label })} /> : undefined });
+  const sshItems: PlateStat[] = !host
+    ? []
+    : keyFact
+      ? [{ label: sshLabel, value: sshText, detail: sshCopy }, { label: keyFact.label, value: keyFact.value, detail: keyBar }]
+      : [{ label: sshLabel, value: sshText, detail: <Row gap={1} wrap>{sshCopy}{keyBar}</Row> }];
+  const plateItems: PlateStat[] = web ? [stateItem, ...figures] : [...(stateInHead ? [] : [stateItem]), ...figures, ...leadFacts.map(asItem), ...sshItems, ...footFacts.map(asItem)];
   const usageReload: ReactNode = usageOn && running ? <IconButton icon="reload" size="sm" label={t('usage.reload')} onPress={() => void usage.refetch()} /> : null;
 
   // ── Access ───────────────────────────────────────────────────────────────────────────────────────────────────
   const acc = accessOf(c);
-  const keyOn = hasSshKey(c);
   const fingerprint = keyOn && typeof c.ssh_key_fingerprint === 'string' && c.ssh_key_fingerprint ? c.ssh_key_fingerprint : null;
   const keyAt = keyOn ? dateOf(c.ssh_key_installed_at) : null;
   // Access is read here and changed elsewhere, each with one link: who can open it on the Permissions tab, the SSH key
@@ -353,18 +367,23 @@ export function Overview({
   ];
 
   // ── Details ──────────────────────────────────────────────────────────────────────────────────────────────────
-  const created = dateOf(c.created_at);
+  // Created: the exact date and time in words (the header says how long ago), in a <time> with the moment.
+  const created = createdOf(c);
   const comment = typeof c.comment === 'string' ? c.comment.trim() : '';
   const details: Fact[] = [
     { label: t('fact.computer'), id: c.id },
     { label: t('fact.image'), value: <ImageFact image={c.computer_image} /> },
-    ...(created ? [{ label: t('fact.created'), value: dayText(created) }] : []),
+    ...(created ? [{ label: t('fact.created'), value: <When at={created} text={formatDateTime(created)} /> }] : []),
     ...(comment ? [{ label: t('ov.note'), value: comment, wide: true }] : []),
   ];
+
+  const openOn = <OpenOn c={c} current={current} canStart={canStart} onStart={onStart} />;
 
   return (
     <TabColumn>
       {c.server_expired ? <Band tone="warn">{expiredAt ? t('ov.expiredBand', { name: c.name, date: dayText(expiredAt) }) : t('ov.expiredBandNoDate', { name: c.name })}</Band> : null}
+
+      {web ? null : openOn}
 
       {/* The tab's one feature plate: state, size, live usage, SSH address. The usage switch sits on its title line,
           with Reload beside it while readings can show. */}
@@ -378,19 +397,16 @@ export function Overview({
             {usageReload}
           </Row>
         }
-        items={[
-          {
-            id: 'state',
-            dot: leadTone,
-            label: t('ov.state'),
-            value: t(`state.${b}`),
-            detail: leadFacts.length ? <Facts items={leadFacts} layout="line" label={t('ov.state')} /> : null,
-          },
-          ...figures,
-        ]}
+        items={plateItems}
         footer={
           <Stack gap={1}>
-            {footFacts.length > 0 ? <Facts items={footFacts} layout="line" label={t('ov.status')} /> : null}
+            {web && host ? (
+              <Row gap={3} wrap>
+                <Facts items={keyFact ? [sshShown, keyFact] : [sshShown]} layout="line" label={t('ssh.title')} />
+                {keyBar}
+              </Row>
+            ) : null}
+            {web && footFacts.length > 0 ? <Facts items={footFacts} layout="line" label={t('ov.status')} /> : null}
             <RowNote>{sharedNote}</RowNote>
           </Stack>
         }
@@ -419,48 +435,7 @@ export function Overview({
         )}
       </FeaturePlate>
 
-      <AnatomySection headingStyle="group" id="uses" title={t('uses.title', { name: c.name })} state={READY} flush>
-        <Rows label={t('uses.title', { name: c.name })} across={2}>
-          {USES.filter((u) => u !== 'agent' || aiLink).map((u) => {
-            const st = readinessOf(u, c);
-            const press = st === 'ready' ? () => open(u) : st === 'start' ? onStart : () => open('ssh');
-            const prog = USE_PROGRAM[u];
-            // What pressing does: a program opens in a new browser tab; Website and SSH go to a tab of this page; Agent
-            // to a new conversation.
-            // An expired computer can never start again (409 COMPUTER_EXPIRED): its rows say so, never Start.
-            const word = st === 'ready' ? (prog ? t('use.newTab') : t(`use.${u}.action`)) : st === 'start' ? (c.server_expired ? t('use.expired') : t('menu.start')) : t('use.ssh.setup');
-            const mark: IconName | null = st === 'ready' ? (prog ? 'external' : 'chevron-right') : st === 'key' ? 'chevron-right' : null;
-            const url = st === 'ready' ? address(u) : '';
-            return (
-              <PressRow
-                key={u}
-                icon={USE_ICON[u]}
-                name={t(`use.${u}.name`)}
-                title={t(`use.${u}.body`)}
-                isDisabled={st === 'start' && !canStart}
-                onPress={press}
-                meta={
-                  <>
-                    {word}
-                    {mark ? <Icon name={mark} size="sm" /> : null}
-                  </>
-                }
-                // The address actions sit at the row's end: nothing floats over the row, nothing appears or moves on
-                // hover (they only brighten), and an open QR keeps its anchor.
-                actions={
-                  url ? (
-                    <RowActions label={t('use.actions', { what: t(`use.${u}.name`) })}>
-                      <CopyButton text={url} size="md" label={t('copy.what', { what: t(`use.${u}.name`) })} />
-                      <QrButton url={url} name={t(`use.${u}.name`)} size="md" reach={qrReachOf(u === 'screen' ? 'desktop' : prog ? SLUG[prog] : '')} resetKey={c.id} />
-                      <BoardAddButton computer={subjectOf(c)} program={prog} session={u === 'screen' ? desktopDisplay(1) : 1} what={t(`use.${u}.name`)} size="md" />
-                    </RowActions>
-                  ) : undefined
-                }
-              />
-            );
-          })}
-        </Rows>
-      </AnatomySection>
+      {web ? openOn : null}
 
       {/* Two columns of groups on a wide tab (what is on it and its features on the start side; access, placement,
           environment and details on the end side); one column below that, in the same reading order. */}

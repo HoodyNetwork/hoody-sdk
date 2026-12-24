@@ -14,9 +14,9 @@ On atlas ▾             │  │ Bots
  Schedules             │  │ Try this                A full shell in a tab, shared with your agent.
  Scripts               │  │ Realms                  Open  Add to Board  Docs
  Logs                  │  │ Topics
- Tunnels               │  │ Keyboard                Display
+ Tunnels               │  │ Keyboard                Desktop
  Notes                 │  │ Look                    The computer's desktop, live, on any device.
- AI                    │                            Open  Add to Board  Docs
+ AI    Waiting for you │                            Open  Add to Board  Docs
  VMs                   │   [j] [k] move between
                        │   sections                 Files
                        │                            Browse, edit and download what is on disk.                        █

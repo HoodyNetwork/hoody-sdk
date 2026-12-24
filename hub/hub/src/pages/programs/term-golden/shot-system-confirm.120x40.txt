@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Programs  Esc
  Computers             │  hoody-agent  ● Running                                                   + Launch an app  [⋯]
  Files                 │
- Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Email               3 │  Kind                                                                        System program ⓘ█
- Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Board                 │  Up                                                                                    5 days█
- Demo                  │  ────┌──────────────────────────────────────────────────────────┐────────────────────────────█
- Vault                 │  Rest│ Restart hoody-agent?                               Esc × │tarts again whenever it ends█
-                       │  ────│ ──────────────────────────────────────────────────────── │────────────────────────────█
-On atlas ▾             │      │ hoody-agent is one of the programs that keep this        │                            █
-▌Programs              │      │ computer and the Hub working.                            │                            █
- Schedules             │  ── P│                                                          │────────────────────────────█
- Scripts               │  No a│ • Bots and the agent stop answering until it runs again. │mputer                      █
- Logs                  │  they│ • It stops for a moment, then starts again.              │                            █
- Tunnels               │  1500│                                                          │                         [⋯]█
- Notes                 │      │                                   [Cancel]   Restart it  │                            █
- AI                    │      └──────────────────────────────────────────────────────────┘                            █
- VMs                   │  ── Sandbox ─────────────────────────────────────────────────────────────────────────────────█
-                       │  Limits what this program can reach: files, network and resources.                           █
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │  │ RIGHT NOW                                                                                │█
-                       │  │ System programs keep the sandbox they ship with. You can view it                         │█
-                       │  │ here but not change it.                                                                  │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
-Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │  Saved policy                                                                                █
- Keys and tokens       │  None                                                                                        █
- API                   │                                                                                              █
- Notifications      26 │  Used at next start                                                                   Nothing█
- Account               │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  Inbound firewall now                                                        No inbound rules█
- + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Guide                 │  Running program  Not reported. The computer does not say whether the running program is the
- Support             2 │                   sandboxed one: a policy applies when the program starts.
+ Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
+ Email               3 │  Kind      System program ⓘ
+ Domains               │  Up        5 days
+ Board                 │  Restarts  Starts again whenever it ends
+ Demo                  │      ┌──────────────────────────────────────────────────────────┐
+ Vault                 │      │ Restart hoody-agent?                               Esc × │
+                       │  ── P│ ──────────────────────────────────────────────────────── │─────────────────────────────
+On atlas ▾             │  No a│ hoody-agent is one of the programs that keep this        │mputer
+▌Programs              │  they│ computer and the Hub working.                            │
+ Schedules             │  1500│                                                          │                          [⋯]
+ Scripts               │      │ • Bots and the agent stop answering until it runs again. │
+ Logs                  │      │ • It stops for a moment, then starts again.              │
+ Tunnels               │  ── S│                                                          │─────────────────────────────
+ Notes                 │  Limi│                                   [Cancel]   Restart it  │.
+ AI    Waiting for you │  ┌───└──────────────────────────────────────────────────────────┘────────────────────────────┐
+ VMs                   │  │ RIGHT NOW                                                                                 │
+                       │  │ System programs keep the sandbox they ship with. You can view it                          │
+                       │  │ here but not change it.                                                                   │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+                       │
+                       │  Saved policy
+Account                │  None
+ Plans & Billing       │
+ Referrals             │  Used at next start    Nothing
+ Keys and tokens       │  Inbound firewall now  No inbound rules
+ API                   │  Running program       Not reported. The computer does not say whether the running program is
+ Notifications      26 │                        the sandboxed one: a policy applies when the program starts.
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Page shortcuts paused

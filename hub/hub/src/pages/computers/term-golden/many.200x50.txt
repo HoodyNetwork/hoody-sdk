@@ -16,7 +16,7 @@ On atlas ▾             │     █ Personal  · SG Swift Otter · Singapore ·
  Logs                  │
  Tunnels               │    █ cedar · Home base                                                                                                                                            ● Stopped  ⋯
  Notes                 │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM
- AI                    │
+ AI    Waiting for you │
  VMs                   │    █ dune · Experiments                                                                                                                                           ● Starting ⋯
                        │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
                        │
@@ -38,7 +38,7 @@ Account                │  Questions
  Plans & Billing       │  ▸ What does a new computer come with?
  Referrals             │  ▸ What are realms and projects?
  Keys and tokens       │  ▸ What does First project mean?
- API                   │  ▸ How do People and Access rules work together?
+ API                   │  ▸ How do I let somebody else use a computer?
  Notifications      26 │  ▸ What can I do in a project shared with me?
  Account               │  ▸ Why is a project marked “Not in this realm”?
                        │  ▸ Who can open my computer's programs?

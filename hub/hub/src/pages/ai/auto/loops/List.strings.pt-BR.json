@@ -40,7 +40,6 @@
   "empty.title": "Nenhum loop em {{computer}}",
   "empty.body": "Inicie um loop em um chat para repetir um comando em intervalos regulares.",
   "error.title": "Não foi possível ler os loops",
-  "error.body": "O agente em {{computer}} não respondeu. Tente de novo.",
   "d.prompt": "Comando",
   "d.started": "Iniciado",
   "d.lastRun": "Última execução",

@@ -23,7 +23,7 @@ const Opening = ({ C, html, p }: { C: (p: P) => ReactElement | null; html: Html;
 const page = scenarios('ListDetailPage', loose(ListDetailPage), {
   ignored: {
     emptyAsFrame: "look only: the empty card's vertical place in the list pane (web padding); the terminal draws the empty state where the rows would be",
-    viewsBelongToList: 'look only: the view tabs hide with the list in one pane (web); the terminal draws one column',
+    detailAt: "look only: a theme's detail in the list's place at every web width; the terminal draws its own panes by its width",
   },
   unsupported: {
     onFollow: 'side mode following a row: the page drives it from its own rows (no keyboard of the layout)',
@@ -74,8 +74,9 @@ const page = scenarios('ListDetailPage', loose(ListDetailPage), {
 const head = scenarios('DetailHeader', loose(DetailHeader), {
   ignored: {
     accent: "the computer's colour is any hex; a terminal draws only theme tokens (approximation, listed in the report)",
-    menuLabel: "the ⋯ menu's spoken name; the terminal ⋯ keeps the menu's default name",
     leading: 'look only: a mark beside the title (a colour mark, an avatar); the terminal header draws the title alone',
+    ruled: 'look only: a hairline under the web header; the terminal header ends without a rule',
+    titleWraps: 'the web cuts a long title unless this is set; the terminal title always takes the lines it needs',
   },
   unsupported: {},
   cases: [

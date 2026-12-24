@@ -34,7 +34,7 @@
   padding-inline: calc(var(--sp-3) + var(--bw) - var(--rd-start)) var(--sp-3);
   border: var(--bw) solid var(--rd-line);
   border-inline-start: var(--rd-start) solid var(--rd-bar);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--rd-edge) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--rd-fill);
   color: var(--hx-ink);
   white-space: nowrap;
@@ -72,6 +72,7 @@
 /* Keep the warning and its reading in one frame. The note supplies the words. */
 .tone_warn:not(.failed):has(.note) {
   gap: 0;
+  border-radius: var(--r-card); /* the frame is this box now: a content container's corner (tokens.css corner roles) */
   background: var(--hx-field-bg);
   box-shadow: inset 0 0 0 var(--bw) var(--hx-panel-line);
 }

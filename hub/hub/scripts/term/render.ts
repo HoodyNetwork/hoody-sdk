@@ -197,9 +197,10 @@ const trackedSubtle = new WeakSet<object>();
 // then while React held the fallback it had just shown (it keeps one up to 300 ms before it shows the content, on a
 // timer of its own), the app looked idle, and a slow host settled on the fallback (Home's "Your computer" card as
 // "Loading…"). Each manifest's `load` is counted while in flight; settle is busy while one is, and for React's hold
-// after the last one answered.
+// after the last one answered. The palette's readers of what a page's view leaves out (searchHide) count too: it mounts
+// them when it opens, and the text typed meanwhile was drawn only after them, so a test's Enter ran a row of the old list.
 type Loads = { load: () => Promise<unknown> };
-type ContributingPage = { widgets?: Loads[]; tileViews?: Loads[]; topBar?: Loads; navCount?: Loads };
+type ContributingPage = { widgets?: Loads[]; tileViews?: Loads[]; topBar?: Loads; navCount?: Loads; searchHide?: Loads };
 /** React's hold of a fallback it has shown (its FALLBACK_THROTTLE_MS is 300), with room for the commit after it. */
 const FALLBACK_HOLD_MS = 350;
 let contributionLoads = 0;
@@ -207,7 +208,7 @@ let contributionAnsweredAt = -Infinity;
 const countedLoads = new WeakSet<object>();
 function countContributionLoads(pages: readonly ContributingPage[]): void {
   for (const p of pages) {
-    for (const c of [...(p.widgets ?? []), ...(p.tileViews ?? []), ...(p.topBar ? [p.topBar] : []), ...(p.navCount ? [p.navCount] : [])]) {
+    for (const c of [...(p.widgets ?? []), ...(p.tileViews ?? []), ...(p.topBar ? [p.topBar] : []), ...(p.navCount ? [p.navCount] : []), ...(p.searchHide ? [p.searchHide] : [])]) {
       if (countedLoads.has(c)) continue;
       countedLoads.add(c);
       const load = c.load;

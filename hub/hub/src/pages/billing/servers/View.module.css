@@ -53,6 +53,7 @@
 
 /* Let search give a selected range room for its value and clear button. */
 .inlineFilters { --toolbar-search-min: var(--toolbar-search-min-tight); }
+
 /* At the final phone layout step, search takes the room left by the touch targets. */
 .phoneFilters { --toolbar-search-min-tight: 0px; }
 .places { flex: 1 1 20rem; min-inline-size: 0; --seg-fit-align: flex-end; }

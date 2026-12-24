@@ -23,32 +23,6 @@
   list-style: disc;
 }
 
-/* The row's mark: plain icon slot aligned to the row's leading gutter. */
-.mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--sp-6);
-  block-size: var(--sp-6);
-}
-
-/* The row's name: unread dot, title, and short level/tag words. */
-.title {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-}
-
-.unreadTitle {
-  font: var(--t-body-strong);
-}
-
-/* Read rows step back: quiet text beside the unread rows' strong title. */
-.readText {
-  color: var(--hx-muted);
-}
-
 /* The cards above the feed: 12 px over the table's frame, never flush on it. */
 .cardsRow {
   padding-block-end: var(--sp-3);

@@ -33,7 +33,7 @@ describe('computers: Programs tab Logs cell', () => {
   it("a Hub link is a router link to the program's output (logsLinkFor)", async () => {
     link.current = { kind: 'hub', href: '/logs' };
     const row = await webRow();
-    expect(within(row).getByRole('link', { name: logsName })).toHaveAttribute('href', expect.stringMatching(/\/logs\?computer=atlas\.00a1&src=programs&program=1$/));
+    expect(within(row).getByRole('link', { name: logsName })).toHaveAttribute('href', expect.stringMatching(/\/logs\?computer=atlas\.0000000000a1&src=programs&program=1$/));
   });
 
   it('a hidden Logs page drops the Logs cell', async () => {

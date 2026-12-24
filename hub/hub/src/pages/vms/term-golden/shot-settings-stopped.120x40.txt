@@ -9,32 +9,32 @@
  Demo                  │  Changes apply when the VM next starts.                                                      █
  Vault                 │  ── Size ────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-On atlas ▾             │  Memory (GiB)                    │ [−] 4                    [+]                              █
- Programs              │  About 8 GiB is free for VMs                                                                 █
- Schedules             │  now.                                                                                        █
- Scripts               │                                                                                              █
- Logs                  │  CPUs                            │ [−] 2                    [+]                              █
- Tunnels               │  Sets how many virtual                                                                       █
- Notes                 │  processors the VM can use.                                                                  █
- AI                    │                                                                                              █
-▌VMs                   │  ── Start and stop ──────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │  Memory (GiB)                            │ [−] 4                    [+]                      █
+ Programs              │  About 8 GiB is free for VMs now.                                                            █
+ Schedules             │                                                                                              █
+ Scripts               │  CPUs                                    │ [−] 2                    [+]                      █
+ Logs                  │  Sets how many virtual processors the                                                        █
+ Tunnels               │  VM can use.                                                                                 █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  ── Start and stop ──────────────────────────────────────────────────────────────────────────█
+▌VMs                   │                                                                                              █
+                       │  Start with the computer                 [□ off]                                             █
+                       │  The VM starts whenever the computer                                                         █
+                       │  does, even after you shut it down.                                                          █
                        │                                                                                              █
-                       │  Start with the computer         [□ off]                                                     █
-                       │  The VM starts whenever the                                                                  █
-                       │  computer does, even after you                                                               █
-                       │  shut it down.                                                                               █
-                       │                                                                                              █
-Account                │  Shut-down wait (seconds)        │ [−] 30                   [+]                              █
- Plans & Billing       │  How long a shut-down waits for                                                              █
- Referrals             │  the system before it cuts the                                                               █
- Keys and tokens       │  power. Empty: 30 seconds.                                                                   █
+                       │  Shut-down wait (seconds)                │ [−] 30                   [+]                      █
+                       │  How long a shut-down waits for the                                                          █
+Account                │  system before it cuts the power.                                                            █
+ Plans & Billing       │  Empty: 30 seconds.                                                                          █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  ── Screen ──────────────────────────────────────────────────────────────────────────────────█
  API                   │                                                                                              █
- Notifications      26 │  ── Screen ──────────────────────────────────────────────────────────────────────────────────▀
- Account               │
-                       │  Show a screen                   [■ on ]
- + Rent servers        │  You need it to install a
- Guide                 │  system and to use a desktop.
+ Notifications      26 │  Show a screen                           [■ on ]                                             █
+ Account               │  You need it to install a system and to                                                      █
+                       │  use a desktop.
+ + Rent servers        │
+ Guide                 │  ── Limits ──────────────────────────────────────────────────────────────────────────────────
  Support             2 │
-                       │  ── Limits ──────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │
+                       │  Disk speed (MiB/s)                      │ [−] No limit             [+]
+hub.example.test       │  Shared by the disk and the discs.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

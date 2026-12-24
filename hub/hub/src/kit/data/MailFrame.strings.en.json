@@ -12,5 +12,8 @@
   "termReason": "The formatted view of an email needs a browser.",
   "termWhat": "formatted view",
   "openReady": "The email is ready to open.",
-  "openNow": "Open it"
+  "openNow": "Open it",
+  "showMore": "Show more",
+  "showLess": "Show less",
+  "expandView": "Expand view"
 }

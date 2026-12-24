@@ -51,12 +51,13 @@ const searchbox = (page: Page) => page.locator('#hub-main').getByRole('searchbox
 test('@search the search box narrows the rows and never writes ?q', async ({ page }) => {
   await gotoHub(page, '/notifications');
   await expect(dataRows(page).first()).toBeVisible();
-  // Not 'atlas': it is the fixture world's computer, shown in the shell. 'stopped' is
-  // in the four "Computer <name> stopped" notices of the 26 unread ones.
+  // Not 'atlas': it is the fixture world's computer, shown in the shell. 'stopped' is in nine
+  // "Computer <name> stopped" notices: the list holds the unread ones (four) and the read ones (five).
   await expectSearchStaysOutOfUrl(page, { param: '', box: searchbox(page) }, {
     text: 'stopped',
     searched: async () => {
-      await expect(dataRows(page)).toHaveCount(4);
+      await expect(dataRows(page)).toHaveCount(9);
+      await expect(dataRows(page).filter({ has: page.getByText(strings.unreadDot, { exact: true }) })).toHaveCount(4);
       for (const row of await dataRows(page).all()) await expect(row).toContainText(/stopped/i);
     },
   });
@@ -115,7 +116,7 @@ test('@sort the order switch shows the oldest first, keeps ?sort, and what waits
 
 test('@reload sort and page 2 survive a reload, the search does not', async ({ page }) => {
   test.slow(); // the helper's settle windows, then a second reload
-  // The link brings the search with the Archive box, the sort and page 2 (40 archived notices, 25 a page: page 2 has 15).
+  // The link brings the search with the filter "Read", the sort and page 2 (40 archived notices, 25 a page: page 2 has 15).
   // The helper proves the search is adopted and gone after the reload while every kept key keeps its value. The old
   // text 'o' is under the helper's 4 characters: 'stopped' is the five archived "Computer <name> stopped" notices.
   await expectLinkSearchDroppedOnReload(page, { param: '', box: searchbox(page) }, {
@@ -180,8 +181,8 @@ test('an unconfirmed mark-read says which notice, locks it and offers Check agai
   await expect(side.getByRole('heading', { level: 2, name: /Computer atlas stopped/ })).toBeVisible();
 });
 
-test('an opened notice stays in the Unread list (read) while the view lasts', async ({ page }) => {
-  await gotoHub(page, '/notifications');
+test('an opened notice stays under the filter "Unread" (read) while the view lasts', async ({ page }) => {
+  await gotoHub(page, '/notifications?box=unread');
   await page.getByRole('row', { name: /Computer atlas stopped/ }).click();
   await expect(detailPane(page)).toBeVisible();
   await expect(detailPane(page).getByText(strings['state.read'], { exact: true })).toBeVisible();
@@ -202,21 +203,18 @@ test('opening an unread notice never moves its message once it says Read (no jum
   await expect(side.getByText(strings['state.read'], { exact: true })).toBeVisible();
 });
 
-test('at 390 the search box keeps its own width, and Unread | Archive stays in sight', async ({ page }) => {
+test('at 390 the search box keeps its own width, and Mark all read with its number stays in sight', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoHub(page, '/notifications');
   const search = page.locator('#hub-main').getByRole('searchbox');
   await expect(search).toBeVisible();
   const box = await search.boundingBox();
   expect(box?.width ?? 0).toBeGreaterThanOrEqual(160);
-  // The feed's own switch is never folded away: one press reaches the archive on a phone too.
-  const which = page.locator('#hub-main').getByRole('radiogroup', { name: strings.which });
-  await expect(which).toBeVisible();
-  await which.getByRole('radio', { name: strings.archive }).click();
-  await expect(page).toHaveURL(/[?&]box=archive/);
-  // The kind filter and "Needs you" are behind the Filters button.
+  await expect(page.locator('#hub-main').getByRole('button', { name: `${strings.readAll} (26)`, exact: true })).toBeVisible();
+  // Read or unread, the kind and "Needs you" are behind the Filters button.
   await page.locator('#hub-main').getByRole('button', { name: new RegExp('^' + kitStrings['table.filtersButton']) }).click();
   const dialog = page.getByRole('dialog', { name: kitStrings['table.filters'] });
+  await expect(dialog.getByRole('button', { name: new RegExp('^' + strings['h.filter.readState']) })).toBeVisible();
   await expect(dialog.getByRole('button', { name: new RegExp('^' + strings['h.filter.type']) })).toBeVisible();
 });
 

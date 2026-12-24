@@ -1,6 +1,5 @@
-// The realm menu's search with keys and text, as on the live Hub: the menu's own actions (Rename realms, Share) stay
-// listed under any text, and the first pickable row takes the cursor whenever the text changes. A search with no match
-// that leaves Enter doing nothing (KD-H2), and a choice kept per text, are STRUCTURAL-TODO "keys/pointer".
+// The realm menu's search with keys and text: the menu's own actions (Rename realms, Share) stay listed under any text,
+// and the first pickable row takes the cursor whenever the text changes.
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { FocusRoot } from '../prim';
@@ -85,8 +84,7 @@ test('a realm matches: Enter picks it, never an action listed above or below', a
   expect(ran).toEqual(['r5']);
 });
 
-test.todo('keys/pointer: no realm matches: Enter runs nothing, the actions are reached by moving to them');
-test.todo('keys/pointer: no match, then the realm list is read again with a match: Enter picks the new match');
-// Burst class (STRUCTURAL-TODO "burst class"): keys read at once run on the last drawn menu, as on the live Hub.
-test.todo('burst class: an action chosen after a failed search, then a letter and Enter in ONE read: nothing runs');
-test.todo('burst class: an action chosen for some text, other text drawn, then Backspace and Enter in ONE read: nothing runs until a fresh choice');
+test.todo('no realm matches: Enter runs nothing, the actions are reached by moving to them');
+test.todo('no match, then the realm list is read again with a match: Enter picks the new match');
+test.todo('an action chosen after a failed search, then a letter and Enter in ONE read: nothing runs');
+test.todo('an action chosen for some text, other text drawn, then Backspace and Enter in ONE read: nothing runs until a fresh choice');

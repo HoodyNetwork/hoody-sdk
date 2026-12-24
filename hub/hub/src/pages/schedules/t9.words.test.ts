@@ -7,7 +7,7 @@
 //   History's clock.
 // - A web request with a body and no method is POST; an IPv6 host is kept whole.
 // - A saved line with a field out of range says so and needs a look, and it is not a failure of today.
-// - Names sort by their numbers ("2" before "10"); a named web request keeps its method and host; a timer's "In chat"
+// - Names sort by their numbers ("2" before "10"); a named web request keeps its method and host; a timer's "Ran"
 //   is not a success.
 // - An agent timer is counted under Agent, with the loops; a schedule that runs at start says "At start" in its cell.
 import { afterEach, describe, expect, it } from 'vitest';
@@ -134,7 +134,7 @@ describe('small rules', () => {
     expect(r.target).toEqual({ method: 'GET', host: 'api.example.com' });
   });
 
-  it('a timer’s "In chat" is not drawn as a success', () => {
+  it('a timer’s "Ran" is not drawn as a success', () => {
     expect(lastTone({ k: 'chat' })).toBe('neutral');
     expect(lastTone({ k: 'worked' })).toBe('ok');
   });

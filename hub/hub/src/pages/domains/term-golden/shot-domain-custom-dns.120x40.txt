@@ -16,7 +16,7 @@ On atlas ▾             │  ── Records ───────────�
  Logs                  │
  Tunnels               │    Name ↑                   Type        Value                               Cache time
  Notes                 │    www                      CNAME       p-91ab0e.example.net                1 hour           ⋯
- AI                    │    Added by Point · locked
+ AI    Waiting for you │    Added by Point · locked
  VMs                   │
                        │
                        │

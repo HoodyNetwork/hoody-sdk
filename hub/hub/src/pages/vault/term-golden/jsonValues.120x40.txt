@@ -16,7 +16,7 @@ On atlas ▾             │    D deep.config          · Not marked     Yours  
  Logs                  │  Questions
  Tunnels               │  ▸ What goes in the vault?
  Notes                 │  ▸ What is the difference between Global and a realm's entries?
- AI                    │  ▸ How do I see or copy a value?
+ AI    Waiting for you │  ▸ How do I see or copy a value?
  VMs                   │  ▸ What does "Encrypt with a password" do?
                        │  ▸ What can I put in a name and a value?
                        │  ▸ What is metadata?

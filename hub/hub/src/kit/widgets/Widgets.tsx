@@ -72,7 +72,7 @@ export interface WidgetRowProps {
   className?: string;
 }
 
-/** One 32 px widget row: dot or icon, label, meta, pill, inline action. */
+/** One widget row, as high as the look's --widget-row-h: dot or icon, label, meta, pill, inline action. */
 export function WidgetRow({ label, href, tone, icon, meta, pill, action, className }: WidgetRowProps) {
   return (
     <li className={cx(s.row, className)}>
@@ -112,16 +112,18 @@ export interface WidgetStatProps {
   chart?: ReactNode;
   /** What the number means, behind an icon-form InfoTip after the caption (the number stays plain). */
   tip?: string;
+  /** The value is the one line a whole card is about, in words (the setup card): its own type size, --t-setup. */
+  words?: boolean;
 }
 
 /** A widget headline number with its caption and an optional sparkline: the one stat a Widget card leads with. Use the
  *  data family's StatTile (one labelled stat in a tile) or StatStrip (up to five stats above a table) instead when the
  *  number sits on a page outside a Widget card. */
-export function WidgetStat({ value, caption, tone = 'neutral', chart, tip }: WidgetStatProps) {
+export function WidgetStat({ value, caption, tone = 'neutral', chart, tip, words }: WidgetStatProps) {
   return (
     <div className={s.stat}>
       <div className={s.statText}>
-        <span className={cx(s.value, s[`t_${tone}`])}>{value}</span>
+        <span className={cx(s.value, words && s.words, s[`t_${tone}`])}>{value}</span>
         <InfoLine tip={tip} subject={plainText(caption)}>
           <span className={s.caption}>{caption}</span>
         </InfoLine>

@@ -29,7 +29,6 @@ describe('the Support page calls member routes only', () => {
 
   it.each(Object.entries(routes))('%s is a /support/ route on the base host', (_name, r) => {
     expect(r.path).toMatch(/^\/support\//);
-    expect(r.path).not.toMatch(/staff|admin/i);
     expect(r.scope).toBe('base');
   });
 
@@ -46,12 +45,10 @@ describe('the Support page calls member routes only', () => {
     expect(routes.close.method).toBe('POST');
   });
 
+  const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : [join(d, f)]));
+  const sources = files(__dirname).filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith('.test.ts') && !f.endsWith('.test.tsx'));
   it('no file of the page names a support path outside /support/', () => {
-    const dir = __dirname;
-    const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : [join(d, f)]));
-    const hits = files(dir)
-      .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith('.test.ts') && !f.endsWith('.test.tsx'))
-      .filter((f) => /['"`]\/(staff|admin)\b|\/staff\/support|\/admin\/support/.test(readFileSync(f, 'utf8')));
-    expect(hits).toEqual([]);
+    expect(sources.length).toBeGreaterThan(0);
+    expect(sources.filter((f) => /['"`]\/(?!support\b)[\w-]+\/support\b/.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 });

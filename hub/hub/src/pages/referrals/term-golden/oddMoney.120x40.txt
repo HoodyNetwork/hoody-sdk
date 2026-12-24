@@ -12,13 +12,13 @@
 On atlas ▾             │  Given when you joined. It stays with your account, can't be retired, and doesn't count      █
  Programs              │  toward your own codes.                                                                      █
  Schedules             │
- Scripts               │  k7m2q9xa  Main          https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  ⧉ Copy link
+ Scripts               │  k7m2q9xa  Main          https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  [Copy link]
  Logs                  │
  Tunnels               │  Your own codes
  Notes                 │  1 of 3 active · 2 more can be made now
- AI                    │
+ AI    Waiting for you │
  VMs                   │  maya-builds  Your own
-                       │  https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy  [Retire…] ⓘ
+                       │  https://api.hoody.com/auth/signup?ref=maya-builds ⇗  [copy]  [Retire…] ⓘ
                        │
                        │  New code
                        │  │ for example, my-shop

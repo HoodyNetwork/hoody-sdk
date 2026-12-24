@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │                             │   │ ━━━━�
  Logs                  │                             │    ✓  Become its owner                                     Ana
  Tunnels               │                             │    ░  Let it read groups                   Can't tell Optional
  Notes                 │                             │    4  Add it to a group                               Optional
- AI                    │                             │   ┌──────────────────────────────────────────────────────────┐
+ AI    Waiting for you │                             │   ┌──────────────────────────────────────────────────────────┐
  VMs                   │                             │   │  Optional                                                │
                        │                             │   │ Choose a home chat                                       │
                        │                             │   │ Its updates and reports are not sent until it has a home │
@@ -27,12 +27,12 @@ On atlas ▾             │                             │   │ ━━━━�
 Account                │                             │
  Plans & Billing       │                             │   ────────────────────────────────────────────────────────────
  Referrals             │                             │
- Keys and tokens       │                             │   Bot token                       [Replace]
- API                   │                             │   Replace it when you make a new
- Notifications      26 │                             │   one in the app.
+ Keys and tokens       │                             │   Bot token                                         [Replace]
+ API                   │                             │   Replace it when you make a new one in the app.
+ Notifications      26 │                             │
  Account               │                             │
                        │                             │
- + Rent servers        │                             │
+ + Rent servers        │
  Guide                 │
  Support             2 │
                        │

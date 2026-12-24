@@ -14,7 +14,7 @@ import { sendingChanges, useAttemptsVersion, useChangesVersion } from '@core';
 import { useMemo, useState } from 'react';
 import { HeldBand } from '../changes';
 import { FILES_LOCK, stateOf, useHeldOn, useUploadsOn, type ChangeIdentity, type FilesComputer, type FilesComputers } from '../data';
-import { paneComputer, panesOf } from '../logic';
+import { paneNamed, panesOf } from '../logic';
 import { RestDialog } from '../Rest';
 import { useBatches } from '../uploadRun';
 import { busyComputers, useRoutes } from './routes';
@@ -41,7 +41,7 @@ export function useTransferComputers(computers: FilesComputers, single: boolean)
   const search = useSearch();
   const rows = computers.rows ?? [];
   const panes = panesOf(search);
-  const shown = new Set([panes.a, ...(single ? [] : [panes.b])].flatMap((u) => { const c = paneComputer(rows, u); return c ? [c.id] : []; }));
+  const shown = new Set([panes.a, ...(single ? [] : [panes.b])].flatMap((u) => { const c = paneNamed(computers, u); return c ? [c.id] : []; }));
   const busy = busyComputers(entries);
   const first = rows.filter((c) => shown.has(c.id));
   const rest = [...busy].filter(([id]) => !shown.has(id))
@@ -135,7 +135,7 @@ export function Transfers({ computers, single }: { computers: FilesComputers; si
     : ownFailed ? { kind: 'failed', error: ownFailed.error, onRetry: () => void ownFailed.retry() }
       : reading.length > 0 ? { kind: 'loading', variant: 'table', rows: 1 }
         : quiet && unattributed === 0
-          ? { kind: 'notHere', icon: 'download', title: t('empty.title'), body: quietOn.length === 1 ? t('quiet', { computer: quietOn[0]!.name }) : t('empty.body') }
+          ? { kind: 'notHere', icon: 'download', title: t('empty.title'), body: t('empty.body') }
           : { kind: 'ready' };
 
   // Every notice of the table: a change on no computer, a failed read beside rows, then each computer's held Files

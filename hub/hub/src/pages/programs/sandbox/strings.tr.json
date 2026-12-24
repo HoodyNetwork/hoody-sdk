@@ -234,7 +234,7 @@
   "sb.err.tmpNeedsPrivate": "Boyutu ayarlamak için programa özel geçici klasörü etkinleştirin.",
   "np.new": "Yeni program",
   "np.title": "Yeni program",
-  "np.sub": "“Program ekleyin” programı kaydeder. “Şimdi çalıştırın” programı bir kez başlatır.",
+  "np.sub": "Kendi komutunuzu bu bilgisayarda arka planda çalıştırır.",
   "np.mode": "Nasıl çalışır",
   "np.mode.keep": "Sakla",
   "np.mode.keep.d": "Bu bilgisayara kaydedilir. İstediğiniz zaman veya bilgisayarla başlatın.",

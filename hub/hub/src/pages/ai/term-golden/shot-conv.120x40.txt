@@ -1,9 +1,9 @@
  ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [Back to chats] Plan the backup job                                      · Idle [⋯] [Details]
  Computers             │  atlas · Personal  /home/ada
- Files                 │  [Hoody Free]
+ Files                 │  [Hoody Free ▂▄___]
  Bots                  │ ───────────────────────────────────────────────────────────────────────────────────────────────
- Email               3 │  │ You
+ Email               3 │  │ You [Copy]
  Domains               │  │ Plan the backup job
  Board                 │
  Demo                  │  ✦ Agent on atlas
@@ -15,26 +15,26 @@ On atlas ▾             │  I wrote the plan to plan.md:
  Scripts               │  • Keep the last 7 copies
  Logs                  │  • Send a note when a copy fails
  Tunnels               │
- Notes                 │  ⧉ Copy [⋯]
-▌AI                    │
+ Notes                 │  [Copy] [⋯]
+▌AI    Waiting for you │
  VMs                   │
-                       │  │ You
+                       │  │ You [Copy]
                        │  │ Run it once now
                        │
                        │  ✦ Agent on atlas
                        │  ▸ 3 steps ✗ Failed
                        │
-Account                │  [response failed: context_overflow]
- Plans & Billing       │
- Referrals             │  ⧉ Copy [⋯]
- Keys and tokens       │
+Account                │  This conversation got too long for the model. Start a new one, or pick a model that can hold
+ Plans & Billing       │  more.
+ Referrals             │
+ Keys and tokens       │  Open AI models
  API                   │
- Notifications      26 │
+ Notifications      26 │  ▸ Original message
  Account               │
-                       │
+                       │  [Copy] [⋯]
  + Rent servers        │
  Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Support             2 │  │ Message your agent                                                                        │
+ Support             2 │  │ Message your agent on atlas…                                                              │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-hub.example.test       │  [+]  [/ Commands]  [Ask when needed]                                            [Send ↵]  [▾]
+hub.example.test       │  [+]  [/ Commands]  [Ask when needed] [Review off]                               [Send ↵]  [▾]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

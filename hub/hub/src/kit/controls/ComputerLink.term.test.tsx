@@ -8,7 +8,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { computerHandle } from '@core';
+import { computerSel } from '@core';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { focusedNode, queryAllByRole, semanticsOf } from '../../term/prim/semantics';
 import { PagesProvider } from '../../shell/pageLinks';
@@ -41,7 +41,7 @@ test('a link named by the name; Enter opens the computer\'s page by its handle',
   expect(at()).toEqual({ path: '/computers', sel: 'daring-mint-walrus.4b5c' });
 });
 
-// Catches the handle made from the id (line 14: computerHandle, the last four of the id) and the id kept off screen.
+// Catches the address made from the id (line 14: computerSel, the last twelve of the id) and the id kept off screen.
 test('made from the id and name: the handle core makes; the id is never drawn', async () => {
   const f = await draw(() => <ComputerLink id={ID} name="atlas" />);
   expect(f).toContain('atlas');
@@ -49,8 +49,8 @@ test('made from the id and name: the handle core makes; the id is never drawn', 
   await step(() => t!.mockInput.pressTab());
   await step(() => t!.mockInput.pressEnter());
   await t!.settle();
-  expect(at()).toEqual({ path: '/computers', sel: computerHandle({ id: ID, name: 'atlas' }) });
-  expect(at().sel).toBe('atlas.4b5c');
+  expect(at()).toEqual({ path: '/computers', sel: computerSel({ id: ID, name: 'atlas' }) });
+  expect(at().sel).toBe(`atlas.${ID.slice(-12)}`);
 });
 
 // Catches the three text forms (line 15): nothing to link by, Computers not served, `plain`.

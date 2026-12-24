@@ -24,6 +24,10 @@ export const PRESS = { type: 'press', pointerType: 'keyboard', shiftKey: false, 
 export const ButtonWrap = createContext(false);
 export const useButtonWrap = (): boolean => useContext(ButtonWrap);
 
+/** Buttons inside answer a request that waits for the person (InlineActions `answers`): the keyboard is never handed to one
+ *  of them from a removed control (Pressable `guarded`); Tab and a click reach them. */
+export const AnswersRequest = createContext(false);
+
 /** Who hears a press on a soft-disabled control below (ReasonButton `onPress`: a page scrolls the failing fact into
  *  view). Never the action itself, which a soft-disabled control never runs; hard-off and busy controls hear nothing. */
 export const SoftPressNotice = createContext<(() => void) | undefined>(undefined);
@@ -81,6 +85,7 @@ export interface SoftPressProps {
 export function SoftPress({ off, busy = false, soft, reason, onPress, autoFocus, domId, onKey, grow, shrink, sem, children, tabStop, handle, onFocus }: SoftPressProps) {
   const anchor = useAnchor();
   const notice = useContext(SoftPressNotice);
+  const guarded = useContext(AnswersRequest);
   const once = useOncePerRead();
   const press = useInPrimarySlot() && onPress ? () => { once(onPress); } : onPress;
   const [focused, setFocused] = useState(false);
@@ -107,6 +112,7 @@ export function SoftPress({ off, busy = false, soft, reason, onPress, autoFocus,
           shrink={grow || shrink ? 1 : 0}
           grow={grow ? 1 : 0}
           disabled={off && !soft && !busy}
+          guarded={guarded}
           autoFocus={autoFocus}
           domId={domId}
           onKey={onKey}

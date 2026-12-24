@@ -1,10 +1,10 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
   Profile   Password   Two-step sign-in   Passcode lock    8 ›
  ━━━━━━━━━─────────────────────────────────────────────────────────────────────
  ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Security                                                                  │▀
+ │ Security                                                                  │█
  │ ✓ Your email address is verified.                                         │
  │ ◷ An email change to ada.new@example.com is waiting for confirmation.     │
  │ ✓ Two-step sign-in is on.                                                 │
@@ -12,13 +12,13 @@
  └───────────────────────────────────────────────────────────────────────────┘
  ── Profile ──────────────────────────────────────────────────────────────────
 
- Display name                    Ada                     [Change display name]
+ Display name                        Ada                [Change display name]
 
- Username                        ada
+ Username                            ada
 
- Email                           ada@example.com ✓ Verified     [Change email]
+ Email                               ada@example.com           [Change email]
+                                     ✓ Verified
 
- Change email                    ! Pending                     [Cancel change]
- Changing the email again        Waiting for confirmation at
- replaces this request.          ada.new@example.com until
+ Change email                        ! Pending                [Cancel change]
+ Changing the email again replaces   Waiting for
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

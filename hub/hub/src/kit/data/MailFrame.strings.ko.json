@@ -12,5 +12,8 @@
   "termReason": "이메일의 서식 있는 보기는 브라우저가 필요해요.",
   "termWhat": "서식 있는 보기",
   "openReady": "이메일을 열 준비가 됐어요.",
-  "openNow": "열기"
+  "openNow": "열기",
+  "showMore": "더 보기",
+  "showLess": "간단히 보기",
+  "expandView": "보기 확장"
 }

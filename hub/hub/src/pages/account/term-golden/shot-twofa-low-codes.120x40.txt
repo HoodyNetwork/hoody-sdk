@@ -6,35 +6,35 @@
  Email               3 │  ────────────────━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────
  Domains               │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  Two-step sign-in                ● On                        [New backup codes] [Turn off]
- Vault                 │  Signing in asks for a code      ! Backup codes left: 2
-                       │  from your authenticator app,
-On atlas ▾             │  or a backup code.                                                                        ▄
- Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────█
- Schedules             │                                                                                           █
- Scripts               │  Ask for a code when API keys    [■ on ]                                                  █
- Logs                  │  change                                                                                   █
- Tunnels               │  Creating an API key, or                                                                  █
- Notes                 │  changing its access settings,
- AI                    │  then needs a code from your
- VMs                   │  authenticator app.
+ Demo                  │  Two-step sign-in                           ● On            [New backup codes] [Turn off]
+ Vault                 │  Signing in asks for a code from your       ! Backup codes
+                       │  authenticator app, or a backup code.       left: 2
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────▄
+ Programs              │                                                                                           █
+ Schedules             │  Ask for a code when API keys change                                              [■ on ] █
+ Scripts               │  Creating an API key, or changing its access settings, then needs a code from             █
+ Logs                  │  your authenticator app.                                                                  █
+ Tunnels               │                                                                                           █
+ Notes                 │                                                                                           ▀
+ AI    Waiting for you │
+ VMs                   │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
                        │
-                       │  ▸ What changes when two-step sign-in is on?
-                       │
-                       │
-                       │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
-                       │
-Account                │  No passcode
- Plans & Billing       │  The terminal Hub has no
- Referrals             │  passcode lock.
- Keys and tokens       │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
- API                   │  [c Copy link] [r QR code]
- Notifications      26 │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
-▌Account               │
-                       │
- + Rent servers        │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
- Guide                 │  Each browser or device signed in to your account. End one you do not
- Support             2 │  recognise.
-                       │
-hub.example.test       │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
+                       │  No passcode
+                       │  The terminal Hub has no passcode lock.
+                       │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
+                       │  [c Copy link] [r QR code]
+                       │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
+Account                │
+ Plans & Billing       │
+ Referrals             │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
+ Keys and tokens       │  Each browser or device signed in to your account. End one you do not
+ API                   │  recognise.
+ Notifications      26 │
+▌Account               │  This device's address ⓘ                    PT 203.0.113.7 · Lisbon [copy] (i)
+                       │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
+ + Rent servers        │
+ Guide                 │     Device               Signed in with    Last seen ↓ IP / country          Keys made
+ Support             2 │   • Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2
+                       │      This device
+hub.example.test       │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

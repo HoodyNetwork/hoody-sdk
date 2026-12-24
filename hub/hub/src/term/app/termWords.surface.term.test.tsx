@@ -42,6 +42,9 @@ const RELOAD_LEFT = new Set([
   // the file Hub's language dialog (LanguageMenu.tsx, only while `signsOut`): a terminal's languageChangeSignsOut is
   // always false (kit/chooseLanguage.term.ts), so it never opens there
   'kit/pickers/LanguageMenu.strings.en.json language.fileConfirm',
+  // a panel whose code did not load (kit/lazyPanel.tsx) says it only where the page can be loaded again: a terminal's
+  // canReload is always false (kit/lazyPanel.reload.term.ts), so it draws state.errorBody and Try again
+  'kit/lazyPanel.strings.en.json failed',
   // "reload" is the word typed after /hooks, not a page reload
   'pages/ai/parts/Conversation.strings.en.json slash.hint.hooks',
   'pages/ai/parts/Conversation.strings.en.json slash.desc.hooks',
@@ -49,6 +52,9 @@ const RELOAD_LEFT = new Set([
   'pages/computers/strings.en.json desktop.reload',
   'pages/computers/strings.en.json usage.reload',
   'pages/home/widgets/strings.en.json menu.reload',
+  // the theme designer's panel (kit/theme/designer/Entry.tsx): it draws nothing while __HUB_DESIGNER__ is off, which it
+  // is in every build
+  'kit/theme/designer/panel.strings.en.json keep.unknown',
 ]);
 
 // Strings of a swept table that a terminal never draws, each with the reason. They keep the web's words. A key that
@@ -122,10 +128,6 @@ const NOT_DRAWN = new Set([
   // Customize.tsx reads it only where the layout is saved; a terminal keeps the layout until the Hub closes and draws
   // customize.body.term (parts/customizeWords.term.ts)
   'pages/home/strings.en.json customize.body',
-  // the line of a check that was switched off while it ran (parts/SetupPanel.tsx checkLineOf): read only where the
-  // check runs in this page (`checkWhere === 'here'`, a browser page); a terminal starts no check and draws the
-  // hand-off line in its place (parts/CheckElsewhere.term.tsx, pages/home/setup-check.term.test.tsx)
-  'pages/home/strings.en.json setup.check.off',
   // shown only when an added web widget is lost; a terminal has no Add form (widgets/AddWidget.term.tsx)
   'pages/home/widgets/strings.en.json add.lost',
   // read only by the Vault's export dialog (parts/ExportDialog.tsx), which a terminal never opens: its menu has no
@@ -133,9 +135,14 @@ const NOT_DRAWN = new Set([
   // choice ("Choose Readable") that is not on a terminal's screen.
   'pages/vault/strings.en.json export.noCrypto',
   'pages/vault/strings.en.json export.serialize',
-  // the welcome cards: drawn by pages/onboarding/view.tsx only; a terminal draws view.term.tsx, which has no cards
+  // the welcome card and the lines of a server still to come: drawn by pages/onboarding/view.tsx only; a terminal draws
+  // view.term.tsx, which has neither
   'pages/onboarding/strings.en.json card.computers.body',
-  'pages/onboarding/strings.en.json card.programs.body',
+  'pages/onboarding/strings.en.json now.blocked.waiting',
+  'pages/onboarding/strings.en.json now.blocked.checkReview',
+  // the note under the web card's links (pages/referrals/parts/LinkCard.tsx); a terminal draws LinkCard.term.tsx, which
+  // does not read it
+  'pages/referrals/strings.en.json share.browser',
   // the web's browser-alerts card (parts/BrowserCard.tsx `h.why.*`); a terminal draws BrowserCard.term.tsx
   'pages/notifications/strings.en.json h.why.ios_tab',
 ]);
@@ -462,11 +469,10 @@ test('no terminal wording is kept for the Vault export dialog or the web screen\
 test('"a browser tab" is a web page, and the sweep now catches the phrase', () => {
   const APPS = 'pages/apps/strings.en.json';
   const web = JSON.parse(readFileSync(path.join(SRC, APPS), 'utf8')) as Record<string, string>;
-  expect(TERM_WORDS[APPS]?.['launch.subtitle']).toBe(web['launch.subtitle']!.replace('a browser tab', 'a web page'));
   expect(TERM_WORDS[APPS]?.['cat.data.desc']).toBe(web['cat.data.desc']!.replace('a browser tab', 'a web page'));
-  for (const k of ['launch.subtitle', 'cat.data.desc']) {
-    expect({ k, web: PLACE.test(web[k]!), term: PLACE.test(TERM_WORDS[APPS]![k]!) }).toEqual({ k, web: true, term: false });
-  }
+  expect({ web: PLACE.test(web['cat.data.desc']!), term: PLACE.test(TERM_WORDS[APPS]!['cat.data.desc']!) }).toEqual({ web: true, term: false });
+  // the launcher's line names no place any more on the web either, so a terminal draws the web's
+  expect({ web: PLACE.test(web['launch.subtitle']!), variant: TERM_WORDS[APPS]?.['launch.subtitle'] }).toEqual({ web: false, variant: undefined });
   // what a new string of this kind would say
   for (const s of ['It opens in a browser tab.', 'Keep the browser tabs open.', 'Sent from another page or tab.', 'Every page and tab stops.']) expect({ s, caught: PLACE.test(s) }).toEqual({ s, caught: true });
   // and what it must not catch: a tab character

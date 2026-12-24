@@ -1,7 +1,8 @@
 // Behaviour contract of the approval card (web and terminal). The safety rule both builds keep: a decision
 // is only ever the button the person pressed, and nothing decides by itself. The terminal adds two rules of its own, pinned
-// by the term-only cases: focus arrives on Deny (the safe choice), and keys wait GATE_ARM.ms after the card appears, so a
-// key already typed into the composer cannot answer it. The mutation run (scenarios.ts --mutants) stubs onPress and
+// by the term-only cases: focus arrives on the card itself, where typed letters and Enter decide nothing (the web's rule is
+// GateCard.test.tsx's), and keys wait GATE_ARM.ms after the card appears, so a key already typed into the composer cannot
+// answer it. The mutation run (scenarios.ts --mutants) stubs onPress and
 // onDecide: every "press decides" case then fails, which proves no case passes without an explicit press.
 import { createElement as h } from 'react';
 import { scenarios } from '../scenario-types';
@@ -106,12 +107,12 @@ const card = scenarios('GateCard', GateCard, {
       expect: { calls: { onDecline: [[strings['agent.declineMessage']]], onAnswer: 0 } },
     },
     {
-      name: 'terminal: focus arrives on Deny, so Enter denies',
-      only: { platform: 'term', why: 'the web focuses the first control on purpose; the terminal starts on the safe choice' },
+      name: 'terminal: focus arrives on the card itself: letters and Enter decide nothing',
+      only: { platform: 'term', why: 'the web card takes the keyboard when the person was elsewhere on the page; GateCard.test.tsx pins it with typed words' },
       props: (s) => base(s),
       mount: armed(0),
-      steps: [{ expect: { focused: { role: 'button', name: strings['agent.deny'] } } }, { key: 'enter' }],
-      expect: { calls: { onDecide: [['deny', undefined]] } },
+      steps: [{ expect: { focused: { role: 'region', name: strings['agent.needsApproval'] } } }, { key: 'y' }, { key: 'n' }, { key: 'enter' }],
+      expect: { calls: { onDecide: 0 } },
     },
     {
       name: 'terminal: keys in the first moment answer nothing',

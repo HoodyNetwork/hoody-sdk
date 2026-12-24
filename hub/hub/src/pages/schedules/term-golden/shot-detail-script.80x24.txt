@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Schedules  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
  queue-drain  ✗ Failed                                                     [⋯]█
  Script · Change in Scripts                                                   █
+ ✗ Failed · exit 1 · Today 08:54                                    See output█
+   queue-drain: lock held by pid 4411                                         █
                                                                               █
- ✗ Failed · exit 1 Today 08:54 See output                                     █
- queue-drain: lock held by pid 4411                                           █
+ Schedule  Every 10 minutes                                                   █
+ Next run  in 4 minutes · 09:04                                               █
                                                                               █
- Schedule                                                     Every 10 minutes█
- ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
-
- Next run
- Times are in UTC.
- in 4 minutes                                                            09:04
- ─────────────────────────────────────────────────────────────────────────────
-
-
- History
- Times are in UTC.
-     Started                 Result                                    Took
+ History                                                                      █
+ Times are in UTC.                                                            █
+     Started                 Result                                    Took   █
+   ▸ Today 08:54             ✗ Failed · exit 1                          8 s
+     Today 08:44             ✓ Worked                                  11 s
+     Today 08:34             ✓ Worked                                   9 s
+     Today 08:24             ✓ Worked                                  12 s
+     Today 08:14             ✓ Worked                                  10 s
+     Today 08:04             ✓ Worked                                  13 s
+     Today 07:54             ✓ Worked                                  11 s
  ──────────────────────────────────────────────────────────────────────────────
                                                                       [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -35,7 +35,7 @@ describe('CoreNotices: a shared link refused', () => {
     await sharedTab();
     render(<><CoreNotices /><Toaster /></>);
     await act(async () => { await api(botLinks).catch(() => null); await settle(); });
-    expect(screen.queryByText(/This shared link/)).toBeNull();
+    expect(screen.queryByText(/This sign-in can't/)).toBeNull();
   });
   // stop, not restart: a toast id still showing from another test would count on (the queue outlives a test).
   it('a change refused while the toast handler is mounted is marked said; before it mounts it is not (the page toasts)', async () => {
@@ -51,11 +51,13 @@ describe('CoreNotices: a shared link refused', () => {
     await sharedTab();
     render(<><CoreNotices /><Toaster /></>);
     await act(async () => { await api(op, { params: { id: 'c1', op: 'restart' } }).catch(() => null); await settle(); });
-    expect(screen.getByText("This shared link can't restart computers")).toBeInTheDocument();
-    const body = screen.getByText(/^Ask the owner of .+ for “Restart computers”\.$/);
+    // The key may be the person's own or one somebody gave them: neither is told it is a "shared link".
+    expect(screen.getByText("This sign-in can't restart computers")).toBeInTheDocument();
+    const body = screen.getByText(/^Ask whoever gave you its access key for “Restart computers” in .+\. If the key is yours, sign in to your account instead\.$/);
     expect(body.textContent).not.toMatch(/[{}]/);
+    expect(document.body.textContent).not.toMatch(/shared (link|access)/i);
     await act(async () => { await api(op, { params: { id: 'c2', op: 'restart' } }).catch(() => null); await settle(); });
-    expect(screen.getAllByText("This shared link can't restart computers")).toHaveLength(1);
-    expect(screen.getByText(/for “Restart computers”\. This happened 2 times\.$/)).toBeInTheDocument();
+    expect(screen.getAllByText("This sign-in can't restart computers")).toHaveLength(1);
+    expect(screen.getByText(/“Restart computers”.+ This happened 2 times\.$/)).toBeInTheDocument();
   });
 });

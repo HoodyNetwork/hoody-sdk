@@ -1,0 +1,16 @@
+{
+  "table.buy": "購入するもの",
+  "table.item": "{{plan}}（別のサーバー）",
+  "table.pay": "お支払い",
+  "table.month": "毎月{{amount}}",
+  "table.each_other": "{{count}}か月ごとに{{amount}}（現時点の料金）",
+  "table.eachYear": "毎年{{amount}}（現時点の料金）",
+  "table.fromWallet": "{{price}}（ウォレットから）",
+  "table.wallet": "ウォレット残高",
+  "table.now": "現在{{now}}",
+  "table.nowAfter": "現在{{now}}、支払い後{{after}}",
+  "table.nowShort": "現在{{now}}、{{short}}不足",
+  "table.credit": "紹介クレジット",
+  "table.creditFirst": "{{amount}}（優先使用）",
+  "table.short": "不足額"
+}

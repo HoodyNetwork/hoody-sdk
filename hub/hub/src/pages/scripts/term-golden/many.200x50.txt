@@ -16,7 +16,7 @@ On atlas ▾             │      Health check                                  
  Logs                  │      Old report                                              ● Turned off         /old-report                                       —  Open          —                      ⋯█
  Tunnels               │      Turned off while we move to the digest.                                                                                                                                 █
  Notes                 │      Order status                                            ✗ Failing            /orders/:id            1290 calls today · 61 failed  Key           —                      ⋯█
- AI                    │      Look up one order by its id.                            Last run failed                                                                                                 █
+ AI    Waiting for you │      Look up one order by its id.                            Last run failed                                                                                                 █
  VMs                   │      Stripe webhook                                          ● Working            /webhooks/stripe          88 calls today · 2 failed  Key           —                      ⋯█
                        │      Receives payment events.                                Last run succeeded                                                                                              █
                        │      Weather lookup                                          ● Working            /weather                 412 calls today · 3 failed  Open          —                      ⋯█

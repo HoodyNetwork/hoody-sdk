@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Bots  Esc
+                              Do that, but ask me before restarting anything.
+
+ Chief 19 days ago [Copy]
+ Understood. I will change the limit and ask before any restart.
+ ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐
+ │  Allow this action?  Use a tool                                           │
+ │                                                                           │
+ │ Run a command that changes files in the shop repository: npm install &&   │
+ │ npm run build                                                             │
+ │ ? Your answer may have gone through [Check again] [Stop tracking]         │
+ └───────────────────────────────────────────────────────────────────────────┘
+
+ ◷ Waiting for you                                                      [Stop]
+ ! 1 task needs approval · 1 working
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ Message the Bot                                                           │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ Sending a message declines the Bot's approval request.                       █
+                                                                              █
+                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

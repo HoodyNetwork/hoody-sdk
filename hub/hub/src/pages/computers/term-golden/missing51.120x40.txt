@@ -16,7 +16,7 @@ On lone-0 ▾            │  ▌ █ lone-0 ·  Current                        
  Logs                  │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ██
  Tunnels               │                                                                                             ░█
  Notes                 │    █ lone-2                                                                      ● Running ⋯░█
- AI                    │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ░█
+ AI    Waiting for you │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ░█
  VMs                   │                                                                                             ░█
                        │    █ lone-3                                                                      ● Running ⋯░█
                        │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ░█

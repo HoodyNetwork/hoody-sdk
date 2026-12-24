@@ -92,10 +92,16 @@ button.row:focus-visible {
   inline-size: var(--track-node);
   block-size: var(--track-node);
   border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-1);
   background: var(--hx-plate-bg);
   color: var(--hx-muted);
   font: var(--t-body-strong);
   font-variant-numeric: tabular-nums;
+}
+
+.nodeNumber {
+  padding-block: var(--label-pad);
+  text-box: var(--label-box);
 }
 
 .nodeInline {
@@ -147,7 +153,7 @@ button.row:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  padding: var(--sp-3) 0;
+  padding: 0 0 var(--sp-3);
   min-width: 0;
 }
 
@@ -155,13 +161,16 @@ button.row:focus-visible {
   padding: 0 0 var(--sp-2);
 }
 
+/* As tall as the node and centred in it, so the open step's number and name stand on one line, as a closed row's do. */
 .headLine {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  align-content: center;
   justify-content: space-between;
   gap: var(--sp-2);
   min-width: 0;
+  min-block-size: var(--track-node);
 }
 
 .name {
@@ -221,7 +230,7 @@ button.row:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  padding: 0 var(--sp-4) var(--sp-4);
+  padding: 0 0 var(--sp-4); /* on the head's own edge: the open step has no frame to stand in from */
   min-width: 0;
 }
 
@@ -253,17 +262,18 @@ button.row:focus-visible {
 }
 
 /* A narrow track. The open step drops its node and takes the full width; its tags sit above its name; the
-   foot stacks with the primary last, full width, at the touch height. */
+   foot stacks with the primary last, full width, at the touch height. In the form variant (flat) every step shows its
+   body, so the open one keeps its node too and all of them stand on one edge. */
 @container (width < 600px) {
-  .open {
+  .track:not(.flat) > .open {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .open > .node {
+  .track:not(.flat) > .open > .node {
     display: none;
   }
 
-  .open .nodeInline {
+  .track:not(.flat) > .open .nodeInline {
     display: inline-flex;
     margin-inline-end: var(--sp-2);
     vertical-align: middle;
@@ -271,6 +281,7 @@ button.row:focus-visible {
 
   .open .headLine {
     flex-direction: column-reverse;
+    align-content: flex-start; /* in a column this is the inline direction: the head starts on the edge of the closed rows */
     align-items: flex-start;
   }
 
@@ -298,6 +309,134 @@ button.row:focus-visible {
      step's own copy hides, so the panel shows one accent. Only on a narrow track: a wide one never loses its primary. */
   [data-foot-primary] .primary {
     display: none;
+  }
+}
+
+/* across: the steps side by side in a flush card. The current step (to do now, or waited for) is wide, on the card's own
+   fill, its name at the card's title size and its mark filled; the others stand on the bar grey. Tighter under 700 px of the card, under each
+   other below 500 px. After the narrow rules above: its buttons keep their own width on every card. */
+.acrossBox {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.across {
+  --track-node: var(--sp-6);
+
+  flex-direction: row;
+  container-type: normal;
+}
+
+.across .step {
+  flex: 1 1 0;
+  align-content: start;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  background: var(--bar-bg);
+}
+
+.across .step + .step {
+  border-inline-start: var(--bw) solid var(--hx-line);
+}
+
+.across [aria-current] {
+  flex-grow: 2.1;
+  background: var(--card-body);
+}
+
+.across .node {
+  border-color: var(--hx-field-line);
+  border-radius: var(--r-1);
+  background: var(--card-body);
+}
+
+.across [aria-current] .node {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-card);
+}
+
+.across .state_done .node {
+  border-color: var(--hx-ok);
+  background: var(--hx-ok-t);
+  color: var(--hx-ok);
+}
+
+.across .head {
+  padding: 0;
+}
+
+/* Beside its number on one line: both stand on the row's middle by their capitals (base.css --label-box). */
+.across .name {
+  padding-block: calc(var(--sp-half) + var(--label-pad));
+  text-box: var(--label-box);
+}
+
+.across .state_later .name {
+  color: var(--hx-muted);
+}
+
+.across [aria-current] .name {
+  padding-block: var(--label-pad);
+  font: var(--t-step-now);
+}
+
+.across .why {
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.across [aria-current] .why {
+  font: var(--t-body);
+}
+
+.across .foot {
+  flex-flow: row wrap;
+  align-items: center;
+  padding: var(--sp-3) 0 0;
+}
+
+.across .actions {
+  flex: 0 1 auto;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.across .primary {
+  display: inline-flex;
+  min-height: 0;
+}
+
+@container (width < 700px) {
+  .across .step {
+    column-gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-3) var(--sp-4);
+  }
+
+  .across [aria-current] {
+    flex-grow: 1.9;
+  }
+}
+
+@container (width < 500px) {
+  .across {
+    flex-direction: column;
+  }
+
+  .across .step {
+    flex: none;
+    column-gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .across .step + .step {
+    border-block-start: var(--bw) solid var(--hx-line);
+    border-inline-start: 0;
+  }
+
+  .across [aria-current] {
+    padding-block: var(--sp-4);
   }
 }
 

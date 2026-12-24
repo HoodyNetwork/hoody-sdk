@@ -30,7 +30,16 @@ import { fixtureWorld } from './world';
 export const FIXTURE_REALM_2 = fixtureWorld.realms[1]!.id;
 
 const W = fixtureWorld;
-const me = (banned: boolean) => reply(meRoute, answers.ok({ data: { id: W.account.id, username: W.account.username, email: W.account.email, is_banned: banned } }));
+// The address is read per request (fixtureReadyTheme), never at module load.
+const me = (banned: boolean) =>
+  reply(meRoute, () => answers.ok({ data: { id: W.account.id, username: W.account.username, email: W.account.email, is_banned: banned, ...fixtureReadyTheme() } }));
+/** The account's ready-made theme (dev, shots and the shell matrix), by the page's `?ready-theme=` ("full" or
+ *  "simple"), as the API answers: "full" is an account that never picked (rev 0), "simple" its first pick (rev 1).
+ *  Without it /auth/me carries no theme field, as an API without the ready-made theme. */
+export function fixtureReadyTheme(): Record<string, unknown> {
+  const v = new URLSearchParams(hostEnv().pageAddress?.search ?? '').get('ready-theme');
+  return v === 'full' || v === 'simple' ? { hub_ready_theme: v, hub_ready_theme_rev: v === 'full' ? 0 : 1 } : {};
+}
 /** Computers per realm in the world. */
 export const worldUsage = (): Record<string, { computers: number }> =>
   Object.fromEntries(W.realms.map((r) => [r.id, { computers: W.computers.filter((c) => c.realm_ids.includes(r.id)).length }]));

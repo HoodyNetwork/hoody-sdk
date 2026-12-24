@@ -385,6 +385,7 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
       <div ref={barRef} className={s.bar}>
         <SearchField
           size="toolbar"
+          width="grow"
           label={t('search')}
           placeholder={t('search.placeholder')}
           value={query}

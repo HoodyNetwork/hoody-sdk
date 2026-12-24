@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Change the owner of ada.dev                                                          [× Close]
  Computers             │ The new owner becomes the legal holder and confirms their email.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │     Skip the 60-day transfer lock so the domain can
  Logs                  │
  Tunnels               │ [ ] The new owner accepts the domain registration agreement.
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

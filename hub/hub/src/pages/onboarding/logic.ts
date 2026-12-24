@@ -166,7 +166,8 @@ const line = (...states: StepState[]): Step[] => STEPS.map((id, i) => ({ id, sta
 export function stepsOf(stage: Stage): Step[] {
   switch (stage.kind) {
     // Nothing past the account is read yet: no step is claimed as under way.
-    case 'choose': return [];
+    // No free plan for this account: the server step waits for the person to pick a paid one.
+    case 'choose': return stage.mode === 'unavailable' ? line('done', 'stuck', 'next', 'next') : [];
     case 'loading':
     case 'shared':
       return line('done', 'next', 'next', 'next');
@@ -292,20 +293,24 @@ export function firstName(name: string | undefined): string | undefined {
   return word === word.toLowerCase() ? word.charAt(0).toUpperCase() + word.slice(1) : word;
 }
 
-/** What to do once the computer runs, in the order a newcomer would try them. Each is a link into the page that holds it. */
-export const NEXT = ['program', 'bot', 'chat', 'terminal', 'key', 'guide'] as const;
+/** The first steps once the computer runs: what the computer does first, then what belongs to the account. Each is a link
+ *  into the page that holds it. */
+export const NEXT = ['bot', 'chat', 'program', 'terminal', 'ai', 'key', 'mail', 'domains', 'guide'] as const;
 export type NextId = (typeof NEXT)[number];
 
-/** The page that holds each action: an action shows only when this load serves that page. */
-export const NEXT_PAGE: Readonly<Record<NextId, string>> = { program: 'programs', bot: 'bots', chat: 'bots', terminal: 'computers', key: 'keys', guide: 'guide' };
+/** The page that holds each step: a step shows only when this load serves that page. */
+export const NEXT_PAGE: Readonly<Record<NextId, string>> = { bot: 'bots', chat: 'bots', program: 'programs', terminal: 'computers', ai: 'ai', key: 'keys', mail: 'mail', domains: 'domains', guide: 'guide' };
 
 /**
- * The actions of the tour's last screen. Only once the computer runs (they act on it); only those whose page this load
- * serves; and making an API key only in a session that may act on the account (an access key session may not).
+ * The first steps to offer. Only once the computer runs; only those whose page this load serves; making an API key only
+ * in a session that may act on the account (`mayAct`: an access key session may not); connecting an AI account only when
+ * that session is not framed either (`account`); and Hoody Email and domains only when their reads said there is
+ * something to set up.
  */
-export function nextActions(o: { stage: Stage; served: (page: string) => boolean; account: boolean }): NextId[] {
+export function nextActions(o: { stage: Stage; served: (page: string) => boolean; mayAct: boolean; account: boolean; mailbox: boolean; domain: boolean }): NextId[] {
   if (o.stage.kind !== 'ready') return [];
-  return NEXT.filter((id) => o.served(NEXT_PAGE[id]) && (id !== 'key' || o.account));
+  const may: Partial<Record<NextId, boolean>> = { key: o.mayAct, ai: o.account, mail: o.mailbox, domains: o.domain };
+  return NEXT.filter((id) => o.served(NEXT_PAGE[id]) && may[id] !== false);
 }
 
 /** Question 1's answer moves what it names up: its topics play next and its actions come first in What next (section
@@ -425,13 +430,6 @@ export function planOffers(raw: unknown): PlanOffer[] {
   }
   const first = (o: PlanOffer) => shownTerm(o, 1).perMonth;
   return offers.sort((a, b) => first(a) - first(b) || a.sort - b.sort).map(({ sort: _sort, ...o }) => o);
-}
-
-/** The lowest monthly price among the plans sold monthly, in cents; null when none is (the sentence then names no
- *  price: "a month" is said only of a plan really billed monthly). */
-export function lowestMonthly(offers: readonly PlanOffer[]): number | null {
-  const monthly = offers.map((o) => o.monthlyCents).filter((c): c is number => c !== null);
-  return monthly.length ? Math.min(...monthly) : null;
 }
 
 /** What one card shows for the term picked (Billing's cardTerm): that term where the plan sells it, else the plan's own

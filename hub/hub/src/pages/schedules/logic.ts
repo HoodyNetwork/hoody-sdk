@@ -269,8 +269,28 @@ export interface CronCtx {
   caps: Caps;
 }
 
+/** What `hoody` ends with when there is no login at all (NOT_SIGNED_IN_EXIT_CODE of the CLI's http-client.ts). Cron keeps
+ *  no output, so this code is the only thing that tells the person why such a command failed. */
+export const HOODY_NOT_SIGNED_IN = 77;
+
+/** Whether a command runs `hoody` as a program: `hoody …` or `/usr/bin/hoody …` where a command starts (also after `;`,
+ *  `&&`, `|`), behind variables and starters such as `sudo` or `timeout 30`. Not `hoody` as a word handed to another
+ *  program: `curl` ends with 77 too, for a certificate. */
+export function runsHoody(command: unknown): boolean {
+  return typeof command === 'string'
+    && /(?:^|[;&|({`\n])\s*(?:(?:[A-Za-z_]\w*=[^\s;&|]*|sudo|env|nohup|nice|time|timeout|exec|then|do|else|-[\w-]+|\d+[smh]?)\s+)*(?:\/[\w./-]*\/)?hoody\s+[\w-]/.test(command);
+}
+
+/** Whether a failed run of `row` ended because its `hoody` command had no login. Another program may end with 77 too. */
+export function needsSignIn(row: Pick<SchedRow, 'ref'>, exit: unknown): boolean {
+  return exit === HOODY_NOT_SIGNED_IN && row.ref.hoody === 1;
+}
+
 /** Commands and agent timers. Timers never read Worked and offer no Run now and no Edit. A timer is the agent's, so the
- *  Kind filter lists it under Agent with the loops, never under Commands (the tag beside its name says Agent timer). */
+ *  Kind filter lists it under Agent with the loops, never under Commands (the tag beside its name says Agent timer).
+ *  Its exit code 0 ('chat') says only that it ran: a check that found nothing new, a skipped or ended timer and, depending
+ *  on the agent's version, one that could not reach the agent (it leaves a notification) end with 0 too, and a run report carries
+ *  nothing else. So the words never say that a result is in the chat, nor that there was nothing to tell. */
 function cronRow(e: RawCronEntry, c: CronCtx): SchedRow {
   const timer = timerName(e.name) !== null;
   const runs = e.last_run && !c.runs.some((x) => x.run_id === e.last_run?.run_id) ? [...c.runs, e.last_run] : c.runs;
@@ -279,7 +299,8 @@ function cronRow(e: RawCronEntry, c: CronCtx): SchedRow {
     sched: { expr: str(e.schedule), human: str(e.schedule_human), zone: 'system', preset: recognise('cron', e.schedule) },
     // `cmd`: a fingerprint of the stored command (never its text): an editor opened without a revision sees a command
     // changed elsewhere as a change, as it does the schedule and the name.
-    ref: { user: e.user, entry: e.id, revision: typeof e.revision === 'string' ? e.revision : null, cmd: typeof e.command === 'string' ? hash53(e.command) : null },
+    // `hoody`: 1 when the command runs `hoody` itself, so its exit code can be read as that command's own (needsSignIn).
+    ref: { user: e.user, entry: e.id, revision: typeof e.revision === 'string' ? e.revision : null, cmd: typeof e.command === 'string' ? hash53(e.command) : null, hoody: runsHoody(e.command) ? 1 : null },
   });
   const running = runs.filter((x) => x.status === 'running').length;
   const lr = lastRun(runs);

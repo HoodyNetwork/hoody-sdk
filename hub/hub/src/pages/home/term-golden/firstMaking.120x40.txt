@@ -16,25 +16,25 @@ On atlas ▾             │  atlas ● Starting · SG Swift Otter              
  Logs                  │  Files ⇗                                                                                     █
  Tunnels               │  Browser ⇗                                                                                   █
  Notes                 │                                                                                              █
- AI                    │  Starting…                                                                                   █
+ AI    Waiting for you │  Starting…                                                                                   █
  VMs                   │                                                                                              █
-                       │  ── First steps ───────────────────────── [⋯] ─ ── Start something ──────────────────────────█
-                       │  █████░░░░░ 1 of 2                                                                           █
-                       │    You have a computer                   ✓ Done New Bot                Open the Board        █
-                       │  · Make an API key                              Assistants that work   Programs, terminals   █
-                       │                                                 on your computers      and displays side by  █
-                       │  TRY NEXT                                                              side                  ▀
-Account                │  · Open atlas
- Plans & Billing       │  · Make a Bot                                   New script             New schedule
- Referrals             │                                                 Saved commands you     Run something every
- Keys and tokens       │  New to Hoody? See how it fits together         can run again          hour, day or week
+                       │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
+                       │                                                   Chief · atlas    ◆ Waiting for you [Review]█
+                       │  New Bot                 Open the Board           Support · atlas                   ✓ Working█
+                       │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting█
+                       │  on your computers       and displays side by     Ledger · cinder                    ! Paused█
+                       │                          side                     Scout · cinder                       · Idle█
+Account                │
+ Plans & Billing       │  New script              New schedule
+ Referrals             │  Saved commands you can  Run something every
+ Keys and tokens       │  run again               hour, day or week
  API                   │
- Notifications      26 │                                                 MORE
- Account               │                                                 Open Keys and tokens  Open Vault
-                       │                                                 Connect an AI model  Get another computer
+ Notifications      26 │  MORE
+ Account               │  Open Keys and tokens  Open Vault
+                       │  Connect an AI account  Get another computer
  + Rent servers        │
- Guide                 │  ── Bots ───────────────────────── View all › ─ ── Billing ───────────────────── View all › ─
- Support             2 │    Chief · atlas     ◆ Waiting for you [Review] $42.50
-                       │    Support · atlas                    ✓ Working Wallet balance
-hub.example.test       │    Digest · atlas          i 2 messages waiting
+ Guide                 │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─
+ Support             2 │  $42.50                                         ✗ Computer atlas stopped          19 days ago
+                       │  Wallet balance                                 ✓ Payment received for borealis   19 days ago
+hub.example.test       │                                                 ! Server cedar rental ends in 3 days
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

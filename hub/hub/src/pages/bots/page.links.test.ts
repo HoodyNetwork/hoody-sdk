@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { computerSel } from '@core';
 import type * as Kit from '@kit';
 import type { PageLink } from '@kit';
 import { links as computersLinks } from '../computers/links';
@@ -23,7 +24,7 @@ vi.mock('@kit', async (orig) => {
   };
 });
 
-const HANDLE = 'atlas.tlas';
+const HANDLE = computerSel({ id: 'c-atlas', name: 'atlas' });
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 
 async function openRowMenu() {

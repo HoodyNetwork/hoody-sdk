@@ -14,5 +14,9 @@
   "head.change": "변경",
   "head.model": "모델: {{name}}. 모델 또는 추론 수준을 변경해요.",
   "head.model.unnamed": "Hoody AI",
-  "head.meta": "채팅 실행 위치"
+  "head.meta": "채팅 실행 위치",
+  "head.computerState.running": ", 실행 중",
+  "head.computerState.stopped": ", 중지됨",
+  "head.computerState.starting": ", 시작 중",
+  "head.computerState.attention": ", 확인 필요"
 }

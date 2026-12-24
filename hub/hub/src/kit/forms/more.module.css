@@ -317,8 +317,13 @@
 
 .optionLabel {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sp-1);
+}
+
+/* The icon is centred on the label's first line; beside a label of two lines it hung between them. */
+.optionLabel > svg {
+  margin-block-start: calc((1lh - var(--icon-sm)) / 2);
 }
 
 /* RadioGroup: a label with an aside (Option.aside) at the end of the same row; on a narrow row the aside wraps under
@@ -388,8 +393,14 @@
   column-gap: var(--sp-5);
 }
 
+/* Side by side the choices stand further apart than a dot from its own words, or the second dot reads as the first
+   choice's end. Cards keep the gap their columns are counted with. */
 [aria-orientation=horizontal] > .radios {
   flex-flow: row wrap;
+}
+
+[aria-orientation=horizontal] > .radios:not(.radioCards) {
+  column-gap: var(--sp-5);
 }
 
 /* An option's reveal: right under the selected option, its start lined up with the option's label (past the dot). */

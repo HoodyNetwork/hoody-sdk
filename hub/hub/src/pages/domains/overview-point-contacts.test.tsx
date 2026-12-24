@@ -353,7 +353,7 @@ describe('point at a computer', () => {
   it('the computer opens its page and the web address opens the site', async () => {
     await renderPage(page, { path: '/domains/ada.dev?tab=point' });
     const computer = await screen.findByRole('link', { name: /atlas/ }, { timeout: 5000 });
-    expect(computer.getAttribute('href') ?? '').toContain('/computers?sel=atlas.00a1');
+    expect(computer.getAttribute('href') ?? '').toContain(`/computers?sel=atlas.${ATLAS.slice(-12)}`);
     expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === 'https://www.ada.dev')).toBe(true);
   });
   it('a paused domain\'s point fields rest', async () => {
@@ -368,6 +368,7 @@ describe('point at a computer', () => {
     const user = userEvent.setup();
     await waitFor(() => expect(isOff(screen.getAllByRole('button', { name: strings['point.stop'] })[0]!)).toBe(false));
     await user.click(screen.getAllByRole('button', { name: strings['point.stop'] })[0]!);
-    expect(await screen.findByText(sub(strings['point.stopBodyCustomRedirect'], { name: 'ada.dev' }))).toBeTruthy();
+    // The sample account's limits offer no new redirect.
+    expect(await screen.findByText(sub(strings['point.stopCustomRedirect'], { name: 'ada.dev' }))).toBeTruthy();
   });
 });

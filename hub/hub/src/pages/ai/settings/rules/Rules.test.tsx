@@ -12,6 +12,7 @@ import { queryClient, refreshFresh, sourceReads, useCurrentComputer, useRealms }
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
 import type { LeaseHandle, LeaseManager, LeaseRef } from '@kit';
 import stateStrings from '@kit/states/strings.en.json';
+import overlayWords from '@kit/overlays/strings.en.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlaceBar, PlaceProvider } from './Place';
 import { RulesSection } from './Rules';
@@ -1252,6 +1253,33 @@ describe('rules: the Tools and Agents pickers', () => {
     await flush();
     expect(writes()).toHaveLength(1);
     expect(JSON.parse(bytes(writes()[0]!.body.rules))[2]).toMatchObject({ agents: [] });
+  });
+
+  it('closing asks for what was typed (a name added, or still in the field), never for a pick from the list', async () => {
+    const cancel = () => within(screen.getByRole('dialog', hidden)).getByRole('button', { ...hidden, name: overlayWords.cancel });
+    let dlg = await openAdd();
+    await pick(dlg, strings['dlg.toolsPick'], 'bash');
+    await userEvent.click(cancel());
+    await flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const again = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: strings.add }));
+      const d = await screen.findByRole('dialog');
+      await flush();
+      return d;
+    };
+    dlg = await again();
+    await typeOther(dlg, strings['dlg.toolsPick'], 'mcp__gh__push');
+    await userEvent.click(cancel());
+    expect(within(dlg).getByRole('alert')).toHaveTextContent(overlayWords.discardAsk);
+    await userEvent.click(within(dlg).getByRole('button', { name: overlayWords.discard }));
+    await flush();
+    dlg = await again();
+    // Refused by the field: the text was never added and would go with the dialog.
+    await userEvent.type(within(dlg).getByRole('combobox', { name: new RegExp(`^${strings['dlg.agentsPick']}`) }), 'Bad Name!');
+    await userEvent.click(cancel());
+    expect(within(dlg).getByRole('alert')).toHaveTextContent(overlayWords.discardAsk);
+    expect(writes()).toHaveLength(0);
   });
 
   it('a name typed twice is one tag and is sent once (the checker reads the names as a set)', async () => {

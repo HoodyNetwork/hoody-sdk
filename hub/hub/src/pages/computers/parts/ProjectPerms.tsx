@@ -9,8 +9,8 @@
 // only switch tabs; Access rules is one section whose Verdict says what holds now, with the change under it; People and
 // Computers are each one section holding one table. A section shows at most one Band: several things to say at once
 // are its sentences, each in its own span (tests and readers find each sentence whole).
-import { useCan, useCore } from '@core';
-import { AnatomySection, Band, Button, createColumnHelper, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, Row, Stack, statusPillMetrics, StatusPill, Tabs, Tag, useStrings, Verdict, VerdictMark, type Fact, type RowActionEntry, type SectionState, openOutside } from '@kit';
+import { computerShownState, hostEnv, useCan, useCore } from '@core';
+import { AnatomySection, Band, Button, ComputerStatePill, createColumnHelper, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, Row, RowNote, Stack, statusPillMetrics, Tabs, Tag, useComputerStateWord, useStrings, Verdict, VerdictMark, type Fact, type RowActionEntry, type SectionState, openOutside } from '@kit';
 import { useEffect, useState } from 'react';
 import { useMembers, useProjectComputerList, useProjectRules } from '../data';
 import strings from '../strings.en.json';
@@ -18,7 +18,7 @@ import type { Computer, Project } from '../types';
 import { summaryOf } from './access.logic';
 import accStrings from './AccessDrawer.strings.en.json';
 import { AccessDrawer, RulesFacts, RulesSummaryText, useExplainProject } from './AccessDrawer';
-import { DOCS_PERMISSIONS, OutsideTag, STATE_TONE } from './Bits';
+import { DOCS_PERMISSIONS, OutsideTag } from './Bits';
 import { bucket } from '../logic';
 import { Line } from './PartBits';
 import { ProjectPeople } from './ProjectPeople';
@@ -97,11 +97,13 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
     { label: t('pp.ov.fact.realms'), value: t('pp.ov.realms.value') },
   ];
 
+  const web = hostEnv().browserPage === true;
   const overview = (
     <AnatomySection
       id="pp-glance"
       title={t('pp.ov.glance')}
-      description={t('pp.ov.lede')}
+      // What a project does, in a sentence: over the facts on the web, under them in a terminal (the facts come first there).
+      {...(web ? { description: t('pp.ov.lede') } : {})}
       // What the Agent is given (a privacy promise), shown with its action only.
       {...(explain.action ? { promise: t('pp.ov.explainPromise') } : {})}
       actions={{
@@ -124,6 +126,7 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
       state={{ kind: 'ready' }}
     >
       <Facts items={glance} layout="spec" featured={0} columns={1} label={t('pp.ov.glance')} />
+      {web ? null : <RowNote>{t('pp.ov.lede')}</RowNote>}
     </AnatomySection>
   );
 
@@ -223,6 +226,7 @@ function ProjectComputers({ project, account, owner, list, projectHas, onDeleteE
   const canAccess = useCan('resources.proxy_aliases');
   const canDelete = useCan('computers.delete');
   const [accessFor, setAccessFor] = useState<ProjectComputer | null>(null);
+  const stateWord = useComputerStateWord();
   const title = t('pp.cx.title', { name: project.name });
   if (!account) return <Band size="table">{t('pp.cx.cantRead.key')}</Band>;
   // A read paused offline is not current: cached rows are never shown as what holds now.
@@ -260,11 +264,8 @@ function ProjectComputers({ project, account, owner, list, projectHas, onDeleteE
     col.display({
       id: 'state',
       header: t('pp.cx.col.state'),
-      meta: { size: 'fit', fitMetrics: statusPillMetrics(true), minWidth: 100, list: 'status', label: t('pp.cx.col.state'), fitText: (r: ProjectComputer) => t(`state.${bucket(r.status)}`) },
-      cell: (x) => {
-        const b = bucket(x.row.original.status);
-        return <StatusPill tone={STATE_TONE[b] ?? 'neutral'} dot>{t(`state.${b}`)}</StatusPill>;
-      },
+      meta: { size: 'fit', fitMetrics: statusPillMetrics(true), minWidth: 100, list: 'status', label: t('pp.cx.col.state'), fitText: (r: ProjectComputer) => stateWord(computerShownState(r)) },
+      cell: (x) => <ComputerStatePill state={computerShownState(x.row.original)} />,
     }),
     col.display({
       id: 'by',

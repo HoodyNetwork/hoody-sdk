@@ -20,7 +20,7 @@ import { PALETTE } from '../../core/realm';
 import { RE24 } from '../../core/realm-id';
 import type { KeyValueStore } from '../../core/host-env';
 import { DRAFTS_MAX, SCRIPT_ASKS_MAX, validDraftRecord, validScriptAsk } from '../../core/script-asks';
-import { okHandle, okRealm, seg } from '../../ask/journal';
+import { okHandle, okRealm, seg, type Entry, type JRec, type Kind } from '../../ask/journal';
 import { validRec } from '../../ask/logic';
 import { SECRET_SHAPED } from './secret-shaped';
 
@@ -159,9 +159,17 @@ const leaseHandles = (o: unknown): string[] => {
   return out;
 };
 const AI_KEY = /^hx-[0-9a-f]{24,32}$/, AI_ID = /^[\x21-\x7e]{1,128}$/;
-const AI_KINDS: readonly unknown[] = ['create', 'turn', 'message', 'interrupt', 'stop', 'decision', 'answer'];
+// The names below are the journal's own types, each named once: a field or kind added there and not here fails the type check, where
+// it would else refuse every request that carries it (an answer to any approval, once).
+const allOf = (o: Record<string, true>): readonly string[] => Object.keys(o);
+const AI_KINDS: readonly unknown[] = allOf({ create: true, turn: true, message: true, interrupt: true, stop: true, decision: true, answer: true } satisfies Record<Kind, true>);
+const AI_ENTRY_FIELDS = allOf({ k: true, kind: true, h: true, r: true, s: true, c: true, ct: true, g: true, gn: true, turn: true, inc: true, explicit: true, f: true, at: true } satisfies Record<Exclude<keyof Entry, 'm' | 'ci'>, true>);
+/** What an entry says about its approval or question, only beside that one's id (`g`): the turn it stopped, the agent's run, and on a
+ *  message that it skips the question on purpose. A field the door stores and this does not name refuses EVERY such request. */
+const aiGate = (v: Record<string, unknown>): boolean => (v.g !== undefined || (v.turn === undefined && v.inc === undefined && v.explicit === undefined))
+  && opt(v.turn, seg) && opt(v.inc, seg) && opt(v.explicit, (x) => x === true && v.kind === 'message');
 /** One request entry (journal/types.ts Entry as the door stores it; entries.ts validEntry), under its own name "<h>:<k>". */
-const aiEntry = (name: string, v: unknown): boolean => isObj(v) && only(v, ['k', 'kind', 'h', 'r', 's', 'c', 'ct', 'g', 'gn', 'f', 'at'])
+const aiEntry = (name: string, v: unknown): boolean => isObj(v) && only(v, AI_ENTRY_FIELDS) && aiGate(v)
   && typeof v.k === 'string' && AI_KEY.test(v.k) && AI_KINDS.includes(v.kind) && okHandle(v.h) && okRealm(v.r) && (v.s === null || seg(v.s))
   && typeof v.c === 'string' && AI_KEY.test(v.c) && seg(v.ct) && opt(v.g, (x) => str(x, 256)) && opt(v.gn, count) && opt(v.f, (x) => x === 1) && time(v.at)
   && name === `${v.h}:${v.k}`;
@@ -173,7 +181,18 @@ const leaseName = (name: string): boolean => { for (let at = name.indexOf(':'); 
 const aiLeases = (text: string): boolean => partitionedDoc(text, (m) => isObj(m) && Object.keys(m).length <= 1024
   && Object.entries(m).every(([name, id]) => typeof id === 'string' && AI_ID.test(id) && leaseName(name)), leaseHandles);
 /** The journal's own fields on a record (records.ts JRec); every other field is the dock record's (logic.ts AskRecord). */
-const AI_REC_FIELDS: readonly string[] = ['p', 'c', 'r', 's', 't', 'k1', 'k2', 'rc', 'n', 'at', 'i', 'q', 'ph', 'l', 'k3', 'c3', 'w', 'wf', 'kw', 'kwf', 'u', 'dk', 'na', 'fk', 'da', 'dg', 'dr', 'h', 'kp', 'xb', 'xs', 'rp'];
+const AI_REC_FIELDS = allOf({
+  p: true, c: true, r: true, s: true, t: true, k1: true, k2: true, rc: true, n: true, at: true, i: true, q: true, ph: true, l: true, k3: true, c3: true, w: true, wf: true,
+  kw: true, kwf: true, u: true, dk: true, na: true, fk: true, da: true, dg: true, dr: true, h: true, kp: true, xb: true, xs: true, rp: true, results: true,
+} satisfies Record<Exclude<keyof JRec, 'gateAttempts'>, true>);
+type Result = NonNullable<JRec['results']>[string];
+/** What became of a settled request (records.ts RequestResult), by its key: a state, ids and two fixed words, never the agent's text.
+ *  No count here: the journal keeps them as long as the chat's record, and the store bounds the whole value. */
+const AI_STATES: readonly unknown[] = allOf({ settled: true, superseded: true, dismissed: true, committed: true, refused: true, admitted: true } satisfies Record<Result['state'], true>);
+const AI_RESULT_FIELDS = allOf({ state: true, reason: true, command: true, turn: true, how: true } satisfies Record<keyof Result, true>);
+const aiResults = (v: unknown): boolean => opt(v, (m) => isObj(m) && Object.entries(m).every(([k, x]) => AI_KEY.test(k)
+  && isObj(x) && only(x, AI_RESULT_FIELDS) && AI_STATES.includes(x.state) && opt(x.reason, (y) => y === 'hook' || y === 'withdrawn')
+  && opt(x.command, seg) && opt(x.turn, seg) && opt(x.how, (y) => y === 'next_step' || y === 'new_turn')));
 const AI_KEY32 = /^hx-[0-9a-f]{32}$/, AI_REQ = /^hx-[0-9a-f]{24}$/;
 const aiKey = (x: unknown): boolean => typeof x === 'string' && AI_KEY32.test(x);
 const aiReq = (x: unknown): boolean => typeof x === 'string' && AI_REQ.test(x);
@@ -192,8 +211,8 @@ const aiRecord = (id: string, v: unknown): boolean => {
   for (const k of ['kp', 'xb', 'rp', 'w', 'wf'] as const) if (!opt(v[k], (x) => x === true)) return false;
   for (const k of ['k3', 'kw', 'kwf', 'dk', 'na'] as const) if (!listOfKeys(v[k])) return false;
   if (!opt(v.dg, (l) => Array.isArray(l) && l.length <= 64 && l.every(seg)) || !opt(v.u, seg)) return false;
-  if (!mapOf(v.c3, aiKey, seg) || !mapOf(v.da, seg, aiReq) || !mapOf(v.dr, seg, aiReq)) return false;
-  if (!opt(v.fk, (f) => isObj(f) && ((only(f, ['s', 'i']) && seg(f.s) && (f.i === null || count(f.i))) || (only(f, ['s', 'i', 'bad']) && f.s === '' && f.i === null && f.bad === true)))) return false;
+  if (!aiResults(v.results) || !mapOf(v.c3, aiKey, seg) || !mapOf(v.da, seg, aiReq) || !mapOf(v.dr, seg, aiReq)) return false;
+  if (!opt(v.fk, (f) => isObj(f) && ((only(f, ['s', 'i']) && seg(f.s) && (f.i === null || count(f.i))) || (only(f, ['s', 'i', 'on']) && seg(f.s) && f.i === null && f.on === 'llm') || (only(f, ['s', 'i', 'bad']) && f.s === '' && f.i === null && f.bad === true)))) return false;
   return opt(v.xs, (x) => typeof x === 'string' && AI_ID.test(x)) && id === `${v.h}|${r.r}|${r.s ?? 'create:' + r.k1}`;
 };
 /** hub_ai_journal_v1: the stored chats, one record per chat (records.ts: JOURNAL_RECS chats plus MARKS_MAX markers and FORKS_MAX forks). */

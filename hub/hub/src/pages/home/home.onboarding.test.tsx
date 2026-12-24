@@ -54,7 +54,7 @@ describe('onboarding', () => {
 
   it('is stored once a first-run setup state answers', async () => {
     await renderPage(page, { state: 'invite', realm: 'all' });
-    await screen.findByText(strings['setup.invite.title']);
+    await screen.findByLabelText(strings['setup.invite.field']);
     await waitFor(() => expect(flags).toContain('onboarding'));
   });
 });
@@ -64,8 +64,6 @@ describe('an account-wide list read only in part', () => {
     shared: false,
     realm: { id: 'r', name: 'R', all: false },
     computers: [],
-    facts: { computer: null, key: null },
-    checklistHidden: false,
     onboarding: false,
     introHidden: false,
     listWhole: false,

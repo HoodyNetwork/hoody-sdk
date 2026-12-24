@@ -11,7 +11,8 @@
 //     dev server keeps a reload's choices). o.storage seeds values after that.
 //   - It refuses (throws FIXTURES_REFUSED, nothing cleared) on a live page: a production build or a page where the
 //     real shared.js is loaded.
-import { aliasesReply, coreFixtures, fixtureRealmCap, worldAliases, worldUsage } from './fixtures';
+import { aliasesReply, coreFixtures, fixtureReadyTheme, fixtureRealmCap, worldAliases, worldUsage } from './fixtures';
+import { projectReadyTheme } from './hubReadyTheme';
 import { parseRealmCap, REALM_CAP_FIELD } from './realmLimit';
 import { hostEnv, localStore } from './host-env';
 import { bump, setIdentity } from './ctx';
@@ -129,5 +130,10 @@ export function bootFixtureCore(o: FixtureBootOptions = {}): FixtureTransport {
     cap: realms ? null : parseRealmCap({ [REALM_CAP_FIELD]: fixtureRealmCap() }),
   });
   setIdentity({ id: W.account.id, username: W.account.username, email: W.account.email, banned: false });
+  // The account's ready-made theme the address asks for (`?ready-theme=`, fixtures.ts), projected as live's boot
+  // projects its /auth/me answer (lifecycle.ts): this boot sets the identity itself and reads no /auth/me. Without
+  // the parameter nothing is projected, so every other fixture page boots as before.
+  const ready = fixtureReadyTheme();
+  if (Object.keys(ready).length > 0) projectReadyTheme(W.account.id, { data: ready });
   return t;
 }

@@ -16,7 +16,7 @@ On atlas ▾             │   Warn me when the disk fills up                   
  Logs                  │                                                                                              █
  Tunnels               │  / Search                   Status ▾  Computer ▾                                             █
  Notes                 │  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                             █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │      Script ↑                                 Status               Address                   █
                        │  ▾ atlas · 7                                                                                 █
                        │  ▌   Daily digest  Idea                       ● Working            /daily-digest            ⋯█

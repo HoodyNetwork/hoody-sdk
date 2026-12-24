@@ -16,25 +16,25 @@ On atlas ▾             │    bare-metal server that allows them.
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Tunnels               │  VMs need a bare-metal server, with KVM on for the computer.
  Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │
-▌VMs                   │  Run VMs on this computer        Off
-                       │  This server does not allow
-                       │  VMs, so KVM cannot be turned
-                       │  on.
+ AI    Waiting for you │
+▌VMs                   │  Run VMs on this computer                     Off
+                       │  This server does not allow VMs, so KVM
+                       │  cannot be turned on.
                        │
                        │
                        │  Room for VMs
-Account                │  Server          Bare metal                      Free disk       410 GB
- Plans & Billing       │  Memory for VMs  ░░░░░░░░░ 0 B of 16 GB in use
+                       │  Server          Bare metal                      Free disk       410 GB
+Account                │  Memory for VMs  ░░░░░░░░░ 0 B of 16 GB in use
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
- API                   │
- Notifications      26 │  Questions
- Account               │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
- + Rent servers        │  ▸ How do I see a VM's screen?
- Guide                 │  ▸ How do I install Windows?
- Support             2 │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
-hub.example.test       │  ▸ Is the console line a terminal?
+ API                   │  Questions
+ Notifications      26 │  ▸ What is a VM?
+ Account               │  ▸ Why can't my computer run VMs?
+                       │  ▸ How do I see a VM's screen?
+ + Rent servers        │  ▸ How do I install Windows?
+ Guide                 │  ▸ How do I reach a website that runs in a VM?
+ Support             2 │  ▸ Why did my VM stop or not start?
+                       │  ▸ Is the console line a terminal?
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

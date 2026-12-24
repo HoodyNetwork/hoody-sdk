@@ -27,8 +27,8 @@ describe('every option is placed once', () => {
       expect(BOARD_OWNED).not.toContain(id);
     }
   });
-  it('the counts are the catalogue\'s: terminal 34, display 38, files 16, browser 2, code 6, sqlite 4, notes 9', () => {
-    expect(Object.fromEntries(TILE_PROGRAMS.map((p) => [p, placed(p).length]))).toEqual({ terminal: 34, display: 38, files: 16, browser: 2, code: 6, sqlite: 4, notes: 9 });
+  it('the counts are the catalogue\'s: terminal 34, display 37, files 16, browser 2, code 6, sqlite 4, notes 9', () => {
+    expect(Object.fromEntries(TILE_PROGRAMS.map((p) => [p, placed(p).length]))).toEqual({ terminal: 34, display: 37, files: 16, browser: 2, code: 6, sqlite: 4, notes: 9 });
   });
   it('the section ids and their order are the doc\'s', () => {
     const order = (p: (typeof TILE_PROGRAMS)[number]) => [...Object.keys(placementOf(p).sections), 'advanced'];
@@ -42,7 +42,7 @@ describe('every option is placed once', () => {
   });
   it('the doc\'s per-section counts hold', () => {
     const counts = (p: (typeof TILE_PROGRAMS)[number]) => ({ ...Object.fromEntries(Object.entries(placementOf(p).sections).map(([k, v]) => [k, v.length])), advanced: placementOf(p).advanced.length });
-    expect(counts('display')).toEqual({ quality: 5, desktop: 4, look: 3, input: 7, sharing: 4, viewer: 7, advanced: 8 });
+    expect(counts('display')).toEqual({ quality: 5, desktop: 4, look: 3, input: 7, sharing: 3, viewer: 7, advanced: 8 });
     expect(counts('files')).toEqual({ opens: 3, listing: 2, look: 4, parts: 6, advanced: 1 });
     expect(counts('code')).toEqual({ opens: 2, startup: 3, advanced: 1 });
     expect(counts('sqlite')).toEqual({ opens: 1, database: 1, look: 1, advanced: 1 });

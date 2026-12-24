@@ -42,6 +42,19 @@ describe('steady working bar', () => {
     expect(r.wake).toBeNull();
   });
 
+  it('a bar that leaves keeps the last words drawn, never an earlier step of the same line', () => {
+    const at = (n: number): BarPhase => ({ k: 'working', on: `Running nightly-check, step ${n} of 3` });
+    let s = stepSteady(STEADY_NONE as SteadyState, at(1), 0, workWord).s;
+    s = stepSteady(s, at(3), 1000, workWord).s;
+    // The same facts in a new object change nothing (the host makes one on every drawing).
+    expect(stepSteady(s, at(3), 1010, workWord).s).toBe(s);
+    s = stepSteady(s, null, 1020, workWord).s;
+    expect(s.shown).toEqual(at(3));
+    // The run is over and the turn thinks on: the run's words do not come back.
+    s = stepSteady(stepSteady(s, thinking, 1100, workWord).s, null, 1200, workWord).s;
+    expect(s.shown).toEqual(thinking);
+  });
+
   it('a line stands at least HOLD_MS: a step that ends at once does not flash its words', () => {
     const seen = play([[0, thinking], [100, step], [250, thinking], [400, writing]], 3000);
     // Thinking stands until the hold ends, then the newest line is shown (the step that came and went is never drawn).

@@ -7,7 +7,9 @@ import type { Overview } from '../data';
 import { usePageTarget } from './usePageTarget';
 import s from './parts.module.css';
 
-export function EmptyRealm({ realm }: { realm: Overview['realm'] }) {
+/** `quiet`: the Start here card holds the screen's one primary button. `offered`: that button is Get a computer, so this
+ *  says only that there is none. */
+export function EmptyRealm({ realm, quiet = false, offered = false }: { realm: Overview['realm']; quiet?: boolean; offered?: boolean }) {
   const t = useStrings(strings);
   // Get a computer opens the create form when this load serves Computers; usePageTarget gives nothing otherwise.
   const get = usePageTarget('computers', computers.create);
@@ -20,8 +22,8 @@ export function EmptyRealm({ realm }: { realm: Overview['realm'] }) {
         title={realm.all ? t('empty.titleAll') : t('empty.title', { realm: realm.name })}
         body={realm.all ? t('empty.bodyAll') : t('empty.body')}
         action={
-          get && (
-            <LinkButton variant="primary" icon={get.asPage ? undefined : 'plus'} iconEnd={get.asPage ? 'arrow-right' : undefined} href={get.href}>
+          !offered && get && (
+            <LinkButton variant={quiet ? 'secondary' : 'primary'} icon={get.asPage ? undefined : 'plus'} iconEnd={get.asPage ? 'arrow-right' : undefined} href={get.href}>
               {get.asPage ? t('intro.openPage') : t('action.getComputer')}
             </LinkButton>
           )

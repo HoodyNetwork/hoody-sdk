@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › web-1
  web-1  ● Running                                               Shut down   [⋯]
  A VM inside atlas.
@@ -6,7 +6,7 @@
  ───────────━━━━━━━━───────────────────────────────────────────────────────────
  ── Screen ⓘ ───────────────────────────────────────── [Ctrl+Alt+Del] [Enter] ─
 
- Screen address                  https://••••  ⧉ copy
+ Screen address                      https://••••  [copy]
  ┌────────────────────────────────────────────────────────────────────────────┐
  │ ⇗ A VM's screen is a picture, and a terminal cannot draw it.               │
  │ Open the screen on the web:                                                │

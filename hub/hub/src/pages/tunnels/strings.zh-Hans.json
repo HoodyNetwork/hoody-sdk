@@ -54,6 +54,7 @@
   "count_other": "{{count}} 条记录",
   "noMatch": "没有匹配的连接项",
   "access.line": "任何拿到地址的人都能打开它，除非这台电脑的访问设置另有限制。",
+  "access.who": "谁可以打开",
   "access.settings": "访问设置",
   "access.keys": "密钥",
   "pull.line": "这台电脑上的程序通过此私有地址访问设备上的服务。",

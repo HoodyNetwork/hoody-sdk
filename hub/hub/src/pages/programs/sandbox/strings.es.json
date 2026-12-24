@@ -235,7 +235,7 @@
   "sb.err.tmpNeedsPrivate": "Activa la carpeta temporal propia para fijar su tamaño.",
   "np.new": "Nuevo programa",
   "np.title": "Nuevo programa",
-  "np.sub": "Agregar programa lo guarda. Ejecutar ahora lo inicia una sola vez.",
+  "np.sub": "Ejecuta un comando tuyo en esta computadora, en segundo plano.",
   "np.mode": "Cómo se ejecuta",
   "np.mode.keep": "Conservar",
   "np.mode.keep.d": "Se guarda en esta computadora. Inícialo cuando quieras o al encender la computadora.",

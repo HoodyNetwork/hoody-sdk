@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │   Chats   Agents   Automations   Knowledge  ▌Settings
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
@@ -11,30 +11,30 @@
                        │  The │ ──────────────────────────────────────────────────────── │.                        █
 On atlas ▾             │  ────│ Anything using this account stops working. Nothing       │─────────────────────────█
  Programs              │      │ switches to another AI by itself.                        │                         █
- Schedules             │  AI h│                                                          │                 [Change]█
+ Schedules             │  AI h│                                                          │luded           [Change] █
  Scripts               │  The │ • 1 Bot uses this account.                               │                         █
- Logs                  │  ever│ • Agents with their own model on this account: reviewer. │                         █
- Tunnels               │  comp│                                                          │                         ▀
- Notes                 │      │ ◷ This may have gone through                             │
-▌AI                    │  Bots│ Stop tracking only if it did not go through.             │                 [Change]
- VMs                   │  Bots│                                                          │
+ Logs                  │  this│ • Agents with their own model on this account: reviewer. │                         █
+ Tunnels               │      │                                                          │                         ▀
+ Notes                 │  Bots│ ◷ This may have gone through                             │luded           [Change]
+▌AI    Waiting for you │  Bots│ Stop tracking only if it did not go through.             │
+ VMs                   │      │                                                          │
                        │      │ [Check again]                                            │
                        │      │ Stop tracking                                            │
-                       │      │                                                          │
-                       │  ── A│                                   [Cancel]  [Remove key] │─────────────────────────
-                       │  The └──────────────────────────────────────────────────────────┘s.
-                       │  / Search                                                          2 accounts  [↻ Refresh]
-Account                │
- Plans & Billing       │    Provider                 How it connects         Status               Used by
- Referrals             │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
- Keys and tokens       │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+                       │  ── A│                                                          │─────────────────────────
+                       │  The │                                   [Cancel]  [Remove key] │s.
+                       │  / Se└──────────────────────────────────────────────────────────┘  2 accounts  [↻ Refresh]
+                       │
+Account                │    Provider                 How it connects         Status               Used by
+ Plans & Billing       │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
+ Referrals             │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+ Keys and tokens       │
  API                   │
- Notifications      26 │
- Account               │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
-                       │  Use your own Claude plan through Claude Code on this computer.
- + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │
- Support             2 │  Claude Code on this computer    [Open a terminal to install] Do it myself
-                       │  Claude Code is not installed
-hub.example.test       │
+ Notifications      26 │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+ Account               │  Use your own Claude plan through Claude Code on this computer.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │  Claude Code on this computer                   [Open a terminal to install] Do it myself
+ Support             2 │  Claude Code is not installed
+                       │
+hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
  Page shortcuts paused

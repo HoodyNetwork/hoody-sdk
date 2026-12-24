@@ -10,6 +10,7 @@
   "mp.state.unknown": "Belirlenemedi",
   "mp.setup": "Bu modeli kullanmak için {{provider}} kurulumunu yapın",
   "mp.setupNone": "Bu modeli kullanmak için yapay zeka sayfasında {{provider}} bağlantısını kurun",
+  "mp.setupNoneOn": "Bu modeli kullanmak için üst çubuktan {{computer}} bilgisayarını seçin ve yapay zeka sayfasında {{provider}} bağlantısını kurun",
   "mp.current": "Mevcut",
   "mp.default": "Bu bilgisayarın varsayılanı",
   "mp.recommended": "Önerilen",

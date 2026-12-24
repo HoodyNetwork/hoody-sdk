@@ -1,11 +1,12 @@
 // Playwright: a workflow run's detail on the fixtures. All runs opens a run's detail with its steps; a
-// failed run offers Resume and a running one Cancel run, each asking first in a confirm that fits a phone and a desktop with
+// failed run offers Resume and a running one Stop run, each asking first in a confirm that fits a phone and a desktop with
 // no sideways scroll; axe finds nothing in the detail or the confirm. Resume spends and Cancel stops a run, so the sends are
 // covered by the unit tests over a fake agent (Runs.test.tsx, runActions.test.ts); here the confirm is dismissed.
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 import { links } from './links';
+import resultStrings from './auto/workflows/RunResult.strings.en.json';
 import strings from './auto/workflows/Runs.strings.en.json';
 
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, n: string) => v[n] ?? '');
@@ -39,7 +40,18 @@ for (const v of [
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(dialog).toBeHidden();
     });
-    test('a running run asks before Cancel run, and offers no Resume', async ({ page }) => {
+    test("a finished run shows its result, and a step's output opens under its row", async ({ page }) => {
+      await open(page, 'run-review');
+      await expect(page.getByText('The change is ready: 4 files read, 12 tests passed.')).toBeVisible();
+      await expect(page.getByText('approve', { exact: true })).toBeVisible();
+      await expect(page.getByText('12 passed', { exact: true })).toHaveCount(0);
+      const check = stepsOf(page).getByRole('row').filter({ hasText: 'check' });
+      await check.getByRole('button').click();
+      await expect(page.getByText('12 passed', { exact: true })).toBeVisible();
+      await expect(page.getByText(resultStrings.cut)).toBeVisible();
+      await test.step('no sideways scroll', () => noSideScroll(page));
+    });
+    test('a running run asks before Stop run, and offers no Resume', async ({ page }) => {
       await open(page, 'run-release');
       await expect(page.getByText(strings['steps.none'], { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: strings['act.resume'], exact: true })).toHaveCount(0);

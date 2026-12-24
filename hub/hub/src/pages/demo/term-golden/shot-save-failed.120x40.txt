@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Demo                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Demo                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Edit item                                                                            [× Close]
  Computers             │ The new name will appear in the list and in item details.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

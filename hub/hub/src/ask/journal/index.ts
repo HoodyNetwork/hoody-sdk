@@ -157,7 +157,7 @@ export class Journal {
   /** Whether a marker names session `sid` (records.ts `xs`): no chat of it is opened or sent to here. */
   sessionMarked(h: string, realm: string, sid: string): boolean { return this.records.markedSid(h, realm, sid); }
   /** The unresolved fork of a target in three states (records.ts lookupTarget). */
-  lookupTarget(h: string, realm: string, fk: { s: string; i: number | null }, acct: string): K1Lookup { return this.records.lookupTarget(h, realm, fk, acct); }
+  lookupTarget(h: string, realm: string, fk: { s: string; i: number | null; on?: 'llm' }, acct: string): K1Lookup { return this.records.lookupTarget(h, realm, fk, acct); }
   /** Every unresolved fork of the account, or null when it cannot be read now (records.ts forkRecords). */
   forkRecords(acct: string): JRec[] | null { return this.records.forkRecords(acct); }
   /** The "bound elsewhere" marker of a fork's create key, written again by the press that holds its target lock while the settlement is

@@ -61,7 +61,8 @@ describe('the geometry split', () => {
   });
   it('the shell frame is kept: the bar height, the sidebar and rail widths, the content width', () => {
     for (const n of ['--topbar-h', '--topbar-zone-pad', '--topbar-zone-inset', '--sidebar-w', '--rail-w', '--bottom-nav-h', '--content-max']) expect(seedMaySet(n), n).toBe(false);
-    for (const n of ['--bw', '--pad-card', '--gap-actions', '--fs-xl']) expect(seedMaySet(n), n).toBe(true);
+    for (const n of ['--bw', '--pad-card', '--gap-actions', '--fs-xl', '--r-card']) expect(seedMaySet(n), n).toBe(true);
+    expect(seedMaySet('--r-card-x')).toBe(false);
     expect(seedMaySet('--bw-notice')).toBe(false);
   });
   it('the page gutter, the drawer widths and foot, and the xs control height are kept', () => {

@@ -22,7 +22,7 @@
 // the realm and the agent, never kept in this component: leaving Settings and coming back (or the agent's own page, which holds
 // the same way) shows it again with Check again, and the row's Change stays off until a read-back shows the model or the
 // person stops tracking it after the banner's warning. Its readiness caveat is kept with the hold.
-import { Band, Button, ConfirmDialog, Drawer, EmptyState, ErrorState, ModelPickPanel, PanelSummary, ProviderMark, Row, SettingGroup, SettingRow, Skeleton, Stack, StatusPill, Tag, useModelCatalogue, useSearchParam, useStrings } from '@kit';
+import { Band, Button, ConfirmDialog, Drawer, EmptyState, ErrorState, ModelPickPanel, PanelSummary, ProviderMark, Row, SettingGroup, SettingRow, Skeleton, SpeedBars, Stack, StatusPill, Tag, useModelCatalogue, useSearchParam, useStrings } from '@kit';
 import { hostEnv, providers, type HandoffDest } from '@core';
 import { membershipState } from './modelAccounts';
 import { claudePlanOf, evidenceOfAi } from './model';
@@ -243,7 +243,10 @@ export function DefaultSection() {
               }
             >
               <Row gap={2} wrap>
-                <span>{modelLabel(m.named, r.spec)}</span>
+                <Row gap={1}>
+                  <span>{modelLabel(m.named, r.spec)}</span>
+                  <SpeedBars spec={r.spec} onOwn={held === null ? () => setPick(r.part) : undefined} />
+                </Row>
                 {model && (model.ready === 'needs_key' ? (
                   <StatusPill tone="warn" dot>{tagOf(model) || t('tag.unknown')}</StatusPill>
                 ) : (
@@ -353,6 +356,7 @@ export function DefaultSection() {
                   <span>{modelLabel(m.named, change.spec)}</span>
                 </span>
               }
+              beside={<SpeedBars spec={change.spec} />}
               meta={target ? { value: target.providerLabel } : undefined}
             >
               <Points className={s.list}>

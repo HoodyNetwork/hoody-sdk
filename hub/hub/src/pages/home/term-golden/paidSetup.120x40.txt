@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Setting up your paid server ─────────────────────────────────────────────────────────────█
- Email               3 │  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒█
- Domains               │  Your plan is in place. You can create your first computer as soon as the                    █
- Board                 │  server is ready.                                                                            █
- Demo                  │                                                                                              █
- Vault                 │  [Check again]                                                                               █
-                       │                                                                                              █
-On this computer       │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │  Your own computers in the cloud, each with an                                       [× Hide]█
- Schedules             │  AI agent. Reach them from anywhere.                                                         █
+ Bots                  │  ── Start here ──────────────────────────────────────────────────────────────── 0 of 3 done ─█
+ Email               3 │  1 Claim your server                                                                         █
+ Domains               │    In progress                                                                               █
+ Board                 │  2 Open your computer  After your server is there                                            █
+ Demo                  │  3 Make your first Bot  The last step                                                        █
+ Vault                 │                                                                                              █
+                       │  ── Setting up your paid server ─────────────────────────────────────────────────────────────█
+On this computer       │  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒█
+ Programs              │  Your plan is in place. You can create your first computer as soon as the                    █
+ Schedules             │  server is ready.                                                                            █
  Scripts               │                                                                                              █
- Logs                  │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
- Tunnels               │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
- Notes                 │                                                                                              █
- AI                    │  Open-source SDK and CLI                                                                     █
- VMs                   │                                                                                              █
-                       │  [Star on GitHub]                                                                            █
+ Logs                  │  [Check again]                                                                               █
+ Tunnels               │                                                                                              █
+ Notes                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ AI                    │  Your own computers in the cloud, each with an                                       [× Hide]█
+ VMs                   │  AI agent. Reach them from anywhere.                                                         █
                        │                                                                                              █
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  HOW HOODY FITS TOGETHER                                                                     █
+                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
                        │                                                                                              █
-                       │  1. Realms                                                                                   █
-Account                │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+                       │  Open-source SDK and CLI                                                                     █
+                       │                                                                                              █
+Account                │  [Star on GitHub]                                                                            █
  Plans & Billing       │                                                                                              █
- Referrals             │  2. Computers                                                                                █
- Keys and tokens       │     Real Linux machines that you own, each with its own address.                             █
+ Referrals             │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Keys and tokens       │  HOW HOODY FITS TOGETHER                                                                     █
  API                   │                                                                                              █
- Notifications      26 │  3. On each computer                                                                         █
- Account               │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
-                       │     there.                                                                                   █
- + Rent servers        │                                                                                              █
- Guide                 │  4. Bots                                                                                     █
- Support             2 │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the █
-                       │     API. They can ask you before risky steps.
-hub.example.test       │
+ Notifications      26 │  1. Realms                                                                                   █
+ Account               │     Separate spaces for work, a client or a project. The menu at the top picks one.
+                       │
+ + Rent servers        │  2. Computers
+ Guide                 │     Real Linux machines that you own, each with its own address.
+ Support             2 │
+                       │  3. On each computer
+hub.example.test       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

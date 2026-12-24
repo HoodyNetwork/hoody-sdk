@@ -42,6 +42,8 @@ export interface Change {
   outcome: OutcomeKind;
   /** A refusal's code: READ_BACK_FIRST means an earlier press may have gone through. */
   code?: string;
+  /** The API's limit of changes a minute refused it (429). */
+  limited?: true;
 }
 
 /** How many notices of a box the table reads (newest first). */
@@ -190,6 +192,7 @@ export function useMarkRead(): ChangeHook<[id: string]> & { forget: (shown: { id
       return {
         outcome: kindOf(r.outcome),
         ...(r.error?.code && { code: r.error.code }),
+        ...(r.error?.status === 429 && { limited: true }),
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- m.run is stable per mutation

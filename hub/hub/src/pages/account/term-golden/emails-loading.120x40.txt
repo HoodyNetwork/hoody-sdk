@@ -10,31 +10,31 @@
  Vault                 │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                 │█
                        │  │ ✓ Two-step sign-in is on.                                                             │█
 On atlas ▾             │  │ i 11 other browsers or devices are signed in.                                [Review] │█
- Programs              │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │  └───────────────────────────────────────────────────────────────────────────────────────┘▀
  Schedules             │
  Scripts               │  ── Profile ──────────────────────────────────────────────────────────────────────────────
  Logs                  │  ◷ Loading…
  Tunnels               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  Notes                 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- AI                    │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ AI    Waiting for you │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  VMs                   │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                        │
                        │
                        │  ── Password ─────────────────────────────────────────────────────────────────────────────
                        │
-                       │  Password                        …
+                       │  Password                                   …
                        │
 Account                │
  Plans & Billing       │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Referrals             │
- Keys and tokens       │  Two-step sign-in                ● On                        [New backup codes] [Turn off]
- API                   │  Signing in asks for a code      · Backup codes left: 8
- Notifications      26 │  from your authenticator app,
-▌Account               │  or a backup code.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │
- Guide                 │  Ask for a code when API keys    [■ on ]
- Support             2 │  change
-                       │  Creating an API key, or
-hub.example.test       │  changing its access settings,
+ Keys and tokens       │  Two-step sign-in                           ● On            [New backup codes] [Turn off]
+ API                   │  Signing in asks for a code from your       · Backup codes
+ Notifications      26 │  authenticator app, or a backup code.       left: 8
+▌Account               │  ─────────────────────────────────────────────────────────────────────────────────────────
+                       │
+ + Rent servers        │  Ask for a code when API keys change                                              [■ on ]
+ Guide                 │  Creating an API key, or changing its access settings, then needs a code from
+ Support             2 │  your authenticator app.
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -61,6 +61,10 @@ export interface TrackProps {
   defaultOpen?: string | null;
   /** The form variant: every step shows its body unframed; only the open step is framed. */
   flat?: boolean;
+  /** The steps side by side, for a flush card a page is about (Home's Start here): every step shows its body, the one in
+   *  state `now` or `wait` wide and on the card's own fill, the others on the bar grey. A narrow card stacks them. No step opens
+   *  or closes. A terminal draws the steps under each other, as `flat`. */
+  across?: boolean;
   /** Heading level of a step's name, 2-6 (3 by default). */
   level?: 2 | 3 | 4 | 5 | 6;
   /** Content supplied by the caller. */
@@ -73,6 +77,7 @@ interface StepCtx {
   n: number;
   open: boolean;
   flat: boolean;
+  across: boolean;
   level: 2 | 3 | 4 | 5 | 6;
   /** The person opened this step just now: its heading takes focus, as the row they pressed is gone. */
   focus: boolean;
@@ -87,25 +92,26 @@ function stepsOf(children: ReactNode): ReactElement<TrackStepProps>[] {
   return Children.toArray(children).filter((c): c is ReactElement<TrackStepProps> => isValidElement(c) && c.type === TrackStep);
 }
 
-function TrackRoot({ label, open, onOpen, onClose, defaultOpen, flat = false, level = 3, children, className }: TrackProps) {
+function TrackRoot({ label, open, onOpen, onClose, defaultOpen, across = false, flat = across, level = 3, children, className }: TrackProps) {
   const steps = stepsOf(children);
   const [own, setOwn] = useState<string | null>(() => (defaultOpen !== undefined ? defaultOpen : firstNowStep(steps.map((c) => c.props))));
   const [moved, setMoved] = useState<string | null>(null);
-  const current = open !== undefined ? open : own;
+  const current = across ? null : open !== undefined ? open : own;
   // A focus request lives for the one render that follows the press: the step it opened takes focus in that render's
   // effects (the one it closed, on its row, which replaces the head that was pressed); a request met later is dropped,
   // so a later programmatic open never steals focus.
   useEffect(() => {
     if (moved !== null) setMoved(null);
   }, [moved]);
-  return (
-    <ol className={cx(s.track, flat && s.flat, className)} aria-label={label}>
+  const list = (
+    <ol className={cx(s.track, flat && s.flat, across && s.across, className)} aria-label={label}>
       {steps.map((c, i) => {
         const id = c.props.id;
         const ctx: StepCtx = {
           n: i + 1,
           open: current === id,
           flat,
+          across,
           level,
           focus: moved === id,
           onOpen: () => {
@@ -130,12 +136,14 @@ function TrackRoot({ label, open, onOpen, onClose, defaultOpen, flat = false, le
       })}
     </ol>
   );
+  // Side by side the list answers to a width it does not set itself, so the box around it is the one measured.
+  return across ? <div className={s.acrossBox} data-track-across="">{list}</div> : list;
 }
 
 function Node({ state, n, optional, inline }: { state: TrackState; n: number; optional?: boolean; inline?: boolean }) {
   return (
     <span className={cx(s.node, optional && s.nodeOptional, inline && s.nodeInline)} aria-hidden="true">
-      {state === 'done' ? <Icon name="check" size="sm" /> : state === 'unknown' ? null : n}
+      {state === 'done' ? <Icon name="check" size="sm" /> : state === 'unknown' ? null : <span className={s.nodeNumber}>{n}</span>}
     </span>
   );
 }
@@ -162,7 +170,7 @@ function TrackStep({ id, state, tone, optional, name, result, why, tags, foot, c
     if (focus) (opened ? heading : rowButton).current?.focus();
   }, [focus, opened]);
   if (!ctx) return null;
-  const { n, open, flat, level, onOpen, onClose } = ctx;
+  const { n, open, flat, across, level, onOpen, onClose } = ctx;
   const H = `h${level}` as 'h3';
   const stateWord = t(`track.state.${state}`);
   const unknownTag = state === 'unknown' ? <Tag>{t('track.state.unknown')}</Tag> : null;
@@ -239,12 +247,14 @@ function TrackStep({ id, state, tone, optional, name, result, why, tags, foot, c
           {foot.say != null && <div className={s.say}>{foot.say}</div>}
           {(foot.primary != null || foot.secondary != null) && (
             <div className={s.actions}>
-              {foot.secondary}
+              {/* Side by side the buttons start at the step's text edge, the main one first. */}
+              {!across && foot.secondary}
               {foot.primary != null && (
                 <span className={s.primary} data-track-primary="">
                   {foot.primary}
                 </span>
               )}
+              {across && foot.secondary}
             </div>
           )}
         </div>
@@ -252,7 +262,7 @@ function TrackStep({ id, state, tone, optional, name, result, why, tags, foot, c
     </>
   );
   return (
-    <li className={li} data-step={id} data-state={state}>
+    <li className={li} data-step={id} data-state={state} aria-current={across && (state === 'now' || state === 'wait') ? 'step' : undefined}>
       <Node state={state} n={n} optional={optional} />
       {open ? (
         <div className={s.card} role="region" aria-labelledby={headId}>

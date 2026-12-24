@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                  ◆ Personal ▾  ● design ▾  [A]
+ Home                  │ Denver Studio                                                                        [× Close]
+▌Computers             │ Denver · Shared hardware
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ This server                                                                                  █
+ Domains               │ Room for 7 more computers.                                                                   █
+ Board                 │                                                                                              █
+ Demo                  │ ── Co┌──────────────────────────────────────────────────────────┐────────────────────────────█
+ Vault                 │ █████│ Rename server                                      Esc × │░░░░░░░░░░░░░░░░░░░░░ 1 of 8█
+                       │ █ des│ ──────────────────────────────────────────────────────── │                            █
+On design ▾            │      │ Use up to 48 characters. Changing the name leaves        │                            █
+ Programs              │      │ addresses and connections unchanged.                     │                            █
+ Schedules             │ ── Ab│                                                          │────────────────────────────█
+ Scripts               │ [Rena│ ✗ This didn't go through                                 │                            █
+ Logs                  │ Techn│ The name changed elsewhere. Review the current name and  │       paid-2e0a…1b0c [copy]█
+ Tunnels               │ Serve│ save again if you still want this change.                │                            █
+ Notes                 │ Plan │                                                          │                            █
+ AI    Waiting for you │ Place│ Details                                                  │                            █
+ VMs                   │ Kind │                                                          │                            █
+                       │ Allow│ Current name  Denver Studio                              │                            █
+                       │      │                                                          │                            █
+                       │      │ Display name                                             │                            █
+                       │ ── Pl│ │ Denver Lab                                             │────────────────────────────█
+                       │ What │ Choose a unique name for this account with at least one  │                            █
+                       │ vCPU │ letter or number.                                        │                            █
+Account                │ Memor│                                                          │                            █
+ Plans & Billing       │ Disk │                                    [Cancel]   Save name  │                            █
+ Referrals             │      └──────────────────────────────────────────────────────────┘                            █
+ Keys and tokens       │                                                                                              █
+ API                   │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │ This server's CPU, memory and disk space are shared by all the computers
+ Account               │ on it.
+                       │ CPU 37%
+ + Rent servers        │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Guide                 │
+ Support             2 │ Memory 61%
+                       │ █████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+hub.example.test       │
+ Page shortcuts paused

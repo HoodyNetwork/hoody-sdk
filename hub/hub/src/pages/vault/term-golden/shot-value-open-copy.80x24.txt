@@ -1,16 +1,6 @@
- ≡  ▐━┓ HOODY  Vault                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Vault  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Vault  Esc
- db-password                                       ⧉ copy [✎ Replace value] [⋯]
-
-
- About this entry
- Belongs to                    Personal   Updated                   19 days ago
- ──────────────────────────────────────   ─────────────────────────────────────
- Size                             251 B   Created                   22 days ago
- ──────────────────────────────────────   ─────────────────────────────────────
-
- Encryption                      Encrypted
-
+ db-password                                       [copy] [✎ Replace value] [⋯]
  Password
  ┃
  Encrypted: its password never leaves this device.
@@ -21,4 +11,14 @@
  ▸ How is the value read, and what about encrypted values?
 
 
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ About this entry
+ Belongs to  Personal                     Updated     19 days ago
+ Size        251 B                        Created     22 days ago
+
+ Encryption                          Encrypted
+
+
+
+
+
+ Typing · Esc leaves the field · Ctrl+K commands

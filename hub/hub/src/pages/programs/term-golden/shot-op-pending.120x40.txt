@@ -7,34 +7,34 @@
  Domains               │  │   [Check again]  [Stop tracking]                                                          █
  Board                 │                                                                                              █
  Demo                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Vault                 │  Kind                                                                            Your program█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │  Up                                                                                    3 days█
-▌Programs              │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Schedules             │  Restarts                                                       Starts again whenever it ends█
- Scripts               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Logs                  │                                                                                              █
- Tunnels               │  Startup                         [■ on ] Start with the computer                             █
- Notes                 │                                          Waiting until the last action on this program is    █
- AI                    │                                          confirmed.                                          █
- VMs                   │                                                                                              █
-                       │                                                                                              █
-                       │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
-                       │  3000 ✓ Running                                                                           [⋯]█
+ Vault                 │  Kind      Your program                                                                      █
+                       │  Up        3 days                                                                            █
+On atlas ▾             │  Restarts  Starts again whenever it ends                                                     █
+▌Programs              │                                                                                              █
+ Schedules             │  Startup                                      [■ on ] Start with the computer                █
+ Scripts               │                                                       Waiting until the last action on this  █
+ Logs                  │                                                       program is confirmed.                  █
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
+ VMs                   │  3000 ✓ Running                                                                           [⋯]█
                        │    Aliases  shop-front                                                                       █
                        │                                                                                              █
                        │                                                                                              █
-Account                │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─▀
- Plans & Billing       │  Limits what this program can reach: files, network and resources.
- Referrals             │  A start, stop or restart of this program is still waiting. Sandbox changes wait until it is
- Keys and tokens       │  confirmed.
- API                   │
- Notifications      26 │
- Account               │  Saved policy
-                       │  Files are read-only except /hoody/storage/apps/web/data
- + Rent servers        │  Ports named: 8000 (listening is not limited in this network mode)
- Guide                 │  New inbound IPv4 TCP connections from outside to its listening ports only from 203.0.113.0/…
- Support             2 │  Each address: at most 50/s new inbound IPv4 TCP connections to its listening ports (a short…
+                       │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█
+                       │  Limits what this program can reach: files, network and resources.                           █
+                       │  A start, stop or restart of this program is still waiting. Sandbox changes wait until it is █
+Account                │  confirmed.                                                                                  █
+ Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  Saved policy                                                                                ▀
+ API                   │  Files are read-only except /hoody/storage/apps/web/data
+ Notifications      26 │  Ports named: 8000 (listening is not limited in this network mode)
+ Account               │  New inbound IPv4 TCP connections from outside to its listening ports only from 203.0.113.0/…
+                       │  Each address: at most 50/s new inbound IPv4 TCP connections to its listening ports (a short…
+ + Rent servers        │  The computer's own and the platform's connections are not filtered
+ Guide                 │  Other ports it listens on are not filtered (listening is not limited in this network mode)
+ Support             2 │  Memory up to 256M
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

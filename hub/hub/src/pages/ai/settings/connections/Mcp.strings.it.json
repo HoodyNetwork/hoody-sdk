@@ -138,6 +138,7 @@
   "problem.env_key": "I nomi delle variabili d'ambiente ammettono lettere, numeri e trattini bassi. Non possono iniziare con un numero.",
   "problem.header_key": "I nomi delle intestazioni ammettono lettere, numeri e trattini.",
   "problem.header_reserved": "L'agente imposta direttamente Accept, Content-Type, Last-Event-ID e tutte le intestazioni che iniziano con Mcp-. Rimuovi quell'intestazione.",
+  "problem.unadded": "Quello che hai scritto in “Nome del valore” o “Valore” non è ancora aggiunto. Compila entrambi i campi e premi “Aggiungi valore”, oppure svuotali entrambi.",
   "problem.duplicate_key": "Puoi usare ogni nome una sola volta.",
   "allRealms": "Scegli un'area dal menu in alto per vedere i server MCP. Sul telefono, tocca il riquadro dell'area.",
   "noComputer": "Scegli un computer nella barra in alto per vedere i suoi server MCP.",

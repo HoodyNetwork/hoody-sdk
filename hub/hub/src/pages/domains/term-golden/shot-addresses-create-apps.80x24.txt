@@ -1,0 +1,24 @@
+ Get a free address                                                   [× Close]
+ Anyone with the address can open it.
+ ──────────────────────────────────────────────────────────────────────────────
+ Computer
+ │ ● atlas ▾
+
+ What it opens
+ ┃ node, port 3000 ▾
+ ┌──────────────────────────────────────────────────────────────┐
+ │Running now                                                   │
+ │▌✓ node, port 3000                                            │
+ │   streamlit, port 8501 A built-in program uses this port. Ru…│
+ │Something else                                                │ [Random name]
+ │   Another app, by port                                       │
+ │   A script                                                   │
+ │↑↓ move · Enter pick · Esc close                              │
+ └──────────────────────────────────────────────────────────────┘
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                     [Cancel]   Create address

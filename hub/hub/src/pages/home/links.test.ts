@@ -34,10 +34,10 @@ describe('computer links carry the handle, never the full id', () => {
     expect(link.getAttribute('href')).not.toMatch(FULL_ID);
   });
 
-  it('the dashboard context line links to name.last4', async () => {
+  it('the dashboard context line links to its name and the last twelve of its id', async () => {
     await renderPage(page);
     const link = await screen.findByRole('link', { name: /atlas/ });
-    expect(link.getAttribute('href')).toMatch(/sel=atlas\.[0-9a-f]{4}(&|$)/);
+    expect(link.getAttribute('href')).toMatch(/sel=atlas\.[0-9a-f]{12}(&|$)/);
     expect(link.getAttribute('href')).not.toMatch(FULL_ID);
   });
 });
@@ -57,18 +57,32 @@ describe('setup actions', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: strings['setup.invite.redeem'] })).toBeEnabled());
   });
 
+  it('a code refused earlier never takes the focus as the page opens (it would scroll past the offers); a press here does', async () => {
+    await renderPage(page, { state: 'inviteFailed', realm: 'all' });
+    expect(await screen.findByText(strings['setup.inviteFailed.fieldError'])).toBeInTheDocument();
+    const field = screen.getByLabelText(strings['setup.invite.field']);
+    expect(field).not.toHaveFocus();
+    // Another code clears the old words; refused as well, it brings them back and the person to the field.
+    await userEvent.type(field, 'wrong-2');
+    expect(screen.queryByText(strings['setup.inviteFailed.fieldError'])).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: strings['setup.invite.redeem'] }));
+    expect(await screen.findByText(strings['setup.inviteFailed.fieldError'])).toBeInTheDocument();
+    await waitFor(() => expect(field).toHaveFocus());
+  });
+
   it('a lost redeem after a refused sign-up code says pending, not "did not work"', async () => {
     await renderPage(page, { state: 'inviteFailedThenLost', realm: 'all' });
-    expect(await screen.findByText(strings['setup.inviteFailed.title'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['setup.inviteFailed.fieldError'])).toBeInTheDocument();
     await userEvent.type(await screen.findByLabelText(strings['setup.invite.field']), 'abc123');
     await userEvent.click(screen.getByRole('button', { name: strings['setup.invite.redeem'] }));
     // The setup panel's own pending band, never page-wide words: the Needs you line can say "may have gone through"
     // while the send is still running. Its sentence shows first (no read can tell, so no Check again), then the old
-    // title goes (seen under load).
+    // words beside the field go (seen under load).
     const panel = () => within(document.querySelector<HTMLElement>('[data-setup]')!);
     await waitFor(() => expect(panel().getByText(strings['setup.redeemUnclear'])).toBeInTheDocument());
     expect(panel().queryByRole('button', { name: kit['outcome.pending.check'] })).toBeNull();
-    await waitFor(() => expect(screen.queryByText(strings['setup.inviteFailed.title'])).toBeNull());
+    await waitFor(() => expect(screen.queryByText(strings['setup.inviteFailed.fieldError'])).toBeNull());
+    expect(screen.queryByText(strings['setup.inviteFailed.body'])).toBeNull();
     expect(panel().getByText(/may have gone through/i)).toBeInTheDocument();
   });
 });

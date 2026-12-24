@@ -17,7 +17,8 @@
   --hx-muted-fill: #707070;
   --hx-hover: rgb(0 0 0 / 6%);
   --hx-selected: rgb(0 0 0 / 10%);
-  --hx-press: rgb(0 0 0 / 14%);
+  --hx-press: rgb(0 0 0 / 11.2%);
+  --pop-hover: var(--hx-hover); /* a menu row held down stands off the focused one */
   --hx-scrim: rgb(0 0 0 / 50%);
   --hx-code-blue: var(--hx-ink);
   --hx-code-purple: var(--hx-muted);
@@ -114,8 +115,10 @@
   --switch-w: 36px;
   --hx-meter-track: #d3d3d3;
 
-  /* Status words and printed marks. Keep the kit's danger tint and dot. */
-  --hx-danger-text: #b20f13;
+  /* Status words and printed marks. Keep the kit's danger tint and dot. Under two washes (a pressed item inside a
+     pressed or selected row) the danger and link inks read 4.5:1, or Hoody's own reading or above. */
+  --hx-danger-text: #ad020c;
+  --hx-link: #0237f7;
   --hx-danger-solid: #bc1014;
   --hx-danger-deep: #940609;
   --hx-on-danger: #000000;
@@ -214,9 +217,10 @@
   --hx-muted-fill: #999999;
   --hx-hover: rgb(255 255 255 / 7%);
   --hx-selected: rgb(255 255 255 / 12%);
-  --hx-press: rgb(255 255 255 / 16%);
+  --hx-press: rgb(255 255 255 / 12.8%); /* danger, link and faint: 4.5:1 under two presses on a raised layer, or Hoody's own reading or above */
   --hx-scrim: rgb(0 0 0 / 70%);
   --hx-code-pink: #ff99ea;
+  --hx-acc-edge: var(--hx-acc-press); /* the light edge is too dark for a card's side bar here */
   --hx-acc-soft: #39112f;
   --hx-count-line: var(--hx-acc-ink);
   --hx-btn-plate-hover: #232323;
@@ -228,6 +232,7 @@
   --hx-topbar-zone-line: #555555;
 
   --hx-danger-text: #ff8980;
+  --hx-link: #89b5ff; /* Hoody's own dark link: the light block's would apply here too */
   --hx-danger-solid: #cd171e;
   --hx-danger-deep: #a6090e;
   --hx-danger-on: #fff8f8;

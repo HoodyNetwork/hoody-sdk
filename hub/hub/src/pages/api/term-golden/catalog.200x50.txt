@@ -16,7 +16,7 @@ On atlas ▾             │  ┌───────────────�
  Logs                  │  ┌─────────────────────────────────────┐                                                                                                                                     █
  Tunnels               │  │ Terminal                            │                                                                                                                                     █
  Notes                 │  │ Run commands with the Hoody CLI     │                                                                                                                                     █
- AI                    │  └─────────────────────────────────────┘                                                                                                                                     █
+ AI    Waiting for you │  └─────────────────────────────────────┘                                                                                                                                     █
  VMs                   │  ┌─────────────────────────────────────┐                                                                                                                                     █
                        │  │ SDK                                 │                                                                                                                                     █
                        │  │ Build with TypeScript or JavaScript │                                                                                                                                     █
@@ -37,7 +37,7 @@ On atlas ▾             │  ┌───────────────�
 Account                │  │ For Claude Code, Codex, Cursor or Antigravity.                                                                                                                           │█
  Plans & Billing       │  │  1  Install in your project with Node.js 22.20+                                                                                                                          │█
  Referrals             │  │                                                                                                                                                                          │█
- Keys and tokens       │  │                                                                                                                                                                  ⧉ copy  │▀
+ Keys and tokens       │  │                                                                                                                                                                  [copy]  │▀
 ▌API                   │  │      $ npx skills add https://hoody.com/SKILLS/SKILL.md                                                                                                                  │
  Notifications      26 │  │     [□ off] Include offline docs                                                                                                                                         │
  Account               │  │                                                                                                                                                                          │

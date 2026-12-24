@@ -11,30 +11,30 @@
                        │  │   $0.01                                                                                  │█
 On atlas ▾             │  │                                                                                          │█
  Programs              │  │                                                                                          │█
- Schedules             │  │   Use your balance for servers and renewals.                                             │█
- Scripts               │  │   Review AI usage Reservation history                                                    │█
- Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Tunnels               │                                                                                              █
+ Schedules             │  │   Pays for servers and domains. Bonus and Referral credit normally pay for servers       │█
+ Scripts               │  │   only.                                                                                  │█
+ Logs                  │  │   Review AI usage Your reservations                                                      │█
+ Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Notes                 │                                                                                              █
- AI                    │  Your servers                                                                                █
- VMs                   │                                                                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Your servers                                                                                █
+                       │                                                                                              █
                        │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
                        │                                                                                              █
                        │  ! Showing the last answer we got. It may be out of date.  Try again                         █
                        │  No answer from the server. Check your connection, then try again.                           █
                        │  ▸ Details                                                                                   █
-                       │    Tokyo Workshop                                               ● Billing details unavailable█
-Account                │                                                                                              █
-▌Plans & Billing       │                                                                                              ▀
+Account                │    Tokyo Workshop                                               ● Billing details unavailable█
+▌Plans & Billing       │
  Referrals             │
- Keys and tokens       │  AI usage & limits
- API                   │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- Notifications      26 │
- Account               │                                                         1 server  [↻ Refresh]  View options ▾
+ Keys and tokens       │
+ API                   │  AI usage & limits
+ Notifications      26 │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Account               │
+                       │                                                         1 server  [↻ Refresh]  View options ▾
+ + Rent servers        │
+ Guide                 │    T Tokyo Workshop
+ Support             2 │    Can't read this server right now. Try again in a minute.
                        │
- + Rent servers        │    T Tokyo Workshop
- Guide                 │    Can't read this server right now. Try again in a minute.
- Support             2 │
-                       │    [↻ Try again]
-hub.example.test       │
+hub.example.test       │    [↻ Try again]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

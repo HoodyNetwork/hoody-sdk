@@ -5,7 +5,7 @@
 // A computer is addressed by its handle (name.last4), never by its full id. The hrefs live in ./hrefs (pure, kit-graph safe).
 export { links } from './hrefs';
 
-export { MountButton } from './Mount';
+export { useMountEntry } from './Mount';
 export { StorageTab } from './storage';
 /** A computer's shared folders, for the computer page's Storage tab, shown there only while sharesUiOn(). */
 export { SharesSection } from './shares/SharesSection';

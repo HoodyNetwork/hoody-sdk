@@ -1,30 +1,30 @@
  ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Vault  Esc
- Computers             │  app.config                                                       ⧉ copy [✎ Replace value] [⋯]
+ Computers             │  app.config                                                       [copy] [✎ Replace value] [⋯]
  Files                 │
- Bots                  │
- Email               3 │  About this entry
- Domains               │  Belongs to                           Personal   Updated                           19 days ago
- Board                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Demo                  │  Size                                     69 B   Created                           22 days ago
-▌Vault                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Bots                  │  Value  (•) Formatted  ( ) Raw
+ Email               3 │  │ {
+ Domains               │      "retries": 3,
+ Board                 │      "hosts": [
+ Demo                  │        "a.example",
+▌Vault                 │        "b.example"
+                       │      ],
+On atlas ▾             │      "tls": {
+ Programs              │        "verify": true
+ Schedules             │      }
+ Scripts               │    }
+ Logs                  │    [Hide value] [Copy value]
+ Tunnels               │
+ Notes                 │  ▸ How is the value read, and what about encrypted values?
+ AI    Waiting for you │
+ VMs                   │
+                       │  About this entry
+                       │  Belongs to  Personal                            Updated     19 days ago
+                       │  Size        69 B                                Created     22 days ago
                        │
-On atlas ▾             │  Encryption                      Not marked as encrypted                              Encrypt…
- Programs              │
- Schedules             │  Value  (•) Formatted  ( ) Raw
- Scripts               │  │ {
- Logs                  │      "retries": 3,
- Tunnels               │      "hosts": [
- Notes                 │        "a.example",
- AI                    │        "b.example"
- VMs                   │      ],
-                       │      "tls": {
-                       │        "verify": true
-                       │      }
-                       │    }
-                       │    [Hide value] [Copy value]
+                       │  Encryption                                   Not marked as encrypted                Encrypt…
                        │
-Account                │  ▸ How is the value read, and what about encrypted values?
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │

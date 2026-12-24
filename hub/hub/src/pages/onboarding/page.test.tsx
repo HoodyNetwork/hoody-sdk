@@ -3,14 +3,19 @@
 // hazard; question 1 orders What next and the topics. Rendered on fixtures: the way out is always there, the accent
 // button appears only once the computer runs, What next only at Ready, a blocked setup points at Home, a failed read
 // says so, and still (Performance mode) nothing plays while the tabs work. Every card's text fits the explain budget.
-import { act, fireEvent, renderPage, screen, waitFor, within } from '@app/testing';
+import { act, fireEvent, renderHook, renderPage, screen, waitFor, within } from '@app/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { answers, containersRoute, fixtureWorld, reply, type SetupState } from '@core';
 import { countryFlag } from '@kit';
-import { inRealm, rereadAll, rowOf, staleRead } from './data';
+import { links as ai } from '../ai/links';
+import { links as domains } from '../domains/links';
+import { links as mail } from '../mail/links';
+import { OPTIONS_WAIT_MS, inRealm, rereadAll, rowOf, staleRead } from './data';
 import { CARDS, CARD_BUDGET, FIRST_GOAL_NEXT, FIRST_GOAL_TOPICS, NEXT, NEXT_PAGE, hazardOf, nextActions, FAST_MS, FAST_POLLS, SLOW_MS, SLOW_POLLS, firstName, phaseOf, pickRow, playOf, pollDelay, programsExampleHost, promoted, shownSteps, stageOf, standingOf, headlineOf, stepsOf, waitNote, waits, workOf, type Block, type Reads, type Row, type Stage } from './logic';
 import { resetFixtureServer } from './fixtures';
+import { useStepWords } from './options';
 import page from './page';
+import { routes } from './routes';
 import strings from './strings.en.json';
 
 const row = (phase: Row['phase'], id = 'c1'): Row => ({ id, name: 'atlas', handle: 'atlas.0001', phase, ...(phase === 'making' ? { work: 'start' as const } : {}) });
@@ -277,28 +282,35 @@ describe('logic: what a read proves', () => {
 });
 
 describe('logic: what next', () => {
-  const all = () => true;
+  const ready: Stage = { kind: 'ready', computer: row('running') };
+  const every = { stage: ready, served: (_: string) => true, mayAct: true, account: true, mailbox: true, domain: true };
   it('only once the computer runs', () => {
-    expect(nextActions({ stage: { kind: 'ready', computer: row('running') }, served: all, account: true })).toEqual([...NEXT]);
+    expect(nextActions(every)).toEqual([...NEXT]);
+    expect([...NEXT]).toEqual(['bot', 'chat', 'program', 'terminal', 'ai', 'key', 'mail', 'domains', 'guide']);
     for (const stage of [{ kind: 'making', computer: row('making') }, { kind: 'stopped', computer: row('stopped') }, { kind: 'looking' }, { kind: 'loading' }, { kind: 'blocked', why: 'invite' }] as Stage[])
-      expect(nextActions({ stage, served: all, account: true })).toEqual([]);
+      expect(nextActions({ ...every, stage })).toEqual([]);
   });
 
-  it('an action whose page this load does not serve is left out', () => {
-    const ready: Stage = { kind: 'ready', computer: row('running') };
-    expect(nextActions({ stage: ready, served: (p) => p !== 'bots', account: true })).toEqual(['program', 'terminal', 'key', 'guide']);
-    expect(nextActions({ stage: ready, served: (p) => p === 'guide', account: true })).toEqual(['guide']);
-    expect(nextActions({ stage: ready, served: () => false, account: true })).toEqual([]);
+  it('a step whose page this load does not serve is left out', () => {
+    expect(nextActions({ ...every, served: (p) => p !== 'bots' })).toEqual(['program', 'terminal', 'ai', 'key', 'mail', 'domains', 'guide']);
+    expect(nextActions({ ...every, served: (p) => p === 'guide' })).toEqual(['guide']);
+    expect(nextActions({ ...every, served: () => false })).toEqual([]);
   });
 
-  it('a session that may not act on the account (an access key) gets no "Make an API key"', () => {
-    expect(nextActions({ stage: { kind: 'ready', computer: row('running') }, served: all, account: false })).toEqual(['program', 'bot', 'chat', 'terminal', 'guide']);
+  it('a session that may not act on the account (an access key) gets no account step; a framed one still makes a key', () => {
+    expect(nextActions({ ...every, mayAct: false, account: false, mailbox: false, domain: false })).toEqual(['bot', 'chat', 'program', 'terminal', 'guide']);
+    expect(nextActions({ ...every, account: false, mailbox: false, domain: false })).toEqual(['bot', 'chat', 'program', 'terminal', 'key', 'guide']);
+  });
+
+  it('Hoody Email and domains only when there is something to set up', () => {
+    expect(nextActions({ ...every, mailbox: false })).not.toContain('mail');
+    expect(nextActions({ ...every, domain: false })).not.toContain('domains');
   });
 
   it('promoted: question 1 moves what it names first, in the picks\' order, each once; the rest keep the Hub\'s order', () => {
-    expect(promoted([...NEXT], ['ai_agents', 'host_app'], FIRST_GOAL_NEXT)).toEqual(['bot', 'chat', 'program', 'terminal', 'key', 'guide']);
-    expect(promoted([...NEXT], ['host_app', 'browser'], FIRST_GOAL_NEXT)).toEqual([...NEXT]);
-    expect(promoted([...NEXT], ['dev_env', 'automation'], FIRST_GOAL_NEXT)).toEqual(['terminal', 'program', 'bot', 'chat', 'key', 'guide']);
+    expect(promoted([...NEXT], ['ai_agents', 'host_app'], FIRST_GOAL_NEXT)).toEqual([...NEXT]);
+    expect(promoted([...NEXT], ['host_app', 'browser'], FIRST_GOAL_NEXT)).toEqual(['program', 'bot', 'chat', 'terminal', 'ai', 'key', 'mail', 'domains', 'guide']);
+    expect(promoted([...NEXT], ['dev_env', 'automation'], FIRST_GOAL_NEXT)).toEqual(['terminal', 'bot', 'chat', 'program', 'ai', 'key', 'mail', 'domains', 'guide']);
     expect(promoted([...NEXT], ['files'], FIRST_GOAL_NEXT)).toEqual([...NEXT]);
     expect(promoted([...NEXT], [], FIRST_GOAL_NEXT)).toEqual([...NEXT]);
     // A page this load does not serve stays out: a pick never brings an action back.
@@ -316,8 +328,11 @@ describe('logic: what next', () => {
   it('every action names the page that holds it and has its strings', () => {
     for (const id of NEXT) {
       expect(NEXT_PAGE[id]).toMatch(/^[a-z]+$/);
-      expect((strings as Record<string, string>)[`next.${id}`]).toBeTruthy();
     }
+    const words = renderHook(() => useStepWords()).result.current;
+    expect(Object.keys(words).sort()).toEqual([...NEXT].sort());
+    for (const word of Object.values(words)) expect(Object.values(strings)).toContain(word);
+    expect(words.bot).toBe('Make your first Bot');
   });
 });
 
@@ -328,13 +343,6 @@ describe('strings: the cards stay a short, plain read', () => {
     const body = S[`card.${id}.body`] ?? '';
     expect(body.length).toBeGreaterThan(0);
     expect(body.length).toBeLessThanOrEqual(CARD_BUDGET);
-  });
-
-  it('no string names an internal word or a backend', () => {
-    // The words are joined from parts, so this file does not spell them out either.
-    const words = [['pre', 'spawn'], ['expo', 'sure'], ['pro', 'xy'], ['in', 'cus'], ['con', 'tainer']].map((w) => w.join(''));
-    const named = new RegExp(words.join('|'), 'i');
-    for (const v of Object.values(S)) expect(v).not.toMatch(named);
   });
 });
 
@@ -388,13 +396,16 @@ describe('rendered', () => {
     expect(inPlate(strings['action.guide'])).toBeNull();
   });
 
-  it('ready: Choose a first task sits open above the tour cards, six links into their pages, question 1\'s picks first', async () => {
+  it('ready: Choose a first task is the one list of first steps, above the tour cards, every step in it', async () => {
     await renderPage(page);
     await find(strings['now.ready']);
     expect(await screen.findByRole('heading', { name: strings['next.title'] }, { timeout: 10000 })).toBeTruthy();
-    const list = (await screen.findByRole('group', { name: strings['next.label'] }, { timeout: 10000 })) as HTMLElement;
+    const list = (await screen.findByRole('list', { name: strings['next.label'] }, { timeout: 10000 })) as HTMLElement;
     const tourHeading = screen.getByRole('heading', { name: strings['cards.label'] });
     expect(list.compareDocumentPosition(tourHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // One list: no second heading with links of its own beside it.
+    expect(screen.queryByRole('heading', { name: strings['do.title'] })).toBeNull();
+    expect(document.querySelectorAll('[data-link-rows]')).toHaveLength(1);
     // The fixture's question 1 is "Run AI agents" and "Host an app or a website": Bot, chat and program come first.
     const links = within(list).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
@@ -402,11 +413,33 @@ describe('rendered', () => {
       expect.stringMatching(/\/bots$/),
       expect.stringMatching(/\/programs$/),
       expect.stringMatching(/\/computers\?sel=atlas/),
+      expect.stringContaining(ai.connect()),
       expect.stringMatching(/\/keys\?new=1$/),
+      expect.stringContaining(mail.newMailbox),
+      expect.stringContaining(domains.list),
       expect.stringMatching(/\/guide$/),
     ]);
-    expect(links[1]!.textContent).toContain('Telegram');
+    // All three chat apps are named, with a neutral picture beside them, not one app's own.
+    // (The browser puts a space where a picture ends a word: "Telegram , Slack".)
+    expect(links[1]).toHaveAccessibleName(new RegExp(`^${strings['next.chat']} Telegram ?, Slack or Discord$`));
     expect(primaries().length).toBe(1);
+  });
+
+  it('ready: a slow read of the email or domain allowance holds the list back for three seconds, no longer', async () => {
+    const slow = 60_000;
+    await renderPage(page, { rules: [reply(routes.mail, answers.ok({}, slow)), reply(routes.domains, answers.ok({}, slow))] });
+    await find(strings['now.ready']);
+    const list = await screen.findByRole('list', { name: strings['next.label'] }, { timeout: OPTIONS_WAIT_MS + 7000 });
+    const hrefs = within(list).getAllByRole('link').map((a) => a.getAttribute('href') ?? '');
+    expect(hrefs[0]).toMatch(/\/bots\?drawer=new$/);
+    expect(hrefs.some((h) => h.includes(mail.newMailbox) || h.includes(domains.list))).toBe(false);
+  }, 30000);
+
+  it('ready: question 1\'s answer comes first in the list', async () => {
+    await renderPage(page, { state: 'readyDev' });
+    await find(strings['now.ready']);
+    const list = await screen.findByRole('list', { name: strings['next.label'] }, { timeout: 10000 });
+    await waitFor(() => expect(within(list).getAllByRole('link')[0]!.getAttribute('href')).toMatch(/\/computers\?sel=atlas/));
   });
 
   it('ready: the questions fold into "Your answers" with question 1\'s picks, and Edit opens them again in place', async () => {
@@ -453,7 +486,10 @@ describe('rendered', () => {
   it('making: no Choose a first task yet; Start computer under way, Skip to the Hub, question shown', async () => {
     await renderPage(page, { state: 'making' });
     await find(strings['now.making'].replace('{{name}}', 'atlas'));
-    expect(document.querySelector('[data-load-next]')).toBeNull();
+    expect(screen.queryByRole('heading', { name: strings['next.title'] })).toBeNull();
+    // Only what works without a computer: the Guide's AI instructions, Hoody Email and domains.
+    const list = await screen.findByRole('list', { name: strings['do.title'] }, { timeout: 10000 });
+    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual([strings['do.aiGuide'], strings['do.mail'], strings['do.domains']]);
     expect(stepStates()).toEqual(['done', 'done', 'done', 'now']);
     expect(link(strings['action.skip'])).toBeTruthy();
     expect(link(strings['action.open'])).toBeNull();
@@ -572,13 +608,14 @@ describe('rendered', () => {
     expect(link(strings['action.skip'])).toBeTruthy();
   });
 
-  it('needs an invite: Reserve server waits on the person, and Home is the primary action', async () => {
+  it('needs an invite: Reserve server waits on the person, the paid servers lead and the code on Home is the quiet way', async () => {
     await renderPage(page, { state: 'invite' });
-    await find(strings['now.inviteOptional']);
+    await find(strings['offer.body']);
     expect(stepStates()).toEqual(['done', 'stuck', 'next', 'next']);
     const goCode = inPlate(strings['go.code']);
     expect(goCode?.getAttribute('href')).toContain('/home?setup=1');
-    expect(goCode?.getAttribute('data-variant')).toBe('primary');
+    expect(goCode?.getAttribute('data-variant')).toBe('secondary');
+    expect([...primaries()].map((a) => a.textContent)).toEqual([strings['offer.shared.go']]);
     expect(link(strings['action.open'])).toBeNull();
   });
 

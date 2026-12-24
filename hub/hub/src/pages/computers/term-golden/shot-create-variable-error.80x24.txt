@@ -16,9 +16,9 @@
    can read it through the API.
 
 
-   Environment variables                                                      ▄
+   Environment variables                                                      █
    Values are kept secret and masked as you type.                             █
-   ┃ a!                  = │ value   [Show what you typed] [Remove variable 1]█
+   ┃ a!                    = │ value [Show what you typed] [Remove variable 1]█
    ✗ A variable name has letters, numbers and underscores only.               █
  ──────────────────────────────────────────────────────────────────────────────
  Check the variables                                    [Cancel]  Get computer

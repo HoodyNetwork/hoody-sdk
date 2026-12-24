@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Edit records as text                                                                 [× Close]
  Computers             │ Your own records for ada.dev, one per line.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,14 +16,14 @@ On atlas ▾             │      │ These records of yours are deleted and sto
  Logs                  │      │ • @ TXT "v=spf1 include:example.net -all"                │
  Tunnels               │      │ • _dmarc 86400 TXT "v=DMARC1; p=quarantine"              │
  Notes                 │      │ • api AAAA 2001:db8::10                                  │
- AI                    │ Name,│ • _sip._tcp SRV 10 5 5060 sip.example.net                │t.
+ AI    Waiting for you │ Name,│ • _sip._tcp SRV 10 5 5060 sip.example.net                │t.
  VMs                   │ ─────│                                                          │─────────────────────────────
-                       │ To de│                           [Cancel]  [Replace and delete] │                    3 records
-                       │ ─────└──────────────────────────────────────────────────────────┘─────────────────────────────
-                       │ To add                               0 records   Locked (Point at a        1 record, unchanged
-                       │ ──────────────────────────────────────────────   computer, Email)
-                       │ New cache time                       0 records   ─────────────────────────────────────────────
-                       │ ──────────────────────────────────────────────
+                       │ To de│                           [Cancel]  [Replace and delete] │        3 records
+                       │ To ad└──────────────────────────────────────────────────────────┘ a      1 record, unchanged
+                       │ New cache time          0 records                computer, Email)
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │

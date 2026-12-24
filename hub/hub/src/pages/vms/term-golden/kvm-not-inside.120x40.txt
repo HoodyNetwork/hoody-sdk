@@ -9,32 +9,32 @@
  Demo                  │  / Search                   State ▾                        8 VMs  [↻ Refresh]  View options ▾█
  Vault                 │                                                                                              █
                        │    Name                   State ↑                     Memory        CPUs            Disk     █
-On atlas ▾             │      win11                ● Stopped                     4 GB           2           64 GB    ⋯█
- Programs              │      files-1              ● Stopped                     2 GB           2           20 GB    ⋯█
- Schedules             │      lab-01               ● Stopped                     1 GB           1           10 GB    ⋯█
- Scripts               │      lab-02               ● Stopped                     1 GB           1           10 GB    ⋯█
- Logs                  │      lab-03               ● Stopped                     1 GB           1           10 GB    ⋯█
- Tunnels               │      lab-04               ● Stopped                     1 GB           1           10 GB    ⋯█
- Notes                 │      lab-05               ● Stopped                     1 GB           1           10 GB    ⋯█
- AI                    │      lab-06               ● Stopped                     1 GB           1           10 GB    ⋯█
+On atlas ▾             │    win11                  ● Stopped                     4 GB           2           64 GB    ⋯█
+ Programs              │    files-1                ● Stopped                     2 GB           2           20 GB    ⋯█
+ Schedules             │    lab-01                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ Scripts               │    lab-02                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ Logs                  │    lab-03                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ Tunnels               │    lab-04                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ Notes                 │    lab-05                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ AI    Waiting for you │    lab-06                 ● Stopped                     1 GB           1           10 GB    ⋯█
 ▌VMs                   │                                                                                              █
                        │  ── This computer ───────────────────────────────────────────────────────────────────────────█
                        │  VMs need a bare-metal server, with KVM on for the computer.                                 █
                        │  ────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-                       │  Run VMs on this computer        [■ on ]  [Open Computers]                                   █
-                       │  KVM is turned on, but isn't                                                                 █
-Account                │  available inside this                                                                       █
- Plans & Billing       │  computer. Restart it, or                                                                    █
- Referrals             │  contact support if it stays                                                                 █
- Keys and tokens       │  off.                                                                                        █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │  Room for VMs                                                                                █
-                       │  Server          Bare metal                      Free disk       410 GB
- + Rent servers        │  Memory for VMs  ░░░░░░░░ 0 B of 16 GB in use
- Guide                 │
- Support             2 │
-                       │
-hub.example.test       │  Questions
+                       │  Run VMs on this computer                                          [■ on ]  [Open Computers] █
+                       │  KVM is turned on, but isn't available inside this computer.                                 █
+Account                │  Restart it, or contact support if it stays off.                                             █
+ Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  Room for VMs                                                                                █
+ API                   │  Server          Bare metal                      Free disk       410 GB                      █
+ Notifications      26 │  Memory for VMs  ░░░░░░░░ 0 B of 16 GB in use                                                █
+ Account               │                                                                                              █
+                       │                                                                                              █
+ + Rent servers        │                                                                                              █
+ Guide                 │  Questions
+ Support             2 │  ▸ What is a VM?
+                       │  ▸ Why can't my computer run VMs?
+hub.example.test       │  ▸ How do I see a VM's screen?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

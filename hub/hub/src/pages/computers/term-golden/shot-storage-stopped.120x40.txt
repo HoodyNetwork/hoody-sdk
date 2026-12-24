@@ -3,11 +3,11 @@
 ▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │  ‹ Computers  Esc
- Email               3 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Email               3 │  cedar  ● Stopped                                       ▷ Start  [Switch to this computer] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 4 months ago
  Board                 │
- Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Vault                 │  ────────────────────────────────────────────────────────────────────────━━━━━━━━━────────────
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
+ Vault                 │  ──────────────────────────────────────────────────────────────────────────━━━━━━━━━──────────
                        │  ── Connected storage ────────────────────────────────────────────────────────────────────────
 On atlas ▾             │  · The computer is stopped
  Programs              │    Start the computer to see or change its storage.
@@ -16,7 +16,7 @@ On atlas ▾             │  · The computer is stopped
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

@@ -3,7 +3,7 @@
 // load serves; a page it hides draws no tile (there is no classic view). Tiles whose prerequisite does
 // not hold (a computer in the realm) are left out.
 import { useId } from 'react';
-import { Icon, Link, Widget, useStrings, type IconName } from '@kit';
+import { Icon, Link, Widget, compactFootprint, useCardFootprint, useStrings, type IconName } from '@kit';
 import { links as ai } from '../../ai/links';
 import { links as board } from '../../board/links';
 import { links as bots } from '../../bots/links';
@@ -92,6 +92,10 @@ export function QuickActions({ hasComputer, title }: { hasComputer: boolean; tit
   const t = useStrings(strings);
   const targets = useTargets();
   const moreId = useId();
+  // A theme's footprint (none in the default Hub): the compact form at s (the four tiles, no More) and xs (the first
+  // move alone, its tile with its one-line meaning).
+  const footprint = useCardFootprint();
+  const compact = compactFootprint(footprint, 's');
   const tiles = tilesFor({ hasComputer }).flatMap((tile): Resolved[] => {
     const target = targets[tile.id];
     return target ? [{ ...tile, ...target }] : [];
@@ -99,12 +103,13 @@ export function QuickActions({ hasComputer, title }: { hasComputer: boolean; tit
   const main = tiles.filter((x) => x.main);
   // Without a main tile (an empty realm) the card would be a title over a few links: the rail has those pages.
   if (main.length === 0) return null;
-  const more = tiles.filter((x) => !x.main);
+  const more = compact ? [] : tiles.filter((x) => !x.main);
+  const shownMain = compact && footprint === 'xs' ? main.slice(0, 1) : main;
   return (
     <Widget size="s" title={title}>
-      <div className={s.quick}>
+      <div className={s.quick} data-compact={compact ? footprint : undefined}>
         <ul className={s.tiles}>
-          {main.map((tile) => (
+          {shownMain.map((tile) => (
             <Tile key={tile.id} tile={tile} />
           ))}
         </ul>

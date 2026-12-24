@@ -1,17 +1,20 @@
 // Vitest: the DataTable toolbar fits ITSELF. It measures its own row, not the
 // page region, and steps down only as far as it must: chips -> one Filters button -> no count -> Cards/List icons ->
-// Cards/List and the secondary actions in the view menu -> Filters icon -> the page's end controls on a second row.
-// Search keeps its least width (CSS); no label is cut; what an action says goes in its own line under the toolbar.
+// Cards/List and the secondary actions in the view menu -> Filters icon -> what stands beside the page's own end control
+// in the view menu -> the end controls on a second row. Search keeps the width of its own words (CSS) until that last
+// step; no label is cut; what an action says goes in its own line under the toolbar.
 //
 // jsdom has no layout, so the toolbar's widths are modelled: its box is `room`, and its one-row width is the sum of the
 // controls it draws at their whole widths (the numbers below), as the browser reports through scrollWidth. The widths are
 // synthetic (no flex gaps; one chips figure for any number of chips): these cases prove the fold's behaviour and order,
 // not where it happens on a page. The real boundary, with real widths and gaps, is measured in toolbar.table-toolbar-px-row.spec.ts.
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createColumnHelper } from '@tanstack/react-table';
-import { DataTable, type ToolbarAction } from './DataTable';
+import { DataTable, type DataTableProps, type ToolbarAction } from './DataTable';
 import { toolbarSteps } from './DataTableLayout';
 import type { FilterChip } from './FilterChips';
 import { ListPaneContext } from '../layouts/pane';
@@ -123,7 +126,7 @@ function resize(w: number) {
   });
 }
 
-function Table(p: { actions?: ToolbarAction[]; note?: React.ReactNode; end?: React.ReactNode; present?: boolean }) {
+function Table(p: { actions?: ToolbarAction[]; note?: React.ReactNode; end?: React.ReactNode; present?: boolean; words?: string; markAll?: DataTableProps<Row>['markAll'] }) {
   return (
     <div data-testid="tb">
       <DataTable
@@ -131,7 +134,8 @@ function Table(p: { actions?: ToolbarAction[]; note?: React.ReactNode; end?: Rea
         data={ROWS}
         columns={COLUMNS}
         getRowId={(r) => r.id}
-        search
+        search={p.words ?? true}
+        markAll={p.markAll}
         filters={FILTERS}
         presentation="table"
         countLabel={(n) => `${n} things`}
@@ -183,6 +187,15 @@ describe('toolbarSteps: the order things move', () => {
     ]);
   });
 
+  it('what stands beside the page’s own end control goes to the menu first, and is back in sight on the second row', () => {
+    const steps = toolbarSteps({ filters: false, chips: false, count: true, present: false, actions: false, endFolds: true, end: true });
+    expect(steps.map((s) => [s.count, s.endMenu, s.endRow])).toEqual([
+      [true, false, false], [false, false, false], [false, true, false], [false, false, true],
+    ]);
+    // Select alone: the menu is its last place, never a row of its own.
+    expect(toolbarSteps({ filters: false, chips: false, count: false, present: false, actions: false, endFolds: true, end: false }).map((s) => [s.endMenu, s.endRow])).toEqual([[false, false], [true, false]]);
+  });
+
   it('skips steps that would move nothing the toolbar holds', () => {
     expect(toolbarSteps({ filters: false, chips: true, count: true, present: false, actions: false, end: false })).toHaveLength(2);
     // Lists with several filters start with the Filters button.
@@ -200,6 +213,22 @@ describe('the toolbar measures its own row', () => {
     // It is a toolbar control, as tall as the search field beside it, never a small button.
     expect(within(toolbar()).getByRole('button', { name: 'Explain everything' })).toHaveClass('toolbar');
     expect(within(toolbar()).getByRole('button', { name: 'Explain everything' })).not.toHaveClass('sm');
+  });
+
+  it('the count never stands right before a switch, whose words it would seem to be: there it keeps to the filters’ side', () => {
+    const count = () => toolbar().querySelector('.count');
+    render(<Table actions={ACTIONS} present={false} />);
+    resize(1600);
+    expect(count()).toHaveAttribute('data-count-start');
+    cleanup();
+    // With Cards/List between them, or without a switch, it stays where it is in every table.
+    render(<Table actions={ACTIONS} />);
+    resize(1600);
+    expect(count()).not.toHaveAttribute('data-count-start');
+    cleanup();
+    render(<Table present={false} />);
+    resize(1600);
+    expect(count()).not.toHaveAttribute('data-count-start');
   });
 
   it('at about 1100 px of toolbar the chips fold into one Filters button before they would wrap; search and the rest keep their room', () => {
@@ -240,6 +269,60 @@ describe('the toolbar measures its own row', () => {
     expect(within(row2 as HTMLElement).getByRole('button', { name: 'Deleted' })).toBeTruthy();
     resize(1600);
     expect(toolbar().querySelector('.toolbarRow2')).toBeNull();
+  });
+
+  describe('Mark all read', () => {
+    const end = <button type="button" data-end="">Deleted</button>;
+    const NAME = 'Mark all read (2)';
+    const inRow = () => within(toolbar()).queryByRole('button', { name: NAME });
+
+    it('beside the page’s own control: in the row, then in the view menu, then on the second row with it', async () => {
+      const press = vi.fn();
+      render(<Table end={end} present={false} markAll={{ count: 2, onPress: press }} />);
+      resize(1600);
+      expect(inRow()).not.toBeNull();
+      // 16+200+40+40+40+120 (end) = 456, and 180 more for the words of Mark all read.
+      resize(500);
+      expect(toolbar().querySelector('.toolbarRow2')).toBeNull();
+      expect(within(toolbar()).getByRole('button', { name: 'Deleted' })).toBeTruthy();
+      expect(inRow()).toBeNull();
+      fireEvent.click(within(toolbar()).getByRole('button', { name: 'View options' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: NAME }));
+      // The press is given the rows the list draws.
+      expect(press.mock.calls).toEqual([[ROWS]]);
+      resize(400);
+      const row2 = toolbar().querySelector('.toolbarRow2') as HTMLElement;
+      expect(within(row2).getByRole('button', { name: 'Deleted' })).toBeTruthy();
+      // At the start, under the search field; the page's own control keeps the end.
+      expect(within(row2.firstElementChild as HTMLElement).getByRole('button', { name: NAME })).toBeTruthy();
+      expect(row2.firstElementChild).toHaveClass('row2Start');
+    });
+
+    it('alone at the end it stays in sight: a second row, never the menu; with nothing unread it is not there', () => {
+      const r = render(<Table present={false} markAll={{ count: 2, onPress: () => {} }} />);
+      resize(400);
+      expect(within(toolbar().querySelector('.toolbarRow2') as HTMLElement).getByRole('button', { name: NAME })).toBeTruthy();
+      r.rerender(<Table present={false} markAll={{ count: 0, onPress: () => {} }} />);
+      expect(toolbar().querySelector('.toolbarRow2')).toBeNull();
+      expect(inRow()).toBeNull();
+    });
+  });
+
+  it('search holds the room of its own words while another control can still move, and gives way only at the last step', () => {
+    render(<Table words="Search support" end={<button type="button" data-end="">Deleted</button>} present={false} />);
+    const hint = () => toolbar().querySelector('[data-hub-search]')?.getAttribute('data-hint');
+    resize(1600);
+    expect(hint()).toBe('Search support');
+    resize(480);
+    expect(toolbar().querySelector('.toolbarRow2')).toBeNull();
+    expect(hint()).toBe('Search support');
+    resize(330);
+    expect(toolbar().querySelector('.toolbarRow2')).not.toBeNull();
+    expect(hint()).toBeNull();
+    // jsdom draws nothing: the width itself is the stylesheet's (a hidden copy of the hint is the field's least width).
+    const css = readFileSync(join(__dirname, 'DataTable.module.css'), 'utf8');
+    expect(css).toMatch(/\.toolbar \.search\[data-hint\]::before \{[^}]*content: attr\(data-hint\);/);
+    expect(css).toMatch(/\.toolbar \.search\[data-hint\] \{[^}]*min-width: min-content;/);
   });
 
   it('a menu action runs, and a switch in the menu flips', async () => {

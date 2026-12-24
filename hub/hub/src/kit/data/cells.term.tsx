@@ -53,9 +53,12 @@ export const CellLines: typeof Web.CellLines = ({ children, tip }) => {
 /** The mark gutter: two cells (a one-cell glyph and a space) on every row, empty or not, so texts start in one column
  *  (none with gutter={false} and no mark).
  *  The text is cut at its end with one "…" (ClipText); `after` (a Tag) gives way whole before that. */
-export const MarkCell: typeof Web.MarkCell = ({ mark, children, after, keepAfter, gutter = true, weight }) => {
+export const MarkCell: typeof Web.MarkCell = ({ mark, children: drawn, after, keepAfter, gutter = true, weight, full }) => {
   // In a list row the text box tells the row where the name starts (its meta line goes right under it).
   const nameStart = useNameStart();
+  // `full`: the terminal draws the cell's complete words wherever it sits (the web shortens them under a header that
+  // says the rest).
+  const children = full ?? drawn;
   return (
   <Box dir="row" shrink={1} minWidth={0}>
     {gutter || mark ? <Box dir="row" width={2} shrink={0}>{mark || null}</Box> : null}

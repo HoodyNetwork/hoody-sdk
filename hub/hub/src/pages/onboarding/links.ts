@@ -5,6 +5,7 @@ export const links = {
 
 // Public first-run components shared with Home, which owns the actual setup controls.
 export { Arrival, WaitDetails, sceneFor } from './arrival';
-export { Opportunities } from './options';
-export { usePlans } from './data';
-export { lowestMonthly, planOffers, priceText, type Stage } from './logic';
+export { Opportunities, useStepWords } from './options';
+export { GetServer, useSells } from './GetServer';
+export { BuyServer, Offers, OrInvite, useOfferWays, useOfferWords, useOnSale } from './Offers';
+export type { Stage } from './logic';

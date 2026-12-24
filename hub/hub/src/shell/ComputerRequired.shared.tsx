@@ -2,7 +2,7 @@
 // and with which words and way out. Each side only wraps the result: the web in a PageFrame or a plain block, the
 // terminal in a PageFrame or a column box.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useCan } from '@core';
+import { useCan, type ComputerStanding } from '@core';
 import { Button } from '@kit/controls/Button';
 import type { PageHeaderProps } from '@kit/layouts/PageHeader';
 import { useGo } from '@kit/nav';
@@ -20,8 +20,14 @@ interface ComputerRequiredBase {
    *  computer at all is not "none": it says there are none yet, with Get a computer (or, in a realm that is empty
    *  while other realms hold computers, Show all realms); the page's title, body and action are for the pick. */
   state: 'none' | 'stopped' | 'failed';
+  /** With `stopped`: how the computer stands, in core's words (computerStanding). One that is not stopped but paused,
+   *  starting, failed, unclear, expired, deleted or on a reinstalled server is said to be that, in one wording for every
+   *  page (notRunningWords), in place of the page's stopped title and body. Absent: stopped. */
+  lifecycle?: ComputerStanding;
   /** The computer's name, for the stopped title. */
   name?: string;
+  /** The computer the state is about, when it may be another than the one the top bar shows (a file pane's). */
+  computerId?: string;
   /** The page's own words; each state has a default. `body={null}`: no body. */
   title?: string;
   body?: ReactNode;
@@ -46,9 +52,36 @@ export type ComputerRequiredProps = ComputerRequiredBase &
     | { inline: true; header?: never }
   );
 
+/** What a computer that is not running is said to be, by its state; null when it is plainly stopped (the page's own
+ *  words, or the stopped defaults). `opens`: the words may send the person to Computers. `picks`: they may name the top
+ *  bar's pick of another computer (not on the computer's own page or pane, which that pick does not change, and not while
+ *  the top bar lists no other). The titles say the state as every computer row does: failed, or not known. Under both
+ *  the body says that whether it runs is not known, never that it is stopped or can be started. An expired one can't be started by anything (the Computers page says the same).
+ *  `itself`: the shell follows this computer's start (ShellData.startsWatched), so the page opens by itself and says so. */
+function notRunningWords(t: Translate<typeof strings>, lifecycle: ComputerStanding | undefined, name: string | undefined, opens: boolean, picks: boolean, itself: boolean): { title: string; body?: string } | null {
+  const who = { name: name || t('top.computerUnnamed') };
+  switch (lifecycle) {
+    case 'paused':
+      return { title: t('cr.paused.title', who), body: opens ? t('cr.paused.body') : t('cr.paused.bodyNoLink') };
+    case 'starting':
+      return { title: t('cr.starting.title', who), body: itself ? t('cr.starting.bodyOpens') : t('cr.starting.body') };
+    case 'failed':
+    case 'attention':
+      return { title: lifecycle === 'failed' ? t('cr.failed.title', who) : t('cr.attention.title', who), body: opens ? t('cr.attention.body') : t('cr.attention.bodyNoLink') };
+    case 'gone':
+      return { title: t('cr.gone.title', who), ...(picks ? { body: t('cr.gone.body') } : {}) };
+    case 'expired':
+      return { title: t('cr.expired.title', who), body: picks ? t('cr.expired.body') : t('cr.expired.bodyOwn') };
+    case 'reinstalled':
+      return { title: t('cr.reinstalled.title', who), body: picks ? t('cr.reinstalled.body') : t('cr.reinstalled.bodyOwn') };
+    default:
+      return null;
+  }
+}
+
 /** The state to draw under the header (or alone, inline). */
 export function useComputerRequiredContent(props: ComputerRequiredProps): ReactNode {
-  const { state, name, title, body, action, error, onRetry, retrying } = props;
+  const { state, lifecycle, name, title, body, action, error, onRetry, retrying } = props;
   const t = useStrings(strings);
   const go = useGo();
   const computers = usePageLink('computers');
@@ -90,11 +123,15 @@ export function useComputerRequiredContent(props: ComputerRequiredProps): ReactN
     // The default body names Computers only when its button is there.
     const showsOpen = action === undefined && computers !== null;
     const open = showsOpen ? <Button onPress={() => followPageLink(computers, go)}>{t('cr.openComputers')}</Button> : undefined;
+    // The words name Computers while this load has it, unless the host wants no way out here (`action={null}`: it is on
+    // the computer's own page already).
+    const other = notRunningWords(t, lifecycle, name, computers !== null && action !== null, action !== null && shell.computers.some((c) => c.id !== shell.computerId), shell.startsWatched?.has(props.computerId ?? shell.computerId ?? '') === true);
     return (
       <EmptyState
         icon="computer"
-        title={title ?? (name ? t('cr.stopped.titleNamed', { name }) : t('cr.stopped.title'))}
-        body={body === undefined ? (showsOpen ? t('cr.stopped.body') : t('cr.stopped.bodyNoLink')) : (body ?? undefined)}
+        waiting={lifecycle === 'starting'}
+        title={other?.title ?? title ?? (name ? t('cr.stopped.titleNamed', { name }) : t('cr.stopped.title'))}
+        body={other ? other.body : body === undefined ? (showsOpen ? t('cr.stopped.body') : t('cr.stopped.bodyNoLink')) : (body ?? undefined)}
         action={action === undefined ? open : (action ?? undefined)}
       />
     );

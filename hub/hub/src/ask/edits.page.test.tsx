@@ -1,5 +1,5 @@
 // A chat's changed files on the real engine and the FakeAgent, through the AI tab's routes: a chat whose first turn edited files is
-// opened on a fresh engine (a reload: read from the transcript) and shows "2 files changed" with Review, which opens Details on
+// opened on a fresh engine (a reload: read from the transcript) and shows "2 files changed" with Show edits, which opens Details on
 // Edits; a turn run on the page (live) adds its file. The edits stay in memory: no storage holds a change or a write's content,
 // and the page never shows a write's content.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -17,6 +17,7 @@ import { provideActiveConversations, type ActiveConversationProvider, type Shell
 import { WAIT_MS, engineActive, liveDeps, type ActiveDeps } from './active';
 import type { Beat } from './fake';
 import { world, type World } from './accept/env';
+import { onFetch } from '../core/test/env';
 import { ShellDataProvider } from '@shell/context';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -30,6 +31,12 @@ const atlas = fixtureWorld.computers[0]!;
 const HANDLE = `atlas.${atlas.id.slice(-4)}`;
 const PERSONAL = fixtureWorld.realms[0]!.id;
 const shell: ShellData = { realms: [], realmId: PERSONAL, computers: [{ id: atlas.id, name: 'atlas', running: true }] as ShellData['computers'] };
+// The world's boot (accept/env) puts core's test fetch back in place of the fixture's, and its answer to the computer list is no
+// list. The list is answered as the fixture world's: the chat opens once its computer is known in it (chatComputer walks the
+// list whole, the top bar's computer included). Every other read keeps the test fetch's own answer.
+const computerList = () => onFetch((c) => (c.method === 'GET' && /\/computers(\?|$)/.test(c.url)
+  ? { status: 200, body: { data: { computers: fixtureWorld.computers.filter((x) => x.realm_ids.includes(PERSONAL)) } } }
+  : { status: 200, body: { data: {} } }));
 
 const SECRET = 'WRITE-BODY-NEVER-SHOWN-91c2';
 const OLD = 'const total = 0';
@@ -51,6 +58,7 @@ async function chatWorld() {
   bootFixtureCore({ rules: chatRules() });
   act(() => chooseComputer(atlas));
   w = world({ script: [FIRST, SECOND] });
+  computerList();
   const approval = (w.agent as any).approval.bind(w.agent);
   (w.agent as any).approval = (sid: string) => approval(sid).then((r: any) => ({ ...r, mode: 'default' }));
   const first = await w.dock();
@@ -79,6 +87,9 @@ async function chatWorld() {
 }
 
 async function open(sid: string) {
+  // The top bar shows the chat's own computer (the world's boot set the core's default target): the page opens a chat only on
+  // the computer its link names, never on the top bar's as a stand-in.
+  act(() => chooseComputer(atlas));
   const router = createRouter({ routeTree: createRootRoute({ component: AiTab }), history: createMemoryHistory({ initialEntries: [`/ai/c/${sid}?computer=${HANDLE}&realm=${PERSONAL}`] }) });
   await act(async () => {
     render(
@@ -88,6 +99,8 @@ async function open(sid: string) {
     );
     await router.load();
   });
+  // The chat opens once its computer is known (the computer list read whole, chatComputer): its composer is there then.
+  await waitFor(() => expect(screen.getByRole('textbox', { name: kc['agent.composer'] })).toBeTruthy());
 }
 
 /** Every value any storage holds now: the fake localStorage's bytes and the browser's own stores. */
@@ -108,10 +121,10 @@ function editRow(path: string): HTMLElement {
 }
 
 describe('chat edits in Details on the real engine', () => {
-  it('read from the transcript: the count, Review to Details on Edits, each change; a live turn adds its file; nothing stored', async () => {
+  it('read from the transcript: the count, Show edits to Details on Edits, each change; a live turn adds its file; nothing stored', async () => {
     const { sid } = await chatWorld();
     await open(sid);
-    const review = await screen.findByRole('button', { name: kc['result.reviewName'].replace('{{n}}', '2') });
+    const review = await screen.findByRole('button', { name: kc['result.reviewName'].replace('{{files}}', kc['result.files'].replace('{{n}}', '2')) });
     expect(screen.getByText(kc['result.files'].replace('{{n}}', '2'))).toBeInTheDocument();
     fireEvent.click(review);
     await waitFor(() => expect(screen.getByRole('tab', { name: det['det.tab.edits'] }).getAttribute('aria-selected')).toBe('true'));

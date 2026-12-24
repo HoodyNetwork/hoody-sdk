@@ -4,18 +4,17 @@
 
    Chat app sections                                                  Chats ▾
 
- │ Setup
- │ People
- │▌Chats
- │ Settings
 
    ── Chats ─────────────────────────────────────────────────────────────────
    A private chat shows here when someone writes to the Bot; a group, when
    it asks to join.
    ! In groups the Bot sees only commands and replies to its     [How to fix]
      messages.
-     Support chat  Home chat  ● Approved…                                   ⋯
-     Home chat
-     Ana ● Approved…                                                        ⋯
+     Support chat                                                           ⋯
+     ● Approved · Home chat · Group
+      · Sees only commands and replies to it while privacy is on (unless the
+        Bot is an admin of this group).
+     Ana                                                                    ⋯
+     ● Approved · Direct message
 
    ▸ Add the Bot to a group

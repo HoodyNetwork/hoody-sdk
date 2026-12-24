@@ -9,6 +9,7 @@ import { homeChatOptions, settingRows } from '../chatSettings';
 import { dialogOutcome } from './Bits';
 import { GroupHowTo, PrivacyBand, ReadLine, RequestedLine } from './ChatFlow';
 import { homeListFields } from './HomeField';
+import { FACTS_IN_CELL, rowFactFields } from './RowFacts';
 import { DiscardAsk, SettingsForm, draftAfterSave, draftDirty, draftSendable, emptyDraft, refusalDetail, useRefusal, withRefusal, type SettingsDraft } from './ChatSettings';
 import l from './link.module.css';
 
@@ -19,6 +20,16 @@ const stateWord = (st: string, t: T) => (st === 'approved' ? t('chan.chat.approv
 type ChangeT = Change<ChannelChange, ChannelVars>;
 // The settings dialog keeps only the chat's id: what it shows is resolved from the current list, so a save that refreshes the chat is seen.
 type Dlg = { kind: 'approve'; chat: ChatRow } | { kind: 'forget'; chat: ChatRow } | { kind: 'settings'; id: string } | null;
+
+/** A chat's state as its pill: beside the name on the web, the first fact of line 2 in the terminal (a long title cut it there). */
+function ChatState({ state }: { state: string }) {
+  const t = useStrings(strings);
+  return (
+    <StatusPill tone={state === 'approved' ? 'ok' : state === 'requested' ? 'warn' : 'neutral'} dot>
+      {stateWord(state, t)}
+    </StatusPill>
+  );
+}
 
 /** The home chat in force for a row (homeInForce): the agent's, automatic or set; on an agent that does not say, the one the
  *  setting names while the app has it; none while the agent says there is none. */
@@ -159,20 +170,28 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
             <div className={l.doorRow}>
               <div className={l.doorHead}>
                 <span className={l.name}>{chatName(c, t)}</span>
-                {home !== null && <Tag>{t('chan.chat.home')}</Tag>}
-                <StatusPill tone={c.state === 'approved' ? 'ok' : c.state === 'requested' ? 'warn' : 'neutral'} dot>
-                  {stateWord(c.state, t)}
-                </StatusPill>
+                {FACTS_IN_CELL && home !== null && <Tag>{t('chan.chat.home')}</Tag>}
+                {FACTS_IN_CELL && <ChatState state={c.state} />}
               </div>
-              <RowNote>{t(c.kind === 'group' ? 'chan.chat.group' : 'chan.chat.dm')}</RowNote>
-              {home === 'auto' && <RowNote>{t('chan.chat.homeAuto')}</RowNote>}
-              <RequestedLine channel={channel} kind={c.kind} state={c.state} />
-              <ReadLine channel={channel} kind={c.kind} canRead={c.canRead} />
+              {FACTS_IN_CELL && (
+                <>
+                  <RowNote>{t(c.kind === 'group' ? 'chan.chat.group' : 'chan.chat.dm')}</RowNote>
+                  {home === 'auto' && <RowNote>{t('chan.chat.homeAuto')}</RowNote>}
+                  <RequestedLine channel={channel} kind={c.kind} state={c.state} />
+                  <ReadLine channel={channel} kind={c.kind} canRead={c.canRead} />
+                </>
+              )}
             </div>
           );
         },
       }),
+      ...rowFactFields<ChatRow>([{ id: 'state', cell: (c) => <ChatState state={c.state} /> }]),
       ...homeListFields((c) => homeOfRow(channel, c), { set: t('chan.chat.home'), auto: t('chan.chat.homeAutoField'), label: t('chan.chat.home') }),
+      ...rowFactFields<ChatRow>([
+        { id: 'kind', cell: (c) => t(c.kind === 'group' ? 'chan.chat.group' : 'chan.chat.dm') },
+        { id: 'asks', cell: (c) => <RequestedLine channel={channel} kind={c.kind} state={c.state} /> },
+        { id: 'reads', cell: (c) => <ReadLine channel={channel} kind={c.kind} canRead={c.canRead} /> },
+      ]),
     ],
     [t, channel],
   );

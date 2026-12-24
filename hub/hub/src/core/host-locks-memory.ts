@@ -1,5 +1,5 @@
 // host-locks-memory.ts: an in-process lock manager with the Web Locks semantics core relies on: shared and exclusive
-// modes, ifAvailable, an abort signal, and query() with held and pending. The terminal Hub installs one per mount
+// modes, ifAvailable, steal, an abort signal, and query() with held and pending. The terminal Hub installs one per mount
 // session as HostEnv.locks; test/web-locks.ts puts one on navigator.locks. Every request is made as the current
 // client: asClient(id, fn) makes the requests fn starts synchronously another client's, and closeClient(id) releases
 // what that client held and drops what it waited for, as closing a tab does. Grants are asynchronous (never inside
@@ -26,6 +26,8 @@ export function createMemoryLocks(o: { noQuery?: boolean } = {}): MemoryLocks {
   let current = 'self';
   const held: MemoryHeld[] = [];
   const queue: Waiting[] = [];
+  /** Per held lock, what rejects its request when another request steals it. */
+  const robbed = new Map<MemoryHeld, (e: unknown) => void>();
   const free = (r: { name: string; mode: Mode }): boolean =>
     !held.some((h) => h.name === r.name && (h.mode === 'exclusive' || r.mode === 'exclusive'));
   const grant = (w: Waiting) => {
@@ -33,11 +35,13 @@ export function createMemoryLocks(o: { noQuery?: boolean } = {}): MemoryLocks {
     w.off = undefined;
     const h: MemoryHeld = { name: w.name, mode: w.mode, clientId: w.clientId };
     held.push(h);
+    robbed.set(h, w.fail);
+    const drop = (): void => { const i = held.indexOf(h); if (i !== -1) held.splice(i, 1); robbed.delete(h); };
     let out: unknown;
     try { out = w.cb({ name: w.name, mode: w.mode }); } catch (e) { out = Promise.reject(e); }
     Promise.resolve(out).then(
-      (v) => { const i = held.indexOf(h); if (i !== -1) held.splice(i, 1); w.done(v); pump(); },
-      (e) => { const i = held.indexOf(h); if (i !== -1) held.splice(i, 1); w.fail(e); pump(); },
+      (v) => { drop(); w.done(v); pump(); },
+      (e) => { drop(); w.fail(e); pump(); },
     );
   };
   const pump = () => {
@@ -55,13 +59,26 @@ export function createMemoryLocks(o: { noQuery?: boolean } = {}): MemoryLocks {
   };
   const request = (name: string, ...rest: unknown[]): Promise<unknown> => {
     const cb = rest[rest.length - 1] as (lock: unknown) => unknown;
-    const opts = (rest.length > 1 ? rest[0] : {}) as { mode?: Mode; ifAvailable?: boolean; signal?: AbortSignal };
+    const opts = (rest.length > 1 ? rest[0] : {}) as { mode?: Mode; ifAvailable?: boolean; steal?: boolean; signal?: AbortSignal };
     const mode: Mode = opts.mode === 'shared' ? 'shared' : 'exclusive';
     const clientId = current;
     return new Promise((done, fail) => {
       const signal = opts.signal;
       if (signal?.aborted) { fail(abortError()); return; }
       const w: Waiting = { name, mode, clientId, cb, done, fail };
+      // Every holder of the name loses it (its request rejects, its callback runs on), and this one goes before the waiters.
+      if (opts.steal) {
+        if (signal || mode !== 'exclusive') { fail(Object.assign(new Error('steal takes no signal and is exclusive'), { name: 'NotSupportedError' })); return; }
+        setTimeout(() => {
+          for (const h of held.filter((x) => x.name === name)) {
+            held.splice(held.indexOf(h), 1);
+            robbed.get(h)?.(abortError());
+            robbed.delete(h);
+          }
+          grant(w);
+        }, 0);
+        return;
+      }
       if (opts.ifAvailable) {
         setTimeout(() => {
           if (free(w) && !queue.some((x) => x.name === name)) grant(w);

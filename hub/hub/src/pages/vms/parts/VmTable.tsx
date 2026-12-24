@@ -137,7 +137,7 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
     () => [
       col.accessor('name', {
         header: t('list.col.name'), meta: { pinned: true, list: 'primary' },
-        cell: (c) => <MarkCell weight="strong">{c.getValue()}</MarkCell>,
+        cell: (c) => <MarkCell weight="strong" gutter={false}>{c.getValue()}</MarkCell>,
       }),
       col.accessor((r) => ORDER.indexOf(rowKind(r)), {
         id: 'state',

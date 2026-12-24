@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Addresses › orders@hoodymail.test
  orders@hoodymail.test
  You can read this mailbox.
@@ -10,15 +10,15 @@
  Display name (unavailable)                                                   █
  │ Orders                                                                     █
  The name people see next to your address.                                    █
- Signature (unavailable)                                                      ▀
+ Signature (unavailable)                                                      █
  │ Ada
    Sent from Hoody
 
 
  ─────────────────────────────────────────────────────────────────────────────
 
- Plus addressing                 [■ on ]
- Only the owner can change
- this.
+ Plus addressing                                                      [■ on ]
+ Only the owner can change this.
 
+ ── Sharing ──────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

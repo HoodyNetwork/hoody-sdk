@@ -77,7 +77,9 @@ export function useAgentSignIn(comp: SignInComp | undefined, send: (() => void) 
   const unsureNow = useCallback(() => { const t = shownAs(comp); return !!t && signInUnsure(capture(), t); }, [comp]);
   const unsure = useSyncExternalStore(subscribeSignInUnsure, unsureNow, unsureNow);
   const held = hold ?? (unsure ? 'unknown' : null);
-  const box = agent && !agent.writer && agent.writerWhy === 'login' && offered && !held ? (agent.signIn ?? 'offer') : null;
+  // These refusals answer every press of this sign-in the same way: no box and no press until Check again reads the status.
+  const inVain = shown?.kind === 'refused' && (shown.reason === 'disabled' || shown.reason === 'notThisBox' || shown.reason === 'computerLogin');
+  const box = agent && !agent.writer && agent.writerWhy === 'login' && offered && !held && !inVain ? (agent.signIn ?? 'offer') : null;
   // The page says another account holds the agent, or it has not said which: its note wins over any earlier result's words.
   const blocker = agent?.writerWhy === 'account' || agent?.writerWhy === 'identity';
   const viewKey = `${comp?.id ?? ''}\u0000${view}`;

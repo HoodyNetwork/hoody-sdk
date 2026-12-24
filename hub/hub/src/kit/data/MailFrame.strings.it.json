@@ -12,5 +12,8 @@
   "termReason": "La vista formattata di un'email richiede un browser.",
   "termWhat": "vista formattata",
   "openReady": "L'email è pronta per essere aperta.",
-  "openNow": "Aprila"
+  "openNow": "Aprila",
+  "showMore": "Mostra di più",
+  "showLess": "Mostra di meno",
+  "expandView": "Espandi la vista"
 }

@@ -19,13 +19,13 @@ vi.mock('@kit', async (orig) => {
 
 async function stopped() {
   const r = await renderPage(page);
-  const fjord = fixtureWorld.computers.find((c) => c.name === 'fjord');
-  if (!fjord) throw new Error('no fjord');
+  const cedar = fixtureWorld.computers.find((c) => c.name === 'cedar');
+  if (cedar?.status !== 'stopped') throw new Error('no stopped cedar');
   act(() => {
-    chooseComputer({ id: fjord.id, project_id: fjord.project_id, status: fjord.status });
+    chooseComputer({ id: cedar.id, project_id: cedar.project_id, status: cedar.status });
   });
   expect(await screen.findByText(strings['st.title.stopped'])).toBeInTheDocument();
-  expect(screen.getByText(/fjord is not running/)).toBeInTheDocument();
+  expect(screen.getByText(/cedar is not running/)).toBeInTheDocument();
   return r;
 }
 

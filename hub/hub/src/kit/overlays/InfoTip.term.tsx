@@ -1,7 +1,9 @@
 // InfoTip in the terminal: the one "what is this" affordance.
-//   Icon form: "ⓘ" after a label. Term form (children): the words are the trigger, underlined.
+//   Icon form: "ⓘ" after a label. Term form (children): the words are the trigger, underlined. Mark form: `mark` in the
+//   place of "ⓘ"; `within` a control it is drawn as part of the control's words, with no tip of its own.
 // Decided for the terminal (no hover intent, no pointer to rest):
-//   - Focus on the trigger shows the tip (a glance: no keys taken, Tab goes on, the tip goes with the focus).
+//   - Focus on the trigger shows the tip (a glance: no keys taken, Tab goes on, the tip goes with the focus). A link in
+//     it is no Tab stop there.
 //   - Enter, Space, "?" or "i" on the trigger, or a press, pins it: a small popover with the text and the FAQ link,
 //     keys inside (Tab reaches the link), Esc or a press outside closes it and the focus is back on the trigger. A second
 //     press closes a pinned tip. The pointer resting on the trigger also shows it.
@@ -13,17 +15,21 @@ import { focusInk } from '../../term/prim/FocusInk';
 import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './InfoTip';
 import { FaqLink } from '../layouts/Faq';
-import { Link } from '../controls/Link';
+import { Link, TextButton } from '../controls/Link';
 import { useStrings } from '../strings';
 import strings from './InfoTip.strings.en.json';
 import { Box, Pressable, Text, type Focusable } from '../../term/prim';
+import { cellWidth } from '../../term/prim/TableCells';
 import { Layer, useAnchor } from '../../term/prim/Overlay';
+import { NoTabStops } from '@term/kit';
 
 export type { InfoTipProps, InfoLineProps } from './InfoTip';
 
 export const INFO_TIP_MAX = 200;
 /** The tip's widest size in columns (the web's 280 px). */
 const TIP_COLS = 35;
+/** The widest a tip that is a list of facts gets, so a value keeps its line beside its label. */
+const TIP_ROWS_COLS = 50;
 
 export const plainText: typeof Web.plainText = (node: ReactNode): string => {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -37,7 +43,7 @@ type Mode = 'glance' | 'pinned';
 let current: { hide: () => void } | null = null;
 
 /** Terminal InfoTip — reveal contextual help by pointer or keyboard. */
-export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, name: termName, link }) => {
+export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, name: termName, mark, within, title, action, link }) => {
   const t = useStrings(strings);
   const [mode, setMode] = useState<Mode | null>(null);
   const [hover, setHover] = useState(false);
@@ -57,15 +63,32 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, name
   };
   useEffect(() => () => { if (current === self.current) current = null; }, []);
   const shown = mode ?? (hover ? 'glance' : null);
-  const width = Math.min(TIP_COLS, Math.max(text.length, faq ? faq.label.length : 0, link ? link.label.length : 0) + 4);
+  const rows = typeof text === 'string' ? null : text;
+  const said = typeof text === 'string' ? text : text.map((r) => [r.label, r.value, r.note].filter(Boolean).join(' ')).join(', ');
+  // A list of facts: the labels as wide as the longest one, and room for the longest value beside them.
+  const labelW = rows ? Math.max(0, ...rows.map((r) => cellWidth(r.label))) + 2 : 0;
+  const textW = rows ? labelW + Math.max(0, ...rows.flatMap((r) => [cellWidth(r.value), cellWidth(r.note ?? '')])) : said.length;
+  const width = Math.min(rows ? TIP_ROWS_COLS : TIP_COLS, Math.max(textW, title?.length ?? 0, action ? action.label.length : 0, faq ? faq.label.length : 0, link ? link.label.length : 0) + 4);
   const body = (
     <>
-      <Text>{text}</Text>
+      {title ? <Text bold>{title}</Text> : null}
+      {rows ? rows.map((r) => (
+        <Box key={r.label} dir="row">
+          <Box width={labelW} shrink={0}><Text colour="muted">{r.label}</Text></Box>
+          <Box dir="column" shrink={1} minWidth={0}>
+            <Text>{r.value}</Text>
+            {r.note ? <Text colour="muted">{r.note}</Text> : null}
+          </Box>
+        </Box>
+      )) : <Text>{said}</Text>}
+      {action ? <Box dir="row"><TextButton onPress={() => { hide(); setHover(false); action.onPress(); }}>{action.label}</TextButton></Box> : null}
       {/* The web's one place to go: the terminal Link runs `onPress`, then follows it. */}
       {link ? <Box dir="row"><Link href={link.href} {...(link.onPress ? { onPress: link.onPress } : {})}>{link.label}</Link></Box> : null}
       {faq ? <Box dir="row"><FaqLink item={faq.item}>{faq.label}</FaqLink></Box> : null}
     </>
   );
+  // Inside a control there is no second thing to press: the mark is part of the control's own words.
+  if (within) return <>{mark}</>;
   return (
     <>
       <Box boxRef={anchor.ref} dir="row" shrink={0} raw={{ onMouseOver: () => setHover(true), onMouseOut: () => setHover(false) }}>
@@ -75,7 +98,7 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, name
           aside
           handle={handle}
           // The term form's name: the caller's `name` when its visible words say too little alone ("1/5"), as on the web.
-          sem={{ name: term ? (termName || plainText(children) || subject || t('info.more')) : subject ? t('info.about', { subject }) : t('info.more'), expanded: shown !== null }}
+          sem={{ name: term ? (termName || plainText(children) || subject || t('info.more')) : mark && termName ? termName : subject ? t('info.about', { subject }) : t('info.more'), expanded: shown !== null }}
           onPress={() => (mode === 'pinned' ? hide() : show('pinned'))}
           onFocusChange={(f) => {
             if (f && !muted && mode === null) show('glance');
@@ -91,7 +114,7 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, name
             term ? (
               <Text underline {...focusInk(focused)}>{children}</Text>
             ) : (
-              <Text colour={shown ? 'focus' : 'muted'} {...focusInk(focused)}>ⓘ</Text>
+              <Text colour={shown ? 'focus' : 'muted'} {...focusInk(focused)}>{mark ?? 'ⓘ'}</Text>
             )
           }
         </Pressable>
@@ -102,12 +125,16 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, name
         place={{ at: 'anchor', anchor: anchor.rect, side: 'end', fallback: 'bottom', align: 'start', width }}
         frameTitle={term ? undefined : subject ? t('info.about', { subject }) : t('info.more')}
         padX={1}
-        sem={{ role: shown === 'pinned' ? 'dialog' : 'tooltip', name: text }}
+        sem={{ role: shown === 'pinned' ? 'dialog' : 'tooltip', name: said }}
         initialFocus="none"
         onEscape={() => { setMuted(true); hide(); setHover(false); }}
-        onOutside={() => { hide(); setHover(false); }}
+        // Hidden until the focus leaves, as after Esc: the trigger's scope gets its keys back with the close, and a
+        // focus given back is no new one to show a glance for.
+        onOutside={() => { setMuted(true); hide(); setHover(false); }}
       >
-        {body}
+        {/* A glance is there only while the trigger has the focus (or the pointer), so its link is no Tab stop: Tab goes
+            on down the page. A click still follows it; Enter pins the note, and there Tab reaches it. */}
+        <NoTabStops on={shown === 'glance'}>{body}</NoTabStops>
       </Layer>
     </>
   );

@@ -2,8 +2,9 @@
 // by `cut` px, and the content clipped to the same outline. It is never a CSS border or a gradient. The path is
 // redrawn whenever the frame changes size, before the browser paints (useFrameSize). The line is the panel line
 // (the Hub's card border colour), and the content's own background shows inside it.
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
+import { useContext, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { InCard, KIT_CARD_CUT, lookFrameCut } from './cardScope';
 import s from './CutFrame.module.css';
 
 /** The outline of a w × h frame: one 1 px line on the half pixel, its bottom-right corner cut by `cut`. With a corner
@@ -67,16 +68,22 @@ export function useFrameSize(ref: RefObject<Element | null>, of: FrameOf, enable
 
 /** The look's corner for one card or table frame (CardEdge), read from the frame's computed style: the cut
  *  (--card-cut, or --table-cut for a table frame) and the radius its border box is rounded by (the shared rule's
- *  var(--r-card)). Where the style names neither (no stylesheet: a test DOM) the kit's own cut and a square corner
- *  stand. */
-function frameCorner(el: Element, mark: 'card' | 'table', cut: number): { cut: number; round: number } {
+ *  var(--r-card)), and the look's container radius itself (--r-card: above 0 in a look that rounds its cards, whatever
+ *  radius a page gives this one frame). Where the style names none (no stylesheet: a test DOM) the kit's own cut and a
+ *  square corner stand. */
+function frameCorner(el: Element, mark: 'card' | 'table', cut: number): FrameCorner {
   const cs = getComputedStyle(el);
   const px = (v: string) => {
     const n = Number.parseFloat(v);
     return Number.isFinite(n) && n >= 0 ? n : undefined;
   };
-  return { cut: px(cs.getPropertyValue(mark === 'table' ? '--table-cut' : '--card-cut')) ?? cut, round: px(cs.borderTopLeftRadius) ?? 0 };
+  return {
+    cut: px(cs.getPropertyValue(mark === 'table' ? '--table-cut' : '--card-cut')) ?? cut,
+    round: px(cs.borderTopLeftRadius) ?? 0,
+    lookRound: px(cs.getPropertyValue('--r-card')) ?? 0,
+  };
 }
+type FrameCorner = { cut: number; round: number; lookRound: number };
 
 // One observer for every card edge on the page (a card table holds one edge per row): the look, the theme and the
 // highlight are drawn on <html> (data-hx-look, data-hx-theme, data-hx-hl, and a made theme's inline tokens), and any of
@@ -116,20 +123,21 @@ function subscribeLook(onChange: () => void): () => void {
 }
 const lookNow = () => lookTick;
 
-/** The corner of the frame a card edge draws (CardEdge: its parent, or the card-table row around it), read again
- *  before paint whenever the look changes. The cut and the corner radius are the look's (frameCorner), so a look that
- *  rounds its cards gets a line that follows its rounded corners and no diagonal it does not cut; the default look
- *  rounds nothing, and its line is the square one it always was. Until the frame is read, the kit's cut, square. */
-export function useFrameCorner(ref: RefObject<Element | null>, of: 'parent' | 'row', mark: 'card' | 'table', cut: number, enabled = true): { cut: number; round: number } {
+/** The corner of the frame a card edge draws (CardEdge: its parent, or the card-table row around it; a CutFrame: the
+ *  frame itself), read again before paint whenever the look changes. The cut and the corner radius are the look's
+ *  (frameCorner), so a look that rounds its cards gets a line that follows its rounded corners and no diagonal it does
+ *  not cut; the default look rounds nothing, and its line is the square one it always was. Until the frame is read,
+ *  the kit's cut, square. */
+export function useFrameCorner(ref: RefObject<Element | null>, of: FrameOf, mark: 'card' | 'table', cut: number, enabled = true): FrameCorner {
   const look = useSyncExternalStore(subscribeLook, lookNow, lookNow);
-  const [corner, setCorner] = useState({ cut, round: 0 });
+  const [corner, setCorner] = useState<FrameCorner>({ cut, round: 0, lookRound: 0 });
   useLayoutEffect(() => {
     if (!enabled) return;
     const node = ref.current;
-    const el = of === 'row' ? node?.closest('tr') : node?.parentElement;
+    const el = of === 'self' ? node : of === 'row' ? node?.closest('tr') : node?.parentElement;
     if (!el) return;
     const next = frameCorner(el, mark, cut);
-    setCorner((p) => (p.cut === next.cut && p.round === next.round ? p : next));
+    setCorner((p) => (p.cut === next.cut && p.round === next.round && p.lookRound === next.lookRound ? p : next));
   }, [ref, of, mark, cut, enabled, look]);
   return corner;
 }
@@ -317,17 +325,35 @@ export function CutFrame({ ticket, footer, ...p }: CutFrameProps) {
   );
 }
 
-function PlainFrame({ as: Tag = 'div', cut = 16, className, innerClassName, style, children, ...rest }: Omit<CutFrameProps, 'ticket' | 'footer'>) {
+/** A plain frame takes the look's corner as a kit card does (CardEdge). Its border box is rounded by the look's
+ *  --r-card (CutFrame.module.css), which is read back and drawn along (useFrameCorner on the frame itself); its cut is
+ *  its own size scaled by the look's --card-cut (lookFrameCut: none in a look that cuts no card). In a look that rounds
+ *  its cards (--r-card above 0) it is a card like any other: no cut at all inside a card (the card scope, CardEdge's
+ *  CardScope), where it keeps its radius, and a card scope for what it holds, so a card inside it is a nested card. In
+ *  a square look (the default, Console, Swiss) it is what it always was: cut wherever it sits (a settings drawer's
+ *  summary plate keeps its cut), its scope passed through untouched. The default look cuts 16 px: every frame draws the
+ *  outline it always drew. */
+function PlainFrame({ as: Tag = 'div', cut: own = 16, className, innerClassName, style, children, ...rest }: Omit<CutFrameProps, 'ticket' | 'footer'>) {
   const frame = useRef<HTMLElement>(null);
+  const scope = useContext(InCard);
   const size = useFrameSize(frame, 'self');
+  const corner = useFrameCorner(frame, 'self', 'card', KIT_CARD_CUT);
+  const rounded = corner.lookRound > 0;
+  const cut = rounded && scope ? 0 : lookFrameCut(own, corner.cut);
   return (
-    <Tag {...rest} ref={frame as RefObject<never>} className={className ? `${s.frame} ${className}` : s.frame} style={{ ...style, ['--cut' as string]: `${cut}px` } as CSSProperties}>
+    <Tag
+      {...rest}
+      ref={frame as RefObject<never>}
+      className={className ? `${s.frame} ${s.plain} ${className}` : `${s.frame} ${s.plain}`}
+      data-frame-cut={cut > 0 ? '' : undefined}
+      style={{ ...style, ['--cut' as string]: `${cut}px` } as CSSProperties}
+    >
       <div className={innerClassName ? `${s.inner} ${innerClassName}` : s.inner}>
-        {children}
+        <InCard.Provider value={rounded ? true : scope}>{children}</InCard.Provider>
       </div>
       {size && size.w > cut && size.h > cut ? (
         <svg className={s.edge} width={size.w} height={size.h} aria-hidden="true" data-cut-edge="">
-          <path d={cutFramePath(size.w, size.h, cut)} />
+          <path d={cutFramePath(size.w, size.h, cut, corner.round)} />
         </svg>
       ) : null}
     </Tag>

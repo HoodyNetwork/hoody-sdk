@@ -1,5 +1,6 @@
-// GateCard.term: the approval must be impossible to miss and safe. Arrival focus on Deny, the arming window, y / n only
-// inside the card, nothing decided by keys typed into the composer, the card's frame and words, a lost answer.
+// GateCard.term: the approval must be impossible to miss and safe. Arrival focus on the card itself (typed words decide
+// nothing), the arming window, y / n only on the card's buttons, nothing decided by keys typed into the composer, the card's
+// frame and words, a lost answer.
 import { afterEach, expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -8,6 +9,7 @@ import { OverlayHost } from '../../term/prim/Overlay';
 import { focusedNode, getByRole, semanticsOf } from '../../term/prim/semantics';
 import { DecidedLine, GateCard, type GateChoice, type GateView } from './GateCard';
 import { withGateArm } from './gateArm';
+import { GateAskedContext } from './gateBring';
 
 const GATE: GateView = { kind: 'confirm', risk: 'writes files', tool: 'bash', params: { command: 'rm -rf build && npm run build', cwd: '/home/ada/dash' }, offerSession: true };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -65,6 +67,39 @@ test('a decline that was refused says so on the question', async () => {
   } finally { t.renderer.destroy(); }
 });
 
+// Every field of the card is off while the decline is on its way, so Show goes to the card itself.
+test('Show for a question whose decline is on its way puts the keyboard on the card', async () => {
+  restore = withGateArm(0);
+  const q: GateView = { kind: 'question', risk: '', question: 'Which port?', options: [] };
+  let ask: (n: number) => void = () => {};
+  function Asked() {
+    const [n, setN] = useState(0);
+    ask = setN;
+    return (
+      <Box dir="column" width={76}>
+        <GateAskedContext.Provider value={n}>
+          <GateCard gate={q} pending={false} unknown={false} typing={false} onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} onDecline={() => new Promise(() => {})} />
+        </GateAskedContext.Provider>
+      </Box>
+    );
+  }
+  const t = await drawTest(<FocusRoot><Asked /></FocusRoot>, { width: 80, height: 22 });
+  const on = () => focusedNode(semanticsOf(t.renderer as never))?.role;
+  try {
+    await t.settle();
+    await tabTo(t, 'Cancel');
+    t.mockInput.pressEnter();
+    await t.settle();
+    await tabTo(t, 'Decline to answer');
+    t.mockInput.pressEnter();
+    await t.settle();
+    expect(on()).not.toBe('region');
+    ask(1);
+    await t.settle();
+    expect(on()).toBe('region');
+  } finally { t.renderer.destroy(); }
+});
+
 test('Stop tracking restores a lost decline on the same question, cancelling the dialog keeps the hold', async () => {
   restore = withGateArm(0);
   const q: GateView = { kind: 'question', risk: '', question: 'Which port?', options: ['3000', '8080'] };
@@ -112,7 +147,7 @@ test('a queued decline refused by the agent says so on the terminal card', async
   finally { t.renderer.destroy(); }
 });
 
-test('the card: framed, titled, the exact command, Deny first and focused on arrival', async () => {
+test('the card: framed, titled, the exact command, focused itself on arrival; Tab reaches Deny before Allow', async () => {
   restore = withGateArm(0);
   const decided: Array<[GateChoice, string | undefined]> = [];
   const t = await drawTest(<Harness typing={false} decided={decided} />, { width: 80, height: 20 });
@@ -123,21 +158,93 @@ test('the card: framed, titled, the exact command, Deny first and focused on arr
   expect(f).toContain('rm -rf build && npm run build');
   expect(f).toContain('in /home/ada/dash');
   expect(f.indexOf('[Deny n]')).toBeLessThan(f.indexOf('[Allow once y]'));
-  // Enter on the arrival focus denies: the safe choice.
+  const at = (): string | undefined => focusedNode(semanticsOf(t.renderer as never))?.name;
+  expect(at()).toBe('Your agent needs your approval');
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(decided).toEqual([]);
+  const stops: (string | undefined)[] = [];
+  while (stops.length < 6 && at() !== 'Deny') { t.mockInput.pressTab(); await t.settle(); stops.push(at()); }
+  expect(stops).toEqual(['Copy', 'Deny']); // the command's own Copy, then the answers
   t.mockInput.pressEnter();
   await t.settle();
   expect(decided).toEqual([['deny', undefined]]);
   t.renderer.destroy();
 });
 
-test('Allow needs an explicit press: Tab to it, Enter; or y inside the card', async () => {
+test('typed words decide nothing on arrival; y allows once only after Tab to a button', async () => {
   restore = withGateArm(0);
   const decided: Array<[GateChoice, string | undefined]> = [];
   const t = await drawTest(<Harness typing={false} decided={decided} />, { width: 80, height: 20 });
   await t.settle();
+  await t.mockInput.typeText('yes, but not now');
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(decided).toEqual([]);
+  await tabTo(t, 'Deny');
   t.mockInput.pressKey('y');
   await t.settle();
   expect(decided).toEqual([['once', undefined]]);
+  t.renderer.destroy();
+});
+
+test('a card that arrives while the person types in another field leaves the keyboard there', async () => {
+  restore = withGateArm(0);
+  for (const gate of [GATE, { kind: 'question', risk: '', question: 'What should it be called?', options: [] } as GateView]) {
+    const decided: GateChoice[] = [];
+    let show: () => void = () => {};
+    function Page() {
+      const [text, setText] = useState('');
+      const [open, setOpen] = useState(false);
+      show = () => setOpen(true);
+      return (
+        <FocusRoot><Box dir="column" width={78}>
+          <TextInput value={text} onChange={setText} autoFocus sem={{ name: 'Search' }} />
+          {/* `typing` false: the host knows its own message box only. */}
+          {open ? <GateCard gate={gate} pending={false} unknown={false} typing={false} onDecide={(c) => decided.push(c)} onAnswer={() => {}} onCheck={() => {}} /> : null}
+        </Box></FocusRoot>
+      );
+    }
+    const t = await drawTest(<Page />, { width: 80, height: 20 });
+    await t.mockInput.typeText('yes');
+    show();
+    await t.settle();
+    await t.mockInput.typeText('terday');
+    expect(await t.settle()).toContain('yesterday');
+    expect(focusedNode(semanticsOf(t.renderer as never))?.name).toBe('Search');
+    expect(decided).toEqual([]);
+    t.renderer.destroy();
+  }
+});
+
+test('a question answered in a field starts there: the typed words are the answer', async () => {
+  restore = withGateArm(0);
+  const got: unknown[] = [];
+  const q: GateView = { kind: 'question', risk: '', question: 'What should it be called?', options: [] };
+  const t = await drawTest(
+    <FocusRoot><Box width={60}><GateCard gate={q} pending={false} unknown={false} typing={false} onDecide={() => {}} onAnswer={(a) => got.push(a)} onCheck={() => {}} /></Box></FocusRoot>,
+    { width: 62, height: 20 },
+  );
+  await t.settle();
+  await t.mockInput.typeText('yes, but shorter');
+  expect(await t.settle()).toContain('yes, but shorter');
+  expect(got).toEqual([]);
+  await tabTo(t, 'Send answer');
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(got).toEqual(['yes, but shorter']);
+  t.renderer.destroy();
+});
+
+test('a question whose field cannot be used yet: the card itself takes the keyboard, not the page', async () => {
+  restore = withGateArm(0);
+  const q: GateView = { kind: 'question', risk: '', question: 'What should it be called?', options: [], blocked: 'policy' };
+  const t = await drawTest(
+    <FocusRoot><Box width={60}><GateCard gate={q} pending={false} unknown={false} typing={false} onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} /></Box></FocusRoot>,
+    { width: 62, height: 20 },
+  );
+  await t.settle();
+  expect(focusedNode(semanticsOf(t.renderer as never))?.role).toBe('region');
   t.renderer.destroy();
 });
 
@@ -147,6 +254,7 @@ test('arming: presses in the first moment after the card appears do nothing', as
   const decided: Array<[GateChoice, string | undefined]> = [];
   const t = await drawTest(<Harness typing={false} decided={decided} />, { width: 80, height: 20 });
   expect(await t.settle()).toContain('a key already on its way');
+  await tabTo(t, 'Deny');
   t.mockInput.pressEnter();
   t.mockInput.pressKey('y');
   t.mockInput.pressKey('n');

@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { scenarios } from '../scenario-types';
 import { atRoute, loose } from './scenarioRoute';
-import { PageHeader, Toolbar, ToolbarScope } from './PageHeader';
+import { Fab, PageHeader, PrimaryButton, Toolbar, ToolbarScope } from './PageHeader';
 
 type P = Record<string, unknown>;
 type Html = (t: string, a: null, ...c: unknown[]) => unknown;
@@ -77,4 +77,35 @@ const scope = scenarios('ToolbarScope', loose(ToolbarScope), {
   ],
 });
 
-export default [header, toolbar, scope];
+const REF = "web only: PageHeader returns focus to the button's element through it; the terminal has no such element";
+const primary = scenarios('PrimaryButton', loose(PrimaryButton), {
+  ignored: { ref: REF },
+  unsupported: {},
+  cases: [
+    {
+      name: 'pressing it calls the action once',
+      props: (s) => ({ action: { label: 'New schedule', onPress: s.fn('onPress') } }),
+      mount: (C, p) => atRoute(() => h(C, p as never)),
+      covers: ['action'],
+      steps: [{ press: { role: 'button', name: 'New schedule' } }],
+      expect: { calls: { onPress: 1 } },
+    },
+  ],
+});
+
+const fab = scenarios('Fab', loose(Fab), {
+  ignored: { ref: REF },
+  unsupported: {},
+  cases: [
+    {
+      name: 'the floating primary calls the action once when pressed',
+      props: (s) => ({ action: { label: 'New schedule', onPress: s.fn('onPress') } }),
+      mount: (C, p) => atRoute(() => h(C, p as never)),
+      covers: ['action'],
+      steps: [{ press: { role: 'button', name: 'New schedule' } }],
+      expect: { calls: { onPress: 1 } },
+    },
+  ],
+});
+
+export default [header, toolbar, scope, primary, fab];

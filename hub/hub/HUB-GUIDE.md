@@ -10,9 +10,9 @@ In this file a path that starts with `hub/` is relative to the Hub package root:
 
 - **Tools:** Bun 1.4 or later and Node.js 22.12 or later (`engines` in `package.json`). Run `bun install` once.
 - **A browser for the checks:** `hub:check` and `hub:shots` drive a Playwright browser. Install it once: `bunx playwright install chromium`.
-- **The terminal step needs Linux.** `hub:check` (with or without `--page`), `bun run typecheck`, `bun run test:term` and `bun run term:build` run terminal Hub steps, and each of those runs inside its own network namespace, so it needs Linux with unprivileged user namespaces. Anywhere else, add `--skip term` to `hub:check`, and check the web Hub's types with `NODE_OPTIONS=--max-old-space-size=6144 bunx tsc -p hub/tsconfig.json --noEmit`.
+- **The terminal step needs Linux.** `hub:check` (with or without `--page`), `bun run typecheck`, `bun run test:term` and `bun run term:build` run terminal Hub steps, and each of those runs inside its own network namespace, so it needs Linux with unprivileged user namespaces. Anywhere else, add `--skip term` to `hub:check`, and check the web Hub's types with `NODE_OPTIONS=--max-old-space-size=8192 bunx tsc -p hub/tsconfig.json --noEmit`.
 - **No Hoody is needed to work on a page.** The dev server, the tests and the shots run on sample data (fixtures); nothing is sent anywhere.
-- **Trying your build on a real account:** `bun run build-single` writes the one-file Hub, which signs in to the Hoody named by `STANDALONE_ORIGIN` in `public/auth/shared.js`. In the published package that is the only origin: its shared.js has no local-build part and no second origin, so it lists that one Hoody only. The development tree's shared.js keeps that part, and there a different `STANDALONE_ALT_ORIGIN` is intended: it makes a local build that lists a second Hoody and localhost ([AGENTS.md](AGENTS.md), "Standalone Hub (one file)").
+- **Trying your build on a real account:** `bun run build-single` writes the one-file Hub, which signs in to the one Hoody in `STANDALONE_ORIGIN` (`public/auth/shared.js`). See [AGENTS.md](AGENTS.md), "Standalone Hub (one file)".
 - **In your own fork** you are the reviewer. Where this file says "review", it means the check a person makes after the automatic ones pass.
 
 ## The page contract
@@ -61,6 +61,8 @@ const screen = matchScreen(useSubPath('/computers'), SCREENS); // { id, params }
 
 A literal segment wins over a parameter in the same place (`new` beats `:id`, whatever the order of the list); a sub-path no screen matches is `null`, never the nearest screen. State that rides the query (`?sel=`, `?new=1`) is not a screen: a page with no sub-paths declares the one screen `{ id: '<name>', path: '' }`.
 
+**The page's ground.** A page does not paint its own ground: the shell does, and a look may draw a picture behind it (Studio does, on Home, Computers and the first screen), under a veil on which any text reads. `wallpaper: 'clear'` in the manifest asks for the thinner veil. Only a page whose words stand on cards may set it: on the page itself stand its head, the headings of its sections and at most a short line, never a longer text.
+
 ## The gate, in order
 
 Run these before you call a page done or ask for a review. Each one takes the page id.
@@ -92,7 +94,7 @@ Each is enforced where it says. Failing: eslint `hub/one-accent`, `hub/no-text-l
 | Compact states inside widgets and sections (one line + one action); the page EmptyState only for pages | review |
 | An unknown outcome's wording: "This may have gone through" + one sentence + **Check again** (reads only, never resends), shown where the action was. Never "reload the page". | hub:shots outcome check; review |
 | Telegram, Slack and Discord show with their logo: strings use the ChatNames slot (`{{telegram}}`, `{{slack}}`, `{{discord}}`), never the bare name | conformance `std.chatName` |
-| No internal request headers in any strings value | conformance `std.publicText` |
+| No request headers in any strings value | conformance `std.publicText` |
 
 **Exceptions.** A rule that cannot fit a file (data shown as data, a third-party mark, a dev tool) gets an entry in `app/conformance/exceptions.ts` (path, rules, why, by), with the reason in your change. An inline `eslint-disable` or `stylelint-disable` of a `hub/` rule fails `std.inlineDisable`.
 
@@ -182,6 +184,20 @@ Every side panel reads the same way, top to bottom:
 - **Groups, not frames**: the panel is the frame. Fields sit in `FormSection`s or bare `SettingGroup`s; never put a framed card (`Widget`, a framed table, a `Verdict` around a framed table) inside a drawer.
 - **What you get**: a long create form ends in a review of the whole choice: a titled `FormSection` (kind `group`) after the last options, in normal flow just above the footer, shown once the choice is complete (Get a computer's "You get", `pages/computers/parts/create/Summary.tsx`). It scrolls with the form, so it never covers a field or a list the person still picks from. `FormSection kind="summary" docked` (one plate flush on the footer that stays in view while the form scrolls; the form's last section on a phone or a window under 800 px tall) is only for a short summary, a few `spec` or `line` facts, that the fields above change as they are typed (Domains' "Edit records as text", Mail's compose summary).
 - **One primary in the footer**, a verb and its object, with Cancel beside it. When it is off, the footer says why: the Drawer's `reason`, or `FormFooter explain` (an untouched form says "No changes yet." and the off button carries the same words). The Drawer's own `reason` line never shrinks to a word a row: when the buttons would leave it less than 160 px, it takes its own row above them. A `FormFooter` line takes its own row only when the footer is under 440 px; above that it shares the row and wraps.
+- **In the page's flow** (`placement="inline"`): a form that answers what stands above it (Mail's reply, under its conversation) is the same Drawer drawn as a card where the page puts it: same head, body, footer, Discard question, busy hold and leave guard, no scrim, no focus trap and no resize; its footer stays at the bottom of the view while the card is in it. Opening brings it into view with focus in its first field to fill; Escape inside it asks as × does. `guardParams` names the search values (the page's selection) whose change asks first while it holds changes. The terminal always draws the side panel.
+
+### The parts of a card
+
+- **First part**: no band. Where the card's title already names it, no title of its own either: its lines stand right under the card's title. A panel that begins with a titled part (a name and its first `SubSection`) shows that title plain; the kit does it.
+- **Every further part**: a `SubSection` (in a form, a titled `FormSection`; for a set of setting lines, a `SettingGroup` with a `title`): its title on the grey band, then its lines. One of them per part, never a titled group as the only thing inside a titled `SubSection`.
+- **Lines**: a `SettingGroup`, so name with its help, state and action keep the same three columns in every card. An action is a framed button at the row's end, on a phone too, also when it needs a line of its own. From 600 px the buttons of a group are one width, their words at the start and the arrow at the end; a "..." menu beside one does not count as a second button. A line that changes its own value says "Change", with the full words as `aria-label` ("Change email").
+- **Facts** (`Facts`) keep their small framed table in a card and a panel. Loose lines without frame or columns read as a draft. The name of a person, a company or a thing is the first fact.
+- **A note about a whole form** stands before its first part (`RowNote`), so all titled parts are named alike.
+- **One line** is no part: it takes no title and joins the part before it.
+- **A table in a part** runs to the card's edges and stands right between its band and the next one: no empty strip above or below it. The kit does it (`data-table-edges`).
+- **Buttons are framed.** On every surface (`data-acts`: a card, a panel, a dialog, a notice, an empty state, a tip) the kit draws a `variant="ghost"` button with words as the secondary plate, and a `TextButton` too where it stands in an action slot (`data-act-slot`: the actions of a notice, a computer that could not be read, a setting row, an empty state, an outcome); underlined words are for a sentence. Bare stay a title that opens its own part (a chevron before the words, `aria-expanded`), a toolbar's and a strip's button, and a button inside a field or a line that is itself the frame (`data-bare-words`).
+- **The "More actions" button (⋯)** is framed in every head (page, card, panel) and beside a framed button, on a phone too. Bare dots (`ActionMenu plain`) are only for the end of a list row and for a tile's own window bar.
+- **In the terminal** a line without a value gives its name and help the whole width up to its switch or button; beside a value the name column widens with the row, the same for every line of the group.
 
 ### Inspectors (a `ListDetailPage` detail pane)
 
@@ -253,6 +269,6 @@ The Hub also runs in a terminal: `hub/src/term/` (hub-term) renders the same cor
 
 ## An account without a server
 
-Start with the user's existing work. When a feature needs a computer, use ComputerRequired so the person can choose one, start one or switch realms. A local empty list alone says nothing about the rest of the account. Use `FreePlanAvailability` for a confirmed acquisition step. The full block belongs on Home and setup. Use its compact form beside the requirement elsewhere, and pass the Billing destinations from `pages/billing/links.ts` where the page chooses a destination. Opening a catalogue or the wallet never places an order.
+Start with the user's existing work. When a feature needs a computer, use ComputerRequired so the person can choose one, start one or switch realms. A local empty list alone says nothing about the rest of the account. Use `FreePlanAvailability` for a confirmed acquisition step. The full block belongs on Home and setup, and in a drawer or page that has nothing else to show (New Bot without a server). Use its compact form beside the requirement elsewhere. Both draw one button, the first way the account has; the other ways are links beside it. Pass the Billing destinations from `pages/billing/links.ts` where the page chooses a destination. Opening a catalogue or the wallet never places an order.
 
 Review the `buyer`, `eligible` and `availabilityUnread` fixtures in All realms with no current computer. Check the first frame, keyboard order, the phone layout and terminal widths. The buyer should reach shared plans, bare metal and Add funds. The last action tops up the wallet. The unreadable case must still allow purchases and a read-only retry. Check `replacing` and `paidReserved` separately from a new request.

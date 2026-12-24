@@ -79,21 +79,15 @@ export interface UsageItem {
    *  when the limit is set for the account itself, or for a key limited to one realm. */
   readonly unlockedBy?: string;
 }
-/** How long Trash is kept when neither the mailbox nor its plan says (the store's DEFAULT_TRASH_DAYS). */
-export const TRASH_DAYS_DEFAULT = 30;
-/** A shorter Trash window cannot be undone, so it asks first. The window in force is the mailbox's own value, else the plan's
- *  (`cap`), else the default, and never above the plan's cap (the API pushes min(own ?? plan, plan)): a mailbox over a lowered
- *  cap, or one on the plan's default, is shorter than THAT, not than its stored number. */
-export const trashShortens = (current: number | null, next: number, cap: number | null = null): boolean => {
-  const own = current ?? cap ?? TRASH_DAYS_DEFAULT;
-  return next < (cap === null ? own : Math.min(own, cap));
-};
-/** A shorter "Keep email for" deletes older mail for good, so it asks first. What is kept now is the mailbox's own value
- *  ('none': no limit), else the plan's (`plan`, null: no limit): any number below that is shorter. */
-export const retentionShortens = (current: number | 'none' | null, next: number, plan: number | null): boolean => {
-  const now = current ?? plan ?? 'none';
-  return now === 'none' || next < now;
-};
+/** The longest Trash window of any plan. */
+const TRASH_DAYS_MAX = 365;
+/** A shorter Trash window cannot be undone, so it asks first. Judged against the mailbox's own value alone: the plan's days
+ *  can have grown since they were read, and no mailbox revision tells. So any number in place of the plan's default (null)
+ *  can be shorter, but for the longest there is, and so can one below an own value that the plan held lower. */
+export const trashShortens = (current: number | null, next: number): boolean => next < (current ?? TRASH_DAYS_MAX);
+/** A shorter "Keep email for" deletes older mail for good, so it asks first. Judged as Trash is: any number can be shorter
+ *  than the plan's default (null) or no limit ('none'). */
+export const retentionShortens = (current: number | 'none' | null, next: number): boolean => current === null || current === 'none' || next < current;
 
 /** The most trash days a mailbox may keep: the usage answer sends it as the item's value; a max is read should it come as one. */
 export function trashDaysCap(item: UsageItem | undefined): number | null {
@@ -260,7 +254,7 @@ export function freeServerMailboxes(u: Usage | null | undefined): boolean {
   return u?.tier === 'no_server' && it?.unlockedBy === 'free' && (st === 'full' || st === 'near');
 }
 /** The lower plans whose own account allowance the API also charges when the person sends from a mailbox shared with
- *  them (the free server's plan, and a no-server plan staff let send). */
+ *  them (the free server's plan, and a no-server plan that may send). */
 const ACTOR_CHARGED_TIERS: readonly string[] = ['free', 'no_server'];
 /** Whether the person's own daily account count and recipient ceiling apply to a send from this mailbox: their own
  *  mailbox (or none picked yet), or one shared with them while their own plan is one the API charges as well. An
@@ -423,6 +417,8 @@ export interface Mailbox {
   readonly restorable?: boolean;
   readonly isDefault: boolean;
   readonly subdomain?: Subdomain;
+  /** Counts the mailbox's changes: sent back with a change that is judged against what was shown. */
+  readonly revision?: number;
 }
 const ROLES: readonly Exclude<Role, 'other'>[] = ['owner', 'read', 'edit', 'delete'];
 export function parseMailbox(r: unknown): Mailbox | null {
@@ -451,6 +447,11 @@ export function parseMailbox(r: unknown): Mailbox | null {
     id, address, displayName: dn, signature: sig, state, role, unread, storageUsed: sused, storageMax: smax, plus,
     createdAt, isDefault: r.is_default === true,
   };
+  if ('revision' in r) {
+    const rev = num(r.revision);
+    if (rev === null) return null;
+    out.revision = rev;
+  }
   if ('retention_days' in r) {
     const rd = r.retention_days === 'none' ? 'none' : nullable(r.retention_days, num);
     if (rd === undefined) return null;
@@ -1400,8 +1401,9 @@ export function hookFields(h: Hook, keys: readonly string[]): Record<string, unk
 /** A patch in that same form: keys in order, mailbox lists sorted. */
 export const patchCanon = (p: Record<string, unknown>): string =>
   JSON.stringify(Object.keys(p).sort().map((k) => [k, Array.isArray(p[k]) ? [...(p[k] as string[])].sort() : p[k]]));
-/** A delivery's outcome; `pending` until the target answered (a test starts pending). */
-export const HOOK_OUTCOMES = ['ok', 'http_error', 'timeout', 'connect_error', 'tls_error', 'refused_target', 'invalid_answer', 'hook_unavailable', 'skipped_stale', 'skipped_busy', 'skipped_quota', 'skipped_timeout', 'skipped_paused', 'pending'] as const;
+/** A delivery's outcome; `pending` until the target answered (a test starts pending). `skipped_dns`: Hoody's own name
+ *  lookup failed. An address Hoody refuses to call is a `connect_error`: the API does not tell the two apart. */
+export const HOOK_OUTCOMES = ['ok', 'http_error', 'timeout', 'connect_error', 'tls_error', 'invalid_answer', 'hook_unavailable', 'skipped_stale', 'skipped_busy', 'skipped_quota', 'skipped_timeout', 'skipped_paused', 'skipped_dns', 'pending'] as const;
 export type HookOutcome = (typeof HOOK_OUTCOMES)[number];
 export interface HookDelivery {
   readonly id: string;
@@ -1414,7 +1416,8 @@ export interface HookDelivery {
 }
 export function parseHookDelivery(r: unknown): HookDelivery | null {
   if (!isObj(r)) return null;
-  const id = str(r.delivery_id), result = oneOrOther(r.outcome, HOOK_OUTCOMES), at = secs(r.at);
+  // `refused_target` is an older API's word for such an address.
+  const id = str(r.delivery_id), result = oneOrOther(r.outcome === 'refused_target' ? 'connect_error' : r.outcome, HOOK_OUTCOMES), at = secs(r.at);
   const status = nullable(r.http_status, num), latency = nullable(r.latency_ms, num), decision = nullable(r.decision, str), test = bool(r.test);
   if (id === null || result === null || at === null) return null;
   if (status === undefined || latency === undefined || decision === undefined || test === null) return null;

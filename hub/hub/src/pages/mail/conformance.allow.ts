@@ -24,7 +24,7 @@ export const allow: PageAllow = {
     'view.tsx': 11, // Dynamic or helper-composed text in this region is opaque to static counting.
   },
   'layout.slot': {
-    'parts/MailList.tsx': 3, // the three message-row cells: sender (name, address, +N, unread mark), subject line (subject, clip, snippet), time (thread count + time) are one flex span each so an ellipsis never cuts the count
+    'parts/MailList.tsx': 1, // the table's unread dot (MarkCell mark)
   },
   'layout.state': {
     'widget.tsx': 4, // the Home widget body: the shell draws it inside its Widget, which the rule cannot see (as every page's widget)
@@ -41,15 +41,15 @@ export const allow: PageAllow = {
   'ui.kitClass': {
     'parts/Compose.tsx overlay:mail-compose': 2, // Kit component positioned via a page layout class.
     'parts/Reader.tsx': 4, // Kit component positioned via a page layout class.
-    'view.tsx': 1, // Kit component positioned via a page layout class.
+    'parts/MailboxRail.tsx': 1, // Kit component positioned via a page layout class (the rail's mailbox links).
   },
   'ui.pageLook': {
     'parts/Compose.module.css': 2, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
-    'parts/MailList.module.css': 22, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
-    'parts/Reader.module.css': 20, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
+    'parts/MailList.module.css': 12, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
+    'parts/Reader.module.css': 17, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
   },
   'ui.rawUrl': {
-    'parts/MailList.tsx': 2, // Raw URL or endpoint string rendered directly as technical data.
+    'parts/MailList.tsx': 2, // An email address as a row's words (where it arrived; its sender beside an open email): the row opens the email, so no link stands inside it.
   },
   // ui:end
 };

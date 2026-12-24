@@ -3,7 +3,7 @@ import { buyerFixtures } from '@core';
 // fixtureWorld (atlas running, cedar stopped, fjord paused in Personal). atlas has a small tree: a 120-photo folder
 // for paging, an empty folder, names the Hub cannot open yet, a tree deeper than the routes reach, and a folder the
 // program refuses. Every other running computer lists a short tree. A path the tree lacks answers 404.
-import { answers, computerRuntimeRoute, containersRoute, defineFixtures, fixtureSession, fixtureWorld, reply, worldColours, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { agentHomeRoute, answers, computerRuntimeRoute, containersRoute, defineFixtures, fixtureSession, fixtureWorld, reply, worldColours, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { copyRoute, deleteRoute, folderRoute, hashRoute, mkdirRoute, mountsRoute, moveRoute, putRoute, realpathRoute, renameRoute, rootRoute } from './routes';
 import { findAsked, roRules } from './ro.fixtures';
 import { linkRules, resetLinks, type LinkMode } from './link/fixtures';
@@ -491,6 +491,9 @@ function pagedList(before: number, o: { page2?: FixtureAnswer; badRefresh?: bool
   });
 }
 
+/** GET /sessions/cwds: the home folder every computer's agent names. */
+const homeIs = (home: string): FixtureRule => reply(agentHomeRoute, answers.ok({ home, cwds: [] }));
+
 /** Every state answers the Shared folders lists with no share (the Storage tab's section and the delete plan read
  *  them). A state with share rules of its own keeps them: the first rule of a route answers. */
 const withShares = <T extends Record<string, readonly FixtureRule[]>>(states: T): T =>
@@ -503,6 +506,13 @@ export default defineFixtures({
     eligible: [...buyerFixtures('eligible'), ...folders(tree)],
     availabilityUnread: [...buyerFixtures('availabilityUnread'), ...folders(tree)],
     many: [openRules, byId, ...changeRules, ...transferRules('ok'), ...folders(tree), ...ro(), ...link('ok'), ...storageRules(), ...archives('ok')],
+    /** The agent names the home folder (every other state's agent does not answer, so a pane opens at the top). */
+    home: [openRules, byId, homeIs('/home/ada'), ...changeRules, ...transferRules('ok'), ...folders(tree), ...ro(), ...link('ok'), ...storageRules(), ...archives('ok')],
+    /** A new computer: its home folder holds nothing yet. */
+    homeEmpty: [openRules, homeIs('/home/ada'), ...changeRules, ...folders((r, p) => (p === '/home/ada' ? answers.ok(listing(p, { dir: [] })) : tree(r, p))), ...ro(), ...link('ok'), ...storageRules()],
+    /** The home folder the agent names is not there, or the files program refuses it. */
+    homeGone: [openRules, homeIs('/home/nobody'), ...changeRules, ...folders(tree)],
+    homeRefused: [openRules, homeIs('/root'), ...changeRules, ...folders(tree)],
     /** /home/ada holds site.zip and backup.tar.gz; Look inside lists them, Extract here… makes a
      *  new folder (archive.fixtures.ts names each mode). */
     archive: [openRules, ...changeRules, ...folders(seedArchives), ...ro(), ...archives('ok')],

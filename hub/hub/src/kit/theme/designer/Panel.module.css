@@ -1,0 +1,92 @@
+/* The "Make with AI" theme panel (Panel.tsx) and its preview bar. The bar is a manual popover: in a browser it sits in
+   the top layer, above whatever the previewed theme draws; where the popover API is missing it is fixed above the
+   toasts. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--pad-card);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--hx-ink);
+}
+
+.line {
+  margin: 0;
+  color: var(--hx-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--pad-card);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card);
+}
+
+.name {
+  margin: 0;
+  font-weight: var(--fw-semibold);
+  color: var(--hx-ink);
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin: 0;
+  font-weight: var(--fw-semibold);
+  color: var(--hx-ink);
+}
+
+.list {
+  margin: 0;
+  padding-inline-start: var(--sp-4);
+  color: var(--hx-ink);
+  overflow-wrap: anywhere;
+}
+
+/* The Keep / Discard bar: at the inline END, raised above the bottom row. While a preview draws, the
+   shell's Reset link sits in the block-end/inline-START corner (AppShell .previewReset), and a top-layer bar must never
+   cover the way back to the default Hub: on a narrow screen the bar grows toward the inline start, so it keeps the
+   raise too. The reserve is the Reset box: 54px tall, var(--sp-3) from the bottom (in px), or 5rem when the root font is
+   larger, plus a gap of var(--sp-3). A Reset that wraps to a third line is taller than
+   this reserve. */
+.bar {
+  position: fixed;
+  inset: auto;
+  inset-block-end: calc(2 * var(--sp-3) + max(54px, 5rem));
+  inset-inline-end: var(--sp-3);
+  box-sizing: border-box;
+  max-inline-size: calc(100% - 2 * var(--sp-3));
+  z-index: var(--z-toast);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card);
+  background: var(--hx-raised);
+  color: var(--hx-ink);
+}

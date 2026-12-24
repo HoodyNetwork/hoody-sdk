@@ -6,17 +6,17 @@
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Board                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
- Demo                  │  Memory                                   2 GB   Disk connection                        VirtIO
- Vault                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
-                       │  CPUs                                        2   Screen                                   On ›
-On atlas ▾             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Programs              │  Disk                                    20 GB   Open ports                                2 ›
- Schedules             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Scripts               │  Starts with                              UEFI   Starts with computer                      Yes
- Logs                  │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Tunnels               │  TPM                                        No
- Notes                 │  ─────────────────────────────────────────────
- AI                    │
+ Demo                  │  Memory                2 GB                      Disk connection       VirtIO
+ Vault                 │  CPUs                  2                         Screen                On ›
+                       │  Disk                  20 GB                     Open ports            2 ›
+On atlas ▾             │  Starts with           UEFI                      Starts with computer  Yes
+ Programs              │  TPM                   No
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
 ▌VMs                   │
                        │
                        │

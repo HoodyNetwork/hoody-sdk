@@ -22,7 +22,7 @@ import { TestTab } from './parts/TestTab';
 import strings from './strings.en.json';
 import type { CompScripts } from './types';
 
-const item = { id: 'atlas.1111~a.ts', compId: 'c1', compName: 'atlas', compHandle: 'atlas.1111', path: 'default/1/a.ts', name: 'a', route: '/a', description: '', status: 'working', schedule: null, keyed: false, calls: 0, managed: false } as never;
+const item = { id: 'atlas.1111~a.ts', compId: 'c0a715000000000000001111', compName: 'atlas', compHandle: 'atlas.1111', path: 'default/1/a.ts', name: 'a', route: '/a', description: '', status: 'working', schedule: null, keyed: false, calls: 0, managed: false } as never;
 const comp = { id: 'c1', name: 'atlas', handle: 'atlas.1111', state: 'on', serverName: 'sv1', realmIds: [R1], origin: 'https://x', err: null, caps: { revisions: true, history: true, env: true, executions: true, tests: true, publishable: true }, instances: [], rows: [], agentRealm: R1 } as unknown as CompScripts;
 const flush = async () => { for (let i = 0; i < 20; i++) await settle(); };
 
@@ -43,9 +43,10 @@ describe('script alert', () => {
     await act(async () => { world.answer?.(answer); await flush(); });
   };
 
-  it('a send that answers alerts once, with fixed words and the script page', async () => {
+  it('a send that answers alerts once, with fixed words and the script page of that computer for certain', async () => {
     await sendAnd({ outcome: 'done', data: { status: 500, ms: 3, body: '{"secret":"atlas-token"}' } });
-    expect(world.alerts).toEqual([['script', { title: strings['test.alertTitle'], body: strings['test.alertBody'], tag: '/scripts?sel=atlas.1111~a.ts', to: '/scripts?sel=atlas.1111~a.ts&tab=test' }]]);
+    const at = '/scripts?sel=atlas.1111~a.ts&computer=atlas.000000001111';
+    expect(world.alerts).toEqual([['script', { title: strings['test.alertTitle'], body: strings['test.alertBody'], tag: at, to: `${at}&tab=test` }]]);
     const text = JSON.stringify(world.alerts);
     expect(text).not.toContain('atlas-token');
     expect(text).not.toContain('default/1/a.ts');

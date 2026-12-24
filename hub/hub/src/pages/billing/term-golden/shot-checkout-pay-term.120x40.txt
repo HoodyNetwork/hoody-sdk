@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Pay for a server                                                                     [× Close]
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ Charged now                                        
  Logs                  │ This pays 1 month. Your 12-month billing ends and the server renews monthly; you can change
  Tunnels               │ the billing term once it is running.
  Notes                 │
- AI                    │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ AI    Waiting for you │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
  VMs                   │     the Terms of Service and Privacy Policy.
                        │
                        │

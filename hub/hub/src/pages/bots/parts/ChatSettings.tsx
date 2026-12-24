@@ -6,7 +6,7 @@ import type { Key } from './ChatSettings.pure';
 export { emptyDraft, draftDirty, draftSendable, draftAfterSave, useRefusal, withRefusal } from './ChatSettings.pure';
 export type { SettingsDraft } from './ChatSettings.pure';
 import type { SettingsDraft } from './ChatSettings.pure';
-import { AnatomySection, Band, Button, CHAT_SLOTS, ChatNames, markChatApps, Checkbox, CheckboxGroup, ConfirmDialog, Dialog, Disclosure, Icon, IconButton, Outcome, OutcomeBanner, Select, SettingGroup, SettingRow, Switch, TextField, useStrings, type OutcomeLike } from '@kit';
+import { AnatomySection, Band, Button, CHAT_SLOTS, ChatNames, markChatApps, Checkbox, CheckboxGroup, ConfirmDialog, Dialog, Disclosure, Icon, Outcome, OutcomeBanner, Select, SettingGroup, SettingRow, Switch, TextField, useStrings, type OutcomeLike } from '@kit';
 import { Fragment, useEffect, useState } from 'react';
 import {
   SETTING_GROUPS,
@@ -148,7 +148,7 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
           ));
     if (r.place === 'ro') {
       return (
-        <SettingRow key={r.name} label={label} help={t('set.readOnly')}>
+        <SettingRow key={r.name} label={label} help={t(r.name === 'shared_identity' ? 'set.readOnly' : 'set.readOnlyCli')}>
           {(ids) => (
             <Band tone="warn" /* noDetails: what the agent notes about this setting; no request was refused */ attach={<TextField aria-labelledby={ids.nameId} aria-describedby={ids.helpId} value={Array.isArray(v) ? v.map((x) => word(r, x)).join(', ') || t('set.none') : word(r, v)} isReadOnly />}>
               {warn}
@@ -183,15 +183,14 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
         </>
       );
     if (r.kind === 'bool') {
-      // What the agent notes about the setting is a warn band attached to the switch, read with it; the way back to the
-      // default is the row's own action.
+      // What the agent notes about the setting is a warn band attached to the switch, read with it.
       return (
         <SettingRow
           key={r.name}
           label={label}
           help={baseHelp}
           data-chat-field=""
-          actions={reset.shown ? <IconButton icon="reload" size="sm" variant="ghost" label={reset.label} onPress={reset.onPress} /> : undefined}
+          reset={reset}
         >
           {(ids) => (
             <Band tone="warn" /* noDetails: what the agent notes about this setting; no request was refused */ attach={<Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={v === true} isDisabled={disabled} onChange={(on) => take(r, on)} />}>

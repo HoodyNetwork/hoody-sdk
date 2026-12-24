@@ -4,37 +4,37 @@
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │
- Board                 │  · Complete the check for your free server
- Demo                  │    One more step: please complete this check on a phone. Open the address
- Vault                 │    below on your phone to do it.
-                       │
-On this computer       │    [↻ Check again]
- Programs              │
- Schedules             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Scripts               │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.         │
- Logs                  │  │ Open the free-server check on the web:                                                    │
- Tunnels               │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1                          │
- Notes                 │  │ [c Copy link] [r QR code]                                                                 │
- AI                    │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- VMs                   │
-                       │
-                       │  Questions
-                       │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-                       │  ▸ What does First project mean?
-                       │  ▸ How do People and Access rules work together?
-Account                │  ▸ What can I do in a project shared with me?
- Plans & Billing       │  ▸ Why is a project marked “Not in this realm”?
- Referrals             │  ▸ Who can open my computer's programs?
- Keys and tokens       │  ▸ How does the firewall work, and what does No internet block?
- API                   │  ▸ How do I use a computer as a proxy, and what is an exit?
- Notifications      26 │  ▸ How do I use my own domain for a web address?
- Account               │  ▸ How do I get a shell on my computer?
-                       │  ▸ What is the difference between a snapshot and a zip backup?
- + Rent servers        │
+ Domains               │  ── Complete the check for your free server ─────────────────────────────────────────────────█
+ Board                 │  One more step: please complete this check on a phone. Open the address below on your phone  █
+ Demo                  │  to do it.                                                                                   █
+ Vault                 │                                                                                              █
+                       │  [↻ Check again]                                                                             █
+On this computer       │                                                                                              █
+ Programs              │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Schedules             │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.        │█
+ Scripts               │  │ Open the free-server check on the web:                                                   │█
+ Logs                  │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1                         │█
+ Tunnels               │  │ [c Copy link] [r QR code]                                                                │█
+ Notes                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ AI                    │                                                                                              █
+ VMs                   │  Prefer a paid server?                                                                       █
+                       │                                                                                              █
+                       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+                       │                                                                                              █
+                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+                       │  │ Shared plan                        · Plus │  │ Bare metal             · Instant delivery │█
+                       │  │ Your own Computers+Bots on a shared       │  │ A whole machine for you alone.            │█
+Account                │  │ machine.                                  │  │ From $29.90 / month                       │█
+ Plans & Billing       │  │ From $10 / month                          │  │ For 30 days, paid from your wallet        │█
+ Referrals             │  │ Paid monthly from your wallet             │  │ [Rent a whole machine]                    │█
+ Keys and tokens       │  │ [Get a shared plan]                       │  │ Cores                                   4 │█
+ API                   │  │ vCPU cores                              3 │  │ Memory                              32 GB │
+ Notifications      26 │  │ Memory                               6 GB │  │ Disk                        2x 480 GB SSD │
+ Account               │  │ Disk                                75 GB │  │ Location                   CA Beauharnois │
+                       │  │ Computers                        Up to 12 │  │                                           │
+ + Rent servers        │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
  Guide                 │
  Support             2 │
                        │
-hub.example.test       │
+hub.example.test       │  Questions
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -4,7 +4,7 @@
   "place": "Contas de",
   "place.realm": "Este realm",
   "place.global": "Global",
-  "place.globalOff": "O acesso compartilhado não se aplica ao escopo Global.",
+  "place.globalOff": "Esta sessão não tem acesso ao escopo Global.",
   "place.globalOk": "O escopo Global vale para pastas fora de um realm.",
   "place.globalNote": "Contas para pastas fora de um realm.",
   "place.inRealm": "este realm",

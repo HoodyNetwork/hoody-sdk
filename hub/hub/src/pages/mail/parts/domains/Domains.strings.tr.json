@@ -67,5 +67,19 @@
   "provided.reason.paused": "Duraklatıldı",
   "provided.reason.retired": "Artık sunulmuyor",
   "provided.reason.unavailable": "Burada kullanılamıyor",
-  "provided.reason.other": "Kullanılamıyor"
+  "provided.reason.other": "Kullanılamıyor",
+  "tip.pending_proof": "Hoody, bu alan adının size ait olduğunu kanıtlayan DNS kaydını henüz bulamadı.",
+  "tip.verified": "Sahiplik doğrulandı, ancak e-posta kurulumu henüz bitmedi.",
+  "tip.active": "Hoody, bu alan adında e-postanın ihtiyaç duyduğu tüm DNS kayıtlarını buldu.",
+  "tip.failing": "DNS kayıtlarının son kontrolü başarısız oldu; e-postalar ulaşmamaya başlayabilir.",
+  "tip.review": "Hoody destek ekibi bu alan adını inceliyor. Şimdilik yapmanız gereken bir şey yok.",
+  "tip.lost": "Bu alan adının kendisine ait olduğunu başka biri kanıtladı; adresleri kullanımdan kaldırıldı.",
+  "tip.suspended": "Hoody destek ekibi bu alan adını duraklattı. Adresleri şimdilik e-posta alamaz ve gönderemez.",
+  "tip.other": "Hub bu alan adının şu anki durumunu tanımıyor.",
+  "reduced.proveTitle": "Alan adınızın doğrulanması",
+  "reduced.title": "Alan adı kurulum ayrıntıları",
+  "reduced.prove": "{{domain}} alan adının size ait olduğunu bir DNS kaydı ekleyerek kanıtlarsınız. Adımlar ve kayıtlar, tek bir grup için değil, tüm hesabınız için açılan bir oturumla görünür.",
+  "reduced.where": "Bu oturum tek bir grubu kapsar. Bu alan adının kurulum adımları ve DNS kayıtları, tüm hesabınız için açılan bir oturumla görünür.",
+  "reduced.proveAll": "{{domain}} alan adının size ait olduğunu bir DNS kaydı ekleyerek kanıtlarsınız. Adımları ve kayıtları “Tüm gruplar” görünümünde görebilirsiniz.",
+  "reduced.whereAll": "Bu görünüm tek bir grubu gösterir. Bu alan adının kurulum adımlarını ve DNS kayıtlarını “Tüm gruplar” görünümünde görebilirsiniz."
 }

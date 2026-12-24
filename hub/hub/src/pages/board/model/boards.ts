@@ -97,12 +97,17 @@ export interface ConvRef {
   readonly computer: string;
   readonly realm: string;
   readonly sid: string;
+  /** The last 12 characters of the computer's id, when the link has them (pages/ai/links.ts idTail; a tile from before has not): only that
+   *  computer is the chat's. */
+  readonly idEnd?: string;
 }
 
 /** Where a new conversation tile starts its chat: its computer by handle (as ConvRef) and the realm ('global' or a 24-hex id). */
 export interface NewConvRef {
   readonly computer: string;
   readonly realm: string;
+  /** As ConvRef's: the chat starts on that computer only. */
+  readonly idEnd?: string;
 }
 
 /** One Bot on a computer: the Bots page's tile view draws it, by the Bot's key (botKeyOf). */
@@ -362,6 +367,15 @@ export function moveSlot(b: Board, from: string, to: string, zone: DropZone): Bo
 export function toggleMax(b: Board, slot: string): Board | Refusal {
   if (!hasSlot(b.layout, slot)) return { refused: 'NOT_FOUND' };
   return { ...b, max: b.max === slot ? null : slot, active: slot };
+}
+
+/** Brings a slot on screen: the slot active (a paged Board shows the active slot's page, one at a time shows the active
+ *  tile) and, while a tile is maximised, the maximise moves to it, as the arrows move it (focusToward). The Waiting
+ *  control's Show, and a chip picked while a tile is maximised. */
+export function showSlot(b: Board, slot: string): Board | Refusal {
+  if (!hasSlot(b.layout, slot)) return { refused: 'NOT_FOUND' };
+  const max = b.max ? slot : null;
+  return b.active === slot && b.max === max ? b : { ...b, active: slot, max };
 }
 
 export function focusSlot(b: Board, slot: string): Board | Refusal {

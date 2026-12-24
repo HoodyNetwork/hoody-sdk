@@ -59,6 +59,8 @@ const HUB_PAGE = '/auth/home';
 const CONV_REALM = /^(?:global|[0-9a-f]{24})$/;
 // A session id is one opaque path segment (as the AI tab's references take it): never anything that leaves the path.
 const CONV_SID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+/** The end of the computer's id an AI chat link carries (pages/ai/links.ts idTail). */
+const CONV_ID_END = /^[0-9a-f]{12}$/;
 // A lone UTF-16 surrogate: URL encoding would turn it into U+FFFD, so two handles would share one link.
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 /** An origin a Board tile can name: exactly what URL gives as an http(s) origin (no path, no 'null'). */
@@ -68,12 +70,14 @@ function originOk(origin: string): boolean {
 }
 
 /** A conversation's canonical Hub link, the address its Board tile is stored under:
- *  `<origin>/auth/home#/ai/c/<sid>?computer=<handle>&realm=<realm>`. '' when the origin or a part of the reference is
- *  one the Board would not keep (link nothing then). */
+ *  `<origin>/auth/home#/ai/c/<sid>?computer=<handle>&realm=<realm>`, with `&idend=<end of the computer's id>` when the reference
+ *  has one. '' when the origin or a part of the reference is one the Board would not keep (link nothing then). */
 export function convTileUrl(origin: string, r: ConvRef): string {
   if (!originOk(origin) || !CONV_REALM.test(r.realm) || !CONV_SID.test(r.sid)) return '';
   if (!HANDLE.test(r.computer) || LONE_SURROGATE.test(r.computer)) return '';
-  const url = `${origin}${HUB_PAGE}#/ai/c/${encodeURIComponent(r.sid)}?${new URLSearchParams({ computer: r.computer, realm: r.realm }).toString()}`;
+  // Never a whole id, nor anything parseConvTileUrl would refuse.
+  if (r.idEnd && !CONV_ID_END.test(r.idEnd)) return '';
+  const url = `${origin}${HUB_PAGE}#/ai/c/${encodeURIComponent(r.sid)}?${new URLSearchParams({ computer: r.computer, realm: r.realm, ...(r.idEnd ? { idend: r.idEnd } : {}) }).toString()}`;
   return webUrl(url) === url ? url : '';
 }
 
@@ -90,7 +94,9 @@ export function parseConvTileUrl(url: string, origin: string): ConvRef | null {
   const p = new URLSearchParams(rest.slice(q + 1));
   const computer = p.get('computer'), realm = p.get('realm');
   if (computer === null || realm === null) return null;
-  const r: ConvRef = { computer, realm, sid };
+  const idEnd = p.get('idend');
+  if (idEnd !== null && !CONV_ID_END.test(idEnd)) return null;
+  const r: ConvRef = { computer, realm, sid, ...(idEnd !== null ? { idEnd } : {}) };
   return convTileUrl(origin, r) === url ? r : null;
 }
 
@@ -104,11 +110,12 @@ export function convTile(origin: string, r: ConvRef, name?: string): UrlTile | n
 }
 
 /** A new conversation's Board tile address (not started yet): the Hub's New chat link for one computer and realm,
- *  `<origin>/auth/home#/ai/new?computer=<handle>&realm=<realm>`. '' when the origin or a part is one the Board would not
- *  keep (link nothing then). The tile starts its chat itself (parts/NewConvTile.tsx); it is never framed. */
+ *  `<origin>/auth/home#/ai/new?computer=<handle>&realm=<realm>`, with `&idend=` as convTileUrl. '' when the origin or a part is one the
+ *  Board would not keep (link nothing then). The tile starts its chat itself (parts/NewConvTile.tsx); it is never framed. */
 export function newConvTileUrl(origin: string, r: NewConvRef): string {
   if (!originOk(origin) || !CONV_REALM.test(r.realm) || !HANDLE.test(r.computer) || LONE_SURROGATE.test(r.computer)) return '';
-  const url = `${origin}${HUB_PAGE}#/ai/new?${new URLSearchParams({ computer: r.computer, realm: r.realm }).toString()}`;
+  if (r.idEnd && !CONV_ID_END.test(r.idEnd)) return '';
+  const url = `${origin}${HUB_PAGE}#/ai/new?${new URLSearchParams({ computer: r.computer, realm: r.realm, ...(r.idEnd ? { idend: r.idEnd } : {}) }).toString()}`;
   return webUrl(url) === url ? url : '';
 }
 
@@ -120,7 +127,9 @@ export function parseNewConvTileUrl(url: string, origin: string): NewConvRef | n
   const p = new URLSearchParams(url.slice(head.length));
   const computer = p.get('computer'), realm = p.get('realm');
   if (computer === null || realm === null) return null;
-  const r: NewConvRef = { computer, realm };
+  const idEnd = p.get('idend');
+  if (idEnd !== null && !CONV_ID_END.test(idEnd)) return null;
+  const r: NewConvRef = { computer, realm, ...(idEnd !== null ? { idEnd } : {}) };
   return newConvTileUrl(origin, r) === url ? r : null;
 }
 

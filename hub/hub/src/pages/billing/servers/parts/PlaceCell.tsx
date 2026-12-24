@@ -16,6 +16,15 @@ export interface PlaceCellProps {
   tip: string;
 }
 
+/** --gap-dot (kit/tokens.css), the gap CountryFlag draws between the flag and its text. */
+const FLAG_GAP_PX = 6;
+/** The Location column is measured by its flagged text ("🇨🇦 Beauharnois": the flag at 1 em, then an en space), but
+ *  the cell draws the kit's CountryFlag: the flag at 1.15 em, then --gap-dot (6 px). The px the drawn flag takes
+ *  beyond the measured one at a cell size of `size` px (6 − 0.35 em; 2 px at 12 px, 1 px at 15 px), added to the
+ *  column (meta.fitPad) so a city whose column fits its text never breaks inside its name. The terminal draws
+ *  PlaceCell.term.tsx, where the measure is the cell's own characters (0). */
+export const placeFitPad = (size: number): number => Math.max(0, Math.ceil(FLAG_GAP_PX - 0.35 * size));
+
 export function placeCell({ code, country, text, tip }: PlaceCellProps): ReactNode {
   const flag = countryFlag(code);
   // Nothing to say: no element, so a card's empty field hides with its separator.
@@ -27,10 +36,11 @@ export function placeCell({ code, country, text, tip }: PlaceCellProps): ReactNo
   ) : (
     text
   );
+  const spoken = flag && country && country !== text ? `, ${country}` : '';
   return (
     <CountryFlag code={code}>
       {words}
-      {flag && country && country !== text ? <span className={SR_ONLY}>, {country}</span> : null}
+      {spoken ? <span className={SR_ONLY}>{spoken}</span> : null}
     </CountryFlag>
   );
 }

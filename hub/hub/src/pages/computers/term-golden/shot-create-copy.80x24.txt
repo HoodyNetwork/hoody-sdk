@@ -7,18 +7,18 @@
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Copy from                       │ / Search                                   █
+                                  ( ) █ atlas    Swift Otter        ● Running
+                                  ( ) █ borealis Bright Lynx        ● Running
+                                 ▌(•) █ cedar    Swift Otter        ● Stopped
+                                  ( ) █ dune     Vivid Hawk         ● Starting
+                                  ( ) █ ember    Bright Lynx        ✗ Failed
+                                  ( ) █ fjord    Vivid Hawk         ● Paused
+                                  ( ) █ granite  Swift Otter        ● Running
+                                  ( ) █ harbor   Vivid Hawk         ● Running
 
- Copy from                       │ / Search
-                                  ( ) █ atlas Running
-                                                                   Swift Otter
-                                  ( ) █ borealis Running
-                                                                   Bright Lynx
-                                 ▌(•) █ cedar Stopped
-                                                                   Swift Otter
-                                  ( ) █ dune Starting
-                                                                    Vivid Hawk
-                                  ( ) █ ember Failed
-                                                                   Bright Lynx
-                                  ( ) █ fjord Paused
+
+ ── The copy ─────────────────────────────────────────────────────────────────
  ──────────────────────────────────────────────────────────────────────────────
                                                            [Cancel]  Make copy

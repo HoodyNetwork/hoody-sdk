@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Notes                                                     [Use with your agent]   + New note
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
@@ -16,7 +16,7 @@ On atlas ▾             │      │ On atlas · Work. Everyone who opens Notes
  Logs                  │      │ │ Q4 plan                                          [Now] │
  Tunnels               │  ▾ bo│ Now: name it with the date and time                      │
 ▌Notes                 │      │                                                          │          40 minutes ago    ⋯
- AI                    │      │ ✗ This didn't go through                                 │             5 hours ago    ⋯
+ AI    Waiting for you │      │ ✗ This didn't go through                                 │             5 hours ago    ⋯
  VMs                   │      │ Notes on this computer is protected. Open Notes to sign  │              3 days ago    ⋯
                        │      │ in, then try again. Nothing was added.                   │                            ⋯
                        │      │                                                          │

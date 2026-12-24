@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    H hoody share bcdefghijklm              Personal        Nov 14, 2026     ● Active         ⋯
  Tunnels               │      5 of 44 rights
  Notes                 │    H hoody share cdefghijklmn              Personal        Nov 12, 2026     ● Active         ⋯
- AI                    │      5 of 44 rights
+ AI    Waiting for you │      5 of 44 rights
  VMs                   │    H hoody-agent auto 7f3a                 All realms      No end date      ● Active         ⋯
                        │      Full · Agent sign-in · Can make keys
                        │    S sdk-readonly                          All realms      Nov 20, 2026     ● Active         ⋯

@@ -3,38 +3,38 @@
  Computers             │  Nightly backup  ✓ Worked                                                                 [⋯]█
  Files                 │  Command                                                                                     █
  Bots                  │                                                                                              █
- Email               3 │  ✗ Timed out Today 02:00 See output                                                          █
- Domains               │  restic: Timed out after 30 s waiting for the repository lock                                █
+ Email               3 │  ✗ Timed out · Today 02:00                                                         See output█
+ Domains               │    restic: Timed out after 30 s waiting for the repository lock                              █
  Board                 │                                                                                              █
- Demo                  │  Schedule                                                                  Every day at 02:00█
- Vault                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                              █
-On atlas ▾             │  Status                          [■ on ]                                                     █
+ Demo                  │  Schedule  Every day at 02:00                                                                █
+ Vault                 │                                                                                              █
+                       │  Status                                       [■ on ]                                        █
+On atlas ▾             │                                                                                              █
  Programs              │                                                                                              █
-▌Schedules             │                                                                                              █
- Scripts               │  Next 5 runs                                                                                 █
- Logs                  │  Times are in the computer's time zone.                                                      █
- Tunnels               │                                                                                              █
- Notes                 │  in 9 hours                                                                             02:00█
- AI                    │  ────────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │  in 2 days                                                                      Oct 25, 02:00█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  in 3 days                                                                      Oct 26, 02:00█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  in 4 days                                                                      Oct 27, 02:00█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  in 5 days                                                                      Oct 28, 02:00█
-Account                │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              ▀
- Keys and tokens       │  History
- API                   │  Times are in the computer's time zone.
- Notifications      26 │
- Account               │      Started                     Result                                               Took
-                       │    ▸ Today 02:00                 ✗ Timed out                                          30 s
- + Rent servers        │      Yesterday 02:00             ✓ Worked                                       1 min 34 s
- Guide                 │      Oct 21 02:00                ✓ Worked                                       1 min 37 s
- Support             2 │      Oct 20 02:00                ✓ Worked                                       1 min 35 s
+▌Schedules             │  Next 5 runs                                                                                 █
+ Scripts               │  Times are in the computer's time zone.                                                      █
+ Logs                  │                                                                                              █
+ Tunnels               │  in 9 hours  02:00                                                                           █
+ Notes                 │  in 2 days   Oct 25, 02:00                                                                   █
+ AI    Waiting for you │  in 3 days   Oct 26, 02:00                                                                   █
+ VMs                   │  in 4 days   Oct 27, 02:00                                                                   █
+                       │  in 5 days   Oct 28, 02:00                                                                   █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  History                                                                                     █
+                       │  Times are in the computer's time zone.                                                      █
+                       │                                                                                              █
+Account                │      Started                     Result                                               Took   █
+ Plans & Billing       │    ▸ Today 02:00                 ✗ Timed out                                          30 s   █
+ Referrals             │      Yesterday 02:00             ✓ Worked                                       1 min 34 s   █
+ Keys and tokens       │      Oct 21 02:00                ✓ Worked                                       1 min 37 s   █
+ API                   │      Oct 20 02:00                ✓ Worked                                       1 min 35 s   █
+ Notifications      26 │      Oct 19 02:00                ✓ Worked                                       1 min 38 s   █
+ Account               │      Oct 18 02:00                ✓ Worked                                       1 min 36 s   █
+                       │
+ + Rent servers        │
+ Guide                 │  Advanced
+ Support             2 │  The saved command, with the secrets we recognise hidden.
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                              [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -7,12 +7,15 @@
 // `steps=n` (every reply is a finished one with its time, the turns are recent, and the last turn has a step list of n rows before its reply).
 // `pics=1` (the chat opens with a message that carries stored pictures and the step list ends with a step that made two, all read from a fixed
 // StepPictureHost: one loads, the others cannot be read).
+// `limit=busy|used` (the last turn met its model's limit, a busy minute or a used-up plan, with Continue on Hoody under it; use `gates=0`).
 // The header status (running, needs, paused) follows `paused` and `gates`; it is not a parameter.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { agent, buildPortUrl } from '@core';
 import { PauseBand } from '../agent/Pause';
 import { createPauseStore } from '../agent/pause';
 import { Composer } from '../agent/Composer';
+import { ContinueOnHoody, continueOnHoodyItems } from '../agent/ForkMenu';
+import type { RateLimitReading } from '../agent/rateLimit';
 import { ConversationView } from '../agent/ConversationView';
 import { ChatLinkHost, LinkHost, type LinkHostValue } from '../agent/linkHost';
 import { StepPictureHost, type StepPictureReader } from '../agent/StepPictures';
@@ -26,12 +29,24 @@ import { Button } from '../controls/Button';
 import { agentStartText } from '../ask';
 import { useSearchParam } from '../nav';
 import { useStrings } from '../strings';
+import limitTurn from './aiConversation.limit.json';
 import strings from './aiConversation.strings.en.json';
 
 const FACTS: CapFacts = {
   mode: 'active', backend: 'native', reach: 'ok', state: 'running', daemonPaused: false, approval: 'default', firstTurnStarted: true,
   turn: true, gate: 'confirm', gateBlocked: false, decisionPending: false, queued: false, children: false, shells: false, unsettledSends: 0,
   prereq: { journal: true, recovery: true, attachment: true, approver: 'notNeeded' },
+};
+/** Continue on Hoody as the page offers it; a press here makes nothing. */
+const CONTINUE = continueOnHoodyItems({
+  source: () => ({ can: () => ({ ok: true }), continueOnHoody: async () => ({ k: 'opened', sid: 's2' }), checkFork: async () => ({ k: 'opened', sid: 's2' }), forks: () => [] }),
+  open: () => true,
+});
+/** The `limit` turn: the message, and the line a model at its limit leaves under it. Sample words: not translated. */
+const LIMIT_TURN = limitTurn as unknown as readonly ConvBlock[];
+const USED_UP: RateLimitReading = {
+  status: 'rejected', usingOverage: false, overageStatus: '', rev: 1, epoch: 1,
+  windows: [{ name: 'five_hour', utilization: 1, hasUtilization: true, resetsAt: 0, limiting: true }],
 };
 const gateAt = (n: number): GateEntry => ({
   key: `g${n}`, ref: { id: `g${n}`, generation: 1 },
@@ -170,6 +185,7 @@ export function GalleryAiConversation() {
   // shot=1: the composer offers "Screenshot of a display" for atlas; shot=full: the message has its images; shot=none: the
   // chat's computer is not known here.
   const [shot0] = useSearchParam('shot');
+  const [limit0] = useSearchParam('limit');
   const [open, setOpen] = useState(details0 === '1');
   const [tab, setTab] = useState<DetailsTab>(tab0 === 'edits' || tab0 === 'usage' ? tab0 : 'activity');
   const [gates, setGates] = useState(num(gates0, 1, 3));
@@ -202,11 +218,11 @@ export function GalleryAiConversation() {
   const snap = useMemo<ConvSnapshot>(() => ({
     facts: FACTS,
     title: t('title'),
-    blocks: [...(asked ? askedTurn(t('askTitle'), t('askReply')) : []), ...(pics ? [picsUser(t('picsMessage'))] : []), ...(steps === null ? blocksOf(turns) : withSteps(blocksOf(turns, true, started), steps, pics ? t('picsSummary') : null)), ...(links ? [linksReply()] : [])],
+    blocks: [...(asked ? askedTurn(t('askTitle'), t('askReply')) : []), ...(pics ? [picsUser(t('picsMessage'))] : []), ...(steps === null ? blocksOf(turns) : withSteps(blocksOf(turns, true, started), steps, pics ? t('picsSummary') : null)), ...(links ? [linksReply()] : []), ...(limit0 ? LIMIT_TURN : [])],
     gates: Array.from({ length: gates }, (_, i) => gateAt(i + 1)),
     meta: { computer: 'atlas', realm: 'Work', folder: '~/projects/shop', agent: 'General', model: 'Hoody Free', status: paused ? 'paused' : gates > 0 ? 'needs' : 'running' },
     edits: Array.from({ length: edits }, (_, i) => ({ id: `e${i}`, path: `src/checkout/cart/part-${i}.ts`, verb: i % 3 === 0 ? 'created' as const : 'edited' as const, meta: '+12 -3' })),
-  }), [gates, paused, turns, edits, links, asked, steps, started, pics, t]);
+  }), [gates, paused, turns, edits, links, asked, steps, started, pics, limit0, t]);
   const source = useMemo<ActiveSource>(() => {
     return {
       reviewReports: async () => ({ ok: true, reports: agent.parseAutoReviewReports(REVIEW_REPORTS, 's1') ?? [] }),
@@ -225,6 +241,7 @@ export function GalleryAiConversation() {
       <StepPictureHost value={pics ? PIC_READER : null}>
       <ConversationView
         source={source}
+        limitOffer={limit0 ? <ContinueOnHoody use={CONTINUE} reading={limit0 === 'used' ? USED_UP : null} /> : undefined}
         pane={<nav aria-label={t('pane')}><p>{t('paneItem')}</p></nav>}
         detailsOpen={open}
         onDetails={setOpen}

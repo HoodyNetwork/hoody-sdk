@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Port scanning reported from your server                                              [× Close]
  Computers             │ About fra-7
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │   found and what you changed.
  Logs                  │ Reply
  Tunnels               │ ! Your reply may have been sent. We couldn't confirm it. Check again Stop tracking ⓘ
  Notes                 │ Sent text  Removed the script and rotated the keys.
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

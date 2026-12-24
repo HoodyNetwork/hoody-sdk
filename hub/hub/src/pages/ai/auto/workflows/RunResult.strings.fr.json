@@ -1,0 +1,11 @@
+{
+  "output": "Sortie",
+  "step": "Sortie de {{step}}",
+  "empty": "Vide",
+  "none": "Aucune sortie n’a été enregistrée pour cette exécution.",
+  "cut": "Seule une partie de cette sortie a été gardée.",
+  "left": "La sortie de cette étape n’a pas été gardée.",
+  "took": "A duré {{time}}",
+  "needs": "Action requise",
+  "needsTip": "Sa discussion attend votre réponse. Ouvrez-la pour répondre."
+}

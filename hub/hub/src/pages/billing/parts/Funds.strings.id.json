@@ -15,6 +15,7 @@
   "coinHint": "Bitcoin, Ethereum, stablecoin, dan lainnya",
   "continueCard": "Dompet Anda menerima jumlah penuh segera setelah pembayaran kartu dikonfirmasi.",
   "cardOptions": "Anda memilih kartu atau Alipay di halaman pembayaran kartu.",
+  "walletNote": "Apple Pay dan Google Pay bergantung pada perangkat.",
   "coinOptions": "Anda memilih koin dan jaringannya di halaman pembayaran kripto.",
   "openingCard": "Membuka halaman pembayaran kartu…",
   "openingCrypto": "Membuka halaman pembayaran kripto…",

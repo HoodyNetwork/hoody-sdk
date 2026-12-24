@@ -11,11 +11,11 @@
 // parts/Main.tsx). Every other route not built yet replaces itself with /ai/models.
 import { computerHandle, useCurrentComputer } from '@core';
 import {
-  DetailPage, Skeleton, useGo, useLiveRoute, useLocationHash, usePathname, useSearch, useShellData, useStrings, useSubPath, type PauseStore, type PauseView,
+  DetailPage, Skeleton, lazyPanel, useGo, useLiveRoute, useLocationHash, usePathname, useSearch, useShellData, useStrings, useSubPath, type PauseStore, type PauseView,
 } from '@kit';
 import type { AgentsViewProps } from './agents/AgentsView';
-import { lazy, Suspense, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { chatLink, links } from './links';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { chatLink, links, tailOf } from './links';
 import { ChatsHome } from './parts/Main';
 import { Conversation } from './parts/Conversation';
 import { AiLayout, useAiPause, type AiDest } from './parts/Pane';
@@ -26,18 +26,20 @@ import type { ShownComputer } from './knowledge/skills/Files';
 
 // Models & keys is the tab's landing view and loads with it; every other screen loads when its route is first shown,
 // so the landing view never waits for screens nobody opened.
-const AgentsView = lazy(() => import('./agents/AgentsView').then((m) => ({ default: m.AgentsView })));
-const LoopsList = lazy(() => import('./auto/loops/List').then((m) => ({ default: m.LoopsList })));
-const TodosList = lazy(() => import('./auto/todos/List').then((m) => ({ default: m.TodosList })));
-const Workflows = lazy(() => import('./auto/workflows/List').then((m) => ({ default: m.Workflows })));
-const SkillsView = lazy(() => import('./knowledge/skills/List'));
+// A screen whose code does not arrive says so in its place; the chats beside it stay (kit lazyPanel).
+const WAIT = { fallback: <Skeleton variant="detail" /> };
+const AgentsView = lazyPanel(() => import('./agents/AgentsView'), 'AgentsView', WAIT);
+const LoopsList = lazyPanel(() => import('./auto/loops/List'), 'LoopsList', WAIT);
+const TodosList = lazyPanel(() => import('./auto/todos/List'), 'TodosList', WAIT);
+const Workflows = lazyPanel(() => import('./auto/workflows/List'), 'Workflows', WAIT);
+const SkillsView = lazyPanel(() => import('./knowledge/skills/List'), 'default', WAIT);
 // On the web in a Stack (the editor's content height on a phone); in the terminal alone, so its page scrolls in the screen.
-const InstructionsRoute = lazy(() => import('./knowledge/instructions/InstructionsRoute'));
-const MemoryView = lazy(() => import('./knowledge/memory/Memory'));
-const SafetyView = lazy(() => import('./safety').then((m) => ({ default: m.SafetyView })));
-const GitHubAccounts = lazy(() => import('./settings/connections/Accounts'));
-const McpServers = lazy(() => import('./settings/connections/Mcp'));
-const FolderPage = lazy(() => import('./folders/FolderPage'));
+const InstructionsRoute = lazyPanel(() => import('./knowledge/instructions/InstructionsRoute'), 'default', WAIT);
+const MemoryView = lazyPanel(() => import('./knowledge/memory/Memory'), 'default', WAIT);
+const SafetyView = lazyPanel(() => import('./safety'), 'SafetyView', WAIT);
+const GitHubAccounts = lazyPanel(() => import('./settings/connections/Accounts'), 'default', WAIT);
+const McpServers = lazyPanel(() => import('./settings/connections/Mcp'), 'default', WAIT);
+const FolderPage = lazyPanel(() => import('./folders/FolderPage'), 'default', WAIT);
 
 /** The chat list's own URL keys (useDataView: search, folder filter, sort, page): /ai with only these is the list. */
 const CHAT_KEYS: ReadonlySet<string> = new Set(['q', 'folder', 'sort', 'page']);
@@ -110,9 +112,10 @@ export default function AiTab() {
     const sid = parts[1]!;
     const computer = typeof search.computer === 'string' ? search.computer : '';
     const realm = typeof search.realm === 'string' ? search.realm : '';
+    const idEnd = tailOf(search.idend);
     return (
-      <AiLayout dest={dest} openKey={keyOf(realm, sid)}>
-        {(pane) => <Conversation sid={sid} computer={computer} realm={realm} pane={pane} />}
+      <AiLayout dest={dest} openKey={keyOf(realm, sid)} openComputer={computer} openTail={idEnd}>
+        {(pane) => <Conversation sid={sid} computer={computer} realm={realm} idEnd={idEnd} pane={pane} />}
       </AiLayout>
     );
   }
@@ -138,12 +141,7 @@ function useShownComputer(): ShownComputer {
 }
 
 function Screen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | 'chat'>; parts: readonly string[] }) {
-  if (view === 'models') return <ModelsView />;
-  return (
-    <Suspense fallback={<Skeleton variant="detail" />}>
-      <LazyScreen view={view} parts={parts} />
-    </Suspense>
-  );
+  return view === 'models' ? <ModelsView /> : <LazyScreen view={view} parts={parts} />;
 }
 
 /** Agents with the computer's pause, from the layout's one pause store (the pane foot's), held and followed only while
@@ -169,7 +167,8 @@ function LazyScreen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | '
   // A loop's chat links to its conversation, once the computer's handle is known (one function per handle: the list's
   // columns are built from it).
   const handle = computer.handle;
-  const chatHref = useMemo(() => (handle ? (sid: string, realm: string) => chatLink({ computer: handle, realm, sid }) : undefined), [handle]);
+  const id = computer.link?.id;
+  const chatHref = useMemo(() => (handle ? (sid: string, realm: string) => chatLink({ computer: handle, realm, sid, ...(id ? { id } : {}) }) : undefined), [handle, id]);
   switch (view) {
     case 'agents':
       // The chosen agent is the route's: Back and reload keep it.

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -10,13 +10,13 @@
  Vault                 │ │ The helpers it starts     │   ┌──────────────────────────────────────────────────────────┐
                        │ │ Helpers                   │   │                                                          │
 On atlas ▾             │ │ Guardrails and limits     │   │         Current                                          │
- Programs              │ │                           │   │         Hoody Free                                       │
+ Programs              │ │                           │   │         Hoody Free ▂▄___                                 │
  Schedules             │ │                           │   │                                                          │
  Scripts               │ │ Advanced                  │   └──────────────────────────────────────────────────────────┘
  Logs                  │                             │
  Tunnels               │                             │   │ ▸ Do the Bot's helpers use this       [Helpers' models ›]
  Notes                 │                             │   │   model?
- AI                    │                             │
+ AI    Waiting for you │                             │
  VMs                   │                             │   Checking models…
                        │                             │
                        │                             │   ┃ / zzz                                     ×

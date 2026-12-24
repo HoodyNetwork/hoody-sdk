@@ -54,16 +54,17 @@ test('@links each other-page link of a computer resolves to its page: no Page no
   await expect(section).toBeVisible();
   if (!served.length) return;
   // A page this load does not serve has no link in the section (never a dead link).
-  for (const p of PLACES.filter((x) => !served.includes(x))) await expect(section.getByRole('link', { name: strings[`on.${p.id}`], exact: true })).toHaveCount(0);
+  for (const p of PLACES.filter((x) => !served.includes(x))) await expect(section.getByRole('link', { name: strings[`goto.${p.id}`], exact: true })).toHaveCount(0);
   // Every served page has its link, and the link resolves.
   for (const p of served) {
     await openDetail();
-    const link = section.getByRole('link', { name: strings[`on.${p.id}`], exact: true });
+    const link = section.getByRole('link', { name: strings[`goto.${p.id}`], exact: true });
     await expect(link).toHaveCount(1);
     // The Hub routes by hash: the href is "#/programs" (or "/#/programs").
     const href = new URL(((await link.getAttribute('href')) ?? '').replace(/^\/?#/, ''), 'http://x');
     expect(href.pathname).toBe(p.path);
-    if (p.id === 'files' || p.id === 'logs' || p.id === 'bots') expect(href.searchParams.get('computer')).toBe(handle);
+    // Only the Board's link names no computer: it shows boards, whatever computer is current.
+    if (p.id !== 'board') expect(href.searchParams.get('computer')).toBe(handle);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`${p.path.replace(/\//g, '\\/')}(\\?|$)`));
     await expect(main(page)).toBeVisible();

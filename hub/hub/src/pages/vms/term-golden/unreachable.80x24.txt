@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines                                         [Use with your agent]
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
@@ -15,10 +15,10 @@
  VMs need a bare-metal server, with KVM on for the computer.                  █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Run VMs on this computer        [■ on ]                                      █
- Bare metal · KVM is on for
- this computer.
+ Run VMs on this computer                                             [■ on ] █
+ Bare metal · KVM is on for this computer.                                    ▀
 
 
  Questions
+ ▸ What is a VM?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

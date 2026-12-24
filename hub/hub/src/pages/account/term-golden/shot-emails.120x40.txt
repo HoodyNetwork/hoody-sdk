@@ -8,33 +8,33 @@
  Board                 │  What Hoody also sends to your email address.
  Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │
-                       │  Support replies                 [■ on ]
-On atlas ▾             │  Email me when support replies
- Programs              │  to one of my tickets. The
- Schedules             │  email names no ticket and
- Scripts               │  shows none of its text.
- Logs                  │
- Tunnels               │  Product updates                 [■ on ]
- Notes                 │  Email me about new features
- AI                    │  and announcements from Hoody.
- VMs                   │  Sign-in, security and service
-                       │  emails always arrive, whatever
-                       │  you choose here.
-                       │
-                       │
-                       │
+                       │  Support replies                                                                  [■ on ]
+On atlas ▾             │  Email me when support replies to one of my tickets. The email names no ticket
+ Programs              │  and shows none of its text.
+ Schedules             │
+ Scripts               │  Product updates                                                                  [■ on ]
+ Logs                  │  Email me about new features and announcements from Hoody. Sign-in, security and
+ Tunnels               │  service emails always arrive, whatever you choose here.
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
                        │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
-Account                │  Other places that act on your account.
- Plans & Billing       │  API keys                                                                                 ▄
- Referrals             │    Make, rename and remove the keys your tools sign in with.                              █
- Keys and tokens       │  Billing                                                                                  █
- API                   │    Your plan, balance and payments.                                                       █
- Notifications      26 │  Referrals                                                                                █
-▌Account               │    Your link, codes and Referral credit.                                                  █
-                       │  Notifications
- + Rent servers        │    Choose what the Hub tells you and where.
+                       │  Other places that act on your account.
+                       │  API keys
+                       │    Make, rename and remove the keys your tools sign in with.
+                       │  Billing
+                       │    Your plan, balance and payments.
+Account                │  Referrals
+ Plans & Billing       │    Your link, codes and Referral credit.
+ Referrals             │  Notifications                                                                            ▄
+ Keys and tokens       │    Messages about your account, and browser alerts.                                       █
+ API                   │                                                                                           █
+ Notifications      26 │                                                                                           █
+▌Account               │  ── This device ──────────────────────────────────────────────────────────────────────────█
+                       │  What the Hub keeps on this device. Nothing here changes your account or                  █
+ + Rent servers        │  your computers.                                                                          ▀
  Guide                 │
- Support             2 │
-                       │  ── This device ──────────────────────────────────────────────────────────────────────────
-hub.example.test       │  What the Hub keeps on this device. Nothing here changes your account or
+ Support             2 │  Language                                   [English ▾]
+                       │  The language the Hub is written in.
+hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

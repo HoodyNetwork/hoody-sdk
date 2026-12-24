@@ -1,6 +1,7 @@
 // The AI tab and a review a person asked for. The chat's source carries its Stop (stopReview) and the session's review reports;
 // `withHost` must hand both to the kit view like every other operation of the source, or the running review shows no Stop and the
-// Details panel no Reviews tab. A source without them shows neither.
+// Details panel no Reviews tab. A source without them shows neither. Beside the message box: the button that says whether the chat
+// is reviewed automatically (ReviewChip) and opens the menu's own dialog.
 import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, queryClient, reply } from '@core';
 import { can, provideActiveConversations, type ActiveConversationProvider, type ActiveSource, type CapFacts, type ConvSnapshot, type ShellData } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
@@ -15,6 +16,7 @@ import AiTab from '../tab';
 import { chatRules } from './fixtures.chats';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
 import sv from '@kit/agent/SessionView.strings.en.json';
+import menu from './ConvMenu.strings.en.json';
 
 const atlas = fixtureWorld.computers[0]!;
 const HANDLE = `atlas.${atlas.id.slice(-4)}`;
@@ -92,5 +94,18 @@ describe('the AI tab and a review a person asked for', () => {
     await open();
     await screen.findByText(sv['review.requestedReviewing']);
     expect(screen.queryAllByRole('button', { name: sv['review.stop'] })).toHaveLength(0);
+  });
+  it('says beside the message box whether the chat is reviewed automatically; the button opens the menu’s dialog and gets the focus back', async () => {
+    const h = provider({ review: false });
+    provideActiveConversations(h.p);
+    await open();
+    const chip = await screen.findByRole('button', { name: menu['chip.name'].replace('{{state}}', menu['chip.off']) });
+    act(() => chip.focus());
+    fireEvent.click(chip);
+    const dialog = await screen.findByRole('alertdialog', { name: menu['autoReview.title'] });
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: 'Escape' });
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await vi.waitFor(() => expect(document.activeElement).toBe(chip));
+    expect(h.send).not.toHaveBeenCalled();
   });
 });

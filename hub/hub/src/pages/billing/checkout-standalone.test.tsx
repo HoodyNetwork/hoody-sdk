@@ -24,9 +24,9 @@ afterEach(() => {
 });
 
 const CASES = [
-  ['buy', '?checkout=buy&plan=fam-plus', 'buy.confirm'],
-  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', 'subs.payConfirm'],
-  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', 'up.confirm'],
+  ['buy', '?checkout=buy&plan=fam-plus', /^Buy Plus/],
+  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', strings['subs.payConfirm']],
+  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', strings['up.confirm']],
 ] as const;
 
 async function open(search: string) {
@@ -38,7 +38,7 @@ async function open(search: string) {
 }
 
 describe('standalone Hub: a checkout hands off to the served Hub', () => {
-  it.each(CASES)('%s: a band links to the served Hub and says why; no Confirm', async (_kind, search, confirmKey) => {
+  it.each(CASES)('%s: a band links to the served Hub and says why; no Confirm', async (_kind, search, confirm) => {
     fx.standalone = true;
     const dialog = await open(search);
     const band = dialog.querySelector<HTMLElement>('[data-band="handoff"]')!;
@@ -46,10 +46,10 @@ describe('standalone Hub: a checkout hands off to the served Hub', () => {
     const link = within(band).getByRole('link', { name: strings['co.standaloneOpen'] });
     expect(link.getAttribute('href')).toMatch(/^https:\/\/cloud\.example\/auth\/home#\/billing\?checkout=/);
     expect(within(dialog.querySelector('footer')!).getByRole('button', { name: strings['action.cancel'] })).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: (strings as Record<string, string>)[confirmKey] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: confirm })).toBeNull();
     // Ticking the box changes nothing: still no Confirm.
     await userEvent.click(within(dialog).getByRole('checkbox'));
-    expect(within(dialog).queryByRole('button', { name: (strings as Record<string, string>)[confirmKey] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: confirm })).toBeNull();
   });
 
   it('no served address yet: the reason only, no link and no Confirm', async () => {
@@ -59,7 +59,7 @@ describe('standalone Hub: a checkout hands off to the served Hub', () => {
     const band = dialog.querySelector<HTMLElement>('[data-band="handoff"]')!;
     expect(band.textContent).toContain(strings['co.standalone']);
     expect(within(band).queryByRole('link')).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['buy.confirm'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Buy Plus/ })).toBeNull();
   });
 
   // The hand-off does not wait on the price: while it loads, and when it could not be read, the band and its link are
@@ -83,13 +83,13 @@ describe('standalone Hub: a checkout hands off to the served Hub', () => {
       /^https:\/\/cloud\.example\/auth\/home#\/billing\?checkout=buy/,
     );
     expect(within(dialog.querySelector('footer')!).getByRole('button', { name: strings['action.cancel'] })).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: strings['buy.confirm'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Buy Plus/ })).toBeNull();
   });
 
   it('the served Hub keeps its Confirm and offers no hand-off', async () => {
     const dialog = await open(CASES[0][1]);
     await userEvent.click(within(dialog).getByRole('checkbox'));
-    expect(within(dialog).getByRole('button', { name: strings['buy.confirm'] })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: /^Buy Plus/ })).toBeEnabled();
     expect(within(dialog).queryByRole('link', { name: strings['co.standaloneOpen'] })).toBeNull();
     expect(dialog.querySelector('[data-band="handoff"]')).toBeNull();
   });

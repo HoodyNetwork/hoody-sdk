@@ -1,0 +1,77 @@
+// activityState: what the Bot itself is doing now, in ONE place (the activity line above the chat box; the header's status
+// stays the view's own). Pure: the facts the pane already reads go in (the Bot's view, its live reply, the connection), one
+// line comes out, or null for nothing in flight. (A message on its way is the chat box's own to say, and the Bot's tasks are
+// the background work line's, right above the chat box: BackgroundWork. While the Bot works the page adds the running task's
+// name after these words in a browser, muted: ActivityTab lineWords. How many work or wait stays the background line's.)
+//
+// The order (first that holds wins): no trustworthy connection (offline, the computer not answering, reconnecting), a Stop
+// on its way, the Bot's own card waiting for the person, the Bot writing its reply, the Bot at work, messages queued.
+
+/** The kinds of line, each with its own words (strings.en.json `line.<k>`; waiting: the status's own, `status.waiting`). */
+export type LineKind = 'offline' | 'unreachable' | 'reconnecting' | 'stopping' | 'waiting' | 'writing' | 'working' | 'queued';
+
+/** The line's mark: the loader (`busy`), the clock (`wait`: messages wait their turn), the warning mark (`warn`). */
+export type LineTone = 'busy' | 'wait' | 'warn';
+
+export interface LineTarget {
+  k: LineKind;
+  tone: LineTone;
+  /** The count the words name (messages queued). */
+  count?: number;
+  /** Messages queued behind the Bot's work, said after the words. */
+  queued?: number;
+  /** Work was going on when the connection went: the words say it may still run. */
+  work?: boolean;
+}
+
+export type Conn = 'ok' | 'offline' | 'unreachable' | 'reconnecting';
+
+export interface ActivityFacts {
+  conn: Conn;
+  /** The view says a turn runs (`turn_running`). */
+  turnRunning: boolean;
+  /** The Bot's reply text is being written (the live reply). */
+  writing: boolean;
+  /** The Bot's own approval or question waits (its card shows it). */
+  gate: boolean;
+  /** A Stop of the Bot's reply is on its way. */
+  stopping: boolean;
+  /** The view's queued count. */
+  queued: number;
+  /** Tasks were at work as last read: with the connection gone, the words say work may go on. Never said otherwise. */
+  tasksBusy: boolean;
+}
+
+export function lineOf(f: ActivityFacts): LineTarget | null {
+  const work = f.turnRunning || f.writing || f.tasksBusy;
+  if (f.conn === 'offline') return { k: 'offline', tone: 'warn', work };
+  if (f.conn === 'unreachable') return { k: 'unreachable', tone: 'warn', work };
+  if (f.conn === 'reconnecting') return { k: 'reconnecting', tone: 'busy' };
+  const extra = f.queued > 0 ? { queued: f.queued } : {};
+  if (f.stopping) return { k: 'stopping', tone: 'busy', ...extra };
+  // The Bot's own question or approval: its card says what waits and the chat box says what Send does to it (an ordinary
+  // message declines it, or skips the question). The line says only that it waits, never a "working" under the card.
+  if (f.gate) return { k: 'waiting', tone: 'wait' };
+  if (f.writing) return { k: 'writing', tone: 'busy', ...extra };
+  if (f.turnRunning) return { k: 'working', tone: 'busy', ...extra };
+  if (f.queued > 0) return { k: 'queued', tone: 'wait', count: f.queued };
+  return null;
+}
+
+/** Where the running turn's Stop is, decided once: on the line, on the header, or nowhere (no turn the view names, or offline,
+ *  where it could not be sent). A running turn has exactly one, whatever the line says: on the Messages tab it is the line's,
+ *  also while the line's words wait (activityTiming) or are empty (a reply just ended, the view not read since), so neither it
+ *  nor the header's main button comes and goes with the words. The Bot waiting for the person keeps it in the same place. It is
+ *  the header's on the other tabs, while the line says a connection that cannot be trusted, and while it says "Stopping…" (a
+ *  Stop that matched while the turn still runs can be asked again). */
+export function stopPlace(o: { online: boolean; turn: boolean; messages: boolean; stopping: boolean; line: LineKind | null }): 'line' | 'header' | null {
+  if (!o.online || !o.turn) return null;
+  if (!o.messages || o.stopping) return 'header';
+  return o.line === null || o.line === 'working' || o.line === 'writing' || o.line === 'waiting' || o.line === 'queued' ? 'line' : 'header';
+}
+
+/** The identity of what the line says (its words), for the timing rules: a new count is the same line. */
+export const lineKey = (l: LineTarget): string => (l.k === 'offline' || l.k === 'unreachable' ? `${l.k}:${l.work ? 1 : 0}` : l.k);
+
+/** Says something that must be seen at once (never held back by the timing rules): the person must act or cannot trust the chat. */
+export const lineUrgent = (l: LineTarget): boolean => l.tone !== 'busy' || l.k === 'stopping';

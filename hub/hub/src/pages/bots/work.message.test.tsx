@@ -18,7 +18,7 @@ describe('the Work tab', () => {
     await open();
     const region = await screen.findByRole('region', { name: strings['work.title'] });
     expect(region.hasAttribute('data-hub-section')).toBe(true);
-    expect(within(region).getByText(strings['work.desc'])).toBeInTheDocument();
+    expect(within(region).getByText(strings['work.descOpen'])).toBeInTheDocument();
     // The table follows the head as its own frame (a table inside the section would draw a frame in a frame).
     const table = await screen.findByRole('table', { name: strings['work.title'] });
     expect(region.contains(table)).toBe(false);

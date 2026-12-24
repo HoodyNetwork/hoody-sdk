@@ -116,9 +116,14 @@ test('no sentence a terminal draws says to sign in again without leaving the Hub
   expect(TERM_WORDS[KEYS]!['ssh.read.signin.body']).toBe("Leave the Hub, run hoody login, then run hoody hub again to see this computer's SSH key.");
   const states = webOf(STATES);
   expect(states['err.signedOut']).toBe('Your sign-in ended. Sign in again.');
-  expect(states['err.tokenSession']).toBe("Signed in with an access token, the Hub can't do this. Sign in with your account.");
   expect(TERM_WORDS[STATES]!['err.signedOut']).toBe('Your sign-in ended. Leave the Hub, run hoody login, then run hoody hub again.');
-  expect(TERM_WORDS[STATES]!['err.tokenSession']).toBe("Signed in with an access token, the Hub can't do this. Leave the Hub, run hoody login with your account, then run hoody hub again.");
+  // What this sign-in's access key can't do, when the key is the person's own: the same whole way on.
+  const NOTES = 'kit/data/GroupNotes.strings.en.json', WEB_WAY = 'If the key is yours, sign in to your account instead.';
+  for (const [name, key] of [[STATES, 'err.tokenLacks'], [STATES, 'err.tokenSession'], [NOTES, 'read.permission']] as const) {
+    const web = webOf(name)[key]!;
+    expect({ key, web: web.split(WEB_WAY).length }).toEqual({ key, web: 2 });
+    expect({ key, term: TERM_WORDS[name]?.[key] }).toEqual({ key, term: web.replace(WEB_WAY, 'If the key is yours, leave the Hub, run hoody login with your account, then run hoody hub again.') });
+  }
   // The kit's state words are a table the terminal app rewrites (they were not): the registered table is the very
   // object the kit's components read, so the app's one apply puts the terminal's sentences where they are drawn.
   expect(Object.keys(TERM_WORD_TABLES)).toContain(STATES);

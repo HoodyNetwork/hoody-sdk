@@ -31,7 +31,7 @@ describe('computers: Servers grouped by kind', () => {
     expect(within(cardOf('Vivid Hawk')).getByText(strings['srv.group.free'])).toBeInTheDocument();
     expect(within(cardOf('Bright Lynx')).getByText('Paid plan')).toBeInTheDocument();
     expect(within(cardOf('Swift Otter')).getByText(strings['srv.group.metal'])).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Server type/i }));
+    await userEvent.click(screen.getByRole('button', { name: /server type/i }));
     const pop = await screen.findByRole('dialog');
     for (const label of [strings['srv.group.free'], strings['srv.group.subserver'], strings['srv.group.metal']]) {
       expect(within(pop).getByText(label)).toBeInTheDocument();
@@ -42,7 +42,7 @@ describe('computers: Servers grouped by kind', () => {
     await renderPage(page, { path: '/computers/servers', state: 'serversKinds' });
     await screen.findByText('Oslo Lab', { selector: 'strong' }, { timeout: 8000 });
     expect(within(cardOf('Oslo Lab')).getByText(strings['srv.group.other'])).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Server type/i }));
+    await userEvent.click(screen.getByRole('button', { name: /server type/i }));
     const pop = await screen.findByRole('dialog');
     for (const label of [strings['srv.group.free'], strings['srv.group.subserver'], strings['srv.group.metal'], strings['srv.group.other']]) {
       expect(within(pop).getByText(label)).toBeInTheDocument();

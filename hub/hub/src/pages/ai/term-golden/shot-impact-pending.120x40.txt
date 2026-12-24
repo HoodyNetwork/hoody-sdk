@@ -11,30 +11,30 @@
                        │  The model your AI helper and your Bots use unless told otherwise.                        █
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────█
  Programs              │                                                                                           █
- Schedules             │  AI helper and tasks             Hoody Free  Included                                     █
- Scripts               │  The model for chat and                                                                   █
- Logs                  │  everyday work on this                                                                    █
- Tunnels               │  computer.
- Notes                 │  ◷ May have gone through
-▌AI                    │  This may have gone through. Check again before trying a second time.
- VMs                   │  [Check again] [Stop tracking]
-                       │
-                       │  Bots                            Hoody Free  Included                             [Change]
+ Schedules             │  AI helper and tasks                        Hoody Free ▂▄___  Included                    █
+ Scripts               │  The model for chat and everyday work on                                                  █
+ Logs                  │  this computer.                                                                           █
+ Tunnels               │  ◷ May have gone through                                                                  ▀
+ Notes                 │  This may have gone through. Check again before trying a second time.
+▌AI    Waiting for you │  [Check again] [Stop tracking]
+ VMs                   │
+                       │  Bots                                       Hoody Free ▂▄___  Included           [Change]
                        │  Bots follow the default.
                        │
                        │
                        │
-Account                │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │  The AI providers this computer can use, and how each one connects.
- Referrals             │  / Search                                                          2 accounts  [↻ Refresh]
- Keys and tokens       │
- API                   │    Provider                 How it connects         Status               Used by
- Notifications      26 │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
- Account               │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+                       │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
+Account                │  The AI providers this computer can use, and how each one connects.
+ Plans & Billing       │  / Search                                                          2 accounts  [↻ Refresh]
+ Referrals             │
+ Keys and tokens       │    Provider                 How it connects         Status               Used by
+ API                   │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
+ Notifications      26 │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+ Account               │
                        │
- + Rent servers        │
- Guide                 │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
- Support             2 │  Use your own Claude plan through Claude Code on this computer.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │
+ + Rent servers        │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+ Guide                 │  Use your own Claude plan through Claude Code on this computer.
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────
+                       │
+hub.example.test       │  Claude Code on this computer                   [Open a terminal to install] Do it myself
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

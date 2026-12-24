@@ -10,6 +10,7 @@
   "mp.state.unknown": "无法判断",
   "mp.setup": "设置 {{provider}} 后即可使用",
   "mp.setupNone": "在 AI 页面连接 {{provider}} 后即可使用",
+  "mp.setupNoneOn": "在顶部栏选择 {{computer}}，并在 AI 页面连接 {{provider}} 后即可使用",
   "mp.current": "当前",
   "mp.default": "这台电脑的默认设置",
   "mp.recommended": "推荐",

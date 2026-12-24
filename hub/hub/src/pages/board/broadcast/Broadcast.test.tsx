@@ -562,7 +562,7 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
     render(<Harness b={r.b} useRemove={idleRemove} computers={null} read={{ failed: false, retry: vi.fn() }} />);
     const panel = await openPanel(user);
     expect(within(panel).getByRole('status')).toHaveTextContent(/Loading/);
-    expect(within(panel).queryByText('Broadcasting needs a computer. Get one or move one here on the Computers page.')).toBeNull();
+    expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
     expect(within(panel).queryByRole('button', { name: /Start/ })).toBeNull();
   });
   it('computers read failed: the panel shows the read error with Try again, never "no computers"', async () => {
@@ -572,7 +572,7 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
     render(<Harness b={r.b} useRemove={idleRemove} computers={null} read={{ failed: true, retry }} />);
     const panel = await openPanel(user);
     expect(within(panel).getByText("Couldn't read your computers")).toBeInTheDocument();
-    expect(within(panel).queryByText('Broadcasting needs a computer. Get one or move one here on the Computers page.')).toBeNull();
+    expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
     await user.click(within(panel).getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
   });
@@ -595,14 +595,14 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
     render(<Harness b={r.b} useRemove={idleRemove} computers={null} />);
     const panel = await openPanel(user);
     expect(within(panel).getByRole('status')).toHaveTextContent(/Loading/);
-    expect(within(panel).queryByText('Broadcasting needs a computer. Get one or move one here on the Computers page.')).toBeNull();
+    expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
   });
   it('computers read and empty: only then the panel says there are none', async () => {
     const user = userEvent.setup();
     const r = rig();
     render(<Harness b={r.b} useRemove={idleRemove} computers={[]} read={{ failed: false, retry: vi.fn() }} />);
     const panel = await openPanel(user);
-    expect(within(panel).getByText('Broadcasting needs a computer. Get one or move one here on the Computers page.')).toBeInTheDocument();
+    expect(within(panel).getByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeInTheDocument();
     expect(within(panel).queryByRole('status')).toBeNull();
   });
   // An empty list is "none" only from a whole read that succeeded (rows failed over, or a partial page).
@@ -617,7 +617,7 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
       render(<Harness b={r.b} useRemove={idleRemove} computers={[]} read={{ ...read, retry }} />);
       const panel = await openPanel(user);
       expect(within(panel).getByText(shows)).toBeInTheDocument();
-      expect(within(panel).queryByText('Broadcasting needs a computer. Get one or move one here on the Computers page.')).toBeNull();
+      expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
       await user.click(within(panel).getByRole('button', { name: 'Try again' }));
       expect(retry).toHaveBeenCalledTimes(1);
     });
@@ -627,7 +627,7 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
     const r = rig();
     render(<Harness b={r.b} useRemove={idleRemove} computers={[]} read={{ failed: false, complete: true, retry: vi.fn() }} />);
     const panel = await openPanel(user);
-    expect(within(panel).getByText('Broadcasting needs a computer. Get one or move one here on the Computers page.')).toBeInTheDocument();
+    expect(within(panel).getByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeInTheDocument();
   });
   it('a failed refresh over a list already read keeps the list (known data is not replaced by the error)', async () => {
     const user = userEvent.setup();

@@ -9,8 +9,9 @@
  │   $0.00                                                                   │█
  │                                                                           │█
  │                                                                           │█
- │   Use your balance for servers and renewals.                              │█
- │   Review AI usage Reservation history                                     │▀
+ │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
+ │   for servers only.                                                       │▀
+ │   Review AI usage Your reservations                                       │
  └───────────────────────────────────────────────────────────────────────────┘
 
 
@@ -19,6 +20,5 @@
  No servers to manage
  The Free plan isn’t available for your account or region right now. Paid
  plans are available.
- [View shared plans] [Bare metal] [Add funds]
- Adding funds tops up your wallet. Choose a server separately.
+ [View shared plans]  Bare metal  Add funds
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

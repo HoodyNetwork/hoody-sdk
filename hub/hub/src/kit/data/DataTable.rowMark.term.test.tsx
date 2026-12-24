@@ -52,9 +52,12 @@ test('table rows: a marked row draws • after the cursor bar, in its tone colou
   setColourTier('truecolor');
   const f = await draw(<Table />);
   expect(f).toMatch(/Name\s+State/); // drawn as a table, not as list rows
-  expect(line(f, 'bravo')).toContain('▌•bravo'); // the cursor row (the first) keeps its mark
+  expect(line(f, 'bravo')).toContain('▌• bravo'); // the cursor row (the first) keeps its mark
   expect(line(f, 'alpha')).not.toContain('•');
-  expect(line(f, 'charlie')).toContain('•charlie');
+  expect(line(f, 'charlie')).toContain('• charlie');
+  // Marked or not, every row's words start under the header's.
+  const starts = ['Name', 'bravo', 'alpha', 'charlie'].map((w) => line(f, w).indexOf(w));
+  expect(new Set(starts).size).toBe(1);
   expect(dotColour(f, 'bravo')).toEqual(rgb(TRUECOLOR[themeMode()].ink));
   expect(dotColour(f, 'charlie')).toEqual(rgb(TRUECOLOR[themeMode()].accText));
   // Decoration, as the web's edge: the rows' names carry no dot.
@@ -66,21 +69,44 @@ test('table rows: a marked row draws • after the cursor bar, in its tone colou
 // Catches the mark put in the cursor bar's own cell: the cursor (or the open row's bar) would hide it on that row.
 test('the cursor and the open row keep the mark beside their bar', async () => {
   let f = await draw(<Table activeId="c" />);
-  expect(line(f, 'charlie')).toContain('▌•charlie'); // the cursor starts on the open row
+  expect(line(f, 'charlie')).toContain('▌• charlie'); // the cursor starts on the open row
   t!.mockInput.pressKey('k');
   f = await t!.settle();
-  expect(line(f, 'alpha')).toContain('▌ alpha');
+  expect(line(f, 'alpha')).toContain('▌  alpha');
   // The open row has no bar in the colour tiers (its ground says it); its mark keeps its cell.
-  expect(line(f, 'charlie')).toContain(' •charlie');
+  expect(line(f, 'charlie')).toContain(' • charlie');
   expect(line(f, 'charlie')).not.toContain('▌');
-  expect(line(f, 'bravo')).toContain('•bravo');
+  expect(line(f, 'bravo')).toContain('• bravo');
   expect(line(f, 'bravo')).not.toContain('▌');
 });
 
 test('list rows draw the mark the same way', async () => {
   const f = await draw(<Table presentation="list" />, 40, 12);
   expect(f).not.toMatch(/Name\s+State/); // no column header: list rows
-  expect(line(f, 'bravo')).toContain('▌•bravo');
+  expect(line(f, 'bravo')).toContain('▌• bravo');
   expect(line(f, 'alpha')).not.toContain('•');
-  expect(line(f, 'charlie')).toContain('•charlie');
+  expect(line(f, 'charlie')).toContain('• charlie');
+});
+
+// Catches the mark drawn against the row's checkbox ("•[ ]", Email's list).
+test('with checkboxes the mark stands apart from the box; a table without row marks keeps its two leading cells', async () => {
+  let f = await draw(<Table selectable />);
+  expect(line(f, 'bravo')).toContain('▌• [ ] bravo');
+  expect(line(f, 'charlie')).toContain(' • [ ] charlie');
+  t!.renderer.destroy();
+  f = await draw(<Table rowMark={undefined} />);
+  expect(line(f, 'bravo')).toContain('▌ bravo');
+});
+
+// Catches a cell taken from the words where the mark already stands apart: grouped rows are indented, and a message
+// list's leading column (nothing drawn here) leaves its gap.
+test('a blank that is already there is not doubled: grouped rows, a list with an empty leading column', async () => {
+  let f = await draw(<Table groupBy={(r) => r.state} groups={[{ id: 'Stopped', label: 'Halted' }, { id: 'Running', label: 'Busy' }]} />, 60, 14);
+  expect(line(f, 'bravo')).toMatch(/•  bravo/);
+  expect(line(f, 'alpha').indexOf('alpha')).toBe(line(f, 'bravo').indexOf('bravo'));
+  t!.renderer.destroy();
+  const withLead: ColumnDef<Row, any>[] = [{ id: 'mark', header: 'Mark', meta: { list: 'lead', table: false }, cell: () => null }, ...columns];
+  f = await draw(<Table columns={withLead} presentation="list" />, 40, 12);
+  expect(line(f, 'bravo')).toContain('• bravo');
+  expect(line(f, 'bravo')).not.toContain('•  bravo');
 });

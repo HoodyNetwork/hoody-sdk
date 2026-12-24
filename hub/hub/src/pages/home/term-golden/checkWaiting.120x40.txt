@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Waiting for your invitation ─────────────────────────────────────────────────────────────█
- Email               3 │  Before you can join the free server queue, you’ll need to complete a                        █
- Domains               │  short check.                                                                                █
- Board                 │                                                                                              █
- Demo                  │  │ @ We'll email you when it’s your turn to take the check.                                  █
+ Bots                  │  ── Start here ──────────────────────────────────────────────────────────────── 0 of 3 done ─█
+ Email               3 │  1 Claim your server                                                                         █
+ Domains               │    In progress                                                                               █
+ Board                 │  2 Open your computer  After your server is there                                            █
+ Demo                  │  3 Make your first Bot  The last step                                                        █
  Vault                 │                                                                                              █
-                       │  [View paid plans]                                                                           █
-On this computer       │                                                                                              █
- Programs              │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Schedules             │  Your own computers in the cloud, each with an                                       [× Hide]█
- Scripts               │  AI agent. Reach them from anywhere.                                                         █
+                       │  ── Waiting for your invitation ─────────────────────────────────────────────────────────────█
+On this computer       │  Before you can join the free server queue, you’ll need to complete a                        █
+ Programs              │  short check.                                                                                █
+ Schedules             │                                                                                              █
+ Scripts               │  │ @ We'll email you when it’s your turn to take the check.                                  █
  Logs                  │                                                                                              █
- Tunnels               │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
- Notes                 │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
- AI                    │                                                                                              █
- VMs                   │  Open-source SDK and CLI                                                                     █
-                       │                                                                                              █
-                       │  [Star on GitHub]                                                                            █
-                       │                                                                                              █
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  HOW HOODY FITS TOGETHER                                                                     █
-                       │                                                                                              █
-Account                │  1. Realms                                                                                   █
- Plans & Billing       │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
- Referrals             │                                                                                              █
- Keys and tokens       │  2. Computers                                                                                █
- API                   │     Real Linux machines that you own, each with its own address.                             █
- Notifications      26 │                                                                                              █
- Account               │  3. On each computer                                                                         █
-                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
- + Rent servers        │     there.                                                                                   █
- Guide                 │                                                                                              █
- Support             2 │  4. Bots
-                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
-hub.example.test       │     API. They can ask you before risky steps.
+ Tunnels               │  Prefer a paid server?                                                                       █
+ Notes                 │                                                                                              █
+ AI                    │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+ VMs                   │                                                                                              █
+                       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
+                       │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █
+                       │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │                    █
+                       │  ┃ shared machine.                 ┃  │ From $29.90 / month             │                    █
+                       │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │                    ▀
+                       │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │
+Account                │  ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │
+ Plans & Billing       │  ┃ vCPU cores                    3 ┃  │ Cores                         4 │
+ Referrals             │  ┃ Memory                     6 GB ┃  │ Memory                    32 GB │
+ Keys and tokens       │  ┃ Disk                      75 GB ┃  │ Disk              2x 480 GB SSD │
+ API                   │  ┃ Computers              Up to 12 ┃  │ Location         CA Beauharnois │
+ Notifications      26 │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └─────────────────────────────────┘
+ Account               │
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  Your own computers in the cloud, each with an                                       [× Hide]
+ Guide                 │  AI agent. Reach them from anywhere.
+ Support             2 │
+                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+hub.example.test       │  https://hub.example.test/auth/home?realm=all#/onboarding
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

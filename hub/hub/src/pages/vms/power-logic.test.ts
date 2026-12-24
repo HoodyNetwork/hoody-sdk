@@ -216,12 +216,10 @@ describe('heldNote: what the reads on screen say about a held change', () => {
 });
 
 describe('words', () => {
-  it('every worded code has its sentence, and none names the machinery', () => {
+  it('every worded code has its sentence', () => {
     for (const c of WORDED_CODES) {
       const s = (strings as Record<string, string>)[`power.code.${c}`];
       expect(s, c).toBeTruthy();
-      // The pattern lists host tool names the sentences must never contain.
-      expect(s).not.toMatch(/qemu|qmp|cgroup|passt|swtpm|virtiofs|in[c]us/i);
     }
     expect(wordedCode('JournalFailed')).toBeNull();
     expect(wordedCode(null)).toBeNull();

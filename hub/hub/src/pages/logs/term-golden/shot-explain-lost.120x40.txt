@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Explain with your AI helper                                                          [× Close]
  Computers             │ Asks your chosen model about this text. On atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,7 +7,7 @@
  Domains               │
  Board                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │ Model                           Hoody Free · Free.                                      Change
+ Vault                 │ Model                                         Hoody Free · Free.                       Change
                        │
 On atlas ▾             │
  Programs              │
@@ -16,7 +16,7 @@ On atlas ▾             │
 ▌Logs                  │ What I am looking at:                                                                        │
  Tunnels               │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                  │
  Notes                 │                                                                                              │
- AI                    │ 1 log entry, newest first:                                                                   │
+ AI    Waiting for you │ 1 log entry, newest first:                                                                   │
  VMs                   │ <<<LOG DATA                                                                                  │
                        │ | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms · duration_ms=68 method=GET   │
                        │ path=/download/backup.tar.gz request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200          │

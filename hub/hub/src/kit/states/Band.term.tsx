@@ -23,7 +23,8 @@ import { Inline } from '../layouts/termParts';
 import stateStrings from './strings.en.json';
 import { FlushHostCtx } from './flushHost';
 import { useHeadingLevel } from '../layouts/anatomy/Heading';
-import { useContext, useEffect } from 'react';
+import { useRevealInDialog } from '../overlays/termReveal';
+import { useContext, useEffect, useRef } from 'react';
 
 export type { BandProps, BandTone, NoticeLevel, NoticeProps } from './Band';
 
@@ -32,8 +33,9 @@ const COLOUR: Record<Web.BandTone, Colour> = { neutral: 'blueText', accent: 'blu
 
 /** The mark's icon: the caller's when the terminal has a sign for it, else the tone's own. An icon that draws nothing
  *  here (a page or object mark: database, key) would leave only its accessible label, and the label is the tone's
- *  name: AI Memory's place band read "neutral Realm Personal · …". */
-const markIcon = (given: IconName | undefined, own: IconName): IconName => (given && ICON_GLYPHS[given]?.kind !== 'none' ? given : own);
+ *  name: AI Memory's place band read "neutral Realm Personal · …". One drawn as a word (lock) would run into the
+ *  sentence: "lock Skill Hub is …". */
+const markIcon = (given: IconName | undefined, own: IconName): IconName => (given && ICON_GLYPHS[given]?.kind === 'glyph' ? given : own);
 
 /** Terminal Band — pair a page or row notice with the actions that resolve it. */
 export const Band: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, held = false, live = 'auto', lead, end, closeLabel }) => {
@@ -54,10 +56,15 @@ export const Band: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize
   const actions = pending ? pendingActions : givenActions;
   // As the web: `live="off"` drops the live role (an attached band keeps its status); a lead takes the mark's place, and
   // the end controls stand before the close.
+  const quiet = Boolean(attach) && text == null && actions == null && !info && !(onDismiss && !pending);
+  // In a dialog taller than the screen, the Band that answers its action comes into view (overlays/termReveal). A
+  // table's flush Band answers nothing; a neutral one says the work goes on, and the answer after it is shown too.
+  const self = useRef<unknown>(null);
+  useRevealInDialog(self, !flush && !quiet, !info && (tone === 'neutral' || tone === 'accent') ? 'progress' : 'band');
   const role = live === 'off' && !attach ? undefined : attach || tone === 'neutral' || tone === 'accent' || tone === 'ok' ? 'status' as const : 'alert' as const;
   const led = lead != null && !flush && !attach;
   const band = (
-    <Box dir="row" gap={1} shrink={0} padX={size === 'page' && !flush ? 1 : 0} sem={role ? { role } : undefined}
+    <Box boxRef={self as never /* contract-any: engine node type */} dir="row" gap={1} shrink={0} padX={size === 'page' && !flush ? 1 : 0} sem={role ? { role } : undefined}
       border={flush ? ['bottom'] : size === 'page' ? ['left'] : false} borderColour={flush ? 'line' : COLOUR[tone]}>
       {/* The mark never shrinks: in a narrow pane a squeezed mark vanished and the tone went with it. */}
       {led && !pending ? (
@@ -76,7 +83,6 @@ export const Band: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize
     </Box>
   );
   if (!attach) return band;
-  const quiet = text == null && actions == null && !info && !(onDismiss && !pending);
   return <Box dir="column" shrink={0}>{attach}{quiet ? null : band}</Box>;
 };
 

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect OpenAI
  Files                 │ On atlas
@@ -16,7 +16,7 @@ On atlas ▾             │     Pay as you go on your own key
  Logs                  │
  Tunnels               │
  Notes                 │
-▌AI                    │
+▌AI    Waiting for you │
  VMs                   │
                        │
                        │

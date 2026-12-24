@@ -1,7 +1,7 @@
 // decisionEvidence: what an approval's answer proves
 // about OUR decision. Pure and engine-free. Answers are parsed at the boundary: one parser per wire shape checks the
 // discriminator, the identity (against the captured target) and every field it reads, including the optional
-// fields the agent's schema defines (protocol.GateDecision remember/superseded), and returns a typed value or 'unknown'. A
+// fields of the agent's gate decision (remember, superseded), and returns a typed value or 'unknown'. A
 // contradictory payload is 'unknown'. The classifiers take only the parsed types.
 //
 // Wire shapes (the agent's HTTP API):
@@ -34,7 +34,7 @@ export type ConfirmReply = { ok: true; status?: number } | { ok: false; status?:
 /** The gate a resolution frame must name: the daemon's own number for it, captured with the card. */
 export type FrameTarget = { kind: 'confirm'; gateId: number } | { kind: 'question'; questionId: number };
 
-/** protocol.GateDecision, parsed. */
+/** The agent's gate decision, parsed. */
 export interface GateDecision {
   approved: boolean; persistDirs: boolean; sessionScope: boolean; trustContainer: boolean;
   remember?: boolean; superseded?: boolean;
@@ -69,7 +69,7 @@ const optStr = (o: Obj, k: string): boolean => !has(o, k) || typeof o[k] === 'st
 const optInt = (o: Obj, k: string): boolean => !has(o, k) || isInt(o[k]);
 
 const NO_DECISION_OUTCOMES: readonly string[] = ['cancelled', 'yolo', 'timeout'];
-/** Which provenance each non-decision outcome may carry (protocol.EventGateResolved): they must agree. */
+/** Which provenance each non-decision outcome may carry in an event.gate_resolved: they must agree. */
 const BY_FOR: Record<NoDecisionOutcome, readonly NoDecisionBy[]> = {
   cancelled: ['cancelled', 'closed', 'context_cancelled'], yolo: ['yolo'], timeout: ['timeout'],
 };
@@ -77,7 +77,7 @@ const isNoDecisionOutcome = (v: unknown): v is NoDecisionOutcome => typeof v ===
 const byAgrees = (outcome: NoDecisionOutcome, by: unknown): by is NoDecisionBy =>
   typeof by === 'string' && (BY_FOR[outcome] as readonly string[]).includes(by);
 
-/** protocol.GateDecision: four booleans, plus optional boolean remember and superseded. */
+/** The agent's gate decision: four booleans, plus optional boolean remember and superseded. */
 export function parseDecision(v: unknown): GateDecision | 'unknown' {
   if (!isObj(v)) return 'unknown';
   const { approved, persist_dirs, session_scope, trust_computer, remember, superseded } = v;

@@ -31,7 +31,7 @@ describe('Account in Jump to', () => {
   });
 
   it('a token session: no place and no command that opens a part of the settings (the view draws only its notice)', () => {
-    expect(passcode.length).toBeGreaterThan(1); // the section and its rows are in the index
+    expect(passcode).toHaveLength(1); // the one place of the passcode is in the index
     for (const suspended of [false, true]) {
       for (const twoStep of ['off', 'on', 'unknown'] as const) {
         const h = accountHide({ suspended, token: true, twoStep });

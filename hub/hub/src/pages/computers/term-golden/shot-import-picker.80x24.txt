@@ -2,23 +2,23 @@
  Pick a computer, then its realms: this one is already ticked, and it
  stays in any other realm you leave ticked.
  ──────────────────────────────────────────────────────────────────────────────
-  ( ) █ atlas
-                                                                        Running
+  ( ) █ atlas                                                         ● Running
       In Personal
-  ( ) █ borealis
-                                                                        Running
+  ( ) █ borealis                                                      ● Running
       In Acme client
-  ( ) █ cedar
-                                                                        Stopped
+  ( ) █ cedar                                                         ● Stopped
       In Personal
-  ( ) █ ember
-                                                                         Failed
+  ( ) █ ember                                                         ✗ Failed
       In Acme client
-  ( ) █ fjord
-                                                                         Paused
+  ( ) █ fjord                                                         ● Paused
       In no realm
-  ( ) █ granite
-                                                                        Running
+  ( ) █ granite                                                       ● Running
       In Acme client
+
+
+
+
+
+
  ──────────────────────────────────────────────────────────────────────────────
  Pick a computer first.                                        [Cancel]   Next

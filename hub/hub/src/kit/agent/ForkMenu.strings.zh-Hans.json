@@ -20,5 +20,8 @@
   "tm.wholeRefused": "无法为此聊天创建分支",
   "tm.wholeUnknown": "尚未确认是否已为此聊天创建分支",
   "tm.wholeNone": "未为此聊天创建分支",
-  "tm.wholeCheckDesc": "检查此前是否已为此聊天创建分支。"
+  "tm.wholeCheckDesc": "检查此前是否已为此聊天创建分支。",
+  "tm.hoody": "在 Hoody 上继续",
+  "tm.hoodyDesc": "为此对话创建分支，在使用 Hoody 模型的新聊天中继续。此聊天保持不变。",
+  "tm.hoodyUsed": "此聊天的套餐额度暂时已用完。为对话创建分支，在使用 Hoody 模型的新聊天中继续。此聊天保持不变。"
 }

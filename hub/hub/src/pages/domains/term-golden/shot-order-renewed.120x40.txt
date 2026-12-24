@@ -5,18 +5,18 @@
  Bots                  │  │ ✓ ada.dev is renewed.                                                         Open ada.dev
  Email               3 │
 ▌Domains               │  ── Order ────────────────────────────────────────────────────────────────────────────────────
- Board                 │  What                          Renewal, 1 year   Placed                             last month
- Demo                  │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Vault                 │  Domain                                ada.dev   Order ID                    e100…0384  ⧉ copy
-                       │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
-On atlas ▾             │  Charged                                $16.99
- Programs              │  ─────────────────────────────────────────────
+ Board                 │  What      Renewal, 1 year                       Placed    last month
+ Demo                  │  Domain    ada.dev                               Order ID  e100…0384  [copy]
+ Vault                 │  Charged   $16.99
+                       │
+On atlas ▾             │
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

@@ -222,7 +222,7 @@ function CardBody({ id, keys, u, partial, sumElsewhere }: { id: (typeof CARDS)[n
   const cacheNote = keys.includes('mail_cache_mb') && (cache?.effectiveMax ?? cache?.max ?? 0) > 0;
   const cardNote = id === 'storage'
     ? (cacheNote && sumNote ? `${t('usage.cacheHelp')} ${t('usage.sumInAll')}` : cacheNote ? t('usage.cacheHelp') : sumNote ? t('usage.sumInAll') : undefined)
-    : id === 'automation' ? t('aifilter.credit')
+    : id === 'automation' ? t('usage.aiCredit')
     // More mailboxes come with a free server this account can get, and this load serves no Home: said in words, no link.
     : freeMailboxes && offer && home === null ? t('freeServer.mailboxesNoHome')
     : ramp?.max !== undefined ? t('usage.ramp', { max: formatNumber(ramp.max) }) : undefined;

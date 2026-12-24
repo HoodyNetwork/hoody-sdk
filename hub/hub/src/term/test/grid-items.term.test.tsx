@@ -1,7 +1,7 @@
 // Grid items drawn by a component (Home's "Start something" card was blank, its `ul.tiles` one row
 // tall with the four tiles on top of each other). A grid's track was put on the box around a component's item AND again
 // on the element the component rendered; inside that column box the track's `flexBasis: 0` is a HEIGHT, so every item
-// was 0 rows tall. Every case is Home's real structure with Home's own stylesheet (the CSS translator's table).
+// was 0 rows tall. Every case is that card's structure, with its rules written here (ownRules.ts).
 //
 // | # | Web behaviour | Test |
 // |---|---|---|
@@ -14,11 +14,23 @@ import type { ReactNode } from 'react';
 import { drawTest } from '../prim/testing';
 import { Box, FocusRoot } from '../prim';
 import { setStyleTable } from '../jsx/style';
-import { installStyleTable } from '../../../scripts/term/style-table';
 import { Link } from '../../kit/controls/Link';
-import s from '../../pages/home/parts/home.module.css';
+import { ownRules } from './ownRules';
 
-beforeAll(() => installStyleTable(120));
+let s: ReturnType<typeof ownRules>;
+beforeAll(() => {
+  s = ownRules(`
+    .quick { display: flex; flex-direction: column; gap: 16px; }
+    .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .tileItem { display: flex; min-width: 0; }
+    .tile { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+    .tileText { display: flex; flex-direction: column; min-width: 0; }
+    .tileName { overflow-wrap: anywhere; }
+    .tileBody { min-width: 0; }
+    .more { display: flex; flex-direction: column; }
+    .moreLabel { margin: 0; text-transform: uppercase; }
+  `);
+});
 afterAll(() => setStyleTable(null));
 
 async function frame(node: ReactNode, width = 46, height = 14): Promise<string[]> {

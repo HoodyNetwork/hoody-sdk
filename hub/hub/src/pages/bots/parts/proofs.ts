@@ -314,6 +314,10 @@ export interface KeyFacts {
   /** The note for the key's holder; '' when none or when the answer carried none. */
   holderNote?: string;
   rotatedAt: string | null;
+  /** What the key can do; absent when the answer does not say it (nothing is then proved about it). */
+  access?: 'chat' | 'full';
+  /** Whether somebody chose that right; absent when the answer does not say it. */
+  accessChosen?: boolean;
 }
 /** One Bot URL. A detached link has `botKey` and `botUid` ''. */
 export interface LinkFacts {
@@ -348,7 +352,7 @@ function keyFromRaw(k: unknown): KeyFacts | null {
   if (!(k.expires_at === null || typeof k.expires_at === 'string') || !(k.notes === null || typeof k.notes === 'string')) return null;
   // The agent omits holder_note when a key has none: absent and null are no note, but a value of any other type is a malformed key, never an empty note.
   if (k.holder_note !== undefined && k.holder_note !== null && typeof k.holder_note !== 'string') return null;
-  return { id: k.id, name: k.name, enabled: k.enabled, allowlist: k.ipv4_allow, expiresAt: k.expires_at as string | null, notes: (k.notes as string | null) ?? '', holderNote: typeof k.holder_note === 'string' ? k.holder_note : '', rotatedAt: k.rotated_at as string | null };
+  return { id: k.id, name: k.name, enabled: k.enabled, allowlist: k.ipv4_allow, expiresAt: k.expires_at as string | null, notes: (k.notes as string | null) ?? '', holderNote: typeof k.holder_note === 'string' ? k.holder_note : '', rotatedAt: k.rotated_at as string | null, ...(k.access === 'chat' || k.access === 'full' ? { access: k.access } : {}), ...(typeof k.access_chosen === 'boolean' ? { accessChosen: k.access_chosen } : {}) };
 }
 
 function linkFromRaw(u: unknown): LinkFacts | null {
@@ -768,6 +772,10 @@ interface KeyFields {
   notes: string | undefined;
   /** The holder note the press set (a digest); null when the press left it untouched (an edit that did not change it). */
   holder: string | null;
+  /** What the press let the key do; undefined when it sent no right (not compared). */
+  access?: string;
+  /** The press kept the key's right as the owner's own choice. */
+  chosen?: true;
 }
 /**
  * A key's name and notes are stored exactly as sent (the notes verbatim, the name case-insensitively unique per link).
@@ -780,9 +788,12 @@ const keyFields = (f: unknown, untouchedIsNone = false): KeyFields | null => {
   if (!isObj(f)) return null;
   // An edit sends only the fields the person changed (data.ts editKeyBody): one left out is neither sent nor compared.
   const left = (v: unknown) => v === undefined && !untouchedIsNone;
-  return { name: left(f.name) ? undefined : exactKey(f.name), allow: left(f.allowlist) ? undefined : allowKey(strs(f.allowlist)), expires: left(f.expiresAt) ? undefined : optStr(f.expiresAt), notes: left(f.notes) ? undefined : exactKey(f.notes), holder: typeof f.holderNote === 'string' ? exactKey(f.holderNote) : untouchedIsNone ? exactKey('') : null };
+  return { name: left(f.name) ? undefined : exactKey(f.name), allow: left(f.allowlist) ? undefined : allowKey(strs(f.allowlist)), expires: left(f.expiresAt) ? undefined : optStr(f.expiresAt), notes: left(f.notes) ? undefined : exactKey(f.notes), holder: typeof f.holderNote === 'string' ? exactKey(f.holderNote) : untouchedIsNone ? exactKey('') : null, ...(typeof f.access === 'string' ? { access: f.access } : {}), ...(f.accessChosen === true ? { chosen: true as const } : {}) };
 };
-const keyMatches = (k: KeyFacts, f: KeyFields): boolean => (f.name === undefined || exactKey(k.name) === f.name) && (f.allow === undefined || allowKey(k.allowlist) === f.allow) && (f.expires === undefined || sameTime(k.expiresAt, f.expires)) && (f.notes === undefined || exactKey(k.notes) === f.notes) && (f.holder === null || exactKey(k.holderNote ?? '') === f.holder);
+const keyMatches = (k: KeyFacts, f: KeyFields): boolean => (f.name === undefined || exactKey(k.name) === f.name) && (f.allow === undefined || allowKey(k.allowlist) === f.allow) && (f.expires === undefined || sameTime(k.expiresAt, f.expires)) && (f.notes === undefined || exactKey(k.notes) === f.notes) && (f.holder === null || exactKey(k.holderNote ?? '') === f.holder)
+  // A right that was already there proves nothing while the answer says that nobody has chosen it yet.
+  && (f.access === undefined || (k.access === f.access && k.accessChosen !== false))
+  && (f.chosen === undefined || k.accessChosen === true);
 
 /**
  * Mint a key. A live key name is unique per link (case-insensitively), so a second mint of the same name could only be

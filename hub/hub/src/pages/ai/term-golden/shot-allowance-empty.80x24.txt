@@ -12,13 +12,13 @@
  · No server allowance to show yet.
    AI allowance is shown for each server you own.
  [See server plans]
+ ─────────────────────────────────────────────────────────────────────────────▄
+                                                                              █
+ AI credit                           Credit unavailable                       █
+ Paid AI uses your AI credit.                                                 ▀
+ Adding funds tops up your wallet
+ separately.
 
- AI credit                                                                    █
- Credit unavailable                                                           █
- Paid AI uses your AI credit. Adding funds tops up your wallet separately.    █
  ── Spending ─────────────────────────────────────────────────────────────────
  What each model has cost, as this computer recorded it.
- (•) 7 days  ( ) 30 days  ( ) All time
- Recorded total No cost recorded. Your provider's own bill is the final word.
- · Credit unavailable
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

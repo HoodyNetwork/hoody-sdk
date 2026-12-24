@@ -1,24 +1,21 @@
  Add a chat app to Chief                                              [× Close]
  The token is sent once and never shown again.
  ──────────────────────────────────────────────────────────────────────────────
-                                                                              █
-   Chat app sections                                                 Setup ▾  █
-                                                                              █
- │▌Setup                                                                      █
- │ People                                                                     █
- │ Chats                                                                      █
- │ Settings                                                                   █
-                                                                              █
-   ┌───────────────────────────────────────────────────────────────────────┐  █
-   │ Pick the chat app                                                     │  █
-   │                                                                       │  █
-   │ (•) Telegram                                                          │  █
-   │     A bot made with BotFather.                                        │  █
-   │ ( ) Slack                                                             │  █
-   │     An app in your workspace, with a bot token and an app token.      │  █
-   │ ( ) Discord                                                           │  █
-   │     An application in the developer portal.                           │  █
-   │ ───────────────────────────────────────────────────────────────────── │  █
-   │  Next                                                                 │  █
-   └───────────────────────────────────────────────────────────────────────┘
+
+   Chat app sections                                                  Setup ▾
+
+
+   ┌────────────────────────────────────────────────────────────────────────┐
+   │ Pick the chat app                                                      │
+   │                                                                        │
+   │ (•) Telegram                                                           │
+   │     A bot made with BotFather.                                         │
+   │ ( ) Slack                                                              │
+   │     An app in your workspace, with a bot token and an app token.       │
+   │ ( ) Discord                                                            │
+   │     An application in the developer portal.                            │
+   │ ────────────────────────────────────────────────────────────────────── │
+   │  Next                                                                  │
+   └────────────────────────────────────────────────────────────────────────┘
     2  Make the bot and connect it
+    3  Become the owner

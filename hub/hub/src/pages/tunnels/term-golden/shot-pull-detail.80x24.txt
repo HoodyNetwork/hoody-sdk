@@ -1,21 +1,21 @@
- ≡  ▐━┓ HOODY  Tunnels                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Tunnels  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Tunnels  Esc
  :6379 inside this computer  ● Connected                                    [⋯]
-
 
  Address
  Programs on this computer use this address to reach the service on your
  device. The address is private.
- 127.0.0.1:6379 ⧉ copy
+ 127.0.0.1:6379 [copy]
 
 
  Session
+ Streams   0 streams
+ Protocol  v2
 
- Connection address              192.0.2.x ⧉ copy                          Show
- Streams                                                              0 streams
- ──────────────────────────────────────────────────────────────────────────────
- Protocol                                                                    v2
- ──────────────────────────────────────────────────────────────────────────────
+ Connection address                  192.0.2.x [copy]                     Show
+
+
+
 
 
 

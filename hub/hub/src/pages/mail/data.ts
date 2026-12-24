@@ -12,7 +12,7 @@
 //   - message edits (read, folder, trash, restore): the message read showing the asked state;
 //   - mailbox delete, subdomain change: the list or account read showing it;
 //   - other edits: no read can tell, so Check again keeps them unknown and Stop tracking is the way out.
-import { api, apiOrigin, capture, coreSource, errorInfo, hostEnv, mailSummaryRoute, useChangesVersion, type HeldRow, type SourceResult, type SourceTable } from '@core';
+import { api, apiOrigin, capture, coreSource, errorInfo, hostEnv, mailSummaryRoute, refreshFresh, useChangesVersion, type HeldRow, type SourceResult, type SourceTable } from '@core';
 import { hash53 } from '@core/pure';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -208,11 +208,6 @@ const autoReplyProves = (identity: unknown, answers: readonly (readonly unknown[
     (a) => !!a && a.of === want.mb && a.enabled === want.enabled && (want.digest == null || autoReplyMark(a.subject, a.body, a.startsAt, a.endsAt, a.onceDays) === want.digest),
   ) ? 'applied' : undefined;
 };
-/** The AI filter read of that mailbox shows what was saved. */
-const aiFilterProves = (identity: unknown, answers: readonly (readonly unknown[])[]): ReadVerdict => {
-  const want = identity as { mb?: string; digest?: string };
-  return ((answers[0] ?? []) as ((AiFilter & Of) | null)[]).some((a) => !!a && a.of === want.mb && aiFilterMark(a) === want.digest) ? 'applied' : undefined;
-};
 /** Turn off outgoing filter: the AI filter read of that mailbox shows the outgoing filter off (whatever its other fields). */
 const aiFilterOutOffProves = (identity: unknown, answers: readonly (readonly unknown[])[]): ReadVerdict => {
   const want = identity as { mb?: string };
@@ -244,11 +239,16 @@ const fieldsProve = <R extends { id: string }>(fields: (r: R, keys: readonly str
     return rows(answers).some((r) => r.id === id && mark(patchCanon(fields(r, keys))) === digest) ? 'applied' : undefined;
   };
 const patchIdentity = (v: { id: string; patch: Record<string, unknown> }) => ({ id: v.id, keys: Object.keys(v.patch).sort(), digest: mark(patchCanon(v.patch)) });
+/** Undefined: the read does not carry the field. */
 const MAILBOX_FIELDS: Readonly<Record<string, (m: Mailbox) => unknown>> = {
-  display_name: (m) => m.displayName, signature_text: (m) => m.signature, plus_addressing: (m) => m.plus, retention_days: (m) => m.retentionDays ?? null,
-  trash_days: (m) => m.trashDays ?? null, realm_ids: (m) => m.realmIds ?? [],
+  display_name: (m) => m.displayName, signature_text: (m) => m.signature, plus_addressing: (m) => m.plus, retention_days: (m) => m.retentionDays,
+  trash_days: (m) => m.trashDays, realm_ids: (m) => m.realmIds,
 };
-const mailboxFields = (m: Mailbox, keys: readonly string[]): Record<string, unknown> => Object.fromEntries(keys.map((k) => [k, MAILBOX_FIELDS[k]?.(m) ?? '\u0000unknown']));
+/** A cleared field reads null, which proves a clear; only a field the read leaves out is unknown, and proves nothing. */
+const mailboxFields = (m: Mailbox, keys: readonly string[]): Record<string, unknown> => Object.fromEntries(keys.map((k) => {
+  const v = MAILBOX_FIELDS[k]?.(m);
+  return [k, v === undefined ? '\u0000unknown' : v];
+}));
 const mailboxSetProves = fieldsProve<Mailbox>(mailboxFields, (a) => [...((a[0] ?? []) as (Mailbox | null)[]).filter((m): m is Mailbox => !!m), ...rowsOf<Mailbox>(a[1])]);
 const hookEditProves = fieldsProve<Hook>(hookFields, (a) => rowsOf<Hook>(a[0]));
 const ruleFields = (r: FwdRule, keys: readonly string[]): Record<string, unknown> => {
@@ -256,8 +256,22 @@ const ruleFields = (r: FwdRule, keys: readonly string[]): Record<string, unknown
   return Object.fromEntries(keys.map((k) => [k, all[k]]));
 };
 const fwdRuleEditProves = fieldsProve<FwdRule>(ruleFields, (a) => rowsOf<FwdRule>(a[0]));
-const aiFilterMark = (a: { enabledIn: boolean; enabledOut: boolean; model: string | null; rulesIn: string; rulesOut: string; strict: boolean }): string =>
-  mark([a.enabledIn, a.enabledOut, a.model ?? '', a.rulesIn, a.rulesOut, a.strict].join('\u0000'));
+/** The mailbox settings saved together as its name and signature card. */
+const IDENTITY_FIELDS: readonly string[] = ['display_name', 'signature_text', 'plus_addressing'];
+/** Whether a mailbox save, by its fields, is one of that card. */
+export const identitySave = (keys: readonly string[] | undefined): boolean => keys?.some((k) => IDENTITY_FIELDS.includes(k)) === true;
+const aiFilterMark = (a: AiFilter): string => mark([a.enabledIn, a.enabledOut, a.model ?? '', a.rulesIn, a.rulesOut, a.strict].join('\u0000'));
+const aiFilterFieldsProve = fieldsProve<AiFilter & { id: string }>(
+  (f, keys) => Object.fromEntries(keys.map((k) => [k, f[k as keyof AiFilterPatch]])),
+  (a) => ((a[0] ?? []) as ((AiFilter & Of) | null)[]).flatMap((f) => (f && typeof f.of === 'string' ? [{ ...f, id: f.of }] : [])),
+);
+/** The AI filter read of that mailbox shows every setting the save sent. */
+const aiFilterProves = (identity: unknown, answers: readonly (readonly unknown[])[]): ReadVerdict => {
+  const { mb, digest, keys } = identity as { mb?: string; digest?: string; keys?: readonly string[] };
+  if (keys) return aiFilterFieldsProve(identity, answers);
+  // A save an earlier build held names its mailbox `mb` and marks the whole filter, which it always sent.
+  return ((answers[0] ?? []) as ((AiFilter & Of) | null)[]).some((a) => !!a && a.of === mb && aiFilterMark(a) === digest) ? 'applied' : undefined;
+};
 
 export const mailTable: SourceTable = {
   reads: {
@@ -403,17 +417,23 @@ export const mailTable: SourceTable = {
     },
     mailboxSet: {
       route: routes.mailboxSet,
-      input: (v: { id: string; patch: Record<string, unknown> }) => ({ params: { id: v.id }, body: v.patch as never }),
-      reads: ['mailbox', 'mailboxes'],
+      // `shown`: the mailbox's revision the choice was made on; the API then refuses the change when it is not the current one.
+      input: (v: MailboxSetVars) => ({ params: { id: v.id }, body: { ...v.patch, ...(v.shown === undefined ? {} : { if_revision: v.shown }) } as never }),
+      select: (raw: unknown) => parseMailbox(dataOf(raw)), reads: ['mailbox', 'mailboxes'],
       // Proved field by field: the mailbox read shows every value the patch set (held only as a mark).
-      lock: 'mail-mailbox-set', lockKey: (v: { id: string; patch: Record<string, unknown> }) => ({ id: v.id, keys: Object.keys(v.patch).sort().join(',') }),
+      // The name, signature and plus addressing of a mailbox are one lock whichever of them a save sends, so one that may
+      // have gone through is never sent again beside another field. Its key is the one an earlier build's saves are held under.
+      lock: 'mail-mailbox-set', lockKey: (v: { id: string; patch: Record<string, unknown> }) => {
+        const keys = Object.keys(v.patch).sort();
+        return { id: v.id, keys: identitySave(keys) ? 'display_name,signature_text' : keys.join(',') };
+      },
       identity: patchIdentity, proves: mailboxSetProves,
     },
     // Share with a project, or stop: one change per mailbox at a time; the mailbox read showing the asked project proves it.
     mailboxShare: {
       route: routes.mailboxSet,
       input: (v: ShareVars) => ({ params: { id: v.id }, body: { project_id: v.project } }),
-      reads: ['mailbox', 'mailboxes'],
+      select: (raw: unknown) => parseMailbox(dataOf(raw)), reads: ['mailbox', 'mailboxes'],
       lock: 'mail-mailbox-share', lockKey: (v: ShareVars) => ({ id: v.id }), identity: (v: ShareVars) => ({ id: v.id, project: v.project }), proves: shareProves,
     },
     mailboxRemove: { route: routes.mailboxRemove, input: (v: { id: string }) => ({ params: { id: v.id } }), reads: ['mailboxes', 'usage'], lock: 'mail-mailbox-remove', lockKey: (v: { id: string }) => ({ id: v.id }), proves: deleteProves },
@@ -487,13 +507,15 @@ export const mailTable: SourceTable = {
     reply: {
       route: routes.reply,
       input: (v: ReplyVars) => ({ params: { id: v.mb, mid: v.mid }, body: bodyOf({ reply_all: v.all, text: v.text, upload_ids: v.uploads, include_signature: v.signature, from_address_id: v.fromAddress, expect_from: v.expectFrom, expect_to: v.expectTo, expect_cc: v.expectCc }) }),
-      select: (raw: unknown) => parseSendAnswer(dataOf(raw)), reads: ['sends', 'messages', 'usage'],
+      // The reply is filed in its conversation: the open conversation and the list's conversations are read again, so
+      // it shows as the conversation's last email.
+      select: (raw: unknown) => parseSendAnswer(dataOf(raw)), reads: ['sends', 'messages', 'usage', 'thread', 'threads'],
       lock: 'mail-send', lockKey: receiptKey((v: ReplyVars) => ({ mb: v.mb, draft: v.draft })), proves: sendProves,
     },
     forward: {
       route: routes.forward,
       input: (v: ForwardVars) => ({ params: { id: v.mb, mid: v.mid }, body: bodyOf({ to: v.to, cc: v.cc, bcc: v.bcc, text: v.text, from_address_id: v.fromAddress }) }),
-      select: (raw: unknown) => parseSendAnswer(dataOf(raw)), reads: ['sends', 'messages', 'usage'],
+      select: (raw: unknown) => parseSendAnswer(dataOf(raw)), reads: ['sends', 'messages', 'usage', 'thread', 'threads'],
       lock: 'mail-send', lockKey: receiptKey((v: ForwardVars) => ({ mb: v.mb, draft: v.draft })), proves: sendProves,
     },
     sendCancel: { route: routes.sendCancel, input: (id: string) => ({ params: { id }, body: {} }), reads: ['sendOne', 'sends'] },
@@ -563,19 +585,19 @@ export const mailTable: SourceTable = {
     hookTest: { route: routes.hookTest, input: (id: string) => ({ params: { id }, body: {} }), select: (raw: unknown) => deliveryIdOf(dataOf(raw)), reads: ['hookDeliveries', 'usage'] },
     aiFilterSet: {
       route: routes.aiFilterSet,
-      input: (v: { mb: string; enabledIn: boolean; enabledOut: boolean; model: string | null; rulesIn: string; rulesOut: string; strict: boolean }) => ({
-        params: { id: v.mb }, body: { enabled_in: v.enabledIn, enabled_out: v.enabledOut, model: v.model, rules_in: v.rulesIn, rules_out: v.rulesOut, strict_mode: v.strict },
+      // Only the settings that were changed go: the API keeps every field left out.
+      input: ({ mb, patch: p }: AiFilterSetVars) => ({
+        params: { id: mb }, body: bodyOf({ enabled_in: p.enabledIn, enabled_out: p.enabledOut, model: p.model, rules_in: p.rulesIn, rules_out: p.rulesOut, strict_mode: p.strict }),
       }),
       reads: ['aiFilter'],
-      lock: 'mail-ai-filter', lockKey: (v: { mb: string }) => ({ mb: v.mb }),
-      identity: (v: { mb: string; enabledIn: boolean; enabledOut: boolean; model: string | null; rulesIn: string; rulesOut: string; strict: boolean }) => ({ mb: v.mb, digest: aiFilterMark(v) }),
-      proves: aiFilterProves,
+      lock: 'mail-ai-filter', lockKey: (v: AiFilterSetVars) => ({ mb: v.mb }),
+      identity: (v: AiFilterSetVars) => patchIdentity({ id: v.mb, patch: v.patch }), proves: aiFilterProves,
     },
-    /** Turn off outgoing filter (Compose, after a send stopped by the allowance): only the two switches go, so a model
-     *  or rules changed elsewhere are kept (the API keeps every field left out; enabled_in is the one it needs). Proved
-     *  by that mailbox's read showing the outgoing filter off; one lock with a full save of the same mailbox. */
+    /** Turn off outgoing filter (Compose, after a send stopped by the allowance): only that switch goes, so whatever else
+     *  was changed elsewhere is kept (the API keeps every field left out). Proved by that mailbox's read showing the
+     *  outgoing filter off; one lock with a save of the same mailbox's filter. */
     aiFilterOutOff: {
-      route: routes.aiFilterSet, input: (v: { mb: string; enabledIn: boolean }) => ({ params: { id: v.mb }, body: { enabled_in: v.enabledIn, enabled_out: false } }),
+      route: routes.aiFilterSet, input: (v: { mb: string }) => ({ params: { id: v.mb }, body: { enabled_out: false } }),
       reads: ['aiFilter'],
       lock: 'mail-ai-filter', lockKey: (v: { mb: string }) => ({ mb: v.mb }),
       identity: (v: { mb: string }) => ({ mb: v.mb, enabledOut: false }),
@@ -739,6 +761,19 @@ export interface RuleVars {
   readonly destinations: readonly string[];
   readonly mode: FwdMode;
   readonly filter: 'passed_checks' | 'allowlist_only';
+}
+export interface MailboxSetVars {
+  readonly id: string;
+  /** Only the fields to change (the API's names). */
+  readonly patch: Record<string, unknown>;
+  /** The revision of the mailbox the choice was made on, for a change judged against what was shown. */
+  readonly shown?: number;
+}
+export type AiFilterPatch = Partial<Omit<AiFilter, 'available'>>;
+export interface AiFilterSetVars {
+  readonly mb: string;
+  /** Only the settings to change. */
+  readonly patch: AiFilterPatch;
 }
 export interface AutoReplyVars {
   readonly mb: string;
@@ -1076,6 +1111,14 @@ export function useWrite<V, T = unknown>(key: string): Write<V, T> {
 }
 
 export const invalidate = (keys?: readonly string[]) => source.invalidate(keys);
+
+/** One mailbox's own read (`key`: a read that takes its id) from a request sent now; undefined when that request brought no
+ *  answer: it failed, or its screen was left meanwhile (which cancels it and hands the cached answer back). */
+export async function freshRead<T>(key: 'mailbox' | 'aiFilter' | 'autoReply', mb: string): Promise<T | undefined> {
+  const ours = source.readTarget(key);
+  const f = await refreshFresh((k) => ours(k) && k[7] === mb, { own: true });
+  return f.state === 'fresh' ? (f.answers[0]?.data as T | undefined) : undefined;
+}
 
 const dataIds = new WeakMap<object, number>();
 let dataSeq = 0;

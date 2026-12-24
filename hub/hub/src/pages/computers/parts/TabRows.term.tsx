@@ -31,11 +31,14 @@ function Quiet({ children }: { children: ReactNode }) {
   return <Box dir="row" wrap gapX={2} shrink={0} minWidth={0}>{out}</Box>;
 }
 
+/** A row's lead mark: the glyph alone, a plate has no cells here. */
+export const Mark: typeof Web.Mark = ({ icon }) => <Text colour="muted" shrink={0}><Icon name={icon} /></Text>;
+
 /** A row that is read, not pressed: the mark, the name, one quiet line under it, and its actions at the end. */
 export const Row: typeof Web.Row = ({ icon, name, meta, actions }) => (
   <Box dir="row" wrap gapX={2} justify="between" shrink={0} sem={{ role: 'listitem' }}>
     <Box dir="row" gapX={1} grow={1} shrink={1} minWidth={0}>
-      <Text colour="muted" shrink={0}><Icon name={icon} /></Text>
+      <Mark icon={icon} />
       <Box dir="column" grow={1} shrink={1} minWidth={0}>
         {typeof name === 'string' ? <Text bold>{name}</Text> : <Box dir="row" shrink={0}>{name}</Box>}
         {meta ? <Quiet>{meta}</Quiet> : null}

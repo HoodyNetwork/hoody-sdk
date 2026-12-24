@@ -5,35 +5,35 @@
  Bots                  │
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
- Board                 │  CPUs                            │ [−] 4                    [+]
- Demo                  │  Sets how many virtual
- Vault                 │  processors the VM can use.
-                       │
-On atlas ▾             │  ── Start and stop ──────────────────────────────────────────────────────────────────────────
- Programs              │
- Schedules             │  Start with the computer         [□ off]                                                     ▄
- Scripts               │  The VM starts whenever the                                                                  █
- Logs                  │  computer does, even after you                                                               █
- Tunnels               │  shut it down.                                                                               █
+ Board                 │
+ Demo                  │  CPUs                                    │ [−] 4                    [+]
+ Vault                 │  Sets how many virtual processors the
+                       │  VM can use.
+On atlas ▾             │
+ Programs              │  ── Start and stop ──────────────────────────────────────────────────────────────────────────█
+ Schedules             │                                                                                              █
+ Scripts               │  Start with the computer                 [□ off]                                             █
+ Logs                  │  The VM starts whenever the computer                                                         █
+ Tunnels               │  does, even after you shut it down.                                                          █
  Notes                 │                                                                                              █
- AI                    │  Shut-down wait (seconds)        │ [−] 30                   [+]                              █
-▌VMs                   │  How long a shut-down waits for                                                              █
-                       │  the system before it cuts the                                                               █
-                       │  power. Empty: 30 seconds.                                                                   █
+ AI    Waiting for you │  Shut-down wait (seconds)                │ [−] 30                   [+]                      █
+▌VMs                   │  How long a shut-down waits for the                                                          █
+                       │  system before it cuts the power.                                                            █
+                       │  Empty: 30 seconds.                                                                          █
                        │                                                                                              █
                        │  ── Screen ──────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-                       │  Show a screen                   [■ on ]                                                     █
-Account                │  You need it to install a                                                                    █
- Plans & Billing       │  system and to use a desktop.                                                                █
+                       │  Show a screen                           [■ on ]                                             █
+Account                │  You need it to install a system and to                                                      █
+ Plans & Billing       │  use a desktop.                                                                              █
  Referrals             │                                                                                              █
  Keys and tokens       │  ── Limits ──────────────────────────────────────────────────────────────────────────────────█
  API                   │                                                                                              █
- Notifications      26 │  Disk speed (MiB/s)              │ [−] No limit             [+]                              █
- Account               │  Shared by the disk and the                                                                  █
-                       │  discs. Empty: no limit.                                                                     █
+ Notifications      26 │  Disk speed (MiB/s)                      │ [−] No limit             [+]                      █
+ Account               │  Shared by the disk and the discs.                                                           █
+                       │  Empty: no limit.                                                                            █
  + Rent servers        │                                                                                              █
- Guide                 │  Disk operations per second      │ [−] No limit             [+]                              █
+ Guide                 │  Disk operations per second              │ [−] No limit             [+]                      █
  Support             2 │  Empty: no limit.                                                                            █
                        │                                                                                              █
 hub.example.test       │  ✓ Saved                                                                      [Save settings]

@@ -1,0 +1,12 @@
+{
+  "where.question": "サーバーをどこに置きますか？",
+  "where.fixed": "サーバーの設置場所は後から変更できません。",
+  "where.auto": "自動",
+  "where.one": "サーバーの設置場所",
+  "where.label": "設置場所",
+  "where.count_other": "ウェブ版のHubの決済ページで{{count}}か所から選択",
+  "what.in":"{{plan}}（{{place}}）",
+  "what.inAuto": "{{plan}}（{{place}}、自動）",
+  "go": "{{plan}}を{{amount}}で購入",
+  "goNoPrice": "{{plan}}を購入"
+}

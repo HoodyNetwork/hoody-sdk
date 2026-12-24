@@ -313,8 +313,6 @@
   "display.clipboard.help": "이 기기와 화면 사이에서 복사하고 붙여 넣어요. 기본값은 켜짐이에요.",
   "display.fileTransfer.label": "파일 전송",
   "display.fileTransfer.help": "파일을 화면에 끌어 놓고 화면에서 다운로드할 수 있어요. 기본값은 켜짐이에요.",
-  "display.printing.label": "인쇄",
-  "display.printing.help": "화면에서 이 기기로 인쇄할 수 있어요. 기본값은 켜짐이에요.",
   "display.sound.label": "소리",
   "display.sound.help": "화면의 소리를 이 기기에서 재생해요. 기본값은 프로그램이 정해요.",
   "display.toolbar.label": "도구 모음 및 메뉴",

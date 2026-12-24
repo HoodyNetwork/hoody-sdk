@@ -1,6 +1,5 @@
  Launch an app                                                        [× Close]
- Start a program on atlas. It opens in a window, a terminal or a web
- page.
+ Start a program on atlas.
  ──────────────────────────────────────────────────────────────────────────────
  ┃ /  Search apps, programs and coding agen…     [All categories ▾]           █
                                                                               █
@@ -10,7 +9,7 @@
    ( ) F Firefox                                              ● Warming up   ⋯█
          Display                                                              █
    ( ) S sqlite-web                                           ● Check needed ⋯█
-         Web
+         Web                                                                  ▀
    ( ) J JupyterLab                                           ● Ready        ⋯
          Web
    ( ) O Open WebUI                                           ✗ Port in use  ⋯
@@ -22,3 +21,4 @@
         By OpenAI
    ( )  Gemini CLI                                          ● Couldn't check ⋯
         By Google
+   ( )  OpenCode                                            ● Couldn't check ⋯

@@ -19,7 +19,7 @@ async function openBuy(state?: string) {
   await within(dialog).findByRole('checkbox', { name: /^I understand/ }, { timeout: 20000 });
   return dialog;
 }
-const confirmOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: strings['buy.confirm'] });
+const confirmOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: /^Buy Plus/ });
 /** The words a screen reader hears with the button: its aria-describedby targets. */
 const described = (el: HTMLElement) =>
   (el.getAttribute('aria-describedby') ?? '')
@@ -69,10 +69,10 @@ describe('Buy a plan: a Confirm that cannot act says why and sends nothing', () 
     await expectReasoned(dialog, strings['buy.noRoom']);
   });
 
-  it('short: described by the shortfall sentence, with the box ticked too', async () => {
+  it('short: described by what to do about it, with the box ticked too', async () => {
     const dialog = await openBuy('wallet-short');
     await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
-    await expectReasoned(dialog, strings['buy.short'].replace('{{amount}}', cents(120)));
+    await expectReasoned(dialog, strings['buy.addFirst'].replace('{{amount}}', cents(120)));
   });
 
   it('an unreadable balance: described by the balance words, with the box ticked too', async () => {

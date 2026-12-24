@@ -1,5 +1,9 @@
 {
-  "keys": "Enter إرسال · Alt+Enter أو Ctrl+J سطر جديد · / الأوامر · @ الملفات · PgUp تمرير",
+  "keys.send": "Enter إرسال",
+  "keys.newLine": "Alt+Enter أو Ctrl+J سطر جديد",
+  "keys.commands": "/ الأوامر",
+  "keys.files": "@ الملفات",
+  "keys.scroll": "PgUp تمرير",
   "attach": "أرفق ملفا",
   "pathLabel": "مسار الملف:",
   "remove": "أزل",

@@ -12,11 +12,11 @@
 On atlas ▾             │  ┃ /count-last-week                                                                   ✗ Taken█
  Programs              │  ✗ /count-last-week is already used by weather.ts. Pick another address.                     █
  Schedules             │  Use /count-last-week-2                                                                      █
-▌Scripts               │  https://atlas-exec-1.cloud.example.test/count-last-week ⧉ copy ⓘ                            █
+▌Scripts               │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ                            █
  Logs                  │  When it runs                                                                                █
  Tunnels               │  ┌───────────────────────────────────────────┐ ┌───────────────────────────────────────────┐ █
  Notes                 │  │ (•) Only when its address is called       │ │ ( ) Also on a schedule                    │ █
- AI                    │  │     It runs each time someone or a        │ │     It also runs by itself at the times   │ █
+ AI    Waiting for you │  │     It runs each time someone or a        │ │     It also runs by itself at the times   │ █
  VMs                   │  │     program calls its address.            │ │     you set, and still answers its        │ █
                        │  │                                           │ │     address.                              │ █
                        │  └───────────────────────────────────────────┘ └───────────────────────────────────────────┘ █

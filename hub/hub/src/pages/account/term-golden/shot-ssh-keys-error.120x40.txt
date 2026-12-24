@@ -16,25 +16,25 @@ On atlas ▾             │  ✗ SSH keys
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │  ── Emails ───────────────────────────────────────────────────────────────────────────────
+ AI    Waiting for you │  ── Emails ───────────────────────────────────────────────────────────────────────────────
  VMs                   │  What Hoody also sends to your email address.
                        │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
-                       │  Support replies                 [■ on ]
-                       │  Email me when support replies
-                       │  to one of my tickets. The
-                       │  email names no ticket and                                                                █
-Account                │  shows none of its text.                                                                  █
- Plans & Billing       │                                                                                           █
- Referrals             │  Product updates                 [■ on ]                                                  █
- Keys and tokens       │  Email me about new features                                                              █
- API                   │  and announcements from Hoody.                                                            ▀
- Notifications      26 │  Sign-in, security and service
-▌Account               │  emails always arrive, whatever
-                       │  you choose here.
- + Rent servers        │
- Guide                 │
- Support             2 │
-                       │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
-hub.example.test       │  Other places that act on your account.
+                       │  Support replies                                                                  [■ on ]
+                       │  Email me when support replies to one of my tickets. The email names no ticket
+                       │  and shows none of its text.
+                       │                                                                                           ▄
+Account                │  Product updates                                                                  [■ on ] █
+ Plans & Billing       │  Email me about new features and announcements from Hoody. Sign-in, security and          █
+ Referrals             │  service emails always arrive, whatever you choose here.                                  █
+ Keys and tokens       │                                                                                           █
+ API                   │                                                                                           █
+ Notifications      26 │                                                                                           █
+▌Account               │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
+                       │  Other places that act on your account.
+ + Rent servers        │  API keys
+ Guide                 │    Make, rename and remove the keys your tools sign in with.
+ Support             2 │  Billing
+                       │    Your plan, balance and payments.
+hub.example.test       │  Referrals
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

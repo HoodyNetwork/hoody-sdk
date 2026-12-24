@@ -1,4 +1,4 @@
-// The Backups tab of one computer (snapshots and folder downloads): At a glance first
+// The Snapshots tab of one computer (snapshots and folder downloads; `backups` in addresses): At a glance first
 // (SnapshotsGlance), then the kept snapshots as a table (Take snapshot in the card head opens a drawer; Restore is the
 // one button of each row and the rest is in its ⋯ menu; every held change and outcome shows in the card's notices),
 // then Download folders (ZipBackup): chosen folders downloaded through the files program as .zip files. The computer
@@ -30,15 +30,17 @@
 //   - A session without the snapshots permission sees why, and nothing is read or sent. `canWrite` (the page's
 //     account right) gates making a computer.
 import { TabColumn } from '../parts/TabA';
-import { AnatomySection, Band, ConfirmDialog, createColumnHelper, DataTable, Drawer, EmptyState, flagged, formatBytes, formatDate, formatDateTime, FormFooter, HeldBand, IconMark, Outcome, RowNote, Select, Stack, Tag, TextField, When, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
-import { useCan } from '@core';
+import { AnatomySection, Band, Button, ConfirmDialog, createColumnHelper, DataTable, Drawer, EmptyState, flagged, formatBytes, formatDate, formatDateTime, FormFooter, HeldBand, IconMark, Outcome, OutcomeBanner, RowNote, Select, Stack, Tag, TextField, When, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
+import { useCan, useCore } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pressBefore, pressRealm, useComputers, useHostRealm, useProjects, usePlaceServers, useShownRealm } from '../data';
-import { copyRoom, copyWait, serverWords, validName } from '../logic';
+import { copyRoom, copyWait, selOf, serverWords, validName } from '../logic';
 import { usePaidWaitWords } from '../parts/create/Paid';
 import { ProjectPick, RealmRefusedNote, realmProject, realmRefused } from '../parts/ProjectPick';
+import { sharedWithMe } from '../parts/projectPerms.logic';
 import { refusal, useRunner } from '../parts/runner';
-import type { Computer } from '../types';
+import { useOut } from '../parts/useOut';
+import type { Computer, Project } from '../types';
 import { COPY_FROM_LOCK, DROP_LOCK, RENAME_LOCK, RESTORE_LOCK, SNAP_LOCK, newRequestId, type CopyFromVars, type RenameVars, type RestoreVars, type TakeVars, useCopyFromSnapshot, useDropSnapshot, useRenameSnapshot, useRestoreReceipt, useRestoreSnapshot, useSnapshots, useTakeSnapshot } from './data';
 import { MAX_LABEL, canTakeNow, restoreOvertaken, cleanExpiry, cleanLabel, copyNameFrom, defaultSnapName, freeName, validSnapName, type Snapshot } from './logic';
 import { SnapshotsGlance } from './Glance';
@@ -60,11 +62,26 @@ const when = (at: string) => (Number.isNaN(Date.parse(at)) ? at : formatDateTime
 const day = (at: string) => (Number.isNaN(Date.parse(at)) ? at : formatDate(at));
 const SEP = ' · ';
 
+/** A restore refused because this computer shares a folder: the kit's words say both ways on, and the buttons open them
+ *  (a new computer from the refused snapshot, this computer's shared folders). `ways` false: the words alone. */
+function SharesRefused({ error, ways, busy, onNew, onShares }: { error: unknown; ways: boolean; busy: boolean; onNew: (() => void) | null; onShares: (() => void) | null }) {
+  const t = useStrings(strings);
+  const actions = ways ? (
+    <>
+      {onNew ? <Button size="sm" {...(busy ? { isDisabled: true, disabledReason: t('row.busy') } : {})} onPress={onNew}>{t('snap.row.new')}</Button> : null}
+      {onShares ? <Button size="sm" onPress={onShares}>{t('restore.openShares')}</Button> : null}
+    </>
+  ) : undefined;
+  return <OutcomeBanner kind="failed" error={error} actions={actions} />;
+}
+
 /** Show saved snapshots, the actions available for each and the folder download tools. */
-export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; canWrite: boolean }) {
+export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { computer: Computer; canWrite: boolean; shownProjects?: readonly Project[] | undefined }) {
   const t = useStrings(strings);
   const canSnap = useCan('computers.features.snapshots');
   const canCopy = canWrite && canSnap;
+  const out = useOut();
+  const account = useCore().account;
   const id = c.id;
   const list = useSnapshots(id, canSnap);
   const computers = useComputers();
@@ -112,6 +129,8 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
   // The snapshot the delete or restore question names: confirming acts on exactly it, never a row that moved under it.
   const [asking, setAsking] = useState<Snapshot | null>(null);
   const [restoring, setRestoring] = useState<Snapshot | null>(null);
+  // The snapshot the last restore was sent for: a refusal for shared folders offers a new computer from exactly it.
+  const [tried, setTried] = useState<Snapshot | null>(null);
   // The snapshot whose label is being edited, the typed label, and whether it was changed from the current one.
   const [renaming, setRenaming] = useState<Snapshot | null>(null);
   const [label, setLabel] = useState('');
@@ -176,6 +195,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
     rename.reset();
     setAsking(null);
     setRestoring(null);
+    setTried(null);
     setRenaming(null);
     setDays('');
     setTaking(false);
@@ -310,6 +330,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
           setChecking(null);
         } else {
           setChecking(null);
+          setTried(cur);
           void restore.run({ id, name: cur.name, requestId: newRequestId(), createdAt: cur.createdAt }).then((r) => {
             if (r.outcome === 'done') {
               done();
@@ -468,6 +489,13 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
     }),
   ];
 
+  // A restore refused because this computer shares a folder (SharesRefused). Only the owner may make the new computer or
+  // turn the shares off: a member of someone else's project (it may restore) gets the words alone, and so does anyone
+  // while the project is not read. `shownProjects`: the page's list, which also holds a project outside the shown realm.
+  const home = (shownProjects ?? projects.data)?.find((p) => p.id === c.project_id);
+  const owns = home !== undefined && !sharedWithMe(home, account);
+  const sharesRefused = restore.outcome?.kind === 'failed' && restore.outcome.code === 'COMPUTER_SHARES_FOLDERS';
+
   // Every notice of the card, in one place: held changes first, then what a restore's check found, then outcomes.
   const notices = !canSnap ? (
     <Band size="table">{t('snap.noAccess')}</Band>
@@ -484,7 +512,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
       {list.data?.listed && !list.data.complete && list.isError ? <Band tone="warn" size="table" /* noDetails: rows the older read could not take, not a rejection; the stale state shows the newest read's error */>{t('snap.partialOld')}</Band> : null}
       {full && !take.held ? <Band tone="warn" size="table" /* noDetails: a count the list read, not a rejection */>{t('snap.full', { max: list.data?.max ?? 0 })}</Band> : null}
       {!taking && !take.held ? <Outcome outcome={shown(take.outcome)} doneText={t('take.done')} detail={said(take.outcome)} error={errorOf(take.outcome)} /> : null}
-      {restore.held ? null : <Outcome outcome={shown(restore.outcome)} doneText={t('restore.done')} detail={said(restore.outcome)} error={errorOf(restore.outcome)} />}
+      {restore.held ? null : sharesRefused ? <SharesRefused error={errorOf(restore.outcome)} ways={canWrite && owns} busy={rowsBusy} onNew={canCopy && tried ? () => pickFrom(tried) : null} onShares={out.has.files ? () => out.sharedFolders(selOf(c), id) : null} /> : <Outcome outcome={shown(restore.outcome)} doneText={t('restore.done')} detail={said(restore.outcome)} error={errorOf(restore.outcome)} />}
       {drop.held ? null : gone ? <Band size="table" onDismiss={() => setGone(null)}>{t('drop.gone', { name: gone })}</Band> : dropStop ? <Band size="table" onDismiss={() => setDropStop(null)}>{t(`drop.${dropStop.kind}`, { name: dropStop.name })}</Band> : <Outcome outcome={shown(drop.outcome)} doneText={t('drop.done')} detail={said(drop.outcome)} error={errorOf(drop.outcome)} />}
       {rename.held || renaming !== null ? null : <Outcome outcome={shown(rename.outcome)} doneText={t('rename.done')} detail={said(rename.outcome)} error={errorOf(rename.outcome)} />}
     </>

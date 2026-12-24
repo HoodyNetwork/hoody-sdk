@@ -55,7 +55,7 @@ test('Escape from the default-model confirm returns focus to that row\'s Change 
 test('the command palette connects a provider directly', async ({ hubPage: page }) => {
   await gotoHub(page, '/ai/models?connect=openai');
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('radio', { name: new RegExp(strings['connect.chatgpt']) })).toBeVisible();
+  await expect(page.getByRole('radio', { name: strings['connect.useChatgpt'], exact: true })).toBeVisible();
 });
 
 test('the Spending period changes the rows and survives a reload', async ({ hubPage: page }) => {
@@ -187,10 +187,10 @@ test('the Accounts table shows how an account connects whole at 700, 900 and 110
 test('the Accounts columns hold their own words down to their floors: no table width that keeps Used by cuts a label', async ({ hubPage: page }) => {
   test.slow(); // two page loads, each narrowed step by step
   // No viewport measured (820-1100 wide) gives the table its floors (below a content width of 840 the settings section
-  // rail folds and the table widens), so the table's own box is narrowed from 600px, 2px at a time, while Used by is
-  // kept, and past the point where it is shed: down to the floors' sum every column has its
-  // floor and no more (floors under the words would cut "Key set outside Hoody" and "Not
-  // known" at about 538-559). The words are measured in the run's own font, so a floor too small for it fails here.
+  // rail folds and the table widens), so the table's own box is narrowed from 760px, 2px at a time, while Used by is
+  // kept, and past the point where it is shed: down to the floors' sum (over 600px since the provider's column keeps
+  // room for its mark and name) every column has its floor and no more (floors under the words would cut "Key set
+  // outside Hoody" and "Not known"). The words are measured in the run's own font, so a floor too small for it fails here.
   await page.setViewportSize({ width: 900, height: 900 });
   // external: an account whose key is set outside Hoody (the longest How it connects); partial: the Bot list fails, so
   // Used by says Not known.
@@ -204,7 +204,7 @@ test('the Accounts columns hold their own words down to their floors: no table w
     const used = table.getByRole('columnheader', { name: strings['acc.used'] });
     let kept = 0;
     let shed = false;
-    for (let w = 600; w >= 520; w -= 2) {
+    for (let w = 760; w >= 520; w -= 2) {
       await table.evaluate((tb, px) => { (tb.parentElement as HTMLElement).style.width = `${px}px`; }, w);
       await expect.poll(() => table.evaluate((tb) => Math.round(tb.getBoundingClientRect().width))).toBe(w);
       if ((await used.count()) === 0) { shed = true; break; } // narrower than the floors: a column is shed, the floors no longer hold

@@ -16,7 +16,7 @@ On atlas ▾             │  │ Bots                    See the Hub's own call
  Logs                  │  │ Topics                  method and address.
  Tunnels               │  │ Keyboard
  Notes                 │  │ Look                      1. Open your browser's developer tools: F12, or Ctrl+Shift+I on
- AI                    │                                 Windows and Linux, or Cmd+Option+I on macOS. Chrome and
+ AI    Waiting for you │                                 Windows and Linux, or Cmd+Option+I on macOS. Chrome and
  VMs                   │   [j] [k] move between          Firefox both have them.
                        │   sections                   2. Open the Network tab and pick the Fetch/XHR filter (XHR in
                        │                                 Firefox).
@@ -31,10 +31,10 @@ Account                │                            has it can act as you unti
  API                   │                            These all list your computers. Use a key from the Keys page, never
  Notifications      26 │                            the session token.
  Account               │
-                       │                            curl · CLI · SDK                                        ⧉ Copy all
+                       │                            curl · CLI · SDK                                        [Copy all]
  + Rent servers        │                            1. curl
-▌Guide                 │                             curl -H "Authorization: Bearer $HOODY_TOKEN" https://     ⧉ copy
+▌Guide                 │                             curl -H "Authorization: Bearer $HOODY_TOKEN" https://     [copy]
  Support             2 │                             api.hoody.com/api/v1/computers/
                        │                            2. Hoody CLI
-hub.example.test       │                             hoody computers list                                      ⧉ copy
+hub.example.test       │                             hoody computers list                                      [copy]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

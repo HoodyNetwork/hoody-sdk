@@ -16,7 +16,7 @@ On atlas ▾             │  └───────────────�
  Logs                  │  │ ✓ You earn 5% of what they pay for servers                                               │█
  Tunnels               │  │ ✓ 10% as a Creator, from 11 customers who count                                          │█
  Notes                 │  │ ✓ Credit pays for servers; Creators may ask to withdraw it                               │█
- AI                    │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ AI    Waiting for you │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  VMs                   │                                                                                              ▀
                        │  ── Levels ──────────────────────────────────────────────────────────────────────────────────
                        │  Your share depends on your level. Each purchase earns at the level of

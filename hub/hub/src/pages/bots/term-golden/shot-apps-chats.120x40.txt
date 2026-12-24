@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -9,18 +9,18 @@
  Demo                  │ │ Settings                  │   group, when it asks to join.
  Vault                 │                             │   ! In groups the Bot sees only commands and      [How to fix]
                        │                             │     replies to its messages.
-On atlas ▾             │                             │     Support chat  Home chat  ● Approved…                     ⋯
- Programs              │                             │     Home chat
- Schedules             │                             │
- Scripts               │                             │     Ana ● Approved…                                          ⋯
+On atlas ▾             │                             │     Support chat                                             ⋯
+ Programs              │                             │     ● Approved · Home chat · Group
+ Schedules             │                             │      · Sees only commands and replies to it while privacy is
+ Scripts               │                             │        on (unless the Bot is an admin of this group).
  Logs                  │                             │
- Tunnels               │                             │
- Notes                 │                             │
- AI                    │                             │   ▸ Add the Bot to a group
+ Tunnels               │                             │     Ana                                                      ⋯
+ Notes                 │                             │     ● Approved · Direct message
+ AI    Waiting for you │                             │
  VMs                   │                             │
-                       │
-                       │
-                       │
+                       │                             │
+                       │                             │   ▸ Add the Bot to a group
+                       │                             │
                        │
                        │
                        │

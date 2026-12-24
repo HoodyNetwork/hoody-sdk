@@ -9,10 +9,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import sv from '@kit/agent/SessionView.strings.en.json';
+import { StepTrail } from '@kit/agent/StepTrail';
 import { Column } from './Column';
+import { trailSteps } from './columnText';
 import * as C from './conv';
 import type { AskEngine, Snapshot } from './engine';
 import * as L from './logic';
+import { previewOf, savedOf, transcript } from './saved';
 import strings from './strings.en.json';
 
 // Builds a fake credential from parts, so no source line holds a whole key-shaped string.
@@ -103,8 +107,8 @@ describe('a tool result\'s failure facts', () => {
       ['config secret=review-demo-secret rejected', 'review-demo-secret'],
       ['config pwd=review-demo-password rejected', 'review-demo-password'],
       ['curl --auth review-demo-password failed', 'review-demo-password'],
-      ['proxy refused X-Hoody-Bot-Uid: 1234 header', 'X-Hoody-Bot-Uid'],
-      ['proxy refused X-Hoody-Bot-Uid: 1234 header', '1234'],
+      ['server refused X-Hoody-Example: 1234 header', 'X-Hoody-Example'],
+      ['server refused X-Hoody-Example: 1234 header', '1234'],
       ['digest 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 mismatch', '9f86d081884c7d65'],
     ];
     // A key the shared scrub knows (an access key, an sk- key, a JWT) is hidden before the reason's own masks run, so its
@@ -263,6 +267,90 @@ describe('a failed step in the column', () => {
     expect(steps[3]).toMatchObject({ ok: false, unknown: true });
     expect(steps[4]).toMatchObject({ ok: false, held: true });
     expect(steps[3]!.why).toBeUndefined();
+  });
+});
+
+// The agent's refusal texts: a person's own refusal, and the refusals no person made for this call.
+const TAIL = 'Do not achieve the same effect another way (another tool, bash, a different path); if you still need it, say so in your reply.';
+const DENIED = [`The user refused this action. ${TAIL}`, `The user refused this action — their reason: use the staging copy. ${TAIL}`];
+const NOT_A_PERSON = [
+  `permission denied by your session rule for bash — the user denied this tool for the session and can change that rule. ${TAIL}`,
+  'Permission denied: nobody answered in time',
+  'The user refused this action',
+  `cat notes: The user refused this action. ${TAIL}`,
+  // A command that ran, failed and printed the words (a saved log): its exit code or its next line follows them.
+  `The user refused this action. ${TAIL}\n[exit code 1]`,
+  `The user refused this action — their reason: use\nthe staging copy. ${TAIL}`,
+];
+describe('a step a person refused', () => {
+  it('is known by the agent\'s own refusal alone; every other refusal is a failed step', () => {
+    for (const t of DENIED) expect(L.resultOf({ is_error: true, output: t }), t).toEqual({ ok: false, denied: true });
+    for (const t of NOT_A_PERSON) {
+      const r = L.resultOf({ is_error: true, output: t });
+      expect(r.denied, t).toBeUndefined();
+      expect(r.why, t).toBeTruthy();
+    }
+    // Only an error is one, and a code wins over the text.
+    expect(L.resultOf({ is_error: false, output: DENIED[0] })).toEqual({ ok: true });
+    expect(L.resultOf({ is_error: true, error_code: 'not_run', output: DENIED[0] }).denied).toBeUndefined();
+  });
+  it('says Denied in the trail and in the step, never Failed, and not what the agent told the model', () => {
+    for (const t of DENIED) {
+      const c = ended(withStep({ is_error: true, output: t }), 'completed');
+      expect(trailOf(c)).toMatchObject({ failed: false, unknown: false, denied: true });
+      const { container, unmount } = render(<StepTrail b={trailSteps(trailOf(c), ((k: string) => strings[k as keyof typeof strings]) as never)} />);
+      const button = screen.getByRole('button', { expanded: false });
+      expect(button).toHaveTextContent(sv['sv.step.denied']);
+      fireEvent.click(button);
+      const step = container.querySelector('[data-step="denied"]');
+      expect(step).toHaveTextContent(sv['sv.step.denied']);
+      expect(container.textContent).not.toMatch(/failed|refused|another way/i);
+      expect(container.querySelector('[data-step="failed"], [data-state="failed"]')).toBeNull();
+      unmount();
+    }
+  });
+  it('beside a step that really failed, both are said', () => {
+    let c = withStep({ is_error: true, output: DENIED[0] });
+    c = C.onTurn(c, frame(env('event.tool_call', { tool_id: 'b', name: 'bash', summary: '$ make test' }), 3100));
+    c = C.onTurn(c, frame(env('event.tool_result', { tool_id: 'b', is_error: true, output: 'make: no rule' }), 3200));
+    c = ended(c, 'completed');
+    expect(trailOf(c)).toMatchObject({ failed: true, denied: true });
+    render(<StepTrail b={trailSteps(trailOf(c), ((k: string) => strings[k as keyof typeof strings]) as never)} />);
+    const button = screen.getByRole('button', { expanded: false });
+    expect(button).toHaveTextContent(sv['sv.step.failed']);
+    expect(button).toHaveTextContent(sv['sv.step.denied']);
+  });
+  it('reads the same from the transcript', () => {
+    const h = C.historyFrom({
+      turn_boundaries: [3],
+      messages: [
+        { role: 'user', blocks: [{ kind: 'text', text: 'Go' }] },
+        { role: 'assistant', blocks: [{ kind: 'tool_use', tool_id: 'a', tool_name: 'bash', input: { command: 'make' } }] },
+        { role: 'user', blocks: [{ kind: 'tool_result', tool_id: 'a', is_error: true, output: DENIED[1] }] },
+        { role: 'assistant', blocks: [{ kind: 'text', text: 'Left as it was.' }] },
+      ],
+    }, { liveTail: false, idOf: (i) => 'h' + i, at: 0 });
+    expect(h.turns[0]!.s.steps[0]).toMatchObject({ ok: false, denied: true });
+    expect(h.turns[0]!.s.steps[0]!.why).toBeUndefined();
+  });
+  it('is still Denied in the copy this browser keeps, which holds no reason and no other output', () => {
+    const kept = previewOf({
+      session_id: 'one', after_turn: 0, turns_total: 1, turns_returned: 1, turn_boundaries: [3],
+      messages: [
+        { role: 'user', blocks: [{ kind: 'text', text: 'Go' }] },
+        { role: 'assistant', blocks: [{ kind: 'tool_use', tool_id: 'a', tool_name: 'bash', input: { command: 'make' } }, { kind: 'tool_use', tool_id: 'b', tool_name: 'bash', input: { command: 'ls' } }] },
+        { role: 'user', blocks: [{ kind: 'tool_result', tool_id: 'a', is_error: true, output: DENIED[1] }, { kind: 'tool_result', tool_id: 'b', is_error: true, output: 'ls: no such file' }] },
+        { role: 'assistant', blocks: [{ kind: 'text', text: 'Left as it was.' }] },
+      ],
+    });
+    expect(JSON.stringify(kept)).not.toMatch(/staging copy|no such file/);
+    // (as it is read back: the stored text, checked as any transcript is)
+    const back = transcript(JSON.parse(JSON.stringify(kept)), 'one');
+    expect(back).not.toBeNull();
+    const steps = savedOf(back!, 0).turns[0]!.s.steps;
+    expect(steps[0]).toMatchObject({ ok: false, denied: true });
+    expect(steps[1]).toMatchObject({ ok: false });
+    expect(steps[1]!.denied).toBeUndefined();
   });
 });
 

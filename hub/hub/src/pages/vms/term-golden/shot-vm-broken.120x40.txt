@@ -8,16 +8,16 @@
  Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Demo                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Vault                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
-                       │  Memory                                  32 GB   Disk connection                        VirtIO
-On atlas ▾             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Programs              │  CPUs                                        8   Screen                                  Off ›
- Schedules             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Scripts               │  Disk                                    20 GB   Open ports                                0 ›
- Logs                  │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Tunnels               │  Starts with                              UEFI   Starts with computer                       No
- Notes                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- AI                    │  TPM                                        No
-▌VMs                   │  ─────────────────────────────────────────────
+                       │  Memory                32 GB                     Disk connection       VirtIO
+On atlas ▾             │  CPUs                  8                         Screen                Off ›
+ Programs              │  Disk                  20 GB                     Open ports            0 ›
+ Schedules             │  Starts with           UEFI                      Starts with computer  No
+ Scripts               │  TPM                   No
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+▌VMs                   │
                        │
                        │
                        │

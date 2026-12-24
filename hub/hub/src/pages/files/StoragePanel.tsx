@@ -3,9 +3,9 @@
 // ./links.ts), with the same write rule: changes need an account session (a token session only reads storage; the
 // computer page's canWrite is all caps or 'account', which is useCan('account')).
 import { Band, EmptyState, Stack, useSearch, useSearchParam, useStrings } from '@kit';
-import { useCan } from '@core';
+import { computerStanding, useCan } from '@core';
 import type { FilesComputers } from './data';
-import { paneComputer, panesOf } from './logic';
+import { paneNamed, panesOf } from './logic';
 import { StorageTab, useDisk } from './storage';
 import { SHARE_PARAM } from './shares/entry';
 import { sharesUiOn } from './shares/flag';
@@ -19,7 +19,7 @@ export function StoragePanel({ computers }: { computers: FilesComputers }) {
   // A folder's "Share with another computer…" lands here with the folder to share; the key goes once the dialog closes.
   const [share, setShare] = useSearchParam(SHARE_PARAM);
   // Pane A's computer as Browse resolves it: by the id its address carries, else the only one with its handle.
-  const c = paneComputer(computers.rows ?? [], panesOf(search).a);
+  const c = paneNamed(computers, panesOf(search).a);
   if (!c) return <EmptyState size="sm" icon="computer" title={t('storage.pick.title')} body={t('storage.pick.body')} />;
   return (
     <Stack gap={3}>
@@ -36,6 +36,6 @@ export function StoragePanel({ computers }: { computers: FilesComputers }) {
 
 /** The tab with the computer's own disk: read only while the computer runs (a stopped one shows no disk, never 0). */
 function StorageDisk({ computer: c, canWrite }: { computer: Parameters<typeof StorageTab>[0]['computer']; canWrite: boolean }) {
-  const disk = useDisk(c, c.status === 'running');
+  const disk = useDisk(c, computerStanding(c) === 'running');
   return <StorageTab computer={c} canWrite={canWrite} {...(disk === undefined ? {} : { disk })} />;
 }

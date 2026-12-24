@@ -1,9 +1,9 @@
-/* The AI tab's frame: pane, conversation, Details. Widths per size class. */
+/* The AI tab's frame: pane, conversation, Details. Widths per size class. The conversation stands on the page itself (its
+   ground, and the look's picture behind it), as a new chat does: only the two side columns paint their own ground. */
 .root {
   display: flex;
   height: 100%;
   min-height: 0;
-  background: var(--hx-card);
   color: var(--hx-ink);
 }
 
@@ -22,7 +22,6 @@
 .main {
   display: flex;
   flex: 1;
-  background: var(--hx-bg);
   flex-direction: column;
   min-width: 0;
   min-height: 0;

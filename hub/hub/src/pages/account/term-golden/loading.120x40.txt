@@ -11,7 +11,7 @@
                        │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             │█
 On this computer       │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                          │█
  Programs              │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- Schedules             │                                                                                           ▀
+ Schedules             │                                                                                           █
  Scripts               │  ── Profile ──────────────────────────────────────────────────────────────────────────────
  Logs                  │  ◷ Loading…
  Tunnels               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
@@ -22,7 +22,7 @@ On this computer       │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                        │
                        │  ── Password ─────────────────────────────────────────────────────────────────────────────
                        │
-                       │  Password                        …
+                       │  Password                                   …
                        │
 Account                │
  Plans & Billing       │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
@@ -35,6 +35,6 @@ Account                │
  + Rent servers        │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
  Guide                 │
  Support               │  No passcode
-                       │  The terminal Hub has no
-hub.example.test       │  passcode lock.
+                       │  The terminal Hub has no passcode lock.
+hub.example.test       │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

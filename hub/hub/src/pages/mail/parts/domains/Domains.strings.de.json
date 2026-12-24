@@ -67,5 +67,19 @@
   "provided.reason.paused": "Pausiert",
   "provided.reason.retired": "Nicht mehr angeboten",
   "provided.reason.unavailable": "Hier nicht verfügbar",
-  "provided.reason.other": "Nicht verfügbar"
+  "provided.reason.other": "Nicht verfügbar",
+  "tip.pending_proof": "Hoody hat den DNS-Eintrag, der beweist, dass dir diese Domain gehört, noch nicht gefunden.",
+  "tip.verified": "Die Inhaberschaft ist bestätigt, aber die E-Mail-Einrichtung ist noch nicht fertig.",
+  "tip.active": "Hoody hat alle DNS-Einträge gefunden, die E-Mail auf dieser Domain braucht.",
+  "tip.failing": "Die letzte Prüfung der DNS-Einträge ist fehlgeschlagen, daher kommen E-Mails eventuell nicht mehr an.",
+  "tip.review": "Der Hoody-Support prüft diese Domain. Du musst vorerst nichts tun.",
+  "tip.lost": "Jemand anderes hat diese Domain für sich nachgewiesen, daher sind ihre Adressen stillgelegt.",
+  "tip.suspended": "Der Hoody-Support hat diese Domain pausiert. Ihre Adressen können vorerst keine E-Mails empfangen oder senden.",
+  "tip.other": "Der Hub kennt den aktuellen Status dieser Domain nicht.",
+  "reduced.proveTitle": "Bestätigung deiner Domain",
+  "reduced.title": "Details zur Domain-Einrichtung",
+  "reduced.prove": "Du weist nach, dass {{domain}} dir gehört, indem du einen DNS-Eintrag hinzufügst. Die Schritte und Einträge siehst du mit einer Anmeldung für dein ganzes Konto, nicht nur für einen Realm.",
+  "reduced.where": "Diese Anmeldung gilt für einen Realm. Die Einrichtungsschritte und DNS-Einträge dieser Domain siehst du mit einer Anmeldung für dein ganzes Konto.",
+  "reduced.proveAll": "Du weist nach, dass {{domain}} dir gehört, indem du einen DNS-Eintrag hinzufügst. Die Schritte und Einträge siehst du in der Ansicht „Alle Realms“.",
+  "reduced.whereAll": "Diese Ansicht zeigt einen Realm. Die Einrichtungsschritte und DNS-Einträge dieser Domain siehst du in der Ansicht „Alle Realms“."
 }

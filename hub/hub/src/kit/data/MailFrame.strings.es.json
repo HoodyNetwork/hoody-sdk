@@ -12,5 +12,8 @@
   "termReason": "La vista con formato de un correo necesita un navegador.",
   "termWhat": "vista con formato",
   "openReady": "El correo está listo para abrirse.",
-  "openNow": "Abrir"
+  "openNow": "Abrir",
+  "showMore": "Mostrar más",
+  "showLess": "Mostrar menos",
+  "expandView": "Ampliar la vista"
 }

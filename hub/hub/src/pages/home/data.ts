@@ -1,11 +1,9 @@
 // The home page's data: the overview (who, where, what is set up) and the setup actions, read
 // through @core. The overview is composed from the computer list of the shown realm, the realm
-// view, the setup state (read only when the account has no computer), the API keys list and
-// this page's account preference.
+// view, the setup state (read only when the account has no computer) and this page's
+// account preference.
 import {
   computerPresentation, serverDisplay,
-  defineQuery,
-  defineRoute,
   api,
   claimRetryMinute,
   redeemRoute, redeemedWithoutServer, policyChanged,
@@ -16,7 +14,7 @@ import {
   type Ctx,
   type HubError,
   type SetupRoom,
-  computerHandle,
+  computerSel,
   computerState,
   computerDisplayState,
   pickComputer,
@@ -35,12 +33,13 @@ import {
   useChangesVersion,
   realmSetOf,
   hostEnv,
+  startingPoll,
   useCore,
 } from '@core';
 import { countryFlag, useShellData } from '@kit';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { links as scripts } from '../scripts/links';
-import { POLL_MS, POLLS, beingMade, homeState, keyCountOf, redeemProves, unresolvedLines, retryProves, type Facts, type HeldLine, type UnresolvedInput } from './logic';
+import { beingMade, homeState, redeemProves, unresolvedLines, retryProves, type HeldLine, type UnresolvedInput } from './logic';
 import { useWidgetPrefs } from './parts/useWidgetPrefs';
 
 // review / reviewDenied: the free server is given after a review (pending / declined). held / heldClaim: it is on hold
@@ -60,7 +59,7 @@ export interface HomeComputer {
   running: boolean;
   /** Its state bucket; 'attention' is every status that is not running, stopped, starting or being made (unknown included). */
   state: ComputerState;
-  /** name.last4: how a link names it, never the full id. */
+  /** How a link names it (core computerSel), never the full id. */
   handle: string;
   /** Regional indicator flag emoji of its server. */
   flag?: string;
@@ -118,10 +117,12 @@ export interface Overview {
   listWhole: boolean;
   /** Seconds the first computer has been in setup when the page loaded. */
   setupAgeSec?: number;
-  facts: Facts;
-  /** A milestone whose read failed (its fact is then unknown): said as "Could not check", never "Checking". */
-  factsFailed?: { key: boolean };
-  checklistHidden: boolean;
+  /** No computer in the whole account and no setup screen (All realms only): its free server can be claimed now
+   *  ('free'), or the account has a server, its free one or a paid one ('claimed'; core setup.ts: an 'empty' state in
+   *  All realms that is not free to claim comes only from a server the account has). Absent when neither is known. */
+  noComputer?: 'free' | 'claimed';
+  /** Home saw a Bot of this account once (stored flag): the Start here card's last step stays done. */
+  botMade?: boolean;
   /** Home saw this account being onboarded (stored flag). */
   onboarding: boolean;
   /** The person hid the Welcome panel (stored flag). */
@@ -136,6 +137,8 @@ export interface Overview {
   firstMaking?: boolean;
   /** The All-realms view's whole list is one computer, and it runs. */
   firstRunning?: boolean;
+  /** A shown computer was made more than a week ago: the account is past its first days, whatever this browser saw. */
+  settled?: boolean;
   bands: { offline?: boolean; stale?: boolean; partial?: number; lastDataAt?: string };
 }
 
@@ -152,7 +155,6 @@ interface RawComputer {
 
 // The one containers route of core: the shell's own list read and this page's share it, so fixture states and the cache see one read.
 export const containersRoute = coreContainersRoute;
-export const tokensRoute = defineRoute<{ data?: unknown[] }>({ method: 'GET', path: '/auth/tokens', scope: 'base', baseOnly: true });
 
 /** The first word of the account name; an all-lowercase username reads as a name ("ada" becomes "Ada"). */
 function firstName(name: string | undefined): string | undefined {
@@ -169,7 +171,11 @@ interface Row extends HomeComputer {
   projectId: string;
   status: unknown;
   realmIds: string[];
+  /** When it was made (ms since the epoch); NaN when the list did not say. */
+  madeAt: number;
 }
+
+const WEEK_MS = 7 * 24 * 3_600_000;
 
 export function rowOf(r: RawComputer | null): Row | null {
   if (!r || typeof r.id !== 'string' || !r.id) return null;
@@ -182,7 +188,7 @@ export function rowOf(r: RawComputer | null): Row | null {
     running: computerState(r.status) === 'running',
     state: homeState(r.status),
     displayState: computerDisplayState(r.status),
-    handle: computerHandle({ id: r.id, name }),
+    handle: computerSel({ id: r.id, name }),
     flag: flagOf(country),
     country: /^[A-Z]{2}$/.test(country) ? country : undefined,
     city: placement.city || undefined,
@@ -191,6 +197,7 @@ export function rowOf(r: RawComputer | null): Row | null {
     status: r.status,
     // Core's strict reader (realmSetOf): a list holding anything but realm ids is no membership, never the ids that parse.
     realmIds: realmSetOf(r.realm_ids) ?? [],
+    madeAt: typeof r.created_at === 'string' ? Date.parse(r.created_at) : NaN,
   };
 }
 
@@ -206,14 +213,6 @@ export function provenAnswers(answers: readonly (readonly unknown[])[]): Array<r
   const page = (a: unknown): unknown => (a && typeof a === 'object' && Array.isArray((a as { rows?: unknown }).rows) ? { ...a, rows: toRows((a as { rows: unknown[] }).rows) } : a);
   return [(answers[0] ?? []).map(page), ...answers.slice(1)];
 }
-// An answer that is not a list of keys is a read error ("Could not check"), never "no key yet" nor "a key made".
-const keysQ = defineQuery<unknown, number>(tokensRoute, {
-  select: (r) => {
-    const n = keyCountOf(r);
-    if (n === null) throw new Error('NOT_A_KEY_LIST');
-    return n;
-  },
-});
 
 export interface OverviewResult {
   data: Overview | undefined;
@@ -238,8 +237,8 @@ export function inRealm<T extends { id: string; status: unknown; projectId: stri
 
 /** Once a terminal saw the free server become the account's, the page checks for the computer every `ms`, `max`
  *  times, then every `slowMs`, until `untilMs` after the claim was seen; then it stops and offers Check again (tests
- *  shorten them). */
-export const ownedPoll = { ms: POLL_MS, max: POLLS, slowMs: 60_000, untilMs: 3_600_000 };
+ *  shorten them). Core's one rule for a computer on its way: the shell follows a starting one at the same pace. */
+export const ownedPoll = startingPoll;
 // The setup states that end away from the page (core SETUP_AWAY: on the list, the free-server check and its review,
 // a passed check).
 const AWAY: readonly string[] = ['waiting', 'checkRequired', 'checkPhone', 'checkPassed', 'checkReview', 'checkWaiting'];
@@ -285,7 +284,6 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
   const whole = list.data?.complete === true;
   // Empty only when the answer is the whole list: a realm whose computers sit beyond page 1 is not empty.
   const empty = !!rows && rows.length === 0 && whole;
-  const keys = keysQ.use(undefined, { enabled: account && !!rows });
   // Home follows a setup through: it alone reads the away-ending states again by itself (core setup.ts).
   const setup = useSetupState({ enabled: account && empty, awayPoll: true });
   const setupAsked = o.setupAsked === true;
@@ -333,7 +331,7 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
       realm: { id: realms.selected, name, all },
       computers: rows.map(({ id, name: n, running, state: st, displayState, handle, flag, country, city, server }) => ({ id, name: n, running, state: st, displayState, handle, flag, country, city, server })),
       pickedId,
-      accountEmpty: accountEmpty && (state?.kind !== 'empty' || coming), // 'empty' is the empty realm view; facts.computer keeps the proven absence
+      accountEmpty: accountEmpty && (state?.kind !== 'empty' || coming), // 'empty' is the empty realm view
       ...(sk === 'provisioning' && coming ? { setupComing: true, setupComingSince: comingSince } : {}),
       setup: sk,
       setupCanStart: state?.canStart,
@@ -351,22 +349,22 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
       listWhole: whole,
       setupAgeSec: 0,
       // A computer in another realm counts: the account has one even when this realm has none.
-      facts: { computer: rows.length > 0 || (total ?? 0) > 0 ? true : accountEmpty ? false : null, key: !account ? null : keys.isError ? null : keys.data === undefined ? null : keys.data > 0 },
-      factsFailed: { key: account && keys.isError },
-      checklistHidden: prefs.checklistHidden === true,
+      ...(accountEmpty && all && state?.kind === 'empty' && !coming && !setup.isError ? { noComputer: state.freeSetup && !state.claimed ? 'free' as const : 'claimed' as const } : {}),
+      botMade: prefs.botMade === true,
       onboarding: prefs.onboarding === true,
       introHidden: prefs.introHidden === true,
       toured: prefs.toured === true,
       prefsRead: prefsStatus !== 'loading' && prefsStatus !== 'locked',
       firstMaking: whole && all && rows.length === 1 && beingMade(rows[0]?.status),
       firstRunning: whole && all && rows.length === 1 && rows[0]?.running === true,
+      settled: rows.some((r) => Date.now() - r.madeAt > WEEK_MS),
       bands: {
         offline: list.isError && (list.error as { kind?: string } | null)?.kind === 'network' ? true : undefined,
         stale: list.isError ? true : undefined,
         lastDataAt: list.isError && list.dataUpdatedAt ? new Date(list.dataUpdatedAt).toISOString() : undefined,
       },
     };
-  }, [rows, realms, shell.account?.name, current, account, prefs, prefsStatus, keys.data, keys.isError, setup.data, setup.isError, setup.error, setupAsked, empty, whole, coming, comingSince, list.isError, list.error, list.dataUpdatedAt]);
+  }, [rows, realms, shell.account?.name, current, account, prefs, prefsStatus, setup.data, setup.isError, setup.error, setupAsked, empty, whole, coming, comingSince, list.isError, list.error, list.dataUpdatedAt]);
 
   const refetch = useCallback(async () => {
     // A read under way is waited for, never cut short by the next check (a slow list read would never finish).
@@ -529,12 +527,6 @@ export function resetActionHolds() {
   resetSetup();
 }
 
-/** Hides the first-steps checklist for good (this account, this browser). */
-export function useHideChecklist() {
-  const { setFlag } = useWidgetPrefs();
-  return { mutate: () => setFlag('checklistHidden') };
-}
-
 /** An attempt hold's sender (core holdAttempt `by`) names its page: alone ('keys': a token mint and a share) or first, then
  *  '.' or ':' and the action ('programs.add', 'apps:openwith', 'apps.github'). Exported for its test only. */
 export const attemptPage = (by: string): string | null => /^([a-z0-9-]+)(?:[.:]|$)/.exec(by)?.[1] ?? null;
@@ -568,7 +560,7 @@ export function useUnresolved(withoutSetup: boolean, realm: { id: string; all: b
       .map((c) => ({ ref: c.ref, base: c.base, page: c.from?.page ?? null, identity: c.identity, target: c.target, at: c.at, held: c.held }));
     for (const a of heldAttempts()) {
       if (!realm.all && a.realm !== null && a.realm !== realm.id) continue;
-      rows.push({ ref: attemptRef(a.id, a.incarnation), base: null, page: attemptPage(a.by), identity: null, target: null, at: a.startedAt, held: a.inFlight === false });
+      rows.push({ ref: attemptRef(a.id, a.incarnation), base: null, page: attemptPage(a.by), identity: a.identity, target: null, at: a.startedAt, held: a.inFlight === false });
     }
     rows.sort((a, b) => a.at - b.at);
     return unresolvedLines(rows, computers, scripts.script);

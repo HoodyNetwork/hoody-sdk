@@ -7,7 +7,7 @@
  Domains               │  ‹ 1   Where you see them   Browser alerts   On your phone   Questions
  Board                 │  ──────────────────────────━━━━━━━━━━━━━━━━───────────────────────────────────────────────────
  Demo                  │  @ Email
- Vault                 │  A few are also emailed.
+ Vault                 │  Many are also emailed.
                        │  Which notices are emailed
 On atlas ▾             │
  Programs              │
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  ⇗ Alerts are a browser feature: they show only while the Hub is open in a browser tab, so
  Tunnels               │  a terminal cannot show them.
  Notes                 │  [c Copy link] [r QR code]
- AI                    │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notifications/
+ AI    Waiting for you │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notifications/
  VMs                   │  learn#browser
                        │
                        │

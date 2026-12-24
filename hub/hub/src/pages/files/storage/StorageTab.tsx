@@ -16,11 +16,11 @@
 // Files and a computer's Storage tab can show it.
 // Every other type the files program can connect has a form generated from its openapi (providers.gen.json),
 // picked from one searchable list with the S3-compatible services as their own choices.
-import { computerDisplayState, portAddress, refusal, routingNode, subjectOf, useHeldChangeOf, useRunner, type HeldChange } from '@core';
-import { AnatomySection, Band, Button, Checkbox, CodeBlock, Combobox, ConfirmDialog, createColumnHelper, DangerConfirm, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, FeaturePlate, formatBinaryBytes, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Icon, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, Stack, StatusPill, StepList, SubSection, Tag, TextField, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
+import { computerStanding, portAddress, refusal, routingNode, subjectOf, useHeldChangeOf, useRunner, type HeldChange } from '@core';
+import { AnatomySection, Band, Button, Checkbox, cliCommand, CodeBlock, Combobox, ComputerRequired, ConfirmDialog, createColumnHelper, currentPlatformHosts, DangerConfirm, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, FeaturePlate, formatBinaryBytes, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Icon, maskId, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, Stack, StatusPill, StepList, SubSection, Tag, TextField, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CONNECT_LOCK, DELIVER_LOCK, DISCARD_LOCK, MOUNT_LOCK, REMOVE_LOCK, STOP_LOCK, UNMOUNT_LOCK, downloadHeld, placed, storageHeldBy, type ConnectVars, type HeldVars, type MountVars, useBackendTest, useBackends, useConnect, useDeliver, useDiscard, useHeld, useHeldFiles, useMount, useMounts, useRemove, useStopHeld, useUnmount } from './data';
-import { HELD_REASONS, LABEL_MAX, STALE_MS, addressHasCredentials, boolShown, connectBody, folderLeaf, heldGone, isMounted, portOk, staleRead, suggestLabel, syncOf, tokenText, validLabel, validName, type Backend, type Held, type HeldFile, type Listed, type Mount, type WriteSync } from './logic';
+import { HELD_REASONS, LABEL_MAX, STALE_MS, addressHasCredentials, boolShown, connectBody, folderLeaf, heldFileArgs, heldGone, isMounted, portOk, staleRead, suggestLabel, syncOf, tokenText, validLabel, validName, type Backend, type Held, type HeldFile, type Listed, type Mount, type WriteSync } from './logic';
 import { EmptyBody } from './EmptyBody';
 import { BEST_KNOWN, CHOICES, SECRET_KEYS, STORAGE_KINDS, choiceOf, providerOf, type Choice, type Field, type ProviderId } from './providers';
 import strings from './strings.en.json';
@@ -70,7 +70,7 @@ const withoutSecrets = (v: Record<string, string>): Record<string, string> => Ob
 const ownHold = (key: string, h: HeldChange | null): boolean => !h || storageHeldBy(key, h) !== 'other';
 
 /** What Storage reads of a computer (the API's computer row has these fields, and more). */
-export interface StorageComputer { id: string; status: string; project_id: string; server_name?: string }
+export interface StorageComputer { id: string; status: string; server_expired?: boolean; project_id: string; server_name?: string; name?: string }
 type Computer = StorageComputer;
 
 /** A file written into a storage folder, in words (Files shows it beside the file; logic.ts writeSync). `storage`:
@@ -102,7 +102,8 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
   const subject = subjectOf(c);
   // The files program's own address (the computers page's programUrl for 'files'): '' when it is not known.
   const base = portAddress({ id: c.project_id }, { id: c.id, server_name: routingNode(c) }, 1, 'files');
-  const running = c.status === 'running';
+  const lifecycle = computerStanding(c);
+  const running = lifecycle === 'running';
   const live = running && !!base && placed(c);
   const backends = useBackends(c, live);
   // Read again every few seconds while something on the computer is moving: an upload or delivery of a pending
@@ -283,12 +284,19 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
   const known = useMemo(() => BEST_KNOWN.map((v) => { const k = choiceOf(v); return k ? choiceLabel(t, k) : v; }), [t]);
 
   if (!running || !base || !placed(c)) {
-    // A paused computer is resumed, not started: it says so and offers no Start.
-    const paused = computerDisplayState(c.status) === 'paused';
+    // A paused computer is resumed, not started: it says so and offers no Start. One that is starting, failed, unclear,
+    // expired, deleted or on a reinstalled server is not "stopped" either: the shared words for it, and no Start.
+    const paused = lifecycle === 'paused';
+    if (!running && !paused && lifecycle !== 'stopped') {
+      return (
+        <AnatomySection id="storage" title={t('backends.title')}>
+          <ComputerRequired inline state="stopped" lifecycle={lifecycle} name={c.name} computerId={c.id} action={null} />
+        </AnatomySection>
+      );
+    }
     const start: ActionSpec | undefined = !running && !paused && onStart ? { id: 'start', label: t('start'), icon: 'play', onPress: onStart } : undefined;
     return (
       <AnatomySection
-        headingStyle="group"
         id="storage"
         title={t('backends.title')}
         state={{ kind: 'notHere', icon: paused ? 'pause' : !running ? 'stop' : 'link', title: paused ? t('paused.title') : !running ? t('notRunning.title') : t('noAddress.title'), body: paused ? t('paused.body') : !running ? t('notRunning') : t('noAddress'), ...(start ? { action: start } : {}) }}
@@ -302,7 +310,7 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
   const rowActions = (r: Row): RowActionEntry[] => {
     const { b, m } = r;
     const name = b ? nameOf(b) : '';
-    const unknownSync = !!m && syncOf(m) === 'unknown' && !(m.status === 'mounting' && m.delivery.waitsOn);
+    const unknownSync = !!m && syncUnknown(m);
     return [
       ...(b ? [{ id: 'open', label: t('row.mountName', { name }), short: t('row.mount'), inline: !m, opens: true, onAction: () => { mount.reset(); setOpening(b); }, ...off(writeWhy) }] : []),
       // Reads only: the folder list again.
@@ -342,7 +350,6 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
       ) : null}
       <PendingSection c={c} canWrite={canWrite} live={live} held={held} backends={bItems} mounts={mItems} storageWhole={backendsWhole} foldersWhole={!mounts.isError && !!mounts.data?.complete} />
       <AnatomySection
-        headingStyle="group"
         id="storage"
         title={t('backends.title')}
         description={t('lede')}
@@ -464,10 +471,13 @@ function StorageGlance({ backends, mounts, unreadB, unreadM, held, disk, kinds }
   const h = held.data;
   const files = h ? h.items.reduce((a, x) => a + x.files, 0) : 0;
   const bytes = h ? h.items.reduce((a, x) => a + x.bytes, 0) : 0;
+  // A folder whose sync is not known, or a folder list not read whole, may hold files that wait: the waiting list alone is
+  // not the whole of it then.
+  const whole = !!h?.complete && !unreadM && !!mounts?.complete && !mounts.items.some(syncUnknown);
   const waiting = held.isError || (h && !h.listed) ? t('glance.cantTell')
-    : !h ? t('glance.reading')
-    : h.items.length === 0 ? (h.complete ? t('glance.nothing') : t('glance.cantTell'))
-    : (h.complete ? (x: string) => x : (x: string) => t('glance.atLeast', { value: x }))(files === 1 ? t('pu.count.one', { size: formatBytes(bytes) }) : t('pu.count.many', { files, size: formatBytes(bytes) }));
+    : !h || (!mounts && !unreadM) ? t('glance.reading')
+    : h.items.length === 0 ? (whole ? t('glance.nothing') : t('glance.cantTell'))
+    : (whole ? (x: string) => x : (x: string) => t('glance.atLeast', { value: x }))(files === 1 ? t('pu.count.one', { size: formatBytes(bytes) }) : t('pu.count.many', { files, size: formatBytes(bytes) }));
   // Under each figure, what it counts (the kinds of storage, where the folders are: the first two, then how many
   // more), or what to do while it is none. Never a row's own name again: the list under the plate says those.
   const named = (list: readonly string[]): string => (list.length > NAMED ? t('glance.more', { names: list.slice(0, NAMED).join(', '), count: list.length - NAMED }) : list.join(', '));
@@ -477,7 +487,9 @@ function StorageGlance({ backends, mounts, unreadB, unreadM, held, disk, kinds }
   const items: PlateStat[] = [
     { label: t('glance.storage'), value: count(backends, unreadB, (n) => t('glance.storage.n', { count: n })), ...(read(backends, unreadB) ? { detail: kinds.length ? t('glance.storage.kinds', { kinds: named(kinds) }) : backends?.complete ? t('glance.storage.hint') : undefined } : {}) },
     { label: t('glance.folders'), value: count(mounts && { ...mounts, items: open }, unreadM, (n) => t('glance.folders.n', { count: n })), ...(read(mounts, unreadM) ? { detail: open.length ? t('glance.folders.at', { paths: named(open.map((m) => m.path)) }) : mounts?.complete ? t('glance.folders.hint') : undefined } : {}) },
-    { label: t('pu.title'), value: waiting, ...(h && h.listed && !held.isError ? (h.items.length ? { detail: t('glance.waiting.hint'), dot: 'warn' as const } : h.complete ? { detail: t('glance.waiting.ok') } : {}) : {}) },
+    // "Nothing" is the waiting list's own answer, said only while the sync of every folder is known: whether a folder's files
+    // have arrived is each row's sync word, never promised here (two lists, read at two times, can't say it for every file).
+    { label: t('pu.title'), value: waiting, ...(h && h.listed && !held.isError && h.items.length ? { detail: t('glance.waiting.hint'), dot: 'warn' as const } : {}) },
     ...(disk === undefined ? [] : [diskPlateStat(t, disk)]),
   ];
   return <FeaturePlate id="storage-glance" label={t('glance.title')} items={items} />;
@@ -525,6 +537,10 @@ const FOLDER_PILL = {
   unmounted: { tone: 'neutral', key: 'm.closing' },
 } as const satisfies Record<string, { tone: Tone; key: Key }>;
 const TEST_TONE = { checking: 'info', unknown: 'neutral', connected: 'ok', disconnected: 'warn' } as const satisfies Record<string, Tone>;
+
+/** Whether what was written into a folder has arrived is not known: its row says "Sync unknown", or that it is closing or not
+ *  working. (A folder that opens behind a waiting delivery is known: that delivery is in the waiting list.) */
+const syncUnknown = (m: Mount): boolean => syncOf(m) === 'unknown' && !(m.status === 'mounting' && m.delivery.waitsOn);
 
 /** A folder's sync state in a word or two; the row it stands in names the storage. */
 function syncShort(t: T, m: Mount): string {
@@ -650,7 +666,6 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
     <>
       {quiet ? null : (
         <AnatomySection
-          headingStyle="group"
           id="storage-waiting"
           title={t('pu.title')}
           description={t('pu.lede')}
@@ -778,7 +793,8 @@ function HeldFilesPage({ c, item, cursor, last, onMore }: { c: Computer; item: s
 function HeldFileRow({ c, item, f }: { c: Computer; item: string; f: HeldFile }) {
   const t = useStrings(strings);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<'' | 'big' | 'failed'>('');
+  const [note, setNote] = useState<'' | 'terminal' | 'big' | 'failed'>('');
+  const command = (computer: string, held: string) => cliCommand(heldFileArgs(computer, held, f), currentPlatformHosts());
   const get = async () => {
     setBusy(true);
     setNote('');
@@ -796,7 +812,8 @@ function HeldFileRow({ c, item, f }: { c: Computer; item: string; f: HeldFile })
         </Row>
         <RowNote>{[formatBytes(f.size), f.reason ? t(`pu.reason.${f.reason}`) : ''].filter(Boolean).join(' · ')}</RowNote>
         {!f.exact ? <RowNote>{t('pu.files.inexact')}</RowNote> : null}
-        {note ? <RowNote>{note === 'big' ? t('pu.files.tooBig') : t('pu.files.failed')}</RowNote> : null}
+        {note ? <RowNote>{note === 'terminal' ? t('pu.files.terminal') : note === 'big' ? t('pu.files.tooBig') : t('pu.files.failed')}</RowNote> : null}
+        {note === 'terminal' ? <CodeBlock label={t('pu.files.command')} prompt lang="shell" wrap lines={[{ code: command(maskId(c.id), maskId(item)), copy: command(c.id, item) }]} /> : null}
       </Stack>
       <Button size="sm" variant="ghost" busy={busy} onPress={() => void get()}>{t('pu.files.download')}</Button>
     </li>

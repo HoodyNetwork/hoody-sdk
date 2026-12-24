@@ -40,10 +40,14 @@ export interface NamesPickerProps {
   errorMessage?: string | undefined;
   /** Whether typed text of the wrong shape is waiting in the field (the dialog must not save without it). */
   onRefusedChange: (refused: boolean) => void;
+  /** Whether typed text is still in the field, not added yet (a close would lose it). */
+  onWaitingChange?: (waiting: boolean) => void;
+  /** The names added by typing them, never a pick from the list. */
+  onTypedNames?: (names: readonly string[]) => void;
   isDisabled?: boolean;
 }
 
-export function NamesPicker({ label, names, onChange, noneText, known, loading, error, onRetry, hint, notFound, valid, invalidText, errorMessage, onRefusedChange, isDisabled }: NamesPickerProps) {
+export function NamesPicker({ label, names, onChange, noneText, known, loading, error, onRetry, hint, notFound, valid, invalidText, errorMessage, onRefusedChange, onWaitingChange, onTypedNames, isDisabled }: NamesPickerProps) {
   const [bad, setBadState] = useState(false);
   const setBad = (b: boolean) => { setBadState(b); onRefusedChange(b); };
   // A pick from the list draws the field again empty for the next one, and keeps the focus in it.
@@ -52,19 +56,12 @@ export function NamesPicker({ label, names, onChange, noneText, known, loading, 
   useEffect(() => { if (round > 0) input.current?.focus(); }, [round]);
   // Once refused, the field is judged again as the person edits it: put right or emptied, the dialog can save again
   // without leaving the field first (its save button is off meanwhile, and pressing an off button does not take the
-  // focus from the field, so the leave that hands the text over never comes).
-  const now = useRef({ bad, valid, onRefusedChange });
-  now.current = { bad, valid, onRefusedChange };
-  useEffect(() => {
-    const el = input.current;
-    if (!el || typeof el.addEventListener !== 'function') return;
-    const onInput = () => {
-      const n = now.current;
-      if (n.bad && parseList(el.value).every(n.valid)) { setBadState(false); n.onRefusedChange(false); }
-    };
-    el.addEventListener('input', onInput);
-    return () => el.removeEventListener('input', onInput);
-  }, [round]);
+  // focus from the field, so the leave that hands the text over never comes). The kit's field reports its text, on the web
+  // and in the terminal alike.
+  const typing = (text: string) => {
+    onWaitingChange?.(text.trim() !== '');
+    if (bad && parseList(text).every(valid)) setBad(false);
+  };
   const knownSet = known ? new Set(known.map((o) => o.value)) : null;
   const add = (more: readonly string[]) => {
     const next = [...names];
@@ -80,8 +77,11 @@ export function NamesPicker({ label, names, onChange, noneText, known, loading, 
     }
     if (!typed.every(valid)) {
       setBad(true);
+      onWaitingChange?.(true);
       return false;
     }
+    onTypedNames?.(typed.filter((n) => !names.includes(n)));
+    onWaitingChange?.(false);
     add(typed);
     if (bad) setBad(false);
     return true;
@@ -101,10 +101,12 @@ export function NamesPicker({ label, names, onChange, noneText, known, loading, 
         value={undefined}
         onChange={(v) => {
           add([v]);
+          onWaitingChange?.(false);
           if (bad) setBad(false);
           setRound((r) => r + 1);
         }}
         onCommitText={commit}
+        onInputText={typing}
         isLoading={loading}
         error={error ?? undefined}
         onRetry={onRetry}

@@ -10,7 +10,7 @@
  Vault                 │    Choose a shared plan to get started, or rent a whole server with bare
                        │    metal.
 On this computer       │
- Programs              │     View shared plans  [Bare metal] [Add funds]
+ Programs              │     View shared plans   Bare metal  Add funds
  Schedules             │    Adding funds tops up your wallet. Choose a server separately.
  Scripts               │
  Logs                  │

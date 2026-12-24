@@ -1,24 +1,24 @@
- ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Vault  Esc
- Computers             │  deploy.notes                                                     ⧉ copy [✎ Replace value] [⋯]
+ Computers             │  deploy.notes                                                     [copy] [✎ Replace value] [⋯]
  Files                 │
- Bots                  │
- Email               3 │  About this entry
- Domains               │  Belongs to                           Personal   Updated                           19 days ago
- Board                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Demo                  │  Size┌──────────────────────────────────────────────────────────┐                  22 days ago
-▌Vault                 │  ────│ ! Delete deploy.notes?                             Esc × │─────────────────────────────
-                       │      │ ──────────────────────────────────────────────────────── │
-On atlas ▾             │  Encr│ The entry deploy.notes is removed from Personal. Tools   │                     Encrypt…
+ Bots                  │  Value
+ Email               3 │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
+ Domains               │  ▸ How is the value read, and what about encrypted values?
+ Board                 │
+ Demo                  │      ┌──────────────────────────────────────────────────────────┐
+▌Vault                 │  Abou│ ! Delete deploy.notes?                             Esc × │
+                       │  Belo│ ──────────────────────────────────────────────────────── │ays ago
+On atlas ▾             │  Size│ The entry deploy.notes is removed from Personal. Tools   │ays ago
  Programs              │      │ that read it stop finding it. This cannot be undone.     │
- Schedules             │      │                                                          │
- Scripts               │  Meta│                                       [Cancel]  [Delete] │
- Logs                  │  owne└──────────────────────────────────────────────────────────┘                          ops
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │
- AI                    │  Value
- VMs                   │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
-                       │  ▸ How is the value read, and what about encrypted values?
+ Schedules             │  Encr│                                                          │pted                Encrypt…
+ Scripts               │      │                                       [Cancel]  [Delete] │
+ Logs                  │      └──────────────────────────────────────────────────────────┘
+ Tunnels               │  Metadata
+ Notes                 │  owner  ops
+ AI    Waiting for you │
+ VMs                   │
+                       │
                        │
                        │
                        │

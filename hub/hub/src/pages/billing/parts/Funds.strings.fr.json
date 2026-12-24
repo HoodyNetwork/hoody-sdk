@@ -15,6 +15,7 @@
   "coinHint": "Bitcoin, Ethereum, stablecoins et plus",
   "continueCard": "Votre portefeuille reçoit le montant complet dès que le paiement par carte est confirmé.",
   "cardOptions": "Vous choisissez votre carte ou Alipay sur la page de paiement par carte.",
+  "walletNote": "Apple Pay et Google Pay dépendent de l’appareil.",
   "coinOptions": "Vous choisissez la cryptomonnaie et son réseau sur la page de paiement en crypto.",
   "openingCard": "Ouverture de la page de paiement par carte…",
   "openingCrypto": "Ouverture de la page de paiement en crypto…",

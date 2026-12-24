@@ -13,22 +13,27 @@
 //   (core's dropComputer keeps the remembered id) when nothing there can be picked. Every answer that has not failed is
 //   handed to core's noteComputerRows: the routing evidence of its computers, and the target's own server_name follows its row.
 //   A remembered computer found on a later page (core's page walk) is shown again and stays in the shell's list while
-//   it is shown, so the picker names it.
+//   it is shown, so the picker names it; so does one a link chose that the first page lacks.
 // - Sign-out: core's logout, the only path that clears the session (and purges registered keys), asked first
 //   through requestSignOut while the account has changes that may have gone through.
-// - Bots waiting: core's count for the Bots badge (sidebar, phone bar); unset while core does not know. A rise of it
-//   alerts once (notify/botAlert).
+// - Bots waiting: core's count for the Bots badge (sidebar, phone bar); unset while core does not know. What starts to
+//   wait alerts once, also while the tab is hidden (notify/botAlert, mounted here on the web).
 // - AI chats nobody is looking at: core's chat-attention observer (GET /gates page 1 every 30 s while visible, and the
 //   chats left running), mounted here once so the AI dot (ask useAskWaiting) lights on every page. It alerts nothing.
+// - A computer that is starting: the list is read again until it runs, so the page waiting for it opens by itself
+//   (startingWatch.ts, the one timer for it).
 import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { computerPlaces, watchServerNames, chooseComputer, chooseNoComputer, computerColor, computerRealmsKnown, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, rememberedComputerId, useComputersAll, useCore, useRealms } from '@core';
-import { containersRoute, notificationSummary, onNotificationSummary, switchRevision, useBotsWaitingRead, useChatAttention } from '@core/shell';
+import { computerPlaces, watchServerNames, chooseComputer, chooseNoComputer, computerColor, computerRealmsKnown, computerShownState, computerStanding, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, rememberedComputerId, useComputersAll, useCore, useRealms } from '@core';
+import { containersRoute, notificationSummary, onNotificationSummary, snapshot, switchRevision, useBotsWaitingRead, useChatAttention } from '@core/shell';
 import { countryFlag } from '@kit/format';
 import { useStrings } from '@kit/strings';
-import { useBotWaitingAlert } from './notify/botAlert';
+import { hostEnv } from '@core/host-env';
+import { BotAlertRunner } from './notify/botAlert';
 import { refreshRealms } from './realmsRefresh';
 import { requestSignOut } from './signOut';
 import { ShellDataProvider, type ShellComputer, type ShellData, type ShellRealm } from './context';
+import { StartedSay } from './StartedSay';
+import { useStartingWatch } from './startingWatch';
 import { startSwitch } from './switchOp';
 import strings from './strings.en.json';
 
@@ -68,6 +73,7 @@ interface ContainerWire {
   id: string;
   name?: string;
   status?: unknown;
+  server_expired?: unknown;
   project_id?: string;
   server_name?: string;
   realm_ids?: string[];
@@ -128,8 +134,6 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   const botsRead = useBotsWaitingRead();
   const botsWaiting = botsRead?.count;
   const botsWaitingAtLeast = botsRead?.atLeast ?? false;
-  // A Bot that starts waiting: one browser alert per rise of the count, for a person who has looked away (notify/botAlert).
-  useBotWaitingAlert(botsWaiting, `${core.account ?? ''}\u0000${core.realm}`);
   const switchingTo = useShownSwitch(core.switching, core.gen);
   // The selected realm's computers. The query is keyed by the realm (undefined until that realm answers), but the
   // answer is the realm's only behind a realm host: with realm host scoping off it is the whole account's and the
@@ -152,7 +156,10 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   const extra = restored && restored.account === account && restored.realm === realm && restored.row.id === shownId && !!containers && !containers.some((c) => c.id === shownId) ? restored.row : null;
   const want = rememberedComputerId();
   const seeking = !!containers && !core.target && !!want && !provesAbsent(want) && !containers.some((c) => c.id === want);
-  const follow = extra?.id ?? (seeking ? want : null);
+  // A computer shown (a link that names it chose it) that the first page of a longer list lacks is read from the later pages too,
+  // so the top bar names it: a page that acts on it never stands under "Computer not listed".
+  const unlisted = !!shownId && !!containers && !rows.error && rows.data?.whole === false && !containers.some((c) => c.id === shownId);
+  const follow = extra?.id ?? (seeking ? want : unlisted ? shownId : null);
   const later = useComputersAll({ enabled: !!follow && account !== null && !core.loggingOut, throughId: follow ?? undefined });
   const found = useMemo(() => {
     if (!follow || !later.rows) return null;
@@ -172,6 +179,9 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!containers) return;
     const shown = core.target?.container.id;
+    // Chosen since this was drawn: a page's link gate (LinkedComputer) reads the same list, and its effect runs before this one in the
+    // same pass. That choice stands; this effect runs again with it.
+    if (snapshot().target?.container.id !== shown) return;
     if (shown) {
       if (found && found !== extra) setRestored({ account, realm, row: found });
       if (!provesAbsent(shown) || containers.some((c) => c.id === shown)) return;
@@ -203,6 +213,18 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   const listKnown = !!containers && (containers.length > 0 || (whole && !rows.error));
   const computersRead: ShellData['computersRead'] = listKnown ? undefined : rows.isFetching || (!rows.data && !rows.error) ? 'loading' : 'unknown';
   const refetchComputers = rows.refetch;
+  // Only the computers of the read page: one kept from a later page is not followed (this read says nothing about it, not
+  // even that it is gone), and its page says to come back instead.
+  const { watched, started } = useStartingWatch({
+    scope: JSON.stringify([account, realm, core.gen]),
+    account: core.loggingOut ? null : account,
+    rows: containers,
+    answeredAt: rows.dataUpdatedAt,
+    failedAt: rows.errorUpdatedAt,
+    error: rows.error,
+    // Joins a read that is already out (Home's, the Bots badge's): never a second one beside it.
+    read: () => refetchComputers({ cancelRefetch: false }),
+  });
 
   const value = useMemo<ShellData>(() => {
     const realms: ShellRealm[] = (realmsView.rows ?? []).map((r) => ({
@@ -218,6 +240,8 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       location: places[i],
       flag: countryFlag(c.server?.country) || undefined,
       running: String(c.status ?? '').toLowerCase() === 'running',
+      state: computerShownState(c),
+      lifecycle: computerStanding(c),
       // Only a normalised hex reaches the shell; anything else is no colour, so no mark.
       color: computerColor(c) ?? undefined,
     }));
@@ -233,6 +257,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       computers,
       computersRead,
       retryComputers: () => refetchComputers(),
+      startsWatched: watched,
       computerId: core.target?.container.id,
       setComputer: (cid: string) => {
         const c = listed?.find((x) => x.id === cid);
@@ -247,7 +272,13 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       botsWaiting,
       botsWaitingAtLeast,
     };
-  }, [realmsView, listed, computersRead, refetchComputers, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, botsWaiting, botsWaitingAtLeast, t]);
+  }, [realmsView, listed, computersRead, refetchComputers, watched, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, botsWaiting, botsWaitingAtLeast, t]);
 
-  return <ShellDataProvider value={value}>{children}</ShellDataProvider>;
+  return (
+    <ShellDataProvider value={value}>
+      {children}
+      <StartedSay started={started} />
+      {hostEnv().browserPage === true && <BotAlertRunner />}
+    </ShellDataProvider>
+  );
 }

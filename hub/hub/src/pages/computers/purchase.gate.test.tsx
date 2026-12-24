@@ -1,13 +1,14 @@
-// Computers offers a purchase (Upgrade, See plans, Pay now, Renew) only to a
+// Computers offers a purchase (Upgrade, a shared plan, Pay now, Renew) only to a
 // session that may buy (financial.subscriptions.purchase, core/routePerms.ts) on an unframed page (a framed page refuses
 // every change, core/api.ts), so a token without the leaf is never shown
-// Upgrade only to be refused at checkout. Controls that only read or browse (Rent a server, Browse market) are not gated here.
+// Upgrade only to be refused at checkout. A whole machine has a permission of its own (financial.server_rental).
 // eslint-disable-next-line no-restricted-imports -- a test harness for the Servers view, not page code
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the Servers view, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, renderPage, screen } from '@app/testing';
+import { onboardingStrings as offer } from '../onboarding/fixtures.links';
 import type { Server, Subscription } from './types';
 import { ServersView } from './parts/ServersView';
 import page from './page';
@@ -77,17 +78,17 @@ describe('Computers offers a purchase only to a session that may buy', () => {
     expect(button(strings['sub.payNow'])).toBeNull();
   });
 
-  it('zero state, all servers full: Rent stays for everyone; See plans only for a session that may buy', async () => {
+  it('zero state, all servers full: a shared plan and a whole machine for a session that may buy both', async () => {
     await renderPage(page, { state: 'emptyCapacity', realm: R1 });
-    expect(await screen.findByRole('button', { name: strings['zero.capacity.rent'] }, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings['zero.plans'] })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: offer['offer.shared.go'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: offer['offer.metal.go'] })).toBeInTheDocument();
   }, 30000);
 
-  it('zero state, all servers full, purchase not allowed: Rent shows, See plans does not', async () => {
+  it('zero state, all servers full, plans not allowed: the machine shows, the shared plan does not', async () => {
     gate.purchase = false;
     await renderPage(page, { state: 'emptyCapacity', realm: R1 });
-    expect(await screen.findByRole('button', { name: strings['zero.capacity.rent'] }, { timeout: 8000 })).toBeInTheDocument();
-    expect(button(strings['zero.plans'])).toBeNull();
+    expect(await screen.findByRole('link', { name: offer['offer.metal.go'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: offer['offer.shared.go'] })).toBeNull();
   }, 30000);
 
   it('zero state, access ended: Renew for a session that may buy, nothing to press without the leaf', async () => {

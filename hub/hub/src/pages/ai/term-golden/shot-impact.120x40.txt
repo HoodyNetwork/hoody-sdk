@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │   Chats   Agents   Automations   Knowledge  ▌Settings
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
@@ -11,30 +11,30 @@
                        │ │ ────────────────────────────────────────────────────────────────── │                    █
 On atlas ▾             │ │ ┌───────────────────────────────────────────────────┐              │────────────────────█
  Programs              │ │ │                                                   │              │                    █
- Schedules             │ │ │   for AI helper and tasks on atlas       OpenAI   │              │            [Change]█
+ Schedules             │ │ │   for AI helper and tasks on atlas       OpenAI   │              │           [Change] █
  Scripts               │ │ │   O GPT-5                                         │              │                    █
  Logs                  │ │ │                                                   │              │                    █
  Tunnels               │ │ └───────────────────────────────────────────────────┘              │                    ▀
- Notes                 │ │                                                                    │
-▌AI                    │ │ • Your AI helper and tasks switch to this model.                   │            [Change]
+ Notes                 │ │                                                                    │           [Change]
+▌AI    Waiting for you │ │ • Your AI helper and tasks switch to this model.                   │
  VMs                   │ │ • Bots with their own model keep it: release-notes.                │
                        │ │ • Agents with their own model keep it: reviewer.                   │
                        │ │ • Use of this model is billed to your OpenAI account.              │
-                       │ │                                                                    │
-                       │ │                                         [Cancel]   Use this model  │────────────────────
-                       │ └────────────────────────────────────────────────────────────────────┘
-                       │  / Search                                                          2 accounts  [↻ Refresh]
-Account                │
- Plans & Billing       │    Provider                 How it connects         Status               Used by
- Referrals             │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
- Keys and tokens       │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+                       │ │                                                                    │────────────────────
+                       │ │                                         [Cancel]   Use this model  │
+                       │ └────────────────────────────────────────────────────────────────────┘ccounts  [↻ Refresh]
+                       │
+Account                │    Provider                 How it connects         Status               Used by
+ Plans & Billing       │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
+ Referrals             │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+ Keys and tokens       │
  API                   │
- Notifications      26 │
- Account               │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
-                       │  Use your own Claude plan through Claude Code on this computer.
- + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │
- Support             2 │  Claude Code on this computer    [Open a terminal to install] Do it myself
-                       │  Claude Code is not installed
-hub.example.test       │
+ Notifications      26 │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+ Account               │  Use your own Claude plan through Claude Code on this computer.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │  Claude Code on this computer                   [Open a terminal to install] Do it myself
+ Support             2 │  Claude Code is not installed
+                       │
+hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
  Page shortcuts paused

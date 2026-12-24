@@ -34,7 +34,7 @@ describe('buying switched on: the control', () => {
     await renderPage(page, { path: '/domains/new' });
     await seePrice(userEvent.setup());
     const dialog = await screen.findByRole('dialog', { name: `Buy ${NAME}` }, { timeout: 20000 });
-    await within(dialog).findByText(strings['quote.dueNow']);
+    await within(dialog).findByText('You pay now');
     expect(within(dialog).getByRole('checkbox', { name: AGREE })).toBeTruthy();
     expect(within(dialog).queryByText(strings['quote.buyNotOpen'])).toBeNull();
     expect(within(dialog).queryByRole('button', { name: strings['quote.register'] })).toBeNull();

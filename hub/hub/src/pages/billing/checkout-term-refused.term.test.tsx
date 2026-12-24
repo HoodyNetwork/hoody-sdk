@@ -27,16 +27,19 @@ async function tabTo(p: PageSession, role: string, name?: RegExp): Promise<SemNo
   throw new Error(`no ${role} ${name ?? ''} reached by Tab (last: ${JSON.stringify(focused(p)?.role)} ${JSON.stringify(focused(p)?.name)})`);
 }
 
-test('80x24: the refusal is said, the term choice is back on Monthly, nothing throws', async () => {
-  s = await renderPage({ page: 'billing', path: '/billing?checkout=buy&plan=fam-plus&term=12', fx: 'checkout-term-refused', cols: 80, rows: 24 });
+// Only a terminal without the live gate sends a purchase (sample data; the live terminal hands it to the web Hub). 40 rows:
+// the message at the top and the focused term choice under the places are in view together.
+test('80x40: the refusal is said, the term choice is back on Monthly, nothing throws', async () => {
+  s = await renderPage({ page: 'billing', path: '/billing?checkout=buy&plan=fam-plus&term=12', fx: 'checkout-term-refused', cols: 80, rows: 40 });
   const p = s;
   await p.settle();
   await tabTo(p, 'checkbox');
   await p.keys.press('space');
-  await tabTo(p, 'button', /^Confirm/);
+  await tabTo(p, 'button', /^Buy Plus for /);
   await p.keys.press('return');
   const frame = await p.settle();
   expect(p.failures).toEqual([]);
   expect(frame.replace(/\s+/g, ' ')).toContain('That billing term is no longer available.');
   expect(frame).toMatch(/Monthly ▾/);
+  expect(focused(p)?.name).toMatch(/Billing term|Monthly/);
 }, 240_000);

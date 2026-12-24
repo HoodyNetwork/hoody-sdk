@@ -30,12 +30,17 @@
   justify-content: flex-end;
 }
 
-/* inspector */
+/* inspector: the pane's own inset, so the facts start under the key's name; on a phone the pane has none (kit
+   ListDetailPage --pane-inset) and they start on the page's edge like everything above them. A part's band runs to the
+   same edges as in a kit DetailBody. */
 .insp {
+  --part-bleed: var(--pane-page, max(var(--pane-inset, var(--sp-5)), var(--sp-2)));
+
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  padding: var(--sp-4);
+  padding-block: var(--sp-4);
+  padding-inline: var(--pane-inset, var(--sp-5));
 }
 .rightGroupRow {
   padding-block: var(--sp-1);
@@ -126,37 +131,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-}
-
-/* shared */
-.computerEntry + .computerEntry {
-  border-block-start: var(--bw) solid var(--hx-line-2);
-}
-.computer {
-  display: flex;
-  flex: 1;
-  min-inline-size: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1);
-  padding-block: var(--sp-1);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.computerName {
-  display: flex;
-  flex: 1 1 7rem;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.swatch {
-  flex: none;
-  inline-size: var(--icon-sm);
-  display: inline-flex;
-  justify-content: center;
-}
-.computerDetails {
-  flex: 2 1 14rem;
 }
 
 .panel:focus {

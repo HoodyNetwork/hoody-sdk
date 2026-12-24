@@ -14,7 +14,7 @@ const ROOTS = ['/', '/hoody'];
 const RECEIVED = ['/hoody/shares', '/hoody/containers'];
 const SYSTEM = ['/proc', '/sys', '/dev', '/boot', '/run', '/var/run'];
 
-/** The mirrored API rules, for api.contract.test.ts (it compares them with the API's own constants). */
+/** The API's rules for a shared path, as this page applies them. */
 export const SHARE_PATH_RULES = { maxLength: MAX_PATH_LENGTH, validChars: VALID_CHARS, roots: ROOTS, received: RECEIVED, system: SYSTEM } as const;
 
 const under = (path: string, root: string) => path === root || path.startsWith(root + '/');

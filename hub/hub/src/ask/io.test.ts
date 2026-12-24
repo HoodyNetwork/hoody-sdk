@@ -26,6 +26,9 @@ import * as logic from './logic';
 import * as attach from './attach';
 import * as attachio from './attachio';
 import * as pauseBus from './pauseBus';
+import * as run from './run';
+import * as runLine from './runLine';
+import * as columnText from './columnText';
 
 const T = { project: { id: 'a'.repeat(24) }, container: { id: 'b'.repeat(24) } } as never;
 it('a View request cannot be answered or skipped as a text question', () => {
@@ -136,23 +139,26 @@ describe('@ask/io is data.ts and logic.ts, plus the journal door the GitHub run 
     const files = ['attach', 'readFiles', 'revoke'];
     // The computer's pause_state, read-only: the bus's subscribe door, the one name a page may take from pauseBus.
     const pause = ['subscribePause'];
-    const want = new Set([...Object.keys(data), ...Object.keys(logic), ...journal, ...files, ...pause]);
+    // A workflow run in one line, as the chat says it, for a Bot's task (pages/bots): five functions that send nothing, named.
+    const runs = ['listedRun', 'runLine', 'runningWords', 'runsElsewhere', 'duration'];
+    const want = new Set([...Object.keys(data), ...Object.keys(logic), ...journal, ...files, ...pause, ...runs]);
     expect(new Set(Object.keys(io))).toEqual(want);
-    for (const [k, v] of Object.entries(io)) if (!journal.includes(k) && !files.includes(k) && !pause.includes(k)) expect(v).toBe((data as Record<string, unknown>)[k] ?? (logic as Record<string, unknown>)[k]);
+    for (const [k, v] of Object.entries(io)) if (!journal.includes(k) && !files.includes(k) && !pause.includes(k) && !runs.includes(k)) expect(v).toBe((data as Record<string, unknown>)[k] ?? (logic as Record<string, unknown>)[k]);
     expect({ ...(io.attach as object) }).toEqual({ ...attach });
     expect(io.readFiles).toBe(attachio.readFiles);
     expect(io.revoke).toBe(attachio.revoke);
     expect(io.subscribePause).toBe(pauseBus.subscribePause);
+    expect([io.listedRun, io.runLine, io.runningWords, io.runsElsewhere, io.duration]).toEqual([run.listedRun, runLine.runLine, runLine.runningWords, runLine.runsElsewhere, columnText.duration]);
     expect(Object.keys(io).filter((k) => k.toLowerCase().includes('pause'))).toEqual(['subscribePause']);
   });
   it('is what the alias @ask/io resolves to (tsconfig paths and vite resolve.alias)', async () => {
     expect(await import('@ask/io')).toBe(io);
   });
-  it('imports nothing but ./data, ./logic, the journal, the Bot message read (./recover), the attachment rules (./attach, ./attachio) and the pause bus (./pauseBus)', () => {
+  it('imports nothing but ./data, ./logic, the journal, the Bot message read (./recover), the attachment rules (./attach, ./attachio), the pause bus (./pauseBus) and a run\'s one line (./run, ./runLine, ./columnText)', () => {
     const text = readFileSync(join(import.meta.dirname, 'io.ts'), 'utf8');
     const specs = [...text.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
     expect(specs.length).toBeGreaterThan(0);
-    for (const s of specs) expect(['./data', './logic', './journal', './journal/pageReset', './recover', './attach', './attachio', './pauseBus']).toContain(s);
+    for (const s of specs) expect(['./data', './logic', './journal', './journal/pageReset', './recover', './attach', './attachio', './pauseBus', './run', './runLine', './columnText']).toContain(s);
     expect(text).not.toMatch(/\bimport\s*\(|require\(/);
   });
 });

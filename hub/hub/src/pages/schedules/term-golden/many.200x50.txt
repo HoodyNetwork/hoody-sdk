@@ -11,12 +11,12 @@
                        │    in 8 minutes                 ! sync-photos   Command                                                  Every 15 minutes             ✗ Failed                   [■ on ]     ⋯
 On atlas ▾             │    in 9 hours                     Nightly backup   Command                                               Every day at 02:00           ✓ Worked                   [■ on ]     ⋯
  Programs              │    in 13 hours                    nightly-digest   Script                                                Every day at 06:00           ✓ Worked                          −    ⋯
-▌Schedules             │    in 15 hours                    morning-check   Agent timer                                            Every day at 08:00           · In chat                  [■ on ]     ⋯
+▌Schedules             │    in 15 hours                    morning-check   Agent timer                                            Every day at 08:00           · Ran                      [■ on ]     ⋯
  Scripts               │    in 20 hours                  ! POST hooks.example.org   Web request                                   Weekdays at 09:00            ✗ Failed                   [■ on ]     ⋯
  Logs                  │    in 3 days                      rotate-logs   Command                                                  Every Monday at 03:30        ✓ Worked                   [■ on ]     ⋯
  Tunnels               │    in 9 days                      cleanup-tmp   Command                                                  Monthly on day 1 at 04:15    · Not run yet              [■ on ]     ⋯
  Notes                 │    Paused after failed runs     ! Unnamed loop   Agent loop                                              Every 1 hour                 ✗ Failed                   [□ off]     ⋯
- AI                    │    Script is turned off           archive   Script                                                       Monthly on day 1 at 00:00    ! Skipped                         −    ⋯
+ AI    Waiting for you │    Script is turned off           archive   Script                                                       Monthly on day 1 at 00:00    ! Skipped                         −    ⋯
  VMs                   │    Paused                         old-report   Command                                                   Weekdays at 07:00            ✓ Worked                   [□ off]     ⋯
                        │    Can't tell                     poll.sh   Hand-written                                                 Every 7 minutes              · No results                      −
                        │    At start                       warm-cache   Command                                                   When the computer starts     · Not run yet              [■ on ]     ⋯

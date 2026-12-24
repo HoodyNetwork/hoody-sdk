@@ -10,7 +10,6 @@ export const allow: PageAllow = {
     'settle.ts': true,
   },
   'literal.debt': {
-    'parts/CheckoutDrawer.tsx': 1,
     'parts/Funds.tsx': 1,
   },
   'noarg.allowed': {

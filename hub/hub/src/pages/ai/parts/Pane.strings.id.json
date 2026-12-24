@@ -52,7 +52,7 @@
   "group.yesterday": "Kemarin",
   "group.week": "7 hari terakhir",
   "group.older": "Lebih lama",
-  "group.needsCover": "Mencakup chat yang ditangani gateway web agen ini, yaitu chat yang dibuka di Hub atau klien web lain. Chat yang hanya berjalan di aplikasi terminal tidak tercantum.",
+  "group.needsCover": "Mencakup chat yang ditangani gateway web agen ini, yaitu chat yang dibuka di Hub atau klien web lain.",
   "group.needsMore": "Masih ada yang menunggu · ",
   "group.needsMoreShow": "Tampilkan chat lain yang menunggu",
   "group.needsUnknown": "Chat yang menunggu tidak dapat diperiksa · ",

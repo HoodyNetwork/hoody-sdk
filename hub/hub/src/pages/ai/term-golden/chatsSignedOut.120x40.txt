@@ -16,7 +16,7 @@ On atlas ▾             │  Show all computers
  Logs                  │
  Tunnels               │
  Notes                 │
-▌AI                    │
+▌AI    Waiting for you │
  VMs                   │
                        │
                        │

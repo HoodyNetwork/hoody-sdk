@@ -1,5 +1,5 @@
 {
- "about": "The user /mail routes of the Hoody API, for contract.test.ts. \"routes\" (method + path, query, body and the declared 2xx answer schemas) is copied from the API's openapi.json by the refresh mode of contract.test.ts. \"answers\" and \"answerOf\" are kept by hand from the API and mail store sources: the page's own shapes, which contract.test.ts holds to the declared answers (same value sets, no field the API does not declare).",
+ "about": "The user /mail routes of the Hoody API, for contract.test.ts. \"routes\" (method + path, query, body and the declared 2xx answer schemas) is copied from the API's openapi.json by the refresh mode of contract.test.ts. \"answers\" and \"answerOf\" are kept by hand: the page's own shapes, which contract.test.ts holds to the declared answers (same value sets, no field the API does not declare).",
  "routes": {
   "GET /mail/account": {
    "query": {},
@@ -379,6 +379,11 @@
      "type": "string",
      "maxLength": 9999,
      "pattern": "^([0-9a-f]{24}(,[0-9a-f]{24}){0,399})?$"
+    },
+    "address_ids": {
+     "type": "string",
+     "maxLength": 9999,
+     "pattern": "^([0-9a-f]{24}(,[0-9a-f]{24}){0,399})?$"
     }
    },
    "body": {
@@ -519,6 +524,11 @@
      "type": "string",
      "maxLength": 9999,
      "pattern": "^([0-9a-f]{24}(,[0-9a-f]{24}){0,399})?$"
+    },
+    "address_ids": {
+     "type": "string",
+     "maxLength": 9999,
+     "pattern": "^([0-9a-f]{24}(,[0-9a-f]{24}){0,399})?$"
     }
    },
    "body": {
@@ -656,6 +666,11 @@
      "type": "boolean"
     },
     "mailbox_ids": {
+     "type": "string",
+     "maxLength": 9999,
+     "pattern": "^([0-9a-f]{24}(,[0-9a-f]{24}){0,399})?$"
+    },
+    "address_ids": {
      "type": "string",
      "maxLength": 9999,
      "pattern": "^([0-9a-f]{24}(,[0-9a-f]{24}){0,399})?$"
@@ -932,7 +947,8 @@
      },
      "expires_at": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 253402300799
      },
      "otp_code": {
       "type": "string",
@@ -1112,6 +1128,7 @@
      "expires_at": {
       "type": "integer",
       "minimum": 1,
+      "maximum": 253402300799,
       "nullable": true
      },
      "otp_code": {
@@ -2560,6 +2577,13 @@
             "paused"
            ]
           },
+          "paused_destination_ids": {
+           "type": "array",
+           "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+           }
+          },
           "created_at": {
            "type": "integer"
           },
@@ -2577,6 +2601,7 @@
           "filter",
           "state",
           "effective_state",
+          "paused_destination_ids",
           "created_at",
           "updated_at"
          ]
@@ -2725,6 +2750,13 @@
          "paused"
         ]
        },
+       "paused_destination_ids": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^[0-9a-f]{24}$"
+        }
+       },
        "created_at": {
         "type": "integer"
        },
@@ -2742,6 +2774,7 @@
        "filter",
        "state",
        "effective_state",
+       "paused_destination_ids",
        "created_at",
        "updated_at"
       ]
@@ -2791,6 +2824,23 @@
       "type": "string",
       "minLength": 6,
       "maxLength": 64
+     },
+     "expect_mode": {
+      "type": "string",
+      "enum": [
+       "keep_copy",
+       "forward_only"
+      ]
+     },
+     "expect_destination_ids": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{24}$"
+      }
      }
     }
    },
@@ -2867,6 +2917,13 @@
          "paused"
         ]
        },
+       "paused_destination_ids": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^[0-9a-f]{24}$"
+        }
+       },
        "created_at": {
         "type": "integer"
        },
@@ -2884,6 +2941,7 @@
        "filter",
        "state",
        "effective_state",
+       "paused_destination_ids",
        "created_at",
        "updated_at"
       ]
@@ -3599,7 +3657,6 @@
       "timeout",
       "connect_error",
       "tls_error",
-      "refused_target",
       "invalid_answer",
       "hook_unavailable",
       "skipped_stale",
@@ -3607,6 +3664,7 @@
       "skipped_quota",
       "skipped_timeout",
       "skipped_paused",
+      "skipped_dns",
       "pending"
      ]
     },
@@ -3662,7 +3720,6 @@
             "timeout",
             "connect_error",
             "tls_error",
-            "refused_target",
             "invalid_answer",
             "hook_unavailable",
             "skipped_stale",
@@ -3670,6 +3727,7 @@
             "skipped_quota",
             "skipped_timeout",
             "skipped_paused",
+            "skipped_dns",
             "pending"
            ]
           },
@@ -4026,6 +4084,25 @@
             }
            ]
           },
+          "retention_effective_days": {
+           "anyOf": [
+            {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 36500
+            },
+            {
+             "type": "string",
+             "enum": [
+              "none"
+             ]
+            }
+           ]
+          },
+          "retention_pending_purge_at": {
+           "type": "integer",
+           "nullable": true
+          },
           "trash_days": {
            "type": "integer",
            "nullable": true
@@ -4249,6 +4326,25 @@
          }
         ]
        },
+       "retention_effective_days": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 36500
+         },
+         {
+          "type": "string",
+          "enum": [
+           "none"
+          ]
+         }
+        ]
+       },
+       "retention_pending_purge_at": {
+        "type": "integer",
+        "nullable": true
+       },
        "trash_days": {
         "type": "integer",
         "nullable": true
@@ -4421,6 +4517,25 @@
          }
         ]
        },
+       "retention_effective_days": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 36500
+         },
+         {
+          "type": "string",
+          "enum": [
+           "none"
+          ]
+         }
+        ]
+       },
+       "retention_pending_purge_at": {
+        "type": "integer",
+        "nullable": true
+       },
        "trash_days": {
         "type": "integer",
         "nullable": true
@@ -4505,7 +4620,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "minimum": 1
+        "minimum": 1,
+        "maximum": 36500
        },
        {
         "type": "string",
@@ -4548,6 +4664,10 @@
       "type": "string",
       "pattern": "^[0-9A-F]{40,64}$",
       "nullable": true
+     },
+     "if_revision": {
+      "type": "integer",
+      "minimum": 0
      },
      "otp_code": {
       "type": "string",
@@ -4661,6 +4781,25 @@
           ]
          }
         ]
+       },
+       "retention_effective_days": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 36500
+         },
+         {
+          "type": "string",
+          "enum": [
+           "none"
+          ]
+         }
+        ]
+       },
+       "retention_pending_purge_at": {
+        "type": "integer",
+        "nullable": true
        },
        "trash_days": {
         "type": "integer",
@@ -4830,9 +4969,7 @@
    "body": {
     "type": "object",
     "additionalProperties": false,
-    "required": [
-     "enabled_in"
-    ],
+    "minProperties": 1,
     "properties": {
      "enabled_in": {
       "type": "boolean"
@@ -4926,9 +5063,7 @@
    "body": {
     "type": "object",
     "additionalProperties": false,
-    "required": [
-     "enabled_in"
-    ],
+    "minProperties": 1,
     "properties": {
      "enabled_in": {
       "type": "boolean"
@@ -5056,7 +5191,6 @@
          "spam",
          "quarantine",
          "delete",
-         "wake",
          "not_run"
         ]
        },
@@ -5116,13 +5250,17 @@
        },
        "content_type": {
         "type": "string"
+       },
+       "expires_at": {
+        "type": "integer"
        }
       },
       "required": [
        "upload_id",
        "size_bytes",
        "filename",
-       "content_type"
+       "content_type",
+       "expires_at"
       ]
      }
     }
@@ -5130,6 +5268,77 @@
    "required": [
     "filename"
    ]
+  },
+  "GET /mail/mailboxes/{}/attachments": {
+   "query": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "required": [
+     "statusCode",
+     "message",
+     "data"
+    ],
+    "properties": {
+     "statusCode": {
+      "type": "integer"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "upload_id": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{24}$"
+          },
+          "size_bytes": {
+           "type": "integer"
+          },
+          "filename": {
+           "type": "string"
+          },
+          "created_at": {
+           "type": "integer"
+          },
+          "expires_at": {
+           "type": "integer"
+          },
+          "in_use": {
+           "type": "boolean"
+          },
+          "mine": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "upload_id",
+          "size_bytes",
+          "filename",
+          "created_at",
+          "expires_at",
+          "in_use",
+          "mine"
+         ]
+        }
+       },
+       "truncated": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "items",
+       "truncated"
+      ]
+     }
+    }
+   }
   },
   "DELETE /mail/mailboxes/{}/attachments/{}": {
    "query": {},
@@ -5487,8 +5696,6 @@
       "required": [
        "mailbox_id",
        "enabled",
-       "subject",
-       "body_text",
        "starts_at",
        "ends_at",
        "once_per_sender_days",
@@ -5516,6 +5723,10 @@
       ]
      },
      "since": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "before": {
       "type": "integer",
       "minimum": 0
      },
@@ -5896,6 +6107,12 @@
         "type": "string",
         "nullable": true
        },
+       "reply_to_list": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
        "rfc_message_id": {
         "type": "string",
         "nullable": true
@@ -5906,6 +6123,9 @@
        },
        "text": {
         "type": "string"
+       },
+       "text_clipped": {
+        "type": "boolean"
        },
        "has_html": {
         "type": "boolean"
@@ -6287,6 +6507,10 @@
      "data": {
       "type": "object",
       "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
        "send_id": {
         "type": "string",
         "pattern": "^[0-9a-f]{24}$"
@@ -6351,6 +6575,7 @@
        }
       },
       "required": [
+       "id",
        "send_id",
        "state",
        "unconfirmed",
@@ -6374,6 +6599,9 @@
     ],
     "properties": {
      "reply_all": {
+      "type": "boolean"
+     },
+     "reply_to_all": {
       "type": "boolean"
      },
      "text": {
@@ -6438,6 +6666,10 @@
      "data": {
       "type": "object",
       "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
        "send_id": {
         "type": "string",
         "pattern": "^[0-9a-f]{24}$"
@@ -6502,6 +6734,7 @@
        }
       },
       "required": [
+       "id",
        "send_id",
        "state",
        "unconfirmed",
@@ -7006,6 +7239,25 @@
          }
         ]
        },
+       "retention_effective_days": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 36500
+         },
+         {
+          "type": "string",
+          "enum": [
+           "none"
+          ]
+         }
+        ]
+       },
+       "retention_pending_purge_at": {
+        "type": "integer",
+        "nullable": true
+       },
        "trash_days": {
         "type": "integer",
         "nullable": true
@@ -7161,6 +7413,10 @@
      "data": {
       "type": "object",
       "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
        "send_id": {
         "type": "string",
         "pattern": "^[0-9a-f]{24}$"
@@ -7225,6 +7481,7 @@
        }
       },
       "required": [
+       "id",
        "send_id",
        "state",
        "unconfirmed",
@@ -7260,6 +7517,10 @@
      "data": {
       "type": "object",
       "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
        "send_id": {
         "type": "string",
         "pattern": "^[0-9a-f]{24}$"
@@ -7324,6 +7585,7 @@
        }
       },
       "required": [
+       "id",
        "send_id",
        "state",
        "unconfirmed",
@@ -7339,7 +7601,8 @@
   "GET /mail/mailboxes/{}/threads/{}": {
    "query": {
     "cursor": {
-     "type": "string"
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_-]{1,200}$"
     }
    },
    "body": null,
@@ -7458,7 +7721,8 @@
        }
       },
       "required": [
-       "items"
+       "items",
+       "next_cursor"
       ]
      }
     }
@@ -7534,6 +7798,21 @@
     },
     "has_attachments": {
      "type": "boolean"
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "submitting",
+      "held",
+      "queued",
+      "deferred",
+      "sent",
+      "partially_failed",
+      "bounced",
+      "blocked",
+      "failed",
+      "canceled"
+     ]
     },
     "status": {
      "type": "string",
@@ -7732,6 +8011,17 @@
         "message_id": {
          "type": "string",
          "pattern": "^[0-9A-Za-z_-]{1,64}$"
+        },
+        "from_folder": {
+         "type": "string",
+         "enum": [
+          "inbox",
+          "archive",
+          "held",
+          "spam",
+          "sent",
+          "trash"
+         ]
         }
        }
       }
@@ -7771,6 +8061,9 @@
            "type": "string"
           },
           "error": {
+           "type": "string"
+          },
+          "message": {
            "type": "string"
           }
          },
@@ -8046,6 +8339,830 @@
     }
    }
   },
+  "GET /mail/plans": {
+   "query": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "required": [
+     "statusCode",
+     "message",
+     "data"
+    ],
+    "properties": {
+     "statusCode": {
+      "type": "integer"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "tiers": {
+        "type": "object",
+        "properties": {
+         "no_server": {
+          "type": "object",
+          "properties": {
+           "subdomain_granted": {
+            "type": "boolean"
+           },
+           "max_mailboxes": {
+            "type": "integer"
+           },
+           "max_base_addresses": {
+            "type": "integer"
+           },
+           "custom_domains_allowed": {
+            "type": "boolean"
+           },
+           "max_custom_domains": {
+            "type": "integer"
+           },
+           "catch_all_allowed": {
+            "type": "boolean"
+           },
+           "plus_addressing_allowed": {
+            "type": "boolean"
+           },
+           "max_aliases": {
+            "type": "integer"
+           },
+           "max_throwaways": {
+            "type": "integer"
+           },
+           "sending_mode": {
+            "type": "string",
+            "enum": [
+             "none",
+             "internal_only",
+             "reply_only",
+             "full"
+            ]
+           },
+           "sends_per_account_per_day": {
+            "type": "integer"
+           },
+           "sends_per_mailbox_per_day": {
+            "type": "integer"
+           },
+           "recipients_per_message": {
+            "type": "integer"
+           },
+           "max_message_size_mb": {
+            "type": "integer"
+           },
+           "storage_per_mailbox_mb": {
+            "type": "integer"
+           },
+           "storage_per_account_mb": {
+            "type": "integer"
+           },
+           "retention_days_max": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "string",
+              "enum": [
+               "none"
+              ]
+             }
+            ]
+           },
+           "trash_days": {
+            "type": "integer"
+           },
+           "max_hooks": {
+            "type": "integer"
+           },
+           "ai_filter_allowed": {
+            "type": "boolean"
+           },
+           "forwarding_allowed": {
+            "type": "boolean"
+           },
+           "max_forward_destinations": {
+            "type": "integer"
+           },
+           "auto_reply_allowed": {
+            "type": "boolean"
+           },
+           "sharing_allowed": {
+            "type": "boolean"
+           },
+           "send_ramp_start": {
+            "type": "integer",
+            "nullable": true
+           }
+          },
+          "required": [
+           "subdomain_granted",
+           "max_mailboxes",
+           "max_base_addresses",
+           "custom_domains_allowed",
+           "max_custom_domains",
+           "catch_all_allowed",
+           "plus_addressing_allowed",
+           "max_aliases",
+           "max_throwaways",
+           "sending_mode",
+           "sends_per_account_per_day",
+           "sends_per_mailbox_per_day",
+           "recipients_per_message",
+           "max_message_size_mb",
+           "storage_per_mailbox_mb",
+           "storage_per_account_mb",
+           "retention_days_max",
+           "trash_days",
+           "max_hooks",
+           "ai_filter_allowed",
+           "forwarding_allowed",
+           "max_forward_destinations",
+           "auto_reply_allowed",
+           "sharing_allowed",
+           "send_ramp_start"
+          ]
+         },
+         "free": {
+          "type": "object",
+          "properties": {
+           "subdomain_granted": {
+            "type": "boolean"
+           },
+           "max_mailboxes": {
+            "type": "integer"
+           },
+           "max_base_addresses": {
+            "type": "integer"
+           },
+           "custom_domains_allowed": {
+            "type": "boolean"
+           },
+           "max_custom_domains": {
+            "type": "integer"
+           },
+           "catch_all_allowed": {
+            "type": "boolean"
+           },
+           "plus_addressing_allowed": {
+            "type": "boolean"
+           },
+           "max_aliases": {
+            "type": "integer"
+           },
+           "max_throwaways": {
+            "type": "integer"
+           },
+           "sending_mode": {
+            "type": "string",
+            "enum": [
+             "none",
+             "internal_only",
+             "reply_only",
+             "full"
+            ]
+           },
+           "sends_per_account_per_day": {
+            "type": "integer"
+           },
+           "sends_per_mailbox_per_day": {
+            "type": "integer"
+           },
+           "recipients_per_message": {
+            "type": "integer"
+           },
+           "max_message_size_mb": {
+            "type": "integer"
+           },
+           "storage_per_mailbox_mb": {
+            "type": "integer"
+           },
+           "storage_per_account_mb": {
+            "type": "integer"
+           },
+           "retention_days_max": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "string",
+              "enum": [
+               "none"
+              ]
+             }
+            ]
+           },
+           "trash_days": {
+            "type": "integer"
+           },
+           "max_hooks": {
+            "type": "integer"
+           },
+           "ai_filter_allowed": {
+            "type": "boolean"
+           },
+           "forwarding_allowed": {
+            "type": "boolean"
+           },
+           "max_forward_destinations": {
+            "type": "integer"
+           },
+           "auto_reply_allowed": {
+            "type": "boolean"
+           },
+           "sharing_allowed": {
+            "type": "boolean"
+           },
+           "send_ramp_start": {
+            "type": "integer",
+            "nullable": true
+           }
+          },
+          "required": [
+           "subdomain_granted",
+           "max_mailboxes",
+           "max_base_addresses",
+           "custom_domains_allowed",
+           "max_custom_domains",
+           "catch_all_allowed",
+           "plus_addressing_allowed",
+           "max_aliases",
+           "max_throwaways",
+           "sending_mode",
+           "sends_per_account_per_day",
+           "sends_per_mailbox_per_day",
+           "recipients_per_message",
+           "max_message_size_mb",
+           "storage_per_mailbox_mb",
+           "storage_per_account_mb",
+           "retention_days_max",
+           "trash_days",
+           "max_hooks",
+           "ai_filter_allowed",
+           "forwarding_allowed",
+           "max_forward_destinations",
+           "auto_reply_allowed",
+           "sharing_allowed",
+           "send_ramp_start"
+          ]
+         },
+         "paid": {
+          "type": "object",
+          "properties": {
+           "subdomain_granted": {
+            "type": "boolean"
+           },
+           "max_mailboxes": {
+            "type": "integer"
+           },
+           "max_base_addresses": {
+            "type": "integer"
+           },
+           "custom_domains_allowed": {
+            "type": "boolean"
+           },
+           "max_custom_domains": {
+            "type": "integer"
+           },
+           "catch_all_allowed": {
+            "type": "boolean"
+           },
+           "plus_addressing_allowed": {
+            "type": "boolean"
+           },
+           "max_aliases": {
+            "type": "integer"
+           },
+           "max_throwaways": {
+            "type": "integer"
+           },
+           "sending_mode": {
+            "type": "string",
+            "enum": [
+             "none",
+             "internal_only",
+             "reply_only",
+             "full"
+            ]
+           },
+           "sends_per_account_per_day": {
+            "type": "integer"
+           },
+           "sends_per_mailbox_per_day": {
+            "type": "integer"
+           },
+           "recipients_per_message": {
+            "type": "integer"
+           },
+           "max_message_size_mb": {
+            "type": "integer"
+           },
+           "storage_per_mailbox_mb": {
+            "type": "integer"
+           },
+           "storage_per_account_mb": {
+            "type": "integer"
+           },
+           "retention_days_max": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "string",
+              "enum": [
+               "none"
+              ]
+             }
+            ]
+           },
+           "trash_days": {
+            "type": "integer"
+           },
+           "max_hooks": {
+            "type": "integer"
+           },
+           "ai_filter_allowed": {
+            "type": "boolean"
+           },
+           "forwarding_allowed": {
+            "type": "boolean"
+           },
+           "max_forward_destinations": {
+            "type": "integer"
+           },
+           "auto_reply_allowed": {
+            "type": "boolean"
+           },
+           "sharing_allowed": {
+            "type": "boolean"
+           },
+           "send_ramp_start": {
+            "type": "integer",
+            "nullable": true
+           }
+          },
+          "required": [
+           "subdomain_granted",
+           "max_mailboxes",
+           "max_base_addresses",
+           "custom_domains_allowed",
+           "max_custom_domains",
+           "catch_all_allowed",
+           "plus_addressing_allowed",
+           "max_aliases",
+           "max_throwaways",
+           "sending_mode",
+           "sends_per_account_per_day",
+           "sends_per_mailbox_per_day",
+           "recipients_per_message",
+           "max_message_size_mb",
+           "storage_per_mailbox_mb",
+           "storage_per_account_mb",
+           "retention_days_max",
+           "trash_days",
+           "max_hooks",
+           "ai_filter_allowed",
+           "forwarding_allowed",
+           "max_forward_destinations",
+           "auto_reply_allowed",
+           "sharing_allowed",
+           "send_ramp_start"
+          ]
+         },
+         "bare_metal": {
+          "type": "object",
+          "properties": {
+           "subdomain_granted": {
+            "type": "boolean"
+           },
+           "max_mailboxes": {
+            "type": "integer"
+           },
+           "max_base_addresses": {
+            "type": "integer"
+           },
+           "custom_domains_allowed": {
+            "type": "boolean"
+           },
+           "max_custom_domains": {
+            "type": "integer"
+           },
+           "catch_all_allowed": {
+            "type": "boolean"
+           },
+           "plus_addressing_allowed": {
+            "type": "boolean"
+           },
+           "max_aliases": {
+            "type": "integer"
+           },
+           "max_throwaways": {
+            "type": "integer"
+           },
+           "sending_mode": {
+            "type": "string",
+            "enum": [
+             "none",
+             "internal_only",
+             "reply_only",
+             "full"
+            ]
+           },
+           "sends_per_account_per_day": {
+            "type": "integer"
+           },
+           "sends_per_mailbox_per_day": {
+            "type": "integer"
+           },
+           "recipients_per_message": {
+            "type": "integer"
+           },
+           "max_message_size_mb": {
+            "type": "integer"
+           },
+           "storage_per_mailbox_mb": {
+            "type": "integer"
+           },
+           "storage_per_account_mb": {
+            "type": "integer"
+           },
+           "retention_days_max": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "string",
+              "enum": [
+               "none"
+              ]
+             }
+            ]
+           },
+           "trash_days": {
+            "type": "integer"
+           },
+           "max_hooks": {
+            "type": "integer"
+           },
+           "ai_filter_allowed": {
+            "type": "boolean"
+           },
+           "forwarding_allowed": {
+            "type": "boolean"
+           },
+           "max_forward_destinations": {
+            "type": "integer"
+           },
+           "auto_reply_allowed": {
+            "type": "boolean"
+           },
+           "sharing_allowed": {
+            "type": "boolean"
+           },
+           "send_ramp_start": {
+            "type": "integer",
+            "nullable": true
+           }
+          },
+          "required": [
+           "subdomain_granted",
+           "max_mailboxes",
+           "max_base_addresses",
+           "custom_domains_allowed",
+           "max_custom_domains",
+           "catch_all_allowed",
+           "plus_addressing_allowed",
+           "max_aliases",
+           "max_throwaways",
+           "sending_mode",
+           "sends_per_account_per_day",
+           "sends_per_mailbox_per_day",
+           "recipients_per_message",
+           "max_message_size_mb",
+           "storage_per_mailbox_mb",
+           "storage_per_account_mb",
+           "retention_days_max",
+           "trash_days",
+           "max_hooks",
+           "ai_filter_allowed",
+           "forwarding_allowed",
+           "max_forward_destinations",
+           "auto_reply_allowed",
+           "sharing_allowed",
+           "send_ramp_start"
+          ]
+         }
+        },
+        "required": [
+         "no_server",
+         "free",
+         "paid",
+         "bare_metal"
+        ]
+       },
+       "paid_plans": {
+        "type": "object",
+        "properties": {
+         "plus": {
+          "type": "object",
+          "properties": {
+           "subdomain_granted": {
+            "type": "boolean"
+           },
+           "max_mailboxes": {
+            "type": "integer"
+           },
+           "max_base_addresses": {
+            "type": "integer"
+           },
+           "custom_domains_allowed": {
+            "type": "boolean"
+           },
+           "max_custom_domains": {
+            "type": "integer"
+           },
+           "catch_all_allowed": {
+            "type": "boolean"
+           },
+           "plus_addressing_allowed": {
+            "type": "boolean"
+           },
+           "max_aliases": {
+            "type": "integer"
+           },
+           "max_throwaways": {
+            "type": "integer"
+           },
+           "sending_mode": {
+            "type": "string",
+            "enum": [
+             "none",
+             "internal_only",
+             "reply_only",
+             "full"
+            ]
+           },
+           "sends_per_account_per_day": {
+            "type": "integer"
+           },
+           "sends_per_mailbox_per_day": {
+            "type": "integer"
+           },
+           "recipients_per_message": {
+            "type": "integer"
+           },
+           "max_message_size_mb": {
+            "type": "integer"
+           },
+           "storage_per_mailbox_mb": {
+            "type": "integer"
+           },
+           "storage_per_account_mb": {
+            "type": "integer"
+           },
+           "retention_days_max": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "string",
+              "enum": [
+               "none"
+              ]
+             }
+            ]
+           },
+           "trash_days": {
+            "type": "integer"
+           },
+           "max_hooks": {
+            "type": "integer"
+           },
+           "ai_filter_allowed": {
+            "type": "boolean"
+           },
+           "forwarding_allowed": {
+            "type": "boolean"
+           },
+           "max_forward_destinations": {
+            "type": "integer"
+           },
+           "auto_reply_allowed": {
+            "type": "boolean"
+           },
+           "sharing_allowed": {
+            "type": "boolean"
+           },
+           "send_ramp_start": {
+            "type": "integer",
+            "nullable": true
+           }
+          },
+          "required": [
+           "subdomain_granted",
+           "max_mailboxes",
+           "max_base_addresses",
+           "custom_domains_allowed",
+           "max_custom_domains",
+           "catch_all_allowed",
+           "plus_addressing_allowed",
+           "max_aliases",
+           "max_throwaways",
+           "sending_mode",
+           "sends_per_account_per_day",
+           "sends_per_mailbox_per_day",
+           "recipients_per_message",
+           "max_message_size_mb",
+           "storage_per_mailbox_mb",
+           "storage_per_account_mb",
+           "retention_days_max",
+           "trash_days",
+           "max_hooks",
+           "ai_filter_allowed",
+           "forwarding_allowed",
+           "max_forward_destinations",
+           "auto_reply_allowed",
+           "sharing_allowed",
+           "send_ramp_start"
+          ]
+         },
+         "pro": {
+          "type": "object",
+          "properties": {
+           "subdomain_granted": {
+            "type": "boolean"
+           },
+           "max_mailboxes": {
+            "type": "integer"
+           },
+           "max_base_addresses": {
+            "type": "integer"
+           },
+           "custom_domains_allowed": {
+            "type": "boolean"
+           },
+           "max_custom_domains": {
+            "type": "integer"
+           },
+           "catch_all_allowed": {
+            "type": "boolean"
+           },
+           "plus_addressing_allowed": {
+            "type": "boolean"
+           },
+           "max_aliases": {
+            "type": "integer"
+           },
+           "max_throwaways": {
+            "type": "integer"
+           },
+           "sending_mode": {
+            "type": "string",
+            "enum": [
+             "none",
+             "internal_only",
+             "reply_only",
+             "full"
+            ]
+           },
+           "sends_per_account_per_day": {
+            "type": "integer"
+           },
+           "sends_per_mailbox_per_day": {
+            "type": "integer"
+           },
+           "recipients_per_message": {
+            "type": "integer"
+           },
+           "max_message_size_mb": {
+            "type": "integer"
+           },
+           "storage_per_mailbox_mb": {
+            "type": "integer"
+           },
+           "storage_per_account_mb": {
+            "type": "integer"
+           },
+           "retention_days_max": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "type": "string",
+              "enum": [
+               "none"
+              ]
+             }
+            ]
+           },
+           "trash_days": {
+            "type": "integer"
+           },
+           "max_hooks": {
+            "type": "integer"
+           },
+           "ai_filter_allowed": {
+            "type": "boolean"
+           },
+           "forwarding_allowed": {
+            "type": "boolean"
+           },
+           "max_forward_destinations": {
+            "type": "integer"
+           },
+           "auto_reply_allowed": {
+            "type": "boolean"
+           },
+           "sharing_allowed": {
+            "type": "boolean"
+           },
+           "send_ramp_start": {
+            "type": "integer",
+            "nullable": true
+           }
+          },
+          "required": [
+           "subdomain_granted",
+           "max_mailboxes",
+           "max_base_addresses",
+           "custom_domains_allowed",
+           "max_custom_domains",
+           "catch_all_allowed",
+           "plus_addressing_allowed",
+           "max_aliases",
+           "max_throwaways",
+           "sending_mode",
+           "sends_per_account_per_day",
+           "sends_per_mailbox_per_day",
+           "recipients_per_message",
+           "max_message_size_mb",
+           "storage_per_mailbox_mb",
+           "storage_per_account_mb",
+           "retention_days_max",
+           "trash_days",
+           "max_hooks",
+           "ai_filter_allowed",
+           "forwarding_allowed",
+           "max_forward_destinations",
+           "auto_reply_allowed",
+           "sharing_allowed",
+           "send_ramp_start"
+          ]
+         }
+        },
+        "required": [
+         "plus",
+         "pro"
+        ]
+       },
+       "plans": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "enum": [
+            "no_server",
+            "free_server",
+            "subserver_plan",
+            "server_rental"
+           ]
+          },
+          "tier": {
+           "type": "string",
+           "enum": [
+            "no_server",
+            "free",
+            "paid",
+            "bare_metal"
+           ]
+          }
+         },
+         "required": [
+          "kind",
+          "tier"
+         ]
+        }
+       }
+      },
+      "required": [
+       "tiers",
+       "paid_plans",
+       "plans"
+      ]
+     }
+    }
+   }
+  },
   "GET /mail/platform-domains": {
    "query": {},
    "body": null,
@@ -8112,7 +9229,7 @@
    "query": {
     "route": {
      "type": "string",
-     "maxLength": 16
+     "maxLength": 40
     },
     "key": {
      "type": "string",
@@ -8296,6 +9413,11 @@
      "note": {
       "type": "string",
       "maxLength": 200
+     },
+     "otp_code": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 64
      }
     }
    },
@@ -8356,7 +9478,18 @@
   },
   "DELETE /mail/sender-rules/{}": {
    "query": {},
-   "body": null,
+   "body": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "otp_code": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 64
+     }
+    },
+    "nullable": true
+   },
    "answer": {
     "type": "object",
     "required": [
@@ -8580,8 +9713,39 @@
        "updated_at": {
         "type": "integer"
        },
+       "unconfirmed": {
+        "type": "boolean"
+       },
        "block_reason": {
         "type": "string",
+        "nullable": true
+       },
+       "sent_copy": {
+        "type": "object",
+        "properties": {
+         "state": {
+          "type": "string",
+          "enum": [
+           "failed"
+          ]
+         },
+         "reason": {
+          "type": "string",
+          "enum": [
+           "mailbox_full",
+           "refused",
+           "expired"
+          ]
+         },
+         "at": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "state",
+         "reason",
+         "at"
+        ],
         "nullable": true
        },
        "recipients": {
@@ -8655,7 +9819,9 @@
        "size_bytes",
        "created_at",
        "updated_at",
+       "unconfirmed",
        "block_reason",
+       "sent_copy",
        "recipients"
       ]
      }
@@ -8682,6 +9848,10 @@
      "data": {
       "type": "object",
       "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
        "send_id": {
         "type": "string",
         "pattern": "^[0-9a-f]{24}$"
@@ -8746,6 +9916,7 @@
        }
       },
       "required": [
+       "id",
        "send_id",
        "state",
        "unconfirmed",
@@ -8862,6 +10033,12 @@
     "cursor": {
      "type": "string",
      "maxLength": 128
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 200,
+     "default": 200
     }
    },
    "body": null,
@@ -8955,6 +10132,21 @@
     },
     "has_attachments": {
      "type": "boolean"
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "submitting",
+      "held",
+      "queued",
+      "deferred",
+      "sent",
+      "partially_failed",
+      "bounced",
+      "blocked",
+      "failed",
+      "canceled"
+     ]
     },
     "status": {
      "type": "string",
@@ -11983,6 +13175,7 @@
    "type": "object",
    "required": [
     "content_type",
+    "expires_at",
     "filename",
     "size_bytes",
     "upload_id"
@@ -12001,6 +13194,10 @@
     },
     "content_type": {
      "type": "string"
+    },
+    "expires_at": {
+     "type": "integer",
+     "minimum": 0
     }
    },
    "additionalProperties": false
@@ -12008,12 +13205,17 @@
   "sendAnswer": {
    "type": "object",
    "required": [
+    "id",
     "recipients",
     "send_id",
     "state",
     "unconfirmed"
    ],
    "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{24}$"
+    },
     "send_id": {
      "type": "string",
      "pattern": "^[0-9a-f]{24}$"
@@ -12177,11 +13379,48 @@
     "mailbox_id",
     "recipient_count",
     "recipients",
+    "sent_copy",
     "size_bytes",
     "state",
+    "unconfirmed",
     "updated_at"
    ],
    "properties": {
+    "unconfirmed": {
+     "type": "boolean"
+    },
+    "sent_copy": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "required": [
+      "at",
+      "reason",
+      "state"
+     ],
+     "properties": {
+      "state": {
+       "type": "string",
+       "enum": [
+        "failed"
+       ]
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "mailbox_full",
+        "refused",
+        "expired"
+       ]
+      },
+      "at": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "additionalProperties": false
+    },
     "id": {
      "type": "string",
      "pattern": "^[0-9a-f]{24}$"
@@ -12337,6 +13576,20 @@
       "failing",
       "lost",
       "suspended"
+     ]
+    },
+    "catch_all_enabled": {
+     "type": "boolean"
+    },
+    "catch_all_mailbox_id": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string",
+       "pattern": "^[0-9a-f]{24}$"
+      }
      ]
     }
    },
@@ -12996,7 +14249,6 @@
       "timeout",
       "connect_error",
       "tls_error",
-      "refused_target",
       "invalid_answer",
       "hook_unavailable",
       "skipped_stale",
@@ -13004,6 +14256,7 @@
       "skipped_quota",
       "skipped_timeout",
       "skipped_paused",
+      "skipped_dns",
       "pending"
      ]
     },
@@ -13492,6 +14745,7 @@
     "filter",
     "id",
     "mode",
+    "paused_destination_ids",
     "source_id",
     "source_kind",
     "state",
@@ -13499,6 +14753,13 @@
     "updated_at"
    ],
    "properties": {
+    "paused_destination_ids": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{24}$"
+     }
+    },
     "id": {
      "type": "string",
      "pattern": "^[0-9a-f]{24}$"

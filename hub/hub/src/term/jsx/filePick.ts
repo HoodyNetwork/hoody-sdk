@@ -1,7 +1,7 @@
 // A file input in the terminal: there is no file picker, so a press on it (the page's own button calling `click()`) opens
 // one field for local paths, one per line (one only without `multiple`). Paths are taken as typed: a leading `~` is the
 // home folder, a relative path is read from the current folder; no globbing, no folder walk. Every path is checked before
-// anything is handed on: it must be a file this process can open, no larger than the web upload's own per-file limit.
+// anything is handed on: it must be a file this process can open, no larger than a terminal can send (PICK_MAX_BYTES).
 // The first path that fails is said in plain words and nothing is handed on. The files that pass reach the page's
 // `onChange` as the web's do (`target.files`), so what the page does with them (its own dialog, plan and sending) is the
 // web's, unchanged. The File objects stay backed by the files on disk (nothing is read here beyond the checks):
@@ -19,8 +19,9 @@ import { Text } from '../prim/Text';
 import strings from '../shell/strings.en.json';
 
 const GiB = 1024 ** 3;
-/** The most one file may be: the web upload's per-file limit (pages/files/upload.ts LIMITS.fileBytes; a test pins it). */
-export const PICK_MAX_BYTES = 10 * GiB;
+/** The most one file may be. Lower than the web upload's own limit (pages/files/upload.ts LIMITS.fileBytes): a terminal
+ *  sends a file from memory (term/app/live-wire.ts), three at a time, and Node digests no single piece of 2 GiB. */
+export const PICK_MAX_BYTES = GiB;
 
 type Key = keyof typeof strings;
 const fill = (key: Key, vars: Readonly<Record<string, string>> = {}): string => strings[key].replace(/\{\{(\w+)\}\}/g, (_m, n: string) => vars[n] ?? '');
@@ -49,10 +50,12 @@ export async function readPicked(text: string, opts: { multiple: boolean; maxByt
     }
     if (st.isDirectory()) return { ok: false, why: fill('filepick.folder', { path }) };
     if (!st.isFile()) return { ok: false, why: fill('filepick.notFile', { path }) };
-    if (st.size > max) return { ok: false, why: fill('filepick.tooBig', { path, max: `${Math.round((max / GiB) * 10) / 10} GiB` }) };
+    const tooBig: Picked = { ok: false, why: fill('filepick.tooBig', { path, max: `${Math.round((max / GiB) * 10) / 10} GiB` }) };
+    if (st.size > max) return tooBig;
     try { closeSync(openSync(full, 'r')); } catch { return { ok: false, why: fill('filepick.noAccess', { path }) }; }
     let blob: Blob;
     try { blob = await openAsBlob(full); } catch { return { ok: false, why: fill('filepick.noAccess', { path }) }; }
+    if (blob.size > max) return tooBig; // it grew since it was looked at
     files.push(new File([blob], basename(full), { lastModified: st.mtimeMs }));
   }
   return { ok: true, files };

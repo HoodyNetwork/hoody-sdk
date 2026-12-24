@@ -3,6 +3,11 @@
   min-width: 0;
 }
 
+/* After other content the trigger's own padding is part of the gap above it, not added to it. Folds in a row keep it. */
+:not(.disclosure) + .disclosure:not(.rowFold) {
+  margin-block-start: calc(-1 * var(--sp-2));
+}
+
 .heading {
   margin: 0;
   font: inherit;
@@ -28,8 +33,11 @@
   outline: none;
 }
 
+/* The glyph's drawing starts a third into its box: the box moves out by that, so the arrow stands on the text edge of the
+   headings around it. */
 .chevron {
   flex: none;
+  margin-inline-start: calc(-1 * var(--sp-1));
   margin-block-start: var(--sp-half);
   color: var(--hx-muted);
   transition: transform var(--dur-press) var(--ease-out);
@@ -65,7 +73,9 @@
 }
 
 .panel {
-  padding-inline-start: calc(var(--icon-sm) + var(--sp-2));
+  --part-bleed: var(--sp-2); /* inside a fold a part's band keeps to the fold's column, not to the card's edges */
+
+  padding-inline-start: calc(var(--icon-sm) + var(--sp-1)); /* under the title: the arrow's box less what it moved out */
 }
 
 /* Open, the body keeps the block rhythm: a Band and the actions under it never touch, with no Stack around them. Only
@@ -96,6 +106,11 @@
   font-size: var(--fs-sm);
 }
 
+/* The row's line height is its host's (24 px in an AI conversation): the arrow stands in the middle of the title's first line. */
+.rowFold .chevron {
+  margin-block-start: calc((1lh - var(--icon-sm)) / 2);
+}
+
 /* On a coarse pointer every trigger is a 44 px press (a heading fold such as "Details" drew 36): a finger needs the
    floor. The row fold is drawn at text height, so it states the floor again after its own rule. */
 @media (pointer: coarse) {
@@ -105,6 +120,17 @@
 
   .rowFold .trigger {
     min-block-size: var(--touch-min);
+  }
+
+  /* `centred` (opt-in; the Bot chat's log rows): a one-line row fold sits in the middle of its press, so the press adds
+     even room above and below the line (not all of it under the line, where it read as a gap at the end of a log row).
+     Every other row fold, and one with a description, stays start-aligned. */
+  .rowFoldCentred .trigger:not(:has(.description)) {
+    align-items: center;
+  }
+
+  .rowFoldCentred .trigger:not(:has(.description)) .chevron {
+    margin-block-start: 0;
   }
 }
 

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Upgrade a server                                                                     [× Close]
  Computers             │ 1 Choose plan │ 2 Review │ 3 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │ ▸ What you get
  Notes                 │
- AI                    │ This pays the difference until Nov 22, 2026. Then $29.00 a month from your wallet.
+ AI    Waiting for you │ This pays the difference until Nov 22, 2026. Then $29.00 a month from your wallet.
  VMs                   │ Swift Otter stays in Singapore. A server's location can't be changed.
                        │
                        │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to

@@ -75,7 +75,7 @@ export function NotifyHint({ kind, onGo, className }: NotifyHintProps) {
     else followPagePath(page, notifyPaths.learnSection(section), go);
   };
   const hint = (
-    <div className={cx(s.hint, className)} role="note" data-hub-notify-hint={kind}>
+    <div className={cx(s.hint, className)} role="note" data-acts="" data-hub-notify-hint={kind}>
       <Icon name="bell" size="sm" className={s.icon} />
       <span className={s.text}>
         {t(`hint.${kind}`)}

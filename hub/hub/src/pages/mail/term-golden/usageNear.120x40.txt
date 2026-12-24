@@ -4,37 +4,37 @@
  Files                 │   @ Addresses           │
  Bots                  │     Domains             │ ── Sending today ──────────────────────────────────────────────────█
 ▌Email               3 │     Forwarding          │ Emails sent today                              12 of 100 ██░░░░░░░░█
- Domains               │     Webhooks            │ ───────────────────────────────────────────────────────────────────█
+ Domains               │     Webhooks            │                                                                    █
  Board                 │     Senders             │                                                                    █
- Demo                  │  ▌  Usage               │                                                                    █
- Vault                 │                         │ Sent today per mailbox                                             █
-                       │   Inboxes               │ ada@hoody.email                                 4 of 250 █░░░░░░░░░█
-On atlas ▾             │   Aada@hoody.email2     │ ───────────────────────────────────────────────────────────────────█
- Programs              │   Awork@ada.hoody.ema…  │ work@ada.hoody.email                            4 of 250 █░░░░░░░░░█
- Schedules             │   Oorders@hoodymail.t…  │ ───────────────────────────────────────────────────────────────────█
- Scripts               │                         │ orders@hoodymail.test                           4 of 250 █░░░░░░░░░█
- Logs                  │                         │ ───────────────────────────────────────────────────────────────────█
- Tunnels               │                         │                                                                    ▀
- Notes                 │                         │ Your daily limit grows to 500 as long as your mail isn't bounced or
- AI                    │                         │ reported as spam.
- VMs                   │                         │
-                       │                         │ ── Storage ────────────────────────────────────────────────────────
-                       │                         │ Account storage                                         up to 10 GB
-                       │                         │ ───────────────────────────────────────────────────────────────────
-                       │                         │ Fast-reading space                      500 MB of 500 MB ██████████
-                       │                         │ ───────────────────────────────────────────────────────────────────
-                       │                         │
-Account                │                         │
- Plans & Billing       │                         │ Storage per mailbox
- Referrals             │                         │ ada@hoody.email                           174 MB of 2 GB █░░░░░░░░░
- Keys and tokens       │                         │ ───────────────────────────────────────────────────────────────────
- API                   │                         │ work@ada.hoody.email                          ● Almost at the limit
- Notifications      26 │                         │                                         1.9 GB of 2 GB ██████████ ✗
- Account               │                         │ ───────────────────────────────────────────────────────────────────
+ Demo                  │  ▌  Usage               │ Sent today per mailbox                                             █
+ Vault                 │                         │ ada@hoody.email                                 4 of 250 █░░░░░░░░░█
+                       │   Inboxes               │ work@ada.hoody.email                            4 of 250 █░░░░░░░░░█
+On atlas ▾             │   A ada@hoody.email  2  │ orders@hoodymail.test                           4 of 250 █░░░░░░░░░█
+ Programs              │   A work@ada.hoody.… 1  │                                                                    █
+ Schedules             │   O orders@hoodymail.…  │ Your daily limit grows to 500 as long as your mail isn't bounced or█
+ Scripts               │                         │ reported as spam.                                                  █
+ Logs                  │                         │                                                                    █
+ Tunnels               │                         │ ── Storage ────────────────────────────────────────────────────────█
+ Notes                 │                         │ Account storage     up to 10 GB                                    █
+ AI    Waiting for you │                         │ Fast-reading space                      500 MB of 500 MB ███████████
+ VMs                   │                         │                                                                    █
+                       │                         │                                                                    █
+                       │                         │ Storage per mailbox                                                █
+                       │                         │ ada@hoody.email                           174 MB of 2 GB █░░░░░░░░░█
+                       │                         │ work@ada.hoody.email                          ● Almost at the limit
+                       │                         │                                         1.9 GB of 2 GB ██████████ ✗
                        │                         │ orders@hoodymail.test                     174 MB of 2 GB █░░░░░░░░░
- + Rent servers        │                         │ ───────────────────────────────────────────────────────────────────
- Guide                 │                         │
- Support             2 │                         │ Recent mail kept ready to open. Being full is normal. The account
-                       │                         │ total is shown in All realms.
-hub.example.test       │                         │ [Show all realms]
+Account                │                         │
+ Plans & Billing       │                         │ Recent mail kept ready to open. Being full is normal. The account
+ Referrals             │                         │ total is shown in All realms.
+ Keys and tokens       │                         │ [Show all realms]
+ API                   │                         │
+ Notifications      26 │                         │ ── Addresses ──────────────────────────────────────────────────────
+ Account               │                         │ Mailboxes                                        3 of 10 ███░░░░░░░
+                       │                         │ Names on Hoody domains                            1 of 3 ████░░░░░░
+ + Rent servers        │                         │ Aliases                                                     Custom
+ Guide                 │                         │                                                 4 of 100 █░░░░░░░░░
+ Support             2 │                         │ Throwaways                                     61 of 300 ██░░░░░░░░
+                       │                         │ Throwaways today                                2 of 100 █░░░░░░░░░
+hub.example.test       │                         │ Custom domains                                    2 of 5 ████░░░░░░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

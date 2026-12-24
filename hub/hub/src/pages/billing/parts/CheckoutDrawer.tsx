@@ -16,7 +16,6 @@ import {
   Drawer,
   DrawerCancel,
   EmptyState,
-  ErrorDetails,
   ErrorState,
   Facts,
   FaqLink,
@@ -30,17 +29,14 @@ import {
   OutcomeBanner,
   PanelHint,
   ReasonButton,
+  ReasonLine,
   Row,
   RowNote,
-  Select,
   Skeleton,
   Stack,
   StatusLine,
-  TextButton,
-  flagged,
   formatDate,
   formatDateTime,
-  useFieldLock,
   useGo,
   usePathname,
   useSearch,
@@ -48,7 +44,7 @@ import {
   useStrings,
 } from '@kit';
 import type { ShowReceipt } from './Receipt';
-import { type MutableRefObject, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type CheckoutTarget,
   checkHeldAttempt,
@@ -77,10 +73,10 @@ import {
   useUnknownCheckouts,
   useUsage,
 } from '../data';
-import { type CheckoutKind, type CheckoutQuote, type CheckoutState, type QuoteLine, canClose, confirmFooter, failedNext, planInSubtitle, shortfall } from '../checkout-logic';
+import { type CheckoutKind, type CheckoutQuote, type CheckoutState, type QuoteLine, canClose, confirmFooter, failedNext, planInSubtitle, shortfall, walletOutdated } from '../checkout-logic';
 import type { CheckoutRenew, Listing, ReserveNewShown } from '../data';
-import { type SpecRow, cents, heldRef, pickHeld, refusedHere, subByWholeId, subHandleShared, subHandleShort, subPlaceName, freeName, hostLabel, planByHandle, planCard, planRows, subHandle, termName, upgradeAi, upgradeCandidates, validPlan } from '../logic';
-import { type PaidPlace, type PaidRegion, placeName } from '../plans-regions';
+import { type SpecRow, cents, heldRef, pickHeld, subByWholeId, subHandleShared, subHandleShort, subPlaceName, freeName, hostLabel, planByHandle, planCard, planRows, subHandle, termName, upgradeAi, upgradeCandidates, validPlan } from '../logic';
+import { placeName } from '../plans-regions';
 import { carriedReturn, links, returnPath, viewOf } from '../links';
 import { usePlace } from '../pagelinks';
 import type { RawPlan, RawSub, Word } from '../types';
@@ -91,7 +87,10 @@ import { useFunds } from './Funds';
 import { Resend, ResendHint, RetryIn } from './Resend';
 import { ReserveNew } from './ReserveNew';
 import { legalUrl } from './legal';
-import { LOC_RADIO_MAX } from './locationPicker';
+import { BuyDone, BuyItem, BuyPay, paidLater } from './BuyPlan';
+import buyStrings from './buy.strings.en.json';
+import { LOC_REFUSALS, type LocChoice, LocationAtCheckout, LocationField } from './LocationField';
+import { PlanTable } from './PlanTable';
 import { TermField } from './TermField';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 import strings from '../strings.en.json';
@@ -186,6 +185,7 @@ interface Frame {
  * runs the checkout. Every hook runs on every render, with a null target until the purchase is known.
  */
 function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, term: askedTerm, heldRef: ref, banned: pageBanned, onClose }: ResolverProps) {
+  const tb = useStrings(buyStrings);
   const marketPlace = usePlace('market');
   const computers = usePlace('computers');
   const support = usePlace('support');
@@ -267,9 +267,9 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
   // made before Add funds has no room any more ('reset'). The field says so.
   const [locNote, setLocNote] = useState<'dropped' | 'reset' | null>(null);
   // A page that sends no payment (the one-file Hub, the terminal) has no Confirm: the purchase is made in the web Hub,
-  // and so is its location. No choice is offered here (it could not be carried there), and no list is read for one.
+  // and so is its location. No choice is offered here (it could not be carried there); the list says how many there are.
   const handsOff = isStandalone() || moneyInWebHub();
-  const regionsRead = usePlanRegions(kind === 'buy' && ready && chosen && !handsOff ? chosen.id : null);
+  const regionsRead = usePlanRegions(kind === 'buy' && ready && chosen ? chosen.id : null);
   // Buy a plan: the billing term. The plan's own terms (the API's billing_terms, parsed); the one picked while the plan
   // sells it, else the link's, else the plan's first (shortest). None read: monthly, and no term is sent.
   // Terms the API refused for this plan (409 BILLING_TERM_NOT_AVAILABLE, at a quote or a purchase) are no choice any
@@ -360,6 +360,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
       : state.phase === 'quote_error' && state.quoteError?.code === 'BILLING_TERM_NOT_AVAILABLE'
         ? state.quoteError
         : null;
+  const consentBox = useRef<HTMLDivElement>(null);
   const termFocus = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!termRefusal) return;
@@ -575,8 +576,9 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
         // Suspended: no resend (it is a send); Check again stays, it only reads. A reservation without
         // Web Locks has no resend either (it cannot send: every write of its kept request needs a granted lock), so no
         // "charges up to" words are shown for it, as the page's canResend.
+        // Buying a plan: only once a Check again has answered and settled nothing, as in the drawer.
         onResend={
-          banned || lostRef || kind === 'rent' || (!market && !heldEntry) || (kind === 'reserve' && !commerceRules.buy.hasWebLocks())
+          banned || lostRef || (kind === 'buy' && heldRes?.check !== 'unknown') || kind === 'rent' || (!market && !heldEntry) || (kind === 'reserve' && !commerceRules.buy.hasWebLocks())
             ? null
             : (shown) => runHeld(true, shown)
         }
@@ -670,10 +672,19 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
     // from `state` only on a suspension, and Confirm is off then either way. Every kind's closed Confirm is the reasoned
     // one (`why`); the footer explains the lock unless the body already says why.
     const cf = confirmFooter(shown, banned, kind);
+    const onFunds = () => {
+      markResume(kind, target, subject || title);
+      setFundsNeed(kind === 'buy' && walletOutdated(state) ? 0 : shortfall(state.quote));
+      setFunds(true);
+    };
     // The standalone Hub sends no payment (shared.js refuses it unsent): this checkout is finished in the served Hub.
     const handoff = isStandalone() ? servedHubUrl(pathname + '?' + new URLSearchParams(search).toString()) : null;
+    // Buy a plan: the button says what it buys and what it costs now (the plan alone while no price is read).
+    const buyLabel = shown.quote && shown.phase === 'review'
+      ? tb('go', { plan: heading.lead, amount: cents(shown.quote.chargeCents) })
+      : tb('goNoPrice', { plan: heading.lead });
     const confirmLabel =
-      kind === 'upgrade' ? t('up.confirm') : kind === 'pay' ? t('subs.payConfirm') : kind === 'buy' ? t('buy.confirm') : t('mkt.confirmCta');
+      kind === 'upgrade' ? t('up.confirm') : kind === 'pay' ? t('subs.payConfirm') : kind === 'buy' ? buyLabel : t('mkt.confirmCta');
     const step = state.phase === 'review' || state.phase === 'quoting' || state.phase === 'quote_error' || state.phase === 'posting' ? 1 : 2;
     const stepNames =
       kind === 'upgrade' ? [t('co.steps.choose'), t('co.steps.review'), t('co.steps.confirm')] : [t('co.steps.review'), t('co.steps.confirm')];
@@ -681,7 +692,9 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
     // A single longer term has no picker. Name it without implying a monthly price.
     const subtitleDetail = kind === 'buy' && !heldTitle && !handsOff && listedTerms.length === 1 && termMonths !== null && termMonths > 1
       ? say(t, termName(termMonths))
-      : heading.tail;
+      // The plan list's price stands only when the price read says the same one: one purchase never shows two prices, and
+      // none is said before it is read.
+      : kind === 'buy' && shown.quote?.chargeCents !== chosen?.price_cents_per_month ? null : heading.tail;
     // Paid server limit reached: show a blocked state with a way out and no dead form below.
     const limitReached = shown.phase === 'review' && shown.quote?.blocked?.k === 'buy.limit';
     if (limitReached && shown.quote?.blocked) {
@@ -729,25 +742,26 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
         onReceipt: receipt.current,
         t,
         co,
+        consentBox,
+        walletFailed: balanceRead.error != null && !balanceRead.isFetching,
         state: shown,
         kind,
         heading,
         subject: shownSubject,
         days: target?.days ?? null,
-        onFunds: () => {
-          markResume(kind, target, subject || title);
-          setFundsNeed(shortfall(state.quote));
-          setFunds(true);
-        },
+        onFunds,
+        months: termMonths ?? 1,
         banned,
         freeServer,
         listing: lst,
         specs: (kind === 'buy' || kind === 'upgrade') && chosen ? planRows(chosen) : null,
         handoff,
         keptPlace: placeOfCode(co.keptRegion),
-        // Buy a plan's billing term and its location: two keyed slots, each kept mounted through quoting, a failed quote
-        // and the review (the same key at every step), so the focus stays on the term just picked while its price is read
-        // again. The term sits right above the money it changes; the location under What you get.
+        places: regionsRead,
+        chosenPlace: kind === 'buy' ? loc : null,
+        // Buy a plan's location and its billing term: two keyed slots, each kept mounted through quoting, a failed quote
+        // and the review (the same key at every step), so the focus stays on the choice just made while its price is read
+        // again. The location comes right under what is bought; the term right above the money it changes.
         term:
           kind !== 'buy' || heldTitle || handsOff ? null : listedTerms.length > 1 && termMonths !== null ? (
             <TermField
@@ -778,9 +792,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
           ) : null,
         location:
           kind !== 'buy' || heldTitle ? null : handsOff ? (
-            <Notice key="location" icon={null}>
-              {t('loc.atCheckout')}
-            </Notice>
+            <LocationAtCheckout key="location" read={regionsRead} />
           ) : (
             <LocationField
               key="location"
@@ -808,7 +820,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
       // The review steps use the kit Drawer's structured footer (reason line, Cancel, Confirm): on a phone the reason takes
       // its own row above the buttons. Every other step (and the hand-off, which has no Confirm) keeps its own footer.
       ...(reviewStep(shown.phase) && handoff === null && !moneyInWebHub()
-        ? { foot: reviewFooter({ t, co, total: !cf.disabled ? shown.quote?.lines.find((l) => l.strong) : undefined, disabled: cf.disabled, reason: cf.reason, why: cf.why, confirmLabel }) }
+        ? { foot: reviewFooter({ t, co, consentBox, onFunds, literal: kind === 'buy', total: !cf.disabled && kind !== 'buy' ? shown.quote?.lines.find((l) => l.strong) : undefined, disabled: cf.disabled, reason: cf.reason, why: cf.why, confirmLabel }) }
         : {
             footer: renderFooter({
               t,
@@ -1135,6 +1147,8 @@ function Steps({ names, current }: { names: string[]; current: number }) {
 }
 
 interface BodyProps {
+  /** The last read of the wallet failed (an older one may still be held). */
+  walletFailed: boolean;
   onReceipt?: ShowReceipt;
   t: T;
   co: ReturnType<typeof useCheckout>;
@@ -1144,6 +1158,8 @@ interface BodyProps {
   subject: string;
   days: number | null;
   onFunds: () => void;
+  /** Buy a plan: the billing term the price is asked for, in months. */
+  months: number;
   banned: boolean;
   /** The person's free server: a purchase adds a server and never removes it. */
   freeServer: string | null;
@@ -1161,204 +1177,16 @@ interface BodyProps {
   term: ReactNode;
   /** Buy a plan: the Location choice (one keyed element, so it stays mounted while a new price is read); else null. */
   location: ReactNode;
+  /** Buy a plan: its locations as they were read (the terminal's table says how many there are). */
+  places: ReturnType<typeof usePlanRegions>;
+  /** Buy a plan: the location chosen; null: Automatic (or another kind). */
+  chosenPlace: LocChoice | null;
   /** An upgrade: where the server is and stays, as a sentence; null when the subscription names no place. */
   stays: string | null;
   /** Buy a plan, outcome unknown: the kept request's location in words (what a resend asks for); null: none named. */
   keptPlace: string | null;
-}
-
-/** The location chosen at checkout: its region code, its name in words and its country (for the flag). */
-interface LocChoice {
-  code: string;
-  name: string;
-  country: string;
-}
-
-/** A location's label in the picker, the same for a listed place and for a choice the list no longer holds: its flag
- *  (kit flagged: nothing for no country) and its name. */
-const locLabel = (p: { country: string; name: string }): string => flagged(p.country, p.name);
-
-/** A purchase refused for its location (no room there, or anywhere for Automatic; or the location left the list). */
-const LOC_REFUSALS: ReadonlySet<string> = new Set(['loc.refusedFull', 'loc.refusedFullIn', 'loc.refusedAuto', 'loc.refusedUnknown']);
-
-/** "Location" values: Automatic, or a location of the list by its code (prefixed, so no code can read as Automatic). */
-const LOC_AUTO = 'auto';
-const locValue = (code: string): string => `r:${code}`;
-
-/**
- * Buy a plan's Location choice: "Automatic (best available)" (the default) and the plan's own locations, each as its
- * flag, city and country; one with no room for the plan now is listed, off, as "Full". Up to LOC_RADIO_MAX places every
- * one is in view (a radio list: Automatic first, with where it would place the server right now under it); more places,
- * and the terminal, use a Select. Under the field: where the server will be (the choice), or why it is back on Automatic.
- * After a refusal the field adds no line of its own (the refusal's Band says it). A list that cannot be read says so and
- * leaves Automatic (and a choice already made) with a Retry: it never blocks the purchase.
- */
-function LocationField({
-  value,
-  onChange,
-  read,
-  place,
-  note,
-  refused,
-  focusRef,
-  disabled,
-}: {
-  value: LocChoice | null;
-  onChange: (next: LocChoice | null) => void;
-  read: { data?: PaidRegion[]; isPending: boolean; isFetching: boolean; isError: boolean; error: unknown; refetch: () => unknown };
-  /** The quote's place: with Automatic, where the server would be placed right now. */
-  place: PaidPlace | null;
-  note: 'dropped' | 'reset' | null;
-  /** The purchase (or its price read) was just refused for the location shown: the Band says it, the field adds nothing. */
-  refused: boolean;
-  /** Set to "move the focus to the choice shown" (the picked radio, or the Select's button). */
-  focusRef: MutableRefObject<(() => void) | null>;
-  disabled: boolean;
-}) {
-  const t = useStrings(strings);
-  // A failed read offers no location (an earlier answer may be stale); the choice already made stays selectable.
-  const list = read.isError ? [] : (read.data ?? []);
-  const picked = value ? (list.find((r) => r.region === value.code) ?? null) : null;
-  const autoNow = !value && !refused && place ? t('loc.autoNow', { place: placeName(place) }) : null;
-  const places = [
-    ...(value && !picked ? [{ value: locValue(value.code), label: locLabel(value) }] : []),
-    ...list.map((r) => ({
-      value: locValue(r.region),
-      label: locLabel({ country: r.country, name: placeName(r) }),
-      ...(r.available ? {} : { isDisabled: true, description: t('loc.full') }),
-    })),
-  ];
-  const radios = places.length <= LOC_RADIO_MAX;
-  const allFull = !read.isError && list.length > 0 && !list.some((r) => r.available);
-  // Every place full: Automatic promises no room under its name (the field's line says none has room).
-  const options = [{ value: LOC_AUTO, label: t('loc.auto'), ...(radios && !allFull ? { description: autoNow ?? t('loc.autoHelp') } : {}) }, ...places];
-  const listed = new Map(list.map((r) => [locValue(r.region), r] as const));
-  // What the price read answered for, when it is another place than the one chosen: the line says what the answer
-  // says, never "will be in" the chosen one.
-  const elsewhere = value && place && place.region !== value.code ? place : null;
-  const description = value
-    ? refused
-      ? undefined
-      : picked && !picked.available
-        ? t('loc.fullNow')
-        : elsewhere
-          ? t('loc.answerSays', { place: placeName(elsewhere) })
-          : t('loc.chosen', { place: value.name })
-    : read.isPending && !read.isError
-      ? t('loc.loading')
-      : note
-        ? t(note === 'reset' ? 'loc.reset' : 'loc.dropped')
-        : allFull
-          ? t('plans.regionsFull')
-          : radios || refused
-            ? undefined
-            : (autoNow ?? t('loc.autoHelp'));
-  const choose = (v: string) => {
-    if (v === LOC_AUTO) return onChange(null);
-    // A location with no room is listed, never taken: whatever hands its value over, the choice stays as it was.
-    if (list.some((r) => locValue(r.region) === v && !r.available)) return;
-    const r = listed.get(v);
-    const kept = value && locValue(value.code) === v ? value : null;
-    onChange({ code: v.slice(2), name: r ? placeName(r) : (kept?.name ?? v.slice(2)), country: r?.country ?? kept?.country ?? '' });
-  };
-  const trigger = useRef<HTMLButtonElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  // A focus asked for while the field is still off (the refusal lands while the send still locks the form) waits until
-  // it is on.
-  const off = useFieldLock(disabled);
-  const wantFocus = useRef(false);
-  const focusNow = () => {
-    // The picked radio (the refused place); one the re-read turned Full is off, so the first radio that is on.
-    const on = Array.from(box.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? []).filter((r) => !r.disabled);
-    const el = radios ? (on.find((r) => r.checked) ?? on[0]) : trigger.current;
-    el?.focus();
-    // Taken when the document says so; a host without one (the terminal's nodes have no ownerDocument) took it with focus().
-    const doc = el?.ownerDocument;
-    wantFocus.current = !el || (!!doc && doc.activeElement !== el);
-  };
-  useEffect(() => {
-    focusRef.current = focusNow;
-    if (wantFocus.current && !off) focusNow();
-  });
-  useEffect(
-    () => () => {
-      focusRef.current = null;
-    },
-    [focusRef],
-  );
-  const selected = value ? locValue(value.code) : LOC_AUTO;
-  const unreadDetail = read.isError ? (
-    <div data-locations-unread="">
-      <Stack gap={2}>
-        <RowNote>{t('loc.listErr')}</RowNote>
-        <Row gap={2} align="center" wrap>
-          {!refusedHere(read.error) && (
-            <TextButton onPress={() => void read.refetch()}>
-              {t('action.tryAgain')}
-            </TextButton>
-          )}
-          <ErrorDetails error={read.error} mode="button" />
-        </Row>
-      </Stack>
-    </div>
-  ) : null;
-  const autoDetail = unreadDetail
-    ?? (read.isPending && !read.isError ? <RowNote>{t('loc.loading')}</RowNote> : null)
-    ?? (note ? <RowNote>{t(note === 'reset' ? 'loc.reset' : 'loc.dropped')}</RowNote> : null)
-    ?? (allFull ? <RowNote>{t('plans.regionsFull')}</RowNote> : null);
-  const chosenDetail = value && !refused
-    ? (
-        <RowNote>
-          {picked && !picked.available
-            ? t('loc.fullNow')
-            : elsewhere
-              ? t('loc.answerSays', { place: placeName(elsewhere) })
-              : t('loc.chosen', { place: value.name })}
-        </RowNote>
-      )
-    : null;
-  const selectedDetail = chosenDetail && unreadDetail
-    ? (
-        <Stack gap={2}>
-          {chosenDetail}
-          {unreadDetail}
-        </Stack>
-      )
-    : chosenDetail ?? unreadDetail ?? undefined;
-  const cardOptions: ChoiceCard<string>[] = [
-    {
-      value: LOC_AUTO,
-      name: t('loc.auto'),
-      line: !allFull && !read.isError ? (autoNow ?? t('loc.autoHelp')) : undefined,
-      detailWide: true,
-      detail: autoDetail ?? undefined,
-    },
-    ...(value && !picked
-      ? [{ value: locValue(value.code), name: locLabel(value), detailWide: true, detail: selectedDetail }]
-      : []),
-    ...list.map((r): ChoiceCard<string> => ({
-      value: locValue(r.region),
-      name: locLabel({ country: r.country, name: placeName(r) }),
-      isDisabled: !r.available,
-      cue: !r.available ? <RowNote>{t('loc.full')}</RowNote> : undefined,
-      detailWide: true,
-      detail: value?.code === r.region ? selectedDetail : undefined,
-    })),
-  ];
-  return (
-    <Stack gap={2}>
-      {radios ? (
-        <div ref={box}>
-          <ChoiceCards<string> label={t('loc.label')} value={selected} onChange={choose} options={cardOptions} isDisabled={disabled} />
-        </div>
-      ) : (
-        <>
-          <Select label={t('loc.label')} value={selected} onChange={choose} options={options} description={description} isDisabled={disabled} triggerRef={trigger} />
-          {unreadDetail}
-        </>
-      )}
-    </Stack>
-  );
+  /** The agreement's box: the footer's "tick the box first" leads to it. */
+  consentBox: RefObject<HTMLDivElement | null>;
 }
 
 /**
@@ -1409,20 +1237,12 @@ function PlanSpecs({ t, rows }: { t: T; rows: SpecRow[] }) {
   );
 }
 
-function OrderSummary({ t, kind, heading, days, adds, freeServer, total, warnings }: {
-  t: T; kind: CheckoutKind; heading: BodyProps['heading']; days: number | null; adds: Word | null; freeServer: string | null; total?: QuoteLine; warnings?: readonly Word[];
+/** What is paid, upgraded, rented or reserved (Buy a plan has its own plate: BuyPlan.tsx). */
+function OrderSummary({ t, kind, heading, days, freeServer, total, warnings }: {
+  t: T; kind: CheckoutKind; heading: BodyProps['heading']; days: number | null; freeServer: string | null; total?: QuoteLine; warnings?: readonly Word[];
 }) {
-  const tp = useStringParts(strings);
-  const freeLine = freeServer && kind !== 'pay' && kind !== 'upgrade'
-    ? kind === 'buy'
-      ? tp('keepsFree', { server: <b>{freeServer}</b> })
-      : t('mkt.keepsFree', { name: freeServer })
-    : null;
-  const subline = kind === 'buy'
-    ? adds
-      ? <>{say(t, adds)}{freeLine && <> {freeLine}</>}</>
-      : freeLine
-    : kind === 'pay' && heading.tail
+  const freeLine = freeServer && kind !== 'pay' && kind !== 'upgrade' ? t('mkt.keepsFree', { name: freeServer }) : null;
+  const subline = kind === 'pay' && heading.tail
       ? <bdi>{heading.lead}</bdi>
       : heading.tail || freeLine
         ? (
@@ -1435,7 +1255,7 @@ function OrderSummary({ t, kind, heading, days, adds, freeServer, total, warning
   return (
     <ReceiptHead
       tone="purchase"
-      icon={kind === 'rent' || kind === 'reserve' ? 'market' : kind === 'upgrade' ? 'arrow-up' : kind === 'pay' ? 'wallet' : 'hoody-virtual-server'}
+      icon={kind === 'rent' || kind === 'reserve' ? 'market' : kind === 'upgrade' ? 'arrow-up' : 'wallet'}
       label={t(kind === 'pay' ? 'switch.server' : kind === 'upgrade' ? 'up.to' : 'co.buyLabel')}
       value={kind === 'pay' && heading.tail ? heading.tail
         : (kind === 'rent' || kind === 'reserve') && days && days > 0 && Number.isSafeInteger(days)
@@ -1510,14 +1330,14 @@ function OrderMoney({ t, q, short, onFunds, lock }: {
  * The consent box. Terms of Service and Privacy Policy are said once, in the sentence itself: a link when the page knows
  * the address, else the words. A press on a link follows it and leaves the box as it was (kit Checkbox).
  */
-function Consent({ t, on, onChange, disabled }: { t: T; on: boolean; onChange: (v: boolean) => void; disabled: boolean }) {
+function Consent({ t, on, onChange, disabled, boxRef }: { t: T; on: boolean; onChange: (v: boolean) => void; disabled: boolean; boxRef: RefObject<HTMLDivElement | null> }) {
   const tp = useStringParts(strings);
   const termsUrl = legalUrl('terms');
   const privacyUrl = legalUrl('privacy');
   const terms = termsUrl ? <Link href={termsUrl}>{t('market.legalTerms')}</Link> : t('market.legalTerms');
   const privacy = privacyUrl ? <Link href={privacyUrl}>{t('market.legalPrivacy')}</Link> : t('market.legalPrivacy');
   return (
-    <div className={s.consent}>
+    <div ref={boxRef} className={s.consent}>
       <Checkbox isSelected={on} isDisabled={disabled} onChange={onChange} label={tp('co.agree', { terms, privacy })} />
     </div>
   );
@@ -1538,15 +1358,34 @@ function moneyRoute(kind: CheckoutKind) {
   return kind === 'buy' ? '/billing?view=plans' : '/billing?view=wallet';
 }
 
-function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onFunds, banned, freeServer, listing, specs, handoff, term, location, stays, keptPlace }: BodyProps): ReactNode {
-  const q = state.quote;
+/** Buying a plan in the terminal reads as on the web, what and how much first. Where to buy it stands in the footer, so it
+ *  is the last thing said and in view at every size. */
+const handoffInFoot = (kind: CheckoutKind): boolean => kind === 'buy' && moneyInWebHub();
+
+function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onFunds, months, banned, freeServer, listing, specs, handoff, term, location, places, chosenPlace, stays, keptPlace, consentBox, walletFailed }: BodyProps): ReactNode {
+  // Refused for the wallet, though the balance read before covered the price: that balance is out of date, so no amount of
+  // it is said (nor counted from it) until the newer one is read. The refusal's line offers Add funds meanwhile.
+  const outdated = kind === 'buy' && walletOutdated(state);
+  const q = outdated && state.quote ? { ...state.quote, balanceCents: null } : state.quote;
+  // Buying a plan in the terminal is one table (PlanTable.term.tsx) in place of the plates below: the same element in every
+  // step, so it stays as it is while a price is read. `children`: what stands in the price's place when it can't be read.
+  const table = handoffInFoot(kind)
+    ? (price: CheckoutQuote | 'reading' | null, children?: ReactNode) => (
+        <PlanTable key="table" plan={heading.lead} freeServer={freeServer} places={places} price={price} months={months} short={shortfall(q)} onFunds={banned || state.phase !== 'review' ? null : onFunds} specs={specs ?? []}>
+          {children}
+        </PlanTable>
+      )
+    : null;
+  // Buy a plan says what is bought first, then asks where it should be: both stay in view while a price is read. Every
+  // purchase of a plan adds a server (co.newServer), so the plate says it before the quote does.
+  const buying = kind === 'buy' ? <BuyItem key="item" plan={heading.lead} adds={{ k: 'co.newServer' }} freeServer={freeServer} /> : null;
   // The standalone hand-off does not wait on the price: the footer has no Confirm while quoting or after a failed quote
   // either, so the band and its link are drawn on those steps too.
   // The live terminal sends no payment either (moneyHandoff.term.tsx): the steps with no Confirm (review, quoting, quote
   // error) say so and give the web Hub's address. Never beside a send in flight (posting, reconciling): its "nothing was
   // sent" would contradict it.
   const noSendStep = state.phase === 'review' || state.phase === 'quoting' || state.phase === 'quote_error';
-  const handoffBand = handoff === null && moneyInWebHub() ? noSendStep && <MoneyHandoff to={moneyRoute(kind)} /> : handoff !== null && (
+  const handoffBand = handoff === null && moneyInWebHub() ? noSendStep && !handoffInFoot(kind) && <MoneyHandoff to={moneyRoute(kind)} /> : handoff !== null && (
     <Band
       tone="info"
       dataAttr="handoff"
@@ -1563,23 +1402,29 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
   );
   switch (state.phase) {
     case 'quoting':
+      if (table) return <>{table('reading')}</>;
       return (
         <>
           {handoffBand}
+          {buying}
+          {location}
           {term}
           <Stack gap={2}><StatusLine>{t('buy.checking')}</StatusLine><Skeleton variant="rows" rows={3} /></Stack>
-          {location}
         </>
       );
-    case 'quote_error':
+    case 'quote_error': {
+      const failed = <ErrorState size="sm" title={t('buy.quoteErr')} error={state.quoteError} onRetry={co.reload} retrying={co.quoteRetrying} />;
+      if (table) return <>{table(null, failed)}</>;
       return (
         <>
           {handoffBand}
-          {term}
-          <ErrorState size="sm" title={t('buy.quoteErr')} error={state.quoteError} onRetry={co.reload} retrying={co.quoteRetrying} />
+          {buying}
           {location}
+          {term}
+          {failed}
         </>
       );
+    }
     case 'banned':
       return <EmptyState size="sm" icon="lock" title={t('mkt.suspended')} body={t('band.suspendedBody')} />;
     case 'review':
@@ -1588,9 +1433,8 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
       if (!q) return null;
       const short = shortfall(q);
       const lock = state.phase !== 'review';
-      // Buy a plan says what it adds in its plate, not in the notes; without that note the old layout stays (no new fact).
-      const adds = kind === 'buy' ? (q.notes.find((w) => w.k === 'co.newServer') ?? null) : null;
-      const notes = adds ? q.notes.filter((w) => w !== adds) : q.notes;
+      // Buy a plan says what it adds in its plate and what is paid later under its price, not in the notes.
+      const notes = kind === 'buy' ? q.notes.filter((w) => w.k !== 'co.newServer' && !paidLater(w)) : q.notes;
       // Plain meta notes under the ledger.
       const noteLines = notes.map((w) => ({ key: w.k, text: say(t, w) }));
       if (stays) noteLines.push({ key: 'loc.stays', text: stays });
@@ -1617,6 +1461,20 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
           {say(t, q.blocked)}
         </Band>
       );
+      // Under the money on the web; in the terminal's table in the wallet's place, over what the plan gives.
+      // An outdated balance whose new read failed is not known either: said, with a way to read it again.
+      const unread = state.quote?.balanceCents === null || (outdated && walletFailed);
+      const unreadWallet = (
+        <>
+          {unread && (
+            <Band tone="warn" dataAttr="balance" /* noDetails: the quote holds no balance (null), not the read's rejection */
+              {...(outdated && walletFailed && !lock ? { actions: <Button variant="secondary" size="sm" onPress={co.reload}>{t('buy.checkAgain')}</Button> } : {})}
+            >
+              {t('mkt.balanceUnavailable')}
+            </Band>
+          )}
+        </>
+      );
       return (
         <>
           {handoffBand}
@@ -1626,27 +1484,28 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
             </Band>
           )}
           {state.notice && (
-            <Band tone={refusedLoc || refusedTerm ? 'warn' : 'info'} dataAttr="notice" /* noDetails: location refusal notice: NO_PAID_CAPACITY_IN_REGION is mapped to a fixed sentence naming the place; no error details to show */>
+            <Band tone={refusedLoc || refusedTerm ? 'warn' : 'info'} dataAttr="notice" /* noDetails: location refusal notice: NO_PAID_CAPACITY_IN_REGION is mapped to a fixed sentence naming the place; no error details to show */
+              {...(outdated && !lock && !banned ? { actions: <Button variant="secondary" size="sm" onPress={onFunds}>{t('addFunds')}</Button> } : {})}
+            >
               {say(t, state.notice)}
             </Band>
           )}
           {blocked}
-          <OrderSummary t={t} kind={kind} heading={heading} days={days} adds={adds} freeServer={freeServer} total={q.lines.find((line) => line.strong)} warnings={cardWarnings} />
-          {term}
-          {location}
-          <OrderMoney t={t} q={q} short={short} onFunds={banned ? null : onFunds} lock={lock} />
+          {/* One level, no fragment of their own: the location and the term keep their place, and the focus, from step to step. */}
+          {table ? table(q, unread ? unreadWallet : undefined) : buying ?? <OrderSummary t={t} kind={kind} heading={heading} days={days} freeServer={freeServer} total={q.lines.find((line) => line.strong)} warnings={cardWarnings} />}
+          {!table && location}
+          {!table && term}
+          {!table && (kind === 'buy'
+            ? <BuyPay q={q} plan={heading.lead} chosen={chosenPlace} placeElsewhere={handoff !== null} refused={refusedLoc} short={short} onFunds={banned ? null : onFunds} lock={lock} />
+            : <OrderMoney t={t} q={q} short={short} onFunds={banned ? null : onFunds} lock={lock} />)}
           {bodyWarnings.length === 1 && <Notice level="warn">{say(t, bodyWarnings[0]!)}</Notice>}
           {bodyWarnings.length > 1 && (
             <Notice level="warn" block>
               <ul className={s.warnings}>{bodyWarnings.map((w) => <li key={w.k}>{say(t, w)}</li>)}</ul>
             </Notice>
           )}
-          {specs && specs.length > 0 && <PlanSpecs t={t} rows={specs} />}
-          {q.balanceCents === null && (
-            <Band tone="warn" dataAttr="balance" /* noDetails: the quote holds no balance (null), not the read's rejection */>
-              {t('mkt.balanceUnavailable')}
-            </Band>
-          )}
+          {!table && specs && specs.length > 0 && <PlanSpecs t={t} rows={specs} />}
+          {!table && unreadWallet}
           {/* Everything the listing says, after the money and what to know about it: the total, the wallet and a
               shortfall are in view without scrolling, on a phone and in a small terminal too. */}
           {listing && listing.facts.length > 0 && <WhatYouGet t={t} listing={listing} />}
@@ -1659,7 +1518,8 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
             </Stack>
           )}
           {kind === 'reserve' && co.renew && <RenewChoice t={t} renew={co.renew} onChange={co.setRenew} disabled={lock} />}
-          <Consent t={t} on={state.consent} onChange={co.setConsent} disabled={lock} />
+          {/* The terminal can't pay: the person agrees in the web Hub, where the purchase is made. */}
+          {!moneyInWebHub() && <Consent t={t} on={state.consent} onChange={co.setConsent} disabled={lock} boxRef={consentBox} />}
         </>
       );
     }
@@ -1751,6 +1611,10 @@ function RentAgain({ t, co, banned }: { t: T; co: ReturnType<typeof useCheckout>
   );
 }
 
+/** Buy a plan offers "Send the same request again" only once Check again has looked and the purchase is still not known:
+ *  the first way on is the one that only reads. The other kinds offer both at once. */
+const checkedFirst = (kind: CheckoutKind, state: CheckoutState): boolean => kind !== 'buy' || state.checks > 0;
+
 function UnknownBody({
   t,
   co,
@@ -1790,7 +1654,7 @@ function UnknownBody({
       : kind === 'rent'
         ? t('mkt.indeterminateRent')
         : t('co.unknownBody');
-  const resend = kind !== 'rent' && !banned && co.canResend;
+  const resend = kind !== 'rent' && !banned && co.canResend && checkedFirst(kind, state);
   // What the last Check again found, as one line of words.
   const found =
     [
@@ -1903,24 +1767,25 @@ function DoneBody({ t, state, kind, subject, show }: { show?: ShowReceipt; t: T;
       ? t('mkt.rentedMsg', { date: untilText })
       : !already && kind === 'reserve'
         ? (readyText ? t('mkt.readyBy', { date: readyText }) : t('mkt.reservedMsg'))
-        : (kind === 'buy' || kind === 'upgrade' || kind === 'pay') && ((!already && untilText) || (kind === 'buy' && r?.place))
-          ? t(kind === 'buy' && r?.place ? (!already && untilText ? 'co.paidUntilIn' : 'loc.in') : 'co.paidUntil', {
-              date: untilText ?? '',
-              place: r?.place ? placeName(r.place) : '',
-            })
+        : (kind === 'upgrade' || kind === 'pay') && !already && untilText
+          ? t('co.paidUntil', { date: untilText })
           : null;
   return (
     <div className={s.outcomeBody} data-outcome={already ? 'already' : 'done'}>
-      <ReceiptHead
-        icon="check-circle"
-        label={t('co.summary')}
-        value={<span role="heading" aria-level={3}>{title}</span>}
-      >
-        <Stack gap={1}>
-          <bdi>{chargeLine}</bdi>
-          {followLine && <bdi>{followLine}</bdi>}
-        </Stack>
-      </ReceiptHead>
+      {kind === 'buy' ? (
+        <BuyDone title={title} charged={chargeLine} until={already ? null : untilText} place={r?.place ?? null} />
+      ) : (
+        <ReceiptHead
+          icon="check-circle"
+          label={t('co.summary')}
+          value={<span role="heading" aria-level={3}>{title}</span>}
+        >
+          <Stack gap={1}>
+            <bdi>{chargeLine}</bdi>
+            {followLine && <bdi>{followLine}</bdi>}
+          </Stack>
+        </ReceiptHead>
+      )}
     </div>
   );
 }
@@ -1958,24 +1823,34 @@ interface ReviewFooterProps {
    */
   why: Word | null;
   confirmLabel: string;
+  /** The label names a plan and an amount: drawn as written. */
+  literal: boolean;
+  /** The total beside a Confirm whose label doesn't say it. */
   total?: QuoteLine;
+  /** The agreement's box, which the "tick the box first" line leads to. */
+  consentBox: RefObject<HTMLDivElement | null>;
+  /** Add funds, which "Add $1.20 to your wallet first" leads to. */
+  onFunds: () => void;
 }
 
 /** The review, quoting and quote_error footer: the reason line, Cancel and Confirm. */
-function reviewFooter({ t, co, disabled, reason, why, confirmLabel, total }: ReviewFooterProps): StructuredFoot {
+function reviewFooter({ t, co, disabled, reason, why, confirmLabel, literal, total, consentBox, onFunds }: ReviewFooterProps): StructuredFoot {
   return {
-    reason: reason ? <span id={REASON_ID}>{say(t, reason)}</span> : undefined,
+    reason: !reason ? undefined
+      : reason.k === 'consent' ? <ReasonLine id={REASON_ID} box={consentBox}>{say(t, reason)}</ReasonLine>
+        : reason.k === 'buy.addFirst' || reason.k === 'buy.noFundsPlain' ? <ReasonLine id={REASON_ID} onPress={onFunds}>{say(t, reason)}</ReasonLine>
+          : <span id={REASON_ID}>{say(t, reason)}</span>,
     reasonIcon: 'info',
     outcome: total ? <PanelHint>{t(total.label, total.vars)} <Money cents={total.cents} /></PanelHint> : undefined,
     cancel: t('action.cancel'),
     // A Confirm that cannot act for a reason it can name stays reachable and says it (the kit ReasonButton has no
     // action: only the Button below sends). With nothing to name (the quote is coming) it is plainly disabled.
     primary: why ? (
-      <ReasonButton variant="primary" actionId="billing-checkout-confirm" reason={say(t, why)}>
+      <ReasonButton variant="primary" literal={literal} actionId="billing-checkout-confirm" reason={say(t, why)}>
         {confirmLabel}
       </ReasonButton>
     ) : (
-      <Button variant="primary" isDisabled={disabled} aria-describedby={reason ? REASON_ID : undefined} onPress={co.confirm}>
+      <Button variant="primary" isDisabled={disabled} aria-describedby={reason ? REASON_ID : undefined} onPress={co.confirm} literal={literal}>
         {confirmLabel}
       </Button>
     ),
@@ -2003,7 +1878,10 @@ function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, co
   // The standalone Hub: no Confirm at all; the body's hand-off band (review, quoting, quote error) says why and links
   // to the served Hub.
   // The live terminal likewise (moneyHandoff.term.tsx).
-  if ((handoff !== null || moneyInWebHub()) && (state.phase === 'review' || state.phase === 'quoting' || state.phase === 'quote_error')) return <DrawerCancel label={t('action.cancel')} />;
+  if ((handoff !== null || moneyInWebHub()) && (state.phase === 'review' || state.phase === 'quoting' || state.phase === 'quote_error')) {
+    const cancel = <DrawerCancel label={t('action.cancel')} />;
+    return handoffInFoot(kind) ? <Stack gap={1}><MoneyHandoff to={moneyRoute(kind)} size="line" /><Row justify="end">{cancel}</Row></Stack> : cancel;
+  }
   switch (state.phase) {
     case 'posting':
     case 'reconciling':
@@ -2016,7 +1894,7 @@ function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, co
     case 'checking':
     case 'unknown': {
       const checking = state.phase === 'checking';
-      const resend = kind !== 'rent' && !banned && co.canResend;
+      const resend = kind !== 'rent' && !banned && co.canResend && checkedFirst(kind, state);
       const reserveNew = kind === 'reserve' || resend ? !banned && co.canReserveNew : false;
       const otherTerm = (shown: ReserveNewShown | null): string | null =>
         shown && 'held' in shown && shown.held.days !== (days === null ? null : String(days)) ? shown.held.days : null;

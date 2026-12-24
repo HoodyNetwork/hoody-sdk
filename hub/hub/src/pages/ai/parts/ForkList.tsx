@@ -19,7 +19,7 @@ export function ForkList({ at, handle, computerName }: { at: ChatsAt; handle: st
       hide={view.hide}
       hidden="label"
       elsewhere={view.elsewhere}
-      onOpened={(sid) => { const href = chatLink({ computer: handle, realm: at.realm, sid }); if (href) go(href); }}
+      onOpened={(sid) => { const href = chatLink({ computer: handle, realm: at.realm, sid, id: at.target.container.id }); if (href) go(href); }}
     />
   );
 }

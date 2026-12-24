@@ -3,12 +3,12 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
- Email               3 │  3 loaded, more to load  [↻ Refresh]  View options ▾
+ Email               3 │  3 loaded, more to load  [Mark every ticket read (2)]  [↻ Refresh]  View options ▾
  Domains               │
- Board                 │    Subject                                          Last message  Status
- Demo                  │  ▌   A ticket with many messages                      9 days ago  ◷ Waiting for support
- Vault                 │      How do I add a domain?                           9 days ago  · Closed
-                       │   •• Computer will not start after resize             9 days ago  ! Waiting for you
+ Board                 │     Subject                               Category      Last message  Status
+ Demo                  │  ▌  A ticket with many messages           AI              9 days ago  ◷ Waiting for support
+ Vault                 │     How do I add a domain?                Networking      9 days ago  · Closed
+                       │   • Computer will not start after resize  Computers       9 days ago  ! Waiting for you
 On atlas ▾             │                                                                                    [Load more]
  Programs              │
  Schedules             │
@@ -16,7 +16,7 @@ On atlas ▾             │                                                    
  Logs                  │  ▸ What should I never put in a ticket?
  Tunnels               │  ▸ Why does my message look plain?
  Notes                 │  ▸ Why is there a limit on tickets?
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

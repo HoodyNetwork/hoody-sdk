@@ -31,6 +31,12 @@ async function open(page: Page, width: number, rail: boolean): Promise<void> {
 
 async function topmost(page: Page, l: Locator, what: string): Promise<void> {
   await expect(l, what).toBeVisible();
+  // On a phone the menu slides up from below the screen: its rows are visible while they still move. Measure at rest.
+  await l.evaluate(async (el) => {
+    const motion: Animation[] = [];
+    for (let p: Element | null = el; p; p = p.parentElement) motion.push(...p.getAnimations());
+    await Promise.all(motion.filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined)));
+  });
   const box = (await l.boundingBox())!;
   const vp = page.viewportSize()!;
   expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width + 0.5 && box.y + box.height <= vp.height + 0.5, `${what} inside the viewport`).toBe(true);

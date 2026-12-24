@@ -88,6 +88,60 @@ describe('a new conversation tile: what it is', () => {
     expect(i.conv).toBeUndefined();
   });
 
+  it('starts on its own computer only, never on a second one with its name and last four characters; a tile from before (the handle only) names neither of two', () => {
+    const twin = computerOf({ id: `111111111111111111110${ID.slice(-3)}`, name: 'atlas', status: 'running', project_id: 'p1', server_name: 'n12' })!;
+    expect(twin.id.slice(-4)).toBe(ID.slice(-4));
+    const own = newConvTile(ORIGIN, { computer: HANDLE, realm: 'global', idEnd: ID.slice(-12) }, S['picker.newConv'])!;
+    const on = (tile: BoardTile, ...computers: ReturnType<typeof comp>[]) => infoFor('s1', tile, { ...ctx('running'), computers }, { selected: 'global', rows: [] });
+    expect(on(own, twin, comp('running'))).toMatchObject({ state: 'live', computer: { id: ID } });
+    expect(on(own, twin)).toMatchObject({ state: 'gone', computer: null });
+    expect(on(own, twin).why).toBeUndefined();
+    expect(on(fresh(), twin, comp('running'))).toMatchObject({ state: 'gone', computer: null, why: 'unsure' });
+  });
+
+  it('a tile from before that finds another computer with the handle: what was typed for the first one does not go on to it', () => {
+    const twin = computerOf({ id: `111111111111111111110${ID.slice(-3)}`, name: 'atlas', status: 'running', project_id: 'p1', server_name: 'n12' })!;
+    const on = (c: ReturnType<typeof comp>) => props(infoFor('s1', fresh(), { ...ctx('running'), computers: [c] }, { selected: 'global', rows: [] }), { onOpenedConv: () => true });
+    const r = render(<Tile {...on(comp('running'))} />);
+    type('for the first one');
+    expect(box().value).toBe('for the first one');
+    r.rerender(<Tile {...on(comp('running'))} />);
+    expect(box().value).toBe('for the first one');
+    expect(screen.queryByText(S['newConv.lost']!)).toBeNull();
+    r.rerender(<Tile {...on(twin)} />);
+    expect(box().value).toBe('');
+    // Never silently: said until something is typed here.
+    expect(screen.getByText(S['newConv.lost']!)).toBeInTheDocument();
+    type('n');
+    expect(screen.queryByText(S['newConv.lost']!)).toBeNull();
+  });
+
+  it('two computers fit the tile once text is in it: the card says the text was not kept; an empty box says nothing of it', () => {
+    const twin = computerOf({ id: `111111111111111111110${ID.slice(-3)}`, name: 'atlas', status: 'running', project_id: 'p1', server_name: 'n12' })!;
+    const on = (...computers: ReturnType<typeof comp>[]) => props(infoFor('s1', fresh(), { ...ctx('running'), computers }, { selected: 'global', rows: [] }), { onOpenedConv: () => true });
+    const r = render(<Tile {...on(comp('running'))} />);
+    r.rerender(<Tile {...on(comp('running'), twin)} />);
+    expect(screen.getByText(S['tile.unsureBody']!)).toBeInTheDocument();
+    r.rerender(<Tile {...on(comp('running'))} />);
+    expect(screen.queryByText(S['newConv.lost']!)).toBeNull();
+    type('words');
+    r.rerender(<Tile {...on(comp('running'), twin)} />);
+    expect(screen.getByText(`${S['newConv.lost']} ${S['tile.unsureBody']}`)).toBeInTheDocument();
+    r.rerender(<Tile {...on(comp('running'))} />);
+    expect(screen.getByText(S['newConv.lost']!)).toBeInTheDocument();
+  });
+
+  it('the computer stops with text in the box: its card says so too; another tile in the same place says nothing of it', () => {
+    const on = (tile: BoardTile, status: string) => props(infoFor('s1', tile, ctx(status), { selected: 'global', rows: [] }), { onOpenedConv: () => true });
+    const r = render(<Tile {...on(fresh(), 'running')} />);
+    type('words');
+    r.rerender(<Tile {...on(fresh(), 'stopped')} />);
+    expect(screen.getByText(new RegExp(`^${S['newConv.lost']}`))).toBeInTheDocument();
+    const other = newConvTile(ORIGIN, { computer: HANDLE, realm: 'a'.repeat(24) }, S['picker.newConv'])!;
+    r.rerender(<Tile {...on(other, 'stopped')} />);
+    expect(screen.queryByText(new RegExp(S['newConv.lost']!))).toBeNull();
+  });
+
   it('while its computer runs: a composer on its own key owner, never an iframe; stopped: the computer\'s card', () => {
     const r = render(<Tile {...props(info())} onOpenedConv={() => true} />);
     expect(document.querySelector('iframe')).toBeNull();
@@ -156,7 +210,8 @@ describe('a new conversation tile: the start', () => {
     fs.set({ k: 'opened', ref, from: 'board' });
     expect(fs.settled.map((p) => p.k)).toEqual(['opened']);
     expect(opened).toHaveBeenCalledTimes(1);
-    expect(opened).toHaveBeenCalledWith(ref, 'Build the dashboard');
+    // With the end of its computer's id: the chat's tile never opens on a second computer with the handle.
+    expect(opened).toHaveBeenCalledWith({ ...ref, idEnd: ID.slice(-12) }, 'Build the dashboard');
   });
 
   it('a start this tile did not send is not taken while the tile holds words; an empty tile takes it', async () => {
@@ -169,7 +224,7 @@ describe('a new conversation tile: the start', () => {
     expect(fs.settled).toHaveLength(0);
     r.unmount();
     render(<Tile {...props(info())} onOpenedConv={opened} />);
-    expect(opened).toHaveBeenCalledWith(ref, S['picker.convUntitled']);
+    expect(opened).toHaveBeenCalledWith({ ...ref, idEnd: ID.slice(-12) }, S['picker.convUntitled']);
   });
 
   it('a conversation tile that cannot be made keeps the tile and says the chat shows in AI', async () => {

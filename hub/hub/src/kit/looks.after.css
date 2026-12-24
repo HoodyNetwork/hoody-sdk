@@ -3,7 +3,7 @@
    coarse pointer, a phone-width window, reduced motion and performance mode, so a look that sets one of those tokens
    (its row height, its shadows, its motion) would undo the condition. Loaded after every look (app/main.tsx,
    standalone/entry.tsx), these copies outrank them again: the same declarations as tokens.css, on html carrying a look
-   (and, for the media copies, the theme attribute, which fouc.js and prefs.ts always set). The default look sets no
+   (and, for the media copies, the theme attribute, which fouc.js and prefs.ts always set). The base look (hoody) sets no
    attribute, so nothing here applies to it. A look's highlight rules may not set these tokens (they would outrank the
    copies). app/conformance.looks.test.ts keeps every block equal to its tokens.css original. */
 
@@ -47,6 +47,9 @@
 }
 
 :root[data-hx-look][data-hx-perf="on"] {
+  --page-wallpaper: none;
+  --page-wallpaper-clear: none;
+  --page-light: none;
   --sh-feature-top: 0 0 #0000;
   --sh-feature-plate: 0 0 #0000;
   --sh-2: 0 0 #0000;

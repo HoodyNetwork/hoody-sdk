@@ -5,7 +5,7 @@
  Bots                  │
  Email               3 │  ── How to call it ───────────────────────────────────────────────────────────────────────────
  Domains               │  ( ) cURL  (•) JavaScript  ( ) Python (requests)  ( ) CLI  ( ) URL
- Board                 │   JavaScript example                                                                   ⧉ copy
+ Board                 │   JavaScript example                                                                   [copy]
  Demo                  │   import { HoodyClient } from 'hoody-sdk';
  Vault                 │
                        │   const hoody = new HoodyClient({ baseURL: 'https://api.hoody.com' });
@@ -14,16 +14,16 @@ On atlas ▾             │   const box = await hoody.withComputer({ id: '<comp
  Schedules             │   console.log(await box.browser.instances.start());
  Scripts               │
  Logs                  │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
- Tunnels               │  Operation ID                                                    browser_startInstance  ⧉ copy
- Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │  Service                                                                               Browser
- VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Docs                                https://docs.hoody.com/api/browser/instance-management/ ⇗
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │  Authorisation  A program on your computer. Its proxy permissions decide access; never send it
+ Tunnels               │  Operation ID   browser_startInstance  [copy]
+ Notes                 │  Service        Browser
+ AI    Waiting for you │  Docs           https://docs.hoody.com/api/browser/instance-management/ ⇗
+ VMs                   │  Authorisation  A program on your computer. Its proxy permissions decide access; never send it
                        │                 your token.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │

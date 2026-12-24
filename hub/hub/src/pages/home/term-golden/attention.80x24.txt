@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Good morning, Ada                              [i What is Hoody?]  [Customize]
  ■ Personal · ✓ atlas (Running) · SG Swift Otter
 
@@ -12,10 +12,10 @@
  ── Your computer ─────────────────────────────────────────────── View all › ─
  atlas ● Running · SG Swift Otter
 
- Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
- Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
- Files ⇗     ⧉ copy [QR] [Put Files on Board]
- Browser ⇗   ⧉ copy [QR] [Put Browser on Board]
+ Terminal ⇗  [copy] [QR] [Put Terminal on Board]
+ Desktop ⇗   [copy] [QR] [Put Desktop on Board]
+ Files ⇗     [copy] [QR] [Put Files on Board]
+ Browser ⇗   [copy] [QR] [Put Browser on Board]
 
  Programs: 0 running ! 2 need a look
  ── Start something ─────────────────── ── Bots ───────────────── View all › ─

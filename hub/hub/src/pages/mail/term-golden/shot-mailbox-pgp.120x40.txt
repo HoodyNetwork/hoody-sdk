@@ -3,20 +3,20 @@
  Computers             │     Mail                │ ada@hoody.email
  Files                 │  ▌@ Addresses           │ ‹ 3   Sharing   Storage and data   PGP keys   Mail rules
  Bots                  │     Domains             │ ──────────────────────────────────━━━━━━━━━━────────────────────────
-▌Email               3 │     Forwarding          │ i If two-step sign-in is on, you'll be asked for your authenticator
- Domains               │     Webhooks            │   code.
- Board                 │     Senders             │
+▌Email               3 │     Forwarding          │  Share
+ Domains               │     Webhooks            │ i If two-step sign-in is on, you'll be asked for your authenticator
+ Board                 │     Senders             │   code.
  Demo                  │     Usage               │
- Vault                 │                         │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─
-                       │   Inboxes               │ Storage                                   █░░░░░░░░░ 174 MB of 2 GB
-On atlas ▾             │   Aada@hoody.email2     │ ───────────────────────────────────────────────────────────────────
- Programs              │   Awork@ada.hoody.ema…  │ Keep email for
- Schedules             │   Oorders@hoodymail.t…  │ │ No limit ▾
+ Vault                 │                         │
+                       │   Inboxes               │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─
+On atlas ▾             │   A ada@hoody.email  2  │ Storage  █░░░░░░░░░ 174 MB of 2 GB
+ Programs              │   A work@ada.hoody.… 1  │ Keep email for
+ Schedules             │   O orders@hoodymail.…  │ │ No limit ▾
  Scripts               │                         │ Trash is emptied after
  Logs                  │                         │ │ 30 days ▾
  Tunnels               │                         │
  Notes                 │                         │ Exports
- AI                    │                         │ Export of Oct 23, 2026, 5:00 AM ✓ Ready       [↓ Download] [Remove]
+ AI    Waiting for you │                         │ Export of Oct 23, 2026, 5:00 AM ✓ Ready       [↓ Download] [Remove]
  VMs                   │                         │   1.4 MB · until Nov 12, 2026, 5:00 AM
                        │                         │
                        │                         │

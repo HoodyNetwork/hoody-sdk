@@ -32,6 +32,8 @@ export const statusSamples = {
   retirementPending: { success: true, configured: BLOCK, rev: '3f9c1a2b7e4d', effective: EFFECTIVE, live: { table_present: true, chain: 'hd_12_3f9c1a2b7e4d', rules: [RULE] }, firewall: 'degraded', problems: ['active firewall record for revision 0a0b0c0d0e0f does not match the current policy; its retirement is pending'] },
   /** The daemon's invariant broken: problems with firewall ok (read as degraded). */
   brokenInvariant: { success: true, configured: BLOCK, rev: '3f9c1a2b7e4d', effective: EFFECTIVE, live: NO_LIVE, firewall: 'ok', problems: ['something'] },
+  /** The running program's sandbox lost a hidden folder: a hint, with the firewall as it is. */
+  runningHint: { success: true, configured: BLOCK, rev: '3f9c1a2b7e4d', effective: EFFECTIVE, live: { table_present: true, chain: 'hd_12_3f9c1a2b7e4d', rules: [RULE] }, firewall: 'ok', problems: ['hidden path /srv/keys was moved, replaced or removed after the program started, so the program can see what is there now; restart the program to hide it again'] },
   malformed: { success: true, configured: 'yes', firewall: 'ok', problems: [] },
 } as const;
 

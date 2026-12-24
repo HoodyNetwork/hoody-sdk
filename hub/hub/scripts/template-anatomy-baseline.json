@@ -1,7 +1,7 @@
 {
   "templates/page-dashboard/view.tsx layout.explainGap main": 2,
   "templates/page-dashboard/view.tsx layout.slot main": 1,
-  "templates/page-detail/view.tsx layout.explainGap main": 2,
+  "templates/page-detail/view.tsx layout.explainGap main": 1,
   "templates/page-detail/view.tsx layout.legacy main": 3,
   "templates/page-detail/view.tsx layout.overlayId main": 1,
   "templates/page-detail/view.tsx layout.slot main": 1,
@@ -11,7 +11,7 @@
   "templates/page-list-detail/view.tsx layout.overlayId main": 1,
   "templates/page-list-detail/view.tsx layout.state main": 4,
   "templates/page-list-detail/view.tsx ui.actionTwice main": 1,
-  "templates/page-settings/view.tsx layout.explainGap main": 2,
+  "templates/page-settings/view.tsx layout.explainGap main": 1,
   "templates/page-settings/view.tsx layout.legacy main": 1,
   "templates/page-settings/view.tsx layout.overlayId main": 1,
   "templates/page-settings/view.tsx layout.slot main": 1,

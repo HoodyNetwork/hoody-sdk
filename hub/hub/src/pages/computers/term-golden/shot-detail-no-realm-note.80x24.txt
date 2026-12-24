@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                 ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  !              ◆ All realms ▾  ● atlas ▾  [A]
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base
-
+ SG Swift Otter · Singapore · Home base · Created 2 months ago
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- ─────────────────────────────────────────────────────────────────────────────
- Kind                                                               Bare metal
- ─────────────────────────────────────────────────────────────────────────────
- Location                                                         SG Singapore
- ─────────────────────────────────────────────────────────────────────────────
- Datacenter                                                            SIN-DC1
- ─────────────────────────────────────────────────────────────────────────────
- Paid until              ┌─ What no realm means ────────────────┐ Dec 10, 2026
- ────────────────────────│ atlas is in no realm, so it is       │─────────────
- Project                 │ listed only when All realms is       │e base ⧉ copy
- ────────────────────────│ chosen. A key limited to a realm     │─────────────█
- Colour                  │ can't see or manage it.              │     █#3B82F6▀
- ────────────────────────└──────────────────────────────────────┘─────────────
- Realms                  [What no realm means] Not in a realm · Add to a realm
+
+
+ ── Access ───────────────────────────────────────────────────────────────────
+ [Access of atlas: Has access rules] Who can open its programs     Permissions
+                                     Access rules apply
+  SSH key                                                   Replace on Connect
+  SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026
+
+ ── Where it runs ────────────────────────────────────────────────────────────
+ Server      SG Swift Otter [copy]
+ Kind        ┌─ What no realm means ────────────────┐                         ▄
+ Location    │ atlas is in no realm, so it is       │                         █
+ Datacenter  │ listed only when All realms is       │                         █
+ Paid until  │ chosen. A key limited to a realm     │                         █
+ Project     │ can't see or manage it.              │
+ Colour      └──────────────────────────────────────┘
+ Realms      [What no realm means] Not in a realm · Add to a realm
  Page shortcuts paused

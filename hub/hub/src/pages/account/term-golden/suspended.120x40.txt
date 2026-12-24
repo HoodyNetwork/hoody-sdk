@@ -12,29 +12,29 @@
 On atlas ▾             │  Each browser or device signed in to your account. End one you do not                     █
  Programs              │  recognise.                                                                               █
  Schedules             │                                                                                           █
- Scripts               │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)                       █
+ Scripts               │  This device's address ⓘ                    PT 203.0.113.7 · Lisbon [copy] (i)            █
  Logs                  │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]█
  Tunnels               │                                                                                           █
- Notes                 │    Device                         Signed in with     Last seen ↓  IP / country            █
- AI                    │   •Chrome on macOS  This device   Password           19 days ago  203.0.113.24 · SG       █
- VMs                   │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯█
-                       │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯█
-                       │    build-server  Hoody CLI        Device sign-in     19 days ago  203.0.113.90 · SG      ⋯█
-                       │    Edge on Windows                GitHub             19 days ago  198.51.100.130 · GB    ⋯█
-                       │    Chrome on Android              Password           19 days ago  192.0.2.12 · IN        ⋯█
-                       │    Chrome on macOS                Password           19 days ago  203.0.113.24 · SG      ⋯█
-                       │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯█
-Account                │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯█
- Plans & Billing       │    Script (Node.js)  Hoody SDK    Password           19 days ago  203.0.113.90 · SG      ⋯█
- Referrals             │    Edge on Windows                GitHub             20 days ago  198.51.100.130 · GB    ⋯█
- Keys and tokens       │    Unknown device                 Password           20 days ago  192.0.2.12 · IN        ⋯█
- API                   │                                                                                           █
- Notifications      26 │  ── Security history ─────────────────────────────────────────────────────────────────────█
-▌Account               │  Sign-ins over the last 180 days, newest first.                                           █
-                       │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
- + Rent servers        │
- Guide                 │    Event                                    When ↓       From                 Through
- Support             2 │    Signed in                                19 days ago  203.0.113.24 · SG    Browser
-                       │    Signed in                                20 days ago  192.0.2.88 · US      Browser
-hub.example.test       │    Signed in                                20 days ago  198.51.100.130 · GB  Browser
+ Notes                 │     Device               Signed in with    Last seen ↓ IP / country          Keys made    █
+ AI    Waiting for you │   • Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2    █
+ VMs                   │      This device                                                                          █
+                       │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯█
+                       │     Safari on iPhone     Google            19 days ago 192.0.2.88 · US               0   ⋯█
+                       │     build-server         Device sign-in    19 days ago 203.0.113.90 · SG            14   ⋯█
+                       │      Hoody CLI                                                                            █
+                       │     Edge on Windows      GitHub            19 days ago 198.51.100.130 · GB           1   ⋯█
+                       │     Chrome on Android    Password          19 days ago 192.0.2.12 · IN               0   ⋯█
+Account                │     Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2   ⋯█
+ Plans & Billing       │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯█
+ Referrals             │     Safari on iPhone     Google            19 days ago 192.0.2.88 · US               0   ⋯█
+ Keys and tokens       │     Script (Node.js)     Password          19 days ago 203.0.113.90 · SG             3   ⋯█
+ API                   │      Hoody SDK                                                                            █
+ Notifications      26 │     Edge on Windows      GitHub            20 days ago 198.51.100.130 · GB           1   ⋯▀
+▌Account               │     Unknown device       Password          20 days ago 192.0.2.12 · IN               0   ⋯
+                       │
+ + Rent servers        │  ── Security history ─────────────────────────────────────────────────────────────────────
+ Guide                 │  Sign-ins over the last 180 days, newest first.
+ Support             2 │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
+                       │
+hub.example.test       │    Event                                    When ↓       From                 Through
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

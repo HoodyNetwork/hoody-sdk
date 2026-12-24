@@ -15,9 +15,9 @@ async function noViolations(page: Page, scope: string): Promise<void> {
 
 test('@a11y set, then a refused change: the replacement is asked for again, and axe finds nothing', async ({ page }) => {
   await gotoHub(page, '/account?section=passcode');
-  const section = page.locator('[data-section="passcode"]');
+  const section = page.locator('[data-section="security"]');
   await expect(section.getByRole('button', { name: strings['lock.set'] })).toBeVisible();
-  await noViolations(page, '[data-section="passcode"]');
+  await noViolations(page, '[data-section="security"]');
 
   await section.getByRole('button', { name: strings['lock.set'] }).click();
   const set = page.getByRole('dialog', { name: strings['lock.setTitle'] });
@@ -27,7 +27,7 @@ test('@a11y set, then a refused change: the replacement is asked for again, and 
   await set.getByRole('button', { name: strings['lock.setSave'] }).click();
   await expect(page.getByText(strings['lock.done.set'])).toBeVisible();
   await expect(section.getByRole('button', { name: strings['lock.moreActions'] })).toBeVisible();
-  await noViolations(page, '[data-section="passcode"]');
+  await noViolations(page, '[data-section="security"]');
 
   await section.getByRole('button', { name: strings['lock.moreActions'] }).click();
   await page.getByRole('menuitem', { name: strings['lock.change'] }).click();

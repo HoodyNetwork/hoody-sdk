@@ -1,6 +1,7 @@
 // The one model picker in the gallery (/_kit?tab=modelpick&mp=<state>), one state per page so hub:shots frames each:
 // the panel in saved mode with its thinking step, the field (named, inherit, needs a
-// computer, disabled with its reason, with an error) and the chip whose panel commits each pick. The evidence is the
+// computer, disabled with its reason, with an error) and the chip whose panel commits each pick, with the speed bars
+// beside Hoody Free's name as plain text. The evidence is the
 // real chat catalogue (catalogue7k, 'threeReady'); every commit answers locally, so nothing is sent anywhere.
 // The flat ModelPicker (a chat's Session tab) has two states: `flat` is the catalogue where only Hoody Free is ready
 // (7,077 models need setup: none is a row, one line leads to setup, a search finds them), `flatmany` has forty ready
@@ -17,6 +18,7 @@ import { ModelPickChip, ModelPickField, ModelPickPanel, type PickDraft, type Pic
 import type { ThinkingLevel } from '../pickers/modelPickLogic';
 import type { ModelCatalogue } from '../pickers/useModelCatalogue';
 import { useStrings } from '../strings';
+import { SpeedBars } from '../widgets/SpeedBars';
 import strings from './modelPick.strings.en.json';
 import s from './models.module.css';
 
@@ -143,6 +145,10 @@ function Sample({ state }: { state: Exclude<State, 'flat' | 'flatmany'> }) {
         {state === 'chip' && (
           <Row gap={2} wrap>
             <ModelPickChip {...common} label={t('label.chip')} value={value} thinking={{ levels: LEVELS, inheritLabel: t('th.default'), switches: SWITCHES }} />
+            <Row gap={1}>
+              <span>{providers.FREE_NAME}</span>
+              <SpeedBars spec={FREE} />
+            </Row>
           </Row>
         )}
       </div>

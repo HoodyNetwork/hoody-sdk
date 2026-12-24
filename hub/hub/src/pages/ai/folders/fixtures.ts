@@ -78,8 +78,8 @@ export interface RepoOpts {
   clean?: boolean;
   /** Every read answers this account failure. */
   account?: AccountFailure;
-  /** The status read fails with a gateway error. */
-  statusFails?: boolean;
+  /** The status read fails: with this answer, or (true) with a gateway error. */
+  statusFails?: boolean | FixtureAnswer;
   /** The unstaged diff read fails with a gateway error. */
   diffFails?: boolean;
   /** The unstaged diff hit the agent's 1 MiB cap. */
@@ -113,7 +113,7 @@ export function repoRules(o: RepoOpts = {}): FixtureRule[] {
   return [
     reply(repoRoutes.status, (r) => {
       seen(r);
-      if (o.statusFails) return answers.pending5xx();
+      if (o.statusFails) return o.statusFails === true ? answers.pending5xx() : o.statusFails;
       if (o.none) return answers.ok({ status: 'ok', cloned: false });
       return fail() ?? answers.ok({
         status: 'ok', cloned: true, branch: o.detached ? '' : 'main', detached: !!o.detached, ahead: 1, behind: 2,

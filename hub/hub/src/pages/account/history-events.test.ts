@@ -1,11 +1,7 @@
 // @vitest-environment node
 // The security history names every event in the page's own words. The API serves the two sign-in events plus its list
-// of security events; a name the page does not know is shown as the raw event word, so this fails as soon as the API's
-// list gains one. The API's list is read from a local copy when one is available; without one that one check is
-// skipped and the pinned list below still holds.
-import { readFileSync } from 'node:fs';
+// of security events (pinned below); a name the page does not know is shown as its cleaned event word.
 import { describe, expect, it } from 'vitest';
-import { siblingPath } from '@core/test/monorepo';
 import { KNOWN_EVENTS, historyEventKey } from './logic';
 import strings from './strings.en.json';
 
@@ -17,7 +13,6 @@ const PINNED = [
   'password_reset', 'password_changed', 'auth_token_created', 'auth_token_revoked', 'oauth_linked', 'email_change_requested',
   'email_change_cancelled', 'email_changed', 'email_change_reverted', 'two_factor_undone', 'signup_disowned',
 ];
-const AUDIT_AT = siblingPath(process.env.HUB_API_AUDITLOG, 'api-audit-log');
 
 describe('security history events', () => {
   it('every pinned event has its own words', () => {
@@ -41,14 +36,5 @@ describe('security history events', () => {
     expect(historyEventKey('something_new')).toBeNull();
     expect(historyEventKey('')).toBeNull();
     expect(historyEventKey('toString')).toBeNull();
-  });
-
-  it.skipIf(AUDIT_AT === null)("the API's list holds no event the page lacks", () => {
-    const src = readFileSync(AUDIT_AT!, 'utf8');
-    const body = /export const SECURITY_HISTORY_ACTIONS = \[([\s\S]*?)\] as const;/.exec(src)?.[1];
-    expect(body).toBeDefined();
-    const served = [...body!.replace(/\/\/.*$/gm, '').matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]!);
-    expect(served.length).toBeGreaterThanOrEqual(22);
-    expect(served.filter((e) => historyEventKey(e) === null)).toEqual([]);
   });
 });

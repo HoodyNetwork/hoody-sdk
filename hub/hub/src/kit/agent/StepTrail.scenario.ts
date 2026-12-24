@@ -13,6 +13,7 @@ export default scenarios('StepMark', StepMark, {
   cases: [
     { name: 'a failed step says Failed', props: { state: 'failed' }, steps: [], expect: { nodes: [{ target: { text: new RegExp(sv['sv.step.failed']) } }] } },
     { name: 'a step that may have run says so', props: { state: 'unknown', visible: true }, steps: [], expect: { nodes: [{ target: { text: new RegExp(sv['sv.step.unknown']) } }] } },
+    { name: 'a step a person refused says Denied', props: { state: 'denied', visible: true }, steps: [], expect: { nodes: [{ target: { text: new RegExp(sv['sv.step.denied']) } }] } },
     { name: 'a finished step says Done', props: { state: 'ok' }, steps: [], expect: { nodes: [{ target: { text: new RegExp(sv['sv.step.ok']) } }] } },
   ],
 });

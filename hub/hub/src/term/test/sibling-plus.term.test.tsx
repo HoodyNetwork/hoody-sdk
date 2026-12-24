@@ -9,17 +9,26 @@
 // | 1 | `.footBar > .footNote + *`: the hint after the note starts the bar, the actions end it | 'child rule after +' |
 // | 2 | `.group + .group`: space above every group but the first | 'variant after +' |
 // | 3 | A previous sibling that is a component (output unknown here): the `+` rule does not apply, never guessed | 'component before +' |
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeEach, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { drawTest } from '../prim/testing';
 import { Box, FocusRoot } from '../prim';
 import { setStyleTable } from '../jsx/style';
 import { installStyleTable } from '../../../scripts/term/style-table';
-import sp from '../../pages/scripts/parts/parts.module.css';
 import an from '../../kit/layouts/anatomy/anatomy.module.css';
+import { ownRules } from './ownRules';
 
-beforeAll(() => installStyleTable(120));
+beforeEach(() => installStyleTable(120));
 afterAll(() => setStyleTable(null));
+
+/** A form's foot bar: the outcome note on a line of its own (hidden while empty), then the hint, then the actions. */
+const footBar = () => ownRules(`
+  .footBar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+  .footBar > :first-child, .footBar > .footNote + * { margin-inline-end: auto; }
+  .footNote { flex-basis: 100%; }
+  .footNote:empty { display: none; }
+  .faint { color: gray; }
+`);
 
 async function frame(node: ReactNode, width = 80, height = 8): Promise<string[]> {
   const t = await drawTest(<FocusRoot><Box dir="column" width={width} height={height}>{node}</Box></FocusRoot>, { width: width + 2, height });
@@ -30,6 +39,7 @@ async function frame(node: ReactNode, width = 80, height = 8): Promise<string[]>
 }
 
 test('child rule after +: the hint after the empty note starts the bar, the action ends it', async () => {
+  const sp = footBar();
   const rows = await frame(
     <div className={sp.footBar}>
       <div className={sp.footNote} />
@@ -59,14 +69,15 @@ test('variant after +: space above every group but the first (anatomy .group + .
   expect(at('gamma') - at('beta')).toBe(at('beta') - at('alpha'));
 });
 
-function Note(): ReactNode {
+function Note({ sp }: { sp: ReturnType<typeof ownRules> }): ReactNode {
   return <div className={sp.footNote} />;
 }
 
 test('component before +: its output is unknown here, so the + rule does not apply', async () => {
+  const sp = footBar();
   const rows = await frame(
     <div className={sp.footBar}>
-      <Note />
+      <Note sp={sp} />
       <span className={sp.faint}>Describe it first.</span>
       <span>Cancel</span>
     </div>,

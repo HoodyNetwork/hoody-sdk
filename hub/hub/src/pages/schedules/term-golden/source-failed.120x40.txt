@@ -14,9 +14,9 @@ On atlas ▾             │  ▌ in 4 minutes               ! queue-drain   Scr
 ▌Schedules             │    in 8 minutes               ! sync-photos   Command          ✗ Failed          [■ on ]     ⋯
  Scripts               │    in 9 hours                   Nightly backup   Command       ✓ Worked          [■ on ]     ⋯
  Logs                  │    in 13 hours                  nightly-digest   Script        ✓ Worked                 −    ⋯
- Tunnels               │    in 15 hours                  morning-check   Agent timer    · In chat         [■ on ]     ⋯
+ Tunnels               │    in 15 hours                  morning-check   Agent timer    · Ran             [■ on ]     ⋯
  Notes                 │    in 3 days                    rotate-logs   Command          ✓ Worked          [■ on ]     ⋯
- AI                    │    in 9 days                    cleanup-tmp   Command          · Not run yet     [■ on ]     ⋯
+ AI    Waiting for you │    in 9 days                    cleanup-tmp   Command          · Not run yet     [■ on ]     ⋯
  VMs                   │    Paused after failed runs   ! Unnamed loop   Agent loop      ✗ Failed          [□ off]     ⋯
                        │    Script is turned off         archive   Script               ! Skipped                −    ⋯
                        │    Paused                       old-report   Command           ✓ Worked          [□ off]     ⋯

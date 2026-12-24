@@ -3,7 +3,7 @@
 // is a DataTable. A row that opens something opens on click or Enter, through its title (a link or a button).
 import { Link as AriaLink, Button as AriaButton } from 'react-aria-components';
 import { cx } from '../../controls/Button';
-import { Facts, StatusPill } from '../../data/Display';
+import { Facts, StatusPill, Tag } from '../../data/Display';
 import { Icon } from '../../icons';
 import { InfoTip } from '../../overlays/InfoTip';
 import { ActionMenu } from '../../overlays/Menu';
@@ -17,7 +17,7 @@ import s from './anatomy.module.css';
 /** The longest order mark a row takes. */
 const MARK_MAX = 4;
 
-function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status, details, actions, nest }: ItemProps & { nest: readonly Node[] }) {
+function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status, tag, statusBelow, details, actions, nest }: ItemProps & { nest: readonly Node[] }) {
   const t = useStrings(kitStrings);
   if (import.meta.env.DEV && mark !== undefined) {
     if (leading) throw new Error(`hub ItemList: row "${id}" takes a mark or a leading icon, not both`);
@@ -25,7 +25,12 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
   }
   const monoAttr = mono ? '' : undefined;
   const titleText = href ? (
-    <AriaLink href={href} className={cx(s.itemOpen, mono && s.itemMono)} aria-label={name} data-mono={monoAttr}>
+    <AriaLink href={href} onClick={onOpen && ((e) => {
+      // A press that asks for a new tab or window keeps the link's own way.
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      onOpen();
+    })} className={cx(s.itemOpen, mono && s.itemMono)} aria-label={name} data-mono={monoAttr}>
       {title}
       <Icon name="chevron-right" size="sm" className={s.itemCue} />
     </AriaLink>
@@ -39,6 +44,17 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
       {title}
     </span>
   );
+  const pill = status && (
+    <StatusPill tone={status.tone}>
+      {status.tip ? (
+        <InfoTip text={status.tip} subject={status.label}>
+          {status.label}
+        </InfoTip>
+      ) : (
+        status.label
+      )}
+    </StatusPill>
+  );
   const inline = actions?.inline ?? [];
   const menu = actions?.menu ?? [];
   return (
@@ -50,20 +66,12 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
         </span>
       )}
       <div className={s.itemMain}>
-        <div className={s.itemTitleLine}>
+        <div className={cx(s.itemTitleLine, statusBelow && s.itemTitleAlone)}>
           {titleText}
-          {status && (
-            <StatusPill tone={status.tone}>
-              {status.tip ? (
-                <InfoTip text={status.tip} subject={status.label}>
-                  {status.label}
-                </InfoTip>
-              ) : (
-                status.label
-              )}
-            </StatusPill>
-          )}
+          {tag && <Tag tip={tag.tip}>{tag.label}</Tag>}
+          {!statusBelow && pill}
         </div>
+        {statusBelow && pill && <div className={s.itemStatusLine}>{pill}</div>}
         {meta && (
           <p className={s.itemMeta}>
             {meta.map((m, i) => (

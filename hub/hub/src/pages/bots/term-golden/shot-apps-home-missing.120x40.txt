@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -9,16 +9,16 @@
  Demo                  │ │ Settings                  │   group, when it asks to join.
  Vault                 │                             │   ! Updates are not sent: this app has no [Choose a home chat]
                        │                             │     home chat.
-On atlas ▾             │                             │     Support chat ● Approved…                                 ⋯
- Programs              │                             │
- Schedules             │                             │     Ana ● Approved…                                          ⋯
- Scripts               │                             │
- Logs                  │                             │
+On atlas ▾             │                             │     Support chat                                             ⋯
+ Programs              │                             │     ● Approved · Group
+ Schedules             │                             │
+ Scripts               │                             │     Ana                                                      ⋯
+ Logs                  │                             │     ● Approved · Direct message
  Tunnels               │                             │
- Notes                 │                             │   ▸ Add the Bot to a group
- AI                    │                             │
- VMs                   │
-                       │
+ Notes                 │                             │
+ AI    Waiting for you │                             │
+ VMs                   │                             │   ▸ Add the Bot to a group
+                       │                             │
                        │
                        │
                        │

@@ -11,6 +11,8 @@
 // 2. Imports: outside src/ask no non-test file imports a module that RESOLVES (ts.resolveModuleName under the tsconfig paths, so
 //    relative and alias spellings are the same thing) into src/ask, except its index (AskPanel and hooks, no engine), io.ts
 //    (@ask/io) and JSON data.
+// Known gap, by design: an engine handed on as plain `any` or `unknown` is lost to the checker, so a call on that `any` is not seen
+// (cast back to the engine's type it is). Neither scan covers it; the second one only keeps other folders from importing the engine.
 // src/ask/accept is the acceptance harness (test-only helpers) and is not scanned. Fixtures below hold every form the check must catch.
 import { join, relative, sep } from 'node:path';
 import ts from 'typescript';
@@ -25,6 +27,15 @@ const ALLOWED: Record<string, string[]> = {
   // The one path to the engine: decideLike's `go` callback, for decide and for answer.
   'ask/active.ts': ['e.answer', 'e.decide'],
 };
+
+/** The modules of src/ask that the rest of the Hub may import. */
+const doorsOf = (root: string): string[] => ['index.ts', 'index.tsx', 'io.ts'].map((f) => join(root, 'ask', f));
+
+/** The files in which the type questions must meet a value of the engine's type: one that is missing was not asked. Take a file out
+ *  only when it no longer holds an engine. */
+const MET = ['AskPanel.tsx', 'Column.tsx', 'Composer.tsx', 'DockSession.tsx', 'active.ts', 'engine.ts', 'forkBand.tsx', 'registry.ts', 'source.ts', 'turnMenu.tsx'].map((f) => 'ask/' + f);
+/** The least number of files the type questions are asked in. */
+const ASKED_FLOOR = 30;
 
 const isTestFile = (f: string) => /\.(test|spec)\.[cm]?[tj]sx?$/.test(f);
 
@@ -46,8 +57,9 @@ function targets(p: ts.Program, root: string): { cls: ts.Symbol; members: ts.Sym
 /** Every way the scanned files reach the engine members, by file: a reference to their symbols (the referencing expression's text),
  *  `computed:<expr>` for an element access with a non-literal key on an AskEngine value, and `escape:<expr>` for an AskEngine value
  *  handed to another type that has a decide or answer (an interface, a structural parameter, a type parameter's constraint), whose
- *  member symbols are not the engine's. */
-function engineRefs(p: ts.Program, root: string, scanned: (f: string) => boolean): Record<string, string[]> {
+ *  member symbols are not the engine's. The last two are asked only in the files `mayHold` names. `stand` gets every file in which a
+ *  value of the engine's type was met. */
+function engineRefs(p: ts.Program, root: string, mayHold: Set<string>, scanned: (f: string) => boolean, stand?: Set<string>): Record<string, string[]> {
   const tc = p.getTypeChecker(), { cls, members: want } = targets(p, root);
   const isTarget = (s: ts.Symbol | undefined): boolean => !!s && (want.includes(s) || tc.getRootSymbols(s).some((r) => want.includes(r)));
   const isEngine = (t: ts.Type): boolean => t.getSymbol() === cls || (t.isUnionOrIntersection() && t.types.some(isEngine));
@@ -97,6 +109,8 @@ function engineRefs(p: ts.Program, root: string, scanned: (f: string) => boolean
   for (const sf of p.getSourceFiles()) {
     if (sf.isDeclarationFile || !scanned(sf.fileName)) continue;
     const file = relative(root, sf.fileName).split(sep).join('/');
+    // The two questions below ask the checker for the type of nearly every value: only where one can be an AskEngine (holders).
+    const holds = mayHold.has(sf.fileName);
     const visit = (n: ts.Node) => {
       const named = (ts.isIdentifier(n) || ts.isStringLiteralLike(n)) && MEMBERS.includes(n.text);
       if (named) {
@@ -113,10 +127,11 @@ function engineRefs(p: ts.Program, root: string, scanned: (f: string) => boolean
           (out[file] ??= []).push(host.getText(sf).replace(/\s+/g, ''));
         }
       }
-      if (ts.isElementAccessExpression(n) && !ts.isStringLiteralLike(n.argumentExpression) && isEngine(tc.getTypeAtLocation(n.expression))) {
+      if (holds && ts.isElementAccessExpression(n) && !ts.isStringLiteralLike(n.argumentExpression) && isEngine(tc.getTypeAtLocation(n.expression))) {
         (out[file] ??= []).push('computed:' + n.getText(sf).replace(/\s+/g, ''));
       }
-      if (handed(n) && isEngine(tc.getTypeAtLocation(n))) {
+      if (holds && handed(n) && isEngine(tc.getTypeAtLocation(n))) {
+        stand?.add(file);
         if (receivers(n).some(otherDecider)) (out[file] ??= []).push('escape:' + n.getText(sf).replace(/\s+/g, ''));
       }
       ts.forEachChild(n, visit);
@@ -146,16 +161,136 @@ function specifiers(sf: ts.SourceFile): string[] {
   return out;
 }
 
+/** Not TypeScript's to resolve, and never an engine: styles, a file taken as text, address or worker, the build's own modules, Node's. */
+const FOREIGN = /\.css$|\?[a-z&]+$|^(virtual|node):/;
+
+/** The imports in the comments of a JavaScript file, where its types stand: `import('…')` and `@import … from '…'`. */
+const commentImports = (sf: ts.SourceFile): string[] => /\.[cm]?jsx?$/.test(sf.fileName)
+  ? [...sf.text.matchAll(/\bimport\s*\(\s*['"`]([^'"`]+)|@import\b[^'"`]*['"`]([^'"`]+)/g)].map((m) => (m[1] ?? m[2])!) : [];
+
+/** How many types `gives` looks at before it says yes without an answer (index.ts and io.ts need far fewer). */
+const GIVES_MOST = 20_000;
+
+/** The compiler's record of what the type parameters of a generic type were filled in with (its TypeMapper, by `kind`: 0 one, 1 a list,
+ *  2 a list worked out when asked, 3 a function, 4 and 5 two of them). */
+interface Mapper { kind: number; target?: ts.Type; targets?: (ts.Type | (() => ts.Type))[]; mapper1?: Mapper; mapper2?: Mapper }
+type Filled = ts.Type & { mapper?: Mapper };
+
+/** Whether anything a module exports leads to the class: through a property (private ones too, and what a setter takes), a parameter
+ *  (`this` too), a result, a type argument, a constraint, a branch of a conditional type, what a generic alias was filled in with. A type of a library is not opened, only its type arguments are: it knows the Hub's
+ *  types by them alone. When it cannot tell, the answer is yes. */
+function gives(p: ts.Program, sf: ts.SourceFile, cls: ts.Symbol): boolean {
+  const tc = p.getTypeChecker(), mod = tc.getSymbolAtLocation(sf);
+  if (!mod) return true;
+  const seen = new Set<ts.Type>(), todo: ts.Type[] = [], mods = new Set<ts.Symbol>();
+  const add = (t: ts.Type | undefined) => { if (t && !seen.has(t)) { seen.add(t); todo.push(t); } };
+  const exportsOf = (m: ts.Symbol): void => {
+    if (mods.has(m)) return;
+    mods.add(m);
+    for (const e of tc.getExportsOfModule(m)) {
+      const s = e.flags & ts.SymbolFlags.Alias ? tc.getAliasedSymbol(e) : e;
+      if (s.flags & ts.SymbolFlags.Module) exportsOf(s);
+      if (s.flags & ts.SymbolFlags.Value) add(tc.getTypeOfSymbol(s));
+      if (s.flags & ts.SymbolFlags.Type) add(tc.getDeclaredTypeOfSymbol(s));
+    }
+  };
+  exportsOf(mod);
+  /** What a generic mapped or conditional type was filled in with (`Record<K, AskEngine>` keeps the engine there and nowhere else).
+   *  The compiler's own record of it, not in its public types; false when it is written in a way not known here. */
+  const filled = (m: Mapper | undefined): boolean => {
+    if (!m) return true;
+    if (m.kind === 0) { add(m.target); return !!m.target; }
+    if (m.kind === 1) { m.targets?.forEach((x) => add(x as ts.Type)); return !!m.targets; }
+    if (m.kind === 2) { m.targets?.forEach((x) => add((x as () => ts.Type)())); return !!m.targets; }
+    return (m.kind === 4 || m.kind === 5) && !!m.mapper1 && !!m.mapper2 && filled(m.mapper1) && filled(m.mapper2);
+  };
+  const library = (s: ts.Symbol | undefined) => !!s?.declarations?.length && s.declarations.every((d) => d.getSourceFile().fileName.includes('/node_modules/'));
+  for (let t = todo.pop(); t; t = todo.pop()) {
+    const sym = t.getSymbol();
+    if (sym === cls || seen.size > GIVES_MOST) return true;
+    t.aliasTypeArguments?.forEach(add);
+    if (t.isUnionOrIntersection()) { t.types.forEach(add); continue; }
+    if (t.flags & ts.TypeFlags.TypeParameter) { add(t.getConstraint()); add(t.getDefault()); continue; }
+    if (t.flags & ts.TypeFlags.Conditional) {
+      const c = t as ts.ConditionalType;
+      if (!filled((t as Filled).mapper)) return true;
+      add(c.checkType); add(c.extendsType);
+      add(tc.getTypeFromTypeNode(c.root.node.trueType)); add(tc.getTypeFromTypeNode(c.root.node.falseType));
+      continue;
+    }
+    if (t.flags & ts.TypeFlags.IndexedAccess) { add((t as ts.IndexedAccessType).objectType); add((t as ts.IndexedAccessType).indexType); continue; }
+    if (t.flags & ts.TypeFlags.Index) { add((t as ts.IndexType).type); continue; }
+    if (t.flags & ts.TypeFlags.Substitution) { add((t as ts.SubstitutionType).baseType); add((t as ts.SubstitutionType).constraint); continue; }
+    if (!(t.flags & ts.TypeFlags.Object)) continue; // a primitive, a literal, any or unknown
+    const kind = (t as ts.ObjectType).objectFlags;
+    if (kind & ts.ObjectFlags.Reference) tc.getTypeArguments(t as ts.TypeReference).forEach(add);
+    if (kind & (ts.ObjectFlags.ClassOrInterface | ts.ObjectFlags.Reference) && library(sym)) continue;
+    if (kind & ts.ObjectFlags.Mapped) {
+      if (!filled((t as Filled).mapper)) return true;
+      const d = sym?.declarations?.find(ts.isMappedTypeNode);
+      if (d?.type) add(tc.getTypeFromTypeNode(d.type));
+      if (d?.typeParameter.constraint) add(tc.getTypeFromTypeNode(d.typeParameter.constraint));
+    }
+    for (const m of tc.getPropertiesOfType(t)) {
+      // A member of the class itself, taken over by a mapped type (Pick).
+      if (tc.getRootSymbols(m).some((r) => cls.members?.get(r.escapedName) === r)) return true;
+      add(tc.getTypeOfSymbol(m));
+      // A setter may take a wider type than its getter gives: getTypeOfSymbol answers with the getter's.
+      for (const d of m.declarations ?? []) if (ts.isSetAccessor(d) && d.parameters[0]) add(tc.getTypeAtLocation(d.parameters[0]));
+    }
+    for (const i of tc.getIndexInfosOfType(t)) { add(i.keyType); add(i.type); }
+    for (const sig of [...tc.getSignaturesOfType(t, ts.SignatureKind.Call), ...tc.getSignaturesOfType(t, ts.SignatureKind.Construct)]) {
+      sig.typeParameters?.forEach(add);
+      for (const prm of sig.parameters) add(tc.getTypeOfSymbol(prm));
+      if (sig.thisParameter) add(tc.getTypeOfSymbol(sig.thisParameter)); // `(this: AskEngine) => void`: not among the parameters
+      add(tc.getReturnTypeOfSignature(sig));
+      add(tc.getTypePredicateOfSignature(sig)?.type);
+    }
+  }
+  return false;
+}
+
+/** The files in which a value can have the type AskEngine: ask/engine.ts and every file that imports it, directly or through others
+ *  (static, type-only, import(), import types, in JavaScript also in comments). In doubt a file counts: an import that is computed or
+ *  does not resolve. An import of ask/index.ts or ask/io.ts, the two doors of the folder, counts only while the door `gives` the engine.
+ *  A file that is only HANDED an engine (a parameter, a prop, a context) and imports none of these cannot have it as AskEngine, only
+ *  as a type of its own, and that is seen where the engine is handed over, in a file that counts.
+ *  The one other way in is an ambient declaration (`declare global`, `declare module`, a file that is no module): `ambient` names the
+ *  files among these that have one. */
+function holders(p: ts.Program, root: string, host: ts.ModuleResolutionHost): { files: Set<string>; ambient: string[] } {
+  const opts = p.getCompilerOptions(), cache = ts.createModuleResolutionCache(root, (f) => f, opts);
+  const importers = new Map<string, string[]>(), files = new Set([join(root, 'ask', 'engine.ts')]);
+  const own = p.getSourceFiles().filter((sf) => !sf.fileName.includes('/node_modules/'));
+  for (const sf of own) {
+    for (const s of new Set([...specifiers(sf), ...commentImports(sf)])) {
+      const r = s === COMPUTED ? undefined : ts.resolveModuleName(s, sf.fileName, opts, host, cache).resolvedModule?.resolvedFileName;
+      if (!r) { if (!FOREIGN.test(s)) files.add(sf.fileName); continue; }
+      const by = importers.get(r);
+      if (by) by.push(sf.fileName); else importers.set(r, [sf.fileName]);
+    }
+  }
+  const { cls } = targets(p, root), doors = new Set(doorsOf(root));
+  // A Set gives the files added while it is walked too.
+  for (const f of files) {
+    const sf = doors.has(f) ? p.getSourceFile(f) : undefined;
+    if (sf && !gives(p, sf, cls)) continue;
+    for (const i of importers.get(f) ?? []) files.add(i);
+  }
+  const global = (sf: ts.SourceFile) => !ts.isExternalModule(sf) || sf.statements.some((s) => ts.isModuleDeclaration(s) || ts.isNamespaceExportDeclaration(s));
+  const ambient = own.filter((sf) => files.has(sf.fileName) && global(sf)).map((sf) => relative(root, sf.fileName).split(sep).join('/')).sort();
+  return { files, ambient };
+}
+
 /** Imports from outside <root>/ask that resolve into it, other than its index, io.ts and JSON: `file: specifier -> target`. */
 function askImports(p: ts.Program, root: string, host: ts.ModuleResolutionHost, scanned: (f: string) => boolean): string[] {
   const ask = join(root, 'ask') + sep, opts = p.getCompilerOptions();
-  const open = new Set([join(root, 'ask', 'index.ts'), join(root, 'ask', 'index.tsx'), join(root, 'ask', 'io.ts')]);
+  const open = new Set(doorsOf(root)), cache = ts.createModuleResolutionCache(root, (f) => f, opts);
   const bad: string[] = [];
   for (const sf of p.getSourceFiles()) {
     if (sf.isDeclarationFile || !scanned(sf.fileName) || sf.fileName.startsWith(ask)) continue;
     for (const s of specifiers(sf)) {
       if (s === COMPUTED) { bad.push(`${relative(root, sf.fileName).split(sep).join('/')}: a computed import()/require() specifier`); continue; }
-      const r = ts.resolveModuleName(s, sf.fileName, opts, host).resolvedModule?.resolvedFileName;
+      const r = ts.resolveModuleName(s, sf.fileName, opts, host, cache).resolvedModule?.resolvedFileName;
       if (!r || !r.startsWith(ask) || open.has(r) || r.endsWith('.json')) continue;
       bad.push(`${relative(root, sf.fileName).split(sep).join('/')}: ${s} -> ${relative(root, r).split(sep).join('/')}`);
     }
@@ -164,17 +299,31 @@ function askImports(p: ts.Program, root: string, host: ts.ModuleResolutionHost, 
 }
 
 describe('a decision reaches the engine only through the active source', () => {
-  let real: ts.Program;
+  let real: ts.Program, held: ReturnType<typeof holders>;
   const scanned = (f: string) => f.startsWith(SRC + sep) && !isTestFile(f) && !f.startsWith(join(SRC, 'ask', 'accept') + sep);
   beforeAll(() => {
     const cfg = ts.getParsedCommandLineOfConfigFile(join(HUB, 'tsconfig.json'), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: (d) => { throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n')); } });
     if (!cfg) throw new Error('hub/tsconfig.json');
     real = ts.createProgram({ rootNames: cfg.fileNames.filter((f) => !isTestFile(f)), options: { ...cfg.options, noEmit: true } });
+    held = holders(real, SRC, ts.sys);
   }, 240_000);
 
   it('the engine\'s decide/answer are referenced only where ALLOWED says', () => {
-    expect(engineRefs(real, SRC, scanned)).toEqual(ALLOWED);
+    const files = real.getSourceFiles().filter((sf) => !sf.isDeclarationFile && !sf.fileName.endsWith('.json') && scanned(sf.fileName)).map((sf) => sf.fileName);
+    const asked = files.filter((f) => held.files.has(f)).length, stand = new Set<string>();
+    const refs = engineRefs(real, SRC, held.files, scanned, stand);
+    process.stdout.write(`[only-source] types asked in ${asked} of ${files.length} files (an engine met in ${stand.size}), ${files.length - asked} left out: the engine's type cannot come into them\n`);
+    expect(refs).toEqual(ALLOWED);
+    // Fewer means that files were lost on the way (names that do not match, a walk that stops early), not that the Hub got better. An
+    // import that does not resolve is no loss: its file counts.
+    expect(MET.filter((f) => !stand.has(f))).toEqual([]);
+    expect(asked).toBeGreaterThanOrEqual(ASKED_FLOOR);
   }, 120_000);
+
+  it('no ambient declaration carries the engine into files that do not import it', () => {
+    // A file here can hold the engine and declares something for every file: move that declaration to a file without the engine.
+    expect(held.ambient).toEqual([]);
+  });
 
   it('outside src/ask nothing imports an src/ask module but its index, io.ts or JSON', () => {
     expect(askImports(real, SRC, ts.sys, scanned)).toEqual([]);
@@ -190,7 +339,7 @@ function fixture(files: Record<string, string>) {
   for (const [k, v] of Object.entries(files)) all[VSRC + '/' + k] = v;
   const opts: ts.CompilerOptions = {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, jsx: ts.JsxEmit.ReactJSX,
-    strict: true, noEmit: true, resolveJsonModule: true, allowImportingTsExtensions: true, types: [], lib: ['lib.es2022.d.ts'], baseUrl: V,
+    strict: true, noEmit: true, resolveJsonModule: true, allowImportingTsExtensions: true, allowJs: true, types: [], lib: ['lib.es2022.d.ts'], baseUrl: V,
     paths: { '@kit': ['./src/kit/index.ts'], '@kit/*': ['./src/kit/*'], '@core/*': ['./src/core/*'], '@ask/io': ['./src/ask/io.ts'] },
   };
   const host = ts.createCompilerHost(opts);
@@ -198,11 +347,11 @@ function fixture(files: Record<string, string>) {
   const dirs = new Set(Object.keys(all).flatMap((f) => f.split('/').slice(1, -1).map((_, i, a) => '/' + a.slice(0, i + 1).join('/'))));
   host.fileExists = (n) => n in all || fileExists(n);
   host.readFile = (n) => (n in all ? all[n] : readFile(n));
-  host.directoryExists = (d) => dirs.has(d) || ts.sys.directoryExists(d);
-  host.getSourceFile = (n, lang, onError, create) => (n in all ? ts.createSourceFile(n, all[n]!, lang, true, n.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS) : getSourceFile(n, lang, onError, create));
+  host.directoryExists = (d) => dirs.has(d.replace(/\/$/, '')) || ts.sys.directoryExists(d); // `from '..'` asks with a slash at the end
+  host.getSourceFile = (n, lang, onError, create) => (n in all ? ts.createSourceFile(n, all[n]!, lang, true, n.endsWith('.js') ? ts.ScriptKind.JS : n.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS) : getSourceFile(n, lang, onError, create));
   const p = ts.createProgram({ rootNames: Object.keys(all).filter((f) => !f.endsWith('.json')), options: opts, host });
   const scanned = (f: string) => f.startsWith(VSRC + '/') && !isTestFile(f);
-  return { refs: () => engineRefs(p, VSRC, scanned), imports: () => askImports(p, VSRC, host, scanned) };
+  return { refs: () => engineRefs(p, VSRC, holders(p, VSRC, host).files, scanned), ambient: () => holders(p, VSRC, host).ambient, held: () => [...holders(p, VSRC, host).files].sort(), imports: () => askImports(p, VSRC, host, scanned) };
 }
 const use = (body: string) => fixture({ 'shell/Use.tsx': `import type { AskEngine } from '../ask/engine';\nexport function use(eng: AskEngine) {\n${body}\n}\n` }).refs();
 
@@ -236,6 +385,112 @@ describe('the reference scan sees every form (fixtures)', () => {
     ['an assignment', 'let d: { decide(c: string): void } | null = null; d = eng; void d;', 'escape:eng'],
   ])('%s reaches the engine', (_n, body, text) => {
     expect(use(body)).toEqual(text ? { 'shell/Use.tsx': [text] } : {});
+  });
+
+  // Files that never name ask/engine: the engine comes to them through another file.
+  it('an engine that comes through other files is still seen', () => {
+    expect(fixture({
+      'shell/hold.ts': 'import { AskEngine } from \'../ask/engine\';\nexport const held = new AskEngine();\n',
+      'shell/pass.ts': 'export * from \'./hold\';\n',
+      'shell/Far.tsx': 'import { held } from \'./pass\';\nconst f = (x: { decide(c: string): void }) => x; f(held);\nconst k = \'answer\' as const; held[k](\'y\');\n',
+      'shell/Lazy.ts': 'const f = (x: { answer(v: string): void }) => x;\nvoid import(\'./pass\').then((m) => f(m.held));\n',
+      'shell/Typed.ts': 'const f = (x: { answer(v: string): void }) => x;\nexport const g = (e: typeof import(\'./pass\').held) => f(e);\n',
+    }).refs()).toEqual({ 'shell/Far.tsx': ['computed:held[k]', 'escape:held'], 'shell/Lazy.ts': ['escape:m.held'], 'shell/Typed.ts': ['escape:e'] });
+  });
+
+  it('a call through an index file and a renamed import is a reference, in a new folder too', () => {
+    expect(fixture({
+      'fresh/make.ts': 'import { AskEngine } from \'../ask/engine\';\nexport const make = (): AskEngine => new AskEngine();\n',
+      'fresh/index.ts': 'export { AskEngine as Core } from \'../ask/engine\';\nexport { make as build } from \'./make\';\n',
+      'fresh/deep/Call.ts': 'import { build as b } from \'..\';\nb().decide(\'once\');\n',
+      'fresh/deep/Typed.ts': 'import type { Core as C } from \'..\';\nexport const f = (c: C) => c.answer(\'y\');\n',
+      'fresh/deep/Lazy.ts': 'void import(\'..\').then((m) => m.build().decide(\'once\'));\n',
+    }).refs()).toEqual({ 'fresh/deep/Call.ts': ['b().decide'], 'fresh/deep/Typed.ts': ['c.answer'], 'fresh/deep/Lazy.ts': ['m.build().decide'] });
+  });
+
+  // The receiving file imports nothing of the engine, so it has it only as a type of its own: seen where the engine is handed over.
+  it('an engine handed to a file that imports nothing of it (a parameter, a prop, a context, a callback) is seen at the hand-over', () => {
+    const got = fixture({
+      'react.ts': 'export interface Ctx<T> { Provider: (p: { value: T; children?: unknown }) => null }\nexport const createContext = <T,>(v: T): Ctx<T> => { void v; return { Provider: () => null }; };\nexport const useContext = <T,>(c: Ctx<T>): T => c as unknown as T;\n',
+      'far/recv.tsx': 'import { createContext } from \'../react\';\ntype D = { decide(c: string): void };\nexport const takes = (x: D) => x.decide(\'once\');\nexport const Slot = (p: { eng: D }) => { p.eng.decide(\'once\'); return null; };\nexport const Eng = createContext<D | null>(null);\nexport const later = (f: () => D) => f().decide(\'once\');\n',
+      'far/read.ts': 'import { useContext } from \'../react\';\nimport { Eng } from \'./recv\';\nuseContext(Eng)?.decide(\'once\');\n',
+      'shell/Hand.tsx': 'import { AskEngine } from \'../ask/engine\';\nimport { Eng, Slot, later, takes } from \'../far/recv\';\nconst e = new AskEngine();\ntakes(e); later(() => e);\nexport const a = <Slot eng={e} />;\nexport const b = <Eng.Provider value={e} />;\n',
+    });
+    expect(got.refs()).toEqual({ 'shell/Hand.tsx': ['escape:e', 'escape:e', 'escape:e', 'escape:e'] });
+    // The far files are among those not asked: what they do with their own type is not a question about the engine.
+    expect(got.held().filter((f) => f.startsWith(VSRC + '/far/'))).toEqual([]);
+  });
+
+  it.each([
+    ['a value', 'export const held = new AskEngine();'],
+    ['a promise of a list', 'export const get = async () => ({ list: [new AskEngine()] });'],
+    ['a callback\'s parameter', 'export const on = (f: (e: AskEngine) => void) => f(new AskEngine());'],
+    ['an optional member of an interface', 'export interface P { a: { e?: AskEngine | null } }'],
+    ['a branch of a conditional type', 'export type Get<T> = T extends string ? { e: AskEngine } : never;'],
+    ['a type parameter\'s constraint', 'export const same = <T extends AskEngine>(x: T): T => x;'],
+    ['a private member', 'export class Box { private e = new AskEngine(); n = 1; use(): void { this.e.other(); } }'],
+    ['a mapped type', 'export type M = Pick<AskEngine, \'decide\'>;'],
+    ['a map type of its own', 'export type M2<K extends string> = { [k in K]: AskEngine };'],
+    ['a library\'s type argument', 'export const all = new Map<string, WeakRef<AskEngine>>();'],
+    ['a namespace', 'export * as more from \'./more\';'],
+    ['a type in a namespace', 'export * as more2 from \'./more2\';'],
+  ])('a door of the ask folder that gives the engine by %s lets its importers count', (_n, code) => {
+    expect(fixture({
+      'ask/more.ts': 'import { AskEngine } from \'./engine\';\nexport const one = new AskEngine();\n',
+      'ask/more2.ts': 'import type { AskEngine } from \'./engine\';\nexport type One = { e: AskEngine };\n',
+      'ask/index.ts': `import { AskEngine } from './engine';\nvoid AskEngine;\n${code}\n`,
+      'shell/Far.ts': 'import * as ask from \'../ask\';\nexport const a = ask;\n',
+      'shell/Farther.ts': 'export * from \'./Far\';\n',
+    }).held()).toEqual(expect.arrayContaining([VSRC + '/shell/Far.ts', VSRC + '/shell/Farther.ts']));
+  });
+
+  // The same question from outside: the reference in a file that has the engine only through such a door.
+  it.each([
+    ['a callback\'s own `this`', 'const e = new AskEngine();\nexport const on = (cb: (this: AskEngine) => void): void => { cb.call(e); };',
+      'import { on } from \'../ask\';\nconst k = \'decide\' as const;\non(function () { this[k](\'once\'); });\n', ['computed:this[k]']],
+    ['a method\'s own `this`', 'export interface Run { run(this: AskEngine): void }',
+      'import type { Run } from \'../ask\';\nconst k = \'decide\' as const;\nexport const r: Run = { run() { this[k](\'once\'); } };\n', ['computed:this[k]']],
+    ['a mapped alias filled in by another', 'export type ByName<K extends string> = Record<K, AskEngine>;',
+      'import type { ByName } from \'../ask\';\nconst f = (x: { decide(c: string): unknown }) => x.decide(\'once\');\nexport const run = (m: ByName<\'a\'>) => f(m.a);\n', ['escape:m.a']],
+    ['a conditional alias filled in by another', 'type If<T, E> = T extends string ? { e: E } : never;\nexport type G<T> = If<T, AskEngine>;',
+      'import type { G } from \'../ask\';\nconst f = (x: { decide(c: string): unknown }) => x.decide(\'once\');\nexport const run = (g: G<\'a\'>) => f(g.e);\n', ['escape:g.e']],
+    ['a setter wider than its getter', 'export const hooks = { get on(): null { return null; }, set on(f: ((e: AskEngine) => void) | null) { void f; } };',
+      'import { hooks } from \'../ask\';\nconst k = \'answer\' as const;\nhooks.on = (e) => { e[k](\'y\'); };\n', ['computed:e[k]']],
+  ])('an engine that comes out of a door by %s is seen in the file that uses it', (_n, door, far, want) => {
+    expect(fixture({ 'ask/index.ts': `import { AskEngine } from './engine';\n${door}\n`, 'shell/Far.ts': far }).refs()).toEqual({ 'shell/Far.ts': want });
+  });
+
+  it('a door that only uses the engine inside does not', () => {
+    expect(fixture({
+      'ask/index.ts': 'import { AskEngine } from \'./engine\';\nconst e = new AskEngine();\nexport const n = (d: Date): number => { e.other(); return d.getTime(); };\nexport const list = new Map<string, Promise<number[]>>();\n',
+      'shell/Far.ts': 'import { n } from \'../ask\';\nexport const a = n;\n',
+    }).held()).toEqual([VSRC + '/ask/engine.ts', VSRC + '/ask/index.ts']);
+  });
+
+  it('a file counts when an import of it cannot be followed, and the ones that import it', () => {
+    expect(fixture({
+      'shell/Lost.ts': 'import { x } from \'@nowhere/x\';\nexport const l = x;\n',
+      'shell/Any.ts': 'export const m = (n: string) => import(`./${n}`);\n',
+      'shell/Style.ts': 'import \'./a.css\';\nimport t from \'./t.txt?raw\';\nexport const s = t;\n',
+      'shell/Uses.ts': 'import { l } from \'./Lost\';\nexport const u = l;\n',
+    }).held()).toEqual([VSRC + '/ask/engine.ts', VSRC + '/shell/Any.ts', VSRC + '/shell/Lost.ts', VSRC + '/shell/Uses.ts']);
+  });
+
+  it('a JavaScript file whose comment types a value as the engine is seen; one without such a comment is not asked', () => {
+    const got = fixture({
+      'shell/doc.js': '/** @param {import(\'../ask/engine\').AskEngine} e */\nexport const f = (e) => { const k = /** @type {const} */ (\'decide\'); return e[k]; };\n',
+      'shell/bare.js': 'export const g = (e) => e;\n',
+    });
+    expect(got.refs()).toEqual({ 'shell/doc.js': ['computed:e[k]'] });
+    expect(got.held()).toEqual([VSRC + '/ask/engine.ts', VSRC + '/shell/doc.js']);
+  });
+
+  it('an ambient declaration in a file that can hold the engine is named', () => {
+    expect(fixture({
+      'shell/amb.ts': 'import type { AskEngine } from \'../ask/engine\';\ndeclare global { interface Window { eng?: AskEngine } }\nexport {};\n',
+      'shell/script.ts': 'declare var eng: import(\'../ask/engine\').AskEngine;\n',
+      'kit/amb.ts': 'declare global { interface Window { other?: string } }\nexport {};\n',
+    }).ambient()).toEqual(['shell/amb.ts', 'shell/script.ts']);
   });
 
   it('handing the engine to its own type, any or unknown is not an escape', () => {

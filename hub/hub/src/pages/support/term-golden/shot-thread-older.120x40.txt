@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Support  Esc
  Computers             │  A ticket with many messages                                                               [⋯]
  Files                 │  AI ◷ Waiting for support
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  │ Hoody support · Oct 31, 2026, 2:00 PM
  Tunnels               │  │ Message number 4 of the long thread.
  Notes                 │
- AI                    │  You · Oct 31, 2026, 2:40 PM
+ AI    Waiting for you │  You · Oct 31, 2026, 2:40 PM
  VMs                   │  Message number 5 of the long thread.
                        │
                        │  │ Hoody support · Oct 31, 2026, 3:20 PM

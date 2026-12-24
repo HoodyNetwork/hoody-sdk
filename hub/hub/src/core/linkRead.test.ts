@@ -71,6 +71,13 @@ describe('families', () => {
     ['http://127.0.0.1:3000/', 'local'],
     ['http://0.0.0.0:3000/', 'local'],
     ['http://[::1]:3000/', 'local'],
+    // Loopback is the URL parser's own 127/8 literal (`127.1` reads as 127.0.0.1); a name that only starts with
+    // "127." is an outside host.
+    ['http://127.1:3000/', 'local'],
+    ['http://127.255.255.254:3000/', 'local'],
+    ['http://127.evil.example:3000/', 'outside'],
+    ['http://127.0.0.1.evil.example/', 'outside'],
+    ['http://127.0.0.1x/', 'outside'],
     [`https://${P}-${C}-terminal-1.sg1.other.example/`, 'shaped', 'terminal'],
     ['https://example.org/', 'outside'],
     [`https://computers.cloud.test.evil.org/`, 'outside'],
@@ -212,6 +219,8 @@ describe('hard block 10: a Hub link in its fixed shape', () => {
   const hub = 'https://hub.cloud.test/auth/home';
   it('keeps the page and what selects', () => {
     expect(read(`${hub}#/ai/c/s1?computer=h1&realm=r1`).href).toBe(`${hub}#/ai/c/s1?computer=h1&realm=r1`);
+    // A chat link with the end of its computer's id: without it, it could open on a second computer with the same name.
+    expect(read(`${hub}#/ai/c/s1?computer=h1&realm=r1&idend=b5c6d7e8f9a0`).href).toBe(`${hub}#/ai/c/s1?computer=h1&realm=r1&idend=b5c6d7e8f9a0`);
     expect(read(`${hub}#/board?b=x`).href).toBe(`${hub}#/board?b=x`);
     expect(read(`${hub}#/skills?sel=a%20b`).href).toBe(`${hub}#/skills?sel=a+b`);
   });

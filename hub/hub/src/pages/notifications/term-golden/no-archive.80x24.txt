@@ -1,10 +1,10 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notifications                                                    Mark all read
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Notifications
  Messages about your account: computers, rentals, sign-in and keys.
   Inbox 2   Notices   Get notified
  ━━━━━━━━━─────────────────────────────────────────────────────────────────────
  / Search               Filters ▾
- 2 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]
+ 2 notices  [Show oldest first]  [Mark all read (2)]  [↻ Refresh]
  View options ▾
  ▌• Computer failed                           14 minutes ago [Open Computers] ⋯
     ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try

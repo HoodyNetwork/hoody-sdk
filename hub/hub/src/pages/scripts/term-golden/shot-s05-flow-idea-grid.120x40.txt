@@ -10,30 +10,30 @@
  Vault                 │  How to start                                                                                █
                        │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
 On atlas ▾             │  │                            │ │                            │ │                            │█
- Programs              │  │  ✦  Describe it            │ │   Start from an idea       │ │   Write the code myself    │█
- Schedules             │  │  The assistant builds it   │ │  Ready-made scripts you    │ │  For when you already      │█
-▌Scripts               │  │  from your words.          │ │  set up in a minute.       │ │  know the code.            │█
- Logs                  │  │                            │ │                            │ │                            │█
- Tunnels               │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
- Notes                 │                                                                                              █
- AI                    │  Ideas                                                                                       █
- VMs                   │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
+ Programs              │  │  ( ) Describe it           │ │  (•) Start from an idea    │ │  ( ) Write the code        │█
+ Schedules             │  │  The assistant builds it   │ │  Ready-made scripts you    │ │      myself                │█
+▌Scripts               │  │  from your words.          │ │  set up in a minute.       │ │  For when you already      │█
+ Logs                  │  │                            │ │                            │ │  know the code.            │█
+ Tunnels               │  └────────────────────────────┘ └────────────────────────────┘ │                            │█
+ Notes                 │                                                                └────────────────────────────┘█
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Ideas                                                                                       █
+                       │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
                        │  │ ( ) Summarise text with AI │ │ ( ) Check a website and    │ │ ( ) A tiny note keeper     │█
                        │  │     Send it some text and  │ │     notify me              │ │     Saves and reads back   │█
                        │  │     it answers with a      │ │     Checks an address on a │ │     one small note at its  │█
                        │  │     short summary.         │ │     schedule and tells you │ │     address.               │█
                        │  │                            │ │     when it stops          │ │                            │█
-                       │  │                            │ │     answering.             │ │                            │█
-Account                │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
- Plans & Billing       │  ┌────────────────────────────┐ ┌────────────────────────────┐
- Referrals             │  │ ( ) A scheduled AI digest  │ │ ( ) Turn a webhook into a  │
- Keys and tokens       │  │     Writes a short digest  │ │     notification           │
- API                   │  │     on a topic you choose, │ │     Turns a call from      │
- Notifications      26 │  │     on a schedule.         │ │     another service into a │
- Account               │  │                            │ │     notification for you.  │
-                       │  └────────────────────────────┘ └────────────────────────────┘
- + Rent servers        │  [+18 more, built by the assistant ▾]
- Guide                 │
+Account                │  │                            │ │     answering.             │ │                            │▀
+ Plans & Billing       │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
+ Referrals             │  ┌────────────────────────────┐ ┌────────────────────────────┐
+ Keys and tokens       │  │ ( ) A scheduled AI digest  │ │ ( ) Turn a webhook into a  │
+ API                   │  │     Writes a short digest  │ │     notification           │
+ Notifications      26 │  │     on a topic you choose, │ │     Turns a call from      │
+ Account               │  │     on a schedule.         │ │     another service into a │
+                       │  │                            │ │     notification for you.  │
+ + Rent servers        │  └────────────────────────────┘ └────────────────────────────┘
+ Guide                 │  [+18 more, built by the assistant ▾]
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: where it answers.
 hub.example.test       │                                                                           [Cancel]   Continue

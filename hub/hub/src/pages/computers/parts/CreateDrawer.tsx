@@ -3,10 +3,10 @@
 // only when changed from the API's default. Environment values are secrets: they are never logged or stored, a refusal
 // never shows the server's text, and the form is dropped when the drawer closes. One create at a time; a create whose
 // answer was lost is "may have gone through".
-import { isRealmLimit, realmLabel, sendProved, suggestName, useFreePlanStatus, useRealms as useCoreRealms } from '@core';
+import { computerShownState, isRealmLimit, realmLabel, sendProved, suggestName, useFreePlanStatus, useRealms as useCoreRealms } from '@core';
 import { FormStateProvider } from '@kit/forms/lock';
 import { useWipeOn } from '@kit/forms/Secret';
-import { FreePlanAvailability, Button, ColorPicker, ConfirmDialog, Disclosure, Drawer, FormFooter, IconButton, PickerField, PickerPanel, ProjectPicker, RadioGroup, randomPresetColor, SettingGroup, SettingRow, SettingSwitch, showToast, Stack, TextField, Why, useStrings, type OutcomeLike, Form, PRESET_COLORS } from '@kit';
+import { FreePlanAvailability, Button, ColorPicker, ConfirmDialog, Disclosure, Drawer, FormFooter, IconButton, PickerField, PickerPanel, ProjectPicker, RadioGroup, randomPresetColor, SettingGroup, SettingRow, SettingSwitch, showToast, Stack, TextField, Why, useComputerStateWord, useComputerStateWords, useStrings, type OutcomeLike, Form, PRESET_COLORS } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_FORM, type CreateForm, changed, check, keyNotInstalled, kvmShared } from '../create-logic';
 import { SSH_KEY_TEXT_MAX, checkSshKey, isBlankSshKeyText, secretLike } from '../ssh-logic';
@@ -14,10 +14,10 @@ import { pressBefore, pressRealm, useCreate, useHostRealm } from '../data';
 import { afterProof, markPress } from '../firstPick';
 import { pageFaq } from '../faq';
 import { serverWordsOf } from './serverShown';
-import { bucket, computerColor, offered, paidWaitIn, projectName, serverLabel, serverCpuKind } from '../logic';
+import { computerColor, offered, paidWaitIn, projectName, serverLabel, serverCpuKind } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm, Server } from '../types';
-import { RealmDot } from './Bits';
+import { RealmDot, StatePill } from './Bits';
 import { HostRealm, ProjectAction } from './create/Project';
 import { createReason } from './create/readiness';
 import { Summary } from './create/Summary';
@@ -97,6 +97,7 @@ export function CreateDrawer({
   onNewProject?: (from?: Computer) => void;
 }) {
   const t = useStrings(strings);
+  const stateWord = useComputerStateWord();
   const { byId } = pageFaq(t);
   const out = useOut();
   const { selected, pinned } = useCoreRealms();
@@ -312,6 +313,7 @@ export function CreateDrawer({
   const copying = canCopy === true && from === 'copy' && (copyable.length > 0 || src !== null);
   const source = copying && src ? (copyable.find((c) => c.id === src.id) ?? src) : null;
   const pickable = source && !copyable.some((c) => c.id === source.id) ? [...copyable, source] : copyable;
+  const stateWords = useComputerStateWords(pickable.map(computerShownState));
   const copy = useCopyForm(source, {
     realmNote,
     serversError, serverError, onServersRetry,
@@ -495,9 +497,9 @@ export function CreateDrawer({
                           id: c.id,
                           label: c.name,
                           lead: <MachineMark item={c} />,
-                          note: t(`state.${bucket(c.status)}`),
-                          ...(place ? { figures: [place] } : {}),
-                          keywords: [where.place, place, proj].filter((x): x is string => !!x),
+                          ...(place ? { note: place } : {}),
+                          aside: <StatePill computer={c} columnLabels={stateWords} />,
+                          keywords: [where.place, place, proj, stateWord(computerShownState(c))].filter((x): x is string => !!x),
                         };
                       })}
                       value={source ? [source.id] : []}
@@ -579,7 +581,7 @@ export function CreateDrawer({
               A project is made right in this row, whatever the list holds (even unread or loading: a project being
               sent stays in the row until its answer); the form stays as typed. The realm the create lands in is
               always added by its API host, so it is a fact on the row's last, quiet line: never a choice, never sent. */}
-          <SettingRow label={t(hostRealm !== undefined ? 'create.projectRealm' : 'field.project')} help={projectState === 'ok' && !newOpen ? t('create.accessHelp') : undefined} align="start" data-create-row="project">
+          <SettingRow label={t(hostRealm !== undefined ? 'create.projectRealm' : 'field.project')} help={projectState === 'ok' && !newOpen ? t('create.projectHelp') : undefined} align="start" data-create-row="project">
             <Stack gap={2}>
               {listed.length === 0 ? null : (
                 // The kit's field around the picker carries the error line; the row already shows the name.
@@ -671,7 +673,7 @@ export function CreateDrawer({
               ...hostReview,
               ...otherRealms.filter((r) => form.realms.includes(r.id)).map((r) => ({ name: r.name, color: r.color })),
             ]}
-            kit={form.hoodyKit} dev={form.devKit} ai={form.ai} autostart={form.autostart} />
+            kit={form.hoodyKit} dev={form.devKit} ai={form.ai} />
         ) : null}
         </>
         )}

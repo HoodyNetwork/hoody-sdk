@@ -16,7 +16,7 @@ On atlas ▾             │    Background job number 2.                        
  Logs                  │    Background job number 4.                               Last run succeeded                                                                                                ██
  Tunnels               │    Job 5                                                  ● Working             /jobs/job-05                         148 calls today  Open          Every hour             ⋯██
  Notes                 │    Background job number 5.                               Last run succeeded                                                                                                ██
- AI                    │    Job 6                                                  ● Working             /jobs/job-06                         185 calls today  Open          —                      ⋯██
+ AI    Waiting for you │    Job 6                                                  ● Working             /jobs/job-06                         185 calls today  Open          —                      ⋯██
  VMs                   │    Background job number 6.                               Last run succeeded                                                                                                ██
                        │    Job 7                                                  ● Working             /jobs/job-07                         222 calls today  Open          —                      ⋯██
                        │    Background job number 7.                               Last run succeeded                                                                                                ██

@@ -81,7 +81,7 @@ describe('a conversation row with files says so in words', () => {
   it('t0001: the other email (m0002, with files) reads "Has files" on its row', async () => {
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001` });
     const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
-    await waitFor(() => expect(within(list).getAllByText(strings['col.attMark']).length).toBe(1), WAIT);
+    await waitFor(() => expect(within(list).getAllByRole('img', { name: strings['col.attMark'] }).length).toBe(1), WAIT);
   });
 });
 

@@ -17,6 +17,10 @@ export type Waiting =
 
 export const privacyOn = (c: Pick<Channel, 'kind' | 'notes'>): boolean => c.kind === 'telegram' && c.notes.some((n) => n.code === PRIVACY_NOTE);
 
+/** This computer is a copy and the app belongs to the computer it was copied from: the agent pauses it here with this reason
+ *  while its own `enabled` still reads true, and only an update with enabled true makes it run here. */
+export const onOtherComputer = (c: Pick<Channel, 'state' | 'reason'>): boolean => c.state === 'paused' && c.reason === 'other_computer';
+
 type HomeRead = Pick<Channel, 'notes' | 'lastError' | 'homeChat' | 'home' | 'homeUnclear' | 'chatRows'>;
 
 /** Why the app's updates are not sent. While no home is in force: the agent's note (updates that need one are on: `missing`),

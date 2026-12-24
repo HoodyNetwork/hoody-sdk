@@ -105,8 +105,8 @@ async function control(): Promise<ReturnType<typeof raised>> {
   const row = fact(free);
   await waitFor(() => expect(mailPlansStatus()).toBe('success'), { timeout: 15_000 });
   expect(mailPlansCalls).toBeGreaterThanOrEqual(1);
-  await waitFor(() => expect(row).toHaveTextContent(/^3 mailboxes · 5 emails a day$/));
-  expect(await screen.findByText(/^Without a server: 1 mailbox · receive only$/)).toBeVisible();
+  await waitFor(() => expect(row).toHaveTextContent(/^3 mailboxes @hoody\.email · 5 emails a day$/));
+  expect(await screen.findByText(/^Without a server: 1 mailbox @hoody\.email · receive only$/)).toBeVisible();
   await act(flush);
   const r = raised();
   fresh();

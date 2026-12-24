@@ -7,12 +7,13 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SubSection } from './anatomy/Section';
 import { SettingsPage, type SettingsSection } from './Layouts';
 
 const sections: SettingsSection[] = [
   { id: 'profile', title: 'Profile', content: <p>p</p> },
   { id: 'password', title: 'Password', content: <p>pw</p> },
-  { id: 'agent', title: 'Agent sign-in', content: <p>agent</p> },
+  { id: 'agent', title: 'Agent sign-in', also: ['device-code', 'gone'], content: <SubSection id="device-code" title="Device code">c</SubSection> },
 ];
 
 let scrollTo: ReturnType<typeof vi.fn>;
@@ -51,6 +52,17 @@ describe('SettingsPage ?section= landing', () => {
     await open('/?section=password');
     expect(landings()).toBe(1);
     expect(current()).toHaveTextContent('Password');
+  });
+
+  it('a link to a place inside a card opens that card, at the place, and lands again from one place to the next', async () => {
+    const router = await open('/?section=device-code');
+    expect(landings()).toBe(1);
+    expect(current()).toHaveTextContent('Agent sign-in');
+    expect(document.querySelector('[data-section="agent"] [data-place="device-code"]')).toHaveTextContent('Device code');
+    // A place the card names but does not draw as a part (a line of it): the card itself.
+    await act(async () => void (await router.navigate({ to: '/', search: { section: 'gone' } })));
+    expect(landings()).toBe(2);
+    expect(current()).toHaveTextContent('Agent sign-in');
   });
 
   it('lands again when the param moves to another section while the page stays mounted', async () => {

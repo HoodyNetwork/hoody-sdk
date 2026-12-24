@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                               ◆ Lab ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                               ◆ Lab ▾  No computers yet ▾  [A]
  Home                  │ Add one of your computers to this realm                                              [× Close]
 ▌Computers             │ Pick a computer, then its realms: this one is already ticked, and it
  Files                 │ stays in any other realm you leave ticked.

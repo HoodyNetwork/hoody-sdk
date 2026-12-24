@@ -1,0 +1,24 @@
+ corner-bakery.link.example                                           [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ https://corner-bakery.link.example/  [copy]
+
+ ● Live   ┌──────────────────────────────────────────────────────────┐
+          │ ! Turn off corner-bakery.link.example?             Esc × │
+ Computer │ ──────────────────────────────────────────────────────── │
+ │ ● atlas│ It stops opening, and with no changes left you can turn  │
+          │ it on again on Nov 11, 2026, 2:00 PM at the earliest.    │
+ What it o│ Open connections stay until they end.                    │
+ │ Another│                                                          │
+          │                                     [Cancel]  [Turn off] │
+ Port the └──────────────────────────────────────────────────────────┘
+ │ 3000
+
+ [ ] The app serves HTTPS itself
+
+ ──────────────────────────────────────────────────────────────────────────────
+ This address
+
+ [Turn off] [Take off this computer] [Delete]
+
+ ──────────────────────────────────────────────────────────────────────────────
+ No changes left until Nov 11, 2026, 2:00 PM.                   [Close]   Save

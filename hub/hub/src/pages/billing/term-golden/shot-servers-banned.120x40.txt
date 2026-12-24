@@ -16,7 +16,7 @@ On atlas ▾             │  ────────────────�
  Logs                  │    now. Check your account status to see what is blocking it.
  Tunnels               │
  Notes                 │    [Go to Account]
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

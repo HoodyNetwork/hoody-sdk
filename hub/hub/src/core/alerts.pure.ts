@@ -265,22 +265,25 @@ function setting(k: string, keep: boolean): LocalSetting {
 function okUid(uid: string): boolean {
   return UID_RE.test(uid);
 }
-function choice(uid: string, name: 'alerts' | 'hints' | 'seen' | 'shown'): LocalSetting {
+/** `bots`: what the Bot alert has already said in any tab (shell/notify/botAlert), beside the notices' `shown`. */
+type ChoiceName = 'alerts' | 'hints' | 'seen' | 'shown' | 'bots';
+function choice(uid: string, name: ChoiceName): LocalSetting {
+  if (name === 'bots') return setting(`hub_notify_shown:${uid}:bots`, false);
   return name === 'seen' || name === 'shown' ? setting(`hub_notify_${name}:${uid}`, false) : setting(`${PREFIX}${uid}:${name}`, true);
 }
 
 /** Reads the stored alert choice. */
-export function getChoice(uid: string, name: 'alerts' | 'hints' | 'seen' | 'shown'): string | null {
+export function getChoice(uid: string, name: ChoiceName): string | null {
   return okUid(uid) ? choice(uid, name).get() : null;
 }
 
 /** True when stored for later visits; false when it lives for this page only. */
-export function setChoice(uid: string, name: 'alerts' | 'hints' | 'seen' | 'shown', value: string): boolean {
+export function setChoice(uid: string, name: ChoiceName, value: string): boolean {
   return okUid(uid) ? choice(uid, name).set(value) : false;
 }
 
 /** Reads the saved list of alert preferences. */
-export function readList(uid: string, name: 'hints' | 'shown'): string[] {
+export function readList(uid: string, name: 'hints' | 'shown' | 'bots'): string[] {
   try {
     const p: unknown = JSON.parse(getChoice(uid, name) ?? '[]');
     return Array.isArray(p) ? p.filter((x): x is string => typeof x === 'string') : [];

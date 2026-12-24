@@ -670,8 +670,7 @@ export function emailErrorKey(e: { status?: number; code?: string } | undefined,
 }
 
 /** Every event the security history serves: the two sign-in events and the API's list of security events
- *  (history-events.test.ts fails when that list gains a name this one lacks). Each has its words in strings.en.json
- *  as `h.e.<event>`. */
+ *  (history-events.test.ts pins them). Each has its words in strings.en.json as `h.e.<event>`. */
 export const KNOWN_EVENTS = [
   'login',
   'login_failed',

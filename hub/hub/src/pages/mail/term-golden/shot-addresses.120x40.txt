@@ -9,14 +9,14 @@
  Demo                  │     Usage               │ Change your subdomain from the All realms view: its mailboxes can be
  Vault                 │                         │ in any realm.
                        │   Inboxes               │ Any name at your subdomain
-On atlas ▾             │   Aada@hoody.email2     │ anything@ada.hoody.email                                      ⧉ copy
- Programs              │   Awork@ada.hoody.ema…  │ Any name before @ reaches your mailbox.
- Schedules             │   Oorders@hoodymail.t…  │ ────────────────────────────────────────────────────────────────────
+On atlas ▾             │   A ada@hoody.email  2  │ anything@ada.hoody.email                                      [copy]
+ Programs              │   A work@ada.hoody.… 1  │ Any name before @ reaches your mailbox.
+ Schedules             │   O orders@hoodymail.…  │ ────────────────────────────────────────────────────────────────────
  Scripts               │                         │
- Logs                  │                         │ Accept any name                 [■ on ]
+ Logs                  │                         │ Accept any name (catch-all)                                 [■ on ]
  Tunnels               │                         │
  Notes                 │                         │ Default mailbox                 │ ada@hoody.email ▾
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │
                        │                         │ ── Mailboxes, aliases and throwaways ───────────────────────────────
                        │                         │ / Search             Filters ▾

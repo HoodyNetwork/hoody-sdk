@@ -3,7 +3,7 @@
 // notice moves to the Archive), as the real one does. Each state also carries the fixture browser ("browser",
 // read by fixtureSource) for Get notified, and the abuse notices about the account's servers (the Notices view): every
 // state answers them as `notices` (a normal list), and the notices-* states change only them.
-import { answers, defineFixtures, fixtureSession, fixtureWorld, manyNames, notificationSummaryRoute, reply, type FixtureRule } from '@core';
+import { answers, defineFixtures, fixtureBars, fixtureSession, fixtureWorld, manyNames, notificationSummaryRoute, reply, type FixtureRule } from '@core';
 import { abuseRoutes } from './abuse';
 import { routes, type BrowserOverride, type Notice, type NoticeType, type Severity } from './data';
 
@@ -376,8 +376,10 @@ const wire = (n: Notice, read = n.read) => ({ id: n.id, title: n.title, message:
 const isAcked = (n: Notice) => allAcked || acked.has(n.id);
 
 /** The list route over these boxes; `total` overrides the unread count (capped); `bars` are the summary's live
- *  announcement bars (none by default). */
-function list(u: readonly Notice[], a: readonly Notice[], total?: number, bars: readonly Record<string, unknown>[] = []): FixtureRule[] {
+ *  announcement bars. Without them the summary carries the bars the address asks for (`?announce=`, core's
+ *  fixtureBars; none without it): this page's rules answer the summary before core's own in the whole-Hub run, so
+ *  the shell's announcement states draw on every page. */
+function list(u: readonly Notice[], a: readonly Notice[], total?: number, given: readonly Record<string, unknown>[] = []): FixtureRule[] {
   const unreadNow = () => u.filter((n) => !isAcked(n));
   const unreadCount = () => (total !== undefined ? total - (u.length - unreadNow().length) : unreadNow().length);
   return [
@@ -394,6 +396,7 @@ function list(u: readonly Notice[], a: readonly Notice[], total?: number, bars: 
     reply(notificationSummaryRoute, () => {
       const first = unreadNow()[0];
       const n = unreadCount();
+      const bars = given.length ? given : fixtureBars();
       return {
         status: 200,
         body: { data: { unread_count: Math.min(n, 99), is_capped: n > 99, unread_cap: 99, latest_id: first?.id ?? null, latest_created_at: first?.at ?? null, poll_interval_seconds: 300, ...(bars.length ? { bars } : {}) } },

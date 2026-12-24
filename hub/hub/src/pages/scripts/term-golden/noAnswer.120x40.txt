@@ -16,7 +16,7 @@ On atlas ▾             │  ▸ What can a script do?
  Logs                  │  ▸ How does a script key work?
  Tunnels               │  ▸ Where do I keep secrets such as passwords or API keys?
  Notes                 │  ▸ What are magic comments, and what do the settings do?
- AI                    │  ▸ Can I undo a change or bring back a deleted script?
+ AI    Waiting for you │  ▸ Can I undo a change or bring back a deleted script?
  VMs                   │
                        │
                        │

@@ -92,7 +92,7 @@ for (const c of tipCases) {
         expect(startGap, 'the words start where the name starts').toBeLessThan(4);
       }
       // Every icon is whole: the points a press lands on (its centre and both edges) are the icon itself, never a spot
-      // an ellipsis or the cell's edge cut away (the longest words: "Default tools", "Product-owned").
+      // an ellipsis or the cell's edge cut away (the longest words: "Default tools", "Built in, locked").
       const clipped = await index(page).evaluate((table) =>
         [...table.querySelectorAll<HTMLElement>('button[aria-label^="About "]')]
           .filter((b) => {

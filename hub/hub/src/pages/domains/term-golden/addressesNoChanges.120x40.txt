@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ corner-bakery.link.example                                                           [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ https://corner-bakery.link.example/  [copy]
+ Email               3 │
+▌Domains               │ ● Live
+ Board                 │
+ Demo                  │ Computer
+ Vault                 │ │ ● atlas ▾
+                       │
+On atlas ▾             │ What it opens
+ Programs              │ │ Another app, by port ▾
+ Schedules             │
+ Scripts               │ Port the app listens on
+ Logs                  │ │ 3000
+ Tunnels               │
+ Notes                 │ [ ] The app serves HTTPS itself
+ AI    Waiting for you │
+ VMs                   │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ This address
+                       │
+                       │ [Turn off] [Take off this computer] [Delete]
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ No changes left until Nov 11, 2026, 2:00 PM.                                   [Close]   Save
+ Page shortcuts paused

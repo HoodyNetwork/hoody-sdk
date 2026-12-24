@@ -77,11 +77,13 @@ test('Shift-Tab into the pane lands on its last stop', async () => {
 test('Esc after a Tab entry gives the focus back to the page control it came from', async () => {
   const p = await open();
   await step(p, 'escape');
-  const names = await walk(p, true);
-  const from = names[names.length - 2];
+  // The control the last Tab left from: the one the focus stood on already when the first Tab enters the pane.
+  const names = [named(p), ...(await walk(p, true))];
+  const from = names[names.length - 2]!;
+  expect(from).not.toBe('');
   await step(p, 'escape');
   expect(inPane(p)).toBe(false);
-  expect(named(p)).toBe(from!);
+  expect(named(p)).toBe(from);
 });
 
 test('Alt+J enters a pane that was left and closes it only from inside', async () => {

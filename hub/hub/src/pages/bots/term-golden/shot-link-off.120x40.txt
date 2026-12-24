@@ -1,14 +1,14 @@
  ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Bots  Esc
- Computers             │  Chief  ● Idle                                                                 [Settings] [⋯]█
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps                       █
+ Computers             │  Chief  ! 1 task needs approval · 1 working                                    [Settings] [⋯]█
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys                                       █
- Domains               │  ───────────────────────────────────────━━━━━━━━━━━━━━━──────────────────────────────────────█
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys                 █
+ Domains               │  ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────█
  Board                 │                                                                                              █
  Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
  Vault                 │                                                                                              █
-                       │      Bot address ● Link off                                                ⧉ Copy address    █
+                       │      Bot address ● Link off                                                [Copy address]    █
 On atlas ▾             │      https://chief-shop-bot.hoody.bot                                                        █
  Programs              │                                                                                              █
  Schedules             │                                                                                              █
@@ -16,19 +16,19 @@ On atlas ▾             │      https://chief-shop-bot.hoody.bot              
  Logs                  │         ▷ Turn link on           person or program                 their tool                █
  Tunnels               │                                  ✓ 1 active key                    Link is off               █
  Notes                 │                                                                                              █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │      Keys      ██░░░░░░░░ 3 of 20                                                            █
                        │      Visitors  On, but calls need an active link                                             █
                        │                                                                                              █
                        │                                                                                              █
-                       │                                                                                              █
-                       │    ── Keys ────────────────────────────────────────────────────────────── [+ New key] [⋯] ─  █
-                       │    Each key can be paused or revoked separately.                                             █
-Account                │      …                                                                                    ⋯  ▀
+                       │
+                       │    ── Keys ────────────────────────────────────────────────────────────── [+ New key] [⋯] ─
+                       │    Each key can be paused or revoked separately.
+Account                │      website widget   Active Only chat  1 allowed IP  Never expires  Used by the shop wi… ⋯
  Plans & Billing       │
- Referrals             │      …                                                                                    ⋯
+ Referrals             │      ci checks   Paused Full access  Any IP  Never expires                                ⋯
  Keys and tokens       │
- API                   │      …                                                                                    ⋯
+ API                   │      old demo   Expired Full access  Any IP  Expired  21 days ago                         ⋯
  Notifications      26 │
  Account               │
                        │

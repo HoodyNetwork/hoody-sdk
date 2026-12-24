@@ -4,21 +4,20 @@
                                                                               █
    Settings sections                                                 Files ▾  █
                                                                               █
- │                                                                            █
- │                                                                            █
- │ The Bot itself                                                             █
- │ Model                                                                      ▀
- │ Behaviour
- │ Voice
- │▌Files
- │
- │
- │ The helpers it starts
- │ Helpers
- │ Guardrails and limits
- │
- │
- │ Advanced
+                                                                              █
+   ── Files ────────────────────────────────────────────────────────────────  █
+   Choose what you can send this Bot and how long it keeps files.             █
+   ─────────────────────────────────────────────────────────────────────────  █
+                                                                              █
+   Accept files from me                                             [■ on ]   █
+   Allow attachments in messages you send this Bot.
 
-   ── Files ────────────────────────────────────────────────────────────────
-   Choose what you can send this Bot and how long it keeps files.
+   Accept any file type from me                                     [□ off]
+   The Bot can give these files to its helpers, so send only files
+   you trust.
+
+   ── Allowed file types ───────────────────────────────────────────────────
+
+   Picture                                                          [■ on ]
+
+   Text                                                             [■ on ]

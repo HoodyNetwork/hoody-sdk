@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Connect a device to atlas                                                            [× Close]
  Computers             │ Run a tunnel on your phone, laptop, or server to share an app through
  Files                 │ atlas.
@@ -16,7 +16,7 @@ On atlas ▾             │     │     address.                             �
  Logs                  │  ✓  On your device                                                                           █
 ▌Tunnels               │                                                                                              █
  Notes                 │     Host                                          Port                                       █
- AI                    │     │ __________________________________________  │ 3000                                     █
+ AI    Waiting for you │     │ __________________________________________  │ 3000                                     █
  VMs                   │     Leave blank to use the device running the     If the app’s address ends in :3000, enter  █
                        │     tunnel.                                       3000.                                      █
                        │                                                                                              █
@@ -26,15 +26,15 @@ On atlas ▾             │     │     address.                             �
                        │     │ Run on your device                                                                    │█
 Account                │     │ Open a terminal on your device. Run each line in order and leave                      │█
  Plans & Billing       │     │ the terminal open.                                                                    │█
- Referrals             │     │                                                                                       │▀
+ Referrals             │     │                                                                                       │█
  Keys and tokens       │     │ (•) Command line  ( ) SDK                                                             │
- API                   │     │                                                                            ⧉ Copy all │
+ API                   │     │                                                                            [Copy all] │
  Notifications      26 │     │ 1. Install                                                                            │
- Account               │     │  $ curl -fsSL https://install.hoody.com | sh                                  ⧉ copy  │
+ Account               │     │  $ curl -fsSL https://install.hoody.com | sh                                  [copy]  │
                        │     │ 2. Sign in                                                                            │
- + Rent servers        │     │  $ hoody login                                                                ⧉ copy  │
+ + Rent servers        │     │  $ hoody login                                                                [copy]  │
  Guide                 │     │ 3. Open the tunnel                                                                    │
- Support             2 │     │  $ hoody --computer c0a7…00a1 tunnel expose 3000                              ⧉ copy  │
+ Support             2 │     │  $ hoody --computer c0a7…00a1 tunnel expose 3000                              [copy]  │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]
  Page shortcuts paused

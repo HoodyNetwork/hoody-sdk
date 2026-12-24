@@ -1,28 +1,28 @@
  ▐━┓ HOODY HUB            Vault                     ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Vault  Esc
- Computers             │  deploy.notes                                                     ⧉ copy [✎ Replace value] [⋯]
+ Computers             │  deploy.notes                                                     [copy] [✎ Replace value] [⋯]
  Files                 │
- Bots                  │  ! Deleting deploy.notes in Personal may have gone through Stop tracking
+ Bots                  │  ! Deleting deploy.notes in Personal may have gone through [Stop tracking]
  Email               3 │  The answer did not arrive. A delete can still be finishing after the list no longer shows the
  Domains               │  entry, so this stays until you stop tracking it.
  Board                 │
- Demo                  │
-▌Vault                 │  About this entry
-                       │  Belongs to                           Personal   Updated                           19 days ago
-On this computer       │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Programs              │  Size                                     44 B   Created                           22 days ago
- Schedules             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Scripts               │
- Logs                  │  Encryption                      Not marked as encrypted                              Encrypt…
- Tunnels               │
- Notes                 │
- AI                    │  Metadata
- VMs                   │  owner                                                                                     ops
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │  Value
-                       │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
+ Demo                  │  Value
+▌Vault                 │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
                        │  ▸ How is the value read, and what about encrypted values?
+On this computer       │
+ Programs              │
+ Schedules             │  About this entry
+ Scripts               │  Belongs to  Personal                            Updated     19 days ago
+ Logs                  │  Size        44 B                                Created     22 days ago
+ Tunnels               │
+ Notes                 │  Encryption                                   Not marked as encrypted                Encrypt…
+ AI    Waiting for you │
+ VMs                   │
+                       │  Metadata
+                       │  owner  ops
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │

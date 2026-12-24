@@ -107,6 +107,7 @@ export function ImportDialog({ computer, t, at, hold, list, addScopes, folderPla
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={t('imp.title')}
       size="lg"
+      dirty={doc !== ''}
       primaryLabel={t('dlg.next')}
       primaryDisabled={!list || !ok || ok.servers.length === 0 || blocks.length > 0 || busy}
       primaryDisabledReason={list && !busy && !current ? t('imp.needPreview') : undefined}

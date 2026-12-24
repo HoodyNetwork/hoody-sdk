@@ -16,7 +16,7 @@ On atlas ▾             │    servers.                     │  it.           
  Logs                  │  ✗ Projects
  Tunnels               │    The server had a problem. Try again in a moment.
  Notes                 │    [Try again]
- AI                    │    ▸ Details
+ AI    Waiting for you │    ▸ Details
  VMs                   │
                        │
                        │
@@ -24,7 +24,7 @@ On atlas ▾             │    servers.                     │  it.           
                        │  ▸ What does a new computer come with?
                        │  ▸ What are realms and projects?
                        │  ▸ What does First project mean?
-Account                │  ▸ How do People and Access rules work together?
+Account                │  ▸ How do I let somebody else use a computer?
  Plans & Billing       │  ▸ What can I do in a project shared with me?
  Referrals             │  ▸ Why is a project marked “Not in this realm”?
  Keys and tokens       │  ▸ Who can open my computer's programs?

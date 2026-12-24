@@ -27,6 +27,10 @@ import { adoptViewParam } from '../shell/hubUrl';
 import { LockRoot } from '../shell/LockRoot';
 import { MaintenanceBoot } from '../shell/Maintenance';
 import { startPrefs } from '../shell/prefs';
+import { adoptResetParam } from '../shell/resetLoad';
+import { recordReadyThemes } from '../shell/readyTheme';
+import { startThemeSwitch } from '../shell/themeSwitch';
+import { installThemeApply } from '../shell/themePreview';
 import { installStaleChunk } from '../shell/staleChunk';
 import { hubLocale } from '@kit/lang';
 import { installFirstKeyMark } from '@kit/overlays/firstKey';
@@ -45,9 +49,19 @@ installTransitionCancelFix();
 // Before anything renders: a focus moved by code draws no box until this page's first key.
 installFirstKeyMark();
 
-/** Whether this load shows a hosted tool in place of the Hub's pages (a web Hub address only). */
 const hosted =
   false;
+
+// Reset to the default Hub: `?hub-theme=default`, before `#` or in the hash route's own query, sets
+// the in-memory resetLoad flag and leaves the address (only that field), BEFORE any theme or custom preference is read
+// (startPrefs below is the first read; no module reads one at load). Nothing is stored.
+adoptResetParam();
+// The account's ready-made theme, projected by the boot below (core/lifecycle.ts), recorded and drawn by the shell;
+// switching it, and a signed-in page's read of it on focus and online (shell/themeSwitch.ts).
+recordReadyThemes();
+startThemeSwitch();
+// The theme apply seam (core/themeApply.ts): a theme editor previews in this shell through it.
+installThemeApply();
 
 const query = new URLSearchParams(window.location.search);
 

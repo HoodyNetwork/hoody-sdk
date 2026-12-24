@@ -6,19 +6,19 @@
  Your models and keys are set up on a computer.
  The Free plan isn’t available for your account or region right now. Paid plans
  are available.
- [View shared plans] [Bare metal] [Add funds]
+ [View shared plans]  Bare metal  Add funds
  Adding funds tops up your wallet. Choose a server separately.
  ── Hoody AI allowance ────────────────────────────────────────────────────────
 
  Your servers
  · No server allowance to show yet.
    AI allowance is shown for each server you own.
+ ──────────────────────────────────────────────────────────────────────────────
 
- AI credit
- $0.00 credit left
- Paid AI uses your AI credit. Adding funds tops up your wallet separately.
-
-
+ AI credit                           $0.00 credit left
+ Paid AI uses your AI credit.
+ Adding funds tops up your wallet
+ separately.
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

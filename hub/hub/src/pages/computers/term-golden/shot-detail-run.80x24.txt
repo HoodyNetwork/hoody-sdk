@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
- ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ ‹ 4   Desktop   Network   Run   Programs   Snapshots   Storage
  ─────────────────────────━━━━━────────────────────────────────────────────────
- ── Run a command ────────────────────────────────────────────────────────────█
- One line on atlas. For more, use a terminal.                                 █
- Folder                                    Command                            █
- │ /                                       │ Type a command [History]  ▷ Run  █
- ⇗ Browsing a folder tree is in the web                                       █
- Hub; here, type the path and pick from                                       █
- the entries offered.                                                         █
- [c Copy link] [r QR code]                                                    █
- https://hub.example.test/auth/home?                                          █
- realm=f1f1…f1f1&computer=c0a7…00a1#/                                         █
- computers                                                                    █
- Runs once on the computer. Press Enter to run.                               ▀
+ ── Run a command ─────────────────────────────────────────────────────────────
+ One line on atlas. For more, use a terminal.
+ Folder                                    Command
+ │ /                                       │ Type a command [History]  ▷ Run
+ ⇗ Browsing a folder tree is in the web
+ Hub; here, type the path and pick from
+ the entries offered.
+ [c Copy link] [r QR code]
+ https://hub.example.test/auth/home?
+ realm=f1f1…f1f1&computer=c0a7…00a1#/
+ computers
+ Runs once on the computer. Press Enter to run.
  Or try: [Free disk space] [Memory in use] [How long it has been up]
- ── Temporary terminal ───────────────────────────────────────────────────────
+ ── Temporary terminal ────────────────────────────────────────────────────────
+ It closes a minute after its window does.
+ [Open a temporary terminal ⇗] [Put on Board]
+ ▸ How terminals last
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

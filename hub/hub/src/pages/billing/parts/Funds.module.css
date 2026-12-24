@@ -104,7 +104,14 @@
 .sheet, .receipt {
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
 }
-.sheet:dir(rtl), .receipt:dir(rtl) { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.sheet:dir(rtl), .receipt:dir(rtl) {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+
+  /* Mirrored, the bottom right is a round corner of the line again: the plate takes the frame's corner back there
+     (the CutFrame squares the physical bottom right under its own cut); under the mirrored cut the slant hides the
+     curve. */
+  border-bottom-right-radius: inherit;
+}
 .sheet {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(min-content, 38%);

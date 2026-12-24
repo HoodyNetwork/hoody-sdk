@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
@@ -15,8 +15,8 @@ On atlas ▾             │ │                                                
  Scripts               │ │   Rental ends: Nov 12, 2026                                        │                      │█
  Logs                  │ │                                                                    │6                     │█
  Tunnels               │ │                                                                    │                      │█
- Notes                 │ │ (•) 30 days                                                        │enewals               │
- AI                    │ │     $35.00 · until Dec 12, 2026                                    │──────────────────────┘
+ Notes                 │ │ (•) 30 days                                                        │enewals               │▀
+ AI    Waiting for you │ │     $35.00 · until Dec 12, 2026                                    │──────────────────────┘
  VMs                   │ │ ( ) 90 days                                                        │
                        │ │     $99.00 · until Feb 10, 2027                                    │──────────────────────┐
                        │ │                                                                    │                      │
@@ -27,9 +27,9 @@ On atlas ▾             │ │                                                
 Account                │ │ ◷ This may have gone through                                       │
 ▌Plans & Billing       │ │ We could not confirm the extension. Check again reads your rental; │
  Referrals             │ │ nothing is sent again, and it can't be charged twice.              │
- Keys and tokens       │ │                                                                    │nd date to pay from
- API                   │ │ [Check again]                                                      │-renew is free. At
- Notifications      26 │ │ [Stop tracking]                                                    │ or funds run short,
+ Keys and tokens       │ │                                                                    │tal. Adding funds alone
+ API                   │ │ [Check again]                                                      │n renews from your
+ Notifications      26 │ │ [Stop tracking]                                                    │server stops on the
  Account               │ │                                                                    │
                        │ │                                           [Close]  [Extend rental] │
  + Rent servers        │ └────────────────────────────────────────────────────────────────────┘

@@ -11,7 +11,7 @@ import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { AccountMenu, ComputerSwitcher } from './Switchers';
 
-vi.mock('@core', () => ({ useCan: () => true }));
+vi.mock('@core', () => ({ useCan: () => true, computerColor: () => null }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const ONE = '6a00000000000000000000a1';

@@ -57,8 +57,8 @@ describe('programs: a change Computers holds', () => {
     // A link to this computer's Programs tab on Computers (the shared "held on <page>" link).
     const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas');
     if (!atlas) throw new Error('no atlas');
-    // The Hub's hash router renders the route behind '#'.
-    expect(within(inspector).getByRole('link', { name: OPEN }).getAttribute('href')?.replace(/^#/, '')).toBe(`${computersLinks.item(`atlas.${atlas.id.slice(-4)}`)}&tab=programs`);
+    // The Hub's hash router renders the route behind '#'. The link names one computer for certain (core computerSel: the id's last 12).
+    expect(within(inspector).getByRole('link', { name: OPEN }).getAttribute('href')?.replace(/^#/, '')).toBe(`${computersLinks.item(`atlas.${atlas.id.slice(-12)}`)}&tab=programs`);
   });
 
   it('the row keeps it while core holds it, and lets go once Computers frees it', async () => {

@@ -16,7 +16,7 @@ On atlas ▾             │      ! worker                            ✗ Not wo
  Logs                  │        docs-preview                      ● Stopped                 —                        ⋯█
  Tunnels               │        legacy-cron                       ● Turned off              —                        ⋯█
  Notes                 │        report-builder                    ● Starts when used        —                        ⋯█
- AI                    │        web                               ● Stopped                 3000                     ⋯█
+ AI    Waiting for you │        web                               ● Stopped                 3000                     ⋯█
  VMs                   │                                                                                              █
                        │  ▾ Temporary programs · 1                                                                    █
                        │        http-server                       ● Running · Ends 09:40 AM —                        ⋯█

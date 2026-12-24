@@ -42,8 +42,8 @@ describe('Sent\'s Delivery filter and unknown recipients', () => {
     await waitFor(() => expect(search(r).status).toBeUndefined(), WAIT);
   });
 
-  it('a Sent email whose recipients are not known (m0045) says so in its To cell', async () => {
+  it('a Sent email whose recipients are not known (m0045) says so in its row', async () => {
     await renderPage(page, { path: '/mail?box=sent' });
-    expect((await screen.findAllByText(strings['list.toUnknown'], undefined, WAIT)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText((text) => text.startsWith(strings['list.toUnknown']), undefined, WAIT)).length).toBeGreaterThan(0);
   });
 });

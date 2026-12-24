@@ -182,8 +182,10 @@ function queryKeys(q: string | undefined): string[] | null {
   try { return [...new URLSearchParams(q.slice(1)).keys()]; } catch { return null; }
 }
 
-/** The held boot token's fingerprint: a keyed rolling hash over its length, confirmed by sha256. Never the value. */
-interface Held { readonly len: number; readonly sum: string; readonly roll: number; readonly base: number; readonly high: number }
+/** The held boot token's fingerprint: a keyed rolling hash over its length, confirmed by sha256. Never the value.
+ *  `prefix`: the public start every Hoody token shares, when this one has it and is plain ASCII ('' otherwise). */
+interface Held { readonly len: number; readonly sum: string; readonly roll: number; readonly base: number; readonly high: number; readonly prefix: string }
+const TOKEN_PREFIX = 'hdy_';
 const P = 2147483647;
 function rollOf(s: string, base: number): number { let h = 0; for (let i = 0; i < s.length; i++) h = (h * base + s.charCodeAt(i)) % P; return h; }
 function contains(text: string, held: Held): boolean {
@@ -196,6 +198,35 @@ function contains(text: string, held: Held): boolean {
     h = (h - (text.charCodeAt(i) * held.high) % P + P) % P;
     h = (h * held.base + text.charCodeAt(i + n)) % P;
   }
+}
+/** The same question of a body of bytes, which may be a picked file of any size: never copied, and never turned into one
+ *  string. Only places that start like a token are looked at (a native search), the rolling hash first and sha256 only
+ *  when it agrees; where such starts lie closer than a token's length the hash rolls on from one to the next, so a file
+ *  full of them costs time by its size, not by its size times the token's length. A token without that start, or with a letter that is not one
+ *  byte, is looked for piece by piece, the pieces overlapping by its length. */
+const PIECE = 1 << 20;
+function containsBytes(bytes: Uint8Array, held: Held): boolean {
+  const b = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength); // the same memory
+  const n = held.len;
+  if (held.prefix) {
+    let h = 0, at = -n; // the hash of the token's length of bytes from `at`
+    for (let i = b.indexOf(held.prefix, 0, 'latin1'); i !== -1 && i + n <= b.length; i = b.indexOf(held.prefix, i + 1, 'latin1')) {
+      if (i - at < n) {
+        for (; at < i; at++) {
+          h = (h - (b[at]! * held.high) % P + P) % P;
+          h = (h * held.base + b[at + n]!) % P;
+        }
+      } else {
+        h = 0;
+        for (let k = i; k < i + n; k++) h = (h * held.base + b[k]!) % P;
+        at = i;
+      }
+      if (h === held.roll && sha(b.subarray(i, i + n)) === held.sum) return true;
+    }
+    return false;
+  }
+  for (let i = 0; i + n <= b.length; i += PIECE) if (contains(b.toString('latin1', i, Math.min(b.length, i + PIECE + n - 1)), held)) return true;
+  return false;
 }
 
 export class LivePolicy {
@@ -215,7 +246,7 @@ export class LivePolicy {
     const base = 256 + Math.floor(Math.random() * 1_000_000);
     let high = 1;
     for (let i = 1; i < token.length; i++) high = (high * base) % P;
-    this.held = token.length ? Object.freeze({ len: token.length, sum: sha(token), roll: rollOf(token, base), base, high }) : null;
+    this.held = token.length ? Object.freeze({ len: token.length, sum: sha(token), roll: rollOf(token, base), base, high, prefix: token.startsWith(TOKEN_PREFIX) && /^[\x21-\x7e]+$/.test(token) ? TOKEN_PREFIX : '' }) : null;
   }
   dropBootToken(): void { this.held = null; }
 
@@ -399,7 +430,7 @@ export class LivePolicy {
       if (contains(call.url, this.held)) return no;
       const text = typeof call.body === 'string' ? call.body : call.body instanceof Uint8Array ? null : canonicalJson(call.body ?? null);
       if (call.body instanceof Uint8Array) {
-        if (contains(Buffer.from(call.body).toString('latin1'), this.held)) return no;
+        if (containsBytes(call.body, this.held)) return no;
       } else if (text !== null && contains(text, this.held) && !(call.leg === 'agent' && route === this.deps.bootstrap)) return no;
     }
     return { headers: Object.freeze(list.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) };

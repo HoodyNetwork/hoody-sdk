@@ -15,8 +15,8 @@ On atlas ▾             │    20 GB · last year
  Scripts               │  Move this VM
  Logs                  │  To move a VM to another computer, export a snapshot with the CLI.
  Tunnels               │
- Notes                 │                                                                                        ⧉ copy
- AI                    │   $ hoody vm snapshots export create web-1 v1
+ Notes                 │                                                                                        [copy]
+ AI    Waiting for you │   $ hoody vm snapshots export create web-1 v1
 ▌VMs                   │
                        │
                        │

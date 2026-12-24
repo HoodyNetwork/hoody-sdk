@@ -1,5 +1,4 @@
-// The palette's active row with keys and text, as on the live Hub: an index, set to the first row whenever the text
-// changes. Keeping the chosen row by id while the lists are read again (KD-H8) is STRUCTURAL-TODO "keys/pointer".
+// The palette's active row with keys and text: an index, set to the first row whenever the text changes.
 import { afterEach, expect, test } from 'bun:test';
 import { useState } from 'react';
 import type { PageManifest } from '@kit/page';
@@ -54,9 +53,8 @@ test('Down, m, Backspace and Enter, each drawn: the first row runs (Home)', asyn
   expect(went).toEqual(['/home']);
 });
 
-test.todo('keys/pointer: a row inserted above the chosen one: Enter still runs the chosen row');
-test.todo('keys/pointer: the chosen row left the list: Enter runs nothing until another is chosen');
-test.todo('keys/pointer: the chosen row left the list and came back: Enter still waits for a fresh choice');
-// Burst class (STRUCTURAL-TODO "burst class"): keys read at once run on the last drawn palette, as on the live Hub.
-test.todo('burst class: Down and Enter in ONE read run the row Down chose');
-test.todo('burst class: Down, Enter and Enter in ONE read run the chosen row once');
+test.todo('a row inserted above the chosen one: Enter still runs the chosen row');
+test.todo('the chosen row left the list: Enter runs nothing until another is chosen');
+test.todo('the chosen row left the list and came back: Enter still waits for a fresh choice');
+test.todo('Down and Enter in ONE read run the row Down chose');
+test.todo('Down, Enter and Enter in ONE read run the chosen row once');

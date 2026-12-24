@@ -24,7 +24,7 @@ The barrel (`src/term/prim/index.ts`) exports only these names:
 `FocusControl`, `useClipboard`, `captureCopy`, `CopyFn`, `CapturedCopy`, `SecretInput`, `describeSecret`, `SecretInputProps`, `cols`, `rows`,
 `colour`, `colourTier`, `setColourTier`, `tierFromEnv`, `ground`, `themeMode`, `setThemeMode`, `themeFromEnv`,
 `TONE_COLOUR`, `TONE_MARK`, `Colour`, `ColourTier`, `Gap`, `ThemeMode`, `Tone`, `Mark`, `markSizeFor`, `MARK_SIZE`,
-`MarkProps`, `useBoxSize`, `useTerminalSize`, `usePaneSize`, `PaneSize`, `TermSize`, `PaneDims`, `PaneSizeProps`, `Sem`,
+`MarkProps`, `SIDEBAR_MIN_COLS`, `useBoxSize`, `useTerminalSize`, `usePaneSize`, `PaneSize`, `TermSize`, `PaneDims`, `PaneSizeProps`, `Sem`,
 `Role`, `ScreenRoot`, `DefaultInk`, `useDefaultInk`, `useTerminalBlur`, `useTerminalFocus`
 <!-- barrel:end -->
 
@@ -35,14 +35,14 @@ from `prim/semantics`, `drawTest` from `prim/testing`.
 ### What a page may import: `@term/prim`
 
 A page's terminal file (`src/pages/**/*.term.*`) imports prims only as `import { Box, Text } from '@term/prim'`,
-which is `src/term/prim/page.ts`: layout and text only. Deep and relative paths are lint errors there. Rules and
+which is `src/term/prim/page.ts`: layout and text, and `registerList` for a list of its own. Deep and relative paths are lint errors there. Rules and
 tests: [porting.md](porting.md), "A page sibling imports prims only as `@term/prim`". This is the one list of what
 `page.ts` exports; the docs check fails when it differs from the file (rule `list`):
 
 <!-- exports-of: src/term/prim/page.ts -->
 `Box`, `Spacer`, `BoxProps`, `Text`, `Br`, `OneLine`, `useInText`, `TextProps`, `useBoxSize`, `TermSize`,
 `cellWidth`, `clipCells`, `padCells`, `widestCells`, `FieldSwatch`, `dataColourAtTier`, `FieldSwatchProps`,
-`REALM_HEX`, `realmHex`, `RealmColourName`
+`REALM_HEX`, `realmHex`, `RealmColourName`, `registerList`, `ListKeys`
 <!-- exports-of:end -->
 
 ## A first example
@@ -98,6 +98,7 @@ The app already mounts a `FocusRoot`. A sibling never adds one. Tests add their 
 | `PaneSizeProps` | Props of `PaneSize` (`BoxProps` without `onSize`). |
 | `usePaneSize` | `{ cols, rows, source }` of the nearest `PaneSize`, else of the terminal. |
 | `PaneDims` | The type `usePaneSize` returns. |
+| `SIDEBAR_MIN_COLS` | 100: from this many columns the shell draws its sidebar; below, `[` opens the page list. One value for the shell and the kit. |
 
 ```tsx
 <Box dir="row" gap={2}>
@@ -127,7 +128,7 @@ Defaults that differ from CSS: `dir` is `column`; `shrink` is 0 unless `grow` is
 | `FocusInk` | The type `focusInk` returns. |
 | `heldFocusMark` | The text props of the mark of a held control (off, and keeping the focus): its brackets or gutter in the focus colour and bold, no plate; bold and underline in mono. |
 | `heldWords` | The text props of a held control's words: its off look kept (faint, dim), underlined in mono. |
-| `FocusInkCtx` | The context a focused `Pressable` gives the `Text`s inside it. |
+| `FocusInkCtx` | The context a focused `Pressable` gives the `Text`s inside it. Every one of them takes the focus pair, a span nested in its words too, whatever colour or ground it names; only a sample of a colour (a block glyph alone: a computer's or a realm's square) keeps its own. |
 | `useFocusInkCtx` | Reads that context, or null. |
 | `setTextChildrenJoin` | Installs the separator rule for the direct children of a root `Text` (null removes it). Only the compat runtime (`jsx/dom.ts`) calls it, at load: prim knows no HTML tags. Page and kit code never call it. |
 
@@ -159,19 +160,22 @@ has them. It is never opened by the Hub.
 | `__resetHover` | Tests only: `clearHover`. |
 | `FocusRoot` | A focus scope. `active={false}` makes it take no key and draw no focus. `guard` is the scope's typing guard (`KeyGuard`; the app's page scope gets the shell's). `onEdge(by)` is asked when Tab passes the last stop (1) or Shift+Tab the first (-1): true means the owner moved the focus out and the scope does not wrap (the Ask pane). |
 | `FocusRegion` | `order={n}`: a Tab region inside the scope. Tab and F6 go through regions by `order`, by drawn position only inside one. Draws nothing, lays nothing out; a `FocusRoot` inside it starts with no region. |
+| `NoTabStops` | `on` (default true): nothing inside is a Tab stop, a click still reaches it. For a note shown only while something else has the focus (`InfoTip`'s glance): a Tab onto its link would close the note under the focus. Draws nothing; a `FocusRoot` inside starts with it off. Kit files take it from `@term/kit`. |
 | `useFocusable` | Registers a focusable thing. Returns `Focusable`. For building a control that is not a `Pressable`. A thing under a hidden ancestor (`hidden`/`visible: false`, a size styled 0, or laid out at 0) never takes the focus (Tab, `auto`, `focus()`), and gives it to the nearest visible one (in its own region first, then reading order) when its ancestor is hidden while it holds it (checked after each frame). Test: `src/term/test/focus-hidden.term.test.tsx`. |
 | `Focusable` | `{ focused, ref, focus(), blur(), reveal(), pointer() }`. Give `ref` to the `Box` that draws the thing. `reveal()`: the focus moved inside the thing (a list cursor), scrolls bring its `FocusRect` into view after the next frame. `pointer()`: a click on it (the focus, and the scope counts it as the person's input). |
 | `FocusRect` | `{ y, height }`: the rows inside a focusable that hold the focus (a list's cursor row), from the node's top. `useFocusable({ rect })` reports it; a following `Scroll` and the page scroll keep those rows in view instead of the node's top. Test: `src/term/test/focus-rect.term.test.tsx`. |
 | `KeyGuard` | `{ block(k), declined(k), clear() }`: a scope's typing guard. `block` runs before the shortcut handlers (true holds the key back), `declined` after no handler took the key, `clear` when the person moves the focus or clicks. The shell's is `keymap.guard` (`src/term/shell/keymap.ts`). |
 | `shownNow` | `shownNow(node, rect?)`: true when at least one cell of the node (or of its `FocusRect` rows) is inside the screen and inside every scroll box around it. |
 | `focusScopes` | Test probe, read only: every mounted `FocusRoot` with its key source, whether it is active, and what it has focused. `src/term/app/focus-conformance.term.test.tsx` reads it. |
+| `editorFocusedIn` | `editorFocusedIn(source)`: true when a text editor holds the focus in the scope that reads its keys from `source`. The shell's key hints ask it for the scope on top. |
+| `onAnyFocus` | `onAnyFocus(cb)`: calls back when the focus moves in any mounted `FocusRoot`. Returns the undo. |
 | `useKeys` | A shortcut handler: called for a key the focused thing did not take. Return true to stop the key. |
 | `Key` | The engine's key event. `name` is `'return'`, `'escape'`, `'k'`, ...; with `ctrl`, `shift`, `meta`. |
 | `KeyHandler` | `(k: Key) => boolean \| void`. True means taken. |
 | `isPressKey` | True for Enter, Linefeed and Space. |
 | `useFocusChange` | Calls back when a `focused` flag flips. |
 | `useFocusControl` | Read and move the focus. Returns `FocusControl`. |
-| `FocusControl` | `current()`, `restore(id)`, `moveFocus(±1)`, `moveRegion(±1)` (false with fewer than two regions), `focusFirst(within?, how?)` (`how` `'auto'`: no scroll to it, a layer's initial focus), `containsFocus(box)`, `blur()`, `inField()`, `focusFirstShown(within?, how?)` (as `focusFirst`, but only when that first stop is on screen), `onceUnshown(cb)` (once the focused thing is laid out: `cb` runs when it was focused without being asked for and has no cell on screen; a layer uses it to move its opening focus to its resting control), `forget()` (a route change: a focus lost with the old page is not handed on), `lastMove()` (1 Tab or F6, -1 Shift+Tab, 0 anything else), `arrived()` (the Hub put the focus where it is: the arrival guard holds Enter and Space back for a moment), `heldBack(key)` (true when that guard holds this key back; for code that sees keys before the scope), `handed()` (the focus is on a control the scope gave it to after the focused one was removed, and the person has done nothing since). A `Focusable`'s and a field handle's `focus({ quiet: true })` moves the focus without a scroll. |
+| `FocusControl` | `current()`, `restore(id)`, `moveFocus(±1)`, `moveRegion(±1)` (false with fewer than two regions), `focusFirst(within?, how?)` (`how` `'auto'`: no scroll to it, a layer's initial focus), `containsFocus(box)`, `blur()`, `inField()`, `focusFirstShown(within?, how?)` (as `focusFirst`, but only when that first stop is on screen), `onceUnshown(cb)` (once the focused thing is laid out: `cb` runs when it was focused without being asked for and has no cell on screen; a layer uses it to move its opening focus to its resting control), `forget()` (a route change: a focus lost with the old page is not handed on), `lastMove()` (1 Tab or F6, -1 Shift+Tab, 0 anything else), `arrived()` (the Hub put the focus where it is: the arrival guard holds Enter and Space back for a moment), `giveBack(id, body)` (after a question: back to `id`, else to the text field used last, else to the first stop inside `body`, else to nothing), `heldBack(key)` (true when that guard holds this key back; for code that sees keys before the scope), `handed()` (the focus is on a control the scope gave it to after the focused one was removed, and the person has done nothing since). A `Focusable`'s and a field handle's `focus({ quiet: true })` moves the focus without a scroll. |
 | `FocusId` | An opaque id from `current()`, for `restore`. |
 | `useFocusWithin` | Calls back when the focus enters or leaves a box. |
 | `useFocusedNode` | Calls back with the drawn node of whatever gets the focus, how it got it (`'auto'` or `'asked'`), the count of repeated asks, and its `FocusRect` when it reports one. `Scroll` uses it. |
@@ -207,6 +211,9 @@ Kit code imports it from `@term/kit`.
 | `ComposeProps` | Props of `Compose`. |
 | `ComposeHandle` | `focus`, `blur`, `insert`, `caret`, `setCaret`, `focused`. |
 | `usePasteText` | Bracketed paste for a field drawn outside the engine's editors. |
+| `NOT_EDITING` | The keys an editing field leaves to what holds it: Escape, PageUp, PageDown. A field of several rows with text taller than its box pages that text first. |
+| `PasteEvent` | A bracketed paste as the engine hands it to an editor: `bytes`, `preventDefault()`. |
+| `enginePaste` | `enginePaste(editor, event)`: puts a paste into an engine editor as cleaned text, never the raw bytes. TABs stay. |
 | `FieldSwatch` | A block in a data colour (`#RRGGBB`), drawn at the current colour tier. Nothing in mono. |
 | `FieldSwatchProps` | `value`, `cells`. |
 | `dataHex` | A colour as `#rrggbb`, or null. |
@@ -240,6 +247,10 @@ field.
 | `wordJump` | The offset a word jump lands on. |
 | `scrollStart` | Which part of a long line to show so the caret stays in view. |
 | `shownOf` | The drawn form of a value: itself, or bullets when masked. |
+| `MeasureText` | `(prefix) => number`: how many cells the engine gives a prefix of the text. |
+| `unitsOf` | An engine offset as units of the text (UTF-16): the grapheme boundary at or before it. |
+| `engineOffsetOf` | Units back to an engine offset, whole graphemes only. |
+| `clampEdit` | Keeps an edit within a maximum length: the insert is cut, never the text after it (a text already over the maximum before the edit is cut at its end). Returns `{ text, caret }`; `caret` is -1 when nothing was cut. |
 
 ```tsx
 import { SecretInput } from '../../term/prim';
@@ -324,10 +335,13 @@ Every glyph has one meaning:
 | `useLayer` | Inside a layer: `{ settled, width, height, room, tab, rest }`. Null outside one. `rest` is a ref a control sets to itself (a `Pressable` `handle`) to be the layer's resting control: where the focus opens when the layer's first stop is below the fold (the kit `Drawer`'s `Esc ×`). |
 | `topKeySource` | Test probe: the key source of the top trapping layer (what gets the keys), or null when none is open. |
 | `useLayerCount` | How many layers are open. |
+| `useCoveredNow` | A function that says, at the moment it is called, whether a layer that takes the keys stands over the page. An entered surface does not count. |
+| `useLockOpen` | Whether the lock screen is open. What is drawn above every layer without being one (the notices) is not drawn then. |
 | `useGlobalKey` | A key handler that runs before every layer and the page. |
 | `OverlayHost` | Mounted once at the app root so the layer key gate is installed first. |
 | `useEnteredKeys` | Keys for a surface that is always drawn but takes keys only while entered (the toast stack). |
 | `Above` | A portal into the screen root for something that is not a layer. |
+| `portalInto` | `portalInto(children, node)`: draws children inside a node that is already on screen (a popover's pinned footer). They keep the React context of where they are written. |
 | `TOP_Z` | The z of things above every layer. |
 | `opaqueRaw` | The `raw` fill that makes a surface opaque in every colour tier. |
 | `isInside` | True when a node is a box or drawn inside it. |
@@ -513,7 +527,7 @@ editor directly (`FieldInput`, `Compose`: a value set after mount, a paste, an i
 | `SemAction` | `'focus' \| 'press' \| 'click' \| 'type' \| 'setValue' \| 'clear' \| 'scroll' \| 'dismiss'`. |
 | `useSem` | Registers a node's semantics. For prims. |
 | `registerSem` | The same without a hook. For prims. |
-| `registerInlineIdText` | Registers the text of an inline element that has an id. For the compat runtime. |
+| `registerInlineIdText` | Registers the text of an inline element that has an id. For the compat runtime, and for a kit mark whose words are only heard (`SpeedBars`, from `@term/kit`). |
 | `mergeRefs` | Merges React refs. |
 | `textOf` | The plain text of React children. Use it for `sem.name` when you draw decoration around a label. |
 | `semanticsOf` | The tree of a live renderer. |
@@ -531,6 +545,7 @@ editor directly (`FieldInput`, `Compose`: a value set after mount, a paste, an i
 | `getByRef` | One node by its `ref` (`#id` or `role "name"~n`). |
 | `within` | The children of a node, to query inside it. |
 | `focusedNode` | The node that has the focus, or null. |
+| `renderableOf` | The renderable a node was read from (the gate's hit test asks whether a click reaches the target's own cells), or undefined. |
 | `act` | Performs an action on a node through the real input path. |
 | `sendKeys` | Writes named keys to the renderer's input. |
 | `sendText` | Writes text to the renderer's input. |
@@ -636,10 +651,35 @@ Importing `otui.ts` installs the host text filter. Without it the host refuses t
 | `oweMeasurement` | A component now owes a commit of a reported size. Returns the debt's id. |
 | `paidMeasurement` | `paidMeasurement(id)`: that commit happened, or the component unmounted. |
 | `__measuringSeams` | Tests only: `setClock(f)` sets the clock debts are aged on (null restores it). |
-| `searchFieldMounted` | A search field is on screen until the returned function runs (call it from an effect, return the result as its cleanup). The kit's search field calls it. |
+| `searchFieldMounted` | `searchFieldMounted(node)`: a search field is on the page until the returned function runs (call it from an effect, return the result as its cleanup). `node()` gives its box: one in a hidden box does not count. The kit's search field and the data table's toolbar search call it. |
 | `registerSearchTarget` | `registerSearchTarget({ focus() })`: a search field `/` can reach, while it is drawn. `focus()` focuses the field and returns whether it now has the focus. Returns the undo. The kit `SearchField` and the data table's toolbar search register. |
 | `focusSearch` | `/`: focuses the newest registered search field that takes the focus. False when none does. |
-| `useSearchFieldPresent` | True while at least one search field is mounted. The `?` sheet and the key lists leave out the `/` row while it is false. |
+| `useSearchFieldPresent` | True while at least one search field is drawn. The `?` sheet and the key lists leave out the `/` row while it is false. |
+
+## List keys and body keys: `listPresence.ts`, `bodyKeys.ts`
+
+| Export | Purpose |
+|---|---|
+| `ListKeys` | The list keys that do something: `move` (j and k), `open` (Enter), `select` (Space), `menu` (`.`), `close` (Esc closes the open detail). |
+| `registerList` | `registerList({ node, keys })`: something on the page takes list keys, until the returned function runs. `keys()` is read when asked: the ones it answers, null with no rows. The kit data table, `SettingsPage`'s section menu, `ListDetailPage` while a detail is open and the Logs list register. A page has it from `@term/prim`. |
+| `listKeysNow` | What the lists drawn now answer, together; null with none. The `?` sheet asks as it opens and lists only those keys. |
+| `unseen` | `unseen(node)`: true when a node is not drawn (gone, or inside a hidden box). Search presence asks it too. |
+| `useBodyKeys` | `useBodyKeys(scrollRef)`: PageUp, PageDown, Home and End scroll a layer's body when the focused control does not take the key. Call it inside the `Layer`. `Drawer` and `Dialog` do. |
+| `useMoreBelow` | `useMoreBelow(scrollRef, onMore)`: tells whether rows of that body are hidden below its view, at first and after each scroll or change of size. |
+
+## Key hints: `hintScope.ts`
+
+What the focused control says on the status line at the foot of the screen.
+
+| Export | Purpose |
+|---|---|
+| `KeyHint` | `{ keys, typing }`: the phrases to show, and the ones to show while a text field has the focus. |
+| `useKeyHint` | Publishes a hint for the key source the component is drawn in, while mounted and `active`. `null` publishes nothing. |
+| `useKeySource` | The key source the caller is drawn in (the page's, or a layer's). |
+| `hintFor` | The newest active hint of a key source, or null. |
+| `useHintVersion` | Draws the caller again when any hint changes. For the status line. |
+| `hintWords` | The phrases of a hint for the current typing state. |
+| `joinHint` | Joins phrases as the status line draws them, with " · ". |
 
 ## Tests: `testing.ts`
 
@@ -650,6 +690,8 @@ Importing `otui.ts` installs the host text filter. Without it the host refuses t
 | `testRender` | The engine's own test renderer. `drawTest` wraps it. |
 | `openTab`, `openTabs` | `openTab(frame)`: the label of the open tab in a drawn frame (the words over the heavy run of a strip's rule). `openTabs` gives one for every strip in the frame. |
 | `copiesOf` | Records what a test renderer is asked to copy. Call before the copy. |
+| `faultsOf` | `faultsOf(t, size)`: the layout faults of what a test drew (a cut, an overdraw), as the goldens gate reads them. |
+| `changedAndFresh` | Draws one input, changes it, then draws the changed input fresh. Returns both frames: a layout must not depend on how it got there. |
 | `inputHeld` | `inputHeld(renderer)`: true while the renderer's input parser holds bytes (a lone ESC waits there for the parser's timeout before it becomes Escape). A settle waits for it to be false. |
 
 ```tsx

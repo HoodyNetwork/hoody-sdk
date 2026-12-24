@@ -19,10 +19,11 @@ async function draw(width: number, actions: boolean): Promise<string[]> {
 
 test('57 columns with a button: the label on top, the value and the button on one line under it', async () => {
   const rows = await draw(57, true);
-  // The web's narrow row: the label on its own line; under it the value at the start and the button at the row's end.
+  // The web's narrow row: the label on its own line; under it the value at the start and the button at the row's end, one
+  // clear cell before it (no card frame stands around this row: the page's scroll bar would touch the button).
   expect(rows[0]).toBe('Model');
   expect(rows[1]).toMatch(/^The chat's model\s+\[Change model\]$/);
-  expect(rows[1]!.length).toBe(57);
+  expect(rows[1]!.length).toBe(56);
   expect(rows.length).toBe(2);
 });
 

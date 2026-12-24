@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │   Chats   Agents   Automations   Knowledge  ▌Settings
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
@@ -11,30 +11,30 @@
                        │  The model your AI helper and your Bots use unless told otherwise.                        █
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────█
  Programs              │                                                                                           █
- Schedules             │  AI helper and tasks             Hoody Free  Included                             [Change]█
- Scripts               │  The model for chat and                                                                   █
- Logs                  │  everyday work on this                                                                    █
- Tunnels               │  computer.                                                                                ▀
- Notes                 │
-▌AI                    │  Bots                            Hoody Free  Included                             [Change]
- VMs                   │  Bots follow the default.
-                       │
+ Schedules             │  AI helper and tasks                        Hoody Free ▂▄___  Included           [Change] █
+ Scripts               │  The model for chat and everyday work on                                                  █
+ Logs                  │  this computer.                                                                           █
+ Tunnels               │                                                                                           ▀
+ Notes                 │  Bots                                       Hoody Free ▂▄___  Included           [Change]
+▌AI    Waiting for you │  Bots follow the default.
+ VMs                   │
                        │
                        │
                        │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
                        │  The AI providers this computer can use, and how each one connects.
                        │  / Search                                                          2 accounts  [↻ Refresh]
-Account                │
- Plans & Billing       │    Provider                 How it connects         Status               Used by
- Referrals             │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
- Keys and tokens       │  ▌ O OpenAI                 Your key                ● Ready              1 Bot           ⋯
- API                   │                                                                   ┌──────────────────────┐
- Notifications      26 │                                                                   │▌    Replace key      │
- Account               │  ── Claude Code ──────────────────────────────────────────────────│  ✓  Test             │
-                       │  Use your own Claude plan through Claude Code on this computer.   │──────────────────────│
- + Rent servers        │  ─────────────────────────────────────────────────────────────────│     Disconnect       │
- Guide                 │                                                                   └──────────────────────┘
- Support             2 │  Claude Code on this computer    [Open a terminal to install] Do it myself
-                       │  Claude Code is not installed
-hub.example.test       │
+                       │
+Account                │    Provider                 How it connects         Status               Used by
+ Plans & Billing       │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
+ Referrals             │  ▌ O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+ Keys and tokens       │                                                                   ┌──────────────────────┐
+ API                   │                                                                   │▌    Replace key      │
+ Notifications      26 │  ── Claude Code ──────────────────────────────────────────────────│  ✓  Test             │
+ Account               │  Use your own Claude plan through Claude Code on this computer.   │──────────────────────│
+                       │  ─────────────────────────────────────────────────────────────────│     Disconnect       │
+ + Rent servers        │                                                                   └──────────────────────┘
+ Guide                 │  Claude Code on this computer                   [Open a terminal to install] Do it myself
+ Support             2 │  Claude Code is not installed
+                       │
+hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
  Page shortcuts paused

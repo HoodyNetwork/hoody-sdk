@@ -9,11 +9,18 @@
   stroke-opacity: 0.22;
 }
 
-/* The flag and the short code on the compact language button. */
+/* The flag and the short code on the compact language button, centred on each other. The pair fills the line it stands
+   in (bottom): on the text's base line it would hang from the flag's lower edge and make the line taller. */
 .pair {
   display: inline-flex;
   gap: var(--sp-2);
   align-items: center;
+  vertical-align: bottom;
+}
+
+.code {
+  padding-block: var(--label-pad);
+  text-box: var(--label-box);
 }
 
 /* Fills and strokes in the flags' own colours. A stroked shape has no fill. */

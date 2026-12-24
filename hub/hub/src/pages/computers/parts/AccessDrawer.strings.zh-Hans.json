@@ -283,7 +283,7 @@
   "acc.p.secretCloseGo": "关闭",
   "perm.project.title": "项目",
   "perm.project.lede": "项目决定谁能管理 {{name}}，包括启动或停止电脑、打开文件和更改这些规则。",
-  "perm.project.open": "打开项目列表",
+  "perm.project.open": "打开项目",
   "perm.project.name": "项目",
   "perm.project.owner": "所有者",
   "perm.project.owner.you": "你",

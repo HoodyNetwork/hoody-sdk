@@ -9,32 +9,32 @@
  Demo                  │
  Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                   █
                        │                                                                                              █
-On atlas ▾             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Programs              │  │ ✦ Recommended · 2 on this plan                                                           │█
- Schedules             │  │ Plus                                                                                     │█
- Scripts               │  │ $10 / month                                                                              │
- Logs                  │  │ Paid monthly from your wallet                                                            │
- Tunnels               │  │                                                                                          │
- Notes                 │  │                      │                      │                     │                      │
- AI                    │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
- VMs                   │  │ vCPU                 │ Memory               │ Disk                │ Network              │
-                       │  │                      │                      │                     │                      │
-                       │  │                                                                                          │
-                       │  │ Host a site or keep a bot running.                                                       │
-                       │  │ Up to 12 computers                                                                       │
-                       │  │ @ 10 mailboxes · 50 emails a day                                                         │
-                       │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
-Account                │  │ ✦ Included Hoody AI                                                                      │
-▌Plans & Billing       │  │ 25 Bot URLs to share your Bots                                                           │
- Referrals             │  │ 50 custom URLs for sites and domains                                                     │
- Keys and tokens       │  │ 25 snapshots per computer                                                                │
- API                   │  │ DE FI SG 3 locations                                                                     │
- Notifications      26 │  │                                                                                          │
- Account               │  │ The lowest monthly rate among these plans.                                               │
-                       │  │                                                                                          │
- + Rent servers        │  │                                                                           Choose Plus →  │
- Guide                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+On atlas ▾             │  Available in Germany, Finland, Singapore · Choose in checkout                               █
+ Programs              │  Plus  ✦ Recommended · 2 on this plan                           $10 / month   Choose Plus →  █
+ Schedules             │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
+ Scripts               │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
+ Logs                  │    Host a site or keep a bot running.                                                        █
+ Tunnels               │    The lowest monthly rate among these plans.                                                █
+ Notes                 │    ▸ Everything in Plus                                                                      ▀
+ AI    Waiting for you │
+ VMs                   │  ───────────────────────────────────────────────────────────────────────────────────────────
+                       │  Pro  Shared server · 2 on this plan                             $25 / month  [Choose Pro →]
+                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+                       │    Build larger projects in parallel.
+                       │    ▸ Everything in Pro
+                       │
+Account                │  ───────────────────────────────────────────────────────────────────────────────────────────
+▌Plans & Billing       │  Medium Plus  Shared server                              $39 / month  [Choose Medium Plus →]
+ Referrals             │    6 vCPU · 12 GB memory · 200 GB disk · Network up to 1500 Mbps
+ Keys and tokens       │    Up to 10 computers · 10 mailboxes @hoody.email · 250 emails a day
+ API                   │    Run apps, databases and agents together.
+ Notifications      26 │    ▸ Everything in Medium Plus
+ Account               │
+                       │  Paid monthly from your wallet
+ + Rent servers        │
+ Guide                 │  ───────────────────────────────────────────────────────────────────────────────────────────
  Support             2 │
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-hub.example.test       │  │ Shared server · 2 on this plan                                                           │
+                       │  Bare metal                                              From $29.90/mo  [Browse machines →]
+hub.example.test       │    ▸ Your own physical server  Instant delivery
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

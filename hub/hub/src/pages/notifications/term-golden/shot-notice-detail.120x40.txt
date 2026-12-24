@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Outgoing spam reported from your server                                              [× Close]
  Computers             │ About n12
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ Hoody · Oct 22, 2026, 3:00 AM
  Logs                  │   Thanks, I am looking into it now.
  Tunnels               │ Hoody · Oct 23, 2026, 2:00 AM
  Notes                 │   Thank you. Tell us when the mail queue is clean.
- AI                    │
+ AI    Waiting for you │
  VMs                   │ Reply
                        │ │
                        │

@@ -11,7 +11,7 @@
 //                           placed in the bytes that are validated, approved and written.
 //   extract / changesOf / diff / approval   the AI review rules; riskOf is only words.
 //   settleView  outcome-unknown handling: pending is never cancelled.
-import { EXEC_DEFAULT, aliasListWhole, execIndex, execRoot, stringOrEmpty as str } from '@core';
+import { EXEC_DEFAULT, aliasListWhole, execIndex, execRoot, stringOrEmpty as str, type ComputerStanding } from '@core';
 import { cleanAgentText, scrubSecrets } from '@kit';
 import { logsLinkFor } from '../logs/links';
 import { describeFile, fileMatcher, type RouteInfo, type Seg } from './routePattern';
@@ -401,6 +401,11 @@ export function parseItemId(id: string | undefined, exec: number = EXEC_DEFAULT)
   const rootRel = fromHandoff(id.slice(i + 1), exec);
   return rootRel ? { handle: id.slice(0, i), rootRel } : null;
 }
+
+/** How a computer that is not on stands, for the shared not-running words (kit ComputerRequired): never "stopped" for one
+ *  that is starting, paused or failed. */
+export const lifecycleOf = (c: Pick<CompScripts, 'state' | 'lifecycle'>): ComputerStanding =>
+  c.lifecycle ?? (c.state === 'starting' ? 'starting' : c.state === 'gone' ? 'gone' : 'stopped');
 
 export type GroupKind = ScriptItem['group'];
 
@@ -1085,7 +1090,8 @@ export function instantiateBody(
 // ── hand-offs ────────────────────────────────────────────────────────────────────────────────────
 
 
-/** The Logs page for one script (path hand-off form), or null when anything is out of shape. */
+/** The Logs page for one script (path hand-off form), or null when anything is out of shape. `computerHandle` here and in
+ *  schedulesHref: the script's computer as a link names it for certain (core computerSel). */
 export function logsHref(o: { computerHandle: string; rootRel: string; status?: 'failed'; executionId?: string }): string | null {
   const script = toHandoff(o.rootRel);
   if (!script || !o.computerHandle) return null;
@@ -1094,9 +1100,10 @@ export function logsHref(o: { computerHandle: string; rootRel: string; status?: 
 }
 
 /** Where a run is read: its runs in Logs (the last 24 h) for a folder 1 script. Logs reads folder 1 only, so a script of
- *  another folder opens itself in that folder instead: its Overview reads its last 24 hours (calls, failures) there. */
-export function runsHref(computerHandle: string, rootRel: string): string {
-  const logs = logsHref({ computerHandle, rootRel });
+ *  another folder opens itself in that folder instead: its Overview reads its last 24 hours (calls, failures) there.
+ *  `sel`: the computer as the Logs link names it (core computerSel); the script's own key keeps the handle. */
+export function runsHref(computerHandle: string, rootRel: string, sel: string = computerHandle): string {
+  const logs = logsHref({ computerHandle: sel, rootRel });
   if (logs) return logs;
   const n = execOf(rootRel);
   return `/scripts?sel=${encodeURIComponent(itemId(computerHandle, rootRel))}${n !== null && n !== EXEC_DEFAULT ? `&exec=${n}` : ''}`;

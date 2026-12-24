@@ -1,13 +1,13 @@
- ≡  ▐━┓ HOODY  Support                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Support  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Support  Esc
  <b>bold</b> **subject**                                                    [⋯]
  Bug report ◷ Waiting for support
-
  You · Nov 2, 2026, 1:10 PM
  <b>not bold</b> **not bold** <script>alert(1)</script>
  A reversed txt.exe name
  [click](javascript:alert(1)) javascript:alert(2)
  A real link: https://hoody.com/help ⇗
+
 
 
 

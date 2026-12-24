@@ -7,21 +7,37 @@ import { type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, ty
 import { Tab, TabList, TabPanel, Tabs as AriaTabs, Tooltip as AriaTooltip, TooltipTriggerStateContext, type Key } from 'react-aria-components';
 import { useTooltipTriggerState } from 'react-stately';
 import { computerColor } from '@core';
-import { Icon } from '../icons';
+import { Icon, type IconName } from '../icons';
 import { useSearchParam } from '../nav';
 import { ActionMenu, type MenuEntry } from '../overlays/Menu';
+import { useIsPhone } from '../overlays/shared';
 import { motionOff } from '../perf';
 import { useStrings } from '../strings';
 import { TOOLTIP_DELAY_MS, cx } from './Button';
 import btn from './Button.module.css';
 import strings from './tabs.strings.en.json';
 import s from './Tabs.module.css';
-import { badgeParts, dropIndex } from './Tabs.pure';
+import { TAB_MARKS_MAX, TAB_MARKS_PHONE, badgeParts, dropIndex, markLine, marksMoreText, marksNeedLook, shownMarks } from './Tabs.pure';
 import { useRowFit } from '../media';
 import { isOwnEnter } from '../forms/ime';
 
 // The pure rules live in Tabs.pure.ts (shared with the terminal); their names stay importable from here.
 export { dropIndex } from './Tabs.pure';
+
+/** One small mark after a tab's label (TabItem.marks). */
+export interface TabMark {
+  id: string;
+  icon: IconName;
+  /** What it stands for ("Telegram"). */
+  name: string;
+  /** Its state in words, after the name in the tooltip ("Running", "Can be set up"). */
+  state: string;
+  /** Not in use: drawn grey. */
+  quiet?: boolean;
+  /** A dot at the mark's corner: filled for one that needs a look (`warn`) or failed (`danger`), a ring for one that
+   *  stands still (`still`: paused). Its words are `state`; the colour never stands alone. */
+  dot?: 'warn' | 'danger' | 'still';
+}
 
 export interface TabItem<K extends string = string> {
   id: K;
@@ -41,6 +57,13 @@ export interface TabItem<K extends string = string> {
    * the keyboard focus, and as the tab's accessible description. Leave it out while there is nothing to warn about.
    */
   warn?: string;
+  /**
+   * What the tab holds, as small one-colour marks after the label in place of a count (the chat apps of a Bot): those in
+   * use in ink, the others (`quiet`) grey. At most five are drawn, three on a phone, then "+2". The tab stays one press
+   * target: the kit tooltip names every mark while the pointer rests on the tab or the tab has the keyboard focus, and
+   * `says` is the tab's accessible description, one sentence for all of them.
+   */
+  marks?: { items: readonly TabMark[]; says: string };
   /** The panel. Omit on every item to render only the bar (the page draws the body itself). */
   content?: ReactNode;
   /** A route tab: the tab is a link (the page passes `value` from its own route). */
@@ -237,7 +260,7 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
       let rightBadge = false;
       if (start || end) {
         const box = el.getBoundingClientRect();
-        for (const b of el.querySelectorAll<HTMLElement>(`.${s.badge}`)) {
+        for (const b of el.querySelectorAll<HTMLElement>(`.${s.badge}, [data-tab-look]`)) {
           const tab = (b.closest('[role="tab"]') ?? b).getBoundingClientRect();
           // An oversized tab can never fit. In that case track the badge itself.
           const r = tab.width <= box.width ? tab : b.getBoundingClientRect();
@@ -393,11 +416,27 @@ function WarnTipWatch<K extends string>({ id, hovered, focused, onAsk }: { id: K
   return null;
 }
 
+/** A tab's marks (TabItem.marks). Decoration: the tab's description says them, its tooltip names them. */
+function Marks({ items, max }: { items: readonly TabMark[]; max: number }) {
+  const { shown, more } = shownMarks(items, max);
+  return (
+    <span className={s.marks} aria-hidden="true" data-tab-look={marksNeedLook(items) ? '' : undefined}>
+      {shown.map((m) => (
+        <span key={m.id} className={s.mark} data-mark={m.id} data-quiet={m.quiet || undefined} data-dot={m.dot}>
+          <Icon name={m.icon} />
+        </span>
+      ))}
+      {more > 0 && <span className={s.marksMore}>{marksMoreText(more)}</span>}
+    </span>
+  );
+}
+
 function TabsView<K extends string>({ items, label, sticky, end, before, after, accent, accentWhen = 'always', className, panelClassName, children, value, onChange, edit, editRef, dropTargetId, toolbarRow }: CommonProps<K> & { value: K | undefined; onChange: (v: K) => void }) {
   const current = items.some((x) => x.id === value && !x.isDisabled) ? value : items.find((x) => !x.isDisabled)?.id;
   const { ref, edges } = useOverflowEdges(current);
   // Close the gaps to --sp-3 before allowing the strip to scroll.
-  const tight = useRowFit(ref, 1, items.map((x) => `${x.id}\u0001${String(x.badge ?? '')}`).join('\u0002')) === 1;
+  const tight = useRowFit(ref, 1, items.map((x) => `${x.id}\u0001${String(x.badge ?? '')}\u0001${x.marks?.items.length ?? ''}`).join('\u0002')) === 1;
+  const marksMax = useIsPhone() ? TAB_MARKS_PHONE : TAB_MARKS_MAX;
   const panels = items.some((x) => x.content !== undefined);
   const body = !panels && children !== undefined && current !== undefined;
   // Bar only, no body: React Aria still points the selected tab at a panel id, which would name an
@@ -449,15 +488,17 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
     () => ({
       get current() {
         const id = warnForNow.current;
-        return id === null ? null : ([...(ref.current?.querySelectorAll<HTMLElement>('[data-tab-warn]') ?? [])].find((x) => x.dataset.tabWarn === id) ?? null);
+        return id === null ? null : ([...(ref.current?.querySelectorAll<HTMLElement>('[data-tab-warn], [data-tab-marks]') ?? [])].find((x) => (x.dataset.tabWarn ?? x.dataset.tabMarks) === id) ?? null);
       },
     }),
     [ref],
   );
   const warnBase = useId();
-  // Drawn only while that tab still has its warning.
-  const warnTipText = warnFor === null ? undefined : items.find((x) => x.id === warnFor)?.warn;
-  const warnShown = warnTip.isOpen && warnTipText !== undefined;
+  // Drawn only while that tab still has its warning, or its marks (the same tip: their names, one line each).
+  const tipOf = warnFor === null ? undefined : items.find((x) => x.id === warnFor);
+  const warnTipText = tipOf?.warn;
+  const tipMarks = tipOf?.marks?.items ?? [];
+  const warnShown = warnTip.isOpen && (warnTipText !== undefined || tipMarks.length > 0);
   // A tip that went away under a resting pointer (Escape, a scroll, the warning gone) never hears the pointer leave it:
   // once it is shut the pointer is on no tip, or a later leave of the tab would never close the next one.
   useEffect(() => {
@@ -756,22 +797,20 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
             >
               <TabList aria-label={label} className={s.list}>
                 {items.map((x) => (
-                  <Tab key={x.id} id={x.id} href={x.href} isDisabled={x.isDisabled} className={s.tab} data-drop={drop?.id === x.id ? (drop.after ? 'after' : 'before') : undefined} data-dragging={dragging === x.id || undefined} data-drop-target={dropTargetId === x.id || undefined} {...(x.warn ? { 'data-tab-warn': x.id, 'aria-describedby': `${warnBase}-${x.id}` } : {})}>
+                  <Tab key={x.id} id={x.id} href={x.href} isDisabled={x.isDisabled} className={s.tab} data-drop={drop?.id === x.id ? (drop.after ? 'after' : 'before') : undefined} data-dragging={dragging === x.id || undefined} data-drop-target={dropTargetId === x.id || undefined} {...(x.warn ? { 'data-tab-warn': x.id } : x.marks ? { 'data-tab-marks': x.id } : {})} {...(x.warn || x.marks ? { 'aria-describedby': `${warnBase}-${x.id}` } : {})}>
                     {({ isHovered, isFocusVisible }) => (
                       <>
                         {edit ? tabLabel(x) : <span className={s.label}>{x.label}</span>}
-                        {x.warn ? (
-                          <>
-                            <Icon name="warn" size="sm" tone="warn" />
-                            <WarnTipWatch id={x.id} hovered={isHovered} focused={isFocusVisible} onAsk={askWarn} />
-                          </>
-                        ) : null}
+                        {x.warn ? <Icon name="warn" size="sm" tone="warn" /> : null}
+                        {x.marks ? <Marks items={x.marks.items} max={marksMax} /> : null}
+                        {x.warn || x.marks ? <WarnTipWatch id={x.id} hovered={isHovered} focused={isFocusVisible} onAsk={askWarn} /> : null}
                         {x.badge !== undefined && (() => {
                           const b = badgeParts(x.badge, x.badgeUnit);
+                          const unit = b.unit === null ? null : ` ${b.unit}`;
                           return (
                             <span className={s.badge}>
                               {b.count}
-                              {b.unit !== null && <span className={s.badgeUnit}>{` ${b.unit}`}</span>}
+                              {unit !== null && <span className={s.badgeUnit}>{unit}</span>}
                             </span>
                           );
                         })()}
@@ -851,15 +890,15 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
       </AriaTabs>
       {/* Outside the tabs: React Aria builds the tab collection by rendering its children a second time, out of
           sight, which would draw the tip and the descriptions twice. */}
-      {/* Each warned tab's description, read by its aria-describedby; never drawn (the tip draws it). */}
+      {/* The description of each tab with a warning or marks, read by its aria-describedby; never drawn (the tip draws it). */}
       {items.map((x) =>
-        x.warn ? (
+        x.warn || x.marks ? (
           <span key={x.id} id={`${warnBase}-${x.id}`} hidden>
-            {x.warn}
+            {[x.warn, x.marks?.says].filter(Boolean).join(' ')}
           </span>
         ) : null,
       )}
-      {warnTipText !== undefined ? (
+      {warnTipText !== undefined || tipMarks.length > 0 ? (
         <TooltipTriggerStateContext.Provider value={warnTip}>
           <AriaTooltip
             triggerRef={warnAnchor}
@@ -869,7 +908,19 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
             onPointerEnter={() => (onTip.current = true)}
             onPointerLeave={() => (onTip.current = false)}
           >
-            {warnTipText}
+            {tipMarks.length === 0 ? (
+              warnTipText
+            ) : (
+              <span className={btn.tipStack}>
+                {warnTipText !== undefined && <span>{warnTipText}</span>}
+                {tipMarks.map((m) => (
+                  <span key={m.id} className={s.tipMark}>
+                    <Icon name={m.icon} size="sm" />
+                    {markLine(m)}
+                  </span>
+                ))}
+              </span>
+            )}
           </AriaTooltip>
         </TooltipTriggerStateContext.Provider>
       ) : null}

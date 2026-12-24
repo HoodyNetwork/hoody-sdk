@@ -3,22 +3,22 @@
  Your computers: start them, open a terminal, and manage access.
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
- · Enter your invite code                                                     █
-   An invite code lets you request the Free plan.                             █
-   You can buy a server without a code.                                       █
+ ── Get your own computers and Bots ──────────────────────────────────────────█
+ Pick a shared plan, or a whole machine for you alone.                        █
                                                                               █
- Choose a shared plan to get started, or rent a whole server with bare metal. █
- [View shared plans] [Bare metal] [Add funds]                                 █
- Adding funds tops up your wallet. Choose a server separately.                █
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses                 █
                                                                               █
-   Invite code                                                                █
-   │ ______________ [Show what you typed]                                     █
-    Redeem                                                                    █
-                                                                              █
- Questions                                                                    ▀
- ▸ What does a new computer come with?
- ▸ What are realms and projects?
- ▸ What does First project mean?
- ▸ How do People and Access rules work together?
- ▸ What can I do in a project shared with me?
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────┐█
+ ┃ Shared plan                 · Plus ┃  │ Bare metal     · Instant delivery │█
+ ┃ Your own Computers+Bots on a       ┃  │ A whole machine for you alone.    │█
+ ┃ shared machine.                    ┃  │ From $29.90 / month               │▀
+ ┃ From $10 / month                   ┃  │ For 30 days, paid from your       │
+ ┃ Paid monthly from your wallet      ┃  │ wallet                            │
+ ┃  Get a shared plan                 ┃  │ [Rent a whole machine]            │
+ ┃ vCPU cores                       3 ┃  │ Cores                           4 │
+ ┃ Memory                        6 GB ┃  │ Memory                      32 GB │
+ ┃ Disk                         75 GB ┃  │ Disk                2x 480 GB SSD │
+ ┃ Computers                 Up to 12 ┃  │ Location           CA Beauharnois │
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────┘
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

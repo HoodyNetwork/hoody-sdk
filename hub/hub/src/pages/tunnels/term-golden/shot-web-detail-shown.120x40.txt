@@ -3,25 +3,25 @@
  Computers             │  Web address :3000  ● Connected                                                            [⋯]
  Files                 │
  Bots                  │
- Email               3 │  Web address                                                          [Access settings] [Keys]
- Domains               │  Anyone with the address can open it, unless this computer's access settings say otherwise.
+ Email               3 │  Address
+ Domains               │  https://••••  [copy]
  Board                 │
- Demo                  │  https://••••  ⧉ copy
+ Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │
-                       │  ▸ Not loading?
-On atlas ▾             │
- Programs              │
- Schedules             │  Session
+                       │  Who can open                                                        [Access settings] [Keys]
+On atlas ▾             │  Anyone with the address can open it, unless this computer's access
+ Programs              │  settings say otherwise.
+ Schedules             │
  Scripts               │
- Logs                  │  Connection address              203.0.113.42 ⧉ copy                                      Hide
-▌Tunnels               │  Streams                                                                             3 streams
- Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │  Protocol                                                                                   v2
- VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │
+▌Tunnels               │  ▸ Not loading?
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │  Session
+                       │  Streams   3 streams
+                       │  Protocol  v2
                        │
-                       │
-                       │
-                       │
+                       │  Connection address                           203.0.113.42 [copy]                        Hide
                        │
                        │
 Account                │

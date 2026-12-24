@@ -150,7 +150,7 @@ describe('Projects: changing the project rules', () => {
     expect(lines(c)).toEqual([strings['pp.rules.confirm.mode.private'], fill('pp.rules.confirm.unknown', { unknown: 3 }), strings['pp.rules.confirm.others'], strings['pp.rules.confirm.delay']]);
   }, 60000);
 
-  it("a Full control member: the mode line and that the Hub can't list the computers, no counts, no list read", async () => {
+  it("a Full control member: the mode line and that the computers are not counted here, no counts, no list read", async () => {
     for (const [label, mode] of [['pp.rules.c.private', 'pp.rules.confirm.mode.private'], ['pp.rules.c.none', 'pp.rules.confirm.mode.none']] as const) {
       resetAccess();
       const d = await openRules('rulesChangeFull');

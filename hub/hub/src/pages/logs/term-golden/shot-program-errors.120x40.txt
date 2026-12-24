@@ -16,7 +16,7 @@ On atlas ▾             │  │ error: job 42 failed: connection refused      
 ▌Logs                  │  │ error: job 46 failed: connection refused                                                  │
  Tunnels               │  │ error: job 47 failed: connection refused                                                  │
  Notes                 │  │ error: job 48 failed: connection refused                                                  │
- AI                    │  │ error: job 49 failed: connection refused                                                  │
+ AI    Waiting for you │  │ error: job 49 failed: connection refused                                                  │
  VMs                   │  │ error: job 50 failed: connection refused                                                  │
                        │  │ error: job 51 failed: connection refused                                                  │
                        │  │                                                                                           │

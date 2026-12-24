@@ -37,7 +37,7 @@
 .lead {
   margin: 0;
   color: var(--hx-ink);
-  font: var(--t-title);
+  font: var(--t-intro);
   letter-spacing: var(--tracking-head);
   white-space: pre-line; /* one phrase a line: the text carries the breaks */
 }
@@ -48,6 +48,7 @@
   align-items: center;
   gap: var(--sp-2);
   margin-block-start: auto;
+  padding-block-start: var(--sp-5); /* the least room under the text, when the text is as tall as the panel */
 }
 
 /* Hide, on its own plate over the map's corner (against .root). */

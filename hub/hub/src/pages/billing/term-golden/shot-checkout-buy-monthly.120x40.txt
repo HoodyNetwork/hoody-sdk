@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Buy a plan                                                                           [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │
- Domains               │   Your purchase                                                                  Charged now
- Board                 │   Plus                                                                           $10.00
- Demo                  │   You’re adding a separate server.
- Vault                 │
-                       │   Your free server
-On atlas ▾             │   Vivid Hawk
- Programs              │    stays as it is.
- Schedules             │
- Scripts               │
- Logs                  │ Billing term
- Tunnels               │ │ Monthly ▾
+ Email               3 │   You buy
+ Domains               │   Plus
+ Board                 │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Demo                  │
+ Vault                 │ Where should your server be?
+                       │ The location can't be changed later.
+On atlas ▾             │ (•) Automatic
+ Programs              │     Right now that is Frankfurt, Germany. The location is set when you confirm.
+ Schedules             │ ( ) DE Frankfurt, Germany
+ Scripts               │ ( ) FI Helsinki, Finland
+ Logs                  │ ( ) SG Singapore
+ Tunnels               │ ( ) US New York, United States (unavailable)                                              Full
  Notes                 │
- AI                    │ Location
- VMs                   │ │ Automatic (best available) ▾
-                       │ Right now that is Frankfurt, Germany. The location is set when you confirm.
+ AI    Waiting for you │ Billing term
+ VMs                   │ │ Monthly ▾
                        │
-                       │ Charged now                                                                             $10.00
-                       │ Wallet balance                                                                          $42.50
+                       │   You pay now                                                                         $10.00
+                       │   Plus in Frankfurt, Germany (Automatic)
+                       │   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
                        │
-                       │ ▸ What you get
-Account                │
-▌Plans & Billing       │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- Referrals             │     the Terms of Service and Privacy Policy.
+                       │   Wallet balance now                                                                  $42.50
+Account                │   Wallet balance after                                                                $32.50
+▌Plans & Billing       │
+ Referrals             │ ▸ What you get
  Keys and tokens       │
- API                   │
- Notifications      26 │
+ API                   │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Notifications      26 │     the Terms of Service and Privacy Policy.
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ Tick the box to agree to the terms first.                         [Cancel]   Confirm purchase
+hub.example.test       │ Tick the box to agree to the terms first.                      [Cancel]   Buy Plus for $10.00
  Page shortcuts paused

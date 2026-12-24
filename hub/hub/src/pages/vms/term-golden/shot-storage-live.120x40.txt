@@ -7,16 +7,16 @@
  Domains               │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
  Board                 │  ── Storage ───────────────────────────────────────────────────────── [Make the disk bigger] ─
  Demo                  │  The VM's disk, its disc drives and its shared folder.
- Vault                 │  Size                                    20 GB
-                       │  ─────────────────────────────────────────────
-On atlas ▾             │  Drive 1 · /var/lib/hoody-vm/isos/debian-13.iso                                            [⋯]
+ Vault                 │  Size  20 GB
+                       │  Drive 1 · /var/lib/hoody-vm/isos/debian-13.iso                                            [⋯]
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
 ▌VMs                   │
                        │
                        │

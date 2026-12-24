@@ -4,8 +4,8 @@
  │ ✗ Purchase not completed
  │   The purchase didn't go through. Nothing was charged.
 
- Reference                                                          op_9…zz71 ⧉
- ──────────────────────────────────────────────────────────────────────────────
+ Reference  op_9…zz71 [copy]
+
 
 
 

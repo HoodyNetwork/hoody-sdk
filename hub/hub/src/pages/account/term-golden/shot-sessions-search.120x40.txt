@@ -8,20 +8,20 @@
  Board                 │  Each browser or device signed in to your account. End one you do not
  Demo                  │  recognise.
  Vault                 │
-                       │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
+                       │  This device's address ⓘ                    PT 203.0.113.7 · Lisbon [copy] (i)
 On atlas ▾             │  / firefox                 Filters ▾     2 sessions  [End all other sessions]  [↻ Refresh]
  Programs              │
- Schedules             │    Device              Signed in with     Last seen ↓  IP / country         Keys made
- Scripts               │    Firefox on Linux    Password and code  19 days ago  198.51.100.7 · DE            0    ⋯
- Logs                  │    Firefox on Linux    Password and code  19 days ago  198.51.100.7 · DE            0    ⋯
+ Schedules             │     Device                 Signed in with    Last seen ↓ IP / country        Keys made
+ Scripts               │     Firefox on Linux       Password and code 19 days ago 198.51.100.7 · DE           0   ⋯
+ Logs                  │     Firefox on Linux       Password and code 19 days ago 198.51.100.7 · DE           0   ⋯
  Tunnels               │
  Notes                 │                                                                                           █
- AI                    │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────█
+ AI    Waiting for you │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────█
  VMs                   │                                                                                           █
-                       │  Days signed in                  │ 90                                                     █
-                       │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time   █
-                       │  in from this device.            the agent's sign-in is renewed.                          █
-                       │
+                       │  Days signed in                             │ 90                                          █
+                       │  How long an agent stays signed in from     A whole number from 1 to 365. It applies the  █
+                       │  this device.                               next time the agent's sign-in is renewed.     █
+                       │                                                                                           ▀
                        │
                        │  ── Security history ─────────────────────────────────────────────────────────────────────
 Account                │  Sign-ins over the last 180 days, newest first.

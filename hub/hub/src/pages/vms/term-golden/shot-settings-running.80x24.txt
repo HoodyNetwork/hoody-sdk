@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › web-1
  web-1  ● Running                                               Shut down   [⋯]
  A VM inside atlas.
@@ -6,19 +6,19 @@
  ──────────────────────────────────────────────────━━━━━━━━━━──────────────────
  ── Settings ──────────────────────────────────────────────────────────────────
  Shut the VM down to change this.
- Memory (GiB)                                                              2 GB
- ──────────────────────────────────────────────────────────────────────────────
- CPUs                                                                         2
- ──────────────────────────────────────────────────────────────────────────────
- Start with the computer                                                    Yes
- ──────────────────────────────────────────────────────────────────────────────
- Shut-down wait (seconds)                                               Default
- ──────────────────────────────────────────────────────────────────────────────
- Show a screen                                                               On
- ──────────────────────────────────────────────────────────────────────────────
- Disk speed (MiB/s)                                                    No limit
- ──────────────────────────────────────────────────────────────────────────────
- Disk operations per second                                            No limit
- ──────────────────────────────────────────────────────────────────────────────
+ Memory (GiB)                2 GB
+ CPUs                        2
+ Start with the computer     Yes
+ Shut-down wait (seconds)    Default
+ Show a screen               On
+ Disk speed (MiB/s)          No limit
+ Disk operations per second  No limit
+
+
+
+
+
+
+
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

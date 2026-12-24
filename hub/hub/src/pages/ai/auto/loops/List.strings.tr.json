@@ -39,7 +39,6 @@
   "empty.title": "{{computer}} bilgisayarında döngü yok",
   "empty.body": "Sohbetten bir döngü başlatın. Döngü, istemi o sohbette belirli aralıklarla tekrarlar.",
   "error.title": "Döngüler okunamadı",
-  "error.body": "{{computer}} bilgisayarındaki ajan yanıt vermedi. Tekrar deneyin.",
   "d.prompt": "İstem",
   "d.started": "Başlatıldı",
   "d.lastRun": "Son çalıştırma",

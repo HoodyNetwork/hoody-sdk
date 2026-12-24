@@ -30,6 +30,8 @@ export interface ProcBlock {
   max_file_size?: string;
   tmp_size?: string;
   private_tmp?: boolean;
+  /** Keeps the account's Docker access, which gives up the confinement. An exception, never a restriction. */
+  keep_docker_group?: boolean;
 }
 export interface SandboxBlock {
   filesystem?: FsBlock;
@@ -80,7 +82,7 @@ const nonEmpty = (a: unknown): boolean => Array.isArray(a) && a.length > 0;
 const present = (v: unknown): boolean => v !== undefined && v !== null;
 
 /** Does any restriction remain (the daemon's own test, all thirteen conditions)? `writable`,
- *  `bind_ports`, `connect_ports` and `ingress_allow_platform` on their own restrict nothing. A block that
+ *  `bind_ports`, `connect_ports`, `ingress_allow_platform` and `keep_docker_group` on their own restrict nothing. A block that
  *  restricts nothing is stored as absent and the program runs unsandboxed. */
 export function restricts(b: SandboxBlock | null): boolean {
   if (!b) return false;

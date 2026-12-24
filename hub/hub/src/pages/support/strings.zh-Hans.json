@@ -203,5 +203,7 @@
   "wait.hours_other": "{{count}} 小时",
   "field.help": "{{counter}} · {{hint}}",
   "count_other": "{{count}} 个工单",
-  "countMore_other": "已加载 {{count}} 个，还有更多"
+  "countMore_other": "已加载 {{count}} 个，还有更多",
+  "markAll.failed": "未能将所有工单标为已读",
+  "markAll.every": "将所有工单标为已读"
 }

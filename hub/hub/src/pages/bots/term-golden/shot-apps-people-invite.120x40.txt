@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │ │ Chats                     │   People join by sending the owner code or a pairing code to
- Email               3 │ │ Settings                  │   the Bot in a private message.
- Domains               │                             │     Ana…                                                    ⋯  █
- Board                 │                             │                                                                █
- Demo                  │                             │     Ben…                                                    ⋯  █
- Vault                 │                             │                                                                █
-                       │                             │     Unnamed person…                                         ⋯  █
+▌Bots                  │ │ Settings                  │   the Bot in a private message.
+ Email               3 │                             │     Ana                                                     ⋯
+ Domains               │                             │     Language English · Owner · Talk to the Bot, Stop and       ▄
+ Board                 │                             │     steer work, Decide approvals                               █
+ Demo                  │                             │                                                                █
+ Vault                 │                             │     Ben                                                     ⋯  █
+                       │                             │     Talk to the Bot, Stop and steer work                       █
 On atlas ▾             │                             │                                                                █
- Programs              │                             │                                                                █
- Schedules             │                             │                                                                █
+ Programs              │                             │     Unnamed person                                          ⋯  █
+ Schedules             │                             │     Language French · Talk to the Bot · User ID 5151003        █
  Scripts               │                             │                                                                █
- Logs                  │                             │   ── Invite someone ─────────────────────────────────────────  █
- Tunnels               │                             │   BACK HERE ─────────────────────────────────────────────────  █
- Notes                 │                             │   01  Pick their rights and create the code.                   █
- AI                    │                             │   02  Send the code to the person.                             █
- VMs                   │                             │       Invite code                                              █
+ Logs                  │                             │                                                                █
+ Tunnels               │                             │                                                                █
+ Notes                 │                             │                                                                █
+ AI    Waiting for you │                             │   ── Invite someone ─────────────────────────────────────────  █
+ VMs                   │                             │   BACK HERE ─────────────────────────────────────────────────  █
+                       │                             │   01  Pick their rights and create the code.                   █
+                       │                             │   02  Send the code to the person.                             █
+                       │                             │       Invite code                                              █
                        │                             │       │ •••••••••••• (Hidden until you press Show)             █
                        │                             │          [Show] [Copy]                                         █
                        │                             │       ⚿ Send this code to the person. It works once and is     █
-                       │                             │       not shown again.                                         █
-                       │                             │                                                                █
-                       │                             │       ▾ One-tap link                                           █
-Account                │                             │         Open this link on the phone that has Telegram, or      █
- Plans & Billing       │                             │         scan the QR, then tap Start.                           █
- Referrals             │                             │
- Keys and tokens       │                             │         Link with the code
- API                   │                             │         │ •••••••••••••••••••••••••••••••• (Hidden until you
- Notifications      26 │                             │           press Show)
- Account               │                             │            [Show] [Copy the link]
-                       │                             │
- + Rent servers        │                             │         QR code                                          [QR]
- Guide                 │                             │         ─────────────────────────────────────────────────────
- Support             2 │                             │         The link                   Works once, for 15 minutes
-                       │                             │         ─────────────────────────────────────────────────────
-hub.example.test       │                             │         If only the chat opens  Tap Start there, or send the
+Account                │                             │       not shown again.                                         █
+ Plans & Billing       │                             │                                                                █
+ Referrals             │                             │       ▾ One-tap link                                           █
+ Keys and tokens       │                             │         Open this link on the phone that has Telegram, or      ▀
+ API                   │                             │         scan the QR, then tap Start.
+ Notifications      26 │                             │
+ Account               │                             │         Link with the code
+                       │                             │         │ •••••••••••••••••••••••••••••••• (Hidden until you
+ + Rent servers        │                             │           press Show)
+ Guide                 │                             │            [Show] [Copy the link]
+ Support             2 │                             │
+                       │                             │         QR code                 [QR]
+hub.example.test       │                             │         The link                Works once, for 15 minutes
  Page shortcuts paused

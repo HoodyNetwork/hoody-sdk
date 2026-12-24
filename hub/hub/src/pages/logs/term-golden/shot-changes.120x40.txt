@@ -16,7 +16,7 @@ On atlas ▾             │    04:15:00          Changes Realm assigned
 ▌Logs                  │    21:45:00          Changes Program started
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

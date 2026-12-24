@@ -20,5 +20,8 @@
   "tm.wholeRefused": "이 채팅을 분기하지 못했어요",
   "tm.wholeUnknown": "이 채팅이 분기됐는지 확인되지 않았어요",
   "tm.wholeNone": "이 채팅에서 새 채팅이 만들어지지 않았어요",
-  "tm.wholeCheckDesc": "앞서 요청한 이 채팅의 분기가 만들어졌는지 확인해요."
+  "tm.wholeCheckDesc": "앞서 요청한 이 채팅의 분기가 만들어졌는지 확인해요.",
+  "tm.hoody": "Hoody에서 계속하기",
+  "tm.hoodyDesc": "이 대화를 분기해 Hoody 모델을 쓰는 새 채팅에서 이어가요. 이 채팅은 그대로 남아요.",
+  "tm.hoodyUsed": "이 채팅의 요금제 한도를 지금은 다 썼어요. 대화를 분기해 Hoody 모델을 쓰는 새 채팅에서 이어가요. 이 채팅은 그대로 남아요."
 }

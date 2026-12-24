@@ -119,7 +119,7 @@ export const defaultAdds: { route: 'add' | 'quickStart'; body: unknown }[] = [];
 /** The programs page's default world (fixtureWorld's programs on atlas): web has a policy with inbound rules, api
  *  is limited to its ports, worker's firewall does not match, docs-preview's old rules drain, report-builder holds
  *  a block that restricts nothing, legacy-cron (turned off) has resource limits. */
-export const sandboxRules: FixtureRule[] = sandboxRulesFor({
+const defaultWorld = {
   adds: defaultAdds,
   status: {
     '1': statusSamples.set,
@@ -134,4 +134,18 @@ export const sandboxRules: FixtureRule[] = sandboxRulesFor({
     '2': { success: true, program: { id: 2, name: 'api', user: 'hoody', enabled: true, boot: false, directory: '/hoody/storage/apps/api', port_range: { start: 8000, end: 8003 }, environment: {} } },
     '8': { ...programSamples.disabled, program: { ...programSamples.disabled.program, id: 8, name: 'legacy-cron' } },
   },
-});
+} satisfies SandboxWorld;
+const firstStatus: Record<string, Status> = { ...defaultWorld.status };
+const firstProgram: Record<string, unknown> = { ...defaultWorld.program };
+export const sandboxRules: FixtureRule[] = sandboxRulesFor(defaultWorld);
+
+/** The default world as it was at load: no counted adds, no accepted edit (programs/fixtures.ts resetFixtureServer). */
+export function resetSandboxWorld(): void {
+  defaultAdds.length = 0;
+  const put = (held: Record<string, unknown>, first: Record<string, unknown>) => {
+    for (const id of Object.keys(held)) delete held[id];
+    Object.assign(held, first);
+  };
+  put(defaultWorld.status, firstStatus);
+  put(defaultWorld.program, firstProgram);
+}

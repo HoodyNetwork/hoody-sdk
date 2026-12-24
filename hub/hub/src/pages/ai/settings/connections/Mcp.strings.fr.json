@@ -138,6 +138,7 @@
   "problem.env_key": "Les noms des variables d’environnement acceptent les lettres, les chiffres et les tirets bas. Ils ne peuvent pas commencer par un chiffre.",
   "problem.header_key": "Les noms d’en-tête acceptent les lettres, les chiffres et les tirets.",
   "problem.header_reserved": "L’agent définit lui-même Accept, Content-Type, Last-Event-ID et tous les en-têtes commençant par Mcp-. Retirez cet en-tête.",
+  "problem.unadded": "Ce que vous avez saisi dans Nom de la valeur ou Valeur n’est pas encore ajouté. Remplissez les deux champs et appuyez sur Ajouter une valeur, ou videz les deux.",
   "problem.duplicate_key": "Chaque nom ne peut être utilisé qu’une fois.",
   "allRealms": "Choisissez un espace dans le menu du haut pour voir ses serveurs MCP. Sur un téléphone, touchez le carré de l’espace.",
   "noComputer": "Choisissez un ordinateur dans la barre du haut pour voir ses serveurs MCP.",

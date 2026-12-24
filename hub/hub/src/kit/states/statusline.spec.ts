@@ -35,8 +35,12 @@ for (const theme of ['light', 'dark'] as const)
         }
         // With words it takes its place between them.
         expect((await apart()).space).toBeGreaterThan(empty.gap + 1);
+        // The working row under them shows the same step, in its slot; it closes and goes with the last step.
+        const slot = sec.locator('[data-status-slot]');
+        await expect(slot).toHaveText('The run started.');
         await next.click();
         await expect(line).toHaveText('');
+        await expect(slot).toHaveCount(0);
         const again = await apart();
         expect(Math.abs(again.space - again.gap), `no gap once empty again: ${JSON.stringify(again)}`).toBeLessThanOrEqual(1);
         const same = await page.evaluate(() => (window as unknown as { kept: Element | null }).kept === document.querySelector('#status-line [role="status"]'));

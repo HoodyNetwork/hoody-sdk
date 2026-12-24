@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                       ◆ Personal ▾  Computer not listed ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Notes                                                     [Use with your agent]   + New note
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
@@ -9,14 +9,14 @@
  Demo                  │  ▾ atlas · 13  Open Notes ⇗                                                                  █
  Vault                 │  ▌   B Backup schedule                      Work                           10 minutes ago   ⋯█
                        │      R Release notes                        Personal                          3 hours ago   ⋯█
-On this computer ▾     │      C Customer feedback                    Projects                          6 hours ago   ⋯█
+On atlas ▾             │      C Customer feedback                    Projects                          6 hours ago   ⋯█
  Programs              │      L Launch timeline                      Work                             10 hours ago   ⋯█
  Schedules             │      O Open questions                       Personal                         13 hours ago   ⋯█
  Scripts               │      S Schema changes                       Projects                         16 hours ago   ⋯█
  Logs                  │      I Index review                         Work                             19 hours ago   ⋯█
  Tunnels               │      W Weekly plan                          Personal                            yesterday   ⋯█
 ▌Notes                 │      D Deploy checklist                     Projects                            yesterday   ⋯█
- AI                    │      R Reading list                         Work                                yesterday   ⋯█
+ AI    Waiting for you │      R Reading list                         Work                                yesterday   ⋯█
  VMs                   │      M Meeting notes                        Personal                            yesterday   ⋯█
                        │      T Trip ideas                           Projects                            yesterday   ⋯█
                        │      B Backup schedule                      Work                               2 days ago   ⋯█

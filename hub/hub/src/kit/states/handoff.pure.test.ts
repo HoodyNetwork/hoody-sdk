@@ -66,6 +66,36 @@ describe('handoff.pure', () => {
     expect(shownAddress(a)).toBe('https://hub.example.com/auth/home?realm=0123…4567&computer=c0a7…00a1#/board/open/atlas.00a1/terminal-1');
     expect(shownAddress('/auth/home#/keys')).toBe('/auth/home#/keys');
   });
+  test('the drawn address hides the value of a sign-in pair, and only that', () => {
+    const at = 'https://app.example.com/login';
+    for (const [url, drawn] of [
+      ['?token=abc&page=2', '?token=…&page=2'],
+      ['?page=2&access_token=abc#top', '?page=2&access_token=…#top'],
+      ['?key=k1&sig=s1&signature=s2&auth=a&password=p&code=123', '?key=…&sig=…&signature=…&auth=…&password=…&code=…'],
+      ['?Token=abc&apiKey=k&X-Amz-Signature=f00', '?Token=…&apiKey=…&X-Amz-Signature=…'],
+      // A provider's sign-in page address stays whole; a real code beside a challenge, or a token inside one, does not.
+      ['?code=true&response_type=code&code_challenge=Ab1_-&code_challenge_method=S256', '?code=true&response_type=code&code_challenge=Ab1_-&code_challenge_method=S256'],
+      ['?code=abc&code_challenge=Ab1&code_verifier=v', '?code=…&code_challenge=Ab1&code_verifier=…'],
+      ['?code_challenge=a;token=abc&code=true;token=abc', '?code_challenge=…&code=…'],
+      // The name percent-encoded; the value holding '=', '?' or ';'.
+      ['?%74oken=abc', '?%74oken=…'],
+      ['?token=a=b?c;d&x=1', '?token=…&x=1'],
+      ['?x=1;token=abc', '?x=…'],
+      // In the fragment, plain or behind a route.
+      ['#access_token=abc&type=bearer', '#access_token=…&type=bearer'],
+      ['#/open?token=abc', '#/open?token=…'],
+      // Inside another address, plain or percent-encoded once or twice.
+      ['?next=/cb?token=abc&x=1', '?next=…&x=1'],
+      ['?next=%2Fcb%3Ftoken%3Dabc', '?next=…'],
+      ['?next=%252Fcb%253Fcode%253Dabc', '?next=…'],
+      // Given twice: both.
+      ['?token=a&token=b', '?token=…&token=…'],
+    ] as const) expect(shownAddress(at + url)).toBe(at + drawn);
+    // Nothing to hide: an empty value, look-alike names, a path that only names one, a route, a bad escape.
+    for (const same of ['?token=&x=1', '?token', '?keyword=a&postcode=b&tokens=c&monkey=d', '/token=abc/x', '?q=100%&page=2', '#/keys', '']) {
+      expect(shownAddress(at + same)).toBe(at + same);
+    }
+  });
   test('a key given twice is a repeated key, whatever the order or value', () => {
     expect(hasRepeatedKey('?add=a&add=b')).toBe(true);
     expect(hasRepeatedKey('cid=x&add=a&cid=x')).toBe(true);

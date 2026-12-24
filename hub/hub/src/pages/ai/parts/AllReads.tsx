@@ -9,8 +9,9 @@
 // refresh in flight or paused included), the containers rows no computer can be built from, the computers not read (or
 // whose feed is refused, or with no answer yet) and every read computer's own sources; coverage() proves them complete
 // or not. The list reads only that, to hide its generic notice.
-import { capture, containersRoute, queryClient, useComputersAll, type Target } from '@core';
-import { useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { capture, containersRoute, hostEnv, queryClient, useComputersAll, type Target } from '@core';
+import { usePageShown } from '@kit';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useChangeFeed, type ChatFeed, type FeedWhy } from './allChats';
 import { allComputerOf, allSources, computerGap, followedComputers, listGap, mergeRows, type AllComputer, type ComputerGap, type Followed } from './allChats.logic';
 import type { ChatRow } from './chats.logic';
@@ -131,21 +132,55 @@ export function onListCacheChange(cb: () => void): () => void {
   return () => { on = false; off(); };
 }
 
+/** The containers-list reads something on screen watches: what useListBusy judges and useListReread reads again. */
+const watched = { predicate: (q: { queryKey: readonly unknown[]; getObserversCount: () => number }) => q.queryKey.includes(containersRoute.id) && q.getObserversCount() > 0 };
+const watchedLists = () => queryClient.getQueryCache().findAll(watched);
+
 /** The computer list has no answer of now (core's useComputersAll keeps `complete` while it refreshes a whole answer):
  *  a watched containers-list query in flight, paused, or stale. An observer going stale notifies the cache. */
 function useListBusy(): boolean {
   const subscribe = useCallback((cb: () => void) => onListCacheChange(cb), []);
-  const busy = () =>
-    queryClient
-      .getQueryCache()
-      .findAll({ predicate: (q) => q.queryKey.includes(containersRoute.id) && q.getObserversCount() > 0 })
-      .some((q) => q.state.fetchStatus !== 'idle' || q.isStale());
+  const busy = () => watchedLists().some((q) => q.state.fetchStatus !== 'idle' || q.isStale());
   return useSyncExternalStore(subscribe, busy, busy);
+}
+
+/** The least time between two re-reads of a stale computer list. */
+export const LIST_REREAD_MS = 15_000;
+
+/** Reads the computer list again when its answer goes stale, so an old answer does not leave "Some chats may not be shown"
+ *  under a whole list. Only while the list is on screen: this component mounted, its page shown (a kept page may be
+ *  hidden) and the tab visible; a hidden one sends nothing and reads once when it shows again. Never while a read is in
+ *  flight or paused, at most once per LIST_REREAD_MS, and not after a failed read (the note's Refresh reads again). It
+ *  re-reads every watched containers list, the same ones useListBusy counts, so none is left stale. */
+export function useListReread(): void {
+  const subscribe = useCallback((cb: () => void) => onListCacheChange(cb), []);
+  const old = () => {
+    const lists = watchedLists();
+    return lists.every((q) => q.state.fetchStatus === 'idle' && q.state.status !== 'error') && lists.some((q) => q.isStale());
+  };
+  const stale = useSyncExternalStore(subscribe, old, old);
+  const onVisible = useCallback((cb: () => void) => hostEnv().onVisibilityChange(cb), []);
+  const isVisible = () => hostEnv().visible();
+  const visible = useSyncExternalStore(onVisible, isVisible, isVisible);
+  const shown = usePageShown();
+  const last = useRef<number | null>(null);
+  const due = stale && visible && shown;
+  useEffect(() => {
+    if (!due) return;
+    // A clock set back never holds the next read longer than the interval.
+    const wait = last.current === null ? 0 : Math.min(LIST_REREAD_MS, Math.max(0, last.current + LIST_REREAD_MS - Date.now()));
+    const id = setTimeout(() => {
+      last.current = Date.now();
+      void queryClient.refetchQueries({ ...watched, type: 'active' }, { cancelRefetch: false });
+    }, wait);
+    return () => clearTimeout(id);
+  }, [due]);
 }
 
 export function useAllChats(at: ChatsAt): AllChatsRead {
   const list = useComputersAll();
   const listBusy = useListBusy();
+  useListReread();
   const { account, gen } = capture();
   const parts = useMemo(createParts, [account, gen, at.realm]);
   useSyncExternalStore(parts.subscribe, parts.version, parts.version);

@@ -42,7 +42,8 @@ describe('SessionView working bar words', () => {
   });
   it('the reply streams: Writing the reply', () => {
     render(<SessionView source={source(snap({ work: 'thinking', blocks: [user, streaming] }))} size="l" />);
-    expect(document.querySelector('[role=status]')?.textContent).toBe(strings['sv.work.writing']);
+    // Copy on the person's message has a status line of its own, empty until it is pressed.
+    expect([...document.querySelectorAll('[role=status]')].map((el) => el.textContent).filter(Boolean)).toEqual([strings['sv.work.writing']]);
   });
   it('a host that says nothing more keeps the generic line', () => {
     render(<SessionView source={source(snap())} size="l" />);

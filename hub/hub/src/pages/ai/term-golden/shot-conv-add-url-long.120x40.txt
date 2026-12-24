@@ -1,9 +1,9 @@
- ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  [Back to chats] Plan the backup job                                      · Idle [⋯] [Details]
  Computers             │  atlas · Personal  /home/ada
- Files                 │  [Hoody Free]
+ Files                 │  [Hoody Free ▂▄___]
  Bots                  │ ───────────────────────────────────────────────────────────────────────────────────────────────
- Email               3 │  │ You
+ Email               3 │  │ You [Copy]
  Domains               │  │ Plan the backup job
  Board                 │
  Demo                  │ ┌────────────────────────────────────────────────────────────────────┐
@@ -16,7 +16,7 @@ On atlas ▾             │ │ This chat’s computer reads the page and adds 
  Logs                  │ │ │ https://example.com/long-page                                    │
  Tunnels               │ │                                                                    │
  Notes                 │ │ Attach it                                                          │
-▌AI                    │ │ ┌──────────────────────────────┐ ┌──────────────────────────────┐  │
+▌AI    Waiting for you │ │ ┌──────────────────────────────┐ ┌──────────────────────────────┐  │
  VMs                   │ │ │ (•) As Markdown              │ │ ( ) As it is                 │  │
                        │ │ │     The page's main text,    │ │     The file exactly as the  │  │
                        │ │ │     cleaned up by a hidden   │ │     site sends it: HTML,     │  │
@@ -24,17 +24,17 @@ On atlas ▾             │ │ This chat’s computer reads the page and adds 
                        │ │ │     computer. Best for       │ │     image. Text up to 24 KB. │  │
                        │ │ │     articles and docs.       │ │                              │  │
                        │ │ └──────────────────────────────┘ └──────────────────────────────┘  │
-Account                │ │                                                                    │
+Account                │ │                                                                    │k a model that can hold
  Plans & Billing       │ │ ! This page is longer than 24 KB of text, the most one message     │
  Referrals             │ │   file holds. You can attach the first 24 KB; the rest is left     │
  Keys and tokens       │ │   out.                                                             │
  API                   │ │                                                                    │
  Notifications      26 │ │                                 [Cancel]   Attach the first 24 KB  │
  Account               │ └────────────────────────────────────────────────────────────────────┘
-                       │
+                       │  [Copy] [⋯]
  + Rent servers        │
  Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Support             2 │  │ Message your agent                                                                        │
+ Support             2 │  │ Message your agent on atlas…                                                              │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-hub.example.test       │  [+]  [/ Commands]  [Ask when needed]                                            [Send ↵]  [▾]
+hub.example.test       │  [+]  [/ Commands]  [Ask when needed] [Review off]                               [Send ↵]  [▾]
  Page shortcuts paused

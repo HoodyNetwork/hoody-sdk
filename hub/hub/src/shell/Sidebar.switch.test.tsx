@@ -16,7 +16,7 @@ const pg = (id: string, group: string) =>
   ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready', nav: { group, label: id } }) as unknown as PageManifest;
 const pages = [pg('home', 'main'), pg('programs', 'build')];
 
-async function sidebar(computers: { id: string; name: string }[], computerId?: string) {
+async function sidebar(computers: { id: string; name: string; running?: boolean; state?: string }[], computerId?: string) {
   const Component = () => (
     <PagesProvider pages={pages}>
       <ShellDataProvider value={{ realms: [], realmId: 'all', computers, computerId, account: { name: 'Ada' } } as never}>
@@ -55,6 +55,11 @@ describe('the sidebar "On <computer>" label', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
     fireEvent.click(button);
     expect(sw.open).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([['running', true], ['expired', false], [undefined, true]])('the green dot follows the state the menu names, not the computer’s own report: %s', async (state, dot) => {
+    await sidebar([{ id: 'c1', name: 'Box', running: true, ...(state ? { state } : {}) }], 'c1');
+    expect(screen.getByRole('button', { name: /^On Box/ }).querySelector('[class*="live"]') !== null).toBe(dot);
   });
 
   it('is a button too when no computer is picked yet but there are some to choose', async () => {

@@ -1,14 +1,14 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Buy a plan                                                                           [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │
- Domains               │   ✓ Order summary
- Board                 │   This already went through earlier
- Demo                  │   This request was already made on Nov 10, 2026 and charged $10.00 then. Nothing new was
- Vault                 │   charged now.
-                       │   Your new server is in Frankfurt, Germany.
+ Email               3 │   ✓ Done
+ Domains               │   This already went through earlier
+ Board                 │   This request was already made on Nov 10, 2026 and charged $10.00 then. Nothing new was
+ Demo                  │   charged now.
+ Vault                 │
+                       │   DE Your new server is in Frankfurt, Germany.
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

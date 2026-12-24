@@ -5,7 +5,7 @@
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │  ▸ Your script so far
  Domains               │  ── Build it ─────────────────────────────────────────────────────────────────────────────────
- Board                 │  THE BUILD
+ Board                 │  The build
  Demo                  │  Your script is written.
  Vault                 │  Counts the past week's new sign-ups and sends you the total.
                        │  ▸ See the code
@@ -16,7 +16,7 @@ On atlas ▾             │  [Build again]
  Logs                  │  ▸ What is a script?
  Tunnels               │  ▸ Do I need to know how to code?
  Notes                 │  ▸ What can a script do?
- AI                    │  ▸ How does the assistant write a script?
+ AI    Waiting for you │  ▸ How does the assistant write a script?
  VMs                   │  ▸ How do I make a script run on a schedule?
                        │  ▸ What is a public link, and how is its name chosen?
                        │  ▸ How does a script key work?

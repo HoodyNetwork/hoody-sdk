@@ -1,0 +1,24 @@
+ team-dashboard.link.example                                          [× Close]
+ Moving to atlas. It opens on cedar until atlas is ready.
+ ──────────────────────────────────────────────────────────────────────────────
+ https://team-dashboard.link.example/  [copy]                                 █
+                                                                              █
+ ● Moving                                                                     █
+                                                                              █
+ [Cancel the move]                                                            █
+                                                                              █
+ Computer                                                                     █
+ │ ● atlas ▾                                                                  █
+                                                                              █
+ What it opens (unavailable)                                                  █
+ │ Another app, by port ▾                                                     █
+                                                                              █
+ Port the app listens on (unavailable)                                        █
+ │ 8443                                                                       █
+                                                                              █
+ [x] The app serves HTTPS itself                                              █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────
+ This address
+ ──────────────────────────────────────────────────────────────────────────────
+ No changes yet.                                                [Close]   Save

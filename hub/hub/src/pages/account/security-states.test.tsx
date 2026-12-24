@@ -1,10 +1,11 @@
 // Vitest: what the account's security sections say in the states where a reader is easily misled (fixture transport).
 //   - Two-step sign-in that could not be read is an error block with one Try again, never a setting row whose help says
 //     "Try again" beside the button.
-//   - When no security read answered, the checklist is one line with one Try again; the profile says why it failed.
-//   - An account with no password is told to set one first: the section's Turn on is not the primary action and the
-//     checklist offers none.
-//   - A two-step setup that was started and not finished says so in the checklist, with Start setup again.
+//   - When no security read answered, the Security card has one line for all with one Try again; the profile says why it
+//     failed.
+//   - An account with no password is told to set one first: the line's Turn on is not the primary action.
+//   - A two-step setup that was started and not finished says so in its row, with Start setup again.
+//   - Two-step sign-in is said and offered once in the card: in its own line, never in one above it too.
 //   - Security history's description follows the Sign-ins | Everything choice; a refused row says refused once; an event
 //     the page has no words for is capitalised like the rest.
 //   - A failed address lookup is the row's value with a warning mark, never help text under the label.
@@ -13,7 +14,7 @@
 //   - A display name that is not set is drawn muted.
 //   - A suspended account's notice offers its notifications; the subtitle says what the page still shows.
 //   - A refused password change puts the focus back on Current password, the first of the emptied fields.
-//   - A checklist line with nobody else signed in says so in words, never "0 other browsers".
+//   - The sign-ins line with nobody else signed in says so in words, never "0 other devices", and offers no Review.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { bootFixtureCore } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -31,10 +32,11 @@ beforeEach(() => {
   resetMailAsks();
 });
 
+/** A card of the page, or a part or line of the Security card. */
 const section = async (id: string): Promise<HTMLElement> =>
   waitFor(
     () => {
-      const el = document.querySelector<HTMLElement>(`[data-section="${id}"]`);
+      const el = document.querySelector<HTMLElement>(`[data-section="${id}"], [data-place="${id}"]`);
       if (!el) throw new Error(`no section ${id}`);
       return el;
     },
@@ -45,8 +47,10 @@ const checklist = (): Promise<HTMLElement> => screen.findByRole('list', { name: 
 describe('account: two-step sign-in that could not be read', () => {
   it('is one error block with one Try again, and no sentence that says Try again beside it', async () => {
     await renderPage(page, { state: 'twofa-unreadable' });
+    // The block takes the place of the loading row: look for the section once the answer is there.
+    const line = await screen.findByText(S['2fa.unreadLine'], undefined, SLOW);
     const sec = await section('two-step');
-    const line = await within(sec).findByText(S['2fa.unreadLine'], undefined, SLOW);
+    expect(sec).toContainElement(line);
     expect(within(sec).getByText(S['2fa.unreadHelp'])).toBeInTheDocument();
     expect(S['2fa.unreadHelp']).not.toMatch(/try again/i);
     expect(within(sec).getAllByRole('button', { name: S['sum.tryAgain'] })).toHaveLength(1);
@@ -86,29 +90,34 @@ describe('account: no password yet', () => {
     expect(within(await section('password')).getByRole('button', { name: S['pw.set'] })).toBeInTheDocument();
   });
 
-  it('the checklist offers no Turn on', async () => {
-    await renderPage(page, { state: 'no-password' });
-    const list = await checklist();
-    expect(within(list).getByText(S['sum.twofaOffNoPassword'])).toBeInTheDocument();
-    expect(within(list).queryByRole('button', { name: S['2fa.turnOn'] })).toBeNull();
-  });
-
-  it('an account with a password keeps Turn on as the primary action, in the section and the checklist', async () => {
+  it('an account with a password keeps Turn on as the primary action, once in the card', async () => {
     await renderPage(page, { state: 'twofa-off' });
     const sec = await section('two-step');
     expect(await within(sec).findByText(S['2fa.leadOff'], undefined, SLOW)).toBeInTheDocument();
     expect(within(sec).getByRole('button', { name: S['2fa.turnOn'] }).className).toMatch(/primary/);
-    expect(within(await checklist()).getByRole('button', { name: S['2fa.turnOn'] })).toBeInTheDocument();
+    const card = await section('security');
+    expect(within(card).getAllByRole('button', { name: S['2fa.turnOn'] })).toHaveLength(1);
+  });
+
+  it('the card is one list of lines: password, two-step sign-in, passcode, sign-ins, with no part title between them', async () => {
+    await renderPage(page, { state: 'twofa-off' });
+    const card = await section('security');
+    await within(card).findByRole('button', { name: S['sum.review'] }, SLOW);
+    await within(card).findByRole('button', { name: S['2fa.turnOn'] }, SLOW);
+    const names = [S['pw.row'], S['2fa.title'], S['lock.title'], S['s.title']];
+    const rows = [...card.querySelectorAll('[data-sg-row]')].map((r) => names.find((n) => (r.textContent ?? '').startsWith(n)));
+    expect(rows).toEqual(names);
+    expect(within(card).getAllByRole('heading')).toHaveLength(1);
   });
 });
 
 describe('account: a two-step setup that was not finished', () => {
-  it('the checklist says so and offers Start setup again, which opens the setup', async () => {
+  it('its row says so and offers Start setup again, which opens the setup', async () => {
     await renderPage(page, { state: 'twofa-unfinished' });
-    const list = await checklist();
-    expect(within(list).getByText(S['sum.twofaUnfinished'])).toBeInTheDocument();
-    expect(within(list).queryByText(S['sum.twofaOff'])).toBeNull();
-    await userEvent.click(within(list).getByRole('button', { name: S['2fa.restart'] }));
+    const sec = await section('two-step');
+    expect(await within(sec).findByText(S['2fa.unfinished'], undefined, SLOW)).toBeInTheDocument();
+    expect(within(sec).queryByText(S['2fa.off'])).toBeNull();
+    await userEvent.click(within(sec).getByRole('button', { name: S['2fa.restart'] }));
     expect(await screen.findByRole('dialog', { name: S['2fa.setupTitle'] }, SLOW)).toBeInTheDocument();
   });
 });
@@ -132,7 +141,7 @@ describe('account: security history', () => {
     for (const cell of [...refused, ...within(sec).getAllByText(S['h.e.otp_verify_failed'])]) {
       expect(within(cell.closest('tr,[role="row"]') as HTMLElement).queryByText(S['h.refused'])).toBeNull();
       // The words themselves carry the warning mark.
-      expect(cell.className).toMatch(/warn/);
+      expect(cell.closest('[class*="pill"]')?.className).toMatch(/warn/);
     }
     // The fixture's event with no words of its own ('backup code used').
     expect(within(sec).getByText('Backup code used')).toBeInTheDocument();
@@ -167,7 +176,7 @@ describe('account: an email change that waits', () => {
     await renderPage(page, { state: 'email-waiting' });
     const sec = await section('profile');
     const pill = await within(sec).findByText(S['e.waitingPill'], undefined, SLOW);
-    expect(pill.className).toMatch(/warn/);
+    expect(pill.closest('[class*="pill"]')?.className).toMatch(/warn/);
     expect(within(sec).getByText(S['e.waitingHelp'])).toBeInTheDocument();
     expect(within(sec).getByRole('button', { name: S['e.cancel'] })).toBeInTheDocument();
   });
@@ -179,7 +188,7 @@ describe('account: an email change that waits', () => {
     expect(await within(list).findByText(line, undefined, SLOW)).toBeInTheDocument();
   });
 
-  it('the checklist has no such line when no change waits', async () => {
+  it('no such line when no change waits, only the address that is not verified', async () => {
     await renderPage(page, { state: 'unverified' });
     const list = await checklist();
     expect(await within(list).findByText(S['sum.emailNo'], undefined, SLOW)).toBeInTheDocument();
@@ -225,10 +234,11 @@ describe('account: a refused password change', () => {
 });
 
 describe('account: nobody else is signed in', () => {
-  it('the checklist says so in words', async () => {
+  it('the sign-ins line says so in words and offers no Review', async () => {
     await renderPage(page, { state: 'sessions-empty' });
-    const list = await checklist();
-    expect(within(list).getByText(S['sum.sessionsNone'])).toBeInTheDocument();
-    expect(list.textContent ?? '').not.toMatch(/\b0 other/);
+    const card = await section('security');
+    expect(await within(card).findByText(S['s.othersNone'], undefined, SLOW)).toBeInTheDocument();
+    expect(card.textContent ?? '').not.toMatch(/\b0 other/);
+    expect(within(card).queryByRole('button', { name: S['sum.review'] })).toBeNull();
   });
 });

@@ -9,7 +9,7 @@
 // Error banners pass no error=: the agent's answers are Ask's shape, already worded by Ask's readView/errorView
 // (so noDetails is accepted).
 import { buildPortUrl, heldAttempts, useAttemptsVersion, useCore, type HeldAttempt, type Target } from '@core';
-import { Band, Button, CardBody, CardFrame, CardHead, CodeBlock, InlineActions, LinkButton, OutcomeBanner, RadioGroup, Stack, TextField, cleanAgentText, followPageLink, scrubSecrets, shownText, useContainerNarrow, useGo, useServedPageLink, useShellData, usePageLink } from '@kit';
+import { Band, Button, CardBody, CardFrame, CardHead, CodeBlock, InlineActions, LinkButton, OutcomeBanner, RadioGroup, Stack, TextField, approvers, cleanAgentText, followPageLink, scrubSecrets, shownText, useContainerNarrow, useGateArm, useGo, useHoldWords, useServedPageLink, useShellData, usePageLink } from '@kit';
 import { liveIO } from '@ask/io';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { boardAddPath } from '../../board/links';
@@ -116,7 +116,7 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
   useEffect(() => {
     if (!ownMoved || !run || !ownHeld || !core.account) return;
     const hold = heldHandle(ownHeld.id, ownHeld.metaVersion);
-    const r = hold ? GitHubRun.resume(liveIO(run.on), { computer: run.on.container.id, account: run.account, realm: core.realm, admit: admitOn(run.on) }, { hold, meta: ownHeld.meta }) : null;
+    const r = hold ? GitHubRun.resume(liveIO(run.on), { computer: run.on.container.id, account: run.account, realm: core.realm, admit: admitOn(run.on), approvals: { manager: approvers(), target: run.on } }, { hold, meta: ownHeld.meta }) : null;
     if (r) setRun({ ...run, r });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ownMoved is the trigger; the rest is read when it turns on
   }, [ownMoved]);
@@ -134,7 +134,7 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
     }
     const hold = heldHandle(held.id, held.metaVersion);
     if (!hold) return;
-    const r = GitHubRun.resume(liveIO(on), { computer: on.container.id, account: core.account, realm: core.realm, admit: admitOn(on) }, { hold, meta: held.meta });
+    const r = GitHubRun.resume(liveIO(on), { computer: on.container.id, account: core.account, realm: core.realm, admit: admitOn(on), approvals: { manager: approvers(), target: on } }, { hold, meta: held.meta });
     const m = readMeta(held.meta);
     setBack({ id: held.id, v: held.metaVersion, r, hold, repo: m ? `${m.repo.owner}/${m.repo.name}` : '', on, account: core.account, gen: core.gen });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- heldId names the hold, moved its newer version; the rest is read when they change
@@ -172,7 +172,7 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
 
   function start() {
     if (!shownRepo || !on || !core.account) return;
-    const r = new GitHubRun(liveIO(on), { computer: on.container.id, account: core.account, realm: core.realm, admit: admitOn(on) });
+    const r = new GitHubRun(liveIO(on), { computer: on.container.id, account: core.account, realm: core.realm, admit: admitOn(on), approvals: { manager: approvers(), target: on } });
     setRun({ r, repo: shownRepo, on, account: core.account, gen: core.gen });
     r.start(shownRepo);
   }
@@ -345,11 +345,14 @@ function RunCard({ t, r, repo, computer, on, shown, track, again, onGone }: { t:
   );
 }
 
-function RunView({ t, s, r, repo, computer, on, shown, track, onGone }: { t: T; s: Snapshot; r: GitHubRun; repo: string; computer: string; on: Target; shown: HeldAttempt | null; track: Track; onGone: () => void }) {
+export function RunView({ t, s, r, repo, computer, on, shown, track, onGone }: { t: T; s: Snapshot; r: GitHubRun; repo: string; computer: string; on: Target; shown: HeldAttempt | null; track: Track; onGone: () => void }) {
   const away = shown?.inFlight === 'elsewhere';
   // A refused Dismiss says why and when; Check stays usable, and pressing it clears the line.
   const [why, setWhy] = useState<Exclude<Freed, 'freed'> | null>(null);
   const live = s.phase === 'working' || s.phase === 'waiting' || s.phase === 'stopping' || s.phase === 'finishing';
+  const gateKey = s.gate ? `${s.gate.id}:${s.gate.generation}` : '';
+  // The choices take the place of Take over once this page holds the approvals: a second press meant for that answers nothing.
+  const armed = useGateArm(gateKey && s.approvals && s.approvals !== 'held' ? `${gateKey}:waits` : gateKey);
   return (
     <>
       {s.phase === 'checking' || s.phase === 'creating' || s.phase === 'sending' || live ? (
@@ -358,7 +361,7 @@ function RunView({ t, s, r, repo, computer, on, shown, track, onGone }: { t: T; 
         </p>
       ) : null}
       {s.steps.length ? <Steps t={t} s={s} /> : null}
-      {s.gate ? <RunGate key={`${s.gate.id}:${s.gate.generation}`} t={t} s={s} r={r} computer={computer} /> : null}
+      {s.gate ? <RunGate key={gateKey} t={t} s={s} r={r} armed={armed} /> : null}
       {/* The agent applied a session allow to its one call only (a locked approval policy): the next call like it asks. */}
       {s.onceOnly && !s.gate ? <Band tone="neutral" /* noDetails: the agent's own answer to this person's press, nothing failed */>{t('gh.onceOnly')}</Band> : null}
       {s.unknown && (s.phase === 'unknown' || s.unknown === 'stop') ? (
@@ -411,18 +414,26 @@ function Steps({ t, s }: { t: T; s: Snapshot }) {
  *  kit card's (a question 4000, an option or a label 300, a tool name 80). */
 const gateText = (x: string, max: number): string => cleanAgentText(scrubSecrets(x), max).text;
 
-/** The gate shown, answered in place. One the Hub cannot decide (an approver lease needed, or unreadable) is
- *  answered in the Agent; a batch of questions is answered as one, every question. */
-function RunGate({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; computer: string }) {
+/** The gate shown, answered in place. One nobody can answer from here (a View request, or unreadable) says so; an approval of a
+ *  chat that asks every time waits until this page holds that chat's approvals (`s.approvals`), with Take over; a batch of
+ *  questions is answered as one, every question. `armed`: whether an answer counts now (kit useGateArm: not in the first moment
+ *  after one request took the place of another). */
+function RunGate({ t, s, r, armed }: { t: T; s: Snapshot; r: GitHubRun; armed: () => boolean }) {
   const gate = s.gate;
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const hold = useHoldWords(s.approvals ?? 'held', r.takeApprovals);
   if (!gate) return null;
   const seen = { id: gate.id, generation: gate.generation };
-  const inAgent = gate.blocked === 'policy' || !!gate.invalid;
-  // Where the gate is answered instead: one note naming the Agent app (nothing failed; no way there from the Hub).
-  const elsewhere = inAgent ? (
+  const shut = gate.blocked === 'policy' || !!gate.invalid;
+  // In place of the choices: why there are none, and Take over where that helps.
+  const instead = shut ? (
     <Band tone="neutral" size="table" /* noDetails: a gate this page cannot answer; nothing was sent */>
-      {t('gh.inAgent', { computer })}
+      {t('gh.cantAnswer')}
+    </Band>
+  ) : hold && !s.deciding ? (
+    <Band tone="neutral" size="table" /* noDetails: this page does not hold the chat's approvals yet; nothing was sent */
+      actions={hold.take ? <Button size="sm" variant="secondary" busy={hold.take.busy} onPress={hold.take.onPress}>{hold.take.label}</Button> : undefined}>
+      {hold.text}
     </Band>
   ) : null;
   if (gate.kind === 'confirm') {
@@ -430,6 +441,7 @@ function RunGate({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; compu
     const title = t('gh.gate.confirm', { tool: gateText(gate.tool ?? '', 80) });
     // While an answer is on its way the other choices wait, saying why (the pressed one shows busy).
     const wait = s.deciding ? { disabledReason: t('gh.deciding') } : {};
+    const decide = (c: 'once' | 'session' | 'deny') => () => { if (armed()) void r.decide(c, seen); };
     return (
       <CardFrame label={title}>
         <CardHead>{title}</CardHead>
@@ -441,17 +453,18 @@ function RunGate({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; compu
         ) : gate.detail ? (
           <p className={g.detail}>{gateText(gate.detail, 4000)}</p>
         ) : null}
-        {elsewhere ?? (
+        {instead ?? (
           <InlineActions
             size="md"
             label={t('gh.gate.actions')}
+            answers
             // Allow for this session only when the gate offers it (the agent decides which calls a session allow may
             // cover, and deny rules still win); always this person's own press, never sent for them.
             actions={[
-              ...(gate.offerSession === true ? [{ id: 'session', label: t('gh.allowSession'), onPress: () => void r.decide('session', seen), ...wait }] : []),
-              { id: 'deny', label: t('gh.deny'), onPress: () => void r.decide('deny', seen), ...wait },
+              ...(gate.offerSession === true ? [{ id: 'session', label: t('gh.allowSession'), onPress: decide('session'), ...wait }] : []),
+              { id: 'deny', label: t('gh.deny'), onPress: decide('deny'), ...wait },
             ]}
-            primary={{ id: 'once', label: t('gh.allowOnce'), busy: s.deciding, onPress: () => void r.decide('once', seen) }}
+            primary={{ id: 'once', label: t('gh.allowOnce'), busy: s.deciding, onPress: decide('once') }}
           />
         )}
         </CardBody>
@@ -467,7 +480,7 @@ function RunGate({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; compu
   const value = (x: (typeof groups)[number]) => (x.options.length ? (answers[x.id] ?? '') : (answers[x.id] ?? '').trim());
   const ready = groups.every((x) => value(x).trim() !== '');
   const send = () => {
-    if (!ready) return;
+    if (!ready || !armed()) return;
     void r.answer(batch ? Object.fromEntries(groups.map((x) => [x.id, value(x)])) : value(groups[0]!), seen);
   };
   // When any two labels look the same (two keys, both [hidden]; or labels apart only in spaces the page collapses or in
@@ -492,8 +505,8 @@ function RunGate({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; compu
       {groups.map((x, i) => (
         <div key={x.id || i}>
           {/* Each question is said once: in a batch it is its answer's label; the whole line shows too only when that label cuts it (300). */}
-          {x.text && (!batch || inAgent || gateText(x.text, 300) !== gateText(x.text, 4000)) ? <p className={g.detail}>{gateText(x.text, 4000)}</p> : null}
-          {inAgent ? null : x.options.length ? (
+          {x.text && (!batch || shut || gateText(x.text, 300) !== gateText(x.text, 4000)) ? <p className={g.detail}>{gateText(x.text, 4000)}</p> : null}
+          {shut ? null : x.options.length ? (
             // The agent's own options, as written (its words keep their case), a key in one hidden as the card hides it;
             // one is picked, then sent as the agent wrote it.
             <RadioGroup label={batch ? gateText(x.text, 300) || t('gh.answer') : t('gh.answer')} options={optionsOf(x.options)} value={answers[x.id]} onChange={set(x.id)} isDisabled={s.deciding} />
@@ -502,9 +515,10 @@ function RunGate({ t, s, r, computer }: { t: T; s: Snapshot; r: GitHubRun; compu
           )}
         </div>
       ))}
-      {elsewhere ?? (
+      {instead ?? (
         <InlineActions
           size="md"
+          answers
           actions={[]}
           primary={{ id: 'send', label: t('gh.send'), busy: s.deciding, onPress: send, ...(!ready && !s.deciding ? { disabledReason: t('gh.answerFirst') } : {}) }}
         />

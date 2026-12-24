@@ -12,8 +12,8 @@
 //     row is listed; the account and realm are the press's; computerChoiceRev is unchanged (no pick by the person
 //     since, even one ending where it started); the person had not chosen All computers; the realm was known empty;
 //     the shown computer is none or already that row (the shell may have picked it first). Then the toast says it is
-//     now the current computer. Otherwise, with the row listed, the toast says it is ready and offers Make current
-//     (a person's choice); when it already is the current computer, the toast says so. A row not listed (or a read
+//     ready. Otherwise, with the row listed, the toast says it is ready and offers Make current (a person's choice);
+//     when the person has already made it the current computer, the toast says that. A row not listed (or a read
 //     that fails) shows nothing: an unknown create selects nothing. A proof with no press mark selects nothing.
 //   - A mark is used once (taken by afterProof) and is kept only in memory, per account, project and name.
 import { capture, chooseComputer, computerChoiceRev, computersPage, computersPageOf, noComputerChosen, pickComputer, queryClient, type ComputerRow } from '@core';
@@ -83,10 +83,15 @@ export async function afterProof(made: Made, t: T): Promise<ProofResult> {
   const shown = now.target?.container.id;
   const name = row.name;
   const ok = !!mark && mark.account === now.account && mark.realm === now.realm && mark.rev === computerChoiceRev() && !mark.none && mark.empty && (!shown || shown === row.id);
-  if (ok || shown === row.id) {
-    if (ok) chooseComputer(row, { auto: true });
+  if (ok) {
+    chooseComputer(row, { auto: true });
+    // The first computer: the person waits for "ready" and has not met the words "current computer" yet.
+    showToast({ title: t('first.ready', { name }), tone: 'ok' });
+    return 'chosen';
+  }
+  if (shown === row.id) {
     showToast({ title: t('said.current', { name }), tone: 'ok' });
-    return ok ? 'chosen' : 'current';
+    return 'current';
   }
   // Make current is the person's choice, but only in the account and realm the toast was shown for: pressed after a
   // switch it does nothing (the row belongs to the earlier context).

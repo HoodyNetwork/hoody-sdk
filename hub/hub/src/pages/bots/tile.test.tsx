@@ -1,11 +1,13 @@
 // Vitest: a Bot in another page's tile (the bots page's tile view). The tile shows one Bot by its row
-// key: name and status, the pinned card while a gate waits (decided once, here), and the Activity log. Hiding task
+// key: name and status, a line saying what waits while a gate waits (never decided here: Open in Bots, where its card
+// decides), and the Activity log. Hiding task
 // updates is the tile's own state and never touches the host page's address. A key that names no Bot says it is gone.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
+import { realmLabel } from '@core';
 import type * as Data from './data';
 import page from './page';
 import strings from './strings.en.json';
@@ -47,9 +49,13 @@ beforeAll(async () => {
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const SCOUT = 'c-cinder~a1b2c3d4e5f60718293a4b5c~scout';
-// The tile inside a host page at /bots?host=board (the host's own address must stay as it is).
-const inTile = (target: string, state?: string) =>
-  renderPage({ ...page, load: async () => ({ default: () => <BotTile target={target} /> }) }, { state, path: '/bots?host=board' });
+// Chief's realm, and a realm of the world that is not it (Acme client).
+const R_CHIEF = 'a1b2c3d4e5f60718293a4b5c';
+const OTHER_REALM = 'f2f2f2f2f2f2f2f2f2f2f2f2';
+// The tile inside a host page at /bots?host=board (the host's own address must stay as it is), in the realm in view
+// `realm` (default: the world's Personal).
+const inTile = (target: string, state?: string, realm?: string) =>
+  renderPage({ ...page, load: async () => ({ default: () => <BotTile target={target} /> }) }, { state, path: '/bots?host=board', ...(realm !== undefined ? { realm } : {}) });
 // The same tile, retargeted by its host (a Board tile whose Bot is changed in place).
 function Retarget() {
   const [target, setTarget] = useState(CHIEF);
@@ -62,16 +68,21 @@ function Retarget() {
     </>
   );
 }
-const retargeted = (state: string) => renderPage({ ...page, load: async () => ({ default: Retarget }) }, { state, path: '/bots?host=board' });
+const retargeted = (state: string, realm?: string) => renderPage({ ...page, load: async () => ({ default: Retarget }) }, { state, path: '/bots?host=board', ...(realm !== undefined ? { realm } : {}) });
 
 // The tile's CSS, read as written (the geometry needs a browser; the rule that makes the log's box its scroller is pinned).
 const tileCss = readFileSync(path.join(__dirname, 'tile.module.css'), 'utf8');
 const tileRule = (sel: string) => tileCss.match(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[2] ?? '';
 
-describe('a long thread never scrolls the tile past its header and card', () => {
-  it('the log follows its end in its own scroll box, after the header and the waiting card, which stay outside it', async () => {
-    await inTile(CHIEF, 'waitingApprove');
-    const card = await screen.findByRole('region', { name: K['agent.needsApproval'] });
+// The line drawn in place of the card while a gate waits (tile.tsx WaitingLine: a kit Band in the data-gate-wrap the Board
+// measures), and its words.
+const waitingLine = async () => (await screen.findByText((_, el) => el?.tagName === 'SPAN' && el.getAttribute('dir') === 'auto' && !!el.closest('[data-gate-wrap]') && !!el.textContent, {}, { timeout: 8000 })).closest('[data-gate-wrap]') as HTMLElement;
+const wordsOf = (line: HTMLElement) => line.querySelector('span[dir="auto"]')?.textContent ?? '';
+
+describe('a long thread never scrolls the tile past its header and waiting line', () => {
+  it('the log follows its end in its own scroll box, after the header and the waiting line, which stay outside it', async () => {
+    await inTile(CHIEF, 'waitingApprove', 'all');
+    const card = await waitingLine();
     const log = await screen.findByRole('list', { name: strings['activity.title'] }, { timeout: 8000 });
     const box = log.closest('[data-tile-log]') as HTMLElement;
     expect(box).not.toBeNull();
@@ -110,12 +121,51 @@ describe('the bots tile view', () => {
     expect(strings['tile.title']).toBe('Bot');
   });
 
-  it('a Bot waiting for an approval shows its card; approving sends once and says the decision was used', async () => {
-    await inTile(CHIEF, 'waitingApprove');
-    const tile = await screen.findByRole('region', { name: K['agent.needsApproval'] });
-    await userEvent.click(within(tile).getByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) }));
-    expect(await screen.findByText(K['agent.d.once'])).toBeInTheDocument();
+  // Nothing is decided in the tile: no decision control is drawn, so none can send (the Bots page's card decides).
+  const noDecision = () => {
+    expect(screen.queryByRole('region', { name: K['agent.needsApproval'] })).toBeNull();
     expect(screen.queryByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) })).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(`^${K['agent.deny']}`) })).toBeNull();
+  };
+
+  it('a Bot waiting for an approval says what waits and on which computer, with one Open in Bots: no card, nothing decided here', async () => {
+    await inTile(CHIEF, 'waitingApprove', 'all');
+    const line = await waitingLine();
+    expect(line.textContent).toContain('atlas');
+    noDecision();
+    // One Open in Bots (the line's: the header's gives way while a gate waits).
+    expect(screen.getAllByRole('button', { name: strings['tile.open'] })).toHaveLength(1);
+    expect(within(line).getByRole('button', { name: strings['tile.open'] })).toBeInTheDocument();
+  });
+
+  it('Open in Bots of a waiting Bot lands on that Bot, in the realm in view when it is the Bot\'s (its card decides there)', async () => {
+    const { router } = await inTile(CHIEF, 'waitingApprove', R_CHIEF);
+    const line = await waitingLine();
+    noDecision();
+    await userEvent.click(within(line).getByRole('button', { name: strings['tile.open'] }));
+    expect(router.state.location.pathname).toBe('/bots');
+    expect(router.state.location.search).toMatchObject({ sel: CHIEF });
+  });
+
+  it('All realms opens a waiting Bot of any realm', async () => {
+    const { router } = await inTile(CHIEF, 'waitingApprove', 'all');
+    await userEvent.click(within(await waitingLine()).getByRole('button', { name: strings['tile.open'] }));
+    expect(router.state.location.search).toMatchObject({ sel: CHIEF });
+  });
+
+  it('a waiting Bot of another realm than the one in view is not opened from here: the line says which realm to switch to', async () => {
+    const { router } = await inTile(CHIEF, 'waitingApprove', OTHER_REALM);
+    const line = await waitingLine();
+    noDecision();
+    expect(within(line).queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['tile.open'] })).toBeNull();
+    // The Bot's realm (not the one in view), as the realm switcher names it: Chief's realm is no realm of the fixture
+    // world, so its short id.
+    const chief = realmLabel(R_CHIEF);
+    if (chief.kind !== 'short') throw new Error(`Chief's realm reads as ${chief.kind}, not as its short id`);
+    expect(wordsOf(line)).toBe(strings['tile.waitingRealm'].replaceAll('{{realm}}', chief.text));
+    expect(wordsOf(line)).not.toContain('Acme client');
+    expect(router.state.location.search).toEqual({ host: 'board' });
   });
 
   it('an idle Bot shows its name, status and Activity, no card, and Open in Bots', async () => {
@@ -152,25 +202,16 @@ describe('the bots tile view', () => {
     expect(queryClient.getQueryCache().getAll().map((q) => q.queryKey)).toEqual([]);
   });
 
-  it('an answer typed for one Bot is not carried to another Bot whose gate has the same id', async () => {
+  it("a waiting line for one Bot is never shown as another's: retargeted, it names the other Bot's computer and opens it", async () => {
     twin.on = true;
-    await retargeted('waitingAnswer');
-    const box = await screen.findByRole('textbox', { name: K['agent.somethingElseField'] }, { timeout: 8000 });
-    await userEvent.type(box, 'main');
+    const { router } = await retargeted('waitingApprove', 'all');
+    expect((await waitingLine()).textContent).toContain('atlas');
     await userEvent.click(screen.getByRole('button', { name: 'to Scout' }));
     expect(await screen.findByText('Scout')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: K['agent.somethingElseField'] })).toHaveValue('');
-  });
-
-  it("a decision in flight for one Bot does not hold another Bot's card", async () => {
-    twin.on = true;
-    await retargeted('gateRecovery');
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) }, { timeout: 8000 }));
-    expect(await screen.findByText(K['agent.decisionUnknown'])).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'to Scout' }));
-    expect(await screen.findByText('Scout')).toBeInTheDocument();
-    expect(screen.queryByText(K['agent.decisionUnknown'])).toBeNull();
-    expect(screen.getByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) })).toBeInTheDocument();
+    const line = await waitingLine();
+    expect(line.textContent).toContain('cinder');
+    await userEvent.click(within(line).getByRole('button', { name: strings['tile.open'] }));
+    expect(router.state.location.search).toMatchObject({ sel: SCOUT });
   });
 
   it('a Bot read that fails after an answer keeps the Bot and says the load failed, with Retry', async () => {

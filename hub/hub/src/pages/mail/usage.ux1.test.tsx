@@ -39,6 +39,13 @@ describe('usage: plain words', () => {
     cleanup();
   });
 
+  it('the Automation card, which counts hooks too, says that it is the AI filter that uses AI credit', async () => {
+    await renderPage(page, { path: '/mail/usage' });
+    expect(await screen.findByText(strings['usage.aiCredit'], undefined, WAIT)).toBeInTheDocument();
+    expect(screen.queryByText(strings['aifilter.credit'])).toBeNull();
+    cleanup();
+  });
+
   it('each mailbox under Storage per mailbox opens its Storage and data settings', async () => {
     await renderPage(page, { path: '/mail/usage', rules: [usage(500)] });
     await screen.findByText(strings['usage.perBoxStorage'], undefined, WAIT);

@@ -134,16 +134,22 @@ p.bad { color: var(--hx-danger); }
   gap: var(--sp-1);
 }
 
+/* The bubble and its Copy beside it (MessageCopy): the bubble always leaves the icon's width free. */
+.userRow {
+  position: relative;
+  min-inline-size: 0;
+  max-inline-size: min(80%, 100% - var(--icon-hit));
+}
+
 .user {
   display: flex;
   flex-direction: column;
   gap: var(--conv-gap-row);
   box-sizing: border-box;
   min-inline-size: 0;
-  max-inline-size: 80%;
   padding: var(--sp-2) var(--sp-3);
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--hx-card);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -155,7 +161,7 @@ p.bad { color: var(--hx-danger); }
   color: var(--hx-on-ink);
 }
 
-.root[data-size=xs] .user { max-inline-size: 100%; }
+.root[data-size=xs] .userRow { max-inline-size: calc(100% - var(--icon-hit)); }
 
 /* A new message's entrance, once (SessionView's data-arrive: not when the chat first shows, nor when a turn is drawn anew). */
 @media (prefers-reduced-motion: no-preference) {
@@ -246,8 +252,12 @@ p.bad { color: var(--hx-danger); }
 
 /* The working bar: pinned under the transcript, in the column's flow (never an overlay), as wide as the column. One element for
    the whole run (SessionView's useSteadyPhase), in a StatusSlot that opens and closes: the log above it follows its end through
-   the change, so the text glides instead of jumping by the bar's height. */
+   the change, so the text glides instead of jumping by the bar's height. In a look with round corners the mark and Stop's
+   word keep clear of them: --sp-3 and --sp-4 from the edge, where a square bar keeps --sp-2 at both ends.
+   --work-r: the bar's own corner as a length (registered in kit/base.css). */
 .work {
+  --work-r: var(--r-card);
+
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   flex: none;
@@ -258,9 +268,10 @@ p.bad { color: var(--hx-danger); }
   width: calc(100% - 2 * var(--conv-inset));
   min-height: calc(var(--ctl-h-sm) + 2 * var(--sp-1));
   margin: 0 auto var(--sp-2);
-  padding: var(--sp-2);
+  padding-block: var(--sp-2);
+  padding-inline: clamp(var(--sp-2), var(--work-r) * 4, var(--sp-3)) clamp(var(--sp-2), var(--work-r) * 4, var(--sp-4));
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--hx-card);
   color: var(--hx-muted);
   font: var(--t-small);
@@ -302,6 +313,14 @@ p.bad { color: var(--hx-danger); }
 .workWords { color: var(--hx-ink); font: var(--t-body-strong); font-weight: var(--fw-semibold); }
 .work[data-phase=lost] .workWords { font-weight: var(--fw-regular); }
 
+/* The host's own words (a workflow by its name): one line that ends in "…", so a long name never pushes the time or Stop away. */
+.workOn {
+  flex: 1 1 var(--field-w-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .workStep {
   display: flex;
   flex: 1 1 var(--field-w-xs);
@@ -328,7 +347,7 @@ p.bad { color: var(--hx-danger); }
 
 .workQuiet { color: var(--hx-ink); }
 .workTime { text-align: end; font: var(--t-mono); white-space: nowrap; }
-.workEnd { display: inline-flex; grid-column: 3; justify-self: end; }
+.workEnd { --words-end: 1; display: inline-flex; grid-column: 3; justify-self: end; }
 
 @container conv (width < 600px) {
   .workBody { column-gap: var(--sp-2); }
@@ -348,6 +367,14 @@ p.bad { color: var(--hx-danger); }
   flex-direction: column;
   align-items: flex-start;
   gap: var(--sp-2);
+}
+
+/* A line that leads somewhere: its button beside it, under it only where the two do not fit on one row. */
+.lineLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
 }
 
 .creditCard {

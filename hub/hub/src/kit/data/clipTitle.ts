@@ -3,6 +3,7 @@
 // that asked (a DataTable body cell, the Logs list's What) owns the title while the pointer is over it; the helper
 // watches the host and rechecks as its layout or content changes, and only ever removes a title that is still its own.
 import { holdsId, safeShown } from '../controls/Link';
+import { SR_ONLY } from '../controls/SrOnly';
 import { flagCode } from '../flag';
 
 /** A host that is, or holds, one of these keeps no tooltip of its own: a control or a link names itself (a title over
@@ -47,14 +48,17 @@ function isCut(el: Element): boolean {
   return el.scrollWidth > el.clientWidth + 1;
 }
 
+/** An element that is not drawn: display: none, visibility: hidden, or text only a screen reader hears (the kit's
+ *  SR_ONLY recipe, a 1 px clipped box: always wider than its box, yet never seen, so it is neither cut nor shown). */
 function hidden(el: Element): boolean {
+  if (el.classList.contains(SR_ONLY)) return true;
   const view = el.ownerDocument.defaultView;
   if (!view) return false;
   const cs = view.getComputedStyle(el);
   return cs.display === 'none' || cs.visibility === 'hidden';
 }
 
-/** The host's shown text: its text nodes outside any element that is display: none or visibility: hidden. */
+/** The host's shown text: its text nodes outside any element that is not drawn (hidden). */
 function shownText(host: Element): string {
   let out = '';
   const walk = (el: Element) => {

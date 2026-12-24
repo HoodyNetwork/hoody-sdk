@@ -88,8 +88,11 @@ describe('a schedule’s detail', () => {
     expect(await within(inspector).findByText('GET api.example.com')).toBeInTheDocument();
     expect(within(inspector).getByText(strings['d.advancedHelp.curl'])).toBeInTheDocument();
     expect(within(inspector).getByRole('button', { name: strings['a.showRequest'] })).toBeInTheDocument();
-    // History is on the clock the next run is on.
-    expect(within(inspector).getAllByText(strings['tip.zoneUtc']).length).toBe(2);
+    // Its one known run is one line, with no clock beside it: History says the clock for both, once, after its title.
+    const clock = within(inspector).getAllByText(strings['tip.zoneUtc']);
+    expect(clock).toHaveLength(1);
+    const title = within(inspector).getByRole('heading', { name: strings['detail.history'] });
+    expect(title.compareDocumentPosition(clock[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('a command says the computer’s clock under History too, and Advanced names a command', async () => {

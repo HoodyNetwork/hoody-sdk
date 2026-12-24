@@ -1,4 +1,4 @@
-// Playwright: Run… on a workflow's page on the fixtures. The drawer opens from "More actions", says where it
+// Playwright: Run on a workflow's page on the fixtures. The drawer opens from the page's own Run button, says where it
 // runs and what it costs, fits a phone and a desktop with no sideways scroll and one footer row, and axe finds nothing. Starting a
 // run spends, so the press itself is covered by the unit tests over a fake agent (RunForm.test.tsx, runApi.test.ts).
 import AxeBuilder from '@axe-core/playwright';
@@ -13,8 +13,7 @@ const drawer = (page: Page) => page.getByRole('dialog', { name: fill(strings['ru
 
 async function open(page: Page, theme?: 'light' | 'dark') {
   await gotoHub(page, `${links.workflows}?sel=release`, theme ? { theme } : {});
-  await page.getByRole('group', { name: fill(wfStrings['wf.actions'], { name: 'release' }) }).getByRole('button', { name: 'More actions' }).click();
-  await page.getByRole('menuitem', { name: strings['run.menu'] }).click();
+  await page.getByRole('group', { name: fill(wfStrings['wf.actions'], { name: 'release' }) }).getByRole('button', { name: strings['run.button'], exact: true }).click();
   await expect(drawer(page)).toBeVisible();
 }
 
@@ -25,7 +24,7 @@ for (const v of [
 ]) {
   test.describe(`at ${v.width} px`, () => {
     test.use({ viewport: { width: v.width, height: v.height }, hasTouch: v.touch, isMobile: v.touch });
-    test('Run… opens the run drawer, which names the cost and fits', async ({ page }) => {
+    test('Run opens the run drawer, which names the cost and fits', async ({ page }) => {
       await open(page);
       // The subtitle names the computer (the fixtures' own) and the cost.
       await expect(drawer(page).getByText(fill(strings['run.subtitle'], { computer: '' }).replace(/^On \. /, ''), { exact: false })).toBeVisible();

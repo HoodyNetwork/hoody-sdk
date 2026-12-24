@@ -6,11 +6,15 @@
 import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { useState } from 'react';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { OtpField } from '../../kit/forms/OtpField';
+import { SecretInput } from '../../kit/forms/Secret';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { useRenderer } from '../prim/engine';
-import { Box, FocusRoot, Text } from '../prim';
+import { Box, FocusRoot, Pressable, Text } from '../prim';
 import { Layer, OverlayHost, topKeySource, useLayerCount } from '../prim/Overlay';
 import { hintFor, hintWords, joinHint, useHintVersion, useKeyHint, useKeySource, type KeyHint } from '../prim/hintScope';
+import { act, getByRole, semanticsOf } from '../prim/semantics';
+import { useTypingNow } from './TermShell';
 
 setDefaultTimeout(120_000);
 
@@ -25,6 +29,78 @@ const PAGE_KEYS = 'Tab move · Enter open · Ctrl+K commands · ? keys · q quit
 test('no layer: the page line, unchanged', async () => {
   s = await renderPage({ page: 'keys', cols: 120, rows: 40 });
   expect(lastRow(await s.settle())).toContain(PAGE_KEYS);
+});
+
+// The top bar went on offering "Ctrl+K commands · ? keys" over an open layer, and in a text field, where `?` types a
+// question mark: one screen said two opposite things. Its cells stay empty then, so nothing beside them moves.
+const TOP_HINT = 'Ctrl+K commands · ? keys';
+const topRow = (f: string): string => f.split('\n')[0] ?? '';
+for (const [cols, rows, hint] of [[120, 40, TOP_HINT], [80, 24, '^K · ?']] as const) {
+  test(`the top bar's hint at ${cols}x${rows}: gone while a layer takes the keys, back when it closes, and nothing beside it moves`, async () => {
+    s = await renderPage({ page: 'keys', cols, rows });
+    const before = topRow(await s.settle());
+    expect(before).toContain(hint);
+    for (const open of [() => s!.keys.press('k', { ctrl: true }), () => s!.keys.type('?')]) {
+      await open();
+      const f = await s.settle();
+      expect(topRow(f), f).not.toContain(hint);
+      expect(topRow(f).trimEnd()).toBe(before.slice(0, before.indexOf(hint)).trimEnd());
+      await s.keys.press('escape');
+      expect(topRow(await s.settle())).toBe(before);
+    }
+  });
+}
+
+test('the top bar\'s hint: gone while a text field has the focus', async () => {
+  s = await renderPage({ page: 'keys', cols: 120, rows: 40 });
+  expect(topRow(await s.settle())).toContain(TOP_HINT);
+  await s.keys.type('/');
+  const f = await s.settle();
+  expect(lastRow(f), f).toContain('Typing');
+  expect(topRow(f), f).not.toContain('Ctrl+K');
+  expect(topRow(f)).not.toContain('? keys');
+});
+
+// A masked field is drawn here, with no engine editor: the engine's focus says nothing about it, and the bar offered `?`
+// while `?` was typed into a key. The top bar and the status line both ask useTypingNow.
+function TypingProbe(): React.ReactElement {
+  return <Text>{useTypingNow() ? '[typing]' : '[keys]'}</Text>;
+}
+test('a field with no engine editor is typing too: a masked key, one of several rows, a one-time code; not the button after them', async () => {
+  const none = (): void => {};
+  t = await drawTest(
+    <FocusRoot>
+      <OverlayHost>
+        <Box dir="column">
+          <TypingProbe />
+          <SecretInput label="Key" value="" onChange={none} />
+          <SecretInput label="Long key" multiline value="" onChange={none} />
+          <OtpField label="Code" value="" onChange={none} />
+          <Pressable onPress={none} sem={{ name: 'Done' }}><Text>Done</Text></Pressable>
+        </Box>
+      </OverlayHost>
+    </FocusRoot>,
+    { width: 60, height: 30 },
+  );
+  expect(await t.settle()).toContain('[keys]');
+  const focus = async (role: 'textbox' | 'button', name: string): Promise<string> => {
+    act(getByRole(semanticsOf(t!.renderer as never), role, { name }), 'focus');
+    return t!.settle();
+  };
+  for (const name of ['Key', 'Long key', 'Code']) {
+    expect([name, (await focus('textbox', name)).includes('[typing]')]).toEqual([name, true]);
+    expect([name, (await focus('button', 'Done')).includes('[keys]')]).toEqual([name, true]);
+  }
+});
+
+test('the palette promises Ctrl+K nowhere: there it closes the palette, and under another layer it does nothing', async () => {
+  s = await renderPage({ page: 'keys', cols: 120, rows: 40 });
+  await s.settle();
+  await s.keys.press('k', { ctrl: true });
+  const f = await s.settle();
+  expect(f).toContain('Command palette');
+  expect(f, f).toContain('↑↓ choose · Enter run · Esc close');
+  expect(f).not.toContain('Ctrl+K');
 });
 
 test('the palette: its own keys on the status line, none of the page\'s', async () => {

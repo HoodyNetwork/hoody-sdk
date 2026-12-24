@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  AI                          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents  ▌Automations   Knowledge   Settings
   Workflows  ▌Loops   TODOs
  ‹ Loops  Esc
  Look for dependency updates  ● Paused                   [Run now]  Resume  [⋯]
-
  It no longer keeps its chat open. If nobody has the chat open, the agent may
  close it, and the loop ends with it.
 
 
 
- Every                           30 min   In chat            Dependency updates
- ──────────────────────────────────────   ─────────────────────────────────────
- Runs                           3 of 50   Started                  10 hours ago
- ──────────────────────────────────────   ─────────────────────────────────────
- Spent                            $0.04   Last run               12 minutes ago
- ──────────────────────────────────────   ─────────────────────────────────────
+ Every     30 min                         In chat   Dependency updates
+ Runs      3 of 50                        Started   10 hours ago
+ Spent     $0.04                          Last run  12 minutes ago
 
- Prompt                                             Look for dependency updates
- ──────────────────────────────────────────────────────────────────────────────
- Kept  Lives in the agent’s memory on atlas: it ends when its chat closes and
-       is lost if the agent restarts.
- ──────────────────────────────────────────────────────────────────────────────
+ Prompt    Look for dependency updates
+ Kept      Lives in the agent’s memory on atlas: it ends when its chat closes
+           and is lost if the agent restarts.
+
+
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

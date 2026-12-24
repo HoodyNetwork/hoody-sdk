@@ -30,7 +30,7 @@ import stateStrings from './strings.en.json';
 import { runToastAction, toastQueue, type ToastContentData, type ToastTone } from './Toast.store';
 import { createToastQueue } from './Toast.queue';
 import { Box, Pressable, Text, useTerminalSize, type Colour } from '../../term/prim';
-import { Above, TOP_Z, opaqueRaw, useEnteredKeys, useGlobalKey } from '../../term/prim/Overlay';
+import { Above, TOP_Z, opaqueRaw, useEnteredKeys, useGlobalKey, useLockOpen } from '../../term/prim/Overlay';
 import { mergeRefs, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
 import { useRenderer } from '../../term/prim/engine';
 import type { BoxRenderable } from '../../term/prim/otui';
@@ -149,7 +149,9 @@ export const Toaster: typeof Web.Toaster = () => {
   const { width: cols, height: rows } = useTerminalSize();
   const [entered, setEntered] = useState(false);
   const [hover, setHover] = useState(false);
-  const any = shown.length > 0;
+  // Under the lock screen no notice is drawn, entered or clicked, as on the web; what is still open shows again after it.
+  const lock = useLockOpen();
+  const any = shown.length > 0 && !lock;
   if (entered && !any) setEntered(false);
   // The pointer's leave never comes for a stack that is gone (the engine tells only a node that still exists): with no
   // toast left, it is not over the stack, so the next timed toasts are not held.
@@ -170,8 +172,9 @@ export const Toaster: typeof Web.Toaster = () => {
   const hold = any && (entered || hover);
   useEffect(() => {
     if (hold) { toastQueue().pauseAll(); paused.current = true; }
-    else if (paused.current) { toastQueue().resumeAll(); paused.current = false; }
-  }, [hold, shown]);
+    // Not under the lock screen: a held notice would run out unread there.
+    else if (paused.current && !lock) { toastQueue().resumeAll(); paused.current = false; }
+  }, [hold, shown, lock]);
   // The place against the open overlays' controls (toastSpot), measured after each layout pass while toasts show; a
   // changed result moves the stack (one more pass, which measures the same and stops). Held while the keyboard is in
   // the stack: the drawer's control then has no focus, and the stack must not move under the person's keys.

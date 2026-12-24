@@ -5,7 +5,7 @@
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Email               3 │
  Domains               │  Computers 8 · 4 running · 2 stopped · 1 failed · 1 starting    Servers 3                    █
- Board                 │  Slots 8 of 8 · [ Full: Get more room]                                                       █
+ Board                 │  Room used 8 of 8 · [ Full: Get more room]                                                   █
  Demo                  │                                                                                              █
  Vault                 │  / Search computers         Filters ▾                                                        █
                        │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾                   █
@@ -16,7 +16,7 @@ On atlas ▾             │                                                    
  Logs                  │    █ borealis · Acme storefront                                                  ● Running  ⋯█
  Tunnels               │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                          █
  Notes                 │                                                                                              █
- AI                    │    █ cedar · Home base                                                           ● Stopped  ⋯█
+ AI    Waiting for you │    █ cedar · Home base                                                           ● Stopped  ⋯█
  VMs                   │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                  █
                        │                                                                                              █
                        │    █ dune · Experiments                                                          ● Starting ⋯█

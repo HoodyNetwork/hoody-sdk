@@ -10,23 +10,23 @@
  Vault                 │  │ ● atlas ▾                                                                                 █
                        │  Address                                                                                     █
 On atlas ▾             │  │ /count-last-week                                                                    ✓ Free█
- Programs              │  https://atlas-exec-1.cloud.example.test/count-last-week ⧉ copy ⓘ                            █
+ Programs              │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ                            █
  Schedules             │  When it runs                                                                                █
 ▌Scripts               │  ┌───────────────────────────────────────────┐ ┌───────────────────────────────────────────┐ █
  Logs                  │  │ (•) Only when its address is called       │ │ ( ) Also on a schedule                    │ █
  Tunnels               │  │     It runs each time someone or a        │ │     It also runs by itself at the times   │ █
  Notes                 │  │     program calls its address.            │ │     you set, and still answers its        │ █
- AI                    │  │                                           │ │     address.                              │ █
+ AI    Waiting for you │  │                                           │ │     address.                              │ █
  VMs                   │  └───────────────────────────────────────────┘ └───────────────────────────────────────────┘ █
                        │  [□ off] Also make a public link                                                             █
                        │          Once the script is live, make a link anyone can open. Off by default.               █
                        │  The assistant works through the agent on atlas, and that agent isn't signed in yet.         █
                        │                                                                                              █
                        │                                                                                              █
-                       │  Agent on atlas                  [x] Sign the agent in to my Hoody account                   █
-Account                │  ● Not signed in                     This happens when you press Build it. It stays signed in█
- Plans & Billing       │                                      until you sign out of the Hub. Its key is on the Keys   █
- Referrals             │                                      page.                                                   █
+                       │  Agent on atlas                               [x] Sign the agent in to my Hoody account      █
+Account                │  ● Not signed in                                  This happens when you press Build it. It   █
+ Plans & Billing       │                                                   stays signed in until you sign out of the  █
+ Referrals             │                                                   Hub. Its key is on the Keys page.          █
  Keys and tokens       │
  API                   │  ✗ The agent wasn't signed in, so nothing was written. Hoody couldn't confirm
  Notifications      26 │  just now that atlas is yours, so nothing was sent.                               [Try again]

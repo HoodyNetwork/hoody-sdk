@@ -10,7 +10,6 @@
   "tableFaults": [],
   "sameAsDefault": [
     "allKeys",
-    "factsUnknown",
     "manyThenBad",
     "manyThenFail",
     "otherRealmRows"

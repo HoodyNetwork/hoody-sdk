@@ -3,7 +3,7 @@
 // the chat. New loop and a loop's changes live in Edit.tsx. The host gives the computer's name and, when it has one, the
 // link to a chat.
 import {
-  DataTable, DetailBody, EmptyState, ErrorState, FaqLink, ListDetailPage, Link, Stack, StatusPill, Why, createColumnHelper,
+  DataTable, DetailBody, EmptyState, FaqLink, ListDetailPage, Link, Stack, StatusPill, Why, createColumnHelper,
   When, formatRelative, useDataView, useStrings, type Tone,
 } from '@kit';
 import { useMemo } from 'react';
@@ -123,16 +123,11 @@ export function LoopsList({ computer, chatHref }: LoopsListProps) {
     return (
       <ListDetailPage
         mode="side"
-        header={header}
-        list={
-          <ErrorState
-            title={t('error.title')}
-            body={t('error.body', { computer })}
-            error={q.error}
-            onRetry={q.refetch}
-            secondary={<FaqLink item={byId.autoKinds}>{t('more')}</FaqLink>}
-          />
-        }
+        // No rows, so no Why under them: the answer it leads to is one press away in the head.
+        header={{ ...header, actions: <><FaqLink item={byId.autoKinds}>{t('more')}</FaqLink>{header.actions}</> }}
+        // The kit says why from the answer: the computer's own password or access settings, slow, or no answer.
+        state={{ kind: 'readFailed', failures: [{ id: 'loops', context: t('error.title'), error: q.error, retry: q.refetch }] }}
+        list={null}
         detail={null}
       />
     );

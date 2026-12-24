@@ -2,22 +2,22 @@
  Home                  │  ‹ Tunnels  Esc
  Computers             │  Web address :8080  ● Reconnecting or closing                                              [⋯]
  Files                 │
- Bots                  │  i This address is reserved while a device reconnects or the session now. What does this mean?
- Email               3 │    closes. First seen
+ Bots                  │  i This address is reserved while a device reconnects or the session      What does this mean?
+ Email               3 │    closes. First seen now.
  Domains               │
  Board                 │
- Demo                  │  Web address                                                          [Access settings] [Keys]
- Vault                 │  Anyone with the address can open it, unless this computer's access settings say otherwise.
+ Demo                  │  Address
+ Vault                 │  https://••••  [copy]
                        │
-On atlas ▾             │  https://••••  ⧉ copy
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Programs              │
- Schedules             │  ▸ Not loading?
- Scripts               │
- Logs                  │
+ Schedules             │  Who can open                                                        [Access settings] [Keys]
+ Scripts               │  Anyone with the address can open it, unless this computer's access
+ Logs                  │  settings say otherwise.
 ▌Tunnels               │
  Notes                 │
- AI                    │
- VMs                   │
+ AI    Waiting for you │
+ VMs                   │  ▸ Not loading?
                        │
                        │
                        │

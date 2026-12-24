@@ -22,6 +22,8 @@ const fx = vi.hoisted(() => ({
   lastSnap: null as any,
   pm: null as any,
   att: null as any,
+  /** Every attempt made in this test, oldest first (a check can replace the one in use). */
+  atts: [] as any[],
   quoteFails: false,
   /** When set, each attempt quote waits on this (a test answers it, in any order). */
   quoteNext: null as null | (() => Promise<any>),
@@ -200,6 +202,7 @@ vi.mock('@core', async (orig) => {
           resume: vi.fn(),
           dispose: vi.fn(),
         });
+        fx.atts.push(fx.att);
         return fx.att;
       },
       createPurchase: (_row: unknown, _days: string, opts: any) => {
@@ -305,6 +308,7 @@ beforeEach(() => {
   fx.verified = { state: 'received' };
   fx.marketPend = [];
   fx.onRetry = null;
+  fx.atts = [];
   fx.pendingAll = [];
   fx.upgrades = [];
   fx.attConfirm = { ok: false, reason: 'refused', definitive: true };
@@ -319,6 +323,12 @@ async function resendIn(dialog: HTMLElement) {
   await userEvent.click(await within(dialog).findByRole('button', { name: strings['co.resend'] }));
   const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
   await userEvent.click(within(ask).getByRole('button', { name: strings['co.resendConfirm'] }));
+}
+
+/** Buying a plan: the resend is offered once Check again has looked and settled nothing. */
+async function checkThenResendIn(dialog: HTMLElement) {
+  await userEvent.click(await within(dialog).findByRole('button', { name: strings['buy.checkAgain'] }));
+  await resendIn(dialog);
 }
 
 let qc: { getQueryCache(): { findAll(): { queryKey: unknown; state: { dataUpdateCount: number } }[] } };
@@ -498,14 +508,13 @@ describe('after a completed purchase', () => {
 });
 
 describe.each([
-  ['buy', '?checkout=buy&plan=fam-plus', 'buy.confirm'],
-  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', 'subs.payConfirm'],
-  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', 'up.confirm'],
-])('%s after CHARGE_EXCEEDS_MAX', (_kind, search, confirmKey) => {
+  ['buy', '?checkout=buy&plan=fam-plus', /^Buy Plus/],
+  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', strings['subs.payConfirm']],
+  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', strings['up.confirm']],
+])('%s after CHARGE_EXCEEDS_MAX', (_kind, search, name) => {
   it('reads the quote again, so the next Confirm never re-sends the stale ceiling', async () => {
     await renderPage(page, { path: `/billing${search}` });
     const dialog = await screen.findByRole('dialog');
-    const name = (strings as Record<string, string>)[confirmKey];
     await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     const before = fx.att.quote.mock.calls.length;
@@ -886,15 +895,47 @@ describe('upgrade replaced by an upgrade to another plan while its send is out',
   });
 });
 
+// Buying a plan offers the resend only once Check again has looked. Every check that settles nothing leads to it (a read
+// that failed answers 'unknown' too: core/commerce checkPlanHold), so nobody is left with a check alone.
+describe('buying a plan: "Send the same request again" comes after every Check again that settles nothing', () => {
+  it.each([
+    ['nothing seen, or the read itself failed', { check: 'unknown', evidence: null }],
+    ['no kept request found', { check: 'none' }],
+    ['something still running', { check: 'running' }],
+  ])('%s', async (_what, answer) => {
+    await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
+    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
+    // The send stores its request, then its answer is lost.
+    const lost = async () => { fx.attPending = true; return { ok: false, reason: 'unknown' }; };
+    for (const a of fx.atts) a.confirm.mockImplementation(lost);
+    fx.planCheck.mockImplementation(async () => answer);
+    await act(async () => { fx.api.setConsent(true); });
+    await act(async () => { fx.api.confirm(); });
+    await waitFor(() => expect(fx.api.state.phase).toBe('unknown'));
+    expect(within(dialog).queryByRole('button', { name: strings['co.resend'] })).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
+    expect(await within(dialog).findByRole('button', { name: strings['co.resend'] })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeEnabled();
+    // The check only read: one send so far, the first.
+    const sends = () => fx.atts.reduce((n, a) => n + a.confirm.mock.calls.length, 0);
+    expect(sends()).toBe(1);
+    // The question comes first, then the kept request goes out once more.
+    await resendIn(dialog);
+    await waitFor(() => expect(sends()).toBe(2));
+  });
+});
+
 describe.each([
-  ['buy', '?checkout=buy&plan=fam-plus', 'buy.confirm'],
-  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', 'subs.payConfirm'],
-  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', 'up.confirm'],
-])('%s: a Confirm kept across a replaced attempt', (_kind, search, confirmKey) => {
+  ['buy', '?checkout=buy&plan=fam-plus', /^Buy Plus/],
+  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', strings['subs.payConfirm']],
+  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', strings['up.confirm']],
+])('%s: a Confirm kept across a replaced attempt', (_kind, search, name) => {
   it('sends nothing through the earlier attempt and leaves no posting; the newest Confirm sends once', async () => {
     await renderPage(page, { path: `/billing${search}` });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: (strings as Record<string, string>)[confirmKey] });
+    await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     const first = fx.att;
     // The api of the first attempt's render: its confirm holds that attempt.
@@ -917,7 +958,7 @@ describe.each([
   it('a Confirm kept from the review, consent given, called after the drawer is gone: nothing sent', async () => {
     const r = await renderPage(page, { path: `/billing${search}` });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: (strings as Record<string, string>)[confirmKey] });
+    await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     const att = fx.att;
     await act(async () => { fx.api.setConsent(true); });
@@ -1543,7 +1584,7 @@ describe('a held buy whose plan left the list', () => {
     held();
     fx.attConfirm = { ok: true, result: { operation: {}, subscription: {}, replayed: true, failed: false } };
     const dialog = await open();
-    await resendIn(dialog);
+    await checkThenResendIn(dialog);
     expect(await within(dialog).findByText(strings['held.doneTitle'])).toBeInTheDocument();
     expect(within(dialog).getByText(strings['held.doneBody'])).toBeInTheDocument();
     expect(fx.att.confirm).toHaveBeenCalledTimes(1);
@@ -1554,7 +1595,7 @@ describe('a held buy whose plan left the list', () => {
     held();
     fx.attConfirm = { ok: true, result: { operation: { id: 'op_7Xk29Qa81f03' }, subscription: {}, replayed: true, failed: true } };
     const dialog = await open();
-    await resendIn(dialog);
+    await checkThenResendIn(dialog);
     expect(await within(dialog).findByText(strings['buy.failedTitle'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['held.doneTitle'])).toBeNull();
     expect(within(dialog).getByText(strings['co.setupFailedNoAmount'])).toBeInTheDocument();
@@ -1565,7 +1606,7 @@ describe('a held buy whose plan left the list', () => {
     held();
     fx.attConfirm = { ok: true, result: { operation: {}, subscription: {}, replayed: false, failed: false } };
     const dialog = await open();
-    await resendIn(dialog);
+    await checkThenResendIn(dialog);
     expect(await within(dialog).findByText(strings['held.doneNowBody'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['held.doneBody'])).toBeNull();
   });
@@ -1573,7 +1614,7 @@ describe('a held buy whose plan left the list', () => {
   it('a definite refusal says it was refused; an unclear answer stays not confirmed', async () => {
     held();
     const dialog = await open();
-    await resendIn(dialog);
+    await checkThenResendIn(dialog);
     expect(await within(dialog).findByText(strings['held.goneTitle'])).toBeInTheDocument();
   });
 
@@ -1581,7 +1622,7 @@ describe('a held buy whose plan left the list', () => {
     held();
     fx.attConfirm = { ok: false, reason: 'refused', definitive: true, kind: 'intent' };
     const dialog = await open();
-    await resendIn(dialog);
+    await checkThenResendIn(dialog);
     expect(await within(dialog).findByText(strings['mkt.goneStillBody'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['held.goneTitle'])).toBeNull();
   });
@@ -1590,7 +1631,7 @@ describe('a held buy whose plan left the list', () => {
     held();
     fx.attConfirm = { ok: false, reason: 'unknown', key: 'k' };
     const dialog = await open();
-    await resendIn(dialog);
+    await checkThenResendIn(dialog);
     expect(await within(dialog).findByText(strings['mkt.goneStillBody'])).toBeInTheDocument();
   });
 
@@ -2149,7 +2190,7 @@ describe('the confirmed resend refused noLocks: Check again only reads', () => {
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByText(strings.noLocks)).toBeNull();
-    await resendIn(dialog);
+    await checkThenResendIn(dialog);
     expect(await within(dialog).findByText(strings.noLocks)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /^check again$/i })).toBeInTheDocument();
     expect(within(dialog).getByText(strings['co.stillUnknown'])).toBeInTheDocument();
@@ -2161,6 +2202,10 @@ describe('the confirmed resend refused noLocks: Check again only reads', () => {
     fx.attConfirm = { ok: false, reason: 'refused', notSent: true };
     await renderPage(page, { path: '/billing?checkout=buy&plan=zz-rotated' });
     const dialog = await screen.findByRole('dialog');
+    // Buying a plan: the resend comes after a Check again that settled nothing, here too.
+    expect(await within(dialog).findByRole('button', { name: strings['buy.checkAgain'] })).toBeEnabled();
+    expect(within(dialog).queryByRole('button', { name: strings['co.resend'] })).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
     await resendIn(dialog);
     expect(await within(dialog).findByText(strings['held.resendNotSent'], { exact: false })).toBeInTheDocument();
     expect(within(dialog).getByText(strings['mkt.goneStillBody'])).toBeInTheDocument();
@@ -2176,6 +2221,7 @@ describe('the confirmed resend refused noLocks: Check again only reads', () => {
     fx.attPending = true;
     await renderPage(page, { path: '/billing?checkout=buy&plan=zz-rotated' });
     const dialog = await screen.findByRole('dialog');
+    await userEvent.click(await within(dialog).findByRole('button', { name: strings['buy.checkAgain'] }));
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['co.resend'] }));
     const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
     fx.attPending = false;
@@ -2189,7 +2235,7 @@ describe('the confirmed resend refused noLocks: Check again only reads', () => {
     fx.attConfirm = { ok: false, reason: 'noLocks', notSent: true };
     await renderPage(page, { path: '/billing?checkout=buy&plan=zz-rotated' });
     const dialog = await screen.findByRole('dialog');
-    await resendIn(dialog);
+    await checkThenResendIn(dialog);
     expect(await within(dialog).findByText(strings.noLocks)).toBeInTheDocument();
     expect(within(dialog).getByText(strings['mkt.goneStillBody'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['held.goneTitle'])).toBeNull();
@@ -2231,7 +2277,7 @@ describe('noLocks when the kept key disappears', () => {
     try {
       await renderPage(page, { path: '/billing?checkout=buy&plan=zz-rotated' });
       const dialog = await screen.findByRole('dialog');
-      await resendIn(dialog);
+      await checkThenResendIn(dialog);
       expect(await within(dialog).findByText(strings.noLocks)).toBeInTheDocument();
       expect(fx.att.confirm).toHaveBeenCalledTimes(1);
       const confirms = fx.att.confirm;
@@ -2254,7 +2300,7 @@ describe('noLocks when the kept key disappears', () => {
     try {
       await renderPage(page, { path: '/billing?checkout=buy&plan=zz-rotated' });
       const dialog = await screen.findByRole('dialog');
-      await resendIn(dialog);
+      await checkThenResendIn(dialog);
       expect(await within(dialog).findByText(strings['mkt.goneStillBody'])).toBeInTheDocument();
       expect(within(dialog).queryByText(strings.noLocks)).toBeNull();
       const confirms = fx.att.confirm;
@@ -2725,7 +2771,7 @@ describe('two Confirms before a render send once', () => {
   ])('buy: the first answer (%s) settles the drawer', async (_name, answerOfFirst, phase) => {
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
+    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     let release!: (v: unknown) => void;
     const first = new Promise((r) => { release = r; });
@@ -2758,13 +2804,13 @@ describe('two Confirms before a render send once', () => {
 // The same batch for the kinds the block above leaves out: pay and upgrade (the attempt machine) and reserve (the purchase
 // machine). The latch sends once; the first answer settles the drawer.
 describe.each([
-  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', 'subs.payConfirm'],
-  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', 'up.confirm'],
-])('%s: two Confirms before a render send once', (_kind, search, confirmKey) => {
+  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', strings['subs.payConfirm']],
+  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', strings['up.confirm']],
+])('%s: two Confirms before a render send once', (_kind, search, name) => {
   it('the attempt is asked once and its success settles the drawer', async () => {
     await renderPage(page, { path: `/billing${search}` });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: (strings as Record<string, string>)[confirmKey] });
+    await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     await act(async () => { fx.api.setConsent(true); });
     let land!: (r: unknown) => void;
@@ -3033,6 +3079,44 @@ describe('an admission that gave up with no notice and no kept key', () => {
 // INSUFFICIENT_BALANCE carries a fresher balance than the wallet line shows: the balance is read again, so the lines
 // and the spending gate are rebuilt from one read.
 describe('an insufficient-balance refusal', () => {
+  it('buy: the balance read before is not said; the newer one is, with what is missing; one that covers it ends the refusal', async () => {
+    fx.attConfirm = { ok: false, reason: 'refused', kind: 'funds', definitive: true };
+    ({ queryClient: qc } = await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
+    await waitFor(() => expect(dialog).toHaveTextContent('Wallet balance now$42.50'));
+    // The attempt's own word for the refusal.
+    for (const a of fx.atts) a.snapshot.mockImplementation(() => ({ phase: 'review', error: { kind: 'typed', code: 'INSUFFICIENT_BALANCE' }, ceiling: 1200, pending: false, key: null }));
+    await act(async () => { fx.api.setConsent(true); });
+    await waitFor(() => expect(fx.api.state.consent).toBe(true));
+    // The wallet as the page's own query holds it. The read after the refusal stays out until the test answers it.
+    const wallet = (qc.getQueryCache().findAll() as unknown as {
+      queryKey: unknown; state: { data?: { general?: string } }; fetch: () => Promise<unknown>; setData: (d: unknown, o: { updatedAt: number }) => unknown; setState: (s: unknown) => void;
+    }[]).find((q) => q.state.data?.general === '42.50')!;
+    const held = vi.spyOn(wallet, 'fetch').mockReturnValue(new Promise(() => undefined));
+    await act(async () => { fx.api.confirm(); });
+    await within(dialog).findByText(strings['buy.noFundsPlain']);
+    expect(held).toHaveBeenCalled();
+    expect(dialog).not.toHaveTextContent('Wallet balance');
+    expect(within(dialog).getAllByRole('button', { name: strings.addFunds })).toHaveLength(1);
+    // That read failed: said, with a way to read it again, never the old amount.
+    await act(async () => { wallet.setState({ status: 'error', fetchStatus: 'idle', error: new Error('no answer') }); });
+    expect(await within(dialog).findByText(strings['mkt.balanceUnavailable'])).toBeVisible();
+    expect(dialog).not.toHaveTextContent('Wallet balance now');
+    const asked = held.mock.calls.length;
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
+    expect(held.mock.calls.length).toBeGreaterThan(asked);
+    const read = (general: string, at: number) => act(async () => { wallet.setData({ ...wallet.state.data, general }, { updatedAt: Date.now() + at }); });
+    await read('3.00', 1000);
+    await waitFor(() => expect(dialog).toHaveTextContent('Wallet balance now$3.00'));
+    expect(within(dialog).queryByText(strings['mkt.balanceUnavailable'])).toBeNull();
+    expect(dialog).toHaveTextContent('Short by$9.00');
+    expect(within(dialog).getByText(strings['buy.noFundsPlain'])).toBeInTheDocument();
+    await read('50.00', 2000);
+    await waitFor(() => expect(dialog).toHaveTextContent('Wallet balance after$38.00'));
+    expect(within(dialog).queryByText(strings['buy.noFundsPlain'])).toBeNull();
+  });
+
   it('reserve: reads the balance again', async () => {
     const { dialog, confirm } = await openMarket('reserve');
     await send(dialog, confirm);
@@ -3176,7 +3260,8 @@ describe('a reserve Retry whose admission is out when the machine is replaced', 
 // for (A). The adoption stays; the drawer names A, says it is the earlier request, and never names B or B's price.
 describe('a buy that adopted a kept request of another plan of its family', () => {
   const B_TITLE = 'Plus';
-  const B_PRICE = '$10.00';
+  // The price read's own; the plan list's older $10.00 is said nowhere beside it.
+  const B_PRICE = '$12.00';
   const keptA = () => {
     fx.pendingAll = [{ kind: 'buy', user_id: 'u1', key: KEPT.key, plan_id: 'plan-plus-v1', family_id: 'fam-plus', title: 'Legacy Plan', at: 1 }];
     fx.keptTitle = 'Legacy Plan';
@@ -3192,7 +3277,9 @@ describe('a buy that adopted a kept request of another plan of its family', () =
     expect(within(dialog).getAllByText('Legacy Plan').length).toBeGreaterThan(0);
     expect(textIn(dialog)).not.toContain(B_TITLE);
     expect(textIn(dialog)).not.toContain(strings['co.unknownTitle'].replace('{{subject}}', B_TITLE));
-    // The resend line says what it repeats: the earlier request.
+    // The resend, once a check settled nothing, says what it repeats: the earlier request.
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
+    await within(dialog).findByRole('button', { name: strings['co.resend'] });
     expect(textIn(dialog)).toContain(strings['co.resendHint'].split('{{max}}')[0]!);
     // Labels only: the adopted request is what the attempt holds, and nothing was sent.
     expect(fx.att.confirm).not.toHaveBeenCalled();
@@ -3210,9 +3297,10 @@ describe('a buy that adopted a kept request of another plan of its family', () =
     fx.keptTitle = 'Legacy Plan';
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
+    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
     expect(textIn(dialog)).toContain(B_TITLE);
     expect(textIn(dialog)).toContain(B_PRICE);
+    expect(textIn(dialog)).not.toContain('$10.00');
     expect(textIn(dialog)).not.toContain('Legacy Plan');
     expect(within(dialog).queryByText(strings['held.unknownTitle'])).toBeNull();
   });
@@ -3235,7 +3323,7 @@ describe('the kept request\'s title through its answer, and only for an adopted 
       await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
       const dialog = await screen.findByRole('dialog');
       await within(dialog).findByText(strings['held.unknownTitle']);
-      await resendIn(dialog);
+      await checkThenResendIn(dialog);
       expect(await within(dialog).findByText(doneA)).toBeInTheDocument();
       expect(within(dialog).queryByText(doneB)).toBeNull();
       expect((dialog.textContent ?? '')).not.toContain('Plus');
@@ -3264,9 +3352,9 @@ describe('the kept request\'s title through its answer, and only for an adopted 
     try {
       await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
       const dialog = await screen.findByRole('dialog');
-      await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
+      await within(dialog).findByRole('button', { name: /^Buy Plus/ });
       await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
-      await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.confirm'] }));
+      await userEvent.click(within(dialog).getByRole('button', { name: /^Buy Plus/ }));
       await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(within(dialog).getAllByText('Legacy Plan').length).toBeGreaterThan(0));
       expect(within(dialog).queryByText(strings['co.unknownTitle'].replace('{{subject}}', 'Plus'))).toBeNull();
@@ -3283,9 +3371,9 @@ describe('the kept request\'s title through its answer, and only for an adopted 
     try {
       await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
       const dialog = await screen.findByRole('dialog');
-      await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
+      await within(dialog).findByRole('button', { name: /^Buy Plus/ });
       await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
-      await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.confirm'] }));
+      await userEvent.click(within(dialog).getByRole('button', { name: /^Buy Plus/ }));
       await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
       expect(await within(dialog).findByText(strings['co.unknownTitle'].replace('{{subject}}', 'Plus'))).toBeInTheDocument();
       expect(within(dialog).queryByText(strings['held.unknownTitle'])).toBeNull();
@@ -3338,7 +3426,7 @@ describe('a failed quote, retried', () => {
     await userEvent.click(retry);
     await waitFor(() => expect(busy(within(dialog).getByRole('button', { name: /try again|retry/i }))).toBe(true));
     await act(async () => { answer({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200 }); });
-    await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
+    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
   });
 });
 

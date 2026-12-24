@@ -74,6 +74,27 @@ test('the realm comes back when the row has room again', async () => {
 
 // Still to do: in the Files bar at 80 columns a short name is cut ("● SG atl… · █ Personal ▾") while the realm stays.
 // Keeping more of the name must not hide the realm cue that tells two computers of one name apart: Personal's and
-// Development's "atlas" at bar width 49 (48 under All realms), and long names under "Not running" at 80 columns.
+// Development's "atlas" at bar width 49 (48 under All realms), still to do; long names under "Not running" at 80 columns.
 test.todo('a short name stays whole in the Files bar, while two computers of one name in two realms still differ');
-test.todo('two computers of one long name under "Not running" at 80 columns keep their realm cues');
+test('two computers of one long name under "Not running" at 80 columns keep their realm cues', async () => {
+  const name = 'customer-portal-production-europe-1';
+  const failed = (id: string, realm: string): ComputerChoice => ({ id, name, running: false, shown: 'failed', stateKind: 'attention', color: '#3092ff', flag: 'SG', place: 'Singapore · Swift Otter', realm: { name: realm, color: 'blue' } });
+  t = await drawTest(
+    <FocusRoot><OverlayHost>
+      <ShellDataProvider value={{ realms: [], realmId: undefined, computers: [] } as never}>
+        <ComputerPicker label="Computer" computers={[failed('a', 'Personal'), failed('b', 'Development')]} value={undefined} onChange={() => {}} />
+      </ShellDataProvider>
+    </OverlayHost></FocusRoot>, { width: 80, height: 24 });
+  await t.settle();
+  t.mockInput.pressTab();
+  await t.settle();
+  t.mockInput.pressEnter();
+  await t.settle();
+  await t.mockInput.typeText('customer'); // a search opens the folded group
+  const f = await t.settle();
+  const rows = f.split('\n').filter((l) => l.includes('( )'));
+  expect(rows, f).toHaveLength(2);
+  for (const row of rows) expect(row, f).toMatch(/customer-por.*✗ Failed/);
+  expect(rows.filter((r) => r.includes('Per')), f).toHaveLength(1);
+  expect(rows.filter((r) => r.includes('Dev')), f).toHaveLength(1);
+});

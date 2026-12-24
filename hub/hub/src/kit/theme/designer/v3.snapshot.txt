@@ -1,0 +1,26 @@
+# The files of the v3 document format (kit/theme/v3/, and json.ts, census.test.ts and schema.test.ts of kit/theme/) as
+# the designer was first built against them (SHA-256). A record only: no test reads it, and some of the files have
+# changed since. They are not the designer's files.
+824cb39c5ffca5264b77e3c036f45f1c42073b1899cb3210d601939e2c18c627  catalogue.gen.json
+8462a429f9fb131724a260c261a8613620f26de5e85426af3b5ca07ac9d485da  catalogue.ts
+1655ffd736e3ab35953d4d4e9ef2769c6b8d0228ff4878402f55a5df1d028501  contract.agreement.test.ts
+d1c6612510f21d4ffa03f535168a61d55be25e20dd00dc881a2187bb4fc979e4  contract.ts
+a0d18f9c77cd769e1d8f21b9bee512491bef63c5ca7a956808ca79027f642f6e  cv1.fixture.ts
+59463bab3223000dfdaa51ec0c7b40a0fa1c478a0912023325c5c222f295d032  documents.ts
+7b14df8eb983b7e5e3c7004f286c0be31130e2d950b91b64bfb32cbc74161d19  measure.out.json
+8ecb5927bf68da25a93960b8d6d01ee202baba6b5501f3070670b26ad519090b  measure.test.ts
+d686221ff4915cf606e8e6e0ee24d5c45fbbb727ceaa88c4bca7a39feed4acb9  prompt.ts
+c1873be0fab4ccf98ecfe9bb8060aeeda646a0f699127a3f6d000fa3909f00dd  read.ts
+dea814faf40db8ec604e0583a16cf121fa262673e0da32ed53e07c8da4f66135  route.ts
+2fba145cb2ce98e80d0dc2c047bea1a5db88f716558187a9c2361df61007ae0e  seeds.ts
+321389c8001d593fd0253d36b682178808c8bba5028d3588ac123651d25ad507  sizes.out.json
+eb6c982fb8bd3b6850a9f9604760083c235a466b6004a13084a6c22e12a4b860  text.out.json
+b9b4736036432af577fa9d6f0585310b83d33ec9fa8cf3e7dfbab425dddfd9f9  text.test.ts
+cfb11fef17adb78fb55c484a63b4672f4d9f39897256f1f8db6243c53780ea80  text.ts
+e629986c06aea9703b811539c8502a619b74ff981df95536de4ae6a1eace6d7e  tokens.pin.test.ts
+74c4a5d9ef8c2b374c10bd81f13353314e4546f62ad763c333cfbf404e2bb0e3  v3.edges.test.ts
+43180434a48f37e13d439d92a1329ed0bbd2243086dd3babf73a6142f5496441  v3.test.ts
+4e3f4212ed88d1783dff37d6311b29ab2cc1b4530edbbf33fcef3527895398fa  walk.ts
+d1d0b92af27d90d598ecf13bb8d7da410ed05655d232519877dab7c53915667d  json.ts
+554c968bc895ca39646eaa5ebbba997d2e1a99daea2c79b57f8769cb2c9f5753  census.test.ts
+7ed04cb5044490e56362edceaf747cd61ea5e142de15e5efaf9e92ceab444d77  schema.test.ts

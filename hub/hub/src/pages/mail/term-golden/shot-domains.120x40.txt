@@ -9,14 +9,14 @@
  Demo                  │     Usage               │ ▌ ada.example.test                   ● Working
  Vault                 │                         │   What's left Nothing to do · Addresses None yet · Catch-all Off
                        │   Inboxes               │
-On atlas ▾             │   Aada@hoody.email2     │   mail.example.test                ● Setup incomplete [Finish setup]
- Programs              │   Awork@ada.hoody.ema…  │   What's left Mail records · Addresses None yet · Catch-all Off
- Schedules             │   Oorders@hoodymail.t…  │
+On atlas ▾             │   A ada@hoody.email  2  │   mail.example.test                ● Setup incomplete [Finish setup]
+ Programs              │   A work@ada.hoody.… 1  │   What's left Mail records · Addresses None yet · Catch-all Off
+ Schedules             │   O orders@hoodymail.…  │
  Scripts               │                         │   news.example.test                ● Setup incomplete [Finish setup]
  Logs                  │                         │   What's left Signing records · Addresses None yet · Catch-all Off
  Tunnels               │                         │
  Notes                 │                         │   shop.example.test        ● Waiting for verification [Finish setup]
- AI                    │                         │   What's left Ownership record · Addresses None yet · Catch-all Off
+ AI    Waiting for you │                         │   What's left Ownership record · Addresses None yet · Catch-all Off
  VMs                   │                         │
                        │                         │
                        │                         │ ── Provided by Hoody ───────────────────────────────────────────────

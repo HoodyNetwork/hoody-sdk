@@ -60,6 +60,7 @@
   "delete.title": "Diesen Chat löschen?",
   "delete.go": "Chat löschen",
   "delete.body": "Der Chat und sein Verlauf werden endgültig gelöscht. Alle darin laufenden Vorgänge stoppen.",
+  "delete.bodyOn": "Der Chat und sein Verlauf auf {{computer}} werden endgültig gelöscht. Alle darin laufenden Vorgänge stoppen.",
   "delete.live": "Der Chat ist noch an anderer Stelle offen. Schließe ihn dort und klicke dann erneut auf „Chat löschen“.",
   "delete.missing": "Dieser Chat ist für dich nicht auffindbar. Es wurde nichts gelöscht.",
   "delete.absent": "Dieser Chat ist für dich nicht mehr auffindbar. Er wurde möglicherweise gelöscht.",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "Für diesen Chat aus.",
   "autoReview.src.agent.on": "An: Der Agent des Chats schaltet sie ein.",
   "autoReview.src.agent.off": "Aus: Der Agent des Chats schaltet sie aus.",
-  "autoReview.src.default": "Aus: Nichts schaltet sie ein.",
+  "autoReview.src.default": "Aus. Hier für diesen Chat einschalten.",
   "autoReview.dismiss": "Nicht weiterverfolgen",
   "autoReview.dismissWarn": "Verfolge es nur dann nicht weiter, wenn du weißt, dass es nicht durchgegangen ist.",
   "reviewNow.title": "Jetzt prüfen",
@@ -118,5 +119,12 @@
   "review.err.other": "Der Agent hat dies nicht angenommen. Nichts wurde geändert.",
   "autoReview.src.settings.chatOn": "Auf diesem Computer aus. Schalte aus, um das eigene An dieses Chats zu löschen.",
   "review.err.changed": "Diese Einstellungen wurden seit dem Lesen anderswo geändert. Es wurde nichts geändert: Prüfe sie und speichere erneut.",
-  "review.appliesUnconfirmed": "Gilt jetzt; das Speichern wurde nicht bestätigt, ein Neustart kann es rückgängig machen."
+  "review.appliesUnconfirmed": "Gilt jetzt; das Speichern wurde nicht bestätigt, ein Neustart kann es rückgängig machen.",
+  "autoReview.nowUnsaved": "Speichere zuerst den Schalter oder stell ihn zurück.",
+  "autoReview.nowWaits": "Warte, bis die Änderung des Schalters abgeschlossen ist.",
+  "chip.on": "Prüfung an",
+  "chip.off": "Prüfung aus",
+  "chip.blocked": "Prüfung nicht möglich",
+  "chip.unknown": "Prüfung",
+  "chip.name": "{{state}}: automatische Prüfung der Arbeit des Agenten"
 }

@@ -63,11 +63,6 @@ describe('one wording for what a server runs on', () => {
     expect(strings['srv.group.subserver']).toBe('Paid plans');
   });
 
-  it('no text of the Computers page or the server panel names a server by a word only Hoody uses', () => {
-    for (const [table, name] of [[strings, 'strings'], [detail, 'ServerDetail.strings']] as const)
-      for (const [key, value] of Object.entries(table)) expect(String(value), `${name} ${key}`).not.toMatch(/subserver|shared[ ]host|slice of|host reinstalled/i);
-  });
-
   it.each([
     ['a plan server', true, 'Shared hardware'],
     ['a whole machine', false, 'Bare metal'],

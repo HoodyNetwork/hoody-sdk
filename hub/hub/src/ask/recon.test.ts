@@ -452,7 +452,7 @@ describe('recon: named cases', () => {
     expect(c).toHaveLength(1);
     expect(c[0]!.decidable).toBe(true);
   });
-  it('a helper gate outlives the lead turn: its card stays, with no decision buttons', async () => {
+  it('a helper gate outlives the lead turn: its card stays, answerable, and leaves with the gate', async () => {
     const w = new World(3, { script: [[{ k: 'helper', tool: 'bash', params: { command: 'x' }, lifeMs: 60_000 }, { k: 'text', text: 'Lead done.' }]] });
     const a = await w.tab();
     w.send(a);
@@ -461,9 +461,35 @@ describe('recon: named cases', () => {
     await w.recovered();
     const c = cardsOf(a.eng.getSnapshot());
     expect(c.map((x) => x.helper)).toEqual([true]);
-    expect(c[0]!.decidable).toBe(false);
+    expect(c[0]!.decidable).toBe(true);
     await w.flush(30_000);
     expect(cardsOf(a.eng.getSnapshot())).toHaveLength(0);
+    // The gate ended by itself: a press that comes late decides nothing.
+    a.eng.decide('once', undefined, { id: c[0]!.id, generation: c[0]!.generation });
+    await w.flush(3000);
+    expect(a.io.log.filter(([m]) => m === 'confirm')).toEqual([]);
+  });
+  it('a helper gate left after the lead turn is decided only by a press on its own card, and once', async () => {
+    const w = new World(3, { script: [[{ k: 'helper', tool: 'bash', params: { command: 'x' }, lifeMs: 600_000 }, { k: 'text', text: 'Lead done.' }]] });
+    const a = await w.tab();
+    w.send(a);
+    await w.flush(3000);
+    const c = cardsOf(a.eng.getSnapshot())[0]!, seen = { id: c.id, generation: c.generation };
+    const sent = () => a.io.log.filter(([m]) => m === 'confirm').length;
+    // A decision that names no card is the main agent's: it never reaches a helper's.
+    expect(a.eng.decide('once')).toBeNull();
+    // Nor does one drawn for an earlier generation of this gate.
+    expect(a.eng.decide('once', undefined, { ...seen, generation: seen.generation + 1 })).toBeNull();
+    await w.flush(500);
+    expect(sent()).toBe(0);
+    expect(w.agent.parked(w.sid()!).helpers).toEqual([c.id]);
+    expect(a.eng.decide('once', undefined, seen)).not.toBeNull();
+    expect(a.eng.decide('once', undefined, seen), 'the second press').toBeNull();
+    await w.flush(3000);
+    expect(sent()).toBe(1);
+    expect(w.agent.parked(w.sid()!).helpers).toEqual([]);
+    expect(cardsOf(a.eng.getSnapshot())).toHaveLength(0);
+    w.safety();
   });
   it('an approval in a command-started turn (frames without turn_id) shows after the idle gap', async () => {
     const w = new World(4, { script: [[{ k: 'text', text: 'first' }], scripts.approval], holdQueued: true, pace: 400 });

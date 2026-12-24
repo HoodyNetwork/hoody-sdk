@@ -63,6 +63,10 @@ for (const width of [1440, 390]) {
     await expect(d.getByRole('textbox', { name: 'Mouse wheel speed' })).toBeVisible();
     await expect(d.getByRole('textbox', { name: 'Touchpad scroll speed' })).toBeVisible();
 
+    await expand(d, 'Sharing');
+    await expect(d.locator('[data-opt="file_transfer"]')).toBeVisible();
+    await expect(d.locator('[data-opt="printing"]')).toHaveCount(0);
+
     await expand(d, 'Advanced');
     await expect(d.getByRole('radiogroup', { name: "Watch this device's clipboard" })).toBeVisible();
     await contained(d);

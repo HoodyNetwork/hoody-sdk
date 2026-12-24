@@ -290,6 +290,74 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* What a tab holds, as small marks after its label (TabItem.marks): one colour, on the label's middle line, 6 px apart at
+   every width. Those in use are ink in an open and a closed tab alike; the others are the same ink at two fifths. */
+.marks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--sp-1) + var(--sp-half));
+  color: var(--hx-folder-on-text);
+}
+
+.mark {
+  position: relative;
+  display: inline-flex;
+}
+
+.mark[data-quiet] {
+  opacity: 0.4;
+}
+
+/* The corner dot stands outside the row's flow, cut out of the mark by a ring of the ground, so a state that arrives late
+   moves nothing. Filled: it needs a look, or failed. A ring: it stands still (paused). */
+.mark[data-dot]::after {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--sp-half));
+  inset-inline-end: calc(-1 * var(--sp-half));
+  box-sizing: border-box;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: var(--r-round);
+  background: var(--hx-warn-fill);
+  color: var(--tabs-sticky-bg, var(--hx-bg)); /* the ring's */
+  box-shadow: 0 0 0 var(--bw) currentcolor;
+  content: '';
+}
+
+.mark[data-dot='danger']::after {
+  background: var(--hx-danger-fill);
+}
+
+.mark[data-dot='still']::after {
+  border: var(--bw-2) solid var(--hx-muted);
+  background: var(--tabs-sticky-bg, var(--hx-bg));
+}
+
+.marksMore {
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.tipMark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+@media (forced-colors: active) {
+  .mark[data-dot]::after {
+    border: var(--bw) solid canvas;
+    background: canvastext;
+  }
+
+  .mark[data-dot='still']::after {
+    border: var(--bw-2) solid canvastext;
+    background: canvas;
+  }
+}
+
 .end {
   display: flex;
   flex: none;

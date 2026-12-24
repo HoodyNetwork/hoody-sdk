@@ -9,7 +9,7 @@
      │     device                       │ │     access to a service on your  │█
      │     Web pages and WebSockets, at │ │     device                       │█
      │     a web address.               │ │     Any TCP service, such as a   │█
-     │                                  │ │     database.                    │
+     │                                  │ │     database.                    │▀
      └──────────────────────────────────┘ └──────────────────────────────────┘
      ▸ Which one should I pick?
 

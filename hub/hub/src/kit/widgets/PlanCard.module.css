@@ -105,6 +105,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Words in the price's place (no figure read yet): a title's size on the figure's own line, so the card keeps its height
+   when the figure comes. */
+.offerWords {
+  display: flex;
+  align-items: end;
+  min-block-size: var(--lh-box-offer);
+  font: var(--t-section);
+  font-family: var(--font-head);
+  overflow-wrap: anywhere;
+}
+
 .per {
   font: var(--t-small);
   color: var(--hx-muted);
@@ -172,6 +183,13 @@
   font-variant-numeric: tabular-nums;
   text-align: end;
   overflow-wrap: anywhere;
+}
+
+/* A value whose text runs against the page (a figure in an Arabic Hub) still stands at the row's far end. */
+.row:dir(rtl) > .rowValue:dir(ltr),
+.row:dir(ltr) > .rowValue:dir(rtl) {
+  margin-inline: 0 auto;
+  text-align: start;
 }
 
 /* The regions row: its label, then small outlined tags (one tag box plus its two edges high, small type), or a note. */
@@ -287,7 +305,7 @@
 .headSub {
   flex-basis: 100%;
   min-inline-size: 0;
-  font: var(--t-body);
+  font: var(--t-small);
   color: var(--hx-muted-text);
 }
 
@@ -367,6 +385,22 @@
   flex-direction: column;
   justify-content: center;
   min-inline-size: 0;
+}
+
+/* The ink plate: every part of the button (its words, its end glyph) in the ink's own counter colour. */
+.offerAction[data-ink] > [data-variant=secondary] {
+  --plate: var(--hx-ink);
+  --plate-line: var(--hx-ink);
+
+  color: var(--hx-on-ink);
+}
+
+.offerAction[data-ink] > [data-variant=secondary] * {
+  color: inherit;
+}
+
+.offerAction[data-ink] > [data-variant=secondary]:is([data-hovered], [data-pressed]) {
+  --plate: color-mix(in srgb, var(--hx-ink) 86%, var(--hx-card));
 }
 
 /* A quiet line in the action's place: a calm box one button high. */
@@ -552,6 +586,7 @@
 
 .grid .head {
   grid-row: 1;
+  align-content: start; /* a neighbour's longer line makes this row taller: the names stay on one line */
 }
 
 .grid .marks {
@@ -912,7 +947,6 @@
 }
 
 .standing .lead {
-  font-weight: var(--fw-medium);
   color: var(--hx-ink);
   font: var(--t-small);
 }

@@ -15,25 +15,25 @@ On atlas ▾             │  Term                                              
  Scripts               │  ( ) $690 for 365 days                                              $56.71 / month  Save 17% █
  Logs                  │  Rental                                                                                   $69█
  Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Notes                 │  Total first payment                                                                      $69▀
- AI                    │  Monthly rates compare 30 days of rental. You pay for the full term up front.
- VMs                   │  Left in stock                                                                              2
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Delivery  Instant delivery*: Usually ready in 5 seconds to 60 minutes. If it takes longer
-                       │            than 60 minutes, you get a voucher. Then about 15 minutes of setup.
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │  Total first payment                                                                      $69█
+ AI    Waiting for you │  Billed every 30 days.                                                                       █
+ VMs                   │  Left in stock   2                                                                           █
+                       │  Delivery        Instant delivery*: Usually ready in 5 seconds to 60 minutes. If it takes    ▀
+                       │                  longer than 60 minutes, you get a voucher. Then about 15 minutes of setup.
                        │  After the term  Held 3 days after the term. After the hold the server is released and its
                        │                  data is deleted.
-Account                │  ────────────────────────────────────────────────────────────────────────────────────────────
-▌Plans & Billing       │
- Referrals             │  CPU                Memory      Storage            Bandwidth
- Keys and tokens       │  16 / 32            128 GB      1 TB               1 Gbit/s
- API                   │  cores / threads    DDR4 ECC    2 × 512 GB NVMe    Unlimited traffic
+                       │
+                       │  CPU                Memory      Storage            Bandwidth
+Account                │  16 / 32            128 GB      1 TB               1 Gbit/s
+▌Plans & Billing       │  cores / threads    DDR4 ECC    2 × 512 GB NVMe    Unlimited traffic
+ Referrals             │
+ Keys and tokens       │
+ API                   │  Full hardware details
  Notifications      26 │
- Account               │
-                       │  Full hardware details
+ Account               │  Processor
+                       │  Geekbench multi-core  46,000
  + Rent servers        │
- Guide                 │  Processor
+ Guide                 │
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  $69 for 30 days                                                        Your balance covers it
 hub.example.test       │                                                                              Rent this server

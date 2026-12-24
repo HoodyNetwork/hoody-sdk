@@ -1,5 +1,5 @@
-// The part of the Agent dock that draws a source with the kit's SessionView (DockSessionView). The hooks card stays (it
-// offers no link), a Not sent message with files can be taken back here (the dock's composer owns files), and the shell
+// The part of the Agent dock that draws a source with the kit's SessionView (DockSessionView). The hooks card stays (its
+// one link goes to the AI settings), a Not sent message with files can be taken back here (the dock's composer owns files), and the shell
 // jobs the chat runs show above the composer. The source is a fake; the dock over its real engine is dock.sameEngine.test.tsx's.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -58,13 +58,13 @@ describe('DockSessionView', () => {
     expect(screen.getByText('Fix the tests')).toBeTruthy();
   });
 
-  it('a hook that holds the agent keeps its card with no link out of the Hub, and the plain line is not drawn twice', async () => {
+  it('a hook that holds the agent keeps its card, its one link is to the hooks in the AI settings, and the plain line is not drawn twice', async () => {
     boot();
     provide(fake([{ k: 'line', key: 'h0', text: S['ask.hooksBody']!, tone: 'info' }]));
     render(<View />);
     await act(async () => { await Promise.resolve(); });
     expect(screen.getByRole('region', { name: S['ask.hooksTitle']! })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/ai/rules']);
     expect(screen.getAllByText(S['ask.hooksBody']!)).toHaveLength(1);
   });
 

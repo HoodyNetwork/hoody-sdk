@@ -34,7 +34,7 @@ function snapOf(o: { bare?: boolean } = {}): Snapshot {
 interface Fake { eng: AskEngine; fork: ReturnType<typeof vi.fn> }
 function fake(o: { fork?: () => Promise<F.ForkOutcome>; journal?: boolean } = {}): Fake {
   const fork = vi.fn(o.fork ?? (async (): Promise<F.ForkOutcome> => ({ k: 'opened', sid: 'sess-9', k1: 'hx-1' })));
-  const eng = { activation: () => ({ journal: o.journal ?? true }), fork, chatRefOf: (sid: string) => ({ computer: 'atlas.1234', realm: 'global', sid }), record: { s: 's1' }, forkRows: () => [], checkFork: vi.fn() } as unknown as AskEngine;
+  const eng = { slot: { computer: '64b7f0aa11bb22cc33dd1234' }, activation: () => ({ journal: o.journal ?? true }), fork, chatRefOf: (sid: string) => ({ computer: 'atlas.1234', realm: 'global', sid }), record: { s: 's1' }, forkRows: () => [], checkFork: vi.fn() } as unknown as AskEngine;
   return { eng, fork };
 }
 function Host({ eng, snap }: { eng: AskEngine; snap: Snapshot }) {
@@ -77,7 +77,7 @@ describe('the Ask column\'s turn menu', () => {
     const router = await mount(f, snapOf());
     await fork(0);
     await waitFor(() => expect(router.state.location.pathname).toBe('/ai/c/sess-9'));
-    expect(router.state.location.search).toEqual({ computer: 'atlas.1234', realm: 'global' });
+    expect(router.state.location.search).toEqual({ computer: 'atlas.1234', realm: 'global', idend: '22cc33dd1234' });
   });
   it('a refused fork opens nothing and says why', async () => {
     const router = await mount(fake({ fork: async () => ({ k: 'refused', key: 'ask.forkChanged', reason: 'changed' }) }), snapOf());

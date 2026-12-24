@@ -12,5 +12,8 @@
   "termReason": "Die formatierte Ansicht einer E-Mail braucht einen Browser.",
   "termWhat": "formatierte Ansicht",
   "openReady": "Die E-Mail kann jetzt geöffnet werden.",
-  "openNow": "Öffnen"
+  "openNow": "Öffnen",
+  "showMore": "Mehr anzeigen",
+  "showLess": "Weniger anzeigen",
+  "expandView": "Ansicht vergrößern"
 }

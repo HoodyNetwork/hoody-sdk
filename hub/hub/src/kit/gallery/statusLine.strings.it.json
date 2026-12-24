@@ -4,5 +4,13 @@
   "s.starting": "Avvio dell'esecuzione…",
   "s.reading": "Lettura dell'elenco TODO…",
   "s.done": "L'esecuzione è iniziata.",
-  "again": "Ricomincia"
+  "again": "Ricomincia",
+  "a.title": "Riga di attività",
+  "a.next": "Stato successivo",
+  "a.sending": "Invio del messaggio…",
+  "a.working": "Al lavoro…",
+  "a.meta": "2 attività in corso",
+  "a.stop": "Ferma",
+  "a.waiting": "1 attività attende approvazione",
+  "a.offline": "Sei offline. Il lavoro potrebbe continuare sul computer."
 }

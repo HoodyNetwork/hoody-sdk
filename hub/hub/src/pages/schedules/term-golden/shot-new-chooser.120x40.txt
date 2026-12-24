@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New schedule                                                                         [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
@@ -16,7 +16,7 @@ On atlas ▾             │ │ Send a request to a web address on a timer.    
  Logs                  │ │ Run a script on a timer. You set the timer inside the script, in Scripts.                  │
  Tunnels               │ └────────────────────────────────────────────────────────────────────────────────────────────┘
  Notes                 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- AI                    │ │ Agent timer or loop                                                                        │
+ AI    Waiting for you │ │ Agent timer or loop                                                                        │
  VMs                   │ │ Ask your agent: "Schedule every morning at 8, check my backups and tell me if one failed". │
                        │ └────────────────────────────────────────────────────────────────────────────────────────────┘
                        │

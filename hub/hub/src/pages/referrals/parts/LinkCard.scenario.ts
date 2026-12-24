@@ -1,6 +1,6 @@
-// Behaviour contract of Your links (web and terminal): each code shows with its kind and the API's link byte for byte; a
-// blocked code shows its note and no link; the rules line and its link show while the account copies links; Share
-// material (the media kit link) shows only while the account copies links and a code has a link.
+// Behaviour contract of Your referral link and Your own codes (web and terminal): each code shows with its kind and the
+// API's link byte for byte; a blocked code shows its note and no link; the rules line and its link show while the account
+// copies links; the share material (the media kit link and its line) shows only while the account copies links and a code has a link.
 import strings from '../strings.en.json';
 import { scenarios } from '../../../kit/scenario-types';
 import type { Me } from '../logic';
@@ -10,6 +10,9 @@ const table = strings as Record<string, string>;
 const t = ((k: string, o?: Record<string, unknown>) => (table[k] ?? k).replace(/\{\{(\w+)\}\}/g, (_, x: string) => String(o?.[x] ?? ''))) as never;
 
 const LINK = 'https://cloud.example/auth/signup?ref=ALPHA7';
+/** The share material's line: "… for your posts" beside its link on the web, "… you can use when you share Hoody." over it
+ *  in the terminal. */
+const SHARE_LINE = /^Logos, banners and text (for your posts|you can use when you share Hoody\.)$/;
 const me = (codes: Me['codes']): Me => ({
   eligible: true,
   enrolled: true,
@@ -49,13 +52,12 @@ export default scenarios('LinkCard', LinkCard, {
       steps: [],
       expect: {
         nodes: [
-          { target: { role: 'heading', name: 'Your links' } },
+          { target: { role: 'heading', name: 'Your referral link' } },
           { target: { role: 'link', name: /signup\?ref=ALPHA7/ } },
           { target: { text: 'MYCODE' } },
           { target: { text: 'This code was blocked and no longer works.' } },
           { target: { text: 'Code rules' } },
-          { target: { role: 'heading', name: 'Share material' } },
-          { target: { text: 'Logos, banners and text you can use when you share Hoody.' } },
+          { target: { text: SHARE_LINE } },
           { target: { role: 'link', name: /^Media kit/ } },
         ],
       },
@@ -64,13 +66,13 @@ export default scenarios('LinkCard', LinkCard, {
       name: 'not earning: the codes alone, no rules line',
       props: { t, copy: false, noCustom: false, me: me([{ code: 'ALPHA7', kind: 'random', state: 'active', link: LINK }]) },
       steps: [],
-      expect: { nodes: [{ target: { role: 'heading', name: 'Your codes' } }, { target: { text: 'ALPHA7' } }, { target: { role: 'link', name: /signup\?ref=ALPHA7/ }, absent: true }, { target: { text: 'Code rules' }, absent: true }, { target: { role: 'link', name: /^Media kit/ }, absent: true }, { target: { text: 'Share material' }, absent: true }] },
+      expect: { nodes: [{ target: { role: 'heading', name: 'Your codes' } }, { target: { text: 'ALPHA7' } }, { target: { role: 'link', name: /signup\?ref=ALPHA7/ }, absent: true }, { target: { text: 'Code rules' }, absent: true }, { target: { role: 'link', name: /^Media kit/ }, absent: true }, { target: { text: SHARE_LINE }, absent: true }] },
     },
     {
       name: 'earning, but no code has a link (the only code is blocked): no share material',
       props: { t, copy: true, noCustom: false, me: me([{ code: 'ALPHA7', kind: 'random', state: 'blocked', link: null }]) },
       steps: [],
-      expect: { nodes: [{ target: { role: 'heading', name: 'Your links' } }, { target: { text: 'ALPHA7' } }, { target: { role: 'link', name: /^Media kit/ }, absent: true }, { target: { text: 'Share material' }, absent: true }] },
+      expect: { nodes: [{ target: { role: 'heading', name: 'Your referral link' } }, { target: { text: 'ALPHA7' } }, { target: { role: 'link', name: /^Media kit/ }, absent: true }, { target: { text: SHARE_LINE }, absent: true }] },
     },    {
       name: 'no codes of your own can be made: Your own codes still shows, with the plain unavailable line',
       props: { t, copy: true, noCustom: true, me: me([{ code: 'ALPHA7', kind: 'random', state: 'active', link: LINK }]) },

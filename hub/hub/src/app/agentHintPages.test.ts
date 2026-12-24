@@ -31,7 +31,8 @@ describe('agent hint: Schedules, Tunnels and Files', () => {
   });
 
   it('Files names the computer its first pane shows, never the shell\'s computer', () => {
-    // Pane A's listed row, else the id the link names (a computer past the list, which the pane reads by its id).
-    expect(view('files')).toMatch(/const paneA = panesOf\(search\)\.a;\s*const firstId = paneComputer\(computers\.rows \?\? \[\], paneA\)\?\.id \?\? paneA\.id;\s*const agentFacts = useAgentScopeFacts\(firstId \?\? null\);/);
+    // Pane A's listed row (for an older link only once the list proves it is the one), else the id the link names (a computer
+    // past the list, which the pane reads by its id).
+    expect(view('files')).toMatch(/const paneA = panesOf\(search\)\.a;\s*const firstId = paneNamed\(computers, paneA\)\?\.id \?\? paneA\.id;\s*const agentFacts = useAgentScopeFacts\(firstId \?\? null\);/);
   });
 });

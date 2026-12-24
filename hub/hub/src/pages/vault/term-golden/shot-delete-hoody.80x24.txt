@@ -1,19 +1,19 @@
- ≡  ▐━┓ HOODY  Vault                     ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Vault  ! AI needs you     ◆ All realms ▾  ● atlas ▾  [A]
  ‹ Vault  Esc
- hoody.realm-aliases   Used by Hoody · read-only                     ⧉ copy [⋯]
-
-          ┌──────────────────────────────────────────────────────────┐
- About thi│ ! This entry belongs to Hoody                      Esc × │
- Belongs t│ ──────────────────────────────────────────────────────── │ days ago
- ─────────│ This entry holds your realm nicknames. Deleting it loses │─────────
- Size     │ them: realms show their short ids again.                 │ days ago
- ─────────│                                                          │─────────
-          │                                [Cancel]  [Delete anyway] │
- Encryptio└──────────────────────────────────────────────────────────┘
-
+ hoody.realm-aliases   Used by Hoody · read-only                     [copy] [⋯]
  Value
- │ •••••••••••• (Not read yet) [Show value] [Copy value]
- ▸ How is the value read, and what about encrypted values?
+ │ •••••••┌──────────────────────────────────────────────────────────┐
+ ▸ How is │ ! This entry belongs to Hoody                      Esc × │
+          │ ──────────────────────────────────────────────────────── │
+          │ This entry holds your realm nicknames. Deleting it loses │
+ About thi│ them: realms show their short ids again.                 │
+ Belongs t│                                                          │
+ Size     │                                [Cancel]  [Delete anyway] │
+          └──────────────────────────────────────────────────────────┘
+ Encryption                          Not marked as encrypted
+
+
+
 
 
 

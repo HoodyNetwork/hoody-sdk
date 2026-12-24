@@ -10,7 +10,8 @@ import { useRealmCap } from '@core/realms';
 import type { PageManifest } from '@kit/page';
 import { HUB_LOCALE, localeName } from '@kit/locales';
 import { makeT, useStrings } from '@kit/strings';
-import { useShellData } from '../../shell/context';
+import { useComputerStateWord } from '@kit/data/ComputerRow.pure';
+import { shownStateOf, useShellData } from '../../shell/context';
 import { useRenameRealms } from '@kit/realmRename';
 import { realmHex } from './realmColour';
 import { navEntries } from '../../shell/nav';
@@ -115,6 +116,7 @@ function RealmMenu({ go }: { go: (to: string) => void }) {
 
 function ComputerMenu({ go }: { go: (to: string) => void }) {
   const t = useStrings(shellStrings);
+  const word = useComputerStateWord();
   const data = useShellData();
   const open = useOpenMenu() === 'computer';
   const page = usePageLink('computers');
@@ -124,16 +126,18 @@ function ComputerMenu({ go }: { go: (to: string) => void }) {
   const rows: Row[] = [];
   if (any && data.clearComputer) rows.push({ id: 'hub:all', label: t('top.computerAll'), checked: !data.computerId, run: () => data.clearComputer?.() });
   for (const c of data.computers) {
+    const state = shownStateOf(c);
     rows.push({
       id: c.id,
-      // The run state is a mark: ● running, ○ not running.
+      // The run state is a mark: ● running, ○ not running. Its word ends the row, after where the computer runs.
       // No country flag: its width differs between terminals (see Switchers.term.tsx).
-      label: `${c.running ? '●' : '○'} ${c.name}`,
-      // In the semantics tree the computer's name alone, its run state said in words.
+      label: `${(state ? state === 'running' : c.running) ? '●' : '○'} ${c.name}`,
+      // In the semantics tree the computer's name alone; the place and the state in words are its description.
       name: c.name,
-      state: t(c.running ? 'top.computerTipRunning' : 'top.computerTipNotRunning'),
       checked: c.id === data.computerId,
       ...(c.location ? { detail: c.location } : {}),
+      // At the row's end and never cut: a long name or place gives way to it.
+      ...(state ? { end: word(state) } : {}),
       run: () => data.setComputer?.(c.id),
     });
   }

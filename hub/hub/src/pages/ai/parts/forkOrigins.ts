@@ -12,6 +12,8 @@ export interface ForkAt {
   readonly computer: string;
   readonly realm: string;
   readonly sid: string;
+  /** The computer's id, for the new chat's link. */
+  readonly id?: string;
 }
 
 const MAX = 32;

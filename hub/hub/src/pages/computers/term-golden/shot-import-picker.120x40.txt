@@ -1,27 +1,27 @@
- ▐━┓ HOODY HUB                                               ◆ Lab ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                               ◆ Lab ▾  No computers yet ▾  [A]
  Home                  │ Add one of your computers to this realm                                              [× Close]
 ▌Computers             │ Pick a computer, then its realms: this one is already ticked, and it
  Files                 │ stays in any other realm you leave ticked.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  ( ) █ atlas
- Board                 │                                                                                        Running
- Demo                  │      In Personal
- Vault                 │  ( ) █ borealis
-                       │                                                                                        Running
-On this computer       │      In Acme client
- Programs              │  ( ) █ cedar
- Schedules             │                                                                                        Stopped
- Scripts               │      In Personal
- Logs                  │  ( ) █ ember
- Tunnels               │                                                                                         Failed
+ Domains               │  ( ) █ atlas                                                                         ● Running
+ Board                 │      In Personal
+ Demo                  │  ( ) █ borealis                                                                      ● Running
+ Vault                 │      In Acme client
+                       │  ( ) █ cedar                                                                         ● Stopped
+On this computer       │      In Personal
+ Programs              │  ( ) █ ember                                                                         ✗ Failed
+ Schedules             │      In Acme client
+ Scripts               │  ( ) █ fjord                                                                         ● Paused
+ Logs                  │      In no realm
+ Tunnels               │  ( ) █ granite                                                                       ● Running
  Notes                 │      In Acme client
- AI                    │  ( ) █ fjord
- VMs                   │                                                                                         Paused
-                       │      In no realm
-                       │  ( ) █ granite
-                       │                                                                                        Running
-                       │      In Acme client
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
                        │
                        │
 Account                │

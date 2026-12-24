@@ -1,11 +1,12 @@
 // The Bot page: talking to the Bot happens on the Activity tab, under its log. The Bot's own waiting approval is ONE card,
 // pinned above the tabs (the log draws none), and while it waits the composer says that sending declines it. Stop names the turn the
 // confirm first read; with no turn known it sends nothing.
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import page from './page';
 import S from './strings.en.json';
 import K from '@kit/agent/Conversation.strings.en.json';
+import V from '@kit/voice/Voice.strings.en.json';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const at = (extra = '') => `/bots?sel=${encodeURIComponent(CHIEF)}${extra}`;
@@ -38,9 +39,24 @@ describe('bots: talking to the Bot on the Activity tab', () => {
     expect(box).toHaveValue('');
   });
 
+  // The page hands Talk the failed refresh too (voice/TalkHost.test.tsx holds what Talk does with it).
+  it('after a failed refresh of the Bot, Talk waits as Send does, until the Bot is read again', async () => {
+    const { queryClient } = await renderPage(page, { state: 'idle', path: at() });
+    await screen.findByRole('textbox', { name: S['say.label'] });
+    const waits = () => screen.getByRole('button', { name: V['mic.label'] }).getAttribute('aria-disabled') === 'true';
+    expect(waits()).toBe(false);
+    const q = queryClient.getQueryCache().findAll().find((x) => x.queryKey[2] === 'view' && CHIEF in ((x.state.data as Record<string, unknown> | undefined) ?? {}));
+    expect(q, 'the Bot read').toBeDefined();
+    act(() => q!.setState({ ...q!.state, status: 'error', error: new Error('network'), fetchStatus: 'idle' }));
+    await waitFor(() => expect(waits()).toBe(true));
+    act(() => q!.setState({ ...q!.state, status: 'success', error: null, fetchStatus: 'idle' }));
+    await waitFor(() => expect(waits()).toBe(false));
+  });
+
   it('Stop opened on a running turn can be confirmed', async () => {
     await renderPage(page, { state: 'working', path: at() });
-    await userEvent.click(await screen.findByRole('button', { name: S['bot.stop'] }));
+    // On the Activity tab Stop is the activity line's, at its end.
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop Chief' }));
     const dlg = await screen.findByRole('alertdialog');
     expect(within(dlg).getByRole('button', { name: S['bot.stopGo'] })).toBeEnabled();
     expect(dlg).not.toHaveTextContent(S['bot.stopLater']);

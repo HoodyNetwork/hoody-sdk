@@ -16,7 +16,7 @@ On atlas ▾             │      ! worker                               ✗ Not
  Logs                  │      ! hoody-exec                           ✗ Not working          —                         ⋯
  Tunnels               │
  Notes                 │
- AI                    │  Questions
+ AI    Waiting for you │  Questions
  VMs                   │  ▸ What is a program, and what are Running programs and Apps?
                        │  ▸ What are the system programs, and is it safe to stop one?
                        │  ▸ What is the difference between Keep it and Run once?

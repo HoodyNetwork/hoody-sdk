@@ -4,5 +4,13 @@
   "s.starting": "Iniciando la ejecución…",
   "s.reading": "Leyendo la lista de pendientes…",
   "s.done": "La ejecución se inició.",
-  "again": "Volver a empezar"
+  "again": "Volver a empezar",
+  "a.title": "Línea de actividad",
+  "a.next": "Siguiente estado",
+  "a.sending": "Enviando tu mensaje…",
+  "a.working": "Trabajando…",
+  "a.meta": "2 tareas en curso",
+  "a.stop": "Detener",
+  "a.waiting": "1 tarea necesita aprobación",
+  "a.offline": "Estás sin conexión. El trabajo puede seguir en la computadora."
 }

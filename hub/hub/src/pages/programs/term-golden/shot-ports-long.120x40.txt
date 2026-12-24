@@ -10,13 +10,13 @@
  Vault                 │    Port             Program         Kind         Address              Aliases                █
                        │  ▌ 3000             node             Web         Open port 3000       humble-robin-h4fg2…   ⋯█
 On atlas ▾             │    4100             hoody-notes      Web         Open port 4100       —                     ⋯█
-▌Programs              │                      Hoody kit                                                               █
+▌Programs              │                      Hoody Kit                                                               █
  Schedules             │    5432             postgres         Other       No web address       —                      █
  Scripts               │    8001             node             Web         Open port 8001       customer-portal-st…   ⋯█
  Logs                  │    9229             node             Local only  Only inside atlas    —                      █
  Tunnels               │  2 ports Hoody uses itself are not shown.                                                    █
  Notes                 │                                                                                              █
- AI                    │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
+ AI    Waiting for you │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
  VMs                   │  Short addresses that point to a web port or a program. Each one can also                    █
                        │  open at a domain you own.                                                                   █
                        │    Alias                  Goes to                 Address                                    █

@@ -204,7 +204,9 @@
 
 .label {
   overflow: hidden;
+  padding-block: var(--label-pad);
   text-overflow: ellipsis;
+  text-box: var(--label-box);
   white-space: nowrap;
 }
 

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Vault                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Vault  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Vault  Esc
- deploy.notes                                      ⧉ copy [✎ Replace value] [⋯]
-
-
- About this entry
- Belongs to                    Personal   Updated                   19 days ago
- ──────────────────────────────────────   ─────────────────────────────────────
- Size                              44 B   Created                   22 days ago
- ──────────────────────────────────────   ─────────────────────────────────────
-
- Encryption                      Not marked as encrypted               Encrypt…
-
-
- Metadata
- owner                                                                      ops
- ──────────────────────────────────────────────────────────────────────────────
-
+ deploy.notes                                      [copy] [✎ Replace value] [⋯]
  Value
  │ •••••••••••• (Not read yet) [Show value] [Copy value]
  ▸ How is the value read, and what about encrypted values?
+
+
+ About this entry
+ Belongs to  Personal                     Updated     19 days ago
+ Size        44 B                         Created     22 days ago
+
+ Encryption                          Not marked as encrypted          Encrypt…
+
+
+ Metadata
+ owner  ops
+
+
+
+
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

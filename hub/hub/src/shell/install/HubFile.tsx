@@ -10,12 +10,12 @@
 import { Button, Dialog, LinkButton, Row, SettingRow, makeT } from '@kit';
 import { HUB_FILE_NAME, hubFileUrl } from '@core';
 import { useState } from 'react';
+import { HUB_REPO } from '../publicLinks';
 import strings from './Install.strings.en.json';
 
 const t = makeT(strings);
 
-/** The public repository the Hub's source ships in (the Hoody SDK's). */
-export const HUB_REPO = 'https://github.com/HoodyNetwork/hoody-sdk';
+export { HUB_REPO };
 /** The Hub's own folder in that repository. */
 export const HUB_SOURCE = `${HUB_REPO}/tree/main/hub`;
 

@@ -21,7 +21,7 @@ export const allow: PageAllow = {
     'widgets/OrderList.tsx overlay:home-customize-drawer': 1,
   },
   'layout.cssGap': {
-    'parts/home.module.css': 10,
+    'parts/home.module.css': 8,
     'parts/parts.module.css': 3,
   },
   'layout.explain': {
@@ -29,14 +29,23 @@ export const allow: PageAllow = {
   },
   'layout.explainGap': {
     'parts/Welcome.tsx': 2,
-    'parts/FirstSteps.tsx': 3,
+    // Needs you and the setup panel: drawn by view.tsx through FullLead (each lead part written once for the default Hub
+    // and a theme), whose map the rule does not follow, so it measures them as parts of their own (their join and map,
+    // the panel's one site), and counts FullLead's map in view.tsx instead.
+    'parts/NeedsYou.tsx': 2,
+    'parts/SetupPanel.tsx': 1,
     'parts/ShortcutsCard.tsx': 1,
     'parts/WidgetFrame.tsx': 1,
-    'view.tsx': 7,
+    // view.tsx (a theme's Home arrangement): 10 are the kit's <Composed> `arrangement` (7) and `blocks` (3) props,
+    // ids and block nodes the rule does not know; 4 are FullLead's map
+    // (Body's and Setup's lead parts, each walked twice), 2 the cards' map (Dashboard walked twice): HomePage draws Body
+    // at two sites, bare under a theme and inside the page without one (one site would move the default page's
+    // DashboardPage into Body and remount it when the load ends); the other 5 are as before (Needs you's join and map,
+    // How Hoody fits together's key and capture, the viewAll prop).
+    'view.tsx': 21,
     'widgets/WidgetCard.tsx': 1,
   },
   'layout.heading': {
-    'parts/FirstSteps.tsx': 2,
     'parts/FitsTogether.tsx': 1,
     'parts/NeedsYou.tsx': 1,
   },
@@ -47,7 +56,6 @@ export const allow: PageAllow = {
   },
   'layout.localChrome': {
     'parts/EmptyRealm.tsx': 1,
-    'parts/FirstSteps.tsx': 1,
     'parts/FitsTogether.tsx': 1,
     'parts/NeedsYou.tsx': 1,
     'view.tsx': 4,
@@ -83,13 +91,12 @@ export const allow: PageAllow = {
   },
   'ui.kitClass': {
     'parts/AskStrip.tsx': 2,
-    'parts/FirstSteps.tsx': 1,
     'parts/QuickActions.tsx': 2,
     'view.tsx': 3,
   },
   'ui.pageLook': {
-    'parts/home.module.css': 90,
-    'parts/parts.module.css': 7,
+    'parts/home.module.css': 85, // 84 -> 85: the icon's square in a tile takes the look's small corner (--r-1)
+    'parts/parts.module.css': 9, // 7 -> 9: a message on the page itself stands on the page's plate (--page-plate, --r-card), over the look's picture
     'widgets/widgets.module.css': 10,
   },
   'ui.rawControl': {

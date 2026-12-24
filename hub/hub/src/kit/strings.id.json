@@ -119,6 +119,7 @@
   "select.search": "Cari...",
   "select.more_other": "Ada {{count}} hasil lain yang cocok. Ketik untuk mempersempit daftar.",
   "faq.title": "Pertanyaan",
+  "faq.all": "Semua {{total}} pertanyaan",
   "faq.peek": "Jawaban",
   "upgrade.near": "Hampir habis: {{label}}",
   "upgrade.full": "Penuh: {{label}}",

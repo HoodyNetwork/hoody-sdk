@@ -285,7 +285,7 @@
   "acc.p.secretCloseGo": "Close",
   "perm.project.title": "Project",
   "perm.project.lede": "The project decides who can manage {{name}}: start and stop it, open its files, change these rules.",
-  "perm.project.open": "Open Projects",
+  "perm.project.open": "Open project",
   "perm.project.name": "Project",
   "perm.project.owner": "Owner",
   "perm.project.owner.you": "You",

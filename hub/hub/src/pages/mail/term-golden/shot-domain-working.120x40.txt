@@ -9,14 +9,14 @@
  Demo                  │     Usage               │ │ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━ │
  Vault                 │                         │ └──────────────────────────────────────────────────────────────────┘
                        │   Inboxes               │  ✓  Prove it's yours                                           Found
-On atlas ▾             │   Aada@hoody.email2     │  ✓  Sign email                                               2 found
- Programs              │   Awork@ada.hoody.ema…  │  ✓  Receive email                                            2 found
- Schedules             │   Oorders@hoodymail.t…  │
+On atlas ▾             │   A ada@hoody.email  2  │  ✓  Sign email                                               2 found
+ Programs              │   A work@ada.hoody.… 1  │  ✓  Receive email                                            2 found
+ Schedules             │   O orders@hoodymail.…  │
  Scripts               │                         │ Help with these records
  Logs                  │                         │ ▸ Can I remove the records later?
  Tunnels               │                         │ │ i Removing this domain is offered in All        [Show all realms]
  Notes                 │                         │ │   realms, as its mailboxes can be in any realm.
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │ Catch-all
                        │                         │ Email to a name on this domain that has no address of its own goes
                        │                         │ to one mailbox you choose.
@@ -27,9 +27,9 @@ On atlas ▾             │   Aada@hoody.email2     │  ✓  Sign email       
 Account                │                         │ Receives mail for names
  Plans & Billing       │                         │ without their own address.
  Referrals             │                         │
- Keys and tokens       │                         │ Accept any name on this domain  [□ off]
- API                   │                         │ Deliver mail for those names
- Notifications      26 │                         │ to the selected mailbox.
+ Keys and tokens       │                         │ Accept any name on this domain (catch-all)                  [□ off]
+ API                   │                         │ Deliver mail for those names to the selected mailbox.
+ Notifications      26 │                         │
  Account               │                         │
                        │                         │
  + Rent servers        │                         │

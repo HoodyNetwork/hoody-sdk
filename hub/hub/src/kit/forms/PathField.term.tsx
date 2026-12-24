@@ -1,8 +1,9 @@
 // PathField in the terminal: the path is typed after the root's label (drawn like the kit TextField, prefix "~/"; a combobox to a reader), and while the field
 // has focus the entries of the folder being typed are offered under it with the web's rules (pathPick.ts: dotfiles only
 // after a ".", folders first, nothing outside the root, at most PATH_MAX). ↓/↑ move through them, Enter picks one (a
-// folder opens its own entries next). Browse (the web's folder dialog) is a Handoff line to the web Hub. The host is
-// asked for one folder at a time through `read.want`, and told want(null) on leaving, unmount or lock. Enter and leaving
+// folder opens its own entries next), PageDown/PageUp move a list's height; past an end the key goes on, so the drawer
+// or page around the field still scrolls (the list is there whenever the field has the focus). Browse (the web's folder
+// dialog) is a Handoff line to the web Hub. The host is asked for one folder at a time through `read.want`, and told want(null) on leaving, unmount or lock. Enter and leaving
 // the field tell `onCommit`, as the web's box does; so does the field going away while it has the focus.
 import { gutterText, rowGround } from '@term/kit';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -94,6 +95,12 @@ export const PathField: typeof Web.PathField = ({ label, description, errorMessa
             onKey={(k) => {
               if ((k.name === 'down' || k.name === 'up') && shown.length > 0) {
                 setHi((h) => (k.name === 'down' ? Math.min(shown.length - 1, h + 1) : Math.max(-1, h - 1)));
+                return true;
+              }
+              if ((k.name === 'pagedown' || k.name === 'pageup') && !k.ctrl && !k.meta && !k.shift && shown.length > 0) {
+                const to = Math.min(shown.length - 1, Math.max(0, at + (k.name === 'pagedown' ? ROWS : -ROWS)));
+                if (at < 0 && k.name === 'pageup' || to === at) return false;
+                setHi(to);
                 return true;
               }
               if (k.name === 'return' || k.name === 'linefeed') {

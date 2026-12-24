@@ -35,7 +35,8 @@ export const TextButton: typeof Web.TextButton = ({ tone = 'default', busy, isDi
       // An aria-label names the button, as on the web ("Stop npm run dev" for one of several "Stop"s).
       sem={{ name: ariaLabel ? safeShown(ariaLabel) : typeof children === 'string' ? safeShown(children) : textOf(children), busy: busy || undefined }}>
       {({ focused }) => (
-        <Text colour={off ? 'faint' : tone === 'danger' ? 'danger' : 'blueText'} underline truncate {...focusInk(focused)}>
+        // Off reads as off without colour too: dim, and not underlined.
+        <Text colour={off ? 'faint' : tone === 'danger' ? 'danger' : 'blueText'} underline={!off} dim={off} truncate {...focusInk(focused)}>
           {busy ? '… ' : ''}
           {typeof children === 'string' ? safeShown(children) : children}
         </Text>
@@ -56,7 +57,7 @@ export const Link: typeof Web.Link = ({ href, onPress, isDisabled, children, aut
   return (
     <SoftPress off={isDisabled === true} soft={false} shrink autoFocus={autoFocus} onPress={() => { onPress?.(PRESS); if (/^https?:\/\//i.test(href)) openOutside(href, secret ? { shownAs: maskedLabel(href) } : {}); else if (href.startsWith('/auth/')) openOnWeb(href); else if (!secret && routed) go(href); }}
       sem={{ role: 'link', name: typeof shown === 'string' ? shown : textOf(shown) }}>
-      {({ focused }) => <Text colour={isDisabled ? 'faint' : 'blueText'} underline truncate {...focusInk(focused)}>{shown}</Text>}
+      {({ focused }) => <Text colour={isDisabled ? 'faint' : 'blueText'} underline={!isDisabled} dim={isDisabled} truncate {...focusInk(focused)}>{shown}</Text>}
     </SoftPress>
   );
 };

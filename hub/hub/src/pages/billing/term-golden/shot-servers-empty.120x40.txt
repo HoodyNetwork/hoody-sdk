@@ -16,7 +16,7 @@ On atlas ▾             │    New servers appear here as they are listed.
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

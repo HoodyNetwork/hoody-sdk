@@ -68,12 +68,17 @@ export function refusalReason(key: string): ForkReason {
   }
 }
 
-/** Builds the request to branch from a session or a specific turn. */
-export function forkBody(realm: unknown, container: unknown, parent: unknown, idx: number | null): L.ForkBody | null {
+/** The agent copies a Claude Code or Antigravity chat onto a Hoody model (a fork with `backend: "llm"`). An older one answers 400
+ *  bad_request, as it does for other reasons, and the words of an answer never reach this page (core errors): the name is the only way to tell. */
+export const ON_HOODY_CAP = 'fork_backend_llm';
+
+/** Builds the request to branch from a session or a specific turn. `on`: 'llm' continues the whole chat on a Hoody model. */
+export function forkBody(realm: unknown, container: unknown, parent: unknown, idx: number | null, on?: 'llm'): L.ForkBody | null {
   const base = L.createBody(realm, container);
   if (!base || !L.seg(parent)) return null;
   if (idx !== null && !(typeof idx === 'number' && Number.isSafeInteger(idx) && idx >= 0)) return null;
-  return { realm: base.realm, computer: base.computer, expected_binding: base.expected_binding, fork: parent as string, ...(idx !== null ? { fork_turn_idx: idx } : {}) };
+  if (on && idx !== null) return null;
+  return { realm: base.realm, computer: base.computer, expected_binding: base.expected_binding, fork: parent as string, ...(idx !== null ? { fork_turn_idx: idx } : {}), ...(on ? { backend: on } : {}) };
 }
 
 /** The turn boundaries of a transcript read: whole non-negative message indexes that never go back; anything else is not a reading. */
@@ -125,7 +130,7 @@ export function forkRefusal(e: unknown): { key: string; unknown: boolean } {
   }
   return { key: v.key ?? 'ask.failed', unknown: false };
 }
-/** Whether two stored fork origins are the same fork: the parent and the turn (and neither unreadable). */
-export function sameForkOrigin(a: { s: string; i: number | null; bad?: true } | undefined, b: { s: string; i: number | null; bad?: true } | undefined): boolean {
-  return !!a && !!b && !a.bad && !b.bad && a.s === b.s && a.i === b.i;
+/** Whether two stored fork origins are the same fork: the parent, the turn and the backend asked for (and neither unreadable). */
+export function sameForkOrigin(a: L.ForkOrigin | undefined, b: L.ForkOrigin | undefined): boolean {
+  return !!a && !!b && !a.bad && !b.bad && a.s === b.s && a.i === b.i && a.on === b.on;
 }

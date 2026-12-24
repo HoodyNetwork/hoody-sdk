@@ -2,7 +2,7 @@
 // string, so Back and deep links work everywhere. Pages use these hooks and the kit's Link;
 // they never import the router.
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import { useCallback, useContext } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef } from 'react';
 import { PageNavHoldContext } from './navhold';
 import { useLocationPart } from './navPart';
 
@@ -142,6 +142,34 @@ export function useLiveLocation(): () => LiveLocation {
     const l = router.parseLocation(router.history.location);
     return { pathname: l.pathname, searchStr: l.searchStr };
   }, [router]);
+}
+
+/**
+ * Hears each address once it has rendered and the router has put its kept scroll places back (its scroll restoration
+ * listens to the same event and subscribed first, as the router was made): for a page that opens its scroll at a place of
+ * its own. The call comes before the browser's scroll event for the router's move. `before` is called just ahead of the
+ * router's move (its onResolved, sent right before onRendered): what the scroll holds then is not the router's. Returns the
+ * subscribe, which returns the stop; the subscribe keeps its identity for the router's life, so an effect may depend on it.
+ * Says nothing while the shell keeps the page hidden (PageNavHold).
+ */
+export function useRouteRendered(): (on: () => void, before?: () => void) => () => void {
+  const router = useRouter();
+  const hold = useContext(PageNavHoldContext);
+  const latest = useRef(hold);
+  useLayoutEffect(() => {
+    latest.current = hold;
+  }, [hold]);
+  return useCallback(
+    (on: () => void, before?: () => void) => {
+      const shown = (f: () => void) => () => {
+        const held = latest.current; // Named: the terminal's graph reads `current.hidden` as the web page's own state.
+        if (!held?.hidden()) f();
+      };
+      const stops = [router.subscribe('onRendered', shown(on)), before && router.subscribe('onResolved', shown(before))];
+      return () => stops.forEach((stop) => stop?.());
+    },
+    [router],
+  );
 }
 
 /** The part of the path below a page's own path: '/computers/abc/ports' under '/computers' → ['abc', 'ports']. */

@@ -10,6 +10,25 @@
 
   /* Warm Hoody smoke canvas, white working surfaces, light smoke navigation. Elevation distinguishes overlays. */
   --hx-bg: #f1f0f0;
+
+  /* The still picture behind the page (shell/AppShell.module.css .main), drawn over --hx-bg: whole background layers, or
+     none, as here. A look that sets one lays a veil of its page ground over it, thick enough for the text that stands on
+     the page itself, and sets the clear one too: the same picture under a thinner veil, for a page whose manifest asks
+     for it (kit/page.ts `wallpaper`: Home). There, words that stand on the page below its head get --page-plate behind
+     them: the page ground again, invisible without a picture. Performance mode sets none; forced colours, print and
+     reduced data are the shell's. The drawings a look can name follow (a look's own sheet holds no url()); one that no
+     look in force names is never loaded. */
+  --page-wallpaper: none;
+  --page-wallpaper-clear: none;
+  --page-plate: transparent;
+  --lining-day: url("./assets/lining/day.svg");
+  --lining-night: url("./assets/lining/night.svg");
+
+  /* The same picture lit, for the band under the mouse on a page that shows the clear one (shell/BandLight.tsx): one
+     whole background layer in the picture's size and place, or none, as here and in Performance mode. */
+  --page-light: none;
+  --lining-day-lit: url("./assets/lining/day-lit.svg");
+  --lining-night-lit: url("./assets/lining/night-lit.svg");
   --hx-card: #fff;
   --hx-raised: #fff;
   --hx-fill: #eae9e8;
@@ -429,6 +448,11 @@
   --lh-box-small: 16px; /* --t-small, --t-mono: 12px text */
   --lh-box-heading: 24px; /* --t-heading: 18px text */
   --lh-box-offer: 42px; /* PlanCard's offer-first price (.offerPrice): 38px text */
+
+  /* A label beside an icon: its text-box and its padding-block, always the two together (base.css sets them where the
+     browser can trim a line to its capitals). */
+  --label-box: normal;
+  --label-pad: 0px;
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
@@ -471,6 +495,12 @@
   --t-stat: 650 22px/26px var(--font-head);
   --t-readout: 650 28px/32px var(--font-head);
   --t-price: 300 40px/44px var(--font-head); /* PlanCard's price only; the card adds tabular-nums */
+
+  /* The first screen of a new account: a look that needs them quieter sets its own (studio.css). */
+  --t-setup: var(--t-display); /* the setup card's one line (onboarding Arrival) */
+  --t-intro: var(--t-title); /* the intro panel's promise */
+  --t-card-lead: var(--t-stat); /* a lead card's title */
+  --t-step-now: var(--t-stat); /* the step in hand of a row of steps */
 
   /* ── Spacing (4 px base) ──────────────────────────────────── */
   --sp-0: 0;
@@ -536,6 +566,8 @@
   /* Widget `level`: the head, and the body as whole rows (a coarse pointer takes fewer, taller rows: the row's
      line sits under a touch-sized target). */
   --card-level-head: 69px;
+  --widget-row-h: 32px; /* one row of a widget's list (kit WidgetRow); a coarse pointer gets --ctl-h */
+  --widget-row-ctl: var(--btn-h-sm); /* a button inside such a row */
   --card-level-row: max(36px, calc(var(--touch-min) + var(--bw)));
   --card-level-rows: 9;
 
@@ -624,6 +656,13 @@
   );
   --r-1: 2px;
   --r-2: 2px;
+
+  /* The corner roles (the look's corner rule): every content container (a card, a frame, a plate, a FAQ well, a setting
+     group) reads --r-card; a floating shell (dialog, menu, popover) and a choice tile --r-2; a field, an ordinary
+     button, a chip --r-1; an accent action (the primary button, the floating action, the sidebar's current item)
+     --r-action, square in the default look and its control radius in a rounded look. An inner surface inset in another
+     (a selected segment, a switch thumb) takes the outer radius less the inset, never a token of its own. */
+  --r-action: var(--r-0);
   --r-pill: 999px;
   --r-round: 50%;
   --r-live: 50%; /* the AI list's Running mark: a dot in every look, never the square of the Needs you mark beside it (a look that squares --r-round keeps the two apart) */
@@ -1236,12 +1275,15 @@
   }
 }
 
-/* Performance mode (kit/perf.ts): no shadow and no motion. Placed after the dark theme with the same
+/* Performance mode (kit/perf.ts): no shadow, no motion and no picture behind the page. Placed after the dark theme with the same
    specificity, so it wins in both themes. Focus rings (--focus-ring*) stay: they are box-shadows too, but the only
    focus cue, so they are not in this list. A shadow token becomes a transparent zero shadow, never none: none is
    invalid inside a list, so a rule that adds a focus ring to a shadow (the toast's var(--sh-pop), var(--focus-ring))
    would lose its ring. */
 :root[data-hx-perf="on"] {
+  --page-wallpaper: none;
+  --page-wallpaper-clear: none;
+  --page-light: none;
   --sh-feature-top: 0 0 #0000;
   --sh-feature-plate: 0 0 #0000;
   --sh-2: 0 0 #0000;

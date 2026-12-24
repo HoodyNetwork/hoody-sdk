@@ -22,13 +22,16 @@ import { focusCard } from './focusCard';
 import { DecidedLine, GateCard } from './GateCard';
 import { JumpToNewest } from './JumpToNewest';
 import { NeedsBar } from './NeedsBar';
-import { Prose, ReplyBox, ReplyFooter } from './Reply';
+import { MessageCopy, Prose, ReplyBox, ReplyFooter } from './Reply';
 import { Author, SentText, useAgentName } from './SentMessage';
+import { sentCopy } from './SentMessage.pure';
 import { ResultRow } from './ResultRow';
 import { RetryDialog } from './RetryDialog';
 import { StepTrail } from './StepTrail';
 import { SummaryNote } from './SummaryNote';
-import { gateIdOf, isActive, type ActiveSource, type ConversationSource, type ConvBlock, type CreditLinks, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { gateIdOf, isActive, limitKeyOf, type ActiveSource, type ConversationSource, type ConvBlock, type CreditLinks, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { useApprovalHold } from './useApprovalHold';
+import { useGateArm } from './useGateArm';
 import { turnPhase, type TurnPhase } from './turnPhase';
 import { useWhy } from './why';
 import { useElapsedWords } from './elapsed';
@@ -120,17 +123,20 @@ function Block({ b, turnMenu, row, onReview, ownTime, moveRetry, onSwitchModel, 
       const actions = row ? rowActionsOn(b, row) : [];
       const on = moveRetry ? actions.filter(a => a !== 'retry') : actions;
       return (
-        <div className={s.userWrap}>
+        <div className={s.userWrap} data-copy-host="">
           <Author who="you" at={b.at} fallbackTime={b.area === 'recent' ? t('sv.earlier') : undefined} />
-          <div className={s.user}>
-            <SentText text={b.text} />
-            {b.files && b.files.length > 0 && (
-              <AttachList label={t('sv.attSent')} big>
-                {b.files.map((f) => (f.stored
-                  ? <StoredPicture key={f.id} id={f.stored} name={f.name} />
-                  : <AttachChip key={f.id} kind={f.kind} url={f.url} name={f.name} meta={f.gone ? t('sv.pic.none') : f.meta} />))}
-              </AttachList>
-            )}
+          <div className={s.userRow}>
+            <div className={s.user}>
+              <SentText text={b.text} />
+              {b.files && b.files.length > 0 && (
+                <AttachList label={t('sv.attSent')} big>
+                  {b.files.map((f) => (f.stored
+                    ? <StoredPicture key={f.id} id={f.stored} name={f.name} />
+                    : <AttachChip key={f.id} kind={f.kind} url={f.url} name={f.name} meta={f.gone ? t('sv.pic.none') : f.meta} />))}
+                </AttachList>
+              )}
+            </div>
+            <MessageCopy text={sentCopy(b.text, b.files?.map((f) => f.name))} at="beside" />
           </div>
           {/* The message's meta row: its state and actions (a failed turn's prompt was taken by the agent, so it has no note of its
               own: its actions still draw). When it was sent is in the author row above. */}
@@ -194,7 +200,7 @@ function Block({ b, turnMenu, row, onReview, ownTime, moveRetry, onSwitchModel, 
         );
       }
       const line = <p className={cx(s.line, s.outcome)} role={b.tone === 'info' ? undefined : 'note'}><Icon name="info" size="sm" className={s.outcomeMark} />{b.text}</p>;
-      return action ? <div className={s.recheck}>{line}{action}</div> : line;
+      return action ? <div className={recheck ? s.recheck : s.lineLink}>{line}{action}</div> : line;
     }
   }
 }
@@ -234,6 +240,8 @@ export interface SessionViewProps {
   onSwitchModel?: () => void;
   /** Destination for changing the current plan. */
   upgradeHref?: string;
+  /** The host's way on when the newest turn met its model's limit (ContinueOnHoody), drawn under the line that says so. */
+  limitOffer?: ReactNode;
   /** Conversation state and the operations available on it. */
   source: ConversationSource;
   /** Choose the component size for the available space. */
@@ -271,16 +279,20 @@ export type WorkWordKey = Extract<keyof typeof strings, `sv.work.${string}`>;
 export function workWord(phase: Exclude<TurnPhase, { k: 'idle' }>): WorkWordKey {
   if (phase.k !== 'working') return PHASE_WORD[phase.k];
   if (phase.doing === 'compacting') return 'sv.work.compacting';
+  // The host's own words are drawn in place of this one: one word for all of them, so the steady bar never holds an older line over them.
+  if (phase.on) return 'sv.work.thinking';
   if (phase.step) return 'sv.work.step';
   if (phase.writing) return 'sv.work.writing';
   if (phase.doing === 'thinking') return 'sv.work.thinking';
   return PHASE_WORD.working;
 }
 
-/** The host's Stop as the working bar and the Needs-you bar draw it: the pressed Stop keeps focus and refuses a second press. */
+/** The host's Stop as the working bar and the Needs-you bar draw it, a bare word at the bar's end (the bar is its frame), as on a
+ *  Bot's activity line: the pressed Stop keeps focus and refuses a second press. The icon is given only while it is busy, and the
+ *  loader takes its box: the dots then stand after the word, where a button without an icon draws them over it. */
 function StopButton({ stop }: { stop: ConvStop }) {
   const t = useStrings(strings);
-  return <Button variant="secondary" size="sm" chip={false} icon="stop" busy={stop.busy} onPress={stop.onPress}>{t('sv.work.stop')}</Button>;
+  return <Button variant="ghost" size="sm" icon={stop.busy ? 'stop' : undefined} busy={stop.busy} onPress={stop.onPress} aria-label={t('sv.work.stopName')} data-bare-words="">{t('sv.work.stop')}</Button>;
 }
 
 /** How long a running turn may plausibly be: a longer time, or one from a clock ahead of this one, is not the turn's and is not drawn. */
@@ -314,18 +326,20 @@ function WorkBar({ phase, stop, since, steps, mark, leaving }: { phase: BarPhase
   // When this page last saw the conversation change.
   const [seen, setSeen] = useState(() => ({ mark, at: Date.now() }));
   if (seen.mark !== mark) setSeen({ mark, at: Date.now() });
-  const words = t(workWord(phase));
+  // The host's own words stand for the whole run, and with them no count of the agent's own steps (two step numbers side by side).
+  const on = phase.k === 'working' ? phase.on : undefined;
+  const words = on ?? t(workWord(phase));
   const ran = since === undefined ? -1 : now - since;
   const elapsed = phase.k !== 'lost' && phase.k !== 'catching_up' && ran >= 0 && ran < TURN_MAX_MS ? time(ran) : null;
   const still = seen.mark === mark ? now - seen.at : 0;
   const quiet = EXPECTS_UPDATES.has(phase.k) && still >= QUIET_AFTER_MS ? t('sv.work.quiet', { time: time(still) }) : null;
-  const count = phase.k === 'working' && steps > 0 ? t('sv.work.stepN', { n: steps }) : null;
+  const count = phase.k === 'working' && !on && steps > 0 ? t('sv.work.stepN', { n: steps }) : null;
   return (
     <StatusSlot leaving={leaving} data-work-slot="">
     <div className={s.work} data-work-bar data-phase={phase.k}>
       <span className={s.workMark}>{phase.k === 'lost' ? <Icon name="info" size="sm" className={s.infoMark} /> : phase.k === 'waiting' ? <Icon name="clock" size="sm" className={s.infoMark} /> : <HoodyLoader size="md" />}</span>
       <div className={s.workBody}>
-        <span className={s.workWords} role="status">{words}</span>
+        <span className={cx(s.workWords, on && s.workOn)} role="status" title={on}>{words}</span>
         {phase.k === 'catching_up' && <span className={s.workStep}>{t('sv.work.catchingUpWhy')}</span>}
         {phase.k === 'working' && phase.doing === 'compacting' && <span className={s.workStep}>{t('sv.work.compactingWhy')}</span>}
         {(elapsed || count || quiet) && (
@@ -381,7 +395,7 @@ function retryPlacement(turn: readonly ConvBlock[], row: RowCtx) {
   const messages = turn.filter(b => b.k === 'user' && b.operation && rowActionsOn(b, row).includes('retry'));
   const [message] = messages;
   if (messages.length !== 1 || message?.k !== 'user') return undefined;
-  const failures = turn.filter(b => b.k === 'line' && !b.heading && b.tone === 'bad' && b.operation === message.operation);
+  const failures = turn.filter(b => b.k === 'line' && !b.heading && !b.run && b.tone === 'bad' && b.operation === message.operation);
   const [failure] = failures;
   return failures.length === 1 && failure ? { message, failure } : undefined;
 }
@@ -432,13 +446,16 @@ const wasAtEnd = (seen: { current: Seen }, el: HTMLElement) => {
 };
 
 /** Render saved history, current work and outstanding decisions. */
-export function SessionView({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref }: SessionViewProps) {
+export function SessionView({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref, limitOffer }: SessionViewProps) {
   const t = useStrings(strings);
   const why = useWhy();
   const agentName = useAgentName();
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
   // The gates that wait for the person: a decision on its way or of unknown outcome is not waiting (its card says so).
   const waiting = snap.gates.filter((g) => g.decision === null);
+  // One card gone and another in its place: a press meant for the first answers nothing.
+  const armed = useGateArm(snap.gates.map(gateIdOf).join(' '));
+  const holdOf = useApprovalHold(source);
   const scroller = useRef<HTMLDivElement>(null);
   const seen = useRef<Seen>({ sh: 0, ch: 0, top: 0 });
   // One rule: while the reader is at the end, the view follows ANY change at the end of the transcript (a new block, a
@@ -564,13 +581,16 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   // Show's card is the newest thing in the log (the one waiting card, drawn last) and Show brings all of it into view.
   const showIsNewest = waiting.length === 1 && snap.gates[snap.gates.length - 1] === waiting[0] && cardFits;
   // The host hands a Stop only while a turn can be stopped: with it the bar is never away, whatever else the snapshot says.
-  const read = turnPhase(snap, { stopping: !!stop?.busy && !stop.unknown });
+  // The source's own word counts beside the host's press: a Stop pressed in another view of this chat, or one whose answer is late.
+  const stopping = (!!stop?.busy && !stop.unknown) || snap.activity?.phase === 'stopping';
+  const read = turnPhase(snap, { stopping });
   const phase: TurnPhase = read.k === 'idle' && stop ? { k: 'working' } : read;
   // The working bar, steady: one element per run whose words change in place (steadyPhase.ts). The Needs-you bar takes its place
   // at once: one pinned row speaks at a time.
   const bar = useSteadyPhase<BarPhase>(!needsBar && phase.k !== 'idle' && (phase.k !== 'waiting' || !!stop) ? phase : null, workWord, needsBar);
   const row: RowCtx = { source, onTakeBack, takeBackFiles };
   const nothing = snap.blocks.length === 0 && snap.gates.length === 0;
+  const limitKey = limitKeyOf(snap.blocks);
   const drawn = queuedAfterCards(snap.blocks, snap.gates.length > 0);
   // A message queued while a card waits is drawn after the card, which on a small screen can be below the visible log (the card
   // came into view on arrival, so the reader is not at the end and the follow rule moves nothing). The newest one comes into view
@@ -606,11 +626,15 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   const arriving = (key: string) => arrive?.key === key ? '' : undefined;
   const gateCard = (g: GateEntry) => {
     const action = g.gate.kind === 'confirm' ? 'decide' : 'answer';
-    // The capability is the one truth: a card whose action is refused cannot act, whatever else the card knows, and says why.
-    const cap = source.can(action);
-    const unavailable = cap.ok ? undefined : why(cap);
+    // The capability is the one truth: a card whose action is refused cannot act, whatever else the card knows, and says why. It is
+    // asked for this very card: another card's state never speaks for it.
+    const cap = source.can(action, g.ref);
+    // While the turn that asks is being stopped its card takes no answer; a Stop that failed or has no answer gives it back.
+    // A helper's request outlives the turn: the Stop is not its own.
+    const ending = stopping && !g.helper;
+    const unavailable = !cap.ok ? why(cap) : ending ? t('sv.work.stopping') : undefined;
     // Checked again where the action is taken: the card may have been drawn before the facts changed.
-    const may = (a: 'decide' | 'answer' | 'check') => active && source.can(a).ok;
+    const may = (a: 'decide' | 'answer' | 'check') => active && source.can(a, g.ref).ok;
     const checkCap = source.can('check');
     // The attempt Stop tracking frees: the one there when the card is drawn (engine tok); the card asks first.
     const dismissTok = active ? (source as ActiveSource).canDismiss(g.ref) : false;
@@ -626,9 +650,11 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
         held={g.held}
         helper={g.helper ? { name: g.helperName ?? '' } : false}
         unavailable={unavailable}
+        hold={holdOf(cap)}
+        canStop={!!stop}
         typing={typing}
-        onDecide={(choice, reason) => { if (may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
-        onAnswer={(a) => { if (may(action)) void (source as ActiveSource).answer(g.ref, a); }}
+        onDecide={(choice, reason) => { if (!ending && armed() && may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
+        onAnswer={(a) => { if (!ending && armed() && may(action)) void (source as ActiveSource).answer(g.ref, a); }}
         onDecline={snap.facts.skipQuestion && action === 'answer' && snap.gates.length === 1 && !g.helper && may('answer') && source.can('followUp').ok
           ? (text) => (source as ActiveSource).send({ text, decline: g.ref })
           : undefined}
@@ -672,6 +698,7 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
                 : null,
               <div key={b.key} className={s.blk} data-k={b.k} data-saved-message={b.key.startsWith('saved-') || undefined} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} moveRetry={b === recovery?.message} /></div>,
               recovery && b === recovery.failure ? <div key={`recovery:${b.key}`} className={s.turnRecovery}><RowActions b={recovery.message} row={row} on={['retry']} /></div> : null,
+              limitOffer && b.key === limitKey ? <div key={`limit:${b.key}`} className={s.turnRecovery}>{limitOffer}</div> : null,
             ])}
           </section>;
         })}

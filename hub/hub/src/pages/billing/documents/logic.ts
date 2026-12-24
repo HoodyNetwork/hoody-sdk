@@ -853,10 +853,13 @@ export type StatusFilter = (typeof STATUS_FILTERS)[number];
 /** The sorts the list offers (a column id → the API's sort_by). */
 const SORTS: Readonly<Record<string, string>> = { number: 'invoice_number', issued: 'issue_date', amount: 'amount', kind: 'document_kind', status: 'status' };
 
+/** The most rows one read asks for: the API's own maximum, for the documents and for Past purchases. */
+export const LIST_MAX = 100;
+
 /** The list query for one view state: page, limit, sort, number search, kind and status, as the API takes them. The search
  *  text is only ever sent in the request; it never reaches the URL. */
 export function listQuery(o: { q: string; page: number; pageSize: number; sort?: string; kind?: string; status?: string }): Record<string, string> {
-  const out: Record<string, string> = { page: String(Math.max(1, Math.floor(o.page) || 1)), limit: String(o.pageSize) };
+  const out: Record<string, string> = { page: String(Math.max(1, Math.floor(o.page) || 1)), limit: String(Math.min(o.pageSize, LIST_MAX)) };
   const desc = o.sort?.startsWith('-') ?? true;
   const col = o.sort ? o.sort.replace(/^-/, '') : 'issued';
   out.sort_by = SORTS[col] ?? 'issue_date';

@@ -11,6 +11,7 @@ export default definePage({
   title: 'title',
   description: 'Welcome: your first computer\'s setup, available actions and a short tour of Hoody.',
   layout: 'canvas',
+  wallpaper: 'clear',
   screens: SCREENS,
   load: () => import('./view'),
   status: 'ready',

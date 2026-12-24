@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Buy a plan                                                                           [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,8 +7,8 @@
  Domains               │ │   We charged $10.00 to your wallet, but setting up your server failed. Give support this
  Board                 │ │   reference.
  Demo                  │
- Vault                 │ Reference                                                                          sub_…1f03 ⧉
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │ Reference  sub_…1f03 [copy]
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

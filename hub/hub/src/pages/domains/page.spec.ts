@@ -22,22 +22,40 @@ test('@search the search box narrows the domains and never writes ?q', async ({ 
 
 test('@filter a chip filters the domains and shows its value with ×', async ({ page }) => {
   await gotoHub(page, '/domains');
-  await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: strings['filter.status'] }).click();
-  await page.getByRole('menuitemradio', { name: strings['status.expired'], exact: true }).or(page.getByRole('menuitem', { name: strings['status.expired'], exact: true })).click();
+  // The list's toolbar keeps its chips behind one button, which names the required choice ("Filters · Current").
+  await page.getByRole('button', { name: `Filters · ${strings['show.current']}`, exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'Filters' });
+  await panel.getByRole('button', { name: strings['filter.status'] }).click();
+  await page.getByRole('menuitemradio', { name: strings['status.expired'], exact: true }).click();
   await expect(page).toHaveURL(/[?&]status=expired/);
+  await expect(panel.getByRole('button', { name: strings['filter.status'] }).first()).toContainText(strings['status.expired']); // reason: the chip; the second match is the chip's own Clear button, checked next
+  await expect(panel.getByRole('button', { name: `Clear ${strings['filter.status']}` })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
   await expect(dataRows(page)).toHaveCount(1);
   await expect(dataRows(page).first()).toContainText('borealis.shop');
 });
 
-test('@sort a column header sorts the domains and keeps ?sort', async ({ page }) => {
+test('@sort the Sort by menu sorts the domains both ways and keeps ?sort', async ({ page }) => {
   await gotoHub(page, '/domains');
-  const header = table(page).getByRole('columnheader', { name: strings['col.domain'] });
-  await header.getByRole('button').click();
-  await expect(page).toHaveURL(/[?&]sort=-?name/);
-  await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
-  const names = await dataRows(page).locator('td:first-child').allInnerTexts();
-  const sorted = [...names].sort(new Intl.Collator('en', { numeric: true, sensitivity: 'base' }).compare);
-  expect([names, [...names].reverse()]).toContainEqual(sorted);
+  await expect(dataRows(page).first()).toBeVisible();
+  // List rows have no column header to press: the toolbar's menu sorts. A row's name is the first word with a dot in it.
+  const names = async () => (await dataRows(page).allInnerTexts()).map((text) => /[\w-]+(?:\.[\w-]+)+/.exec(text)?.[0] ?? text);
+  const { compare } = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+  const choose = async (item: string) => {
+    await page.getByRole('button', { name: strings['sort.by'], exact: true }).click();
+    await page.getByRole('menuitemradio', { name: item, exact: true }).click();
+  };
+  const inOrder = (dir: 1 | -1) => expect.poll(async () => {
+    const got = await names();
+    return got.length === 25 && got.join() === [...got].sort((a, b) => dir * compare(a, b)).join();
+  }).toBe(true);
+  await choose(strings['col.domain']);
+  await expect(page).toHaveURL(/[?&]sort=name(?:&|$)/);
+  await inOrder(1);
+  await choose(strings['sort.desc']);
+  await expect(page).toHaveURL(/[?&]sort=-name(?:&|$)/);
+  await inOrder(-1);
 });
 
 test('@page the pager moves to page 2, keeps ?page and shows the next domains', async ({ page }) => {
@@ -104,14 +122,14 @@ test('find: each name gets its answer, and an available one opens its checkout w
   await expect(drawer.getByText('$2.99', { exact: true })).toBeVisible();
   // Then each year, and the ending's late renewal price.
   await expect(drawer.getByText('$39.99', { exact: true })).toHaveCount(2);
-  await expect(drawer.getByRole('button', { name: 'Buy for $2.99' }).last()).toHaveAttribute('aria-disabled', 'true');
+  await expect(drawer.getByRole('button', { name: 'Buy ada-labs.shop for $2.99' }).last()).toHaveAttribute('aria-disabled', 'true');
 });
 
 test('buy: the agreement accepted, Buy places the order and opens it; the domain lists it', async ({ page }) => {
   await gotoHub(page, '/domains/new?quote=ada-studio.com');
   const drawer = page.getByRole('dialog', { name: 'Buy ada-studio.com' });
   await drawer.getByText(strings['buy.agree']).click();
-  await drawer.getByRole('button', { name: 'Buy for $18.99' }).last().click();
+  await drawer.getByRole('button', { name: 'Buy ada-studio.com for $18.99' }).last().click();
   await expect(page).toHaveURL(/\/domains\/orders\/e1[0-9a-f]{22}/);
   await expect(page.getByText(/^ada-studio\.com is yours until /)).toBeVisible();
   await page.getByRole('link', { name: 'Open ada-studio.com' }).click();

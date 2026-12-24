@@ -120,6 +120,15 @@ describe('schedules: the page while the computer list is not known', () => {
     expect(screen.queryByText(strings['st.title.noComputer'])).toBeNull();
   });
 
+  it.each(['no-computer', 'computers-unknown', 'stopped'])('%s: the shared state of the other pages, not the frame of the list', async (state) => {
+    await renderPage(page, { state });
+    // The loading page has the page's title alone and is replaced: wait for the state's own title under it first.
+    await waitFor(() => expect(screen.getAllByRole('heading').length).toBeGreaterThan(1), { timeout: 8000 });
+    expect(screen.getByRole('heading', { level: 1, name: strings.title })).toBeInTheDocument();
+    // The list pane is a region with the page's name (kit ListDetailPage).
+    expect(screen.queryByRole('region', { name: strings.title })).toBeNull();
+  });
+
   it('still says "No computer selected" once the list is known and nothing is chosen', async () => {
     await renderPage(page, { state: 'no-computer' });
     expect(await screen.findByText(strings['st.title.noComputer'])).toBeInTheDocument();

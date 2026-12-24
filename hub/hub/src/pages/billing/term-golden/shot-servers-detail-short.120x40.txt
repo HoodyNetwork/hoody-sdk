@@ -16,24 +16,24 @@ On atlas ▾             │  Term                                              
  Logs                  │  One-time setup                                                                           $49█
  Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Notes                 │  Total first payment                                                                     $228█
- AI                    │  Monthly rates compare 30 days of rental. You pay for the full term up front.
- VMs                   │  The setup fee is paid once. Renewals cost the rental only.
-                       │  Left in stock                                                                              1
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Delivery  Instant delivery*: Usually ready in 5 seconds to 60 minutes. If it takes longer
-                       │            than 60 minutes, you get a voucher. Then about 15 minutes of setup.
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
+ AI    Waiting for you │  Billed every 30 days.                                                                       █
+ VMs                   │  The setup fee is paid once. Renewals cost the rental only.                                  █
+                       │  Left in stock  1                                                                            █
+                       │  Delivery       Instant delivery*: Usually ready in 5 seconds to 60 minutes. If it takes
+                       │                 longer than 60 minutes, you get a voucher. Then about 15 minutes of setup.
                        │
-Account                │  CPU                Memory      Storage                            Bandwidth
-▌Plans & Billing       │  32 / 64            256 GB      19.84 TB                           1 Gbit/s
- Referrals             │  cores / threads    DDR4 ECC    2 × 1.92 TB NVMe + 2 × 8 TB HDD    Unlimited traffic
- Keys and tokens       │
+                       │  CPU                Memory      Storage                            Bandwidth
+                       │  32 / 64            256 GB      19.84 TB                           1 Gbit/s
+Account                │  cores / threads    DDR4 ECC    2 × 1.92 TB NVMe + 2 × 8 TB HDD    Unlimited traffic
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  Full hardware details
  API                   │
- Notifications      26 │  Full hardware details
- Account               │
-                       │  Processor
- + Rent servers        │  Geekbench multi-core                                                                  56,000
- Guide                 │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │  Processor
+ Account               │  Geekbench multi-core  56,000
+                       │
+ + Rent servers        │
+ Guide                 │  Memory
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  $228 for 30 days                                                          ! You're $213 short
 hub.example.test       │                                                                [Add funds]   Rent this server

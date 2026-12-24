@@ -35,6 +35,18 @@ describe('errorWords', () => {
     expect(strings['err.computerExpired']).toMatch(/delete it/);
     expect(key({ pending: true, status: 409, code: 'COMPUTER_EXPIRED' })).toBe('err.pending');
   });
+  // A restore refused because the computer gives a shared folder (409 COMPUTER_SHARES_FOLDERS): that nothing was
+  // restored, why, and both ways on, never "it changed in the meantime"; a pending outcome still wins. The code is
+  // put in here as core keeps it once a route declares it (the snapshots tab's restore does).
+  it('a restore refused for a shared folder says nothing was restored, why and what to do', () => {
+    const refused = (over: Partial<ErrorInfo> = {}) => errorWords({ ...info({ status: 409 }), code: 'COMPUTER_SHARES_FOLDERS', ...over }).key;
+    expect(refused()).toBe('err.computerSharesFolders');
+    expect(refused({ outcome: 'pending' })).toBe('err.pending');
+    expect(ERROR_WORD_KEYS).toContain('err.computerSharesFolders');
+    const words = (strings as Record<string, string>)['err.computerSharesFolders'];
+    expect(words).toMatch(/^Nothing was restored: this computer shares a folder/);
+    expect(words).toMatch(/Make a new computer from the snapshot\. Or turn off sharing, wait.*take a new snapshot.*then restore the earlier one\.$/);
+  });
   // API maintenance (503 API_MAINTENANCE): its own words whether the call was answered or a refresh before it was
   // (not_sent); a plain 503 keeps the server words, and a pending outcome still wins.
   it('the Hoody under maintenance says so, answered or unsent', () => {

@@ -4,7 +4,7 @@
   "place": "Comptes de",
   "place.realm": "Cet espace",
   "place.global": "Global",
-  "place.globalOff": "L’accès partagé ne s’étend pas à Global.",
+  "place.globalOff": "Cette session ne donne pas accès à Global.",
   "place.globalOk": "Global s’applique aux dossiers hors espace.",
   "place.globalNote": "Comptes pour les dossiers hors espace.",
   "place.inRealm": "cet espace",

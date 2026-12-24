@@ -1,6 +1,11 @@
-// The checkout of one available name (Find's "See the price"): how many years, whose name it is registered in, auto-renew,
+// The checkout of one available name (Find's "See the price"), in the shared purchase look (BuyPrice.tsx): how many years,
+// auto-renew, whose name it is registered in,
 // the agreement, then the total and what the wallet says, and Buy. Everything the person chose is what is sent; the total
 // they saw is the most it may charge (max_charge_cents), so a price that moved is refused, never charged.
+//
+// A wallet that doesn't cover it is said right under the term, above the owner's details, so a buyer adds funds before
+// typing them. Typed details are kept only on this form (never in the address or in storage): once there are some, Add
+// funds opens in a new tab and the form stays.
 //
 // One idempotency key per checkout, made when it opens and kept while its choices stay: a press repeated (a double click,
 // a retry after a lost answer) sends the same key, and the API answers the first order without charging again. A refusal
@@ -10,23 +15,26 @@
 //
 // Buying switched off (limits purchase_enabled false): the price shows and Buy stays off with a neutral sentence. The
 // terminal and the standalone Hub buy nothing: they say where (money.tsx).
-import { capture, commerce, newKey, sendProved } from '@core';
+import { capture, commerce, sendProved } from '@core';
 import {
-  Band, Button, CellLines, Checkbox, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, Stack, Switch, TextButton, formatDate, useSearch, useSearchParam, useStrings,
+  Band, Button, CellLines, Checkbox, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, LinkButton, PageLinkTo, ReasonLine, RowNote, Select, SettingGroup, SettingRow, Stack, Switch, TextButton, focusSection, formatDate, useGo, usePageLink, useSearch, useSearchParam, useStrings,
 } from '@kit';
+import linkStrings from '@kit/controls/Link.strings.en.json';
 import { Amount } from './Collection';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { links as billingLinks } from '../../billing/links';
 import { links } from '../links';
 import { contactLimits, firstProblem, mergeProblems, withoutOptionalPostcode } from '../contactChecks';
-import { buyKey, buyReads, buyResendable, invalidate, useContacts, useLimits, useNameRow, usePrivacyDefault, useQuote, useTlds, useWrite, type BuyIdent, type BuyVars } from '../data';
+import { buyKey, buyMade, buyReads, buyResendable, invalidate, resendOf, useContacts, useLimits, useNameRow, usePrivacyDefault, useQuote, useSentElsewhere, useTlds, useWrite, type BuyIdent, type BuyVars } from '../data';
 import {
   EMPTY_CONTACT, byHandle, cents, contactHandle, noLateRenewal, contactProblems, privacyOf, tldFor, type Accepted, type CheckResult, type Contact, type ContactField, type ContactFields, type Owner,
 } from '../logic';
 import strings from '../strings.en.json';
-import { RefusalBand, ThenPrice, formatDay, heldFor, refusalText, useRefusal, type T } from './common';
+import { AgreementBox } from './agreement';
+import { RefusalBand, ThenPrice, formatDay, heldFor, refusalText, useAcceptance, useFocusHandOff, useRefusal, type T } from './common';
+import { BuyName, BuyPrice, useBuyLabel, useBuyParts } from './BuyPrice';
 import { OwnerFields, useOwnerPrefill, usePrefillEmpty, withPrefill } from './ContactForm';
-import { FundsPress } from './funds';
+import { FundsPress, fundsBeside } from './funds';
 import { MoneyElsewhere, moneyHere } from './money';
 
 /** The register refusals the API raises only after it found no earlier answer for the key (after its replay probe): one
@@ -37,7 +45,8 @@ const RECORDED_BUY: ReadonlySet<string> = new Set([
   'DOMAIN_NAME_INVALID', 'DOMAIN_CONTACT_REQUIRED', 'DOMAIN_CONTACT_INVALID', 'REGISTRATION_AGREEMENT_REQUIRED', 'DOMAIN_NAME_REVIEW_REQUIRED',
   'DOMAIN_NOT_AVAILABLE', 'DOMAIN_PREMIUM_UNSUPPORTED', 'DOMAIN_PAYMENT_DISPUTE_OPEN', 'REGISTRATION_MODE_UNAVAILABLE',
 ]);
-/** A refusal the API records under its key (every 4xx but 429): the next press needs a new key. */
+/** A definite refusal (every 4xx but 429), not a passing failure. The API records a purchase's one under its key: the
+ *  next press needs a new key. */
 const recorded = (status: number | undefined): boolean => status !== undefined && status >= 400 && status < 500 && status !== 429;
 /** The owner choice of a saved contact: its label, then what the registration will carry as far as this session may see
  *  it (the person's name, the organisation, the masked email), so the buyer sees whose details go to the registry. */
@@ -52,11 +61,21 @@ const keptChoices = (co: string | undefined): { years?: number; ar?: boolean; wp
   const m = co ? /^(\d{1,2})-([01])(?:-w([01]))?-(.+)$/.exec(co) : null;
   return m ? { years: Number(m[1]), ar: m[2] === '1', ...(m[3] !== undefined ? { wp: m[3] === '1' } : {}), owner: m[4] } : {};
 };
+/** The choices this name's checkout was left with for Billing (core's resume record: this account, this tab, 24 h): the
+ *  browser's Back from there opens the checkout without them in its address. Undefined: it was not left that way. */
+const leftWith = (name: string): string | undefined => {
+  const r = commerce.readBuyResume();
+  if (!r || !('domain' in r)) return undefined;
+  const at = new URL(r.domain, 'http://hub.invalid/');
+  return at.pathname === '/domains/new' && at.searchParams.get('quote') === name ? (at.searchParams.get('co') ?? undefined) : undefined;
+};
 /** The API's contact field names, as the form's fields (a refusal names one). */
 const FIELD_OF_API: Readonly<Record<string, ContactField>> = {
   first_name: 'firstName', last_name: 'lastName', organization: 'organization', email: 'email', phone: 'phone', address1: 'address1', address2: 'address2',
   city: 'city', state: 'state', postal_code: 'postalCode', country: 'country',
 };
+/** The states in which a row of the account holds its name (the others: it never got it, or has it no more). */
+const HOLDS_NAME: ReadonlySet<string> = new Set(['pending', 'active', 'expired', 'redemption', 'pending_delete']);
 /** A held send of this name. */
 const ofName = (name: string) => (identity: unknown): boolean => (identity as { n?: unknown } | null)?.n === name;
 
@@ -70,13 +89,22 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   result: CheckResult; availability?: 'ok' | 'gone' | 'unknown'; recheck?: { run: () => void; busy: boolean }; onClose: () => void; onDone: (orderId: string | null) => void;
 }) {
   const t = useStrings(strings);
+  const buyLabel = useBuyLabel();
+  const parts = useBuyParts();
+  const tLink = useStrings(linkStrings);
   const name = result.name;
   const limits = useLimits();
   const tlds = useTlds();
   const contacts = useContacts();
   // The order was made (answered, or proved by a read): what it changed is read again (the name is taken now, the wallet
   // lower), then the opener opens it.
+  const done = useRef(false);
+  // Made, and its page about to open: Buy stays off until this panel is gone.
+  const [made, setMade] = useState(false);
   const onDone = (orderId: string | null) => {
+    if (done.current) return;
+    done.current = true;
+    setMade(true);
     void invalidate(buyReads);
     opened(orderId);
   };
@@ -96,10 +124,13 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   // Back from Add funds: the choices made before it (the agreement is asked again; the quote is read again).
   const search = useSearch();
   const [, setCo] = useSearchParam('co');
-  const [kept] = useState(() => keptChoices(search.co));
+  const go = useGo();
+  const fundsServed = usePageLink('billing') !== null;
+  const [returned] = useState(() => search.co ?? leftWith(name));
+  const [kept] = useState(() => keptChoices(returned));
   useEffect(() => {
-    if (search.co === undefined) return;
-    setCo(undefined, { replace: true });
+    if (returned === undefined) return;
+    if (search.co !== undefined) setCo(undefined, { replace: true });
     void invalidate(['quote']);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the return
   }, []);
@@ -119,7 +150,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   const privacyStart = usePrivacyDefault(privacy !== null);
   const whoisOn = privacy === false ? false : (heldIdent?.wp ?? wpPick ?? privacyStart.data ?? true);
   const [publicOk, setPublicOk] = useState(false);
-  const [agreed, setAgreed] = useState(false);
+  const agreeBox = useRef<HTMLDivElement>(null);
   const alive = useRef(true);
   useEffect(() => () => {
     alive.current = false;
@@ -127,7 +158,10 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   const chosenYears = heldIdent?.y ?? picked;
   const years = chosenYears !== null && chosenYears >= minYears && chosenYears <= Math.max(minYears, maxYears) ? chosenYears : minYears;
   const quote = useQuote(ready ? { name, years } : null);
-  const q = quote.data;
+  // A price for another number of years than the one shown is not this purchase's price: as if none was read.
+  const q = quote.data?.years === years ? quote.data : undefined;
+  // The agreement the price read names (null: none).
+  const agreementUrl = q && (q.agreementUrl ?? null);
   // A priced name whose ending the kept catalogue doesn't list yet (enabled since it was read): the catalogue is read
   // again once, and Buy waits for it (its privacy choice comes from that row).
   const [catalogueAsked, setCatalogueAsked] = useState<string | null>(null);
@@ -143,17 +177,16 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   // The default contact; none (the account has contacts but no default): the buyer picks one, never the first by itself.
   const defaultPick = saved ? (saved.find((c) => c.isDefault)?.id ?? (saved.length > 0 ? null : 'new')) : contacts.error ? 'new' : null;
   const keptPick = kept.owner && kept.owner !== 'new' && saved ? (byHandle(saved, kept.owner, (c) => contactHandle(c, saved))?.id ?? null) : null;
-  const ownerPick = heldIdent ? heldIdent.c : (pick ?? keptPick ?? defaultPick);
-  // The owner as shown: the pick and, for a saved contact, the revision read (its updated_at).
-  const ownerShown = ownerPick === null ? null : `${ownerPick}@${saved?.find((c) => c.id === ownerPick)?.updatedAt ?? ''}`;
-  // The owner changed (another pick, or the same contact read again with other details): the agreement is asked again
-  // for the owner now shown.
-  const shownOwner = useRef(ownerShown);
-  useEffect(() => {
-    if (shownOwner.current === ownerShown) return;
-    if (shownOwner.current !== null && !last) setAgreed(false);
-    shownOwner.current = ownerShown;
-  }, [ownerShown, last]);
+  // A contact picked here and deleted since is nobody: the buyer picks again, never the default one by itself.
+  const pickGone = pick !== null && pick !== 'new' && saved !== undefined && !saved.some((c) => c.id === pick);
+  // Back from Add funds with a saved contact that is not found any more (renamed or deleted meanwhile): nobody is chosen,
+  // never the default in its place; the buyer picks again. "none" is a checkout that had no owner yet.
+  const keptGone = !heldIdent && pick === null && saved !== undefined && kept.owner !== undefined && kept.owner !== 'new' && kept.owner !== 'none' && keptPick === null;
+  const ownerPick = heldIdent ? heldIdent.c : pickGone || keptGone ? null : (pick ?? keptPick ?? defaultPick);
+  // The owner as shown: a saved contact with the revision read (its updated_at), or the details as typed. Another one is
+  // asked the agreement again; a held send keeps what it was sent with.
+  const ownerShown = ownerPick === null ? null : ownerPick === 'new' ? `new@${JSON.stringify(fields)}` : `${ownerPick}@${saved?.find((c) => c.id === ownerPick)?.updatedAt ?? ''}`;
+  const { agreed, can: canAgree, accept } = useAcceptance({ owner: ownerShown, url: agreementUrl, settled: q !== undefined && !quote.isFetching && !quote.error && !catalogueGap, kept: last !== null || buy.running });
   // The saved owner was changed after it was shown: until its new details are read, the agreement can't be given.
   const [recovering, setRecovering] = useState(false);
   // The row of this name the account has now (a failed try, an ended row), or none: a lost answer is proved by a new one.
@@ -165,6 +198,45 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   const sent = useRef(new Map<string, BuyVars>());
   const pressing = useRef(false);
   const refusal = useRefusal();
+  // "Wait for its answer" (a press refused because that order was out) goes once the answer is here.
+  const clearBusy = () => {
+    if (refusal.shown?.r.code === 'BUSY') refusal.clear();
+  };
+  // Refused because the name is already this account's (bought in another browser, or by someone else with it): the
+  // sentence that says so. `looking`: the name's row is being read to know it, and Buy waits.
+  const [taken, setTaken] = useState<string | null>(null);
+  const [looking, setLooking] = useState(false);
+  const lookBack = async (order: BuyIdent) => {
+    clearBusy();
+    setLooking(true);
+    const row = await prior.refetch();
+    if (!alive.current) return;
+    setLooking(false);
+    // Also a name that is this account's now though that order can't be proved (no row was known at its press): it opens.
+    if (!row.error && row.data && (buyMade(order, row.data) || row.data.status === 'pending' || row.data.status === 'active')) return onDone(null);
+    void invalidate(buyReads);
+  };
+  // An order for this name that is out from elsewhere (another tab, this page before it was loaded again): Buy waits for
+  // its answer, never beside it. Ended without a hold: the name's row says whether it was made, and then opens it.
+  const out = useSentElsewhere<BuyIdent>(buy as never, ofName(name), (k) => sent.current.has(k), {
+    onEnded: (order) => void lookBack(order),
+    onLost: (h) => {
+      clearBusy();
+      void buy.check(h).then((proved) => {
+        if (proved && alive.current) onDone(null);
+      });
+    },
+  });
+  // A held order that leaves without this checkout's own answer or Stop tracking (`settled`): another tab proved it,
+  // repeated it with success, had its refusal answered, or stopped tracking it. The name's row says which.
+  const settled = useRef(new Set<string>());
+  const lastHeld = useRef(last);
+  useLayoutEffect(() => {
+    const was = lastHeld.current;
+    lastHeld.current = last;
+    if (was && !last && !settled.current.has(was.hold)) void lookBack(was.identity as BuyIdent);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the held order leaves
+  }, [last?.hold]);
   const [shown, setShown] = useState(false);
   const [presses, setPresses] = useState(0);
   const [again, setAgain] = useState(false);
@@ -218,20 +290,27 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   // last one stays on screen until then).
   // What the person still has to give, after the price and the limits: the owner (and one the ending can take), the WHOIS
   // note of an ending without privacy, the agreement.
-  const choicesOff = ownerPick === null ? t('buy.off.owner')
+  const choicesOff = ownerPick === null ? t(saved ? 'buy.owner.pick' : 'buy.off.owner')
     : ownerRule ? t('buy.off.ownerRules')
       : privacy === false && !publicOk ? t('buy.off.publicWhois')
         : !agreed || recovering ? t('buy.off.agree')
           : undefined;
   // No price: the reads before it failed, or the price read is done and gave none (while it is being read: "Getting").
-  const reading = !ready || quote.isPending || quote.isFetching || (catalogueGap && (catalogueAsked !== name || tlds.isFetching));
+  const reading = !ready || quote.isPending || quote.isFetching || looking || made || (catalogueGap && (catalogueAsked !== name || tlds.isFetching));
   const noPrice = ((limits.error ?? tlds.error) && !ready) || (!reading && (!q || quote.error || catalogueGap));
-  const off = last ? (resend ? undefined : t('buy.off.held'))
+  // The price is said only where it can be bought at: not while the catalogue doesn't list the ending (nothing here says
+  // a price and, beside it, that none is known).
+  const priced = q !== undefined && !quote.error && !catalogueGap;
+  const off = out ? parts.out
+    : last ? (resend ? undefined : t('buy.off.held'))
+    : taken !== null ? taken
     : availability !== 'ok' ? (availability === 'gone' ? t('buy.off.gone') : t('buy.off.recheck'))
       : noPrice || reading || !q ? (noPrice ? t('buy.off.noPrice') : t('buy.off.price'))
       : dayFull || heldFull ? (dayFull ? t('buy.off.dayFull', { max: lim!.registrationsDay!.max ?? 0 }) : t('buy.off.heldFull', { max: lim!.domainsHeld!.max ?? 0 }))
         : q.coverage === 'covers_nothing' ? t('buy.off.wallet')
           : choicesOff;
+  // As the button and the footer say it: marked fields come before the agreement (correcting one asks it again).
+  const offSaid = off === t('buy.off.agree') && shown && fix && !last ? t('contact.fixFields') : off;
 
   /** One send: done goes to the order; a refusal stays here and says why; a lost answer is held with its choices. */
   const send = async (vars: BuyVars) => {
@@ -248,6 +327,8 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       }
       const sameKey = held.filter((h) => (h.identity as BuyIdent).key === vars.key);
       if (r.outcome === 'done') {
+        setMade(true);
+        for (const h of sameKey) settled.current.add(h.hold);
         for (const h of sameKey) await buy.settle(h);
         return onDone((r.data as Accepted | null | undefined)?.order.id ?? null);
       }
@@ -259,15 +340,29 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       // The same key's refusal, recorded by the API at the first try and answered again now: that first try is settled
       // (it was refused before any charge), the form opens again and the next press is a new order with a new key.
       if (r.outcome === 'failed' && !r.cancelled && vars.key === heldIdent?.key && r.code !== undefined && RECORDED_BUY.has(r.code)) {
+        for (const h of sameKey) settled.current.add(h.hold);
         for (const h of sameKey) await buy.settle(h);
       }
       if (r.outcome === 'failed' && !r.cancelled && recorded(r.status)) setKey(buyKey());
       // The price moved or the wallet is short: the quote is read again, once (the new total shows before the next press).
       if (r.outcome === 'failed' && !r.cancelled && (r.code === 'CHARGE_EXCEEDS_MAX' || r.code === 'INSUFFICIENT_BALANCE')) void quote.refetch();
+      // Not available: perhaps because it is this account's already (this browser's lock on the name reaches no other one).
+      // The name's own row says so; no row, or no answer, leaves the refusal's own sentence.
+      if (r.outcome === 'failed' && !r.cancelled && r.code === 'DOMAIN_NOT_AVAILABLE') {
+        setLooking(true);
+        const row = await prior.refetch();
+        if (!alive.current) return;
+        setLooking(false);
+        if (!row.error && row.data && HOLDS_NAME.has(row.data.status)) {
+          const text = parts.mine(name, row.data.status === 'pending');
+          setTaken(text);
+          return refusal.show({ title: t('buy.failed', { name }), r, text, go: { label: parts.open, onPress: () => onDone(null) } });
+        }
+      }
       // Switched off: said as money (nothing was charged), with the wait the API named.
       // The saved owner was changed after it was shown: read the contacts again and ask for the owner (and the agreement) again.
       if (r.outcome === 'failed' && !r.cancelled && r.code === 'DOMAIN_CONTACT_INVALID' && r.refusalData?.field?.[0] === 'contact_updated_at') {
-        setAgreed(false);
+        accept(false);
         setRecovering(true);
         void contacts.refetch().finally(() => {
           if (alive.current) setRecovering(false);
@@ -317,18 +412,19 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
     // WHOIS privacy is sent for every ending the catalogue says it for (the choice, or off for an ending without it, with
     // the acceptance); an ending it says nothing for leaves it to the account's default.
     const wp = privacy === null ? {} : { whoisPrivacy: whoisOn, ...(privacy === false ? { acceptPublicWhois: true } : {}) };
-    void send({ name, years, owner: o, autoRenew, maxCents: q.totalCents, key, press: newKey(), before, ...wp });
+    void send({ name, years, owner: o, autoRenew, maxCents: q.totalCents, key, before, ...wp });
   };
   const sendAgain = () => {
     setAgain(false);
-    if (!last || !heldIdent) return;
+    // (Repeated in another tab while the question stood: that one is waited for.)
+    if (!last || !heldIdent || out) return;
     const kept = sent.current.get(heldIdent.key);
     const vars: BuyVars = kept
-      ? { ...kept, press: newKey() }
+      ? { ...kept, resend: resendOf(last) }
       // After a reload: rebuilt from the hold, with the owner's updated_at it was sent with (the same request again).
       // The privacy choice and the acceptance as they were sent (a send made without them goes again without them).
       : {
-          name, years: heldIdent.y, owner: { kind: 'saved', id: heldIdent.c, updatedAt: heldIdent.u ?? null }, autoRenew: heldIdent.ar, maxCents: heldIdent.max, key: heldIdent.key, press: newKey(),
+          name, years: heldIdent.y, owner: { kind: 'saved', id: heldIdent.c, updatedAt: heldIdent.u ?? null }, autoRenew: heldIdent.ar, maxCents: heldIdent.max, key: heldIdent.key, resend: resendOf(last),
           before: heldIdent.before, ...(heldIdent.wp !== undefined ? { whoisPrivacy: heldIdent.wp } : {}), ...(heldIdent.pw ? { acceptPublicWhois: true } : {}),
         };
     void send(vars);
@@ -338,7 +434,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   // The wallet's answer. Short while the name is available: its own row says what is missing, with Add funds (back to
   // this checkout with its choices) and Check balance. A name taken, or not known now, invites no top-up: the short
   // wallet is still said, as a plain fact.
-  const topUp = availability === 'ok';
+  const topUp = availability === 'ok' && taken === null;
   // A short-wallet refusal kept on screen asks for no top-up either once the name is no longer available or not known.
   const refused = refusal.shown && !topUp && refusal.shown.text === undefined && refusal.shown.r.code === 'INSUFFICIENT_BALANCE'
     ? { ...refusal.shown, text: t('buy.walletShortRefused') }
@@ -346,27 +442,80 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   const walletShort = q?.coverage === 'covers_nothing' && sales !== false && here && topUp;
   // The wallet's answer when it fits in a plain fact (covers the term, unknown, buying is off, or no top-up is invited).
   const coverage = q?.coverage === 'covers_term' ? t('quote.covers')
-    : q?.coverage === 'covers_nothing' ? t(topUp ? 'renew.coverage.covers_nothing' : 'quote.coversNot')
+    : q?.coverage === 'covers_nothing' ? t('quote.coversNot')
       : q?.coverage === 'other' ? t('renew.coverage.other') : null;
   // Add funds comes back to this checkout with its choices; never from the price-only view (nothing can be bought there).
-  const ownerWord = ownerPick === 'new' ? 'new' : (saved?.find((c) => c.id === ownerPick) ? contactHandle(saved.find((c) => c.id === ownerPick)!, saved) : 'none');
+  // The owner's word in that address. "none" only when nobody was ever chosen: the default contact is used on the return.
+  // A choice brought back keeps its word while the contacts are not read and when it is gone from them. A picked contact
+  // that has left the list gives a word no contact has (a handle has no dot), so nobody is chosen on the return.
+  const pickedContact = saved?.find((c) => c.id === ownerPick);
+  const ownerWord = pick === null && kept.owner && (saved === undefined || keptGone) ? kept.owner
+    : pickGone ? 'contact.gone'
+      : ownerPick === null || ownerPick === 'new' ? (ownerPick ?? 'none')
+        : pickedContact ? contactHandle(pickedContact, saved) : 'contact.gone';
   const co = privacy === null ? `${years}-${autoRenew ? 1 : 0}-${ownerWord}` : `${years}-${autoRenew ? 1 : 0}-w${whoisOn ? 1 : 0}-${ownerWord}`;
   const fundsBack = `/domains/new?quote=${encodeURIComponent(name)}&co=${encodeURIComponent(co)}`;
   const fundsHref = q?.coverage === 'covers_nothing' && sales !== false && here && topUp ? billingLinks.funds(fundsBack) : undefined;
   // Add funds may go through a payment provider: Billing's payment-return band then offers the way back here (core's
-  // resume record, this account only), as it does for a plan that was waiting. Written when Add funds is pressed, never
-  // by showing a short wallet (a checkout only looked at must not take over a later top-up's way back).
+  // resume record, this account only), as it does for a plan that was waiting. Written when Add funds leaves this
+  // checkout (FundsPress), never by showing a short wallet or by staying after the leave question.
   const onFunds = () => void commerce.writeDomainResume(commerce.shownOwner(capture()), fundsBack, name);
-  const pre = limits.error ?? tlds.error ?? null;
+  // Typed details: Add funds opens in a new tab, with no way back in it (that would be a second checkout, empty) and no
+  // resume record here (this tab goes nowhere). Check balance reads the wallet again on this form.
+  // One button in both cases, so nothing moves with the first typed letter: only its arrow changes (both take the same room).
+  const beside = isNew && typedOwner && fundsBeside();
   const failed = quote.error && quote.error.code !== 'DOMAINS_TEMPORARILY_UNAVAILABLE' ? refusalText(t, quote.error.code) : null;
+  // The reasons the wallet row gives itself, each by name (the page anatomy check measures them); any other one reads
+  // "Couldn't get the price." there and stands in full in the notice by the price below.
+  const why = quote.error?.code === 'RATE_LIMIT_EXCEEDED' ? t('refusal.RATE_LIMIT_EXCEEDED')
+    : quote.error?.code === 'DOMAIN_NOT_AVAILABLE' ? t('refusal.DOMAIN_NOT_AVAILABLE')
+      : quote.error?.code === 'DOMAIN_PREMIUM_UNSUPPORTED' ? t('refusal.DOMAIN_PREMIUM_UNSUPPORTED')
+        : t('buy.priceFailed');
+  // Check again that failed: the row stays while the last price is known, says why and offers Try again on the same
+  // button (the focus stays on it). Buy is off until a price is read (`off`). A read refused for this name (not a passing
+  // failure) invites no top-up. Only where this Hub serves Billing.
+  const addFunds = fundsServed && !(quote.error && recorded(quote.error.status ?? undefined)) ? (beside ? billingLinks.funds() : fundsHref) : undefined;
+  // Check again that finds the wallet covers it: the row goes, and the next heading of the form takes the focus.
+  const checkAgain = useFocusHandOff(() => void focusSection('domains-checkout-form'));
+  // Not while the catalogue doesn't list the ending: no price is said then, here either.
+  const walletRow = walletShort && q && !last && ready && !quote.isPending && !catalogueGap ? (
+    <SettingGroup>
+      <SettingRow
+        label={t('quote.wallet')}
+        help={quote.error ? why : t('buy.walletShortHelp', { price: cents(q.totalCents) ?? '' })}
+        actions={
+          <>
+            {addFunds ? (
+              <FundsPress href={fundsHref} onFunds={onFunds}>
+                <LinkButton
+                  size="sm"
+                  href={addFunds}
+                  iconEnd={beside ? 'external' : 'chevron-right'}
+                  {...(beside ? { target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${t('buy.addFunds')} ${tLink('ext.newTab')}` } : {})}
+                >
+                  {t('buy.addFunds')}
+                </LinkButton>
+              </FundsPress>
+            ) : null}
+            <TextButton ref={checkAgain} busy={quote.isFetching} onPress={() => void quote.refetch()}>
+              {t(quote.error ? 'tryAgain' : 'buy.checkBalance')}
+            </TextButton>
+          </>
+        }
+      />
+    </SettingGroup>
+  ) : null;
+  const pre = limits.error ?? tlds.error ?? null;
   // The Term shown: a held send's own years, the ones Send the same order again sends (even outside today's range).
   const termYears = heldIdent ? heldIdent.y : years;
   const options = (heldIdent ? [heldIdent.y] : Array.from({ length: Math.max(1, maxYears - minYears + 1) }, (_, i) => minYears + i)).map((y) => ({ value: String(y), label: t('quote.years', { count: y }) }));
   // The ending's later prices, said before buying: renewing after expiry and restoring; and, for an ending
   // that renews for several years at once, what one renewal charges.
   const term = Math.max(1, tld?.minYears ?? 1);
-  const laterFacts = [
-    ...(term > 1 && q?.renewalChargeCents != null ? [{ label: t('quote.renewsEvery', { count: term }), value: cents(q.renewalChargeCents * term) ?? t('notYet') }] : []),
+  const renewalFacts = term > 1 && q?.renewalChargeCents != null ? [{ label: t('quote.renewsEvery', { count: term }), value: cents(q.renewalChargeCents * term) ?? t('notYet') }] : [];
+  // The quote's own answer first: the catalogue speaks only when the quote says nothing.
+  const httpsOnly = (q?.httpsOnly ?? tld?.httpsOnly) === true;
+  const lateFacts = [
     // An ending with no grace period: renewing after expiry is never offered there (never "not available yet").
     { label: t('col.lateRenew'), value: noLateRenewal(tld) ? t('price.notOffered') : cents(tld?.postExpiryCents) ?? t('notYet') },
     // The API sends no restore price wherever a restore can't be made: never "not available yet".
@@ -383,7 +532,21 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       ]}
     />
   ) : null;
-  const priceFacts = q ? (
+  // Where it can be bought: the shared purchase look. The price-only view (buying off, or bought elsewhere) keeps its list.
+  const buyable = sales !== false && here;
+  const priceFacts = q && buyable ? (
+    <BuyPrice
+      name={name}
+      years={years}
+      q={q}
+      firstYear={discount?.registerCents ?? tld?.registerCents}
+      // A short wallet has its own row under the term.
+      wallet={walletShort || !coverage ? null : q.coverage === 'covers_nothing' ? { says: coverage } : { covers: coverage }}
+      renewal={renewalFacts}
+      httpsOnly={httpsOnly}
+      late={lateFacts}
+    />
+  ) : q ? (
     <Facts
       layout="spec"
       label={t('quote.facts')}
@@ -403,14 +566,14 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
         { label: t('quote.thenYear'), value: <ThenPrice first={discount?.registerCents ?? tld?.registerCents} renew={q.renewalChargeCents} /> },
         { label: t('quote.until'), value: q.newExpiresAt ? formatDay(q.newExpiresAt) : t('notYet') },
         ...(!walletShort && coverage ? [{ label: t('quote.wallet'), value: coverage }] : []),
-        ...laterFacts,
-        // The quote's own answer first: the catalogue speaks only when the quote says nothing.
-        ...((q.httpsOnly ?? tld?.httpsOnly) === true ? [{ label: t('quote.browsers'), value: t('quote.httpsOnly') }] : []),
+        ...renewalFacts,
+        ...lateFacts,
+        ...(httpsOnly ? [{ label: t('quote.browsers'), value: t('quote.httpsOnly') }] : []),
       ]}
     />
   ) : null;
-  const summary = (
-    <FormSection title={t('quote.facts')} description={sales !== false && here ? t('buy.dnsNote') : undefined}>
+  const money = (
+    <>
       {pre && !ready ? (
         <Band
           tone="warn"
@@ -435,44 +598,43 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
         </Band>
       ) : heldFacts ? (
         heldFacts
-      ) : !ready || quote.isPending ? (
+      ) : !ready || quote.isPending || (catalogueGap && reading) ? (
         <Band tone="neutral" icon="clock">{t('quote.reading')}</Band>
-      ) : quote.error || !q ? (
-        <Band tone="warn" icon="warn" error={quote.error} actions={<Button variant="secondary" size="sm" icon="reload" busy={quote.isFetching} onPress={() => void quote.refetch()}>{t('tryAgain')}</Button>}>
+      ) : !priced && (buyable || !q || quote.error) ? (
+        // (Where nothing can be bought, a price read for an ending the catalogue doesn't list yet is still a price.)
+        <Band
+          tone="warn"
+          icon="warn"
+          error={quote.error}
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="reload"
+              busy={quote.isFetching}
+              onPress={() => {
+                if (catalogueGap) void tlds.refetch();
+                void quote.refetch();
+              }}
+            >
+              {t('tryAgain')}
+            </Button>
+          }
+        >
           {failed ?? t('buy.priceFailed')}
         </Band>
       ) : (
-        <>
-          {priceFacts}
-          {walletShort ? (
-            <SettingGroup>
-              <SettingRow
-                label={t('quote.wallet')}
-                help={t('buy.walletShortHelp', { price: cents(q.totalCents) ?? '' })}
-                actions={
-                  <>
-                    {fundsHref ? (
-                      <FundsPress href={fundsHref} onFunds={onFunds}>
-                        <PageLinkTo href={fundsHref}>{t('buy.addFunds')}</PageLinkTo>
-                      </FundsPress>
-                    ) : null}
-                    <TextButton busy={quote.isFetching} onPress={() => void quote.refetch()}>
-                      {t('buy.checkBalance')}
-                    </TextButton>
-                  </>
-                }
-              />
-            </SettingGroup>
-          ) : null}
-        </>
+        priceFacts
       )}
-      {sales !== false && here && (
-        <Checkbox isSelected={agreed || last !== null} onChange={setAgreed} label={t('buy.agree')} isDisabled={recovering} />
+      {buyable && (
+        <div ref={agreeBox}><AgreementBox who="buy" url={agreementUrl} isSelected={agreed || last !== null} onChange={accept} isDisabled={recovering || (last === null && !canAgree)} /></div>
       )}
-    </FormSection>
+    </>
   );
+  const summary = buyable ? money : <FormSection title={t('quote.facts')}>{money}</FormSection>;
+  // In the checkout the part's title says what the field is, so its own name is only read out.
   const years$ = ready ? (
-    <Select label={t('quote.term')} options={options} value={String(termYears)} onChange={(v) => setYears(Number(v))} isDisabled={options.length < 2 || last !== null} />
+    <Select {...(buyable ? { 'aria-label': t('quote.term') } : { label: t('quote.term') })} options={options} value={String(termYears)} onChange={(v) => setYears(Number(v))} isDisabled={options.length < 2 || last !== null} />
   ) : null;
 
   // A held send of this name: its band (Check again reads the name's own row; Stop tracking is warned). Shown also while
@@ -486,9 +648,13 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       onCheck={async () => {
         if (await buy.check(h)) onDone(null);
       }}
-      onDismiss={() => buy.stop(h)}
+      onDismiss={() => {
+        settled.current.add(h.hold);
+        return buy.stop(h);
+      }}
       overlayId="domains-buy-held-stop"
-      inFlight={buy.checking || buy.running}
+      // Out again from another tab: nothing here checks it, or stops tracking it, until that answer.
+      inFlight={buy.checking || buy.running || out !== null}
       // No row was known at the press (the read before it failed): no read can prove this send.
       dismissOnly={(h.identity as BuyIdent).before === null}
       dismissBody={t('held.buyDismissBody')}
@@ -528,6 +694,9 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       {t('buy.owner.failed')}
     </Band>
   ) : null;
+  // Something was chosen or typed that leaving would lose (a held send keeps its own): the way back from Add funds brings
+  // neither the tick for public details nor an unticked "Save as a contact" with it.
+  const dirty = !last && !made && taken === null && (agreed || (privacy === false && publicOk) || (isNew && (typedOwner || !save)));
   const ownerOptions = [...(saved ?? []).map((c) => ({ value: c.id, label: ownerOption(t, c) })), { value: 'new', label: t('buy.owner.new') }];
   return (
     <>
@@ -539,9 +708,17 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
         onOpenChange={(o) => (o ? undefined : onClose())}
         title={t('buy.title', { name })}
         busy={buy.running}
-        // Asked before closing once something was chosen or typed that a close would lose (a held send keeps its own).
-        dirty={!last && (agreed || (isNew && typedOwner))}
-        reason={off ?? (shown && fix && !last ? t('contact.fixFields') : undefined)}
+        dirty={dirty}
+        reasonIcon="info"
+        // Only the agreement is missing: the line leads to its box, and nowhere while the box is off (the owner is being read again).
+        // A short wallet: it leads to Add funds, as the wallet row under the term. Once something would be lost by leaving it is
+        // only said: the row's Add funds keeps typed details, and writes the way back only when this checkout is really left.
+        // Only said, too, while an order is on its way.
+        // Already this account's: the band above says it, and once it is dismissed this line does, and opens the domain.
+        reason={taken !== null && off === taken ? (refusal.shown ? undefined : <ReasonLine onPress={() => onDone(null)}>{taken}</ReasonLine>)
+          : offSaid !== undefined && offSaid === t('buy.off.agree') && !recovering ? <ReasonLine box={agreeBox}>{offSaid}</ReasonLine>
+          : off !== undefined && fundsHref && fundsServed && !dirty && !buy.running && off === t('buy.off.wallet') ? <ReasonLine onPress={() => { onFunds(); go(fundsHref); }}>{off}</ReasonLine>
+          : offSaid ?? (shown && fix && !last ? t('contact.fixFields') : undefined)}
         topNote={refusal.shown || last ? presses : null}
         // The name's check again was refused or couldn't check it (the footer's reason says to check it again): checked
         // again from here, keeping what was chosen and typed.
@@ -549,20 +726,24 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
           ? { secondary: <Button variant="secondary" icon="reload" busy={recheck.busy} onPress={recheck.run}>{t('buy.recheckGo')}</Button> }
           : {})}
         primary={
-          <Button variant="primary" literal={!last && q !== undefined} busy={buy.running} isDisabled={off !== undefined} disabledReason={off} onPress={press}>
-            {last ? t('buy.again') : q ? t('buy.cta', { price }) : t('buy.ctaNoPrice')}
+          // A read again that failed: the last price is no price to buy at, so the button names none (`off` says why).
+          <Button variant="primary" literal={!last && priced} busy={buy.running || looking || made} isDisabled={off !== undefined} disabledReason={offSaid} onPress={press}>
+            {last ? t('buy.again') : priced ? buyLabel(name, price) : t('buy.ctaNoPrice')}
           </Button>
         }
       >
-        <Form layout="bare" busy={buy.running} locked={last !== null} onSubmit={press}>
+        <Form id="domains-checkout-form" layout="bare" busy={buy.running} locked={last !== null} onSubmit={press}>
           <Stack gap={4}>
             {heldBands}
             <RefusalBand refused={refused} onDismiss={refusal.clear} />
-            <FormSection>
+            <BuyName name={name} />
+            {/* The question is asked only while it can be answered: the years are read first. */}
+            <FormSection {...(years$ ? { title: parts.years } : {})}>
               {years$}
+              {walletRow}
               <Checkbox isSelected={heldIdent ? heldIdent.ar : autoRenew} onChange={setAutoRenew} label={t('buy.renewal.auto', { days: 35 })} />
             </FormSection>
-            <FormSection title={isNew ? undefined : t('buy.owner.title')} description={isNew ? undefined : t('buy.accuracy')}>
+            <FormSection title={parts.owner} description={isNew ? undefined : t('buy.accuracy')}>
               {contactsBand}
               {saved !== undefined || contacts.error ? (
                 <Select
@@ -572,7 +753,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
                   onChange={(v) => setPick(v)}
                   placeholder={t('buy.owner.pick')}
                   // A saved owner this ending can't take as it is: the field and its plain spelling, under the choice.
-                  {...(ownerRuleText ? { errorMessage: ownerRuleText } : {})}
+                  {...(ownerRuleText ? { errorMessage: ownerRuleText } : keptGone ? { errorMessage: t('buy.owner.gone') } : {})}
                 />
               ) : (
                 <Select label={t('buy.owner.label')} options={[]} value={undefined} onChange={() => undefined} placeholder={t('buy.off.owner')} isDisabled />

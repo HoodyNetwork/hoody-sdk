@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY    !  ◆ Personal ▾  ○ customer-portal-staging-fra… ▾  [A]  ^K · ?
+ Computers                            [Use with your agent]   + Get a computer
+ Your computers: start them, open a terminal, and manage access.
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ Computers 8 · 2 running · 2 stopped · 1 failed · 1 starting · 2 other        █
+ Servers 5                                                                    █
+ / Search computers     Filters ▾                                             █
+ 8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾    █
+ ▌ █ customer-portal-staging-frankfurt-02 · Home base      ● State not known ⋯█
+    █ Personal  · DE Warehouse and nightly builds Frankfurt · Frankfurt am Ma…█
+   █ warehouse-nightly-report-builder-eu · Acme storefront ✗ Expired         ⋯█
+    █ Acme client  · DE Warehouse and nightly builds Frankfurt · Frankfurt am…█
+   █ cedar · Home base                                     ● Stopped         ⋯█
+    █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM   ▀
+   █ dune · Experiments                                    ● Starting        ⋯
+    █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
+   █ ember · Acme storefront                               ✗ Failed          ⋯
+    █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
+   █ fjord · Home base                                     ● Paused          ⋯
+    █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
+   █ granite · Acme storefront                             ● Running         ⋯
+    █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB R…
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

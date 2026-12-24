@@ -161,6 +161,12 @@ function nextEnabled<V extends string>(rows: Row<V>[], at: number, dir: 1 | -1):
 }
 
 const LIST_ROWS = 10;
+/** PageUp / PageDown in an open list: LIST_ROWS enabled options on (or as many as there are) from `at`. */
+function pageRows<V extends string>(rows: Row<V>[], at: number, dir: 1 | -1): number {
+  let c = at;
+  for (let i = 0; i < LIST_ROWS; i++) c = nextEnabled(rows, c, dir);
+  return c;
+}
 
 /** One option as a line: ✓ marks the picked one, a description dims after it, a disabled one is faint and says so. */
 function OptionLine<V extends string>({ o, picked, cursor, focused, slots }: { o: Option<V>; picked: boolean; cursor: boolean; focused: boolean; slots?: boolean }) {
@@ -222,8 +228,8 @@ function SelectList<V extends string>({ rows, value, cursor, setCursor, onPick, 
       if (k.name === 'up') { setCursor(nextEnabled(rows, cursor, -1)); return true; }
       if (k.name === 'home') { setCursor(nextEnabled(rows, -1, 1)); return true; }
       if (k.name === 'end') { setCursor(nextEnabled(rows, rows.length, -1)); return true; }
-      if (k.name === 'pagedown') { let c = cursor; for (let i = 0; i < LIST_ROWS; i++) c = nextEnabled(rows, c, 1); setCursor(c); return true; }
-      if (k.name === 'pageup') { let c = cursor; for (let i = 0; i < LIST_ROWS; i++) c = nextEnabled(rows, c, -1); setCursor(c); return true; }
+      if (k.name === 'pagedown') { setCursor(pageRows(rows, cursor, 1)); return true; }
+      if (k.name === 'pageup') { setCursor(pageRows(rows, cursor, -1)); return true; }
       if (isPressKey(k)) { const r = rows[cursor]; if (r && r.kind === 'opt' && !r.o.isDisabled) onPick(r.o); return true; }
       if (onType && !k.ctrl && !k.meta && k.sequence && k.sequence.length === 1 && k.sequence > ' ') { onType(k.sequence); return true; }
       return false;
@@ -348,7 +354,7 @@ export function Select<V extends string>({ label, description, errorMessage, opt
 }
 
 /** Terminal Combobox — filter suggestions while keeping the typed value editable. */
-export function Combobox<V extends string>({ label, description, errorMessage, options, value, onChange, placeholder, emptyText, width, inputRef, onCommitText, ...rest }: ComboboxProps<V>) {
+export function Combobox<V extends string>({ label, description, errorMessage, options, value, onChange, placeholder, emptyText, width, inputRef, onCommitText, onInputText, ...rest }: ComboboxProps<V>) {
   const t = useStrings(kitStrings);
   const isDisabled = useFieldLock(rest.isDisabled);
   const pickedLabel = options.find((o) => o.value === value)?.label ?? '';
@@ -359,6 +365,7 @@ export function Combobox<V extends string>({ label, description, errorMessage, o
     items: options, children: (o: Option<V>) => <Item key={o.value} textValue={unflagged(o.label)}>{o.label}</Item>,
     selectedKey: value ?? null, onSelectionChange: (k) => { if (k !== null) onChange(String(k) as V); },
     disabledKeys: options.filter((o) => o.isDisabled).map((o) => o.value), isDisabled, allowsEmptyCollection: true,
+    onInputChange: (next) => onInputText?.(next),
     // Free entry (the web's): the list opens on typing, the arrows or ▾, not with the focus, so the field can take the
     // focus back after an entry without the list covering what sits under it; leaving keeps typed text, then hands it
     // over (onFocusChange below).
@@ -431,6 +438,8 @@ export function Combobox<V extends string>({ label, description, errorMessage, o
               if (k.name !== 'return' && k.name !== 'linefeed') cleared.current = false;
               if (k.name === 'down') { if (!open) state.open('first', 'manual'); else setCursor(nextEnabled(rows, cursor, 1)); setMoved(true); return true; }
               if (k.name === 'up') { if (open) { setCursor(nextEnabled(rows, cursor, -1)); setMoved(true); } return true; }
+              // The open list pages, as a Select's: passed on, they scrolled the drawer behind it. Closed, they are the drawer's.
+              if (open && (k.name === 'pagedown' || k.name === 'pageup')) { setCursor(pageRows(rows, cursor, k.name === 'pagedown' ? 1 : -1)); setMoved(true); return true; }
               if (enter(k)) return true;
               // Escape (React Aria's): put the picked label back and close.
               if (k.name === 'escape' && (open || text !== pickedLabel)) { state.revert(); return true; }

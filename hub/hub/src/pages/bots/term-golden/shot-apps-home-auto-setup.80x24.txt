@@ -4,21 +4,21 @@
                                                                               █
    Chat app sections                                                 Setup ▾  █
                                                                               █
- │▌Setup                                                                      █
- │ People                                                                     █
- │ Chats                                                                      █
- │ Settings                                                                   █
                                                                               █
    ┌───────────────────────────────────────────────────────────────────────┐  █
    │ GET IT WORKING                          3 OF 4 DONE · 1 OPTIONAL LEFT │  █
    │ It answers its chats.                                                 │  █
    │ Next: Add it to a group                                               │  █
-   │ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄┄┄┄ ━━━━━━━━━━━━━ │  ▀
-   └───────────────────────────────────────────────────────────────────────┘
-
-    ✓  Connect the app                                               Running
-    ✓  Become its owner                                                  Ana
-    ░  Let it read groups                                Can't tell Optional
-   ┌───────────────────────────────────────────────────────────────────────┐
+   │ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄┄┄┄ ━━━━━━━━━━━━━ │  █
+   └───────────────────────────────────────────────────────────────────────┘  █
+                                                                              █
+    ✓  Connect the app                                               Running  █
+    ✓  Become its owner                                                  Ana  █
+    ░  Let it read groups                                Can't tell Optional  █
+   ┌───────────────────────────────────────────────────────────────────────┐  █
    │  Optional                                                             │
    │ Add it to a group                                                     │
+   │ Chats shows how a group joins with this app's settings.               │
+   │ ───────────────────────────────────────────────────────────────────── │
+   │ [Open Chats]                                                          │
+   └───────────────────────────────────────────────────────────────────────┘

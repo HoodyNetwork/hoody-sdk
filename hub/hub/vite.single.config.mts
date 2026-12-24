@@ -51,7 +51,9 @@ export default defineConfig(async (env): Promise<UserConfig> => {
   const baseOutput = Array.isArray(output) ? output[0] : output;
   return {
     ...base,
-    define: { ...base.define, __HUB_OPERATOR__: 'false' },
+    define: {
+      ...base.define,
+    },
     base: './',
     plugins: [...(base.plugins ?? []).filter((p) => !(p && typeof p === 'object' && 'name' in p && p.name === 'hub-languages')), hubLanguages({ translations: 'page' }), inlineUploadWorker()],
     build: {

@@ -11,7 +11,7 @@
                        │  ▸ What does a new computer come with?
 On this computer       │  ▸ What are realms and projects?
  Programs              │  ▸ What does First project mean?
- Schedules             │  ▸ How do People and Access rules work together?
+ Schedules             │  ▸ How do I let somebody else use a computer?
  Scripts               │  ▸ What can I do in a project shared with me?
  Logs                  │  ▸ Why is a project marked “Not in this realm”?
  Tunnels               │  ▸ Who can open my computer's programs?

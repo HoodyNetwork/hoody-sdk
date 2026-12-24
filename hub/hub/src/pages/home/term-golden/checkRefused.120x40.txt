@@ -8,33 +8,33 @@
  Board                 │                                                                                              █
  Demo                  │  [Open Support]                                                                              █
  Vault                 │                                                                                              █
-                       │  Choose a shared plan to get started, or rent a whole server with bare                       █
-On this computer       │  metal.                                                                                      █
- Programs              │  [View shared plans] [Bare metal] [Add funds]                                                █
- Schedules             │  Adding funds tops up your wallet. Choose a server separately.                               █
- Scripts               │                                                                                              █
- Logs                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Tunnels               │  Your own computers in the cloud, each with an                                       [× Hide]█
- Notes                 │  AI agent. Reach them from anywhere.                                                         █
- AI                    │                                                                                              █
- VMs                   │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
-                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
-                       │                                                                                              █
-                       │  Open-source SDK and CLI                                                                     █
-                       │                                                                                              █
-                       │  [Star on GitHub]                                                                            █
-                       │                                                                                              █
-Account                │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Plans & Billing       │  HOW HOODY FITS TOGETHER                                                                     █
- Referrals             │                                                                                              █
- Keys and tokens       │  1. Realms                                                                                   █
- API                   │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
- Notifications      26 │                                                                                              █
- Account               │  2. Computers                                                                                █
-                       │     Real Linux machines that you own, each with its own address.                             ▀
- + Rent servers        │
- Guide                 │  3. On each computer
- Support             2 │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
-                       │     there.
-hub.example.test       │
+                       │  Prefer a paid server?                                                                       █
+On this computer       │                                                                                              █
+ Programs              │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+ Schedules             │                                                                                              █
+ Scripts               │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
+ Logs                  │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █
+ Tunnels               │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │                    █
+ Notes                 │  ┃ shared machine.                 ┃  │ From $29.90 / month             │                    █
+ AI                    │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │                    █
+ VMs                   │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │                    █
+                       │  ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │                    █
+                       │  ┃ vCPU cores                    3 ┃  │ Cores                         4 │                    █
+                       │  ┃ Memory                     6 GB ┃  │ Memory                    32 GB │                    █
+                       │  ┃ Disk                      75 GB ┃  │ Disk              2x 480 GB SSD │                    █
+                       │  ┃ Computers              Up to 12 ┃  │ Location         CA Beauharnois │                    █
+                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └─────────────────────────────────┘                    █
+Account                │                                                                                              █
+ Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │  Your own computers in the cloud, each with an                                       [× Hide]
+ Keys and tokens       │  AI agent. Reach them from anywhere.
+ API                   │
+ Notifications      26 │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+ Account               │  https://hub.example.test/auth/home?realm=all#/onboarding
+                       │
+ + Rent servers        │  Open-source SDK and CLI
+ Guide                 │
+ Support             2 │  [Star on GitHub]
+                       │
+hub.example.test       │  ────────────────────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

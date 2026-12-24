@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 32px;
+  min-height: var(--widget-row-h);
   border-block-end: var(--bw) solid var(--hx-line);
   font-size: var(--fs-md);
   line-height: var(--lh-box-body);
@@ -83,7 +83,7 @@
 }
 
 /* On a coarse pointer a row is --ctl-h tall (44 px there), as the kit's own rows are on touch; on a mouse it stays
-   32 px. Its link fills that height, so it is a 44 px target and no two rows' links overlap. */
+   --widget-row-h. Its link fills that height, so it is a 44 px target and no two rows' links overlap. */
 @media (pointer: coarse) {
   .row {
     min-height: var(--ctl-h);
@@ -102,7 +102,10 @@
   white-space: nowrap;
 }
 
+/* A button in the row is as high as the look says, so it never touches the lines above and below it. */
 .action {
+  --group-control-h: var(--widget-row-ctl);
+
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -182,6 +185,12 @@
 
 .value.t_neutral {
   color: var(--hx-ink);
+}
+
+/* words: the one line a whole card is about. */
+.words {
+  font: var(--t-setup);
+  letter-spacing: var(--tracking-title);
 }
 
 .caption {

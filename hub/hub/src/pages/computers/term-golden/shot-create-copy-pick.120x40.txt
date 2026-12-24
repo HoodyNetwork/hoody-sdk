@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
@@ -9,23 +9,23 @@
  Demo                  │
  Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
-On atlas ▾             │ Copy from                       │ / Search
- Programs              │                                  ( ) █ atlas Running
- Schedules             │                                                                                    Swift Otter
- Scripts               │                                  ( ) █ borealis Running
- Logs                  │                                                                                    Bright Lynx
- Tunnels               │                                  ( ) █ cedar Stopped
- Notes                 │                                                                                    Swift Otter
- AI                    │                                  ( ) █ dune Starting
- VMs                   │                                                                                     Vivid Hawk
-                       │                                  ( ) █ ember Failed
-                       │                                                                                    Bright Lynx
-                       │                                  ( ) █ fjord Paused
-                       │                                                                                     Vivid Hawk
-                       │                                  ( ) █ granite Running
-                       │                                                                                    Swift Otter
-Account                │                                  ( ) █ harbor Running
- Plans & Billing       │                                                                                     Vivid Hawk
+On atlas ▾             │ Copy from                                 │ / Search
+ Programs              │                                            ( ) █ atlas    Swift Otter               ● Running
+ Schedules             │                                            ( ) █ borealis Bright Lynx               ● Running
+ Scripts               │                                            ( ) █ cedar    Swift Otter               ● Stopped
+ Logs                  │                                            ( ) █ dune     Vivid Hawk                ● Starting
+ Tunnels               │                                            ( ) █ ember    Bright Lynx               ✗ Failed
+ Notes                 │                                            ( ) █ fjord    Vivid Hawk                ● Paused
+ AI    Waiting for you │                                            ( ) █ granite  Swift Otter               ● Running
+ VMs                   │                                            ( ) █ harbor   Vivid Hawk                ● Running
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │

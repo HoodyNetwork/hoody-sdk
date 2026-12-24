@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Bots  Esc
+ │ Task "Read deploy log" started on atlas.
+ │ ▸ Advanced details
+          ┌──────────────────────────────────────────────────────────┐
+ │ i Task │ Restart the conversation with Chief?               Esc × │ays ago
+ │ The dep│ ──────────────────────────────────────────────────────── │st
+ │ raising│ The Bot starts a new conversation. The messages move to  │
+          │ its archive.                                             │
+          │                                                          │o [Copy]
+          │ • Tasks it started keep running.                         │ything.
+          │                                                          │
+ Chief 19 │                     [Cancel]   Restart the conversation  │
+ Understoo└──────────────────────────────────────────────────────────┘
 
-  │ i Update ·  Read deploy log  · on atlas                      19 days ago
-  │ Task "┌──────────────────────────────────────────────────────────┐
-  │ ▸ Adva│ Restart the conversation with Chief?               Esc × │
-          │ ──────────────────────────────────────────────────────── │
-  │ i Task│ The Bot starts a new conversation. The messages move to  │ys ago
-  │ The de│ its archive.                                             │est
-  │ raisin│                                                          │
-          │ • Tasks it started keep running.                         │
-          │                                                          │ays ago
-          │                     [Cancel]   Restart the conversation  │thing.
-          └──────────────────────────────────────────────────────────┘
-  Chief 19 days ago
-  Understood. I will change the limit and ask before any restart.
-                                                                              █
-  ┌─────────────────────────────────────────────────────────────────────────┐ █
-  │ Message the Bot                                                         │ █
-  └─────────────────────────────────────────────────────────────────────────┘ █
-                                   Write a message first.  [⇗ Talk]  [Send ↵] █
+
+ ! 1 task needs approval · 1 working                                          █
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Message the Bot                                                           │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
                                                                               █
                                                                               █
  Page shortcuts paused

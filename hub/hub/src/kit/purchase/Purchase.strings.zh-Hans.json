@@ -1,0 +1,9 @@
+{
+  "buy.item": "你要购买",
+  "buy.pay": "现在支付",
+  "buy.lines": "价格与钱包",
+  "buy.walletNow": "当前钱包余额",
+  "buy.walletAfter": "支付后钱包余额",
+  "buy.short": "差额",
+  "buy.done": "完成"
+}

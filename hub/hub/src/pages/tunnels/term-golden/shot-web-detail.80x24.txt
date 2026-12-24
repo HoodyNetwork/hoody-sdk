@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Tunnels                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Tunnels  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Tunnels  Esc
  Web address :3000  ● Connected                                             [⋯]
 
+ Address
+ https://••••  [copy]
 
- Web address                                           [Access settings] [Keys]
- Anyone with the address can open it, unless this computer's access settings
- say otherwise.
- https://••••  ⧉ copy
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Who can open                                         [Access settings] [Keys]
+ Anyone with the address can open it, unless this
+ computer's access settings say otherwise.
+
 
  ▸ Not loading?
 
 
  Session
+ Streams   3 streams
+ Protocol  v2
 
- Connection address              203.0.113.x ⧉ copy                        Show
- Streams                                                              3 streams
- ──────────────────────────────────────────────────────────────────────────────
- Protocol                                                                    v2
- ──────────────────────────────────────────────────────────────────────────────
-
-
+ Connection address                  203.0.113.x [copy]                   Show
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

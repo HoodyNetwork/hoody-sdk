@@ -58,7 +58,8 @@ export function ProgramView({ target }: { target: ViewRef }) {
   // Another tab's value is opening (data.ts UPDATING): this view has no notice band, so the refusal is a toast.
   const updatingToast = () => showToast({ title: t('notice.updating'), tone: 'info' });
   const api = useBoards();
-  const comps = useBoardComputers();
+  // The link's handle may fit a second computer on a later page: the whole list is read before one is taken.
+  const comps = useBoardComputers((rows) => rows.filter((c) => handleOf(c) === target.handle).length < 2);
   const scheme = useHubScheme();
   const power = useBoardPower(comps.rows, comps.retry);
   const billingLink = usePageLink('billing');
@@ -83,7 +84,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
   const [inside, setInside] = useState(false);
   const frame = useRef<FrameHandle | null>(null);
 
-  const computer = comps.rows ? findByHandle(comps.rows, target.handle) ?? null : null;
+  const computer = comps.rows && (comps.complete || comps.rest === 'read') ? findByHandle(comps.rows, target.handle) ?? null : null;
   // The terminal shown now: a Change shell settling later reloads the frame only while it still shows that one.
   const shownAt = useRef<ShellAt | null>(null);
   shownAt.current = computer && 'program' in target && target.program === 'terminal' ? { computer: computer.id, session: target.session } : null;
@@ -190,15 +191,16 @@ export function ProgramView({ target }: { target: ViewRef }) {
   ]);
 
   // ---- not here ----
-  if (!api.ready || (comps.rows === null && !comps.failed)) return <Skeleton variant="card" />;
+  if (!api.ready || (comps.rows === null && !comps.failed) || (!computer && comps.rest === 'reading' && !comps.failed)) return <Skeleton variant="card" />;
+  const twins = !computer && (comps.rows ?? []).filter((x) => handleOf(x) === target.handle).length > 1;
   // The list is not known (a read failed and the rows left, if any, do not hold the computer, or the rows are a first page
   // of a longer list): the link is not called missing; the read failed (Try again), or the list is longer than the page
   // read. Old rows that still resolve the target keep the view.
-  if (!computer && (comps.failed || !comps.complete)) {
+  if (!computer && !twins && (comps.failed || !comps.complete)) {
     return (
       <CanvasPage title={t('title')}>
         <div className={s.viewNote}>
-          {comps.failed ? (
+          {comps.failed || comps.rest === 'failed' ? (
             <TileCard note={<ErrorState title={t('picker.failed')} onRetry={comps.retry} size="sm" />} actions={<LinkButton href={links.board}>{t('tile.openBoard')}</LinkButton>} />
           ) : (
             <TileCard title={t('view.listPartialTitle')} body={t('view.listPartial')} actions={<LinkButton href={links.board}>{t('tile.openBoard')}</LinkButton>} />
@@ -209,13 +211,13 @@ export function ProgramView({ target }: { target: ViewRef }) {
   }
   if (!computer || !info || !tile) {
     const old = seenIn.current;
-    const moved = old !== null && old !== realms.selected;
+    const moved = !twins && old !== null && old !== realms.selected;
     return (
       <CanvasPage title={t('title')}>
         <div className={s.viewNote}>
           <TileCard
             icon="computer"
-            title={moved ? t('view.notInRealm', { computer: target.handle.slice(0, target.handle.lastIndexOf('.')), realm: realms.selected === 'all' ? t('view.allRealms') : realmName(realms.selected) }) : t('view.notFound')}
+            title={moved ? t('view.notInRealm', { computer: target.handle.slice(0, target.handle.lastIndexOf('.')), realm: realms.selected === 'all' ? t('view.allRealms') : realmName(realms.selected) }) : t(twins ? 'view.twins' : 'view.notFound')}
             body={moved ? t('view.notInRealmBody', { old: realmName(old as string) }) : undefined}
             actions={
               <>

@@ -16,7 +16,7 @@ On atlas ▾             │      Registry                                      
  Logs                  │      Installed                                                                               █
  Tunnels               │    V VS Code                        ● Starting            Web                               ⋯█
  Notes                 │      Registry                                                                                █
- AI                    │    S Shared folder                  ● Stopped             Web             [Open again]      ⋯░
+ AI    Waiting for you │    S Shared folder                  ● Stopped             Web             [Open again]      ⋯░
  VMs                   │      Registry                                                                                ░
                        │    B btop                           ✗ Error               Terminal        [Open again]      ⋯░
                        │      Installed                                                                               ░

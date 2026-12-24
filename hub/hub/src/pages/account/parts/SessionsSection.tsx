@@ -2,7 +2,7 @@
 // all but this one. This browser's own session is never ended from here (signing out does that). The block opens
 // with this browser's address as the Hoody API sees it, the address IP allow lists take.
 import { hostEnv } from '@core';
-import { Button, DataTable, EmptyState, ErrorState, FilterChips, Icon, IpInfo, Row, SettingRow, Spinner, StatusPill, Tag, When, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
+import { Button, DataTable, EmptyState, ErrorState, FilterChips, Icon, IpInfo, Row, SettingGroup, SettingRow, Spinner, StatusPill, Tag, When, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
 import { useEffect, useMemo } from 'react';
 import { type Session, useMyAddress, useSessionPages } from '../data';
 import { type SessionRow, cleanLabel, knownEndReason, knownMethod, otherActiveCount, sessionRows } from '../logic';
@@ -30,10 +30,9 @@ function MyAddress() {
   const q = useMyAddress();
   const address = q.error ? null : q.data;
   const help = t('s.ip.info');
-  return (
+  const row = (
     <SettingRow
       label={t('s.ip.label')}
-      fact={web}
       info={address && web ? undefined : help}
       wide
       actions={
@@ -56,6 +55,8 @@ function MyAddress() {
       )}
     </SettingRow>
   );
+  // On the web one row of the card's table: the address stands in the state column of the page's other cards.
+  return web ? <SettingGroup>{row}</SettingGroup> : row;
 }
 
 /** Active and ended sign-in sessions list with this browser's address and session revocation triggers. */

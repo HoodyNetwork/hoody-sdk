@@ -15,8 +15,11 @@
   --hx-on-ink: var(--hx-bg);
   --hx-heading: var(--hx-ink);
   --hx-dim: #565754;
-  --hx-muted-text: #696b68;
-  --hx-faint: var(--hx-muted-text);
+
+  /* Under two washes (a pressed item inside a pressed or selected row) muted and faint read 4.5:1, or Hoody's own
+     reading or above; faint keeps a lighter step of its own. */
+  --hx-muted-text: #5b5d5a;
+  --hx-faint: #636562;
   --hx-muted-fill: #82847f;
   --hx-do-text: var(--hx-ink);
   --hx-do-line: var(--hx-line-strong);
@@ -180,7 +183,7 @@
   --fs-xl: 20px;
   --fs-2xl: 24px;
   --fw-medium: 510;
-  --fw-semibold: 555;
+  --fw-semibold: 540; /* names in rows, strong words and controls: a step under the headings, still calm at 13 to 15 px */
   --fw-head: 620;
   --fw-bold: 620;
   --lh-box-body: 22px;
@@ -192,29 +195,39 @@
   --t-title: 620 clamp(26px, 3vw, 40px)/1.1 var(--font-head);
   --t-heading: 600 22px/var(--lh-box-heading) var(--font-head);
   --t-section: 580 18px/24px var(--font-head);
-  --t-group: 555 14px/22px var(--font-text);
+  --t-group: 540 14px/22px var(--font-text);
   --t-body: 400 15px/var(--lh-box-body) var(--font-text);
-  --t-body-strong: 555 15px/var(--lh-box-body) var(--font-text);
+  --t-body-strong: 540 15px/var(--lh-box-body) var(--font-text);
   --t-small: 400 var(--fs-sm)/var(--lh-box-small) var(--font-text);
   --t-label: 510 13px/18px var(--font-text);
   --t-mono: 450 13px/var(--lh-box-small) var(--font-mono);
-  --t-stat: 550 22px/28px var(--font-mono);
-  --t-readout: 550 28px/34px var(--font-mono);
+  --t-stat: 550 22px/28px var(--font-head);
+  --t-readout: 550 28px/34px var(--font-head);
+  --t-setup: 620 clamp(24px, 2vw + 14px, 28px)/1.2 var(--font-head);
+  --t-intro: 620 clamp(20px, 2vw + 12px, 26px)/1.27 var(--font-head);
+  --t-card-lead: var(--t-section);
+  --t-step-now: 580 17px/24px var(--font-head);
 
-  /* A 24px radius rounds large frames while fully rounding a 44px plate. Buttons keep the kit's cut corner, sizes and
-     spacing: only kit/tokens.css sets a --btn-* token (kit/controls/Button.glyph.css.test.ts); table rows keep the
-     kit's height. */
-  --r-0: 24px;
+  /* One row height for the lists on Home's cards, and a button in a row that leaves room above and below it. */
+  --widget-row-h: 40px;
+  --widget-row-ctl: max(28px, var(--touch-min));
+  --card-level-row: max(40px, calc(var(--touch-min) + var(--bw)));
+
+  /* 14px frames, 8px controls: a 28 to 44px button is a rounded plate, never a pill, and a chip has soft corners, not
+     round ends. Buttons keep the kit's cut corner, sizes and spacing: only kit/tokens.css sets a --btn-* token
+     (kit/controls/Button.glyph.css.test.ts); table rows keep the kit's height. */
+  --r-0: 14px;
   --card-clip: clip; /* rounded cards and table frames clip inside their border (tokens.css) */
   --table-cut-shape: inset(0 round var(--r-card)); /* a table frame clips to its round corners, no cut (tokens.css) */
   --table-cut-shape-rtl: inset(0 round var(--r-card));
-  --r-1: 22px;
-  --r-2: 24px;
+  --r-1: 8px;
+  --r-2: 14px;
+  --r-action: var(--r-1); /* accent actions round as the controls do (tokens.css corner roles) */
   --r-swatch: 4px;
 
-  /* The top bar's account button has round ends: its letter tile is a round mark inside them, and the caret keeps
-     more room from the round end. */
-  --topbar-avatar-r: var(--r-round);
+  /* The top bar's account button is a rounded plate: its letter tile, --sp-1 inside it, takes the plate's corner less
+     that inset, so the two run side by side; the caret keeps more room from the rounded end. */
+  --topbar-avatar-r: calc(var(--r-1) - var(--sp-1));
   --topbar-account-pad-end: calc(var(--sp-2) + var(--sp-half));
   --hx-bubble-cut: 0px;
   --card-cut: 0px;
@@ -246,6 +259,15 @@
   --sh-pop: 0 18px 94px #0003;
   --ease-out: cubic-bezier(.22,.7,.18,1);
   --ease-in-out: var(--ease-out);
+
+  /* Home's lining: a woven pattern in the page's own tone, a 384px tile from the middle outwards, under a veil of the
+     page's ground that thickens down the page. The heights are smaller on a phone. How strong the pattern is stands in
+     one place, the opacity of the drawing's outer group (assets/lining); kit/wallpaper.test.ts measures the text on it. */
+  --page-wallpaper-clear:
+    linear-gradient(to bottom, rgb(248 248 246 / 0%) clamp(120px, 96px + 6vw, 150px), rgb(248 248 246 / 24%) clamp(340px, 279px + 15.7vw, 420px),
+      rgb(248 248 246 / 56%) clamp(620px, 498px + 31.4vw, 780px), rgb(248 248 246 / 78%) clamp(880px, 666px + 55vw, 1160px), rgb(248 248 246 / 86%) clamp(1120px, 845px + 70.6vw, 1480px)) 0 0 / 100% 100% no-repeat local,
+    var(--lining-day) 50% 0 / 384px 384px repeat local;
+  --page-light: var(--lining-day-lit) 50% 0 / 384px 384px repeat;
 }
 
 :root[data-hx-look="studio"][data-hx-theme="dark"] {
@@ -257,11 +279,12 @@
   --hx-table-head-bg: var(--hx-fill);
   --hx-ink: #f6f6f2;
   --hx-dim: #babbb9;
-  --hx-muted-text: #a7a8a6;
+  --hx-muted-text: #adaeac;
+  --hx-faint: var(--hx-muted-text);
   --hx-muted-fill: #90928f;
   --hx-hover: rgb(246 246 242 / 5%);
   --hx-selected: rgb(246 246 242 / 7%);
-  --hx-press: rgb(246 246 242 / 10%);
+  --hx-press: rgb(246 246 242 / 9%);
   --hx-scrim: rgb(0 0 0 / 58%);
   --hx-line: #333536;
   --hx-line-2: #303133;
@@ -317,6 +340,11 @@
   --hx-feature-tile-edge: var(--hx-panel-line);
   --sh-2: 0 14px 30px -18px #0008, 0 3px 6px -4px #0004;
   --sh-pop: 0 18px 94px #0008;
+  --page-wallpaper-clear:
+    linear-gradient(to bottom, rgb(24 25 26 / 0%) clamp(120px, 96px + 6vw, 150px), rgb(24 25 26 / 24%) clamp(340px, 279px + 15.7vw, 420px),
+      rgb(24 25 26 / 56%) clamp(620px, 498px + 31.4vw, 780px), rgb(24 25 26 / 78%) clamp(880px, 666px + 55vw, 1160px), rgb(24 25 26 / 86%) clamp(1120px, 845px + 70.6vw, 1480px)) 0 0 / 100% 100% no-repeat local,
+    var(--lining-night) 50% 0 / 384px 384px repeat local;
+  --page-light: var(--lining-night-lit) 50% 0 / 384px 384px repeat;
 
   /* Flat at night too (a light-only value would win over tokens.css's dark ones); the lime square reads on its own. */
   --hx-mark-needs-edge: transparent;

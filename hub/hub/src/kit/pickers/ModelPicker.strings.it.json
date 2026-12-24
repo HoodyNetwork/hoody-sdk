@@ -10,6 +10,7 @@
   "mp.state.unknown": "Non determinabile",
   "mp.setup": "Configura {{provider}} per usare questo modello",
   "mp.setupNone": "Collega {{provider}} dalla pagina AI per usare questo modello",
+  "mp.setupNoneOn": "Per usare questo modello, scegli {{computer}} nella barra in alto e collega {{provider}} dalla pagina AI",
   "mp.current": "Attuale",
   "mp.default": "Predefinito del computer",
   "mp.recommended": "Consigliato",

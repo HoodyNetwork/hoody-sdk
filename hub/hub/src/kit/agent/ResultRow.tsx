@@ -1,6 +1,7 @@
 // ResultRow: what a finished turn made, under its last reply. `Site atlas · port 3000
 // [Open] [⋯]` when the reply links a running web port of yours (Open: a new tab until Live view exists; ⋯: Copy and, where the host
-// allows, Put on Board), and `6 files changed [Review]` when the turn's edit tools changed files (Review opens Details on Edits).
+// allows, Put on Board), and `6 files changed [Show edits]` when the turn's edit tools changed files (it opens Details on Edits; "review" is only
+// the second model's, ReviewStrip.tsx).
 // Nothing is guessed: no link, no site; no edit, no count. The count is all a block carries: the files are the snapshot's own,
 // in memory only. A turn's question or approval stays first: the row is part of the reply, which follows it.
 import { useMemo } from 'react';
@@ -20,7 +21,7 @@ export interface ResultRowProps {
   text: string;
   /** How many files the turn's edit tools changed (or may have); absent or 0: none. */
   files?: number;
-  /** Opens Details on Edits; absent where the chat has no Details (the dock, a Board tile): the count stays, without Review. */
+  /** Opens Details on Edits; absent where the chat has no Details (the dock, a Board tile): the count stays, without Show edits. */
   onReview?: () => void;
 }
 
@@ -57,7 +58,7 @@ export function ResultRow({ text, files, onReview }: ResultRowProps) {
       {n > 0 && (
         <span className={s.resultPart} data-result-files>
           <span className={s.resultWords}>{t(n === 1 ? 'result.file' : 'result.files', { n })}</span>
-          {onReview && <TextButton onPress={onReview} aria-label={t('result.reviewName', { n })}>{t('result.review')}</TextButton>}
+          {onReview && <TextButton onPress={onReview} aria-label={t('result.reviewName', { files: t(n === 1 ? 'result.file' : 'result.files', { n }) })}>{t('result.review')}</TextButton>}
         </span>
       )}
     </div>

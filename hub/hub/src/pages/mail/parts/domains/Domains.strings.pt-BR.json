@@ -69,5 +69,19 @@
   "provided.reason.paused": "Pausado",
   "provided.reason.retired": "Não é mais oferecido",
   "provided.reason.unavailable": "Indisponível aqui",
-  "provided.reason.other": "Indisponível"
+  "provided.reason.other": "Indisponível",
+  "tip.pending_proof": "O Hoody ainda não encontrou o registro DNS que prova que este domínio é seu.",
+  "tip.verified": "A propriedade foi verificada, mas a configuração do e-mail ainda não terminou.",
+  "tip.active": "O Hoody encontrou todos os registros DNS de que o e-mail precisa neste domínio.",
+  "tip.failing": "A última verificação dos registros DNS falhou, então os e-mails podem parar de chegar.",
+  "tip.review": "O Suporte do Hoody está analisando este domínio. Não há nada a fazer por enquanto.",
+  "tip.lost": "Outra pessoa provou que este domínio é dela, então os endereços dele foram encerrados.",
+  "tip.suspended": "O Suporte do Hoody pausou este domínio. Por enquanto, os endereços dele não podem receber nem enviar e-mails.",
+  "tip.other": "O Hub não reconhece o status atual deste domínio.",
+  "reduced.proveTitle": "Verificação do seu domínio",
+  "reduced.title": "Detalhes da configuração do domínio",
+  "reduced.prove": "Você prova que {{domain}} é seu adicionando um registro DNS. As etapas e os registros aparecem com um login de toda a sua conta, não de um só realm.",
+  "reduced.where": "Este login abrange um só realm. As etapas de configuração e os registros DNS deste domínio aparecem com um login de toda a sua conta.",
+  "reduced.proveAll": "Você prova que {{domain}} é seu adicionando um registro DNS. As etapas e os registros aparecem na visualização Todos os realms.",
+  "reduced.whereAll": "Esta visualização mostra um só realm. As etapas de configuração e os registros DNS deste domínio aparecem na visualização Todos os realms."
 }

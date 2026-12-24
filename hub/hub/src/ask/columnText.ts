@@ -2,14 +2,16 @@
 // kit's steps block. The dock's column (Column.tsx) and the read source pages hold (source.ts, registered at boot) share
 // them, so the source does not bring the column's UI into the boot chunk.
 import { onBump } from '@core';
-import { formatTime, type useStrings } from '@kit';
+import { formatTime, makeT, type useStrings } from '@kit';
 import type { ConvBlock, StepView } from '@kit/agent/source';
 import { clean, scrubSecrets } from './code';
 import type * as C from './conv';
 import type { Step } from './logic';
+import runStrings from './run.strings.en.json';
 import type strings from './strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
+const runT = makeT(runStrings);
 
 /** shownReply's answers by text, the most recently used last. The source projects every reply of a chat again on each paint of
  *  a streaming one, and the scrub reads each whole text; the answer depends on the text alone. Bounded in characters (each key,
@@ -65,6 +67,8 @@ const VERBS = {
   bash: 'ask.tool.run', bash_job: 'ask.tool.run', bash_job_wait: 'ask.tool.wait', write_file: 'ask.tool.write', edit_file: 'ask.tool.edit',
   multi_edit: 'ask.tool.edit', read_file: 'ask.tool.read', list_files: 'ask.tool.list', glob: 'ask.tool.find', grep: 'ask.tool.search',
   web_fetch: 'ask.tool.fetch', web_search: 'ask.tool.webSearch', ask_question_to_user: 'ask.tool.ask', todo_write: 'ask.tool.plan',
+  upsert_workflow: 'ask.tool.flowSave', run_workflow: 'ask.tool.flowRun', read_workflow: 'ask.tool.flowRead', list_workflows: 'ask.tool.flowList',
+  delete_workflow: 'ask.tool.flowDelete',
 } as const;
 type Verb = (typeof VERBS)[keyof typeof VERBS];
 /** Chooses the action word for a tool step. */
@@ -74,11 +78,11 @@ export function toolVerb(name: string, t: T): string {
 }
 // A step's words (its summary, why it failed, a note) come from the model and its tools: keys are hidden first, then the text is
 // cleaned (cleaning can glue a key to the word before it).
-const stepState = (s: Step): StepView['state'] => (s.ok === null ? 'running' : s.unknown ? 'unknown' : s.ok ? 'ok' : 'failed');
+const stepState = (s: Step): StepView['state'] => (s.ok === null ? 'running' : s.unknown ? 'unknown' : s.ok ? 'ok' : s.denied ? 'denied' : 'failed');
 /** Why a step failed: held hooks (the card below says why), an unknown outcome (it may have run;
- *  never "failed"), or the first line the tool answered, cleaned and cut. */
+ *  never "failed"), or the first line the tool answered, cleaned and cut. A step a person refused did not fail: its word says it. */
 function stepNote(s: Step, t: T): string | undefined {
-  if (s.ok !== false) return undefined;
+  if (s.ok !== false || s.denied) return undefined;
   if (s.unknown) return t('ask.stepUnknown');
   if (s.held) return t('ask.stepHeld');
   const why = s.why ? clean(scrubSecrets(s.why), 160).text : '';
@@ -113,11 +117,12 @@ function stepRow(s: Step, t: T): StepView {
 }
 /** One trail of the engine's column as the kit's steps block: the dock and the chat page draw the same rows (kit StepTrail). */
 export function trailSteps(b: Extract<C.Block, { k: 'trail' }>, t: T): Extract<ConvBlock, { k: 'steps' }> {
-  const count = t('ask.steps', { count: b.total });
+  // (what a workflow's commands wrote is no step of the agent's: named, not counted)
+  const count = b.output ? runT('run.output') : t('ask.steps', { count: b.total });
   // Under a second says nothing ("0 s"): the count alone.
   const counted = b.done && b.ms !== null && Number.isFinite(b.ms) && b.ms >= 1000 ? t('ask.stepsTime', { steps: count, time: duration(b.ms) }) : count;
   const label = b.live ? clean(scrubSecrets(b.live.summary || b.live.name), 200).text : counted;
-  const state = !b.done ? 'running' : b.failed ? 'failed' : b.unknown ? 'unknown' : 'ok';
+  const state = !b.done ? 'running' : b.failed ? 'failed' : b.unknown ? 'unknown' : b.denied ? 'denied' : 'ok';
   let n = 0;
   const rows = b.rows.map((r): StepView => (r.k === 'step' ? stepRow(r.step, t) : { id: `${b.key}:n${++n}`, state: 'ok', kind: 'note', verb: t('ask.note'), summary: shownReply(r.text) }));
   return { k: 'steps', key: b.key, label, count: counted, state, rows };

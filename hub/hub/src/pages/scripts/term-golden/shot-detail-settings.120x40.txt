@@ -12,29 +12,29 @@
 On atlas ▾             │  ▸ Where do these settings live?                                                             █
  Programs              │                                                                                              █
  Schedules             │  ── How it runs ─────────────────────────────────────────────────────────────────────────────█
-▌Scripts               │                                                                                              ▀
- Logs                  │  Turned on                       [■ on ] On
- Tunnels               │  Off: the address stops
- Notes                 │  answering and scheduled runs
- AI                    │  stop.
- VMs                   │  @enabled
-                       │
-                       │  Run on a schedule               │ Never ▾
-                       │  When the script runs by
-                       │  itself, in UTC.
+▌Scripts               │                                                                                              █
+ Logs                  │  Turned on                               [■ on ] On
+ Tunnels               │  Off: the address stops answering and
+ Notes                 │  scheduled runs stop.
+ AI    Waiting for you │  @enabled
+ VMs                   │
+                       │  Run on a schedule                       │ Never ▾
+                       │  When the script runs by itself, in
+                       │  UTC.
                        │  @schedule
                        │
-Account                │  Time limit per scheduled run    │ e.g. 5m
- Plans & Billing       │  Free the slot for the next
- Referrals             │  scheduled run after this long.
- Keys and tokens       │  A number with a unit, like 90s
- API                   │  or 5m; 0 for no limit.
- Notifications      26 │  @schedule-timeout
- Account               │
-                       │  Time limit                      │ e.g. 30s
- + Rent servers        │  Give each request at most this
- Guide                 │  long to reply. A number with a
- Support             2 │  unit, like 30s or 5m; 0 for no
+                       │  Time limit per scheduled run            │ e.g. 5m
+Account                │  Free the slot for the next scheduled
+ Plans & Billing       │  run after this long. A number with a
+ Referrals             │  unit, like 90s or 5m; 0 for no limit.
+ Keys and tokens       │  @schedule-timeout
+ API                   │
+ Notifications      26 │  Time limit                              │ e.g. 30s
+ Account               │  Give each request at most this long to
+                       │  reply. A number with a unit, like 30s
+ + Rent servers        │  or 5m; 0 for no limit.
+ Guide                 │  @timeout
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                         [▷ Try it]  [✦ Fix with the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -28,7 +28,7 @@
   "read.group.password_other": "{{count}}台のコンピューターでパスワードが求められています。",
   "read.access": "Hubにはこの情報を読み取る権限がありません。所有者にアクセス権をリクエストしてください。",
   "read.group.access_other": "{{count}}台のコンピューターが、Hubによる読み取りを許可していません。",
-  "read.permission": "この共有リンクには必要な権限がありません。所有者にアクセス権をリクエストしてください。",
+  "read.permission": "このセッションのアクセスキーでは許可されていません。キーを渡した人にアクセス権をリクエストしてください。自分のキーの場合は、アカウントでログインしてください。",
   "read.group.permission_other": "{{count}}台のコンピューターで別の権限が必要です。",
   "read.paused": "Hoodyサービスは一時停止中です。",
   "read.group.paused_other": "{{count}}台のコンピューターで、Hoodyサービスが一時停止中です。",

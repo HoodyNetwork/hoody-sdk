@@ -304,7 +304,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
     // The keydown handler only adds shortcuts on top of the textarea and find field inside.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div className={cx(s.editor, ro && s.readOnly, className)} onKeyDown={onKeyDown} data-readonly={ro || undefined}>
-      <div className={s.tools}>
+      <div className={s.tools} data-bare-words="">
         <Button size="sm" variant="ghost" icon="search" shortcut="Mod+F" onPress={() => openFind()}>
           {t('editor.find')}
         </Button>

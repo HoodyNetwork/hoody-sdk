@@ -27,6 +27,7 @@
 //     tab gives a page: light color-scheme over the system Canvas. A document that sets no colours (a JSON or text
 //     answer the browser renders) has a transparent canvas and default black text, so over the dark program ground it
 //     would be dark on dark. Program frames keep the program ground.
+import { noteComputerOpened } from '@core';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import s from './board.module.css';
 
@@ -95,6 +96,7 @@ export const Frame = forwardRef<FrameHandle, FrameProps>(function Frame({ src, t
       // A navigation inside the frame keeps the same window; the origin stays the address's own.
       cb.current.register(win(), origin);
       cb.current.onState('loaded');
+      if (!foreign) noteComputerOpened(src); // Home's Start here: a program of a computer is on screen
     };
     node?.addEventListener('load', loaded);
     return () => {

@@ -313,8 +313,6 @@
   "display.clipboard.help": "可在此设备和屏幕之间复制和粘贴。默认开启。",
   "display.fileTransfer.label": "文件传输",
   "display.fileTransfer.help": "可以把文件拖到远程画面中上传，也可以从那里下载文件。默认开启。",
-  "display.printing.label": "打印",
-  "display.printing.help": "从远程画面打印到此设备。默认开启。",
   "display.sound.label": "声音",
   "display.sound.help": "在此设备上播放屏幕的声音。默认由程序决定。",
   "display.toolbar.label": "工具栏和菜单",

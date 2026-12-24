@@ -82,7 +82,7 @@ export function RealmBand({ realm, computer, host, memory, onRetry, action, deta
         <span data-band-text="">{w.parts.join(t('sep'))}</span>
       </Band>
       {details && open ? (
-        <div id={id} className={s.details}>
+        <div id={id} className={s.details} data-parts="">
           {details}
         </div>
       ) : null}

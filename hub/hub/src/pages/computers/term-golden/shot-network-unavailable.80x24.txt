@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
- ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ ‹ 4   Desktop   Network   Run   Programs   Snapshots   Storage
  ───────────────━━━━━━━━━──────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ ✓Internet access Allowed                                                  │█
- │ Traffic leaves from socks5h://exit.example.net:1080, not reachable now    │█
- │ Firewall 4 of 500 █░░░░░░░░░                                              │▀
- └───────────────────────────────────────────────────────────────────────────┘
-
- ── Internet access ⓘ ────────────────────────────── [Block internet access] ─
- Whether atlas can open new connections to the internet.
+ ✓ Internet access      Allowed                                               █
+   Traffic leaves from  socks5h://exit.example.net:1080, not reachable now    █
+   Firewall             4 of 500 █░░░░░░░░░                                   █
+                                                                              █
+ ── Internet access ⓘ ────────────────────────────── [Block internet access] ─█
+ Whether atlas can open new connections to the internet.                      ▀
      ✓ Allowed atlas can open connections to the internet.
 
  ── Where your traffic comes out ─────────────────── [Use another exit…] [⋯] ─
  Sites see the exit, not you. A change applies to everyone who uses
  atlas's proxy.
                                   Exit
+                                  socks
+                                  5h://
+                                  exit.  can'
+                                  examp  t be          The internet
+   Your app  →  atlas's proxy  →  le.ne  used  ×  502  websites and services
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

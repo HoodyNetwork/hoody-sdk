@@ -10,29 +10,29 @@
  Vault                 │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │  Renewal
- Programs              │  Auto-renew                                Off   Renewal price                   $39.99 a year
- Schedules             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Scripts               │
- Logs                  │  Nameservers                                                              [Change nameservers]
- Tunnels               │  Managed by                          Hoody DNS
- Notes                 │  ─────────────────────────────────────────────
- AI                    │
+ Programs              │  Auto-renew     Off                              Renewal price  $39.99 a year
+ Schedules             │
+ Scripts               │  Nameservers                                                              [Change nameservers]
+ Logs                  │  Managed by  Hoody DNS
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │  ── Owner · Registration ─────────────────────────────────────────────────────────────────────
  VMs                   │
-                       │  ── Owner · Registration ─────────────────────────────────────────────────────────────────────
-                       │
                        │  Owner                                                                  [✎ Update address] [⋯]
-                       │  Name                              Ada Example   Email on record               a**@example.com
-                       │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
-                       │  Owner email                       ● Confirmed   Country                             CA Canada
-Account                │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Plans & Billing       │
- Referrals             │  Registration                                                                              [⋯]
- Keys and tokens       │  Registered on                     Feb 4, 2026   Transfer lock                              On
- API                   │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Notifications      26 │  Expires                           Nov 5, 2026   Domain ID                   d000…0005  ⧉ copy
- Account               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
-                       │  Registered under                    Your name
- + Rent servers        │  ─────────────────────────────────────────────
+                       │  Name             Ada Example                    Email on record  a**@example.com
+                       │  Owner email      ● Confirmed                    Country          CA Canada
+                       │
+                       │  Registration                                                                              [⋯]
+                       │  Registered on     Feb 4, 2026                   Transfer lock     On
+Account                │  Expires           Nov 5, 2026                   Domain ID         d000…0005  [copy]
+ Plans & Billing       │  Registered under  Your name
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
  Guide                 │
  Support             2 │
                        │

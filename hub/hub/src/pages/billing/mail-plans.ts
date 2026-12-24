@@ -2,7 +2,7 @@
 // written here), parsed at the boundary, and put into the card's "Email" row and its tip. Each kind of purchase gets
 // the plan the answer names for it (`plans`): Free = a free server, the paid cards = a subserver plan, the Bare metal
 // band = a rented server, and the line under the grid = no server.
-import { formatBinaryBytes, formatNumber } from '@kit';
+import { formatBinaryBytes, formatNumber, hubLanguage, type InfoTipProps } from '@kit';
 import type { T } from './parts/Bits.pure';
 
 /** A limit the API may answer as `"none"`: no limit. */
@@ -103,11 +103,18 @@ export const ownDomainsIncluded = (l: MailPlanLimits): boolean => l.custom_domai
 /** A count in the kit's number format, with its plural count. */
 const counted = (n: number) => ({ count: n, n: formatNumber(n) });
 
-/** The row's value, short enough for a narrow card on its label line: mailboxes, then what the plan may send a day
- *  (from the API answer only). The ramp start is the tip's first line (emailTip). */
+/** The shared email domain a mailbox of every plan can be on, Free and an account without a server too, as an address
+ *  ends. GET /mail/plans does not name it, so it is written here. */
+export const MAIL_DOMAIN = '@hoody.email';
+
+/** An InfoTip's list of facts. */
+type TipRows = Exclude<InfoTipProps['text'], string>;
+
+/** The row's value, short enough for a narrow card on its label line: mailboxes and the domain they are on, then what
+ *  the plan may send a day (the numbers from the API answer only). The ramp start is in the tip (emailTip). */
 export function emailValue(l: MailPlanLimits, t: Say): string {
   const mailboxes = l.max_mailboxes === 'none' ? t('plans.emailMailboxesAny') : t('plans.emailMailboxes', counted(l.max_mailboxes));
-  return t('plans.emailValue', { mailboxes, sending: sendingOf(l, t) });
+  return t('plans.emailValue', { mailboxes, domain: MAIL_DOMAIN, sending: sendingOf(l, t) });
 }
 
 function sendingOf(l: MailPlanLimits, t: Say): string {
@@ -120,19 +127,32 @@ function sendingOf(l: MailPlanLimits, t: Say): string {
   return t('plans.emailSendsShort', counted(max));
 }
 
-/** The row's tip: first the daily sending limit of a plan that may send (with the ramp when it starts new accounts
- *  lower), counted on that limit for its plural form; then storage per mailbox, own domains, forwarding, how long mail is kept. */
-export function emailTip(l: MailPlanLimits, t: Say): string {
-  const storage = l.storage_per_mailbox_mb === 'none' ? t('plans.emailNoLimit') : formatBinaryBytes(l.storage_per_mailbox_mb * 1024 * 1024);
+/** The row's tip, one fact a row: the address form (none for a plan with no mailbox), sending (where new accounts start
+ *  lower, that as its second line), storage, own domains, forwarding, how long mail is kept. */
+export function emailTip(l: MailPlanLimits, t: Say): TipRows {
+  // The values stand alone in a list, so each starts with a capital; the card says the same words inside a line.
+  const row = (label: string, value: string, note?: string) => ({
+    label, value: value.charAt(0).toLocaleUpperCase(hubLanguage()) + value.slice(1), ...(note ? { note } : {}),
+  });
+  const max = l.sends_per_account_per_day;
+  const ramp = l.send_ramp_start;
+  const limited = l.sending_mode === 'full' && typeof max === 'number' && max > 0;
   const domains = !ownDomainsIncluded(l)
     ? t('plans.emailDomainsNone')
     : l.max_custom_domains === 'none' ? t('plans.emailNoLimit') : formatNumber(l.max_custom_domains);
-  const kept = l.retention_days_max === 'none' ? t('plans.emailKeptAlways') : t('plans.emailKeptDays', counted(l.retention_days_max));
-  const tip = t('plans.emailTip', { storage, domains, forwarding: t(l.forwarding_allowed ? 'plans.emailYes' : 'plans.emailNo'), kept });
-  const max = l.sends_per_account_per_day;
-  const ramp = l.send_ramp_start;
-  if (l.sending_mode !== 'full' || typeof max !== 'number' || max <= 0) return tip;
-  return ramp !== null && ramp < max
-    ? t('plans.emailTipRamp', { count: max, start: formatNumber(ramp), max: formatNumber(max), tip })
-    : t('plans.emailTipSends', { ...counted(max), tip });
+  return [
+    ...(l.max_mailboxes === 0 ? [] : [{ label: t('plans.emailTipAddresses'), value: `you${MAIL_DOMAIN}` }]),
+    row(
+      t('plans.emailTipSending'),
+      limited ? t('plans.emailTipSends', counted(max)) : sendingOf(l, t),
+      limited && ramp !== null && ramp < max ? t('plans.emailTipRamp', { start: formatNumber(ramp) }) : undefined,
+    ),
+    row(
+      t('plans.emailTipStorage'),
+      l.storage_per_mailbox_mb === 'none' ? t('plans.emailNoLimit') : t('plans.emailTipPerMailbox', { storage: formatBinaryBytes(l.storage_per_mailbox_mb * 1024 * 1024) }),
+    ),
+    row(t('plans.emailTipDomains'), domains),
+    row(t('plans.emailTipForwarding'), t(l.forwarding_allowed ? 'plans.emailYes' : 'plans.emailNo')),
+    row(t('plans.emailTipKept'), l.retention_days_max === 'none' ? t('plans.emailKeptAlways') : t('plans.emailKeptDays', counted(l.retention_days_max))),
+  ];
 }

@@ -58,7 +58,7 @@ export default {
   overrides: [
     // The build's kit purity check requires bare attribute values in these CSS modules.
     {
-      files: ['**/src/kit/agent/Conversation.module.css', '**/src/kit/agent/SessionView.module.css', '**/src/kit/widgets/AgentHint.module.css'],
+      files: ['**/src/kit/agent/Conversation.module.css', '**/src/kit/agent/SessionView.module.css', '**/src/kit/data/MessageRows.module.css', '**/src/kit/widgets/AgentHint.module.css','**/src/kit/layouts/Layouts.module.css', '**/src/kit/layouts/anatomy/anatomy.module.css', '**/src/kit/forms/FormSection.module.css', '**/src/kit/forms/SettingGroup.module.css'],
       rules: { 'selector-attribute-quotes': 'never' },
     },
     // Kit CSS takes its type, motion and shadow values from tokens.css (the rules: scripts/lint/stylelint-hub.mjs).

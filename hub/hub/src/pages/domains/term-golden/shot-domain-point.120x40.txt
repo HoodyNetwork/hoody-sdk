@@ -6,22 +6,22 @@
  Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
 ▌Domains               │  ─────────────────━━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────
  Board                 │  ── Points to ──────────────────────────────────────────────────────────── [× Stop pointing] ─
- Demo                  │  Computer                              atlas ›   State                                ● Active
- Vault                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
-                       │  Web address     https://www.ada.dev ⇗  ⧉ copy   The domain itself                    www only
-On atlas ▾             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Programs              │  Port                                     3000
- Schedules             │  ─────────────────────────────────────────────
- Scripts               │
- Logs                  │  ── Change where it points ───────────────────────────────────────────────────────────────────
- Tunnels               │  For now, only www.ada.dev opens your computer. ada.dev itself isn't
- Notes                 │  served yet.
- AI                    │  Computer
- VMs                   │  │ ● atlas ▾
-                       │
+ Demo                  │  Computer           atlas ›
+ Vault                 │  Web address        https://www.ada.dev ⇗  [copy]
+                       │  Port               3000
+On atlas ▾             │  State              ● Active
+ Programs              │  The domain itself  www only
+ Schedules             │
+ Scripts               │  ── Change where it points ───────────────────────────────────────────────────────────────────
+ Logs                  │  For now, only www.ada.dev opens your computer. ada.dev itself isn't
+ Tunnels               │  served yet.
+ Notes                 │  Computer
+ AI    Waiting for you │  │ ● atlas ▾
+ VMs                   │
                        │  Port
                        │  │ [−] 3000                                                                                [+]
                        │  .dev uses HTTPS only.
+                       │
                        │  No changes yet.                                                                         Save
                        │
 Account                │

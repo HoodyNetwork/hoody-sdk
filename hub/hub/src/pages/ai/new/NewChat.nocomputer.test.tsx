@@ -6,10 +6,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the view, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { bootFixtureCore, queryClient } from '@core';
+import { bootFixtureCore, buyerFixtures, queryClient } from '@core';
 import type { ShellData } from '@kit';
 import type { PageManifest } from '@kit/page';
 import type * as Nav from '@kit/nav';
+import kitStates from '@kit/states/strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- the shell's data and link providers, a test harness, not page code
 import { ShellDataProvider } from '@shell/context';
 // eslint-disable-next-line no-restricted-imports -- the shell's data and link providers, a test harness, not page code
@@ -26,8 +27,8 @@ vi.mock('@kit/nav', async (orig) => ({ ...(await orig<typeof Nav>()), useGo: () 
 const served = (...ids: string[]) => ids.map((id) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest);
 const shell = (d: Partial<ShellData>): ShellData => ({ realms: [], realmId: 'all', computers: [], ...d });
 
-async function open(d: Partial<ShellData>) {
-  bootFixtureCore({ rules: [], target: null });
+async function open(d: Partial<ShellData>, rules: ReturnType<typeof buyerFixtures> = []) {
+  bootFixtureCore({ rules, target: null });
   queryClient.clear();
   const router = createRouter({ routeTree: createRootRoute({ component: NewChat }), history: createMemoryHistory({ initialEntries: ['/ai/new'] }) });
   await act(async () => {
@@ -45,7 +46,9 @@ async function open(d: Partial<ShellData>) {
 describe('New chat with no computer chosen', () => {
   it('computers listed: the pane\'s own pick words', async () => {
     await open({ computers: [{ id: 'c1', name: 'atlas' }] });
-    expect(await screen.findByText(paneStrings['noComputer.title'])).toBeInTheDocument();
+    // Once, and as the state's own heading: a hidden card title said it a second time.
+    expect(await screen.findAllByRole('heading', { name: paneStrings['noComputer.title'] })).toHaveLength(1);
+    expect(screen.getAllByText(paneStrings['noComputer.title'], { selector: 'h1, h2, h3, p, span' })).toHaveLength(1);
     expect(screen.getByText(paneStrings['noComputer.body'])).toBeInTheDocument();
     expect(screen.queryByText(shellStrings['cr.empty.title'])).toBeNull();
   });
@@ -57,6 +60,14 @@ describe('New chat with no computer chosen', () => {
     expect(screen.queryByText(paneStrings['noComputer.title'])).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: shellStrings['cr.getComputer'] }));
     expect(go).toHaveBeenCalledWith('/computers?get=1');
+    // The state names itself here; no hidden heading says what AI needs beside it.
+    expect(screen.queryByText(paneStrings['noComputer.needs'])).toBeNull();
+  });
+
+  it('no computer and no free plan to have: what AI needs stands once, above the ways to get one', async () => {
+    await open({}, buyerFixtures('buyer'));
+    expect(await screen.findByText(kitStates['availability.unavailable'])).toBeInTheDocument();
+    expect(screen.getAllByText(paneStrings['noComputer.needs'])).toHaveLength(1);
   });
 
   it('the list still loading: neither words', async () => {

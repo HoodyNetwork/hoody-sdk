@@ -187,6 +187,7 @@
   --table-cut-shape-rtl: var(--table-cut-shape-round-cut-rtl);
   --r-1: 16px;
   --r-2: 20px;
+  --r-action: var(--r-1); /* accent actions round as the controls do (tokens.css corner roles) */
   --r-swatch: 4px;
 
   /* The top bar's account button has round ends: its letter tile is a round mark inside them, and the caret keeps
@@ -247,6 +248,7 @@
   --hx-scroll-thumb-hover: rgb(215 201 255 / 64%);
   --hx-swatch-ring: rgb(239 230 255 / 34%);
 
+  --hx-acc-edge: var(--hx-acc-press); /* the light edge is too dark for a card's side bar here */
   --hx-acc-soft: #3d285a;
   --hx-count-line: var(--hx-acc-edge);
   --hx-mark-lit: var(--hx-acc);

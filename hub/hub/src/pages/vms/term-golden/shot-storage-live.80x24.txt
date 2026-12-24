@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › web-1
  web-1  ● Running                                               Shut down   [⋯]
  A VM inside atlas.
@@ -6,9 +6,9 @@
  ────────────────────────────━━━━━━━━━─────────────────────────────────────────
  ── Storage ────────────────────────────────────────── [Make the disk bigger] ─
  The VM's disk, its disc drives and its shared folder.
- Size                             20 GB
- ──────────────────────────────────────
+ Size  20 GB
  Drive 1 · /var/lib/hoody-vm/isos/debian-13.iso                             [⋯]
+
 
 
 

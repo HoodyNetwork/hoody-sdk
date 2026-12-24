@@ -10,7 +10,7 @@
   --nav-gap: calc(2 * var(--rule-space) + var(--bw));
   --nav-heading: var(--ctl-h-compact);
   --nav-label: var(--ctl-h-xs);
-  --nav-space: calc(4 * var(--nav-pad) + 2 * var(--nav-gap) + 3 * var(--bw) + var(--nav-switch-height, var(--nav-heading)) + var(--nav-label));
+  --nav-space: calc(4 * var(--nav-pad) + 2 * var(--nav-gap) + 3 * var(--bw) + var(--nav-switch-height, var(--nav-heading)) + var(--nav-label) + var(--nav-chip-space, 0px) + var(--nav-more-space, 0px));
   --nav-room: calc(100dvh - var(--shell-notice-h, 0px) - var(--topbar-h) - var(--nav-space));
   --nav-min: max(var(--touch-min), var(--sp-6) + var(--sp-half));
   --nav-fit: var(--nav-rows, 26);
@@ -51,6 +51,11 @@
   z-index: var(--z-raised);
   display: grid;
   place-items: center;
+}
+
+/* A rail that never opens (nav mode "rail") has no Expand, so no band for it. */
+.rail.railOnly .brand {
+  margin-block-end: 0;
 }
 
 .rail .collapse {
@@ -138,8 +143,10 @@
   margin-inline-start: auto;
   min-inline-size: 0;
   overflow: hidden;
+  padding-block: var(--label-pad);
   text-overflow: ellipsis;
   font: var(--t-small);
+  text-box: var(--label-box);
   color: var(--nav-muted);
 }
 
@@ -158,14 +165,57 @@
   color: inherit;
 }
 
+/* The machine group's inner corner (its corner less the line), which whatever paints to its edge takes. Registered as a
+   length, so the default look's unitless square corner (--r-0: 0) resolves to 0px and the rows' max() stays valid. */
+@property --nav-in-r {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* A row's own corner (--r-1; an accent row's --r-action), registered for the same reason: the rows' min() and max()
+   below stay valid in every look. */
+@property --nav-own-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
 .machine {
   --frame-width: var(--bw);
+  --nav-in-r: max(0px, var(--r-card) - var(--bw));
 
   /* Halfway from the sidebar to the card; a sidebar palette whose card is not its own (charcoal) names its plate. */
   --nav-ground: var(--nav-machine-ground, color-mix(in srgb, var(--hx-card) 50%, var(--hx-sidebar)));
 
   border: var(--bw) solid var(--nav-rule);
+
+  /* A content container's corner, never cut (tokens.css corner roles). The group itself clips nothing (the rule above
+     it stands outside it): what paints to its edge rounds inside the corner (--nav-in-r), the heading's hover fill at
+     the top, and at the bottom the list, which clips its rows there in a rounded look (--card-clip: the current row's
+     rail and cut), and the bottom row, whose fills and focus ring take that corner (below and at .item). */
+  border-radius: var(--r-card);
   background: var(--nav-ground);
+}
+
+.sidebar:not(.rail) .machine .groupSwitch {
+  border-start-start-radius: var(--nav-in-r);
+  border-start-end-radius: var(--nav-in-r);
+}
+
+.sidebar:not(.rail) .machine .list {
+  border-end-start-radius: var(--nav-in-r);
+  border-end-end-radius: var(--nav-in-r);
+  overflow: var(--card-clip);
+}
+
+/* The bottom row's corners at the group's (.item reads them): one column, the last row; in the drawer's two columns
+   (below), the last option at its side and, with an even count, the option before it at the start. --nav-row-bottom
+   marks every cell of that row, so its top corners leave room on both sides. */
+.sidebar:not(.rail) .machine .list > li:last-child {
+  --nav-row-bottom: 1;
+  --nav-row-ees: var(--nav-in-r);
+  --nav-row-eee: var(--nav-in-r);
 }
 
 .groupSwitch {
@@ -191,9 +241,10 @@ button.groupSwitch {
 .groupSwitchText {
   flex: 1;
   min-inline-size: 0;
-  padding-block: var(--sp-1);
+  padding-block: calc(var(--sp-1) + var(--label-pad));
   overflow-wrap: anywhere;
   text-wrap: balance;
+  text-box: var(--label-box);
 }
 
 .groupSwitchText[data-compact] {
@@ -238,6 +289,12 @@ button.groupSwitch {
 }
 
 .item {
+  --nav-own-r: var(--r-1);
+
+  /* The row's own corner, in the machine group's bottom row never deeper than the row (so it fits there whatever a look
+     sets); elsewhere the own corner as it is. Read where the current row's own corner is set too (.current). */
+  --nav-own-fit: calc(var(--nav-own-r) - var(--nav-row-bottom, 0) * max(0px, var(--nav-own-r) - var(--nav-item-h)));
+
   position: relative;
   display: flex;
   align-items: center;
@@ -247,6 +304,16 @@ button.groupSwitch {
   padding: 0 var(--sp-3);
   border: 0;
   border-radius: var(--r-1);
+
+  /* In the machine group's bottom row (--nav-row-bottom, --nav-row-ees/eee, set there) its bottom corners are never
+     less than the group's inner corner, so the row's fills and focus ring run with the list's clip; on each side its top
+     corner gives way to the bottom one it sits above (the row's own corner or the group's, the larger), so a short row
+     holds that curve whole (a browser shrinks every corner of a box whose curves overrun any one side). Elsewhere the
+     added (1 - flag) own corner lifts the top's limit, so a row keeps its own corner on all four (a pill stays a pill). */
+  border-start-start-radius: min(var(--nav-own-r), (1 - var(--nav-row-bottom, 0)) * var(--nav-own-r) + max(0px, var(--nav-item-h) - max(var(--nav-own-fit), var(--nav-row-ees, 0px))));
+  border-start-end-radius: min(var(--nav-own-r), (1 - var(--nav-row-bottom, 0)) * var(--nav-own-r) + max(0px, var(--nav-item-h) - max(var(--nav-own-fit), var(--nav-row-eee, 0px))));
+  border-end-start-radius: max(var(--nav-own-fit), var(--nav-row-ees, 0px));
+  border-end-end-radius: max(var(--nav-own-fit), var(--nav-row-eee, 0px));
   background: transparent;
   color: var(--nav-text);
   isolation: isolate;
@@ -308,11 +375,21 @@ button.groupSwitch {
   box-shadow: inset 0 0 0 var(--bw) var(--nav-pick-line);
 }
 
+/* An accent action's corner (tokens.css corner roles), square at the cut's corner, where the slant replaces the curve
+   (the cut is painted at the bottom end, below). */
 .current,
 .upgrade {
   --nav-angle: 315deg;
+  --nav-own-r: var(--r-action);
 
-  border-radius: var(--r-0);
+  border-radius: var(--r-action);
+
+  /* As .item's, from the accent corner; the cut corner square, or the group's inner corner in its bottom row, which is
+     all its top-end corner gives way to. */
+  border-start-start-radius: min(var(--nav-own-r), (1 - var(--nav-row-bottom, 0)) * var(--nav-own-r) + max(0px, var(--nav-item-h) - max(var(--nav-own-fit), var(--nav-row-ees, 0px))));
+  border-start-end-radius: min(var(--nav-own-r), (1 - var(--nav-row-bottom, 0)) * var(--nav-own-r) + max(0px, var(--nav-item-h) - var(--nav-row-eee, 0px)));
+  border-end-start-radius: max(var(--nav-own-fit), var(--nav-row-ees, 0px));
+  border-end-end-radius: var(--nav-row-eee, 0);
 }
 
 :is(.current, .upgrade):dir(rtl) {
@@ -457,7 +534,9 @@ button.groupSwitch {
 .itemLabel {
   min-inline-size: 0;
   overflow: hidden;
+  padding-block: var(--label-pad);
   text-overflow: ellipsis;
+  text-box: var(--label-box);
 }
 
 .foot {
@@ -499,6 +578,7 @@ button.groupSwitch {
   padding-block-start: var(--sp-3);
   border: 0;
   border-block-start: var(--bw) solid var(--nav-rule);
+  border-radius: 0; /* a rule above, no frame: nothing to round */
   background: transparent;
 }
 
@@ -527,6 +607,19 @@ button.groupSwitch {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.drawer .machine .list > li:last-child:nth-child(odd) {
+  --nav-row-eee: 0px;
+}
+
+.drawer .machine .list > li:last-child:nth-child(even) {
+  --nav-row-ees: 0px;
+}
+
+.drawer .machine .list > li:nth-last-child(2):nth-child(odd) {
+  --nav-row-bottom: 1;
+  --nav-row-ees: var(--nav-in-r);
+}
+
 .drawer .item {
   gap: var(--sp-2);
   padding-inline: var(--sp-2);
@@ -541,15 +634,99 @@ button.groupSwitch {
   padding-block-end: max(var(--sp-3), var(--safe-bottom));
 }
 
+.drawer[data-cols='1'] .group .list {
+  grid-template-columns: 1fr;
+}
+
 @media (width < 360px) {
-  .drawer .group:not(.machine) .list {
+  .drawer:not([data-cols='2']) .group:not(.machine) .list {
     grid-template-columns: 1fr;
   }
+}
+
+/* The Bots chip (a status link above the groups) and the More tools header are not rows: their heights go into
+   --nav-space, so the rows share what is left. */
+.sidebar:has(> .chip) {
+  --nav-chip-space: calc(var(--nav-heading) + var(--nav-pad));
+}
+
+.sidebar:has(.moreHead) {
+  --nav-more-space: calc(var(--nav-heading) + var(--nav-gap));
+}
+
+.chip {
+  flex: none;
+  inline-size: auto;
+  min-block-size: var(--nav-heading);
+  margin: var(--nav-pad) var(--sp-2) 0;
+  color: var(--nav-ink);
+  font-weight: var(--fw-bold);
+}
+
+.rail .chip {
+  justify-content: center;
+  margin-inline: var(--sp-1);
+  padding: 0;
+}
+
+.chipCount {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--sp-2));
+  inset-inline-end: calc(-1 * var(--sp-2));
+}
+
+.moreHead {
+  min-block-size: var(--nav-heading);
+  color: var(--nav-muted);
+}
+
+/* The rail's More tools panel: fixed beside the rail at its button's height, its rows with their words. */
+.morePanel {
+  position: fixed;
+  inset-inline-start: var(--sidebar-w-collapsed);
+  z-index: var(--z-popover);
+  inline-size: var(--sidebar-w);
+  max-block-size: calc(100dvh - var(--sp-4));
+  padding: var(--sp-2);
+  overflow: hidden auto;
+  border: var(--bw) solid var(--nav-rule);
+  border-radius: var(--r-1);
+  background: var(--hx-sidebar);
+}
+
+.rail .morePanel .item {
+  justify-content: flex-start;
+  padding: 0 var(--sp-3);
+}
+
+.rail .morePanel .itemLabel {
+  display: block;
+}
+
+.rail .morePanel .count {
+  display: inline-flex;
+}
+
+.rail .morePanel .railDot {
+  display: none;
+}
+
+/* marks.counts "dot": a count is the dot on the icon in the open sidebar too. */
+.countDot .railDot {
+  display: block;
 }
 
 @media (height < 480px) {
   .sidebar {
     overflow: auto;
+  }
+
+  /* The sidebar scrolls here: the chip stays at its top. */
+  .chip {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-raised);
+    background: var(--hx-sidebar);
   }
 
   .groups {
@@ -563,5 +740,13 @@ button.groupSwitch {
   .groupSwitch[data-focus-visible] {
     outline: var(--bw-2) solid highlight;
     outline-offset: calc(-1 * var(--bw-2));
+  }
+
+  /* No painted ground, so no cut: the accent row's cut corner takes its other corners' radius again, and its top-end
+     corner gives way to it as .item's does. */
+  .current,
+  .upgrade {
+    border-start-end-radius: min(var(--nav-own-r), (1 - var(--nav-row-bottom, 0)) * var(--nav-own-r) + max(0px, var(--nav-item-h) - max(var(--nav-own-fit), var(--nav-row-eee, 0px))));
+    border-end-end-radius: max(var(--nav-own-fit), var(--nav-row-eee, 0px));
   }
 }

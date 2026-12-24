@@ -1,8 +1,9 @@
 // Webhooks to a computer: the path's query shows as dots as a web address's does, and Resume says why while those
-// webhooks are switched off instead of being refused.
+// webhooks are switched off instead of being refused. A computer list that is loading or was not read is not "no computers".
 import { describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, fixtureWorld, reply } from '@core';
+import picker from '@kit/pickers/ComputerPicker.strings.en.json';
 import { served, world } from './fixtures';
 import page from './page';
 import { routes } from './routes';
@@ -61,6 +62,18 @@ describe('webhooks to a computer', () => {
     await waitFor(() => expect(served.account).toBeGreaterThan(0), WAIT);
     const resume = await openMenuItem(strings['hook.resume']);
     expect(resume.getAttribute('aria-disabled')).not.toBe('true');
+    cleanup();
+  });
+
+  it.each([['unknown', picker.failed], ['loading', picker.loading]] as const)('the computer list is %s: the field says so, and nothing says that there are no computers', async (computersRead, words) => {
+    await renderPage(page, { path: '/mail/hooks?new=1', rules: world(), shell: { realms: [], realmId: 'all', computers: [], computersRead, retryComputers: () => undefined } });
+    const d = await screen.findByRole('dialog', { name: new RegExp(strings['hook.add']) }, WAIT);
+    const target = await within(d).findByRole('radio', { name: new RegExp(strings['hook.target.computer']) }, WAIT);
+    await waitFor(() => expect(target).toBeEnabled(), WAIT);
+    await userEvent.click(target);
+    expect(await within(d).findByText(words, undefined, WAIT)).toBeInTheDocument();
+    expect(seen()).not.toContain(strings['hook.noComputers']);
+    expect(seen()).toContain(strings['need.computer']);
     cleanup();
   });
 });

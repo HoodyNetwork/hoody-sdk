@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing                                      Wallet $0.00  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
   Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  The Free plan isn’t available for your account or region right now. Paid     █
- plans are available.                                                         ▀
- [Bare metal] [Add funds]
+ plans are available.                                                         █
+ [Bare metal]  Add funds                                                      ▀
  Adding funds tops up your wallet. Choose a server separately.
 
  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ ✦ Recommended                                                             │
- │ Plus                                                                      │
- │ $10 / month                                                               │
- │ Paid monthly from your wallet                                             │
- │                                                                           │
- │                  │                  │                  │                  │
- │ 3                │ 6 GB             │ 75 GB            │ up to 50 Mbps    │
- │ vCPU             │ Memory           │ Disk             │ Network          │
- │                  │                  │                  │                  │
+ Available in Germany, Finland, Singapore · Choose in checkout
+ Plus  ✦ Recommended                             $10 / month   Choose Plus →
+   3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps
+   Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day
+   Host a site or keep a bot running.
+   The lowest monthly rate for a new paid server.
+   ▸ Everything in Plus
+
+ Pro  Shared server                               $25 / month  [Choose Pro →]
+   6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

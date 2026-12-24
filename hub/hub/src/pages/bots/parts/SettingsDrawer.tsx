@@ -8,8 +8,8 @@
 // still being read waits for that read and is judged and saved by itself once it settles (another pick replaces it). A trip to the AI page carries the text fields
 // and the fence's revision; on return they seed the form (same Bot and uid only), so a Bot changed meanwhile shows the
 // stale band.
-import { type Handoff, providers } from '@core';
-import { AnatomySection, Band, Button, ComputerMark, ConfirmDialog, Facts, FormFooter, ModelChooser, Outcome, OutcomeBanner, PickerPanel, type PickerItem, SegmentedControl, SettingGroup, SettingRow, Spinner, SettingSwitch, TextButton, TextField, flagged, useGo, usePageLink, useStrings, Why } from '@kit';
+import { type Handoff, hostEnv, providers } from '@core';
+import { AnatomySection, Band, Button, ComputerLetter, ComputerStatePill, useComputerChoice, useComputerStateWord, useComputerStateWords, ConfirmDialog, Facts, FormFooter, ModelChooser, Outcome, OutcomeBanner, PickerPanel, type PickerItem, SegmentedControl, SettingGroup, SettingRow, Spinner, SettingSwitch, TextButton, TextField, flagged, useGo, usePageLink, useStrings, Why } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
 import { heldAttempt, routingSetOf, useClaudeSet, useHelperAgents, useLeadCap, type BotView, type Lead, type Change, type Computer, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from '../data';
@@ -21,6 +21,8 @@ import { instructionsProblem, roleTooLong } from '../textRules';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
 import { outcomeOf } from './Bits';
+import { botComputerChoice } from './computerRow';
+import { allowConfirmLines, autoStateOf } from './AutoApprove';
 import { RailDrawer } from './RailDrawer';
 import { RunsOnSettings, RunsOnCapFailed, botAccounts, selectAccount, runsOnProblem } from './RunsOn';
 import { VoiceSettings } from './VoiceSettings';
@@ -65,6 +67,11 @@ interface Props {
   onSaveStart?: (last: SettingsLastSave) => void;
   /** Restart the Bot's conversation (the pane's own confirm): a Runs on change applies from the next conversation. Absent: no restart offered. */
   onRestart?: () => void;
+  /** A setting to bring into view and focus once on open (the header's Allow everything button, a task's approval card): focused,
+   *  never changed. */
+  focus?: 'allow-everything' | undefined;
+  /** Called once the setting took focus, so it is not focused again. */
+  onFocused?: () => void;
 }
 
 type Choice = providers.Choice;
@@ -85,7 +92,7 @@ export function useReloadCount(botId: string, open: boolean): readonly [number, 
   return [revs[botId] ?? 0, () => setRevs((r) => ({ ...r, [botId]: (r[botId] ?? 0) + 1 }))];
 }
 
-export function SettingsDrawer({ section, onSection, onClose, bot, models, computers, save, saveRules, lastSave, onSaveStart, onRestart }: Props) {
+export function SettingsDrawer({ section, onSection, onClose, bot, models, computers, save, saveRules, lastSave, onSaveStart, onRestart, focus, onFocused }: Props) {
   const t = useStrings(strings);
   // A trip back from the AI page for this Bot's computer: its draft seeds the form once (same Bot and uid only).
   const restore = useReturnTrip(section === undefined ? undefined : parseBotKey(bot.key)?.computerId, 'settings', bot.key);
@@ -101,11 +108,12 @@ export function SettingsDrawer({ section, onSection, onClose, bot, models, compu
   if (section === undefined) return null;
   return (
     <SettingsForm key={`${botId}:${rev}:${restore?.id ?? ''}`} section={section} onSection={onSection} onClose={onClose} bot={bot} models={models} computers={computers} save={save} saveRules={saveRules} restore={rev === 0 ? restore : null} onReload={() => { save.reset(); saveRules.reset(); reloaded(); }} title={t('settings.title', { name: bot.name })} onRestart={onRestart}
+      focus={focus} onFocused={onFocused}
       lastSave={held?.hook ?? null} savedSection={held?.section} onSaveStart={(hook, from) => started({ bot: botId, hook, section: from })} />
   );
 }
 
-function SettingsForm({ section, onSection, onClose, bot, models, computers, save, saveRules, restore, onReload, title, lastSave, savedSection, onSaveStart, onRestart }: Omit<Props, 'lastSave' | 'onSaveStart'> & { restore: Handoff | null; onReload: () => void; title: string; lastSave: LastSave | null; savedSection: SettingsSection | undefined; onSaveStart: (hook: LastSave, from: SettingsSection) => void }) {
+function SettingsForm({ section, onSection, onClose, bot, models, computers, save, saveRules, restore, onReload, title, lastSave, savedSection, onSaveStart, onRestart, focus, onFocused }: Omit<Props, 'lastSave' | 'onSaveStart'> & { restore: Handoff | null; onReload: () => void; title: string; lastSave: LastSave | null; savedSection: SettingsSection | undefined; onSaveStart: (hook: LastSave, from: SettingsSection) => void }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   // A trip back seeds the text fields only for this same Bot (key and uid); its revision becomes the fence below.
@@ -134,6 +142,20 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const [confirmOff, setConfirmOff] = useState(false);
   // Auto-approve Off to On names its effect first; Off is one press. Cancel leaves the form as it was.
   const [askYolo, setAskYolo] = useState(false);
+  // Allow everything's switch: the header's button and a task's approval card open Behaviour with it focused (once, never changed), and its state
+  // across the open tasks (a task that has not applied the saved setting) is said under it.
+  const yoloRef = useRef<HTMLDivElement>(null);
+  const autoState = autoStateOf(bot);
+  const un = bot.yoloUnapplied;
+  const yoloNote = autoState === 'refused'
+    ? t('bot.autoApproveRefused', { count: un?.refused ?? 0 })
+    : autoState === 'mixed-on'
+      ? t('bot.autoApproveMixedOn', { count: (un?.pending ?? 0) + (un?.refused ?? 0) })
+      : autoState === 'mixed-off'
+        ? t('bot.autoApproveMixedOff', { count: (un?.pending ?? 0) + (un?.refused ?? 0) })
+        : autoState === 'unknown' && !bot.yoloUnknown
+          ? t('allow.applicationUnknown')
+          : undefined;
   const [modelSaved, setModelSaved] = useState(false);
   const [fileBase, setFileBase] = useState(bot.files);
   const [fileForm, setFileForm] = useState(bot.files);
@@ -183,12 +205,35 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
 
   const editable = bot.caps.botExpect;
   const active: SettingsSection = active0(section);
+  // Opened at Allow everything (the header's button, a task's card): the switch scrolls into view and takes focus once the drawer drew it,
+  // after the drawer's own first focus. The switch's input is the kit Switch's own focusable element. A browser page only: the
+  // terminal has no animation frame and no DOM focus (its drawer opens at the section, the switch in its list).
+  useEffect(() => {
+    if (focus !== 'allow-everything' || active !== 'behaviour') return undefined;
+    if (hostEnv().browserPage !== true) {
+      onFocused?.();
+      return undefined;
+    }
+    const id = requestAnimationFrame(() => {
+      const input = yoloRef.current?.querySelector<HTMLElement>('input, [role="switch"]');
+      if (!input) return;
+      input.focus({ preventScroll: true });
+      yoloRef.current?.scrollIntoView?.({ block: 'nearest' });
+      onFocused?.();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [focus, active, onFocused]);
   // The computers its tasks may use: those already allowed when it opened, in their order (running or not, listed or not, so each can be unticked), then the other running
   // ones, then any ticked since that stopped or left the list meanwhile (a ticked computer never vanishes from under its tick). Rows already shown never move while ticking.
   const [openAllowed] = useState<string[]>(bot.allowedComputers ?? []);
+  const asChoice = useComputerChoice();
+  const stateWord = useComputerStateWord();
+  const stateWords = useComputerStateWords(computers.map((c) => botComputerChoice(asChoice, c).shown));
   const computerRow = (id: string): PickerItem => {
     const c = computers.find((x) => x.id === id);
-    return { id, label: c ? flagged(c.flag, c.name) : maskId(id), ...(c ? { lead: <ComputerMark color={c.color} /> } : {}) };
+    if (!c) return { id, label: maskId(id) };
+    const { place, shown } = botComputerChoice(asChoice, c);
+    return { id, label: c.name, lead: <ComputerLetter name={c.name} color={c.color} />, ...(place ? { note: flagged(c.flag, place) } : {}), ...(shown ? { aside: <ComputerStatePill state={shown} columnLabels={stateWords} />, keywords: [stateWord(shown)] } : {}) };
   };
   const runningNow = computers.filter((c) => c.state === 'running' && !openAllowed.includes(c.id));
   const computerItems: PickerItem[] = [
@@ -353,7 +398,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     setSavedFrom(owner);
     onSaveStart(active === 'guardrails' ? 'rules' : 'save', owner);
     if (active === 'behaviour')
-      own(save.run({ patch: { name, role, instructions, yolo, ...(typeof bot.mcpHints === 'boolean' ? { mcp_hints: mcpHints } : {}) }, uid: fence.uid, revision: fence.revision }).then((r) => follow(r.data?.revision)));
+      own(save.run({ patch: { name, role, instructions, ...(bot.yoloUnknown && !yolo ? {} : { yolo }), ...(typeof bot.mcpHints === 'boolean' ? { mcp_hints: mcpHints } : {}) }, uid: fence.uid, revision: fence.revision }).then((r) => follow(r.data?.revision)));
     else if (active === 'workers')
       own(save.run({ patch: { ...workersPatch(workersForm, workersBase), ...(routingEdited ? { routing: routingBody(routingForm) } : {}), ...(agentsEdited ? { allowed_agents: anyAgent ? [] : agents } : {}) }, uid: fence.uid, revision: fence.revision }).then((r) => {
         follow(r.data?.revision);
@@ -584,7 +629,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       refused={runsRefusal && runsField === 'model' ? { field: runsField, text: runsRefusal } : undefined}
       sideRow={
         <SettingRow label={t('model.small')} actions={
-          <Button variant="ghost" size="sm" iconEnd="chevron-right" onPress={() => { setPickWait(null); setSidePick(true); }} isDisabled={saveBusy}>
+          <Button size="sm" onPress={() => { setPickWait(null); setSidePick(true); }} isDisabled={saveBusy}>
             {t('newBot.model.change')}
           </Button>
         }>
@@ -596,7 +641,8 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const summaries: Record<SettingsSection, string> = {
     model: leadBase?.backend === 'acp' ? t(leadBase.delegatedAgent === 'antigravity' ? 'model.member.antigravity' : 'model.member.claude') : modelLabel,
     runs: !leadBase ? t('about.runs.unknown') : leadBase.backend === 'llm' ? t('runs.on.llm') : leadBase.delegatedAgent === 'antigravity' ? t('runs.on.agy') : t('runs.on.acp'),
-    behaviour: t(bot.yolo ? 'about.behaviour.auto' : 'about.behaviour.ask'),
+    // The header's words for the saved state (Allow everything · On, Off, Mixed or Unknown).
+    behaviour: t(autoState === 'on' ? 'allow.chipOn' : autoState === 'off' ? 'allow.chipOff' : autoState === 'unknown' ? 'allow.chipUnknown' : 'allow.chipMixed'),
     voice: t(bot.speech.config ? 'voice.rail.custom' : 'voice.rail.default'),
     files: !bot.files ? t('about.runs.unknown') : t(bot.files.accept_owner ? 'files.rail.on' : 'files.rail.off'),
     workers: !workersBase.known ? t('about.workers.unknown') : workersBase.backend === 'llm' ? t('workers.default.llm') : workersBase.agent === 'antigravity' ? t('model.member.antigravity') : t('model.member.claude'),
@@ -709,7 +755,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
             <ModelChooser
               id="set-mc"
               header={{
-                valueLabel: sidePick ? modelLabel : summaries.model,
+                valueLabel: sidePick ? modelLabel : summaries.model, spec: member && !sidePick ? '' : heldModel,
                 state: (save.running && savedFrom === 'runs') || (save.outcome === 'pending' && savedFrom === 'runs') ? sectionState('model') : undefined,
                 hideSummary: gone,
                 help: (
@@ -787,6 +833,18 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
 
         {active === 'behaviour' && (
           <AnatomySection id="bot-set-behaviour" title={t('behaviour.title')} description={t('behaviour.desc')}>
+            {/* Permissions first: Allow everything is what the header's button and a task's card open here. */}
+            <SettingGroup variant="field" title={t('behaviour.access')}>
+              <div ref={yoloRef} data-setting="allow-everything">
+                <SettingSwitch label={t('behaviour.yolo')} help={`${yolo ? t('allow.settingOn') : bot.yoloUnknown ? t('allow.unread') : t('allow.settingOff')} ${t('allow.scope')}`}
+                  isSelected={yolo} onChange={(on) => (on ? setAskYolo(true) : setYolo(false))}
+                  {...(yoloNote ? { detail: yoloNote } : {})} />
+              </div>
+              {typeof bot.mcpHints === 'boolean' && (
+                <SettingSwitch label={t('behaviour.mcpHints')} help={mcpHints ? t('behaviour.mcpHintsOn') : t('behaviour.mcpHintsOff')}
+                  isSelected={mcpHints} onChange={setMcpHints} isDisabled={!editable} />
+              )}
+            </SettingGroup>
             <SettingGroup variant="field" title={t('behaviour.identity')}>
               <SettingRow label={t('behaviour.name')} help={t('behaviour.name.help')}>
                 {(ids) => <TextField aria-describedby={ids.helpId} aria-label={t('behaviour.name')} value={name} onChange={setName} />}
@@ -797,14 +855,6 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
               <SettingRow label={t('behaviour.instructions')} help={t('behaviour.instructionsHelp')}>
                 {(ids) => <TextField aria-label={t('behaviour.instructions')} aria-describedby={ids.helpId} multiline rows={5} value={instructions} onChange={setInstructions} errorMessage={instrProblem ? t(`behaviour.instr.${instrProblem}`) : undefined} />}
               </SettingRow>
-            </SettingGroup>
-            <SettingGroup variant="field" title={t('behaviour.access')}>
-              <SettingSwitch label={t('behaviour.yolo')} help={yolo ? t('behaviour.yoloOn') : t('behaviour.yoloOff')}
-                isSelected={yolo} onChange={(on) => (on ? setAskYolo(true) : setYolo(false))} />
-              {typeof bot.mcpHints === 'boolean' && (
-                <SettingSwitch label={t('behaviour.mcpHints')} help={mcpHints ? t('behaviour.mcpHintsOn') : t('behaviour.mcpHintsOff')}
-                  isSelected={mcpHints} onChange={setMcpHints} isDisabled={!editable} />
-              )}
             </SettingGroup>
           </AnatomySection>
         )}
@@ -935,9 +985,11 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
         overlayId="bots-settings-autoapprove"
         isOpen={askYolo}
         onOpenChange={setAskYolo}
-        title={t('autoapprove.confirmTitle')}
-        body={t('autoapprove.confirmBody')}
-        confirmLabel={t('autoapprove.confirmGo')}
+        title={t('allow.confirmTitle')}
+        body={t('allow.confirmBody')}
+        // The switch only changes the form: the change is made by Save (the first line says so).
+        consequences={allowConfirmLines(t, 'save')}
+        confirmLabel={t('allow.confirmDraft')}
         onConfirm={() => {
           setYolo(true);
           setAskYolo(false);

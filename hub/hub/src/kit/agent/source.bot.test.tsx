@@ -53,7 +53,7 @@ function Probe({ feed, home = HOME }: { feed: BotFeed<string>; home?: BotHome | 
   seen.push(useBotSource('chief', feed, home));
   return null;
 }
-const feed = (sid: string | null, page = 'page-1', turnId: string | null = null, mark = -1, onReplyEnd?: () => void): BotFeed<string> => ({ page, sid, turnId, mark, ...(onReplyEnd ? { onReplyEnd } : {}) });
+const feed = (sid: string | null, page = 'page-1', turnId: string | null = null, mark = -1, onReplyEnd?: () => void): BotFeed<string> => ({ page, sid, turnId, mark, replies: Array.from({ length: Math.max(0, mark) }, (_, i) => i + 1), ...(onReplyEnd ? { onReplyEnd } : {}) });
 
 beforeEach(() => { boot(); seen = []; });
 afterEach(() => { cleanup(); provideConversations(null); });
@@ -71,7 +71,7 @@ describe('the live reply', () => {
     const src = { ref: { computer: 'atlas.00a1', realm: 'global', sid: 'old' } } as unknown as ConversationSource;
     const snap = { blocks: [reply('old text')] } as unknown as ConvSnapshot;
     expect(tailOf('new', src, snap)).toBeNull();
-    expect(tailOf('old', src, snap)).toEqual({ sid: 'old', key: 'r-old text', text: 'old text', done: false });
+    expect(tailOf('old', src, snap)).toEqual({ sid: 'old', key: 'r-old text', text: 'old text', done: false, writing: true });
     expect(tailOf(null, src, snap)).toBeNull();
     expect(tailOf('old', null, snap)).toBeNull();
   });
@@ -91,10 +91,10 @@ describe('useBotSource', () => {
     expect(RANKS.indexOf('bot')).toBeGreaterThan(RANKS.indexOf('visible'));
     expect(seen.at(-1)!.tail()).toBeNull();
     act(() => opened[0]!.set([{ ...reply('Checking the orders'), key: 'r1' }]));
-    expect(seen.at(-1)!.tail()).toEqual({ sid: 's1', key: 'r1', text: 'Checking the orders', done: false });
+    expect(seen.at(-1)!.tail()).toEqual({ sid: 's1', key: 'r1', text: 'Checking the orders', done: false, writing: true });
     // It ends: the finished text stays (no blink) and the host is asked to read its log now, once.
     act(() => opened[0]!.set([{ ...reply('Checking the orders. Done.', false), key: 'r1' }]));
-    expect(seen.at(-1)!.tail()).toEqual({ sid: 's1', key: 'r1', text: 'Checking the orders. Done.', done: true });
+    expect(seen.at(-1)!.tail()).toEqual({ sid: 's1', key: 'r1', text: 'Checking the orders. Done.', done: true, writing: false });
     expect(ends).toHaveBeenCalledTimes(1);
     r.rerender(<Probe feed={feed('s1', 'page-1', null, 4, ends)} />);
     expect(seen.at(-1)!.tail()?.done).toBe(true);
@@ -155,6 +155,131 @@ describe('useBotSource', () => {
     // A later reply of the same session still shows: it starts at the mark the log has then.
     act(() => opened[0]!.set([{ ...reply('Next answer'), key: 'r2' }]));
     expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r2', text: 'Next answer' });
+  });
+
+  it("a reply that starts before the last one's row is in: that row neither hides it nor stands for its end", () => {
+    const { p, opened } = fakeProvider();
+    provideConversations(p);
+    const ends = vi.fn();
+    const r = render(<Probe feed={feed('s1', 'page-1', null, 4, ends)} />);
+    act(() => opened[0]!.set([{ ...reply('First'), key: 'r1' }]));
+    act(() => opened[0]!.set([{ ...reply('First', false), key: 'r1' }]));
+    expect(ends).toHaveBeenCalledTimes(1);
+    act(() => opened[0]!.set([{ ...reply('First', false), key: 'r1' }, { ...reply('Second'), key: 'r2' }]));
+    r.rerender(<Probe feed={feed('s1', 'page-2', null, 5, ends)} />);
+    expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r2', text: 'Second', writing: true });
+    expect(ends).toHaveBeenCalledTimes(1);
+    act(() => opened[0]!.set([{ ...reply('Second, done', false), key: 'r2' }]));
+    expect(ends).toHaveBeenCalledTimes(2);
+    r.rerender(<Probe feed={feed('s1', 'page-3', null, 6, ends)} />);
+    expect(seen.at(-1)!.tail()).toBeNull();
+    expect(ends).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['paused', 'ended'] as const)("the last one's row coming while this one is %s does not hide it; both rows at once do", (how) => {
+    const { p, opened } = fakeProvider();
+    provideConversations(p);
+    const r = render(<Probe feed={feed('s1', 'page-1', null, 4)} />);
+    act(() => opened[0]!.set([{ ...reply('First'), key: 'r1' }]));
+    act(() => opened[0]!.set([{ ...reply('First', false), key: 'r1' }, { ...reply('Second'), key: 'r2' }]));
+    act(() => opened[0]!.set([{ ...reply('Second', false), key: 'r2', ...(how === 'paused' ? { unfinished: true } : {}) } as ConvBlock]));
+    r.rerender(<Probe feed={feed('s1', 'page-2', null, 5)} />);
+    expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r2', text: 'Second' });
+    r.rerender(<Probe feed={feed('s1', 'page-3', null, 6)} />);
+    expect(seen.at(-1)!.tail()).toBeNull();
+    // From the start again, both rows in one answer.
+    act(() => opened[0]!.set([{ ...reply('Third'), key: 'r3' }]));
+    act(() => opened[0]!.set([{ ...reply('Third', false), key: 'r3' }, { ...reply('Fourth'), key: 'r4' }]));
+    expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r4' });
+    r.rerender(<Probe feed={feed('s1', 'page-4', null, 8)} />);
+    expect(seen.at(-1)!.tail()).toBeNull();
+  });
+
+  // A failed turn's words, or an unconfirmed stop's, never become a reply row (the runtime logs a system row instead); an
+  // interrupted turn's go into the row of the turn that continues it.
+  it.each([
+    ['failed', 'provider_timeout', 'end0'],
+    ['failed', '', 'o0'],
+    ['cancelled', 'transport_dropped', 'end0'],
+    ['interrupted', '', 'o0'],
+  ])('after a reply whose turn ended %s (%s) and gets no row, the next replies each leave with their own row', (state, code, key) => {
+    const { p, opened } = fakeProvider();
+    provideConversations(p);
+    const end = { k: 'line', key, text: 'It ended', tone: 'bad', end: { state, code } } as ConvBlock;
+    const r = render(<Probe feed={feed('s1', 'page-1', null, 4)} />);
+    act(() => opened[0]!.set([{ ...reply('Partial'), key: 'r0:0' }]));
+    act(() => opened[0]!.set([{ ...reply('Partial', false), key: 'r0:0' }, end]));
+    act(() => opened[0]!.set([{ ...reply('Partial', false), key: 'r0:0' }, end, { ...reply('Second'), key: 'r1:0' }]));
+    expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r1:0', text: 'Second' });
+    act(() => opened[0]!.set([end, { ...reply('Second', false), key: 'r1:0' }]));
+    r.rerender(<Probe feed={feed('s1', 'page-2', null, 5)} />);
+    expect(seen.at(-1)!.tail()).toBeNull();
+    act(() => opened[0]!.set([end, { ...reply('Second', false), key: 'r1:0' }, { ...reply('Third'), key: 'r2:0' }]));
+    expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r2:0', text: 'Third' });
+    act(() => opened[0]!.set([end, { ...reply('Third', false), key: 'r2:0' }]));
+    r.rerender(<Probe feed={feed('s1', 'page-3', null, 6)} />);
+    expect(seen.at(-1)!.tail()).toBeNull();
+  });
+
+  it.each([
+    ['failed', 'max_steps'],
+    ['cancelled', ''],
+  ])('a reply whose turn ended %s (%s) still gets its row: that row does not hide the next reply', (state, code) => {
+    const { p, opened } = fakeProvider();
+    provideConversations(p);
+    const end = { k: 'line', key: 'end0', text: 'It ended', tone: 'bad', end: { state, code } } as ConvBlock;
+    const r = render(<Probe feed={feed('s1', 'page-1', null, 4)} />);
+    act(() => opened[0]!.set([{ ...reply('First'), key: 'r0:0' }]));
+    act(() => opened[0]!.set([{ ...reply('First', false), key: 'r0:0' }, end]));
+    act(() => opened[0]!.set([{ ...reply('First', false), key: 'r0:0' }, end, { ...reply('Second'), key: 'r1:0' }]));
+    r.rerender(<Probe feed={feed('s1', 'page-2', null, 5)} />);
+    expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r1:0', text: 'Second' });
+    r.rerender(<Probe feed={feed('s1', 'page-3', null, 6)} />);
+    expect(seen.at(-1)!.tail()).toBeNull();
+  });
+
+  it('a reply after leaving the tab and coming back is told too, though the session numbers it as the last one', () => {
+    const { p, opened } = fakeProvider();
+    provideConversations(p);
+    const ends = vi.fn();
+    const r = render(<Probe feed={feed('s1', 'page-1', null, 4, ends)} />);
+    act(() => opened[0]!.set([{ ...reply('First'), key: 'r1' }]));
+    act(() => opened[0]!.set([{ ...reply('First', false), key: 'r1' }]));
+    expect(ends).toHaveBeenCalledTimes(1);
+    r.rerender(<Probe feed={feed(null, 'page-2', null, 5, ends)} />);
+    r.rerender(<Probe feed={feed('s1', 'page-2', null, 5, ends)} />);
+    act(() => opened.at(-1)!.set([{ ...reply('Second'), key: 'r1' }]));
+    act(() => opened.at(-1)!.set([{ ...reply('Second', false), key: 'r1' }]));
+    expect(ends).toHaveBeenCalledTimes(2);
+  });
+
+  it("a reply already streaming as the log's first page comes is not that page's; its own row, later, hides it", () => {
+    const { p, opened } = fakeProvider();
+    provideConversations(p);
+    const ends = vi.fn();
+    const r = render(<Probe feed={{ ...feed('s1', '', null, -1, ends), page: undefined }} />);
+    act(() => opened[0]!.set([{ ...reply('Now'), key: 'r1' }]));
+    r.rerender(<Probe feed={feed('s1', 'page-1', null, 4, ends)} />);
+    expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r1', writing: true });
+    expect(ends).not.toHaveBeenCalled();
+    r.rerender(<Probe feed={feed('s1', 'page-2', null, 5, ends)} />);
+    expect(seen.at(-1)!.tail()).toBeNull();
+  });
+
+  it('a reply paused for an approval has not ended; an end that comes with the next reply already streaming is told', () => {
+    const { p, opened } = fakeProvider();
+    provideConversations(p);
+    const ends = vi.fn();
+    render(<Probe feed={feed('s1', 'page-1', null, 4, ends)} />);
+    act(() => opened[0]!.set([{ ...reply('First'), key: 'r1' }]));
+    act(() => opened[0]!.set([{ ...reply('First', false), key: 'r1', unfinished: true } as ConvBlock]));
+    expect(ends).not.toHaveBeenCalled();
+    expect(seen.at(-1)!.tail()).toMatchObject({ text: 'First', done: false, writing: false });
+    act(() => opened[0]!.set([{ ...reply('First, more'), key: 'r1' }]));
+    expect(ends).not.toHaveBeenCalled();
+    act(() => opened[0]!.set([{ ...reply('First, more', false), key: 'r1' }, { ...reply('Second'), key: 'r2' }]));
+    expect(ends).toHaveBeenCalledTimes(1);
+    expect(seen.at(-1)!.tail()).toMatchObject({ key: 'r2', writing: true });
   });
 
   it('a kept reply belongs to its source: leaving the tab, the computer turning unknown, or another session discards it for good', () => {

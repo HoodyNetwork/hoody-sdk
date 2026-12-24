@@ -16,7 +16,7 @@ beforeEach(() => {
 describe('StatusPill tip', () => {
   it('without a tip the pill is the same span with its dot and word', () => {
     const { container } = render(<StatusPill tone="ok" dot>Installed</StatusPill>);
-    expect(container.innerHTML).toBe(`<span class="${ds.pill} ${ds.ok}"><span class="${ds.dot}" aria-hidden="true"></span>Installed</span>`);
+    expect(container.innerHTML).toBe(`<span class="${ds.pill} ${ds.ok}"><span class="${ds.dot}" aria-hidden="true"></span><span class="${ds.word}" data-hx-word="">Installed</span></span>`);
   });
 
   it('with a tip the word is the InfoTip term, named by the word, inside the pill; the dot stays outside it', () => {

@@ -37,9 +37,6 @@ describe('Home CSS: gap, not margin', () => {
 
   it('spaces each moved place by its parent gap', () => {
     expect(decl(HOME, '.fitsBody', 'gap')).toBe('var(--sp-4)');
-    expect(decl(HOME, '.firstSteps', 'gap')).toBe('var(--sp-5)');
-    expect(decl(HOME, '.stepsGroup', 'gap')).toBe('var(--sp-2)');
-    expect(decl(HOME, '.stepsCardBody', 'gap')).toBe('var(--sp-3)');
     expect(decl(HOME, '.quick', 'gap')).toBe('var(--sp-3)');
     expect(decl(HOME, '.tile', 'gap')).toBe('var(--sp-2)');
     expect(decl(HOME, '.tileText', 'gap')).toBe('var(--sp-1)');

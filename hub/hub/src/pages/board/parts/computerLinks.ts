@@ -2,10 +2,10 @@
 // Open in Programs, Open computer, Logs and Open in Tunnels (that computer's), each only when its page resolves in this Hub.
 // Programs and Tunnels act on the shell's computer, so inside the Hub the tile's computer becomes it first (as Computers'
 // "make current" does). Also the link from another page's held change to the page that sent it (useHeldFromLinks).
-import { chooseComputer } from '@core';
+import { chooseComputer, computerSel } from '@core';
 import { followPageLink, useGo, usePageLink, useServedPageLink, type MenuEntry, type PageLink } from '@kit';
 import { links as logsLinks } from '../../logs/links';
-import { computersAt, handleOf, type BoardComputer } from '../computers';
+import { computersAt, type BoardComputer } from '../computers';
 import type { Power } from './lifecycle';
 import type { T } from './text';
 import type { HeldFromLink } from './Tile';
@@ -36,7 +36,7 @@ export function useComputerLinks(t: T): (c: BoardComputer | null, pw?: Power | n
     if (computersLink && !hiddenSenderHold(pw, computersServed)) out.push({ id: 'open-computer', label: t('tile.openComputer'), onAction: () => followPageLink(computersAt(computersLink, c), go) });
     if (logsLink) {
       out.push({ id: 'open-logs', label: t('tile.openLogs'), onAction: () => {
-        if (logsLink.kind === 'hub') go(logsLinks.computer(handleOf(c)));
+        if (logsLink.kind === 'hub') go(logsLinks.computer(computerSel(c)));
         else followPageLink(logsLink, go);
       } });
     }

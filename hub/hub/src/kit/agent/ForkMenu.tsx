@@ -8,12 +8,15 @@
 // toast with Check again, and the reply's item becomes Check the fork until it is settled; tone and actions come from the outcome's `reason`, never its words.
 // A press never makes a second create over a pending record.
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Button } from '../controls/Button';
 import type { FaqItem } from '../layouts/Faq';
 import { ActionMenu, type MenuAction } from '../overlays/Menu';
+import { Band } from '../states/Band';
 import { showToast } from '../states/Toast';
 import { useStrings } from '../strings';
 import { forkChanged, useForkChanges } from './forkList';
 import { forkNow } from './forkNow';
+import { rateLimitBlocked, rateLimitViewAt, type RateLimitReading } from './rateLimit';
 import { useFooterMenuOpen } from './Reply';
 import type { TurnMenu } from './SessionView';
 import type { ActiveSource, ForkOutcome } from './source';
@@ -68,7 +71,7 @@ export function turnMenuOf(...providers: readonly TurnItemsHook[]): TurnMenu {
 /** What Fork needs of its host. */
 export interface ForkHost {
   /** The chat's source: its table decides whether Fork is offered, and it forks, checks and reads back. Null while there is nothing to fork. */
-  source(): Pick<ActiveSource, 'can' | 'fork' | 'checkFork' | 'forks'> | null;
+  source(): Pick<ActiveSource, 'can' | 'fork' | 'continueOnHoody' | 'checkFork' | 'forks'> | null;
   /** Opens the new chat. Called ONLY for an `opened` outcome. False: this view has nowhere to open it. */
   open(sid: string): boolean;
   /** Shows the list of unconfirmed forks (the `full` outcome's action). Absent: the toast has no such action. */
@@ -77,8 +80,9 @@ export interface ForkHost {
   faq?: FaqItem;
 }
 
-/** What a fork action is for: one finished reply (`turn`, the 0-based turn it closes) or the whole chat (`whole`). */
-type ForkScope = { readonly whole: false; readonly turn: number } | { readonly whole: true };
+/** What a fork action is for: one finished reply (`turn`, the 0-based turn it closes) or the whole chat (`whole`), which `hoody` continues on a
+ *  Hoody model. */
+type ForkScope = { readonly whole: false; readonly turn: number; readonly hoody?: undefined } | { readonly whole: true; readonly hoody?: true };
 
 /** The ONE fork action behind both items: the Fork / Check the fork item, its press, its Check and the toast of what either came to. The reply's
  *  item and the whole chat's differ only in the target (`fork({ turn })` / `fork()`), the pending row they match (a reply's turn / no turn) and
@@ -91,13 +95,15 @@ function useForkAction(host: ForkHost, scope: ForkScope): TurnItems {
   // An open menu reads the pending forks again when one is made, checked or hidden elsewhere (another reply, the band, another tab).
   useForkChanges();
   const src = host.source();
-  if (!src || !src.fork) return { items: [] };
-  const fork = src.fork.bind(src);
+  const hoody = scope.hoody === true;
+  const make = hoody ? src?.continueOnHoody : src?.fork;
+  if (!src || !make) return { items: [] };
+  const fork = make.bind(src) as NonNullable<ActiveSource['fork']>;
   const can = src.can('fork');
   const whole = scope.whole;
   const n = scope.whole ? '' : String(scope.turn + 1);
   const pendingRow = src.checkFork
-    ? (src.forks?.() ?? []).find((x) => x.parent !== null && (scope.whole ? x.turn === null : x.turn === scope.turn))
+    ? (src.forks?.() ?? []).find((x) => x.parent !== null && (scope.whole ? x.turn === null && !!x.hoody === hoody : x.turn === scope.turn))
     : undefined;
   const run = (go: () => Promise<ForkOutcome>) => {
     setBusy(true);
@@ -118,12 +124,12 @@ function useForkAction(host: ForkHost, scope: ForkScope): TurnItems {
     if (o.k === 'unknown') {
       const k1 = o.k1;
       const again = { label: t('tm.checkAgain'), onAction: () => { check(k1); return true; } };
-      if (whole) showToast({ id: 'fork:whole', title: t('tm.wholeUnknown'), body: o.words, tone: 'unknown', action: again });
+      if (whole) showToast({ id: hoody ? 'fork:hoody' : 'fork:whole', title: t('tm.wholeUnknown'), body: o.words, tone: 'unknown', action: again });
       else showToast({ id: `fork:${n}`, title: t('tm.forkUnknown', { n }), body: o.words, tone: 'unknown', action: again });
       return;
     }
     if (o.reason === 'none') {
-      if (whole) showToast({ title: t('tm.wholeNone'), body: o.words, tone: 'info', action: { label: t('tm.wholeFork'), onAction: () => { press(); return true; } } });
+      if (whole) showToast({ title: t('tm.wholeNone'), body: o.words, tone: 'info', action: { label: hoody ? t('tm.hoody') : t('tm.wholeFork'), onAction: () => { press(); return true; } } });
       else showToast({ title: t('tm.forkNone', { n }), body: o.words, tone: 'info', action: { label: t('tm.fork'), onAction: () => { press(); return true; } } });
     } else if (o.reason === 'busy' || o.reason === 'untracked') {
       if (whole) showToast({ title: t('tm.wholeRefused'), body: o.words, tone: 'info' });
@@ -147,19 +153,20 @@ function useForkAction(host: ForkHost, scope: ForkScope): TurnItems {
   const forking = busy || !!pendingRow?.mine;
   const item: MenuAction = checking
     ? {
-      id: whole ? 'fork-whole-check' : 'fork-check',
+      id: hoody ? 'fork-hoody-check' : whole ? 'fork-whole-check' : 'fork-check',
       label: t('tm.check'),
-      description: whole ? t('tm.wholeCheckDesc') : t('tm.checkDesc'),
+      // Beside Check of a plain fork the description tells which of the two this is.
+      description: hoody ? t('tm.hoody') : whole ? t('tm.wholeCheckDesc') : t('tm.checkDesc'),
       icon: 'share',
       isDisabled: busy,
       ...(busy ? { disabledReason: t('tm.checking') } : {}),
       onAction: () => check(pendingRow!.k1),
     }
     : {
-      id: whole ? 'fork-whole' : 'fork',
-      label: whole ? t('tm.wholeFork') : t('tm.fork'),
-      description: whole ? t('tm.wholeForkDesc') : t('tm.forkDesc'),
-      icon: 'share',
+      id: hoody ? 'fork-hoody' : whole ? 'fork-whole' : 'fork',
+      label: hoody ? t('tm.hoody') : whole ? t('tm.wholeFork') : t('tm.fork'),
+      description: hoody ? t('tm.hoodyDesc') : whole ? t('tm.wholeForkDesc') : t('tm.forkDesc'),
+      icon: hoody ? 'arrow-right' : 'share',
       isDisabled: !can.ok || forking,
       ...(!can.ok ? { disabledReason: why(can) } : forking ? { disabledReason: t('tm.forking') } : {}),
       onAction: press,
@@ -177,4 +184,27 @@ export function forkItems(host: ForkHost): TurnItemsHook {
  *  a different target and does not turn this item into a Check. */
 export function forkWholeItems(host: ForkHost): () => TurnItems {
   return function useForkWholeItems() { return useForkAction(host, { whole: true }); };
+}
+
+/** Continue on Hoody: the item for a chat on Claude Code or Antigravity (the host knows which chat that is). A fork of the whole chat onto a Hoody
+ *  model, with the rules of the items above; its unconfirmed fork is a target of its own, so neither whole-chat item turns into the other's Check. */
+export function continueOnHoodyItems(host: ForkHost): () => TurnItems {
+  return function useContinueOnHoodyItems() { return useForkAction(host, { whole: true, hoody: true }); };
+}
+
+/** The same item as an offer in the transcript, under a turn that met the model's limit (SessionView limitOffer). Nothing happens without the press.
+ *  `reading`: the account's last usage reading, which tells a used-up plan from a busy minute; it is offered in both. */
+export function ContinueOnHoody({ use, reading }: { use: () => TurnItems; reading: RateLimitReading | null }) {
+  const t = useStrings(strings);
+  const useItems = use;
+  const item = useItems().items[0];
+  if (!item) return null;
+  const view = rateLimitViewAt(reading, Date.now());
+  const used = view !== null && rateLimitBlocked(view);
+  return (
+    <Band tone="neutral" size="table" live="off" /* noDetails: an offer, no request failed */
+      actions={<Button size="sm" variant="secondary" {...(item.isDisabled ? { isDisabled: true, disabledReason: item.disabledReason } : {})} onPress={() => item.onAction?.()}>{item.label}</Button>}>
+      {used ? t('tm.hoodyUsed') : t('tm.hoodyDesc')}
+    </Band>
+  );
 }

@@ -74,7 +74,8 @@ export interface AiModel {
   guarded: Record<string, number>;
   summary: string | null;
   problem: ReturnType<typeof problemOf>;
-  loads: { catalogue: Load; defaults: Load; accounts: Load; claude: Load; checker: Load; bots: Load };
+  /** `version`: the read `caps` comes from (what the computer's agent can do); while it loads, `caps` is empty and says nothing. */
+  loads: { catalogue: Load; defaults: Load; accounts: Load; claude: Load; checker: Load; bots: Load; version?: Load };
   firstLoad: boolean;
   reload: () => void;
 }
@@ -175,14 +176,15 @@ export function useAiModel(): AiModel {
         claude: r.acp.isSuccess && parseAcpAgents(r.acp.data) === null ? 'error' : load(r.acp),
         checker: load(r.jev),
         bots: load(r.bots),
+        version: load(r.version),
       },
       firstLoad: comp.isPending || (!!comp.data && bundle.isPending) || r.agents.isPending,
       reload,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, bundle.isError, bundle.isPending, bundle.error, bundle.dataUpdatedAt, bundle.errorUpdatedAt, src.computer, readerFor, core.account, core.realm, core.gen, r.version.data, r.agents.data, r.bots.data, r.acp.data, r.acpDefault.data, r.jev.data, r.jevModels.data, comp.data, r.agents.status, r.bots.status, r.acp.status, r.jev.status, r.acpDefault.status,
+  }, [shown, bundle.isError, bundle.isPending, bundle.error, bundle.dataUpdatedAt, bundle.errorUpdatedAt, src.computer, readerFor, core.account, core.realm, core.gen, r.version.data, r.agents.data, r.bots.data, r.acp.data, r.acpDefault.data, r.jev.data, r.jevModels.data, comp.data, r.agents.status, r.bots.status, r.acp.status, r.jev.status, r.acpDefault.status, r.version.status,
     // A read that stops or starts waiting (the computer cleared or picked mid-load) keeps its data and status.
-    comp.isPending, r.agents.isPending, r.bots.isPending, r.acp.isPending, r.jev.isPending, reload,
+    comp.isPending, r.version.isPending,r.agents.isPending, r.bots.isPending, r.acp.isPending, r.jev.isPending, reload,
     // The errors settled() reads: a later failure of another kind (a 404 unknown_agent, then a 502) changes what is shown
     // while the status stays 'error' and the data stays as it was.
     r.acp.error, r.acpDefault.error, r.jev.error]);

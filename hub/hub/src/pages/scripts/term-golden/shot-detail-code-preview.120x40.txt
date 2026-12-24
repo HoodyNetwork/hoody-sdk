@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Scripts  Esc
  Computers             │  Weather lookup  ● Working                                                                 [⋯]
  Files    ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -14,9 +14,9 @@ On atlas ▾│ │         Script code                                         
  Schedules│ │                                                                                              │ │;       █
 ▌Scripts  │ └──────────────────────────────────────────────────────────────────────────────────────────────┘ │        █
  Logs     │                                                                                                  │        █
- Tunnels  │                                                                                          ⧉ copy  │        █
+ Tunnels  │                                                                                          [copy]  │        █
  Notes    │  + // An earlier take                                                                            │        █
- AI       │                                                                                                  │        █
+ AI    Wai│                                                                                                  │        █
  VMs      │                                                                  [Close]   Restore this version  │        █
           └──────────────────────────────────────────────────────────────────────────────────────────────────┘        █
                        │                                                                                              █

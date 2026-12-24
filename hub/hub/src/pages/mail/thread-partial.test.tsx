@@ -138,7 +138,8 @@ describe('the reader\'s notice', () => {
     const sets: string[] = [];
     const batches: unknown[] = [];
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ftbig`, rules: readerRules(items, () => ({ items, next_cursor: null }), sets, batches) });
-    await userEvent.click(await footerButton(strings['reader.archive']));
+    // Its button counts what it takes.
+    await userEvent.click(await footerButton(strings['reader.archiveMany_other'].replace('{{count}}', '3')));
     await waitFor(() => expect(batches.length).toBe(1), WAIT);
     expect(screen.queryByText(S['reader.partial'] ?? 'reader.partial')).toBeNull();
   });

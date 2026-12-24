@@ -4,7 +4,7 @@
 // preview, with any shared disabled reason printed once below. Reads only. Each state says one thing (ro.data.ts
 // usePreview): a 403 on a thumbnail means thumbnails are off on this computer, so Download is the way to look. A text
 // preview is coloured by its kind (lang.ts).
-import { Button, CodeBlock, Drawer, EmptyState, ErrorState, Row, RowNote, Skeleton, Stack, SubSection, formatBytes, useStrings } from '@kit';
+import { Button, CodeBlock, ComputerReads, Drawer, EmptyState, Row, RowNote, Skeleton, Stack, SubSection, formatBytes, useStrings } from '@kit';
 import { useId, type ReactNode } from 'react';
 import type { FilesComputer } from './data';
 import { previewLang } from './lang';
@@ -62,7 +62,7 @@ export function Preview({ c, file, canChange, whyNot, onClose, openWith, archive
           ? <EmptyState size="sm" icon="notes" title={t('preview.emptyText')} />
           : <CodeBlock code={state.text} lang={previewLang(file.name, state.text) ?? 'plain'} // reason: a file of no known language (or too long to colour) shows as typed
             label={t('preview.textLabel', { name })} wrap footer={state.more ? t('preview.more', { count: TEXT_LINES }) : undefined} />
-      ) : state.kind === 'failed' ? <ErrorState size="sm" title={t('preview.failed')} body={t('preview.failedBody')} error={state.error} onRetry={retry} />
+      ) : state.kind === 'failed' ? <ComputerReads failures={[{ id: file.path, context: t('preview.failed'), error: state.error, retry }]} words={{ access: t('preview.refused') }} />
         : <EmptyState size="sm" icon={state.kind === 'gone' ? 'warn' : 'notes'} title={t(`preview.${state.kind}`)} />;
 
   return (

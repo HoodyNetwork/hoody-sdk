@@ -16,8 +16,8 @@ On atlas ▾             │    system, memory and disk. Press New VM to make on
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Tunnels               │  VMs need a bare-metal server, with KVM on for the computer.
  Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │
-▌VMs                   │  Run VMs on this computer        [■ on ]
+ AI    Waiting for you │
+▌VMs                   │  Run VMs on this computer                                                             [■ on ]
                        │  KVM is on for this computer.
                        │
                        │

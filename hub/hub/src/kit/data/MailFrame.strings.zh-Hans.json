@@ -12,5 +12,8 @@
   "termReason": "邮件的带格式视图需要在浏览器中查看。",
   "termWhat": "带格式的视图",
   "openReady": "邮件已准备好，可以打开。",
-  "openNow": "打开"
+  "openNow": "打开",
+  "showMore": "显示更多",
+  "showLess": "收起",
+  "expandView": "展开视图"
 }

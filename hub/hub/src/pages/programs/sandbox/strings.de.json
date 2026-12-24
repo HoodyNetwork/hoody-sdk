@@ -234,7 +234,7 @@
   "sb.err.tmpNeedsPrivate": "Aktiviere den eigenen temporären Ordner, um seine Größe festzulegen.",
   "np.new": "Neues Programm",
   "np.title": "Neues Programm",
-  "np.sub": "„Programm hinzufügen“ speichert es. „Jetzt ausführen“ startet es einmalig.",
+  "np.sub": "Führt einen eigenen Befehl auf diesem Computer im Hintergrund aus.",
   "np.mode": "Ausführung",
   "np.mode.keep": "Behalten",
   "np.mode.keep.d": "Bleibt auf diesem Computer gespeichert. Starte es, wann du willst, oder zusammen mit dem Computer.",

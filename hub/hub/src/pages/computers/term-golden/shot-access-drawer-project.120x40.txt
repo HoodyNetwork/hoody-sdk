@@ -4,9 +4,9 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
- Demo                  │  ‹ 2   Permissions   Ports & addresses   Desktop   Network   Run   Programs   Backups    1 ›
+ Demo                  │  ‹ 2   Permissions   Ports & addresses   Desktop   Network   Run   Programs   Snapshots    1 ›
  Vault                 │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
 On atlas ▾             │  │ ACCESS                                                                                   │█
@@ -16,14 +16,14 @@ On atlas ▾             │  │ ACCESS                                        
  Logs                  │                                                                                              █
  Tunnels               │  ── Who can open its programs ─────────────────────────────────────────── [✦ Ask the Agent] ─█
  Notes                 │  This covers the computer's programs opened through their web addresses:                     █
- AI                    │  terminal, files, display and the others.                                                    █
+ AI    Waiting for you │  terminal, files, display and the others.                                                    █
  VMs                   │  hub-my-ip                                                                                   █
                        │    IP range 203.0.113.7/32 · every program, Logs                                             █
                        │  Everyone else                                                                               █
                        │    Kept out                                                                                  █
                        │  This computer's own rules say:                                                              █
-                       │  Only members of hub-my-ip can open the programs, and only what its rule allows. Everyone
-                       │  else is kept out.
+                       │  Only members of hub-my-ip can open the programs, and only what its rule allows. Everyone    █
+                       │  else is kept out.                                                                           ▀
 Account                │  Its project has access rules too. They can let more people in, ask for a password, or switch
  Plans & Billing       │  the addresses off, so these rules alone don't tell who gets in.
  Referrals             │  ▸ Why can't I change these here?

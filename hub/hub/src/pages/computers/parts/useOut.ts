@@ -3,6 +3,7 @@
 import { isFramed, useCan } from '@core';
 import { followPageLink, useGo, usePageLink, type PageLink } from '@kit';
 import { links as billing } from '../../billing/links';
+import { links as files } from '../../files/links';
 import { links as guide } from '../../guide/links';
 import { links as home } from '../../home/links';
 import { links as keys } from '../../keys/links';
@@ -20,6 +21,7 @@ export function useOut() {
   const go = useGo();
   const l = {
     billing: usePageLink('billing'),
+    files: usePageLink('files'),
     guide: usePageLink('guide'),
     home: usePageLink('home'),
     keys: usePageLink('keys'),
@@ -38,7 +40,7 @@ export function useOut() {
     /** Whether each place has somewhere to go in this load (a button for one with nowhere is left out). `buy`: billing is
      *  served AND this session may purchase there (Upgrade, See plans, Pay now, Renew); `extend`: billing is served AND this
      *  session may extend a rental. */
-    has: { market: l.market !== null, billing: l.billing !== null, buy: l.billing !== null && purchase, extend: l.billing !== null && extend, guide: l.guide !== null, home: l.home !== null, keys: l.keys !== null, logs: l.logs !== null, support: l.support !== null },
+    has: { market: l.market !== null, billing: l.billing !== null, buy: l.billing !== null && purchase, extend: l.billing !== null && extend, files: l.files !== null, guide: l.guide !== null, home: l.home !== null, keys: l.keys !== null, logs: l.logs !== null, support: l.support !== null },
     market: () => followPagePath(l.market, billing.servers(), go),
     guide: () => followPagePath(l.guide, guide.guide, go),
     home: () => followPagePath(l.home, home.setup, go),
@@ -52,7 +54,10 @@ export function useOut() {
     /** Pay now for one owed subscription (its whole id): Billing's own pay checkout over Wallet & usage, closing back to
      *  `from` (a path on this Hub). Billing reads the subscription again and asks before it charges. */
     pay: (sub: string, from?: string) => followPagePath(l.billing, billing.checkout('pay', { sub, view: 'wallet', from: from ?? null }), go),
-    sshKeys: () => followPagePath(l.keys, keys.ssh, go),
+    /** The SSH key of this computer (core computerSel): the tab sets the key of the computer shown, so the link names it. */
+    sshKeys: (sel: string) => followPagePath(l.keys, keys.sshOf(sel), go),
+    /** The shared folders of this computer (Files, Storage tab): its core computerSel and whole id, so the link names it alone. */
+    sharedFolders: (sel: string, id: string) => followPagePath(l.files, files.storage(sel, id), go),
     logsOf: (handle: string) => followPagePath(l.logs, logs.computer(handle), go),
   };
 }

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Default model                                                                        [× Close]
  Computers             │ For your AI helper and tasks. Review the effect before saving.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -11,12 +11,12 @@
                        │
 On atlas ▾             │ 3 of 7 models
  Programs              │
- Schedules             │  (•) Hoody Free Current · Recommended
+ Schedules             │  (•) Hoody Free ▂▄___ Current · Recommended
  Scripts               │
  Logs                  │  O OpenAI Ready · 2 models
  Tunnels               │  ( ) GPT-5
  Notes                 │  ( ) GPT-5 mini
-▌AI                    │
+▌AI    Waiting for you │
  VMs                   │ [Add to favourites]  [Your own endpoint]
                        │
                        │

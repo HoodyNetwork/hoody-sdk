@@ -55,6 +55,15 @@ describe('loadPhase', () => {
     expect(loadPhase(view({ conv: stopping, status: statusOf(stopping) }))).toBe('stopping');
     expect(loadPhase(view({ conv: c, status: 'waiting' }))).toBe('waiting');
   });
+  it('a Stop on its way is said through a history read and a message on its way: the approval of the turn is locked by this word', () => {
+    const stopping = C.onTurn(withTurn('turn-1', user('u1')), { type: 'stop' });
+    expect(loadPhase(view({ conv: stopping, status: statusOf(stopping), catchingUp: true }))).toBe('stopping');
+    const more = C.addUser(stopping, user('u2', { state: 'sending' }));
+    expect(loadPhase(view({ conv: more, status: statusOf(more) }))).toBe('stopping');
+    // Its answer lost: no longer said, the read is.
+    const unsure = C.onTurn(stopping, { type: 'stopUnsure', turnId: 'turn-1' });
+    expect(loadPhase(view({ conv: unsure, status: statusOf(unsure), catchingUp: true }))).toBe('catching_up');
+  });
   it('reconnecting, then lost: the connection of a running turn', () => {
     const c = withTurn('turn-1', user('u1'));
     expect(loadPhase(view({ conv: c, status: statusOf(c, { lost: false, reconnecting: true }) }))).toBe('reconnecting');

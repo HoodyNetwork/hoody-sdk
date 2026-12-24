@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Guide
  How to use Hoody: ask your agent, connect your own tools, and find every
  link.
   Ask your agent ▌Connect  Skills  Build your own  Every link  Bots  Tools    ▄
   Try this  Realms  Topics  Keyboard  Look
- terminals, displays, browsers and files.
+ ── Connect ──────────────────────────────────────────────────────────────────
+ Choose how to connect. Your AI tools can use your Hoody computers,
+ terminals, desktops, browsers and files.
   AI chats
-  Coding agents   CLI                                             ⧉ Copy all
+  Coding agents   CLI                                             [Copy all]
  ▌CLI             1. Install
-  SDK              curl -fsSL https://install.hoody.com | sh         ⧉ copy
+  SDK              curl -fsSL https://install.hoody.com | sh         [copy]
   HTTP API        2. Or install with npm
-  SSH              npm install -g hoody-sdk                          ⧉ copy
+  SSH              npm install -g hoody-sdk                          [copy]
   Browser         3. Sign in (the CLI remembers this platform)
-                   hoody login                                       ⧉ copy
+                   hoody login                                       [copy]
                   4. See your computers
-                   hoody computers list                              ⧉ copy
+                   hoody computers list                              [copy]
                   5. Ask the agent to build something
-                   hoody agent prompt "Build a sample HTML           ⧉ copy
+                   hoody agent prompt "Build a sample HTML           [copy]
                    dashboard on this computer." -c c0a7…00a1
                   6. Open the agent
-                   hoody agent c0a7…00a1                             ⧉ copy
-                  7. Sign in on the computer
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

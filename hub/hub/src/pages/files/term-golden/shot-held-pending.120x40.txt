@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    [ ] Folder projects                               Oct 23, 2025, 6:13 AM  Folder           ⋯
  Tunnels               │    [ ] Text document bell\x07.txt               3 B  Oct 23, 2025, 4:13 AM  Text document    ⋯
  Notes                 │    [ ] File hosts-link                        220 B  Oct 23, 2025, 3:13 AM  File             ⋯
- AI                    │    [ ] Text document notes.txt               1.2 KB  Oct 23, 2025, 6:13 AM  Text document    ⋯
+ AI    Waiting for you │    [ ] Text document notes.txt               1.2 KB  Oct 23, 2025, 6:13 AM  Text document    ⋯
  VMs                   │    [ ] PDF report.pdf                        482 KB  Oct 23, 2025, 5:13 AM  PDF              ⋯
                        │
                        │

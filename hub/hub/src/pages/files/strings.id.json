@@ -99,6 +99,9 @@
   "hidden_other": "{{count}} item di sini tidak dapat ditampilkan.",
   "empty.title": "Folder ini kosong.",
   "empty.hidden": "Tidak ada item di sini yang dapat ditampilkan.",
+  "empty.home": "Folder home kosong.",
+  "empty.homeStart": "Unggah file atau buat folder baru untuk memulai. Folder sistem ada di folder teratas.",
+  "empty.homeRead": "Belum ada yang disimpan di sini. Folder sistem ada di folder teratas.",
   "action.open": "Buka",
   "action.up": "Naik satu folder",
   "action.parent": "Naik satu folder",
@@ -197,7 +200,7 @@
   "preview.notText": "File ini bukan teks, jadi tidak dapat dipratinjau di sini. Unduh untuk melihatnya.",
   "preview.gone": "File ini sudah tidak ada.",
   "preview.failed": "Gagal memuat pratinjau",
-  "preview.failedBody": "Komputer tidak mengirim data secara utuh.",
+  "preview.refused": "Pengaturan akses komputer ini atau izin file itu sendiri memblokir Hub.",
   "preview.actionOff": "{{action}} nonaktif: {{why}}",
   "preview.viewEditOff": "{{view}} dan {{edit}} nonaktif: {{why}}",
   "preview.ways": "Cara lain untuk membuka",
@@ -260,5 +263,6 @@
   "faq.storageUploadWait.a": "File disimpan di komputer ini hingga sampai ke penyimpanan. File yang unggahannya terhenti akan menunggu di bagian Menunggu unggahan di tab Penyimpanan sampai Anda mengirim, mengunduh, atau membuangnya. Tombol Kirim mengirim setiap file lengkap ke penyimpanan dan menggantikan salinan di sana, termasuk salinan yang sempat berubah. File yang tidak lengkap tetap di komputer ini. Menutup folder penyimpanan atau menghapus penyimpanan membuat file yang belum terunggah tetap di komputer ini.",
   "faq.limits.q": "Berapa banyak yang dapat saya unggah, salin, atau unduh sekaligus?",
   "faq.limits.a": "Sekali unggah dapat memuat hingga 5.000 file dengan ukuran total hingga 50 GiB dan ukuran tiap file hingga 10 GiB. Anda dapat menyalin atau memindahkan hingga 100 item ke panel lain dalam satu tindakan. Untuk penyalinan, paling banyak 5 di antaranya boleh berupa folder. Unduhan dari link dibatasi hingga 100 GiB dan 12 jam. Pencarian memeriksa hingga 50.000 item. Folder dengan kedalaman lebih dari 8 tingkat belum dapat dibuka di sini.",
+  "faq.limits.a.terminal": "Sekali unggah dapat memuat hingga 5.000 file dengan ukuran total hingga 50 GiB dan ukuran tiap file hingga 1 GiB dari terminal. Anda dapat menyalin atau memindahkan hingga 100 item ke panel lain dalam satu tindakan. Untuk penyalinan, paling banyak 5 di antaranya boleh berupa folder. Unduhan dari link dibatasi hingga 100 GiB dan 12 jam. Pencarian memeriksa hingga 50.000 item. Folder dengan kedalaman lebih dari 8 tingkat belum dapat dibuka di sini.",
   "bar.notListed": "Folder ini tidak ada di daftar, jadi tidak ada yang dapat ditambahkan ke folder ini dari sini."
 }

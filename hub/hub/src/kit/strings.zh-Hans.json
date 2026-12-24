@@ -119,6 +119,7 @@
   "select.search": "搜索……",
   "select.more_other": "还有 {{count}} 个匹配项。继续输入以缩小范围。",
   "faq.title": "问题",
+  "faq.all": "全部 {{total}} 个问题",
   "faq.peek": "回答",
   "upgrade.near": "即将用完：{{label}}",
   "upgrade.full": "已达上限：{{label}}",

@@ -1,5 +1,5 @@
 /* Only the subject sticks. The letter and its actions share the pane's scroll area. */
-.conversation :where(button, a, input, [tabindex]), .message {
+.conversation :where(button, a, input, [tabindex]), .message, .sent, .answers {
   scroll-margin-block-start: calc(var(--detail-head-live, var(--detail-head-h)) + var(--sp-4));
   scroll-margin-block-end: var(--sp-4);
 }
@@ -39,26 +39,50 @@
   background: var(--hx-bg);
 }
 
-.conversation {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-2);
-  max-inline-size: 820px;
+/* The reading column: the conversation as one card of natural height (its emails and folded rows never stretch to the
+   pane's free height; what is left stays below, on the reader's ground), then the reply being written (a kit Stack sets
+   the step between them). */
+.thread {
+  display: flex;
+  flex: none;
+  flex-direction: column;
   inline-size: 100%;
-  justify-self: center;
+  max-inline-size: 760px;
   align-self: center;
   container: conversation / inline-size;
 }
 
-.collapsed, .message {
+/* The card: the emails one under the other, a hairline between them, and the answers at its end. */
+.card {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
   background: var(--hx-card);
+  border-radius: var(--r-card);
+  overflow: clip;
 }
 
-.collapsed {
-  border: var(--bw) solid var(--hx-panel-line);
+.conversation {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
 }
 
-.message {
+.conversation > * + *, .answers {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The column of the sender's mark (Reader.tsx Lane): as wide as a received email's large mark (36 px), a sent reply's small
+   mark centred in it, so every sender's text starts at one line; the email's body, warnings and Details start there too
+   (.body, .sentBody). In a column under 480 px the marks are small, the column is the mark's own width and nothing is
+   indented. */
+.message, .sent {
+  --id-lane: calc(var(--sp-7) + var(--sp-1));
+  --id-gap: var(--sp-3);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
   padding: var(--sp-4);
 }
 
@@ -84,8 +108,14 @@
   background: var(--hx-selected);
 }
 
+/* The earlier and later reveal: a quiet press centred in its row. */
+.reveal.reveal {
+  justify-content: center;
+}
+
 .writer {
-  max-inline-size: 36%;
+  flex: none;
+  max-inline-size: 40%;
   font: var(--t-body);
   font-weight: var(--fw-bold);
   color: var(--hx-ink);
@@ -96,23 +126,61 @@
   min-inline-size: 0;
 }
 
+/* A byline: who (identity, sender, address) at the start, the date (and on a received email its quiet Reply) at the
+   end, on the sender's first line; when the card is too narrow for both, the date part takes the next line. A sent
+   reply's byline (SentCard) is [identity, me to …] then its date. */
 .byline {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
   column-gap: var(--sp-3);
-  padding-block-end: var(--sp-3);
+  row-gap: var(--sp-1);
+}
+
+.who {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  column-gap: var(--id-gap);
+  min-inline-size: 0;
+}
+
+.lane {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--id-lane);
+}
+
+.body, .sentBody {
+  padding-inline-start: calc(var(--id-lane) + var(--id-gap));
+}
+
+.byline > .date {
+  align-self: center;
+}
+
+.sentBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-inline-size: 0;
 }
 
 .author {
   display: grid;
   gap: var(--sp-half);
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-/* Each message's sender in a conversation (one byline per message): body font, a step above the address. */
+/* Each message's sender in a conversation (one byline per message): body font, a step above the address. It wraps
+   even as the words of a press (a sent reply's "me to …"). */
 .name {
   font: var(--t-group);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .address, .date {
@@ -121,7 +189,6 @@
 }
 
 .date {
-  align-self: start;
   font-variant-numeric: tabular-nums;
 }
 
@@ -137,38 +204,53 @@
   display: none;
 }
 
+/* A text email: its words at a reading measure, with no frame or rule of its own. */
 .letter {
-  max-inline-size: 70ch;
-  padding-block: var(--sp-5);
-  line-height: var(--lh-normal);
-  color: var(--hx-ink);
-  border-block-start: var(--bw) solid var(--hx-line);
+  max-inline-size: 72ch;
 }
 
 .quick {
   flex-wrap: wrap;
 }
 
-.actions {
-  padding-block-start: var(--sp-3);
-  border-block-start: var(--bw) solid var(--hx-line);
+/* The answers after the conversation's last email: what they answer (when not the last email) or why they are off,
+   then Reply, Reply all and Forward, and at the end, the open email's way out and Trash where they stand here. */
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.answers > p {
+  margin: 0;
+}
+
+.answerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
 }
 
 @container conversation (width < 480px) {
-  .message {
+  .message, .sent {
+    --id-lane: auto;
+    --id-gap: var(--sp-2);
+
     padding: var(--sp-3);
+  }
+
+  .body, .sentBody {
+    padding-inline-start: 0;
+  }
+
+  .answers {
+    padding-inline: var(--sp-3);
   }
 
   .summary.summary {
     padding-inline: var(--sp-3);
-  }
-
-  .byline {
-    grid-template-columns: auto minmax(0, 1fr);
-    row-gap: var(--sp-1);
-  }
-
-  .date {
-    grid-column: 2;
   }
 }

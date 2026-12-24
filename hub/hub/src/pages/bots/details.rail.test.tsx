@@ -25,7 +25,8 @@ describe('the Details panel status', () => {
   }, 30000);
 
   it('does not repeat the state or the computer: the header shows them, the panel does not', async () => {
-    await renderPage(page, { state: 'working', path: `/bots?sel=${encodeURIComponent(CHIEF)}&details=1` });
+    // At work with no task waiting (a task waiting for approval makes the header say Waiting for you).
+    await renderPage(page, { state: 'workingNoTasks', path: `/bots?sel=${encodeURIComponent(CHIEF)}&details=1` });
     const side = await panel();
     const header = (await screen.findByRole('heading', { level: 2, name: 'Chief' })).closest('header') as HTMLElement;
     // The header names the computer and says what the Bot is doing...

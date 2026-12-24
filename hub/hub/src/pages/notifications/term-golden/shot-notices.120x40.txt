@@ -9,32 +9,32 @@
  Demo                  │  ── Notices from Hoody ───────────────────────────────────────────────────────────────────────
  Vault                 │  / Search                   Status ▾                   40 notices  [↻ Refresh]  View options ▾
                        │
-On atlas ▾             │    Notice                                            Server    Status             Updated ↓
- Programs              │  ▌•Outgoing spam reported from your server           n12       ! Open           3 weeks ago
- Schedules             │   •Port scanning reported from your server           fra-7     ! Open           3 weeks ago
- Scripts               │    Copyright complaint about content on your server  ash-3     · Resolved       3 weeks ago
- Logs                  │   •Phishing page reported on your server             n12       ! Open           3 weeks ago
- Tunnels               │   •Outgoing spam reported from your server           fra-7     ! Open           3 weeks ago
- Notes                 │    Port scanning reported from your server           ash-3     · Resolved       3 weeks ago
- AI                    │   •Copyright complaint about content on your server  n12       ! Open           3 weeks ago
- VMs                   │   •Phishing page reported on your server             Unknown   ! Open           3 weeks ago
-                       │   •Outgoing spam reported from your server           ash-3     ! Open           3 weeks ago
-                       │   •Port scanning reported from your server           n12       ! Open           3 weeks ago
-                       │    Copyright complaint about content on your server  fra-7     · Resolved       3 weeks ago
-                       │   •Phishing page reported on your server             ash-3     ! Open           3 weeks ago
-                       │   •Outgoing spam reported from your server           n12       ! Open           3 weeks ago
-                       │   •Port scanning reported from your server           fra-7     ! Open           3 weeks ago
-Account                │   •Copyright complaint about content on your server  ash-3     ! Open           3 weeks ago
- Plans & Billing       │    Phishing page reported on your server             n12       · Resolved       3 weeks ago
- Referrals             │   •Outgoing spam reported from your server           fra-7     ! Open           3 weeks ago
- Keys and tokens       │   •Port scanning reported from your server           ash-3     ! Open           3 weeks ago
- API                   │   •Copyright complaint about content on your server  n12       ! Open           3 weeks ago
-▌Notifications      26 │   •Phishing page reported on your server             fra-7     ! Open           3 weeks ago
- Account               │    Outgoing spam reported from your server           ash-3     · Resolved       3 weeks ago
-                       │   •Port scanning reported from your server           n12       ! Open           3 weeks ago
- + Rent servers        │   •Copyright complaint about content on your server  fra-7     ! Open           3 weeks ago
- Guide                 │   •Phishing page reported on your server             ash-3     ! Open           3 weeks ago
- Support             2 │   •Outgoing spam reported from your server           n12       ! Open           3 weeks ago
+On atlas ▾             │     Notice                                            Server     Status           Updated ↓
+ Programs              │  ▌• Outgoing spam reported from your server           n12        ! Open         3 weeks ago
+ Schedules             │   • Port scanning reported from your server           fra-7      ! Open         3 weeks ago
+ Scripts               │     Copyright complaint about content on your server  ash-3      · Resolved     3 weeks ago
+ Logs                  │   • Phishing page reported on your server             n12        ! Open         3 weeks ago
+ Tunnels               │   • Outgoing spam reported from your server           fra-7      ! Open         3 weeks ago
+ Notes                 │     Port scanning reported from your server           ash-3      · Resolved     3 weeks ago
+ AI    Waiting for you │   • Copyright complaint about content on your server  n12        ! Open         3 weeks ago
+ VMs                   │   • Phishing page reported on your server             Unknown    ! Open         3 weeks ago
+                       │   • Outgoing spam reported from your server           ash-3      ! Open         3 weeks ago
+                       │   • Port scanning reported from your server           n12        ! Open         3 weeks ago
+                       │     Copyright complaint about content on your server  fra-7      · Resolved     3 weeks ago
+                       │   • Phishing page reported on your server             ash-3      ! Open         3 weeks ago
+                       │   • Outgoing spam reported from your server           n12        ! Open         3 weeks ago
+                       │   • Port scanning reported from your server           fra-7      ! Open         3 weeks ago
+Account                │   • Copyright complaint about content on your server  ash-3      ! Open         3 weeks ago
+ Plans & Billing       │     Phishing page reported on your server             n12        · Resolved     3 weeks ago
+ Referrals             │   • Outgoing spam reported from your server           fra-7      ! Open         3 weeks ago
+ Keys and tokens       │   • Port scanning reported from your server           ash-3      ! Open         3 weeks ago
+ API                   │   • Copyright complaint about content on your server  n12        ! Open         3 weeks ago
+▌Notifications      26 │   • Phishing page reported on your server             fra-7      ! Open         3 weeks ago
+ Account               │     Outgoing spam reported from your server           ash-3      · Resolved     3 weeks ago
+                       │   • Port scanning reported from your server           n12        ! Open         3 weeks ago
+ + Rent servers        │   • Copyright complaint about content on your server  fra-7      ! Open         3 weeks ago
+ Guide                 │   • Phishing page reported on your server             ash-3      ! Open         3 weeks ago
+ Support             2 │   • Outgoing spam reported from your server           n12        ! Open         3 weeks ago
                        │  1–25 of 40 ‹ ›
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

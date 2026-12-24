@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
+ ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
+ 1 Claim your server                                                          █
+   In progress                                                                █
+ 2 Open your computer  After your server is there                             █
+ 3 Make your first Bot  The last step                                         █
  ── Waiting for your invitation ──────────────────────────────────────────────█
- Before you can join the free server queue, you’ll need to complete a         █
- short check.                                                                 █
-                                                                              █
- │ @ We'll email you when it’s your turn to take the check.                   █
-                                                                              █
- [View paid plans]                                                            █
- ─────────────────────────────────────────────────────────────────────────────█
- Your own computers in the cloud, each with an                        [× Hide]█
- AI agent. Reach them from anywhere.                                          █
+ Before you can join the free server queue, you’ll need to complete a
+ short check.
 
- ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
- https://hub.example.test/auth/home?realm=all#/onboarding
+ │ @ We'll email you when it’s your turn to take the check.
 
- Open-source SDK and CLI
+ Prefer a paid server?
 
- [Star on GitHub]
- ─────────────────────────────────────────────────────────────────────────────
- HOW HOODY FITS TOGETHER
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses
+
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐
+ ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │
+ ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │
+ ┃ shared machine.                 ┃  │ From $29.90 / month             │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

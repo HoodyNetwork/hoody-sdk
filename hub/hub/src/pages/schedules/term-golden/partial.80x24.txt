@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Schedules                         [Use with your agent]   + New schedule   [⋯]
  On atlas · next: sync-photos in 8 minutes · 1 failed today
  Not listed: Scripts, Web requests, Agent loops
@@ -8,7 +8,7 @@
    Next run ↑          Name                            Last result
  ▌ in 8 minutes        ! sync-photos   Command         ✗ Failed               ⋯
    in 9 hours            Nightly backup   Command      ✓ Worked               ⋯
-   in 15 hours           morning-check   Agent timer   · In chat              ⋯
+   in 15 hours           morning-check   Agent timer   · Ran                  ⋯
    in 3 days             rotate-logs   Command         ✓ Worked               ⋯
    in 9 days             cleanup-tmp   Command         · Not run yet          ⋯
    Paused                old-report   Command          ✓ Worked               ⋯

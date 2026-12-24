@@ -52,8 +52,8 @@ const report = (id: string, rows: Seen[], verdict: string): void => {
   process.stdout.write(`FOCUS|${id}|${verdict}|${line}\n`);
 };
 
-async function open(page: string, cols: number, rows: number, onQuit?: () => void): Promise<PageSession> {
-  s = await renderPage({ page, cols, rows, ...(onQuit ? { onQuit } : {}) });
+async function open(page: string, cols: number, rows: number, onQuit?: () => void, path?: string): Promise<PageSession> {
+  s = await renderPage({ page, cols, rows, ...(path ? { path } : {}), ...(onQuit ? { onQuit } : {}) });
   await s.settle();
   return s;
 }
@@ -82,15 +82,16 @@ test('schedules: Show the command hands the focus to Hide and shows it', async (
 });
 
 test('schedules: Tab reaches a row switch, and Space leaves the focus on that switch', async () => {
-  const p = await open('schedules', 80, 24);
+  // 120x40: at 80 columns the table drops the switch's column (the row's ⋯ turns a schedule off there).
+  const p = await open('schedules', 120, 40);
   const seen: Seen[] = [];
   // The row's own switch (an on schedule's is named "Pause <name>"), not the row.
   const at = await tabTo(p, /^Pause ping-api$/, 12);
-  seen.push(look(p, `tab-to-switch(${at})`, 80, 24));
+  seen.push(look(p, `tab-to-switch(${at})`, 120, 40));
   await step(p, 'space');
-  seen.push(look(p, 'space', 80, 24));
+  seen.push(look(p, 'space', 120, 40));
   await p.releaseHeld();
-  seen.push(look(p, 'settled', 80, 24));
+  seen.push(look(p, 'settled', 120, 40));
   // The same switch has the focus at each step (its name may turn with its state). The held state itself (off and
   // still focused) is held by 'a switch whose change is held keeps the focus' in test/focus-recheck.
   const ok = at && seen.every((r) => r.focused && r.shown && /^(Pause|Turn on) ping-api$/.test(r.name));
@@ -145,9 +146,9 @@ test('schedules: Esc in the table search with no rows left clears it first, and 
 
 test('api: / on a group header goes to the endpoint search, and the typed q does not quit', async () => {
   let quits = 0;
-  const p = await open('api', 80, 24, () => { quits++; });
+  const p = await open('api', 80, 24, () => { quits++; }, '/api?view=endpoints');
   const seen: Seen[] = [];
-  const at = await tabTo(p, /Agent/, 8);
+  const at = await tabTo(p, /^Agent \d/, 8);
   seen.push(look(p, `tab-to-group(${at})`, 80, 24));
   await step(p, '/');
   seen.push(look(p, 'slash', 80, 24));
@@ -181,17 +182,17 @@ test('vault: s on an encrypted value puts the focus in the Password field', asyn
   expect(ok).toBe(true);
 });
 
-test('billing: after Confirm purchase the focus is on the first action of the finished step', async () => {
+test('billing: after the Buy button the focus is on the first action of the finished step', async () => {
   const p = await open('billing', 80, 24);
   const seen: Seen[] = [];
-  const at = await tabTo(p, /^Choose Small$/, 30);
+  const at = await tabTo(p, /^Choose Plus$/, 30);
   seen.push(look(p, `tab-to-choose(${at})`, 80, 24));
   await step(p, 'enter');
   seen.push(look(p, 'enter', 80, 24));
   const terms = await tabTo(p, /terms|agree/i, 12);
   seen.push(look(p, `tab-to-terms(${terms})`, 80, 24));
   await step(p, 'space');
-  const confirm = await tabTo(p, /^Confirm purchase$/, 12);
+  const confirm = await tabTo(p, /^Buy Plus for /, 12);
   seen.push(look(p, `tab-to-confirm(${confirm})`, 80, 24));
   await step(p, 'enter');
   await p.releaseHeld();
@@ -225,7 +226,7 @@ test('realms: Enter in the Name field moves the focus into step 2', async () => 
   expect(moved.focused && moved.shown && /Select row/.test(moved.name) && moved.name !== before).toBe(true);
 });
 
-test('ai: a chat waiting for an approval opens with the focus on Deny', async () => {
+test('ai: a chat waiting for an approval opens with the focus on the card itself, on neither of its answers', async () => {
   const p = await open('ai', 80, 24);
   const seen: Seen[] = [];
   const fr = p.frame.split('\n');
@@ -238,19 +239,19 @@ test('ai: a chat waiting for an approval opens with the focus on Deny', async ()
   await p.releaseHeld();
   seen.push(look(p, 'opened', 80, 24));
   const last = seen[seen.length - 1]!;
-  report('ai-approval-deny', seen, last.focused && /Deny/.test(last.name) ? 'PASS' : 'FAIL');
-  expect(last.focused && /Deny/.test(last.name)).toBe(true);
+  report('ai-approval-card', seen, last.focused && /needs your approval/.test(last.name) ? 'PASS' : 'FAIL');
+  expect(last.focused && /needs your approval/.test(last.name)).toBe(true);
 });
 
 test('computers: the server detail drawer opens with the focus on screen', async () => {
   const p = await open('computers', 80, 24);
   const seen: Seen[] = [];
-  const tabAt = await tabTo(p, /Computers/, 30);
+  const tabAt = await tabTo(p, /^Computers$/, 30);
   seen.push(look(p, `tab-to-tabs(${tabAt})`, 80, 24));
   await step(p, 'right');
   seen.push(look(p, 'right', 80, 24));
   let inTable = false;
-  for (let i = 0; i < 10 && !inTable; i++) { await step(p, 'tab'); inTable = /ash|group|server/i.test(named(p)); }
+  for (let i = 0; i < 10 && !inTable; i++) { await step(p, 'tab'); inTable = /^▌.*Bright Lynx/.test(named(p)); }
   seen.push(look(p, `tab-to-servers(${inTable})`, 80, 24));
   await step(p, 'j');
   await step(p, 'enter');

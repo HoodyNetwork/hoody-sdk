@@ -1,5 +1,5 @@
-// The mail list's rows: the sender line and the subject line start at one left edge on every row, read or unread (no
-// empty mark gutter before a read sender), and an unread row still says Unread to a screen reader.
+// The mail list's table rows: the sender starts at one left edge on every row, read or unread (the unread dot has its
+// own place), and an unread row says Unread to a screen reader. The list's rows: list.messages.test.tsx.
 import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, reply } from '@core';
@@ -20,7 +20,7 @@ function leadOf(text: Element): number {
 
 describe('mail list rows: one left edge', () => {
   for (const path of ['/mail', '/mail?group=0']) {
-    it(`${path}: sender and subject both start with their text, on read and unread rows`, async () => {
+    it(`${path}: sender and subject each keep one start edge, on read and unread rows`, async () => {
       await renderPage(page, { path });
       await userEvent.click(await screen.findByRole('switch', { name: strings['list.table'] }, WAIT));
       await waitFor(() => expect(document.querySelectorAll('[data-weight]').length).toBeGreaterThan(6), WAIT);
@@ -29,9 +29,10 @@ describe('mail list rows: one left edge', () => {
       let read = 0, unread = 0;
       for (const r of rows) {
         const texts = [...r.querySelectorAll('[data-weight]')];
-        // Sender, subject and time: each starts with its words, and all three share the row's weight.
+        // The sender after the unread dot's place, which a read row keeps empty; subject and time start with their words.
+        // All three share the row's weight.
         expect(texts.length).toBe(3);
-        for (const x of texts) expect(leadOf(x)).toBe(0);
+        expect(texts.map(leadOf)).toEqual([1, 0, 0]);
         expect(new Set(texts.map((x) => x.getAttribute('data-weight'))).size).toBe(1);
         const isUnread = texts[0]!.getAttribute('data-weight') === 'strong';
         if (isUnread) unread++; else read++;

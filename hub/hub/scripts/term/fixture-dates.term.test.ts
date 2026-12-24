@@ -15,6 +15,9 @@ const FUTURE_OK: Record<string, string> = {
   'pages/onboarding/fixtures.ts|2099-01-01T00:00:00.000Z': 'paid_through: the same running paid plan, as the first-run tour reads it',
   'pages/referrals/fixtures.ts|2026-12-03T00:00:00.000Z': 'next_release_at: the next day-batched Referral credit release, after the hold (always in the future)',
   'pages/scripts/fixtures.ts|2026-11-18T14:25:00Z': 'retainedUntil: an old script version kept until a future date',
+  'pages/computers/fixtures.ts|2027-03-01T00:00:00Z': 'not_after: the ready custom domain\'s certificate, valid for months ahead',
+  'pages/computers/fixtures.ts|2026-12-08T10:00:00Z': 'retry_at: when a custom domain at the weekly certificate limit can be checked again (always ahead)',
+  'pages/computers/fixtures.ts|2026-12-05T12:00:00Z': 'retry_at: the CERT_BACKOFF answer\'s next check time ("You can check again after …")',
 };
 
 function fixtureSources(): string[] {

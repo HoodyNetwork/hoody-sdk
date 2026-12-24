@@ -9,8 +9,14 @@ const NEW = '?drawer=new&initial=c-atlas';
 export const LINK_ON = 'role=dialog[name="New Bot"] >> [data-sg-row]:has-text("Public link") >> span[aria-hidden="true"]';
 // New Bot's model chooser, at Anthropic's setup step.
 const NEW_BOT_ANTHROPIC: readonly ActStep[] = [
-  { click: 'role=button[name="Change the model"]' }, { click: 'role=button[name="Anthropic"]' },
+  { click: 'role=button[name="Change model"]' }, { click: 'role=button[name="Anthropic"]' },
   { click: 'role=button[name="Set up Anthropic"]' }, { waitFor: 'role=radio[name=/Use your Claude plan/]' },
+];
+
+// A section of a chat app's drawer. An 80-column terminal keeps the sections closed behind a button that names the current
+// one (Setup), so that is pressed first; where the sections stand open it is the one shown already.
+const appSection = (name: 'People' | 'Chats'): readonly ActStep[] => [
+  { click: 'role=button[name="Setup"]' }, { click: `role=button[name="${name}"]` },
 ];
 
 export default [
@@ -75,6 +81,11 @@ export default [
   { name: 'bot-auto-approve', state: 'autoApprove', path: bot() },
   // A Chief-like conversation in markdown (paragraphs, lists, code, a hidden key, HTML-looking text, Arabic).
   { name: 'bot-markdown', state: 'markdown', path: bot(), waitForText: 'Here is yesterday', act: [{ hover: 'text=Can you sum up' }] },
+  // One busy turn as it is read: choices, a task update, a one-word reply, a report, a summary with headings and a table, a
+  // chat app's message, and the next approval at the end. The column's one start edge and the space between turns.
+  { name: 'bot-rhythm', state: 'rhythm', path: bot(), waitForText: 'Starting both now', extra: ['390-dark'] },
+  // A reply with a six-column table: on a phone it scrolls in its own region, every word whole; wide, it fits.
+  { name: 'bot-wide-table', state: 'wideTable', path: bot(), waitForText: 'The worker keeps restarting', extra: ['390-dark'] },
   { name: 'bot-no-expect', state: 'noExpect', path: bot() },
   // After the agent restarted: a long thread, three messages queued, the reply cut short and three ended tasks. The pane opens
   // as tall as its box: header and tabs on screen, the thread's end above the chat box, no blank screen under it. Where the
@@ -133,16 +144,17 @@ export default [
   { name: 'apps-paused', state: 'channelsPaused', path: bot('&tab=apps') },
   { name: 'apps-add', state: 'idle', path: bot('&tab=apps&app=new') },
   // Invites allowed (pairing policy): the invite button is enabled, so this shot fails on the owner-only state.
-  { name: 'apps-people', state: 'channelPairing', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="People"]' }, { waitFor: 'text=Ana' }, { waitFor: 'role=button[name="Create invite code"][disabled=false]' }] },
-  { name: 'apps-people-add', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="People"]' }, { click: 'role=button[name="Add a person"]' }, { waitFor: 'text=Add person' }] },
+  { name: 'apps-people', state: 'channelPairing', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('People'), { waitFor: 'text=Ana' }, { waitFor: 'role=button[name="Create invite code"][disabled=false]' }] },
+  { name: 'apps-people-add', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('People'), { click: 'role=button[name="Add a person"]' }, { waitFor: 'text=Add person' }] },
   { name: 'apps-people-nopairing', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="People"]' }, { hover: 'text=Invite codes work only' }, { waitFor: 'text=Invite codes work only' }] }, // the hover scrolls the note into view, and fails without it
-  { name: 'apps-people-invite', state: 'channelPairing', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="People"]' }, { click: 'role=button[name="Create invite code"]' }, { waitFor: 'text=Invite code' }] },
-  { name: 'apps-chats', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'text=Direct message' }] },
-  { name: 'apps-chats-approve', state: 'channelGroupAsks', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Approve"]' }, { waitFor: 'text=Approve group' }] },
+  { name: 'apps-people-invite', state: 'channelPairing', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('People'), { click: 'role=button[name="Create invite code"]' }, { waitFor: 'text=Send this code' }] },
+  { name: 'apps-chats', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('Chats'), { waitFor: 'text=Direct message' }] },
+  { name: 'apps-chats-approve', state: 'channelGroupAsks', path: bot('&tab=apps&app=ch-tg'), act: [...appSection('Chats'), { click: 'role=button[name="Approve"]' }, { waitFor: 'text=Approve group' }] },
   { name: 'apps-settings', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Settings"]' }, { waitFor: 'role=textbox[name="Name in this Hub"]' }] },
   { name: 'apps-settings-all', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Settings"]' }, { click: 'role=button[name=/All settings/]' }, { waitFor: 'text=Who can talk' }] },
   { name: 'apps-chat-settings', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Chat settings"] >> nth=0' }, { waitFor: 'text=Message formatting' }] },
   { name: 'apps-webhook', state: 'channelWebhook', path: bot('&tab=apps&app=ch-tg'), act: [{ waitFor: 'text=Remove the webhook' }] },
+  { name: 'apps-copied', state: 'channelCopied', path: bot('&tab=apps&app=ch-tg'), act: [{ waitFor: 'role=button[name="Turn on here"]' }], extra: ['390-dark'] },
   // @BotFather as a link: the Setup privacy step, and the group steps in Chats.
   { name: 'apps-setup-privacy', state: 'channelGroupAsks', path: bot('&tab=apps&app=ch-tg'), act: [{ waitFor: 'role=link[name="@BotFather"] >> nth=0' }, { hover: 'role=link[name="@BotFather"] >> nth=0' }], extra: ['390-dark'] },
   { name: 'apps-chats-group-steps', state: 'channelGroupAsks', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Add the Bot to a group"]' }, { hover: 'text=/setprivacy >> nth=0' }] },
@@ -152,7 +164,7 @@ export default [
   // The automatic home's row in Chats with the group steps closed, so the row is on screen at 80x24 too (the terminal's list
   // row says the home chat on its line 2: HomeField.term).
   { name: 'apps-home-auto-row', state: 'channelHomeAuto', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Add the Bot to a group"]' }, { waitFor: 'text=Home chat' }] },
-  { name: 'apps-home-auto', state: 'channelHomeAuto', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'text=Chosen automatically' }], extra: ['390-dark'] }, // a row note under the Home chat tag: it wraps, so the terminal draws it at every size
+  { name: 'apps-home-auto', state: 'channelHomeAuto', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'text=/Chosen automatically|Home chat \\(automatic\\)/' }], extra: ['390-dark'] }, // the web's note under the Home chat tag, or the terminal's fact on line 2 (HomeField.term)
   { name: 'apps-home-auto-settings', state: 'channelHomeAuto', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Settings"]' }, { waitFor: 'text=No home chat is chosen' }, { hover: 'text=No home chat is chosen' }] },
   { name: 'apps-home-auto-setup', state: 'channelHomeAuto', path: bot('&tab=apps&app=ch-tg'), act: [{ waitFor: 'text=Ana (automatic)' }] },
   { name: 'apps-home-missing-list', state: 'channelHomeMissing', path: bot('&tab=apps'), waitForText: 'Choose a home chat' },
@@ -207,19 +219,20 @@ export default [
   { name: 'new-bot-shown-computer', path: '?drawer=new', act: [{ waitFor: 'text=Included' }] },
   // No computer runs: the Computer row says so, and the model cannot be changed yet.
   { name: 'new-bot-none-running', state: 'noRunning', path: '?drawer=new' },
-  // Change swaps the drawer's body for the model chooser; a pick returns to the form, whose Model row names it.
-  { name: 'new-bot-model-chooser', path: NEW, act: [{ click: 'role=button[name="Change the model"]' }, { waitFor: 'role=option[name=/Hoody Free/]' }] },
-  { name: 'new-bot-model-changed', path: NEW, act: [{ click: 'role=button[name="Change the model"]' }, { click: 'role=option[name=/Agent.s default/]' }, { waitFor: 'role=button[name="Create Bot"]' }] },
+  // Change model swaps the drawer's body for the model chooser; a pick returns to the form, whose Model row names it.
+  { name: 'new-bot-model-chooser', path: NEW, act: [{ click: 'role=button[name="Change model"]' }, { waitFor: 'role=option[name=/Hoody Free/]' }] },
+  { name: 'new-bot-model-changed', path: NEW, act: [{ click: 'role=button[name="Change model"]' }, { click: 'role=option[name=/Agent.s default/]' }, { waitFor: 'role=button[name="Create Bot"]' }] },
   { name: 'new-bot-claude-code', path: NEW, act: [{ click: 'role=dialog[name="New Bot"] >> role=radio[name="Claude Code"]' }, { waitFor: 'text=must be installed and logged in' }], extra: ['390-dark'] },
   { name: 'new-bot-claude-old', state: 'runsOld', path: NEW, act: [{ waitFor: 'text=too old to run a Bot on Claude Code' }] },
-  { name: 'new-bot-more', path: NEW, act: [{ click: 'role=button[name=/More options/]' }, { waitFor: 'role=textbox[name="Instructions"]' }] },
+  // "Or use your own Claude, OpenAI or Google account" opens the chooser at the three account cards.
+  { name: 'new-bot-own-account', path: NEW, act: [{ click: 'role=button[name=/^Or use your own/]' }, { waitFor: 'role=radio[name=/OpenAI account/]' }], extra: ['390-dark'] },
   // The chooser's setup step for Anthropic on a computer whose agent lists Claude Code: "Use your Claude plan" beside the API
   // key. A Bot's own model needs the key; the plan way says the Bot's helpers can use the plan. These shots load the
   // Bots page alone, so the way to the setup is in words; with the AI page in the Hub it is the "Set up your Claude plan" button
   // (newbot.claudeplan.test.tsx).
   { name: 'new-bot-claude-plan', state: 'claudePlan', path: NEW, act: [...NEW_BOT_ANTHROPIC], extra: ['390-dark'] },
   { name: 'new-bot-claude-plan-helpers', state: 'claudePlan', path: NEW, act: [...NEW_BOT_ANTHROPIC, { click: 'role=dialog >> text=Use your Claude plan' }, { waitFor: 'text=Its helpers can use your Claude plan' }], extra: ['390-dark'] },
-  { name: 'new-bot-many-models', state: 'manyModels', path: NEW, act: [{ click: 'role=button[name="Change the model"]' }, { waitFor: 'role=option[name=/Hoody Free/]' }] },
+  { name: 'new-bot-many-models', state: 'manyModels', path: NEW, act: [{ click: 'role=button[name="Change model"]' }, { waitFor: 'role=option[name=/Hoody Free/]' }] },
   // Create pressed while the computer's models are still being read (a computer just made): Create shows it is busy, the Model
   // row says what it waits on, and the Bot is created by itself once the read settles.
   { name: 'new-bot-model-waiting', state: 'modelsSlow', path: NEW, act: [{ click: 'role=button[name="Create Bot"]' }, { waitFor: 'text=Your Bot is created as soon as' }], extra: ['390-dark'] },

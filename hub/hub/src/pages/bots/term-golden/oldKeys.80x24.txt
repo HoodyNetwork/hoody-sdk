@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Bots  Esc
+ Chief  ● Waiting for you                                         [■ Stop] [⋯]█
+ SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off   █
+ ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐█
+ │  Allow this action?  Use a tool                                           │█
+ │                                                                           │█
+ │ Run a command that changes files in the shop repository: npm install &&   │█
+ │ npm run build                                                             │▀
+ │ Applies to this call only.                                                │
+ │ [Deny n]  [Allow once y]  Add a reason                                    │
+ └───────────────────────────────────────────────────────────────────────────┘
+
+  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━─
+
+ ── Access by link ───────────────────────────────────────────────────────────
+
+   Bot address ● Link on                                      [Copy address]
+   https://chief-shop-bot.hoody.bot
+
+   1  Turn the link on
+      ✓ Done
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

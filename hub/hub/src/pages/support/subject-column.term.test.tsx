@@ -14,6 +14,7 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     const read = lines.find((l) => l.includes('Invoice shows the wrong country'));
     expect(unread).toBeDefined();
     expect(read).toBeDefined();
+    // The table's own mark, beside the cursor bar, as in every message list, and a space before the subject.
     expect(unread!).toMatch(/• Computer will not start/);
     expect(read!.indexOf('Invoice shows')).toBe(unread!.indexOf('Computer will not start'));
     expect(s.trapsAt).toEqual([]);

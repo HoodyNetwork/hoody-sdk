@@ -1,4 +1,5 @@
 /* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+
 /* One button spans the entire summary. Its preview shares the last grid track, outside the accessible name. */
 .trail {
   color: var(--hx-muted);
@@ -118,13 +119,14 @@
 
 .steps > li + li { border-block-start: var(--bw) solid var(--hx-line); }
 
-/* The agent's own words between steps: prose in the text face under the input column, not a step row. */
+/* The agent's own words between steps, or what a run printed: prose in the text face under the input column, not a step row. Its lines stay lines. */
 .note {
   grid-column: 2 / -1;
   padding-block: var(--sp-2);
   color: var(--hx-ink);
   font: var(--t-small);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 /* The row is one button over the whole width: flat at rest, the list hover fill under the pointer and on keyboard focus. */
@@ -209,7 +211,7 @@
 
 .stepErr { color: var(--hx-danger-text); overflow-wrap: anywhere; }
 
-/* A step whose result never came back: it may have run, so it is not shown as failed. */
+/* A step whose result never came back (it may have run), or one a person refused: not shown as failed. */
 .stepErr.stepUnknown { color: var(--hx-ink); }
 
 .stepTime { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
@@ -228,6 +230,7 @@
 .detailLine { margin: 0; color: var(--hx-muted); font: var(--t-small); overflow-wrap: anywhere; }
 
 .ok { color: var(--hx-ok); }
+.denied { color: var(--hx-muted-text); }
 
 /* Narrow rows keep the same column order as the fallback. */
 @container conv (width < 600px) {

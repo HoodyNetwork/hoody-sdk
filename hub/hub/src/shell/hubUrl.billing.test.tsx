@@ -139,7 +139,8 @@ describe('a waiting buy link or payment return opens the real Billing page', () 
     await waitFor(() => expect(router.state.location.search).toEqual({ checkout: 'buy', plan: PLAN }));
     expect(router.state.location.pathname).toBe('/billing');
     const drawer = await screen.findByRole('dialog', { name: 'Buy a plan' });
-    await within(drawer).findByText('Builder', { exact: false });
+    // The plan's name: under the drawer's title, and as what is bought.
+    expect((await within(drawer).findAllByText('Builder', { exact: false })).length).toBeGreaterThan(0);
     expect(intentLeft()).toBeNull();
   });
 

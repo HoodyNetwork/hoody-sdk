@@ -16,7 +16,7 @@ On this computer       │  ✗ We couldn't list your computers. You can still c
  Logs                  │
  Tunnels               │
  Notes                 │  Questions
- AI                    │  ▸ What is a realm?
+ AI    Waiting for you │  ▸ What is a realm?
  VMs                   │  ▸ What is in a new realm?
                        │  ▸ Does adding a computer here take it out of its other realms?
                        │  ▸ Can I make a new computer in an empty realm?

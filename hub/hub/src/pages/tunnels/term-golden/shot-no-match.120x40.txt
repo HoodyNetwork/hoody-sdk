@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  ▸ What is a tunnel for?
 ▌Tunnels               │  ▸ Should I publish my app or give my Hoody computer private access to a service?
  Notes                 │  ▸ Which port on the computer should I use?
- AI                    │  ▸ Which ports does the Hub warn about?
+ AI    Waiting for you │  ▸ Which ports does the Hub warn about?
  VMs                   │  ▸ When do I tick the password box?
                        │  ▸ Why did my tunnel fail to open?
                        │  ▸ Why doesn't a web address load?

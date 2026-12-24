@@ -60,6 +60,8 @@ const toEnd = (page: Page) => page.evaluate(() => { const m = document.getElemen
 /**
  * A section other than the last whose heading cannot reach the top of the page's scroller, even at the end of the
  * scroll: the case the jump hold exists for. Picked from the live layout, so the test follows the Guide's content.
+ * Only the index's sections count (the kit marks them `data-hub-section=""`): the topics other pages contribute are
+ * SubSections of the one Topics section (`guide-topic-<page>-<id>`, `data-hub-section="sub"`), never index entries.
  */
 async function tooNearTheEnd(page: Page): Promise<string | undefined> {
   await expect(page.getByRole('heading', { level: 2, name: strings['look.title'] })).toBeAttached();
@@ -68,7 +70,7 @@ async function tooNearTheEnd(page: Page): Promise<string | undefined> {
     const main = document.getElementById('hub-main') as HTMLElement;
     const max = main.scrollHeight - main.clientHeight;
     const top = main.getBoundingClientRect().top;
-    const sections = [...document.querySelectorAll<HTMLElement>('section[id^="guide-"]')];
+    const sections = [...document.querySelectorAll<HTMLElement>('section[id^="guide-"][data-hub-section=""]')];
     const near = sections.slice(0, -1).find((el) => el.getBoundingClientRect().top - (max - main.scrollTop) > top + 32 + 24);
     return near?.id.replace(/^guide-/, '');
   });

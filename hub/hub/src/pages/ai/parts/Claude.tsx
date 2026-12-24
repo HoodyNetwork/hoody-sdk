@@ -1101,7 +1101,9 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
     onCheck: reload,
   };
   return (
-    <div>
+    // No box of its own: the card's (or the drawer's) body keeps its gap between this computer's rows, the setup step, the
+    // notes and the copies to other computers.
+    <>
       <SetupWatch on={waiting} where={where} api={api} realm={realm} step={step} done={signedIn} agent={agent} />
       {/* This computer: Claude Code's state and whether chats use it. The typed setup and its commands follow the group.
           In the connect drawer the group is a section of its own, headed with the computer's name; its first row is the
@@ -1217,6 +1219,6 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
         />
       )}
       {copies && <ClaudeTransfer agent={agent} />}
-    </div>
+    </>
   );
 }

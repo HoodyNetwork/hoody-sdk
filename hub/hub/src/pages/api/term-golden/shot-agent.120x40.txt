@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Use with your agent                                                                  [× Close]
  Computers             │ Hoody Agent, or any agent with the Hoody skill, can find the endpoint
  Files                 │ for what you want and call it for you. It reaches your account through
@@ -15,8 +15,8 @@ On atlas ▾             │ (•) Hoody Agent
  Scripts               │     Connect once in Set up, then copy and paste.
  Logs                  │
  Tunnels               │ Acts on
- Notes                 │ Realm     ■ Personal f1f1…f1f1 ⧉                 Computer  Every computer in this realm
- AI                    │
+ Notes                 │ Realm     ■ Personal f1f1…f1f1 [copy]            Computer  Every computer in this realm
+ AI    Waiting for you │
  VMs                   │ Choose a task
                        │
                        │ Do something through the API

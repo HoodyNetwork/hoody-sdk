@@ -48,11 +48,11 @@ describe('a held send shows its own term, and sending it again repeats exactly t
     const s = lost(routes.register);
     await renderPage(page, { path: '/domains/new?quote=ada-studio.com', rules: [limitsRule(perOrder), s.rule] as never });
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, WAIT);
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, WAIT);
+    await within(dialog).findByText('You pay now', undefined, WAIT);
     await pickTerm(dialog, '2 years');
     const user = userEvent.setup();
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(await within(dialog).findByRole('button', { name: /^Buy for / }, WAIT));
+    await user.click(await within(dialog).findByRole('button', { name: /^Buy ada-studio\.com for / }, WAIT));
     await within(dialog).findByText(strings['held.buy'], undefined, WAIT);
     expect(s.bodies[0]!.years).toBe(2);
     perOrder.max = 1;

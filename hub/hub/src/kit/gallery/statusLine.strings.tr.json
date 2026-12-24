@@ -4,5 +4,13 @@
   "s.starting": "Çalıştırma başlatılıyor…",
   "s.reading": "TODO listesi okunuyor…",
   "s.done": "Çalıştırma başladı.",
-  "again": "Baştan başla"
+  "again": "Baştan başla",
+  "a.title": "Etkinlik satırı",
+  "a.next": "Sonraki durum",
+  "a.sending": "Mesajınız gönderiliyor…",
+  "a.working": "Çalışıyor…",
+  "a.meta": "2 görev çalışıyor",
+  "a.stop": "Durdur",
+  "a.waiting": "1 görev onay bekliyor",
+  "a.offline": "Çevrimdışısınız. İş bilgisayarda sürüyor olabilir."
 }

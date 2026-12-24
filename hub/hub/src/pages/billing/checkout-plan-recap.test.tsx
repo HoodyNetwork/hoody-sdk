@@ -7,7 +7,7 @@ import { formatStorage } from '@kit/format';
 import page from './page';
 import strings from './strings.en.json';
 
-const open = async (path: string, confirm: string) => {
+const open = async (path: string, confirm: string | RegExp) => {
   await renderPage(page, { path: `/billing${path}` });
   const dialog = await screen.findByRole('dialog');
   await within(dialog).findByRole('button', { name: confirm }, { timeout: 20000 });
@@ -28,7 +28,7 @@ const openFacts = async (dialog: HTMLElement) => {
 
 describe('What you get, in the plan checkout', () => {
   it('Buy a plan lists the plan specs with their values before paying', async () => {
-    const dialog = await open('?checkout=buy&plan=fam-plus', strings['buy.confirm']);
+    const dialog = await open('?checkout=buy&plan=fam-plus', /^Buy Plus/);
     // Buy a plan's recap is the What you get fold (a calm spec list), as the upgrade's.
     const { trigger, facts } = await openFacts(dialog);
     // The cards' order: Computers first, as a spec list.
@@ -46,7 +46,7 @@ describe('What you get, in the plan checkout', () => {
     // The multiple in the cards' words (plans.aiMultStandard), never a hard-coded "×2".
     expect(valueOf(facts, strings['buy.includedAi'])).toBe(strings['plans.aiMultStandard'].replace('{{n}}', '2'));
     // Buy a plan: what you pay sits right under the term, above What you get (the shortfall stays above the fold).
-    const summary = within(dialog).getByLabelText(strings['co.summary']);
+    const summary = within(dialog).getByRole('group', { name: 'You pay now' });
     expect(summary.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

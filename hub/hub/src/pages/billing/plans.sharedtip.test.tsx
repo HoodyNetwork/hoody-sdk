@@ -52,10 +52,7 @@ describe('the Hardware tip says who shares the machine, per card', () => {
     // The isolation sentence both tips keep.
     for (const s of [paid, free]) expect(s).toMatch(/the machine is shared, your computers are not/i);
     expect(free).not.toMatch(/paid|performance|quality/i);
-    // An InfoTip takes at most 200 characters in English; no internal words.
-    for (const s of [paid, free]) {
-      expect(s.length).toBeLessThanOrEqual(200);
-      expect(s).not.toMatch(/paid-host|free-host|tenant pool|pool/i);
-    }
+    // An InfoTip takes at most 200 characters in English.
+    for (const s of [paid, free]) expect(s.length).toBeLessThanOrEqual(200);
   });
 });

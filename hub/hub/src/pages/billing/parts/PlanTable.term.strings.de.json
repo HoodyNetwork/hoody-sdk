@@ -1,0 +1,17 @@
+{
+  "table.buy": "Du kaufst",
+  "table.item": "{{plan}}, ein separater Server",
+  "table.pay": "Du zahlst",
+  "table.month": "{{amount}} pro Monat",
+  "table.each_one": "{{amount}} alle {{count}} Monat zum heutigen Preis",
+  "table.each_other": "{{amount}} alle {{count}} Monate zum heutigen Preis",
+  "table.eachYear": "{{amount}} pro Jahr zum heutigen Preis",
+  "table.fromWallet": "{{price}}, aus deinem Wallet",
+  "table.wallet": "Wallet-Guthaben",
+  "table.now": "{{now}} jetzt",
+  "table.nowAfter": "{{now}} jetzt, {{after}} danach",
+  "table.nowShort": "{{now}} jetzt, es fehlen {{short}}",
+  "table.credit": "Empfehlungsguthaben",
+  "table.creditFirst": "{{amount}}, wird zuerst verwendet",
+  "table.short": "Fehlbetrag"
+}

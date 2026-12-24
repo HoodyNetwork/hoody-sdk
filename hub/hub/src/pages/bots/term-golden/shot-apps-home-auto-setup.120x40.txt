@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │                             │   └────�
  Logs                  │                             │    ░  Let it read groups                   Can't tell Optional
  Tunnels               │                             │   ┌──────────────────────────────────────────────────────────┐
  Notes                 │                             │   │  Optional                                                │
- AI                    │                             │   │ Add it to a group                                        │
+ AI    Waiting for you │                             │   │ Add it to a group                                        │
  VMs                   │                             │   │ Chats shows how a group joins with this app's settings.  │
                        │                             │   │ ──────────────────────────────────────────────────────── │
                        │                             │   │ [Open Chats]                                             │
@@ -25,12 +25,12 @@ On atlas ▾             │                             │   └────�
                        │                             │
                        │                             │   ────────────────────────────────────────────────────────────
 Account                │                             │
- Plans & Billing       │                             │   Bot token                       [Replace]
- Referrals             │                             │   Replace it when you make a new
- Keys and tokens       │                             │   one in the app.
+ Plans & Billing       │                             │   Bot token                                         [Replace]
+ Referrals             │                             │   Replace it when you make a new one in the app.
+ Keys and tokens       │                             │
  API                   │                             │
  Notifications      26 │                             │
- Account               │                             │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │

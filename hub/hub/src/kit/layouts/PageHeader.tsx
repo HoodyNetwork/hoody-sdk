@@ -107,8 +107,7 @@ export interface PageHeaderProps {
   /** One accent per screen: set by the page (ListDetailPage forwards `header.primaryQuiet`) when the
    * detail's own primary is the accent, so the page's turns secondary. It styles the header button only; the Fab ignores it. */
   primaryQuiet?: boolean;
-  /** `display`: a feature page's calmer, larger title (Oxanium, scaling with the header between 34 and 46 px), a 15 px
-   *  subtitle a step further down and never clamped, and on one line the actions level with the end of the title block.
+  /** `display`: a feature page's head: the page title's size on every header width, a 15 px subtitle a step further down and never clamped, and on one line the actions level with the end of the title block.
    *  Look only. */
   appearance?: 'display';
   /** Extra class for the component root. */

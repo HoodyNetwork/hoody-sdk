@@ -3,7 +3,7 @@
 // `world` (what the computer holds and how its reads go, world.ts) and the `computer` the page
 // shows; data.ts answers every read from it through the page's real controller.
 import { defineFixtures } from '@app/fixtures';
-import { answers, fixtureWorld as W, ipLookupRoute, providers, reply, worldColours, type FixtureRequest, type FixtureRule } from '@core';
+import { answers, containersRoute, fixtureWorld as W, ipLookupRoute, providers, reply, worldColours, type FixtureRequest, type FixtureRule } from '@core';
 import { loadCatalogue7k } from '@kit';
 import type { Row } from './fake-kit';
 import { fixtureApi, type World } from './world';
@@ -185,6 +185,8 @@ function world(kit: Row[], extra: Partial<World> = {}): World {
 
 const many = merged(visits(320, 58, { burst: 40 }));
 const state = (w: World, computer: unknown = running, rules: FixtureRule[] = providerRules) => ({ computer: { data: computer }, world: { data: w }, rules });
+/** The computer list with atlas (the one shown) in this state, as the API names it. */
+const atlasIs = (status: string): FixtureRule => reply(containersRoute, answers.ok({ data: { computers: W.computers.map((c) => (c.name === 'atlas' ? { ...c, status } : c)) } }));
 
 export default defineFixtures({
   default: 'many',
@@ -203,6 +205,9 @@ export default defineFixtures({
     oldKit: state(world(many, { oldKit: true })),
     partial: state(world(many, { faults: { changes: { status: 500 } } })),
     stopped: { computer: { data: stopped }, world: { data: world(many) } },
+    // The computer is being made, or failed: no `computer` answer of the page's own, so the shell's list says it, as live.
+    computerStarting: { world: { data: world(many) }, rules: [atlasIs('creating'), ...providerRules] },
+    computerFailed: { world: { data: world(many) }, rules: [atlasIs('failed'), ...providerRules] },
     noComputer: { computer: { data: null }, world: { data: world(many) } },
     live: state(world(many, { liveEveryMs: 2500, liveMax: 20 })),
     exportFails: state(world(many, { failAfter: { logs: 4 } })),

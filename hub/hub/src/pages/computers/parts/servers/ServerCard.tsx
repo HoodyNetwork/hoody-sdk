@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { serverFragment } from '@core';
-import { CutFrame, Disclosure, Icon, InfoTip, Link, Meter, Monogram, RowNote, StatusPill, TextButton, UpgradeLink, formatMemory, formatStorage, hubLocale, useStrings } from '@kit';
+import { ComputerRows, CutFrame, Disclosure, Icon, InfoTip, Link, Meter, Monogram, RowNote, StatusPill, TextButton, UpgradeLink, formatMemory, formatStorage, hubLocale, useStrings } from '@kit';
 import { links as billingLinks } from '../../../billing/links';
-import { coresText, handleOf, renewsLine, serverFull, subServerId, subView, type CpuKind } from '../../logic';
+import { coresText, renewsLine, serverFull, subServerId, subView, type CpuKind } from '../../logic';
 import { links } from '../../links';
 import strings from '../../strings.en.json';
 import type { Server, ServersAi } from '../../types';
-import { Flag, StatePill } from '../Bits';
+import { Flag } from '../Bits';
+import { computerRowOf } from '../computerRow';
 import { ServerAiFoot } from '../ServerAi';
 import detail from '../ServerDetail.strings.en.json';
 import { roomUpgrade } from '../upgrade';
@@ -191,35 +192,35 @@ export function Machines({ entry, card }: Props & { card?: boolean }) {
         {card && !entry.cap && <Capacity entry={entry} />}
       </div>
       {(!card || entry.cap) && <Capacity entry={entry} />}
-      {card && machines?.slice(0, 3).map((c) => (
-        <div className={s.machine} key={c.id}>
-          <Link variant="nav" href={links.item(handleOf(c))}>
-            <span className={s.computer}><Icon name="computer" size="sm" tone="muted" /><bdi>{c.name}</bdi></span>
-          </Link>
-          <StatePill status={c.status} plain />
-        </div>
-      ))}
+      {card && machines && machines.length > 0 && <ComputerRows computers={machines.slice(0, 3).map(computerRowOf)} />}
       {card && machines && machines.length > 3 && <Link variant="nav" href={href}>{local('more', { count: machines.length - 3 })}</Link>}
       {!card && up && <UpgradeLink available={up.available} prominence={up.prominence} href={billingLinks.plans} label={t('srv.upgrade')} />}
     </div>
   );
 }
 
+type AiRead = { data: ServersAi | undefined; error: unknown };
+
+/** A server's AI use: the card's footer. */
+export function AiUse({ entry, ai }: Props & { ai: AiRead }) {
+  const r = entry.server;
+  return r && <ServerAiFoot id={r.id} read={ai} room={roomUpgrade({ ...r, cap: entry.cap }, serverFull(entry))} />;
+}
+
 export function ServerCard({ entry, actions, ai, onOpen }: Props & {
   actions: ReactNode;
-  ai: { data: ServersAi | undefined; error: unknown };
+  ai: AiRead;
   onOpen: Open;
 }) {
-  const r = entry.server;
   return (
     <CutFrame as="article" aria-label={entry.name} className={s.card} innerClassName={s.face}>
       <Identity entry={entry} onOpen={onOpen} card />
       <Billing entry={entry} actions={actions} />
       <Specs entry={entry} card />
       <Machines entry={entry} card />
-      {r && (
+      {entry.server && (
         <div data-row-actions="" className={s.cardFoot}>
-          <ServerAiFoot id={r.id} read={ai} room={roomUpgrade({ ...r, cap: entry.cap }, serverFull(entry))} />
+          <AiUse entry={entry} ai={ai} />
         </div>
       )}
     </CutFrame>

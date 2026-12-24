@@ -40,6 +40,14 @@ export const detailsToggle = (root: HTMLElement): HTMLElement | null => root.que
  *  the panel closed (its own Close went with it). On the web the pane's effects place
  *  the keyboard (the close effect focuses the Details button itself), so it never asks. */
 export const takesKeyboard = (_want: boolean): boolean => false;
+/** Puts the keyboard in the search box of the list drawn with the section `id` (the nearest one around it): a control that
+ *  goes when pressed (Tasks' Show all tasks) hands the keyboard to the search it cleared, never to the page's start. */
+export function focusSearchNear(id: string): void {
+  let at: HTMLElement | null = document.getElementById(id);
+  while (at && !at.querySelector('[data-hub-search]')) at = at.parentElement;
+  const field = at?.querySelector<HTMLElement>('[data-hub-search]') ?? null;
+  (field?.matches('input') ? field : field?.querySelector<HTMLElement>('input'))?.focus();
+}
 /** Watches focus moving anywhere in the document (focusin, and focusout when given); returns the stop. */
 export function onDocumentFocus(on: (e: FocusEvent) => void, off?: (e: FocusEvent) => void): () => void {
   document.addEventListener('focusin', on);

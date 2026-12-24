@@ -125,11 +125,17 @@ describe('the transfer lock and code', () => {
 });
 
 describe('the owner', () => {
+  /** The agreement's box, once the owner's read is in (it names the agreement). */
+  const agreeBox = async (dialog: HTMLElement) => {
+    const box = within(dialog).getByRole('checkbox', { name: named(strings['owner.agree']) });
+    await waitFor(() => expect(box).toBeEnabled(), { timeout: 20000 });
+    return box;
+  };
   it('a change of the legal owner that is not available yet is said kindly, with the address offered', async () => {
     await renderPage(page, { path: '/domains/ada.dev?owner=change' });
     const dialog = await screen.findByRole('dialog', { name: say('owner.changeTitle', { name: 'ada.dev' }) }, { timeout: 20000 });
     const user = userEvent.setup();
-    await user.click(within(dialog).getByRole('checkbox', { name: named(strings['owner.agree']) }));
+    await user.click(await agreeBox(dialog));
     await user.type(within(dialog).getByLabelText(named(strings['code.password'])), 'correct horse');
     await user.click(lastButton(within(dialog) as never, strings['owner.change']));
     expect(await within(dialog).findByText(strings['owner.notYet'])).toBeTruthy();
@@ -142,7 +148,7 @@ describe('the owner', () => {
     const dialog = await screen.findByRole('dialog', { name: say('owner.changeTitle', { name: 'ada.dev' }) }, { timeout: 20000 });
     const user = userEvent.setup();
     await user.click(within(dialog).getByRole('radio', { name: named(strings['owner.optOut']) }));
-    await user.click(within(dialog).getByRole('checkbox', { name: named(strings['owner.agree']) }));
+    await user.click(await agreeBox(dialog));
     await user.type(within(dialog).getByLabelText(named(strings['code.password'])), 'correct horse');
     await user.click(lastButton(within(dialog) as never, strings['owner.change']));
     expect(await screen.findByText(strings['owner.confirming'])).toBeTruthy();

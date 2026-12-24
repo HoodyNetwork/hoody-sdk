@@ -4,7 +4,7 @@
   Inbox 2   Notices   Get notified
  ━━━━━━━━━─────────────────────────────────────────────────────────────────────
  / Search               Filters ▾
- [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ [Show oldest first]  [↻ Refresh]  View options ▾
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░

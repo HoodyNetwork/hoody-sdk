@@ -4,7 +4,7 @@ import { buyerFixtures } from '@core';
 // domains, a custom domain, webhooks, sender rules and forwarding. Addresses use example.test and the offered domains;
 // the second offered domain stands for any domain Hoody adds later. Times are whole Unix seconds around WORLD_NOW.
 import type { StateOpen } from '@app/fixtures';
-import { aiModelsRoute, answers, defineFixtures, fixtureWorld, FIXTURE_OTP_CODE, mailSummaryRoute, manyNames, otpGate, reply, WORLD_NOW, type FixtureRequest, type FixtureRule } from '@core';
+import { aiModelsRoute, answers, capture, defineFixtures, fixtureWorld, FIXTURE_OTP_CODE, mailSummaryRoute, manyNames, otpGate, reply, WORLD_NOW, type FixtureRequest, type FixtureRule } from '@core';
 import { routes } from './routes';
 
 const NOW = Math.floor(WORLD_NOW / 1000);
@@ -41,6 +41,8 @@ interface World {
   pgpKeys: W[];
   exports: W[];
   receipts: Map<string, string>;
+  /** The detail fields of the Sent emails replies made in this world (`conversations`), by message id. */
+  sentWords: Map<string, W>;
   /** The owner's projects, and each project's members (its grants), by project id. */
   projects: W[];
   members: Record<string, W[]>;
@@ -100,7 +102,7 @@ function domainDetail(d: W): W {
 
 /** A new send as the API keeps it: queued, no recipients read back yet. */
 const sendRow = (id: string, mailboxId: string, kind: string): W => ({
-  id, mailbox_id: mailboxId, kind, state: 'queued', block_reason: null, recipient_count: 0, size_bytes: 0, created_at: NOW, updated_at: NOW, recipients: [],
+  id, mailbox_id: mailboxId, kind, state: 'queued', unconfirmed: false, block_reason: null, recipient_count: 0, size_bytes: 0, created_at: NOW, updated_at: NOW, recipients: [],
 });
 /** A sender rule as its create answers it: the note stays on the server's row. */
 const made = (x: W): W => ({ id: x.id, mailbox_id: x.mailbox_id, list: x.list, match: x.match, value: x.value });
@@ -163,6 +165,51 @@ function makeMessages(n: number, arrivals = false): W[] {
   }
   return out;
 }
+
+/** Ada's main address: the From of her own sent emails in the conversations below. */
+const OWN = `${USER}@${PD_MAIN.name}`;
+/** One email of the `conversations` state's threads, as the list and the thread read answer it. */
+const convoRow = (n: number, tid: string, o: { folder: 'inbox' | 'sent'; from?: readonly [string, string]; subject: string; snippet: string; at: number; to?: string; unread?: boolean; files?: boolean }): W => {
+  const [name, from] = o.folder === 'sent' ? ['Ada', OWN] : o.from ?? ['Acme client', 'billing@acme.example.test'];
+  return {
+    mailbox_id: MB_MAIN, message_id: `m${String(n).padStart(4, '0')}`, thread_id: tid, folder: o.folder, from, from_name: name, to_address_id: null, tag: null,
+    subject: o.subject, snippet: o.snippet, received_at: o.at, size: 3800 + n, unread: o.unread === true, flagged: false, has_attachments: o.files === true,
+    verified_hoody_sender: from.endsWith('@hoody.email'), send_id: o.folder === 'sent' ? id24('5e', n) : null, trashed_at: null,
+    recipients: o.folder === 'sent' ? { addresses: [o.to ?? 'billing@acme.example.test'], total: 1, bcc_only: false } : { addresses: [OWN], total: 1, bcc_only: false },
+  };
+};
+const LAB = ['Lab', 'reports@lab.example.test'] as const;
+/** The `conversations` state's threads, newest first as the list reads them: a one-word email with Ada's own reply
+ *  under it (t0900), a back-and-forth of seven emails (t0910) and a long formatted newsletter (t0920). */
+const convoMessages = (): W[] => [
+  convoRow(902, 't0900', { folder: 'sent', subject: 'Re: Quick test', snippet: 'Got it, thanks. I will look at it this afternoon.', at: NOW - 2 * MIN }),
+  convoRow(901, 't0900', { folder: 'inbox', subject: 'Quick test', snippet: 'test', at: NOW - 9 * MIN }),
+  convoRow(917, 't0910', { folder: 'inbox', from: LAB, subject: 'Re: Notes from Tuesday', snippet: 'Small change: we start at 10:00 instead of 9:30. Same room.', at: NOW - 40 * MIN, unread: true }),
+  convoRow(920, 't0920', { folder: 'inbox', from: ['Hoody', 'team@hoody.email'], subject: 'Welcome to Hoody Email', snippet: 'Everything you need to get started: your address, your first rules, and how to send from your own domain.', at: NOW - 3 * HOUR }),
+  convoRow(916, 't0910', { folder: 'sent', to: LAB[1], subject: 'Re: Notes from Tuesday', snippet: 'Perfect, see you then.', at: NOW - 20 * HOUR }),
+  convoRow(915, 't0910', { folder: 'inbox', from: LAB, subject: 'Re: Notes from Tuesday', snippet: 'Thursday works. I attached the plan for the storage move.', at: NOW - 22 * HOUR, files: true }),
+  convoRow(914, 't0910', { folder: 'sent', to: LAB[1], subject: 'Re: Notes from Tuesday', snippet: 'Sounds good. Can we move it to Thursday?', at: NOW - 2 * DAY }),
+  convoRow(913, 't0910', { folder: 'inbox', from: LAB, subject: 'Re: Notes from Tuesday', snippet: 'The second item is the storage move. It needs about two hours.', at: NOW - 2 * DAY - 3 * HOUR }),
+  convoRow(912, 't0910', { folder: 'sent', to: LAB[1], subject: 'Re: Notes from Tuesday', snippet: 'Thanks. One question about the second item: how long will it take?', at: NOW - 3 * DAY + 2 * HOUR }),
+  convoRow(911, 't0910', { folder: 'inbox', from: LAB, subject: 'Notes from Tuesday', snippet: 'Here are the notes from our call on Tuesday. Two items need a decision this week.', at: NOW - 3 * DAY }),
+];
+/** The words of each conversation email (its detail's text part and whether it has a formatted one). */
+const CONVO_DETAIL: Readonly<Record<string, W>> = {
+  m0901: { text: 'test', has_html: true, remote_resources: 0, sender_flags: ['first_contact'], codes: [], links: [] },
+  m0902: { text: 'Got it, thanks. I will look at it this afternoon.\n\nAda', has_html: false, remote_resources: 0, to: ['billing@acme.example.test'], sender_flags: [], codes: [], links: [] },
+  m0911: { text: 'Hello Ada,\n\nHere are the notes from our call on Tuesday. Two items need a decision this week:\n\n1. The new backup schedule.\n2. The storage move.\n\nLab', has_html: false, remote_resources: 0, sender_flags: [], codes: [], links: [] },
+  m0912: { text: 'Thanks. One question about the second item: how long will it take?\n\nAda', has_html: false, remote_resources: 0, to: [LAB[1]], sender_flags: [], codes: [], links: [] },
+  m0913: { text: 'The second item is the storage move. It needs about two hours, and the reports are read-only while it runs.\n\nLab', has_html: false, remote_resources: 0, sender_flags: [], codes: [], links: [] },
+  m0914: { text: 'Sounds good. Can we move it to Thursday?\n\nAda', has_html: false, remote_resources: 0, to: [LAB[1]], sender_flags: [], codes: [], links: [] },
+  m0915: { text: 'Thursday works. I attached the plan for the storage move.\n\nLab', has_html: false, remote_resources: 0, sender_flags: [], codes: [], links: [],
+    attachments: [{ attachment_id: 'a1', filename: 'storage-move-plan.pdf', content_type: 'application/pdf', size: 128_400, risk: 'none', inline: false }] },
+  m0916: { text: 'Perfect, see you then.\n\nAda', has_html: false, remote_resources: 0, to: [LAB[1]], sender_flags: [], codes: [], links: [] },
+  m0917: { text: 'Small change: we start at 10:00 instead of 9:30. Same room.\n\nLab', has_html: false, remote_resources: 0, sender_flags: [], codes: [], links: [] },
+  m0920: {
+    text: Array.from({ length: 14 }, (_, i) => `Step ${i + 1}. Everything you need to get started with Hoody Email: your address, your first rules, and how to send from your own domain.`).join('\n\n'),
+    has_html: true, remote_resources: 3, sender_flags: [], codes: [], links: ['https://acme.example.test/orders/1042'],
+  },
+};
 
 /** The detail the API answers for one message. `reply_from`, `delivered_to` and `verified_hoody_sender_confirmed` are the
  *  newer answer's fields; an older API (`oldApi`) leaves them out. `craftedReply` is mail whose Reply-To, To and Cc a sender
@@ -259,7 +306,7 @@ export const usageItems = (o: { sendsUsed?: number; mailboxesUsed?: number; mail
 /** What a plan below the paid ones changes in the usage items, as the API answers them: `no_server` is the receiving plan
  *  (one mailbox, one name on a Hoody domain, no subdomain, no sending, no forwarding or auto-reply; a free server's plan
  *  unlocks the mailbox count, the subdomain and sending), `free` the free server's plan (two mailboxes, five sends a
- *  day, five recipients). `zero`: a no-server plan whose mailbox ceiling staff set to 0. `noUsed`: a key limited to one
+ *  day, five recipients). `zero`: a no-server plan whose mailbox ceiling is 0. `noUsed`: a key limited to one
  *  realm, told no counts and no unlocking plan. Every other item stays as usageItems gives it. */
 const TIER_ITEMS: Record<'no_server' | 'free', (o: { zero?: boolean; sendsUsed?: number; mailboxesUsed?: number }) => Record<string, W>> = {
   no_server: (o) => ({
@@ -320,6 +367,9 @@ export interface Opts {
   readonly firstDetail?: Readonly<Record<string, unknown>>;
   /** m0001's formatted view is shortened (a very long email): the detail says html_clipped. */
   readonly clippedView?: boolean;
+  /** Three more conversations at the top of the main Inbox (convoMessages): a one-word email with Ada's own reply, a
+   *  thread of seven and a long formatted newsletter. A reply sent here lands in its conversation as a Sent email. */
+  readonly conversations?: boolean;
   /** Mail of more than 200 accounts is shared with this person: a list without mailbox_id answers 400
    *  MAIL_LIST_CHOOSE_MAILBOX. */
   readonly chooseMailbox?: boolean;
@@ -333,7 +383,7 @@ export interface Opts {
   readonly notPilot?: boolean;
   readonly mailboxesFull?: boolean;
   /** The account holds no server: the receiving no-server plan (one mailbox, receive only; a free server's plan unlocks
-   *  more mailboxes and sending). 'zero': staff set its mailbox ceiling to 0. */
+   *  more mailboxes and sending). 'zero': its mailbox ceiling is 0. */
   readonly noServer?: boolean | 'zero';
   /** The account's plan is the free server's (two mailboxes, five sends a day, five recipients). */
   readonly freeTier?: boolean;
@@ -344,13 +394,17 @@ export interface Opts {
   readonly holdReason?: string;
   /** An editor with no mailbox of their own: only the shared orders@ mailbox (Work on). Use with `editor` (its mail reads as the main mailbox's). */
   readonly sharedOnly?: boolean;
-  /** The account is frozen by an operator: mail reads, writes are off. */
+  /** The account is frozen: mail reads, writes are off. */
   readonly frozen?: boolean;
   readonly notEntitled?: boolean;
   readonly forwardingOff?: boolean;
   readonly send?: 'ok' | 'lost' | 'lostApplied' | readonly [number, string];
   readonly create?: 'ok' | 'lost' | readonly [number, string];
   readonly hookTestFails?: boolean;
+  /** An auto-reply that is on, and whose message is changed somewhere else once this page has read it. */
+  readonly autoReplyMoved?: boolean;
+  /** A save of a mailbox's settings gets no answer, and is not stored. */
+  readonly settingLost?: boolean;
   readonly domainFailing?: boolean;
   /** The custom domain is paused by support: its page says so and carries the way to them. */
   readonly domainSuspended?: boolean;
@@ -401,7 +455,8 @@ export interface Opts {
   readonly sharedMessage?: boolean;
   /** m0001 is 30 MB, over a 25 MB plan's size limit. */
   readonly bigOriginal?: boolean;
-  /** A realm-limited owner: domains answer name, state and the catch-all fields only. */
+  /** The owner on a realm host: in one realm, domains answer name, state and the catch-all fields only (in All realms,
+   *  the whole answer); the domains are in the realm. */
   readonly reducedDomains?: boolean;
   /** An API that does not answer reply_from, delivered_to or the sender confirmation yet. */
   readonly oldApi?: boolean;
@@ -417,11 +472,14 @@ export interface Opts {
 /** An address the API can't send to (an apostrophe), as a Cc of m0001 under `replyRefusedCc`. */
 const REFUSED_CC = "o'neil@lab.example.test";
 
-/** The reduced view a realm host gets of its own domains. */
+/** The reduced view a realm host gets of its own domains (the owner's view: the only one the API serves a domain's
+ *  owner on a realm host, whether the session is a key pinned to the realm or a whole-account one that picked it). */
 const ownerReduced = (d: W): W => ({ id: d.id, name: d.name, state: d.state, catch_all_enabled: d.catch_all_enabled, catch_all_mailbox_id: d.catch_all_mailbox_id });
 
 function freshWorld(o: Opts): World {
-  const mailboxes = o.empty || o.noAccount ? [] : o.sharedOnly ? [
+  // A domain the realm host answers is one of that realm's (the API checks the membership); elsewhere they are in none.
+  const domainRealms: string[] = o.reducedDomains ? [REALM] : [];
+  const mailboxes =o.empty || o.noAccount ? [] : o.sharedOnly ? [
     mailbox(MB_SHARED, `orders@${PD_TWO.name}`, { display_name: 'Orders', role: 'edit', realm_ids: [REALM], project_id: PROJECT_SHARED }),
   ] : o.solo ? [
     mailbox(MB_MAIN, `${USER}@${PD_MAIN.name}`, { is_default: true, unread: { inbox: 2, held: 1, spam: 1 } }),
@@ -452,12 +510,12 @@ function freshWorld(o: Opts): World {
     },
     mailboxes,
     addresses,
-    messages: o.empty || o.noAccount ? [] : makeMessages(120, o.arrivals === true).filter((m) => !o.solo || m.mailbox_id === MB_MAIN),
+    messages: o.empty || o.noAccount ? [] : [...(o.conversations ? convoMessages() : []), ...makeMessages(120, o.arrivals === true)].filter((m) => !o.solo || m.mailbox_id === MB_MAIN),
     sends: o.empty ? [] : [
-      { id: id24('5e', 11), mailbox_id: MB_MAIN, kind: 'compose', state: 'sent', block_reason: null, recipient_count: 1, size_bytes: 5_200, created_at: NOW - 2 * HOUR, updated_at: NOW - 2 * HOUR, recipients: [{ idx: 0, role: 'to', domain: 'acme.example.test', status: 'sent', internal: false, smtp_enhanced: '2.0.0', attempts: 1, next_attempt_at: null, address: 'billing@acme.example.test' }] },
-      { id: id24('5e', 22), mailbox_id: MB_MAIN, kind: 'reply', state: 'deferred', block_reason: null, recipient_count: 1, size_bytes: 3_900, created_at: NOW - HOUR, updated_at: NOW - 30 * MIN, recipients: [{ idx: 0, role: 'to', domain: 'lab.example.test', status: 'deferred', internal: false, smtp_enhanced: '4.2.0', attempts: 2, next_attempt_at: NOW + 20 * MIN, address: 'reports@lab.example.test' }] },
+      { id: id24('5e', 11), mailbox_id: MB_MAIN, kind: 'compose', state: 'sent', unconfirmed: false, block_reason: null, recipient_count: 1, size_bytes: 5_200, created_at: NOW - 2 * HOUR, updated_at: NOW - 2 * HOUR, recipients: [{ idx: 0, role: 'to', domain: 'acme.example.test', status: 'sent', internal: false, smtp_enhanced: '2.0.0', attempts: 1, next_attempt_at: null, address: 'billing@acme.example.test' }] },
+      { id: id24('5e', 22), mailbox_id: MB_MAIN, kind: 'reply', state: 'deferred', unconfirmed: false, block_reason: null, recipient_count: 1, size_bytes: 3_900, created_at: NOW - HOUR, updated_at: NOW - 30 * MIN, recipients: [{ idx: 0, role: 'to', domain: 'lab.example.test', status: 'deferred', internal: false, smtp_enhanced: '4.2.0', attempts: 2, next_attempt_at: NOW + 20 * MIN, address: 'reports@lab.example.test' }] },
       // The first Sent email's send, refused by the AI filter's daily allowance (state sendAiQuota).
-      ...(o.aiQuota ? [{ id: id24('5e', 12), mailbox_id: MB_MAIN, kind: 'compose', state: 'blocked', block_reason: 'ai_filter:ai_filter_quota', recipient_count: 1, size_bytes: 4_500, created_at: NOW - 3 * HOUR, updated_at: NOW - 3 * HOUR, recipients: [] }] : []),
+      ...(o.aiQuota ? [{ id: id24('5e', 12), mailbox_id: MB_MAIN, kind: 'compose', state: 'blocked', unconfirmed: false, block_reason: 'ai_filter:ai_filter_quota', recipient_count: 1, size_bytes: 4_500, created_at: NOW - 3 * HOUR, updated_at: NOW - 3 * HOUR, recipients: [] }] : []),
     ],
     domains: o.empty || o.notEntitled ? [] : [
       // One of each state a person meets while setting up, so the list and every domain page show without a flag:
@@ -465,10 +523,10 @@ function freshWorld(o: Opts): World {
       // wrong (mail.example.test, see SEEN), verified with mail found but the signing records missing
       // (news.example.test); failing (was active, a record went missing) and suspended are the domainFailing and
       // domainSuspended states.
-      { id: id24('d0', 1), name: 'ada.example.test', name_unicode: 'ada.example.test', state: o.domainSuspended ? 'suspended' : o.domainFailing ? 'failing' : 'active', review: null, mx_state: o.domainFailing ? 'missing' : 'ok', dkim_state: 'ok', catch_all_enabled: o.arrivals === true, catch_all_mailbox_id: o.arrivals === true ? MB_MAIN : null, realm_ids: [], last_check_at: NOW - HOUR, next_check_at: NOW + 23 * HOUR, created_at: NOW - 30 * DAY, revision: 3 },
-      { id: id24('d0', 2), name: 'shop.example.test', name_unicode: 'shop.example.test', state: 'pending_proof', review: null, mx_state: 'missing', dkim_state: 'missing', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: [], last_check_at: NOW - 10 * MIN, next_check_at: NOW + 50 * MIN, created_at: NOW - DAY, revision: 1 },
-      { id: id24('d0', 3), name: 'mail.example.test', name_unicode: 'mail.example.test', state: 'verified', review: null, mx_state: 'missing', dkim_state: 'ok', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: [], last_check_at: NOW - 2 * HOUR, next_check_at: NOW + 4 * HOUR, created_at: NOW - 3 * DAY, revision: 2 },
-      { id: id24('d0', 4), name: 'news.example.test', name_unicode: 'news.example.test', state: 'verified', review: null, mx_state: 'ok', dkim_state: 'missing', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: [], last_check_at: NOW - 30 * MIN, next_check_at: NOW + 30 * MIN, created_at: NOW - 2 * DAY, revision: 2 },
+      { id: id24('d0', 1), name: 'ada.example.test', name_unicode: 'ada.example.test', state: o.domainSuspended ? 'suspended' : o.domainFailing ? 'failing' : 'active', review: null, mx_state: o.domainFailing ? 'missing' : 'ok', dkim_state: 'ok', catch_all_enabled: o.arrivals === true, catch_all_mailbox_id: o.arrivals === true ? MB_MAIN : null, realm_ids: domainRealms, last_check_at: NOW -HOUR, next_check_at: NOW + 23 * HOUR, created_at: NOW - 30 * DAY, revision: 3 },
+      { id: id24('d0', 2), name: 'shop.example.test', name_unicode: 'shop.example.test', state: 'pending_proof', review: null, mx_state: 'missing', dkim_state: 'missing', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: domainRealms, last_check_at: NOW -10 * MIN, next_check_at: NOW + 50 * MIN, created_at: NOW - DAY, revision: 1 },
+      { id: id24('d0', 3), name: 'mail.example.test', name_unicode: 'mail.example.test', state: 'verified', review: null, mx_state: 'missing', dkim_state: 'ok', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: domainRealms, last_check_at: NOW -2 * HOUR, next_check_at: NOW + 4 * HOUR, created_at: NOW - 3 * DAY, revision: 2 },
+      { id: id24('d0', 4), name: 'news.example.test', name_unicode: 'news.example.test', state: 'verified', review: null, mx_state: 'ok', dkim_state: 'missing', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: domainRealms, last_check_at: NOW -30 * MIN, next_check_at: NOW + 30 * MIN, created_at: NOW - 2 * DAY, revision: 2 },
     ],
     hooks: o.empty ? [] : [
       { id: id24('40', 1), kind: 'incoming', target_kind: 'external', url: 'https://hooks.example.test/mail', computer_id: null, port: null, path: null, mailbox_ids: [], timeout_ms: 5000, on_timeout: 'spam', state: 'active', pause_reason: null, fail_streak: 0, secret_last4: 'k3Qz', created_at: NOW - 9 * DAY, updated_at: NOW - 9 * DAY },
@@ -485,15 +543,16 @@ function freshWorld(o: Opts): World {
       { id: id24('de', 2), address: 'backup@example.test', state: 'pending', pause_reason: null, confirm_sends: 1, last_confirm_at: NOW - HOUR, created_at: NOW - HOUR, updated_at: NOW - HOUR },
     ],
     fwdRules: o.empty ? [] : [
-      { id: id24('f0', 1), source_kind: 'mailbox', source_id: MB_MAIN, tag: null, destination_ids: [id24('de', 1)], mode: 'keep_copy', filter: 'passed_checks', state: 'active', effective_state: o.fwdPaused ? 'paused' : 'active', created_at: NOW - 5 * DAY, updated_at: NOW - 5 * DAY },
+      { id: id24('f0', 1), source_kind: 'mailbox', source_id: MB_MAIN, tag: null, destination_ids: [id24('de', 1)], mode: 'keep_copy', filter: 'passed_checks', state: 'active', effective_state: o.fwdPaused ? 'paused' : 'active', paused_destination_ids: o.fwdPaused ? [id24('de', 1)] : [], created_at: NOW - 5 * DAY, updated_at: NOW - 5 * DAY },
     ],
-    autoReply: { enabled: false, subject: '', body_text: '', starts_at: null, ends_at: null, once_per_sender_days: 7, updated_at: null },
+    autoReply: { enabled: o.autoReplyMoved === true, subject: o.autoReplyMoved ? 'Away' : '', body_text: o.autoReplyMoved ? 'Back soon' : '', starts_at: null, ends_at: null, once_per_sender_days: 7, updated_at: null },
     // The API's key rows carry no user ids.
     pgpKeys: o.empty ? [] : [{ id: id24('9e', 1), address_id: id24('ad', 1), fingerprint: '3F2A9C0B7D1E4F6A8B2C5D9E0F1A2B3C4D5E6F70', wkd_published: true, created_at: NOW - 7 * DAY }],
     exports: o.empty ? [] : [
       { id: id24('e0', 1), mailbox_id: MB_MAIN, state: 'ready', size_bytes: 1_400_000, expires_at: Math.floor(Date.now() / 1000) + 20 * HOUR, created_at: NOW - 4 * HOUR }, // expiry from the real clock: the page reads a past expiry as expired
     ],
     receipts: new Map(),
+    sentWords: new Map(),
     // The API's own project colour (its answer requires one); the mail page never draws it.
     projects: fixtureWorld.projects.map((p) => ({ id: p.id, user_id: ME, alias: p.name, color: '#3B82F6', created_at: iso(NOW - 60 * DAY), updated_at: iso(NOW - 60 * DAY), is_default: p.is_default === true, realm_ids: [p.realm] })),
     // The project's people, whether or not a mailbox is shared with it yet (Share lists them before it confirms).
@@ -528,6 +587,9 @@ export function world(o: Opts = {}): FixtureRule[] {
   /** The catch-all name is switched off while a reply is open (`catchAllOffAtSend`): the server's From at send time is the main address. */
   let catchGone = false;
   const visible = () => w.mailboxes.filter((m) => !o.realmLimited || (m.realm_ids as string[]).includes(REALM));
+  /** `reducedDomains` answers the owner's reduced view only where a realm host would: in one realm, not in All realms
+   *  (so Show all realms leads to the full page, as the API does). */
+  const reducedHere = (): boolean => o.reducedDomains === true && capture().realm !== 'all';
   /** A live mailbox's address sits on the claimed subdomain (a rename or removal must then say with_mailboxes). */
   const subdomainInUse = (): boolean => {
     const sd = (w.account.subdomain as { domain_name?: string } | null)?.domain_name;
@@ -662,7 +724,10 @@ export function world(o: Opts = {}): FixtureRule[] {
       const m = w.messages.find((x) => (x.mailbox_id === mb || (o.editor && mb === MB_SHARED && x.mailbox_id === MB_MAIN)) && x.message_id === mid);
       const box = w.mailboxes.find((x) => x.id === mb);
       const primary = w.addresses.find((a) => a.mailbox_id === mb && a.kind === 'primary');
-      return m ? ok(detailOf(m, r.query.include === 'headers', catchGone ? { ...o, catchAllReply: false } : o, { primary: String(primary?.address ?? box?.address ?? ''), primaryId: String(primary?.id ?? '') })) : notFound();
+      if (!m) return notFound();
+      const d = detailOf(m, r.query.include === 'headers', catchGone ? { ...o, catchAllReply: false } : o, { primary: String(primary?.address ?? box?.address ?? ''), primaryId: String(primary?.id ?? '') });
+      // A conversation email's own words (and a reply sent here: what was typed).
+      return ok({ ...d, ...(o.conversations ? (CONVO_DETAIL[String(m.message_id)] ?? w.sentWords.get(String(m.message_id)) ?? {}) : {}) });
     }),
     reply(routes.view, (r) => (o.noImageProxy && (r.body as W | undefined)?.images === 'proxy' ? answers.refused(409, 'MAIL_IMAGE_PROXY_NOT_AVAILABLE') : ok({ url: `${globalThis.location?.origin ?? 'http://localhost'}/api/v1/mail/public/view?t=fx${r.n}${tail(r.path, 2)}`, expires_at: NOW + 60 }))),
     reply(routes.messageSet, (r) => {
@@ -734,14 +799,14 @@ export function world(o: Opts = {}): FixtureRule[] {
       return ok({ id: tail(r.path), removed: true });
     }),
     reply(routes.exportDownload, () => answers.bytes(new TextEncoder().encode('From MAILER\n'), 'application/octet-stream')),
-    reply(routes.upload, (r) => ok({ upload_id: `up${r.n}`, size_bytes: 1024, filename: r.query.filename ?? 'file' }, 201)),
+    reply(routes.upload, (r) => ok({ upload_id: id24('0b', r.n), size_bytes: 1024, filename: r.query.filename ?? 'file', content_type: 'application/octet-stream', expires_at: Math.floor(Date.now() / 1000) + DAY }, 201)),
     reply(routes.uploadRemove, (r) => ok({ upload_id: tail(r.path), removed: true })),
     reply(routes.send, (r) => write(o.send, () => {
       const s = sendRow(id24('5e', 100 + r.n), tail(r.path, 2), 'compose');
       if (o.aiQuota) Object.assign(s, { state: 'blocked', block_reason: 'ai_filter:ai_filter_quota' });
       w.sends = [s, ...w.sends];
       if (r.idem) w.receipts.set(`send:${r.idem}`, String(s.id));
-      return { send_id: s.id, state: s.state, unconfirmed: false, recipients: [] };
+      return { id: s.id, send_id: s.id, state: s.state, unconfirmed: false, recipients: [] };
     }, 202)),
     reply(routes.reply, (r) => (o.replyRefusedCc && (r.body as W | undefined)?.reply_all === true
       ? { status: 400, body: { statusCode: 400, error: 'VALIDATION_ERROR', message: "This reply has an address we can't send to.", data: { field: 'cc', address: REFUSED_CC } } }
@@ -750,32 +815,49 @@ export function world(o: Opts = {}): FixtureRule[] {
       ? answers.refused(409, 'MAIL_REPLY_FROM_CHANGED') : write(o.send, () => {
       served.reply = r.body;
       const s = sendRow(id24('5e', 200 + r.n), tail(r.path, 4), 'reply');
+      // In the conversations world the reply is kept as the API keeps it: a Sent email in the conversation it answers,
+      // from the reply's From, to the email's sender (Reply-To first), carrying the send's id.
+      const src = o.conversations ? w.messages.find((x) => x.mailbox_id === tail(r.path, 4) && x.message_id === tail(r.path, 2)) : undefined;
+      if (src) {
+        const b = (r.body ?? {}) as W;
+        const words = typeof b.text === 'string' ? b.text : '';
+        const mid = `m${String(9500 + r.n).padStart(4, '0')}`;
+        const to = String(src.from);
+        const subj = String(src.subject);
+        w.messages = [{
+          mailbox_id: src.mailbox_id, message_id: mid, thread_id: src.thread_id, folder: 'sent', from: OWN, from_name: 'Ada', to_address_id: null, tag: null,
+          subject: /^re:/i.test(subj) ? subj : `Re: ${subj}`, snippet: words.replace(/\s+/g, ' ').trim().slice(0, 140), received_at: NOW, size: 1200 + words.length,
+          unread: false, flagged: false, has_attachments: false, verified_hoody_sender: false, send_id: s.id, trashed_at: null,
+          recipients: { addresses: [to], total: 1, bcc_only: false },
+        }, ...w.messages];
+        w.sentWords.set(mid, { text: words, has_html: false, remote_resources: 0, to: [to], sender_flags: [], codes: [], links: [] });
+      }
       w.sends = [s, ...w.sends];
       if (r.idem) w.receipts.set(`send:${r.idem}`, String(s.id));
-      return { send_id: s.id, state: 'queued', unconfirmed: false, recipients: [] };
+      return { id: s.id, send_id: s.id, state: 'queued', unconfirmed: false, recipients: [] };
     }, 202))),
     reply(routes.forward, (r) => write(o.send, () => {
       const s = sendRow(id24('5e', 300 + r.n), tail(r.path, 4), 'forward_one');
       w.sends = [s, ...w.sends];
       if (r.idem) w.receipts.set(`send:${r.idem}`, String(s.id));
-      return { send_id: s.id, state: 'queued', unconfirmed: false, recipients: [] };
+      return { id: s.id, send_id: s.id, state: 'queued', unconfirmed: false, recipients: [] };
     }, 202)),
-    reply(routes.sends, (r) => ok(page(w.sends.filter((s) => !r.query.mailbox_id || s.mailbox_id === r.query.mailbox_id).map(({ recipients: _r, block_reason: _b, ...row }) => row), r.query.cursor))),
+    reply(routes.sends, (r) => ok(page(w.sends.filter((s) => !r.query.mailbox_id || s.mailbox_id === r.query.mailbox_id).map(({ recipients: _r, block_reason: _b, unconfirmed: _u, ...row }) => row), r.query.cursor))),
     reply(routes.sendOne, (r) => {
       const s = w.sends.find((x) => x.id === tail(r.path));
-      return s ? ok(s) : notFound();
+      return s ? ok({ unconfirmed: false, sent_copy: null, ...s }) : notFound();
     }),
     reply(routes.sendByKey, (r) => {
       const sid = w.receipts.get(`send:${r.query.key ?? ''}`);
       const s = sid ? w.sends.find((x) => x.id === sid && x.mailbox_id === tail(r.path, 3)) : undefined;
       // The API's answer: the send's id, state and recipients (no mailbox, no subject).
-      return s ? ok({ send_id: s.id, state: s.state, recipients: ((s.recipients as W[] | undefined) ?? []).map((x) => ({ idx: x.idx, role: x.role, domain: x.domain, status: x.status })) }) : notFound();
+      return s ? ok({ id: s.id, send_id: s.id, state: s.state, unconfirmed: s.unconfirmed === true, recipients: ((s.recipients as W[] | undefined) ?? []).map((x) => ({ idx: x.idx, role: x.role, domain: x.domain, status: x.status })) }) : notFound();
     }),
     reply(routes.sendCancel, (r) => {
       w.sends = w.sends.map((s) => (s.id === tail(r.path, 2) ? { ...s, state: 'canceled', updated_at: NOW } : s));
       const s = w.sends.find((x) => x.id === tail(r.path, 2));
       // As the API: the send's answer, now canceled.
-      return s ? ok({ send_id: s.id, state: s.state, recipients: ((s.recipients as W[] | undefined) ?? []).map((x) => ({ idx: x.idx, role: x.role, domain: x.domain, status: x.status })) }) : notFound();
+      return s ? ok({ id: s.id, send_id: s.id, state: s.state, unconfirmed: s.unconfirmed === true, recipients: ((s.recipients as W[] | undefined) ?? []).map((x) => ({ idx: x.idx, role: x.role, domain: x.domain, status: x.status })) }) : notFound();
     }),
     reply(routes.activate, (r) => {
       if (o.notPilot) return answers.refused(403, 'MAIL_PLATFORM_DOMAIN_NOT_AVAILABLE');
@@ -816,8 +898,10 @@ export function world(o: Opts = {}): FixtureRule[] {
       return m;
     }, 201)),
     reply(routes.mailboxSet, (r) => {
+      if (o.settingLost) return answers.pending5xx();
       const id = tail(r.path);
-      const { otp_code: _otp, ...patch } = (r.body ?? {}) as W;
+      const { otp_code: _otp, if_revision: shown, ...patch } = (r.body ?? {}) as W;
+      if (shown !== undefined && w.mailboxes.some((m) => m.id === id && m.revision !== shown)) return answers.refused(409, 'MAIL_MAILBOX_CHANGED');
       // Sharing needs the plan's sharing and one of the owner's own projects.
       if (typeof patch.project_id === 'string') {
         if (o.notEntitled) return answers.refused(403, 'MAIL_FEATURE_NOT_INCLUDED');
@@ -879,11 +963,11 @@ export function world(o: Opts = {}): FixtureRule[] {
       w.addresses = w.addresses.map((a) => (a.id === id ? { ...a, state: 'burned' } : a));
       return ok({ deleted: true });
     }),
-    reply(routes.domains, (r) => ok(page(w.domains.filter((d) => !r.query.state || d.state === r.query.state).map((d) => (o.reducedDomains ? ownerReduced(d) : d)), r.query.cursor))),
+    reply(routes.domains, (r) => ok(page(w.domains.filter((d) => !r.query.state || d.state === r.query.state).map((d) => (reducedHere() ? ownerReduced(d) : d)), r.query.cursor))),
     reply(routes.domainsAccount, (r) => ok(page(w.domains, r.query.cursor))),
     reply(routes.domain, (r) => {
       const d = w.domains.find((x) => x.id === tail(r.path));
-      return d ? ok(o.reducedDomains ? ownerReduced(d) : domainDetail(d)) : notFound();
+      return d ? ok(reducedHere() ? ownerReduced(d) : domainDetail(d)) : notFound();
     }),
     reply(routes.domainAdd, (r) => write(o.create, () => {
       const d = { id: id24('d0', 10 + w.domains.length), name: (r.body as W).name, name_unicode: (r.body as W).name, state: 'pending_proof', review: null, mx_state: 'missing', dkim_state: 'missing', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: [], last_check_at: null, next_check_at: NOW + MIN, created_at: NOW, revision: 1 };
@@ -1001,7 +1085,8 @@ export function world(o: Opts = {}): FixtureRule[] {
     reply(routes.aiFilter, (r) => ok({ mailbox_id: tail(r.path, 2), enabled_in: false, enabled_out: false, model: null, rules_in: '', rules_out: '', strict_mode: false, updated_at: null, available: true })),
     reply(routes.aiFilterSet, (r) => ok({ mailbox_id: tail(r.path, 2), enabled_in: false, enabled_out: false, model: null, rules_in: '', rules_out: '', strict_mode: false, ...(r.body as W), updated_at: NOW, available: true })),
     reply(routes.aiFilterTest, () => ok({ verdict: 'keep', reason: 'A receipt you asked for.' })),
-    reply(routes.autoReply, (r) => ok({ mailbox_id: tail(r.path, 2), ...w.autoReply })),
+    // `autoReplyMoved`: every read after the first has the newer message, until this page saves its own.
+    reply(routes.autoReply, (r) => ok({ mailbox_id: tail(r.path, 2), ...w.autoReply, ...(o.autoReplyMoved && r.n > 1 && w.autoReply.updated_at === null ? { body_text: 'Back in June' } : {}) })),
     reply(routes.autoReplySet, (r) => {
       const b = r.body as W;
       const at = (v: unknown) => (typeof v === 'string' ? Math.floor(Date.parse(v) / 1000) : null);
@@ -1055,7 +1140,7 @@ export function world(o: Opts = {}): FixtureRule[] {
     reply(routes.fwdRules, () => ok({ items: w.fwdRules })),
     reply(routes.fwdRuleAdd, (r) => write(o.create, () => {
       const b = r.body as W;
-      const x = { id: id24('f0', 10 + w.fwdRules.length), tag: null, state: 'active', effective_state: 'active', created_at: NOW, updated_at: NOW, ...b };
+      const x = { id: id24('f0', 10 + w.fwdRules.length), tag: null, state: 'active', effective_state: 'active', paused_destination_ids: [], created_at: NOW, updated_at: NOW, ...b };
       w.fwdRules = [...w.fwdRules, x];
       receipt(r, 'FWD-7', () => x.id);
       return x;
@@ -1125,7 +1210,7 @@ export default defineFixtures({
     usageNear: world({ near: true }),
     /** Sending held (bounce rate). */
     suspended: world({ suspended: true }),
-    /** The account frozen by an operator: mail reads, every write is off. */
+    /** The account is frozen: mail reads, every write is off. */
     accountFrozen: world({ frozen: true }),
     /** Forwarding not released yet. */
     notReleased: world({ forwardingOff: true }),
@@ -1133,6 +1218,9 @@ export default defineFixtures({
     domainFailing: world({ domainFailing: true }),
     /** A custom domain paused by support. */
     domainSuspended: world({ domainSuspended: true }),
+    /** One realm picked by a whole-account session: domains answer the owner's reduced view (no steps or records), and
+     *  the page says they show in All realms. */
+    domainReduced: world({ reducedDomains: true }),
     /** A forwarding destination paused after a bounce. */
     fwdPaused: world({ fwdPaused: true }),
     /** A shared mailbox where Ada is a read-level member. */
@@ -1164,8 +1252,15 @@ export default defineFixtures({
     createUnknown: world({ create: 'lost' }),
     /** A webhook test that cannot connect. */
     hookTestFailed: world({ hookTestFails: true }),
+    /** An auto-reply changed somewhere else while its settings are open: a save shows the newer one first and says so. */
+    autoReplyMoved: world({ autoReplyMoved: true }),
+    /** A save of the name or signature whose answer never came: its card offers Check again in place of Save. */
+    settingUnanswered: world({ settingLost: true }),
     /** A server without the image proxy: the reader never offers pictures. */
     noImageProxy: world({ noImageProxy: true }),
+    /** As many, with three more conversations at the top of the Inbox: a one-word email answered by Ada (her reply under
+     *  it), a back-and-forth of seven emails and a long formatted newsletter. A reply sent lands in its conversation. */
+    conversations: world({ conversations: true }),
     /** The first page of the mail list answers; every later page fails. */
     laterPageFails: world({ laterPageFails: true }),
     /** The mailbox set changes while paging: every later page answers INVALID_CURSOR. */
@@ -1178,12 +1273,18 @@ export default defineFixtures({
 export const stateOpens: Readonly<Record<string, StateOpen>> = {
   realmKeyAnswers: { path: '/usage' },
   shared: { path: `/addresses/${MB_SHARED}` },
+  autoReplyMoved: { path: `/addresses/${MB_MAIN}` },
+  settingUnanswered: { path: `/addresses/${MB_MAIN}` },
   // The open conversation with remote pictures: without the proxy it offers none.
   noImageProxy: { path: `?sel=${MB_MAIN}%2Ft0001` },
+  // A one-word email with Ada's own reply under it: the reader shows the whole conversation, her reply last.
+  conversations: { path: `?sel=${MB_MAIN}%2Ft0900` },
   // States the inbox draws as the default does: each on the screen that shows it.
   limitMailboxes: { path: '/addresses' },
   usageNear: { path: '/usage' },
   domainSuspended: { path: '/domains/d00000000000000000000001' },
+  // shop.example.test, waiting for verification, in the gate's default realm (Personal): the All realms way.
+  domainReduced: { path: '/domains/d00000000000000000000002', realm: REALM },
   notEntitled: { path: '/usage' },
   memberRead: { path: `/addresses/${MB_SHARED}` },
   // m0002 reached Ada at her alias shop@: its reader says "to shop@…" under the sender.

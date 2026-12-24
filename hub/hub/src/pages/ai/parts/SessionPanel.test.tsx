@@ -17,7 +17,7 @@ vi.mock('./ChatSettings', () => ({ ChatSettings: (p: Record<string, unknown>) =>
 vi.mock('./sessionAgents', () => ({ useSessionAgents: (target: unknown, realm: string) => { seen.asked.push({ target, realm }); return { names: seen.names }; } }));
 
 const TARGET = { project: { id: 'p1' }, container: { id: 'c1' } } as unknown as Target;
-const panel = () => render(<SessionPanel target={TARGET} session="s1" computer="atlas" realm="Personal" realmId="r-own" />);
+const panel = () => render(<SessionPanel target={TARGET} onTop session="s1" computer="atlas" realm="Personal" realmId="r-own" />);
 
 beforeEach(() => { R.page = { realm: 'r-own', deciding: false }; R.pinned = null; seen.own = null; seen.went = []; seen.props = null; seen.asked = []; seen.names = undefined; });
 
@@ -66,7 +66,7 @@ describe('SessionPanel and a chat asleep on the computer', () => {
       snapshot: () => snap,
       can: (a: string) => (asleep && a === 'setModel' ? { ok: false, reason: 'asleep' } : { ok: true }),
     } as unknown as ConversationSource;
-    render(<SessionPanel target={TARGET} session="s1" computer="atlas" realm="Personal" realmId="r-own" source={source} />);
+    render(<SessionPanel target={TARGET} onTop session="s1" computer="atlas" realm="Personal" realmId="r-own" source={source} />);
     const chat = () => seen.props!.chat as { can(a: string): { ok: boolean; reason?: string } };
     expect(chat().can('setModel')).toEqual({ ok: false, reason: 'asleep' });
     const before = seen.props;
@@ -78,7 +78,7 @@ describe('SessionPanel and a chat asleep on the computer', () => {
   it('inside the tab (its declared extra slot), the chat\'s own review and helpers settings: the open chat, its computer and its realm\'s wire id', () => {
     const snap = {};
     const source = { subscribe: () => () => {}, snapshot: () => snap, can: () => ({ ok: true }) } as unknown as ConversationSource;
-    render(<SessionPanel target={TARGET} session="s1" computer="atlas" realm="Personal" realmId="r-own" source={source} />);
+    render(<SessionPanel target={TARGET} onTop session="s1" computer="atlas" realm="Personal" realmId="r-own" source={source} />);
     const extra = seen.props!.extra as { props: Record<string, unknown> } | undefined;
     expect(extra?.props).toMatchObject({ target: TARGET, session: 's1', realm: 'r-own', source });
   });
@@ -91,10 +91,26 @@ describe('SessionPanel and a chat asleep on the computer', () => {
 
 describe('SessionPanel: New agent under the agent picker', () => {
   const REALM = 'aaaaaaaaaaaaaaaaaaaaaaaa';
-  const offer = (realmId: string) => {
-    render(<SessionPanel target={TARGET} session="s1" computer="atlas" realm="Personal" realmId={realmId} />);
+  const offer = (realmId: string, onTop = true) => {
+    render(<SessionPanel target={TARGET} onTop={onTop} session="s1" computer="atlas" realm="Personal" realmId={realmId} />);
     return seen.props!.onNewAgent as (() => void) | undefined;
   };
+  it('a chat on another computer than the top bar\'s: no New agent, no provider setup (those pages act on the top bar\'s computer)', () => {
+    expect(offer('r-own', false)).toBeUndefined();
+    expect(seen.props!.onSetup).toBeUndefined();
+    expect(seen.props!.onProviders).toBeUndefined();
+    // A model that needs setup says to pick the chat's computer first (the AI page sets up the top bar's).
+    expect(seen.props!.setupElsewhere).toBe('atlas');
+    // Its own reads and switches stay: the chat's target and realm.
+    expect(seen.props).toMatchObject({ target: TARGET, session: 's1', realmId: 'r-own' });
+  });
+  it('a chat on the top bar\'s computer: provider setup leads to Models & keys', () => {
+    offer('r-own');
+    expect(typeof seen.props!.onSetup).toBe('function');
+    expect('setupElsewhere' in seen.props!).toBe(false);
+    (seen.props!.onProviders as () => void)();
+    expect(seen.went).toEqual([links.connect()]);
+  });
   it('the Agents page reads the chat\'s realm: New agent opens its New agent drawer there, no realm switch', () => {
     offer('r-own')!();
     expect(seen.went).toEqual([links.newAgent]);

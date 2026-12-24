@@ -8,6 +8,7 @@ import { TextButton } from '../controls/Link';
 import type { IconName } from '../icons';
 import { Band, type BandTone } from '../states/Band';
 import { useStrings } from '../strings';
+import { GroupMeta } from './GroupMeta';
 import strings from './GroupNotes.strings.en.json';
 
 /** The one action of a note. */
@@ -56,7 +57,7 @@ export function GroupNotes({ name, notes = [], named = false }: GroupNotesProps)
       {notes.map((n) => {
         const a = n.action;
         if (!a && !n.tone && !n.icon && !n.of && !named) {
-          return <span key={n.id} data-group-meta="">{n.text}</span>;
+          return <GroupMeta key={n.id} text={n.text} />;
         }
         const who = n.of ?? name ?? '';
         const aria = !a ? undefined : n.of ? t('groupNotes.actionOn', { action: a.label, name: who }) : named ? undefined : t('groupNotes.actionOn', { action: a.label, name: who });

@@ -16,7 +16,7 @@ On atlas ▾             │  ▌ Folder bin                                    
  Logs                  │    Folder root                                      Oct 19, 2025, 6:13 AM    Folder          ⋯
  Tunnels               │    Folder srv                                       Oct 18, 2025, 6:13 AM    Folder          ⋯
  Notes                 │    Folder tmp                                       Oct 17, 2025, 6:13 AM    Folder          ⋯
- AI                    │    Folder usr                                       Oct 16, 2025, 6:13 AM    Folder          ⋯
+ AI    Waiting for you │    Folder usr                                       Oct 16, 2025, 6:13 AM    Folder          ⋯
  VMs                   │    Folder var                                       Oct 15, 2025, 6:13 AM    Folder          ⋯
                        │
                        │

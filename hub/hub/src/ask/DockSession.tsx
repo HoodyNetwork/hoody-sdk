@@ -12,8 +12,8 @@
 // regions (a finished reply, polite; a card's arrival, assertive) stay too: the log is not announced token by token.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
-  OutcomeBanner, SessionView, ShellJobRows, shownShellJobs, useNow, useSizeClass, useStrings,
-  type ActiveSource, type ConvSnapshot, type ShellJobStops,
+  ContinueOnHoody, OutcomeBanner, SessionView, ShellJobRows, shownShellJobs, useNow, useSizeClass, useStrings,
+  type ActiveSource, type ConvSnapshot, type ShellJobStops, type TurnItems,
 } from '@kit';
 import { engineActive, liveDeps, type ActiveDeps, type EngineActive } from './active';
 import * as C from './conv';
@@ -100,6 +100,8 @@ export interface DockSessionProps {
   /** A band above the transcript (cannot reach, connection lost). */
   top?: ReactNode;
   turnMenu?: TurnMenu;
+  /** Continue on Hoody, given while the newest turn met its model's limit (turnMenu.tsx useAskContinue): offered under that line. */
+  onLimit?: () => TurnItems;
   /** A Not sent message taken back: its text goes to the composer (its files stay with the engine's draft). */
   onTakeBack: (text: string) => void;
   /** What the dock draws while there is no source (no session yet). */
@@ -188,7 +190,7 @@ function Announce({ snap, t }: { snap: Snapshot; t: ReturnType<typeof useStrings
 }
 
 /** The dock's transcript over a given source (the part DockSession adds the source to). */
-export function DockSessionView({ source, eng, typing, empty, top, turnMenu, onTakeBack }: DockSessionProps & { source: ActiveSource }) {
+export function DockSessionView({ source, eng, typing, empty, top, turnMenu, onLimit, onTakeBack }: DockSessionProps & { source: ActiveSource }) {
   const t = useStrings(strings);
   const snap = useSyncExternalStore(source.subscribe, source.snapshot, source.snapshot);
   const engSnap = useSnapshotOf(eng);
@@ -201,7 +203,7 @@ export function DockSessionView({ source, eng, typing, empty, top, turnMenu, onT
   return (
     <div ref={ref} className={s.dockSession}>
       {above}
-      <SessionView source={split.view} size={size} typing={typing} empty={empty} turnMenu={turnMenu} onTakeBack={onTakeBack} takeBackFiles stop={engSnap && eng ? stopFor(engSnap, () => eng.stop(), true) : null} />
+      <SessionView source={split.view} size={size} typing={typing} empty={empty} turnMenu={turnMenu} limitOffer={onLimit ? <ContinueOnHoody use={onLimit} reading={source.rateLimit?.() ?? null} /> : undefined} onTakeBack={onTakeBack} takeBackFiles stop={engSnap && eng ? stopFor(engSnap, () => eng.stop(), true) : null} />
       {engSnap ? <Tail eng={eng} snap={engSnap} stops={stops} t={t} /> : stops && <Jobs stops={stops} />}
       {engSnap && <Announce snap={engSnap} t={t} />}
     </div>

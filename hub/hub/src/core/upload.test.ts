@@ -303,6 +303,42 @@ describe('sendFile: a cut is seen at every step', () => {
     expect(await sendBlob(answer(412, b.stream), { ...spec, timeoutMs: 15 }, file())).toEqual({ answered: false, why: 'timeout' });
   });
 
+  it('a transport that refuses before anything left says so with its marker (notSent), and only the marker counts', async () => {
+    const refuse = (e: unknown) => () => Promise.reject(e);
+    const sent = (e: unknown) => sendBlob(refuse(e), spec, file());
+    expect(await sent({ status: 0, notSent: true, code: 'TERM_DESTINATION' })).toEqual({ answered: false, why: 'not_sent', code: 'TERM_DESTINATION' });
+    expect(await sent({ status: 0, notSent: true, stale: true })).toEqual({ answered: false, why: 'not_sent', code: 'stale' });
+    expect(await sent({ status: 0, notSent: true, superseded: true })).toEqual({ answered: false, why: 'not_sent', code: 'stale' });
+    expect(await sent({ notSent: true, code: 'not a code' })).toEqual({ answered: false, why: 'not_sent', code: 'NOT_SENT' });
+    // Without the marker it may have gone out, whatever it says.
+    for (const e of [new TypeError('nothing was sent'), { status: 0, code: 'TERM_DESTINATION' }, { notSent: 'true' }, { notSent: 1 }, { status: 0, stale: true }, null, undefined, 'notSent']) {
+      expect(await sent(e), String(e)).toEqual({ answered: false, why: 'network' });
+    }
+    // A cut while the transport was still preparing: not sent, and why it was cut.
+    const held = (ac: AbortController | null, timeoutMs: number) => sendBlob((_u, init) => new Promise((_ok, no) => { init.signal!.addEventListener('abort', () => no({ notSent: true, stale: true })); }), { ...spec, timeoutMs }, file(), ac?.signal);
+    const ac = new AbortController();
+    const p = held(ac, 1000);
+    ac.abort();
+    expect(await p).toEqual({ answered: false, why: 'not_sent', code: 'aborted' });
+    expect(await held(null, 10)).toEqual({ answered: false, why: 'not_sent', code: 'timeout' });
+  });
+
+  it('sendFile: a refusal before anything left is not_sent, with its code or what cut it', async () => {
+    let e: unknown = { status: 0, notSent: true, code: 'TERM_READ_ONLY' };
+    installTransport({ ...fake, fetch: (_u, init) => new Promise((_ok, no) => { if (e) no(e); else init.signal!.addEventListener('abort', () => no({ notSent: true, stale: true })); }) });
+    expect(await sendFile(put, input())).toEqual({ outcome: 'not_sent', code: 'TERM_READ_ONLY', sha256: ABC_SHA });
+    e = null;
+    const ac = new AbortController();
+    let p = sendFile(put, input({ signal: ac.signal }));
+    await tick(20);
+    ac.abort();
+    expect(await p).toEqual({ outcome: 'not_sent', code: 'aborted', sha256: ABC_SHA });
+    p = sendFile(put, input({ ctx: capture(TARGET) }));
+    await tick(20);
+    bump('test');
+    expect(await p).toEqual({ outcome: 'not_sent', code: 'stale', sha256: ABC_SHA });
+  });
+
   it('sendBlob: an abort that lands with the last chunk is no answer', async () => {
     const ac = new AbortController();
     let n = 0;
@@ -442,13 +478,13 @@ describe('the transfer worker', () => {
     auto = () => ({ hold: true });
     const ac = new AbortController();
     const p = sendFile(put, input({ signal: ac.signal }));
-    await tick(20);
-    expect(reqs).toHaveLength(1);
+    // Each step waits for the request itself, not for a time: a slow machine is still hashing after 20 ms.
+    await vi.waitFor(() => expect(reqs).toHaveLength(1));
     ac.abort();
     expect(await p).toEqual({ outcome: 'unknown', why: 'aborted', status: 0, sha256: ABC_SHA });
     expect(FakeWorker.last!.posted.map((m) => (m as { op: string }).op).slice(-3)).toEqual(['hash', 'send', 'abort']);
     const p2 = sendFile(put, input());
-    await tick(20);
+    await vi.waitFor(() => expect(reqs).toHaveLength(2));
     FakeWorker.last!.onerror?.({});
     expect(await p2).toEqual({ outcome: 'unknown', why: 'network', status: 0, sha256: ABC_SHA });
   });

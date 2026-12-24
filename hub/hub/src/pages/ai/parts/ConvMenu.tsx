@@ -26,14 +26,16 @@ import { trimAttempts, type TrimAttempts } from './trimAttempts';
 import type { ChatId } from './closeAttempts';
 import strings from './ConvMenu.strings.en.json';
 
-/** The composer's ask to open one of this menu's dialogs (a typed "/rename" or "/exit"). `n` counts asks: each new one is
- *  one open; the same ask given again opens nothing. `seed`: Rename's field starts with it. */
-export interface MenuAsk { what: 'rename' | 'close'; n: number; seed?: string }
+/** The composer's ask to open one of this menu's dialogs (a typed "/rename" or "/exit", the review button beside the approval mode).
+ *  `n` counts asks: each new one is one open; the same ask given again opens nothing. `seed`: Rename's field starts with it. */
+export interface MenuAsk { what: 'rename' | 'close' | 'autoReview'; n: number; seed?: string }
 
 export interface ConvMenuProps {
   source: ConversationSource;
-  /** The computer every request goes to (the top bar's); null when the chat's computer is not shown: nothing is sent. */
+  /** The computer every request goes to (the chat's own, whatever the top bar shows); null while it is not known: nothing is sent. */
   target: Target | null;
+  /** That computer by name, said in the Delete confirm. */
+  computerName?: string;
   /** The agent stored this title (null: it cleared it, the automatic one shows). The host reloads its chat list. `chat` is the
    *  full identity (computer, realm, session, target) the rename was made for: it may no longer be the chat this menu shows. */
   onRenamed?: (name: string | null, chat: ChatId) => void;
@@ -47,7 +49,7 @@ export interface ConvMenuProps {
   /** Fork this chat: the kit's whole-chat item, built by the page with the one fork host it shares with a reply's Fork from here. It is a
    *  hook, called every render; a page gives the same function for as long as this menu lives. Absent: the menu has no Fork. */
   forkWhole?: () => TurnItems;
-  /** Open Rename or Close as the menu's own items do (the same dialog, the same rule); one that is unavailable says why. */
+  /** Open Rename, Close or Automatic review as the menu's own items do (the same dialog, the same rule); one that is unavailable says why. */
   ask?: MenuAsk | null;
   /** The ask numbered `n` was handled (opened, or refused with its reason): the page drops it, so a menu mounted again (the chat's
    *  source back after a gap) never replays it. */
@@ -75,7 +77,7 @@ export interface ConvMenuProps {
 
 const noFork = (): TurnItems => ({ items: [] });
 
-export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkWhole, ask, onAskDone, api, save, attempts = renameAttempts, closeAttempts: closes = closeAttempts, deleteAttempts: deletes = deleteAttempts, trimAttempts: trims = trimAttempts, reviewApi, autoReviewAttempts: switches = autoReviewAttempts, reviewNowAttempts: reviews = reviewNowAttempts, faqItem, faqLabel }: ConvMenuProps) {
+export function ConvMenu({ source, target, computerName, onRenamed, onClosed, onDeleted, forkWhole, ask, onAskDone, api, save, attempts = renameAttempts, closeAttempts: closes = closeAttempts, deleteAttempts: deletes = deleteAttempts, trimAttempts: trims = trimAttempts, reviewApi, autoReviewAttempts: switches = autoReviewAttempts, reviewNowAttempts: reviews = reviewNowAttempts, faqItem, faqLabel }: ConvMenuProps) {
   const t = useStrings(strings);
   const why = useWhy();
   const useForkWhole = forkWhole ?? noFork;
@@ -129,17 +131,18 @@ export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkW
   // An ask from the composer opens the dialog its item opens, under the item's own rule; focus comes back to where it was asked.
   const [seed, setSeed] = useState<string | undefined>(undefined);
   const askSeen = useRef(0);
-  const askWhy = useRef({ renameWhy, closeWhy, onAskDone });
-  askWhy.current = { renameWhy, closeWhy, onAskDone };
+  const askWhy = useRef({ renameWhy, closeWhy, autoWhy, onAskDone });
+  askWhy.current = { renameWhy, closeWhy, autoWhy, onAskDone };
   useEffect(() => {
     if (!ask || ask.n === askSeen.current) return;
     askSeen.current = ask.n;
     askWhy.current.onAskDone?.(ask.n);
-    const no = ask.what === 'rename' ? askWhy.current.renameWhy : askWhy.current.closeWhy;
+    const no = ask.what === 'rename' ? askWhy.current.renameWhy : ask.what === 'close' ? askWhy.current.closeWhy : askWhy.current.autoWhy;
     if (no) { showToast({ title: no, tone: 'warn' /* noDetails: the item's own disabled reason */ }); return; }
     // The element to give the focus back to: a web page's own (no document in the terminal, whose dialogs return focus themselves).
-    opener.current = hostEnv().browserPage === true && document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (ask.what === 'rename') { setSeed(ask.seed); setRenameOpen(true); } else setCloseOpen(true);
+    // The page's body is none: a press that focused nothing falls back to the page's title.
+    opener.current = hostEnv().browserPage === true && document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    if (ask.what === 'rename') { setSeed(ask.seed); setRenameOpen(true); } else if (ask.what === 'close') setCloseOpen(true); else setAutoOpen(true);
   }, [ask]);
   const compacting = useRef(false);
   const doExport = () => {
@@ -194,6 +197,7 @@ export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkW
         isOpen={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         chat={closeChat}
+        {...(computerName ? { computerName } : {})}
         calls={calls}
         allowed={() => source.can('delete').ok}
         unavailable={deleteWhy}
@@ -212,6 +216,7 @@ export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkW
         allowed={() => source.can('setAutoReview').ok}
         unavailable={autoWhy}
         attempts={switches}
+        reviewNow={{ why: reviewWhy, onPress: () => { setAutoOpen(false); setReviewOpen(true); } }}
         returnFocus={() => opener.current}
         faqItem={faqItem}
         faqLabel={faqLabel}

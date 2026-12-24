@@ -144,10 +144,10 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     await vi.waitFor(() => expect(stopFor(eng.getSnapshot(), () => undefined, true), 'a turn the agent named, running').not.toBeNull(), { timeout: 8000 });
     render(<><Dock eng={eng} /><DockComposer eng={eng} /></>);
     await vi.waitFor(() => expect(log()).not.toBeNull(), { timeout: 5000 });
-    await vi.waitFor(() => expect(screen.getAllByRole('button', { name: 'Stop' })).toHaveLength(1), { timeout: 5000 });
+    await vi.waitFor(() => expect(screen.getAllByRole('button', { name: 'Stop reply' })).toHaveLength(1), { timeout: 5000 });
     expect(screen.getByRole('textbox'), 'the box is drawn').toBeTruthy();
     const stop = vi.spyOn(eng, 'stop').mockImplementation(() => undefined as never);
-    await act(async () => { screen.getByRole('button', { name: 'Stop' }).click(); await tick(20); });
+    await act(async () => { screen.getByRole('button', { name: 'Stop reply' }).click(); await tick(20); });
     expect(stop).toHaveBeenCalledTimes(1);
   });
 

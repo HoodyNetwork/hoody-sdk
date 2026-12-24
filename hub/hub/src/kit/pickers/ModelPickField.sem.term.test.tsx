@@ -2,6 +2,7 @@
 // described by the reason Change is off (or the caller's why line) and by the caller's error, as the web field's
 // aria-labelledby / aria-describedby do.
 import { providers } from '@core';
+import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -16,7 +17,7 @@ const ERR = 'Pick a model first.';
 
 let t: TestTerm | null = null;
 beforeEach(() => { startFixtureMode(); });
-afterEach(() => { t?.renderer.destroy(); t = null; });
+afterEach(() => { t?.renderer.destroy(); t = null; resetCore(); }); // signed out for the next file (one process)
 
 const draw = async (more: Partial<ModelPickFieldProps>): Promise<string> => {
   t = await drawTest(

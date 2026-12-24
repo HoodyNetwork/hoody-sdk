@@ -40,7 +40,7 @@ describe('Create alias for one port', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
     const q = router.state.location.search as Record<string, unknown>;
     expect(String(q.alias)).toBe('8080');
-    expect(String(q.sel)).toMatch(/^[^.]+\.[0-9a-z]{4}$/i);
+    expect(String(q.sel)).toMatch(/^[^.]+\.[0-9a-z]{12}$/i);
   });
 
   it('a single-port program: its one address offers it (port 3000)', async () => {

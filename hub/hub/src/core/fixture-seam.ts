@@ -91,7 +91,7 @@ export function fixtureChats(computerId: string): readonly FixtureChatSeed[] {
 
 /** What a fixture fake agent answers for: the sessions it holds, its approval mode, and the pictures a message of one was sent with
  *  (by the id its record gives each: the bytes and their type, or null for one it does not have). */
-type FixtureAgent = { knows(sid: string): boolean; peek?(sid: string): { yolo: boolean }; picture?(sid: string, id: string): { bytes: Uint8Array; media: string } | null };
+type FixtureAgent = { knows(sid: string): boolean; peek?(sid: string): { yolo: boolean }; approvalsTaken?(sid: string): boolean; picture?(sid: string, id: string): { bytes: Uint8Array; media: string } | null };
 const agents = new Set<FixtureAgent>();
 /** A fixture fake agent registers itself (ask/registry.ts) so fixture routes can answer for the sessions it holds. */
 export function addFixtureAgent(o: FixtureAgent): void {
@@ -105,6 +105,11 @@ export function fixtureAgentPicture(sid: string, id: string): { bytes: Uint8Arra
 /** Whether any fixture fake agent holds this session (pages/ai/fixtures.ts keep-alive routes). */
 export function fixtureAgentKnows(sid: string): boolean {
   for (const o of agents) if (o.knows(sid)) return true;
+  return false;
+}
+/** Whether another window holds this session's approvals at the fixture fake agent that holds it (`?askfx=approvalElsewhere`). */
+export function fixtureAgentApprovalsTaken(sid: string): boolean {
+  for (const o of agents) if (o.knows(sid)) return o.approvalsTaken?.(sid) ?? false;
   return false;
 }
 /** Whether auto-approve is on for this session at the fixture fake agent that holds it; null when none does. */

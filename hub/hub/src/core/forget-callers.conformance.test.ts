@@ -29,4 +29,11 @@ describe('conformance: only core/lifecycle.ts calls the sign-out forget', () => 
     expect(referencesIn('const { forgetAccountChanges: go } = core;', NAME)).toBe(1);
     expect(referencesIn("const s = 'forgetAccountChanges is mentioned in a string';", NAME)).toBe(0);
   });
+  it('a name written with escapes is seen too (a file that cannot hold the name is not parsed)', () => {
+    expect(referencesIn('void core.\\u0066orgetAccountChanges(a, s, x);', NAME)).toBe(1);
+    expect(referencesIn('void core.\\u{66}orgetAccountChanges(a, s, x);', NAME)).toBe(1);
+    expect(referencesIn("void core['\\x66orgetAccountChanges'](a, s, x);", NAME)).toBe(1);
+    expect(referencesIn("void core['forget\\Account\\\nChanges'](a, s, x);", NAME)).toBe(1);
+    expect(referencesIn("const line = 'a\\nb'; void core.settle();", NAME)).toBe(0);
+  });
 });

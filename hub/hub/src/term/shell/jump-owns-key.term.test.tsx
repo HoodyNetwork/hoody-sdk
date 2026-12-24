@@ -1,7 +1,4 @@
-// A `g` jump and the focused control's own keys on Keys with a key row focused. The shell resolves a pending jump in
-// its bubble phase, after the focused control, as on the live Hub: `g p` there runs the row's `p` (Pause). A jump that
-// owns its second key before the control, and a typing guard that holds a word back from the control's own letters,
-// are STRUCTURAL-TODO "keys/pointer".
+// The focused control's own keys on Keys with a key row focused.
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import type { PageManifest } from '@kit/page';
 import { queryClient } from '@core';
@@ -55,12 +52,6 @@ async function openOnKeyRow(): Promise<string> {
   }
   throw new Error('no key row took the focus:\n' + f);
 }
-
-test.todo('keys/pointer: Keys, a key row focused: g p goes to Programs and pauses nothing');
-test.todo('keys/pointer: Keys, a key row focused: "gup" in ONE read (g u names no page) is a typed word: the row\'s p never pauses');
-test.todo('keys/pointer: Keys, a key row focused: g p in ONE read goes to Programs and pauses nothing');
-test.todo('keys/pointer: Keys: g, then an arrow the list takes, then p: no jump (the arrow ended it)');
-test.todo('keys/pointer: Keys, a key row focused: p right after a letter typed into nothing is held back');
 
 test('Keys, control: p alone on the focused row still runs its action', async () => {
   const before = await openOnKeyRow();

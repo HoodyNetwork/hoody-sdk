@@ -14,7 +14,7 @@ import { useStrings } from '../strings';
 import { COLLAPSE_LINES, kitLang, langOf, lineCount, peekOf } from './code';
 import { LinkMark } from './LinkMark';
 import { unmarkedNeverOpens, useLinkHost, type Mark } from './linkHost';
-import { marksOf, pathsOf } from './Reply.pure';
+import { marksOf, numericColumns, pathsOf } from './Reply.pure';
 import { money } from './Usage.pure';
 import { maskAddress } from '@core';
 import { hideSecrets, parseMd, plain, type Inline, type MdBlock } from './md';
@@ -125,7 +125,23 @@ export function FoldedCode({ text, lang, label, path, whole, noCopy }: { text: s
 }
 
 const Caret = () => <span className={s.caret} aria-hidden="true" />;
-function Block({ b, caret, unfinished }: { b: MdBlock; caret?: boolean; unfinished?: boolean }): ReactNode {
+
+/** A table of a reply in the reading presentation: its number columns at the end edge in tabular figures (numericColumns). */
+function ReadingTable({ b }: { b: Extract<MdBlock, { k: 'table' }> }) {
+  const t = useStrings(strings);
+  const num = useMemo(() => numericColumns(b), [b]);
+  const at = (j: number) => (num[j] ? s.num : undefined);
+  return (
+    <ScrollRegion className={s.tableWrap} axis="inline" label={t('agent.table')}>
+      <table className={s.table}>
+        <thead><tr>{b.head.map((c, i) => <th key={i} scope="col" className={at(i)}><span className={s.cellContent}><Inlines c={c} /></span></th>)}</tr></thead>
+        <tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={at(j)}><span className={s.cellContent}><Inlines c={c} /></span></td>)}</tr>)}</tbody>
+      </table>
+    </ScrollRegion>
+  );
+}
+
+function Block({ b, caret, unfinished, reading }: { b: MdBlock; caret?: boolean; unfinished?: boolean; reading?: boolean }): ReactNode {
   const t = useStrings(strings);
   switch (b.k) {
     case 'p': return <p className={s.p}><Inlines c={b.c} />{caret && <Caret />}</p>;
@@ -134,8 +150,9 @@ function Block({ b, caret, unfinished }: { b: MdBlock; caret?: boolean; unfinish
     case 'hr': return <hr className={s.hr} />;
     case 'ul': return <ul className={s.list}>{b.items.map((it, i) => <li key={i}><Inlines c={it} /></li>)}</ul>;
     case 'ol': return <ol className={cx(s.list, s.olist)} start={b.start}>{b.items.map((it, i) => <li key={i}><Inlines c={it} /></li>)}</ol>;
-    case 'quote': return <blockquote className={s.quote}>{b.c.map((x, i) => <Block key={i} b={x} unfinished={unfinished} />)}</blockquote>;
+    case 'quote': return <blockquote className={s.quote}>{b.c.map((x, i) => <Block key={i} b={x} unfinished={unfinished} reading={reading} />)}</blockquote>;
     case 'table':
+      if (reading) return <ReadingTable b={b} />;
       return (
         <ScrollRegion className={s.tableWrap} axis="inline" label={t('agent.table')}>
           <table className={s.table}>
@@ -151,8 +168,16 @@ function Block({ b, caret, unfinished }: { b: MdBlock; caret?: boolean; unfinish
 /** Markdown prose. Memoised on the text: while a reply streams only its last block changes. `marks` (a reply's own text only):
  *  under a LinkHost its links get marks, never while it is unfinished; gate cards, file previews and your own messages pass none.
  *  The same reply's paths open their menu, host or not, never while it is unfinished. `unfinished` (or a caret): a reply still being
- *  written (also while an approval waits and no caret shows): no Copy of its code, its addresses or its paths. */
-export const Prose = memo(function Prose({ text, caret, marks, unfinished }: { text: string; caret?: boolean; marks?: boolean; unfinished?: boolean }) {
+ *  written (also while an approval waits and no caret shows): no Copy of its code, its addresses or its paths.
+ *  `presentation` (the Bot chat on the web, pages/bots ActivityLog `reading`): `reply` is a message read in a conversation
+ *  column (prose at a reading measure, headings at least the body's size with a pause before them, tables at the full
+ *  width with number columns at the end edge, code without a second frame); `sent` is the person's own message (the same,
+ *  on a quiet plate as wide as its text). A presentation sets the words' own direction (dir="auto" on its box), so the host
+ *  keeps the interface's direction on the row around it. Absent: the shared presentation (the AI tab, the Ask dock, cards,
+ *  previews). The terminal draws every presentation alike (Reply.term.tsx). */
+export type ProsePresentation = 'reply' | 'sent';
+
+export const Prose = memo(function Prose({ text, caret, marks, unfinished, presentation }: { text: string; caret?: boolean; marks?: boolean; unfinished?: boolean; presentation?: ProsePresentation }) {
   const host = useLinkHost();
   const open = !!caret || !!unfinished;
   const blocks = useMemo(() => parseMd(text), [text]);
@@ -170,8 +195,12 @@ export const Prose = memo(function Prose({ text, caret, marks, unfinished }: { t
     <Marks.Provider value={map}>
       <Paths.Provider value={paths}>
         <Unfinished.Provider value={open}>
-          <div className={s.prose}>
-            {blocks.map((b, i) => <Block key={i} b={b} caret={caret && i === blocks.length - 1} unfinished={open} />)}
+          {/* A presentation sets its words' own direction (dir="auto"): the host's row keeps the interface's, so an Arabic
+              message in an English Hub (or English in an Arabic one) stays at the column's start edge and reads in its own
+              direction inside it. `data-presentation` names it for a host's browser checks (a build's class names are
+              hashed). */}
+          <div className={cx(s.prose, presentation && s.proseReading, presentation === 'sent' && s.proseSent)} dir={presentation ? 'auto' : undefined} data-presentation={presentation}>
+            {blocks.map((b, i) => <Block key={i} b={b} caret={caret && i === blocks.length - 1} unfinished={open} reading={!!presentation} />)}
             {caret && blocks[blocks.length - 1]?.k !== 'p' && <Caret />}
           </div>
         </Unfinished.Provider>
@@ -183,6 +212,26 @@ export const Prose = memo(function Prose({ text, caret, marks, unfinished }: { t
 /** One reply: its prose, what the turn made, and the turn's foot. */
 export function ReplyBox({ children }: { children: ReactNode }) {
   return <div className={s.reply}>{children}</div>;
+}
+
+/** Copy on one message of a conversation, the reply footer's control: shown while the pointer is on the message or the keyboard in
+ *  it, always on touch. The host marks the message with `data-copy-host`. It takes no room, so nothing moves when it shows and
+ *  messages stay as far apart as without it. `at`:
+ *  - `under`: in the space under the message, at its start edge. The message is its containing block, and the host keeps
+ *    --sp-7 free under it (a host with less space there sets the height of this box). On touch the press area reaches a little into
+ *    the message: a host whose message ends with controls of its own lays them over it (a z-index above --z-raised);
+ *  - `beside`: on the free side of a bubble at the end edge, level with its lower edge. The bubble's wrapper is its containing block;
+ *  - `line`: in the message's sender line, which keeps its height.
+ *  `text` is what is copied: what the message shows, with what is hidden there already hidden. Nothing to copy draws nothing. */
+export type MessageCopyPlace = 'under' | 'beside' | 'line';
+export function MessageCopy({ text, at }: { text: string; at: MessageCopyPlace }) {
+  const t = useStrings(strings);
+  if (!text) return null;
+  return (
+    <span className={cx(s.msgCopy, s[`msgCopy_${at}`])} data-message-copy={at}>
+      <CopyButton text={text} label={t('agent.copy')} />
+    </span>
+  );
 }
 
 const noMenuOpen = (_open: boolean): void => undefined;

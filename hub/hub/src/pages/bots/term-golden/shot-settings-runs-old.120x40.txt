@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -11,12 +11,12 @@
                        │ │ Helpers                   │   ┌─────────────────────────────────────────────────────────┐  █
 On atlas ▾             │ │ Guardrails and limits     │   │                                                         │  █
  Programs              │ │                           │   │         Current                   Hoody AI · Included   │  █
- Schedules             │ │                           │   │         Hoody Free                                      │  █
+ Schedules             │ │                           │   │         Hoody Free ▂▄___                                │  █
  Scripts               │ │ Advanced                  │   │                                                         │  █
  Logs                  │                             │   └─────────────────────────────────────────────────────────┘  █
  Tunnels               │                             │                                                                █
  Notes                 │                             │   │ ▸ Do the Bot's helpers use this      [Helpers' models ›]   █
- AI                    │                             │   │   model?                                                   █
+ AI    Waiting for you │                             │   │   model?                                                   █
  VMs                   │                             │                                                                █
                        │                             │   Ready to use                                 Showing 5 of 5  █
                        │                             │                                                                █
@@ -26,15 +26,15 @@ On atlas ▾             │ │ Guardrails and limits     │   │            
                        │                             │        Uses the agent's configured model, also when that cha…  █
 Account                │                             │                                                                █
  Plans & Billing       │                             │    H Hoody AI                                        Included  █
- Referrals             │                             │    (•) Hoody Free Current · Recommended                        █
- Keys and tokens       │                             │    ( ) Hoody Fast                                              █
- API                   │                             │                                                                █
- Notifications      26 │                             │    G Google                         Your key · Can't tell yet  █
- Account               │                             │    ( ) Gemini 3 Pro                                            █
-                       │                             │        Can't tell if it runs here                              █
- + Rent servers        │                             │                                                                ▀
- Guide                 │                             │    Ensembles
- Support             2 │                             │    ( ) Best of three
-                       │                             │
+ Referrals             │                             │    (•) Hoody Free ▂▄___ Current · Recommended                  █
+ Keys and tokens       │                             │    ( ) Hoody Fast                                              ▀
+ API                   │                             │
+ Notifications      26 │                             │   Use your own account
+ Account               │                             │   ┌─────────────────────────────────────────────────────────┐
+                       │                             │   │ ( ) OpenAI account                                      │
+ + Rent servers        │                             │   │     Sign in with ChatGPT                                │
+ Guide                 │                             │   │     OpenAI models                                       │
+ Support             2 │                             │   └─────────────────────────────────────────────────────────┘
+                       │                             │   Answers run on your own plan, not on Hoody AI credit.
 hub.example.test       │                             │
  Page shortcuts paused

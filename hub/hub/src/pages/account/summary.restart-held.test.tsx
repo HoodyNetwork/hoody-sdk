@@ -1,5 +1,5 @@
-// Vitest: the Security checklist's Start setup again while the setup's last step is held. The setup drawer is locked
-// then (it shows its own Check again), so the checklist offers nothing to press and still says setup is not finished.
+// Vitest: the Security card's Start setup again while the setup's last step is held. The setup drawer is locked
+// then (it shows its own Check again), so the card offers nothing to press and still says setup is not finished.
 // The real hook is used; only its `pending` is set by the test.
 import { renderPage, screen, within } from '@app/testing';
 import { bootFixtureCore } from '@core';
@@ -31,20 +31,20 @@ beforeEach(() => {
   resetMailAsks();
 });
 
-describe('account: the checklist while setup is not finished', () => {
+const card = async () => (await screen.findByText(S['2fa.unfinished'], undefined, SLOW)).closest('[data-section="security"]') as HTMLElement;
+
+describe('account: the Security card while setup is not finished', () => {
   it('offers Start setup again when no step of the setup is held', async () => {
     held.verify = false;
     await renderPage(page, { state: 'twofa-unfinished' });
-    const list = await screen.findByRole('list', { name: S['sum.railTitle'] }, SLOW);
-    expect(within(list).getByText(S['sum.twofaUnfinished'])).toBeInTheDocument();
-    expect(within(list).getByRole('button', { name: S['2fa.restart'] })).toBeInTheDocument();
+    expect(within(await card()).getAllByRole('button', { name: S['2fa.restart'] })).toHaveLength(1);
   });
 
   it('offers no Start setup again while the last step is held, and still says setup is not finished', async () => {
     held.verify = true;
     await renderPage(page, { state: 'twofa-unfinished' });
-    const list = await screen.findByRole('list', { name: S['sum.railTitle'] }, SLOW);
-    expect(within(list).getByText(S['sum.twofaUnfinished'])).toBeInTheDocument();
-    expect(within(list).queryByRole('button', { name: S['2fa.restart'] })).toBeNull();
+    expect(within(await card()).queryByRole('button', { name: S['2fa.restart'] })).toBeNull();
+    // What is offered instead: the held step's own Check again.
+    expect(within(await card()).getByRole('button', { name: S['check.again'] })).toBeInTheDocument();
   });
 });

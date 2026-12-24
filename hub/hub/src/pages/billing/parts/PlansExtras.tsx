@@ -1,11 +1,9 @@
-import { Button, CountryFlag, CutFrame, Icon, type IconName, Row, RowNote, Stack } from '@kit';
-import s from '../concept/Showroom.module.css';
-import { type ReactNode, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Rack } from '../concept/Rack';
+// The Bare metal facts of the screen's one market read, and the band that shows them (drawn in BareBand.tsx).
+import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { bareFacts, type BareFacts } from '../plans-next';
 import { usePairedListings } from '../servers/data';
-import { money } from '../servers/logic';
-import type { T } from './Bits';
+
+export { BareBand } from './BareBand';
 
 /**
  * The Bare metal facts of one whole market read, or null. Only one whole read counts: both rails answered clean in the
@@ -62,65 +60,4 @@ export function BareFactsRead({ cell }: { cell: BareFactsCell }) {
 /** The Bare metal facts filed in the screen's cell; null without a read, or while it has no whole read. */
 export function useReadBareFacts(cell: BareFactsCell): BareFacts | null {
   return useSyncExternalStore(cell.subscribe, cell.get);
-}
-
-/**
- * Bare metal as the fourth offer: what a whole machine is for (privacy, isolation, power and a place of its own) in
- * words true of every machine, so they never wait for the market read; the price and the countries join once it is in.
- * `email`: the email a rented machine includes (an EmailLine, the offers' own line), true of every machine too, so it
- * keeps its place when the market's facts arrive.
- */
-export function BareBand({ t, open, facts, quiet, email }: { t: T; open: () => void; facts: BareFacts | null; quiet?: boolean; email?: ReactNode }) {
-  const title = t('bare.title');
-  const codes = facts?.countryCodes ?? [];
-  const pillars: { icon: IconName; head: string; body: string; extra?: ReactNode }[] = [
-    { icon: 'eye-off', head: t('bare.privacy'), body: t('bare.privacyBody') },
-    { icon: 'lock', head: t('bare.security'), body: t('bare.securityBody') },
-    { icon: 'server', head: t('bare.own'), body: t('bare.ownBody') },
-    {
-      icon: 'globe',
-      head: t('bare.where'),
-      body: codes.length ? t('bare.whereBody', { count: codes.length }) : t('bare.whereBodyPlain'),
-      extra: codes.length > 0 && (
-        <span className={s.flags} aria-hidden="true">
-          {codes.map((c) => <CountryFlag key={c} code={c} />)}
-        </span>
-      ),
-    },
-  ];
-  return (
-    <CutFrame role="group" aria-label={t('plans.bareMetal')} className={s.bare} innerClassName={s.bareBody}>
-      <div className={s.bareHead}>
-        <div className={s.bareArt}><Rack /></div>
-        <div className={s.copy}>
-          <Stack gap={2}>
-            <div className={s.eyebrow}><bdi>{t('plans.bareMetal')}</bdi></div>
-            <div className={s.name} role="heading" aria-level={3}><bdi>{title}</bdi></div>
-            <bdi className={s.bareLede}>{t('bare.lede')}</bdi>
-            <Row gap={1}><Icon name="clock" size="sm" /><RowNote>{t('bare.instant')}</RowNote></Row>
-            {email}
-          </Stack>
-        </div>
-        <Stack gap={3} align="end" className={s.bareAct}>
-          {facts && (
-            <div className={s.rate}>
-              <bdi className={s.per}>{t('bare.from')}</bdi>
-              <bdi className={s.amount} dir="ltr">{money(facts.fromCents)}</bdi>
-              <bdi className={s.per}>{t('bare.per')}</bdi>
-            </div>
-          )}
-          <Button variant={quiet ? 'secondary' : 'primary'} iconEnd="arrow-right" onPress={open}>{t('plans.browseMachines')}</Button>
-        </Stack>
-      </div>
-      <div className={s.pillars}>
-        {pillars.map((p) => (
-          <div key={p.icon} className={s.pillar}>
-            <Row gap={2}><Icon name={p.icon} size="sm" /><bdi className={s.use}>{p.head}</bdi></Row>
-            <bdi className={s.per}>{p.body}</bdi>
-            {p.extra}
-          </div>
-        ))}
-      </div>
-    </CutFrame>
-  );
 }

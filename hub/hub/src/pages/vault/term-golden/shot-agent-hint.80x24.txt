@@ -12,7 +12,7 @@
      Connect once in Set up, then copy and paste.                             █
                                                                               █
  Acts on                                                                      █
- Realm  ■ Personal f1f1…f1f1 ⧉           Vault  this realm's vault            ▀
+ Realm  ■ Personal f1f1…f1f1 [copy]      Vault  this realm's vault            ▀
 
  Choose a task
 

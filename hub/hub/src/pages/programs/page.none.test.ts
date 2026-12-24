@@ -25,21 +25,21 @@ describe('programs with no computer shown', () => {
     expect(sent).toEqual([]);
   });
 
-  it('a stopped computer shows the stopped state and its programs are not read (no polling of a stopped daemon)', async () => {
+  it.each([['stopped', 'cedar', strings['st.title.stopped']], ['paused', 'fjord', 'fjord is paused']])('a %s computer shows its state and its programs are not read (no polling of a daemon that does not run)', async (status, name, title) => {
     const { queryClient: qc } = await renderPage(page);
-    const fjord = fixtureWorld.computers.find((c) => c.name === 'fjord');
-    if (!fjord) throw new Error('no fjord');
+    const picked = fixtureWorld.computers.find((c) => c.name === name);
+    if (picked?.status !== status) throw new Error(`no ${status} ${name}`);
     act(() => {
-      chooseComputer({ id: fjord.id, project_id: fjord.project_id, status: fjord.status });
+      chooseComputer({ id: picked.id, project_id: picked.project_id, status: picked.status });
     });
-    expect(await screen.findByText(strings['st.title.stopped'])).toBeInTheDocument();
+    expect(await screen.findByText(title)).toBeInTheDocument();
     await act(async () => {
       await new Promise((r) => setTimeout(r, 300));
     });
     const read = qc
       .getQueryCache()
       .findAll()
-      .filter((q) => q.queryKey.includes(fjord.id) && (q.state.dataUpdatedAt > 0 || q.state.errorUpdatedAt > 0 || q.state.fetchStatus !== 'idle'))
+      .filter((q) => q.queryKey.includes(picked.id) && (q.state.dataUpdatedAt > 0 || q.state.errorUpdatedAt > 0 || q.state.fetchStatus !== 'idle'))
       .map((q) => JSON.stringify(q.queryKey));
     expect(read.filter((k) => k.includes('overview'))).toEqual([]);
   });

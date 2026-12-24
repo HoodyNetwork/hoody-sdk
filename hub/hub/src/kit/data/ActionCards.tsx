@@ -38,7 +38,7 @@ export function ActionCards({ label, cards, equal }: ActionCardsProps) {
             <Heading>{c.title}</Heading>
           </div>
           {c.body !== undefined && <p className={s.body}>{c.body}</p>}
-          {c.actions !== undefined && <div className={s.actions}>{c.actions}</div>}
+          {c.actions !== undefined && <div className={s.actions} data-act-slot="">{c.actions}</div>}
         </li>
       ))}
     </ul>

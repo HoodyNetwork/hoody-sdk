@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Connect agents and tools                                                [Use with your agent]
  Computers             │  Search by path, name or operation ID. Open an endpoint for examples and
  Files                 │  documentation.
@@ -16,7 +16,7 @@ On atlas ▾             │  ▾ Account API · 1 resource · 2 endpoints Waitl
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

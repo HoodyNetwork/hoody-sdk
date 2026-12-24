@@ -59,6 +59,7 @@ export const OtpField: typeof Web.OtpField = ({ label, value, onChange, onComple
   // As the web input: every input event reports, even one that changes no digit (a letter typed, a 7th digit).
   const put = (raw: string): void => { const n = otpDigits(raw, length); live.current = n; onChange(n); };
   const f = useFocusable({
+    editor: true,
     disabled,
     auto: autoFocus ? 'explicit' : undefined,
     onKey: (k) => {

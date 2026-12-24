@@ -47,7 +47,7 @@ describe("a shared link's refused change", () => {
     // Unmarked (a read, or the shell said nothing): the page's toast shows, with the same words.
     act(() => { open.push(showErrorToast("Couldn't load Atlas", { ...lacks, route: 'GET /bot-urls' })); });
     expect(screen.getByText("Couldn't load Atlas")).toBeInTheDocument();
-    expect(screen.getByText("This shared link can't restart computers. Ask the owner for “Restart computers”.")).toBeInTheDocument();
+    expect(screen.getByText("This sign-in can't restart computers. Ask whoever gave you its access key for “Restart computers”. If the key is yours, sign in to your account instead.")).toBeInTheDocument();
   });
   it("a mutation result carrying a marked rejection steps aside as the rejection does", () => {
     render(<Toaster />);
@@ -68,7 +68,7 @@ describe("a shared link's refused change", () => {
     }
   });
   it('the words name what the link cannot do and the right to ask for', () => {
-    expect(errorSentence(errorInfo(lacks))).toBe("This shared link can't restart computers. Ask the owner for “Restart computers”.");
+    expect(errorSentence(errorInfo(lacks))).toBe("This sign-in can't restart computers. Ask whoever gave you its access key for “Restart computers”. If the key is yours, sign in to your account instead.");
     expect(errorWords(errorInfo({ status: 403, code: 'INSUFFICIENT_PERMISSIONS', perm: 'resources.bot_urls' })).key).toBe('err.tokenLacks');
     // A leaf core does not know is dropped: the general words.
     expect(errorInfo({ ...lacks, perm: 'made.up' }).perm).toBeNull();

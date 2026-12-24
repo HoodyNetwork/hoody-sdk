@@ -156,7 +156,9 @@ const contextKey = (n: Normalized): string => JSON.stringify([n.flavour, n.fixtu
 
 function defines(o: Normalized): Record<string, string> {
   return {
-    __HUB_OPERATOR__: 'false', __HUB_FIXTURES__: String(o.fixtures),
+    __HUB_FIXTURES__: String(o.fixtures), __HUB_DESIGNER__: 'false',
+    // The terminal has no consumer of the account's ready-made theme (no Theme rows): it never reads it (app/env.d.ts).
+    __HUB_READY_THEMES__: 'false',
     __HUB_PAGE__: JSON.stringify(o.page),
     'import.meta.env.DEV': String(o.mode !== 'production'),
     'import.meta.env.PROD': String(o.mode === 'production'),

@@ -15,8 +15,8 @@ On atlas ▾             │  How rules and hooks work                          
  Scripts               │    Rule                                                Type        Applies to                █
  Logs                  │    Never push to main; open a pull request instead.    Limit       Tools: bash. Any age…    ⋯█
  Tunnels               │    Ask before changing a database migration, a deplo…  Check in    Tools: write_file, e…    ⋯█
- Notes                 │    Answer in British English.                          Guidance    Any agent                ⋯
-▌AI                    │  In this realm: 2 of 32 limits and check-ins, 1 of 32 guidance and playbooks.
+ Notes                 │    Answer in British English.                          Guidance    Any agent                ⋯█
+▌AI    Waiting for you │  In this realm: 2 of 32 limits and check-ins, 1 of 32 guidance and playbooks.                █
  VMs                   │
                        │  ── Hooks ───────────────────────────────────────────────────────────────────────────────────
                        │  Commands that run on this computer, as you, when something happens in a
@@ -30,11 +30,11 @@ Account                │    /home/ada/.hoody/hooks/check-d…  Before a tool r
  Keys and tokens       │
  API                   │  ────────────────────────────────────────────────────────────────────────────────────────────
  Notifications      26 │
- Account               │  Trust low-risk hook edits you   ● Off
-                       │  approve
- + Rent servers        │  Low-risk hook edits you
- Guide                 │  approve stay trusted when the
- Support             2 │  hooks already there were
-                       │  trusted. Read only here.
-hub.example.test       │
+ Account               │  Trust low-risk hook edits you approve        ● Off
+                       │  Low-risk hook edits you approve stay
+ + Rent servers        │  trusted when the hooks already there were
+ Guide                 │  trusted. Read only here.
+ Support             2 │
+                       │
+hub.example.test       │  ── Agent features ──────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

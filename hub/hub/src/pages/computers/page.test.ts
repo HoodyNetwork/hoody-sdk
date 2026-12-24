@@ -5,7 +5,7 @@ import { checkSshKey } from './ssh-logic';
 import { check as checkCommand, destructive, keepable, looksSecret, readHistory, addHistory, historyDoc } from './cmd-logic';
 import { parseEnv } from './create-logic';
 import { suggestName } from '@core';
-import { allowedOps, allows, bucket, findByHandle, handleOf, maskUrl, opsFor, stateGroup, subView, uptimeParts } from './logic';
+import { allowedOps, allows, bucket, findByHandle, handleOf, maskUrl, opsFor, stateGroup, stripParts, subView, uptimeParts } from './logic';
 import { computers } from './fixtures';
 import { links } from './links';
 import page from './page';
@@ -47,6 +47,11 @@ describe('lifecycle logic', () => {
     expect(allowedOps({ status: 'host_reinstalled' }, 'all')).toEqual([]);
     expect(stateGroup('host_reinstalled')).toBe('problems');
     expect(strings['state.reinstalled']).toBe('Server reinstalled');
+  });
+  it('a computer whose server ran out is never filed or counted under Stopped, though its status says so', () => {
+    const expired = { ...mk('old', 'stopped'), server_expired: true };
+    expect(stateGroup(expired.status, expired.server_expired)).toBe('problems');
+    expect(stripParts([expired, mk('b', 'stopped')])).toEqual({ running: 0, stopped: 1, failed: 0, starting: 0, other: 1 });
   });
 });
 
@@ -132,12 +137,12 @@ describe('computers page', () => {
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     await within(table).findByText('atlas');
     await userEvent.click(within(table).getByText('borealis'));
-    expect(router.state.location.search).toMatchObject({ sel: expect.stringMatching(/^borealis\.[0-9a-f]{4}$/) });
+    expect(router.state.location.search).toMatchObject({ sel: expect.stringMatching(/^borealis\.[0-9a-f]{12}$/) });
   });
 
   it('shows the zero state when there is no computer', async () => {
     await renderPage(page, { state: 'empty' });
-    expect(await screen.findByText(strings['zero.invite.title'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['zero.buy.title'])).toBeInTheDocument();
   });
 
   it('a claimed free server alone is no proof of preparation: never "being prepared", and no header Get button', async () => {
@@ -164,13 +169,13 @@ describe('computers page', () => {
     // name can belong to more than one server), read once and dropped from the address.
     expect(container.textContent?.match(/[0-9a-f]{24}/g) ?? []).toEqual([]);
     const files = [...container.querySelectorAll('a[href^="#/files?"]')].map((a) => a.getAttribute('href'));
-    expect(files).toEqual(['#/files?computer=atlas.00a1&cid=c0a7150000000000000000a1']);
+    expect(files).toEqual(['#/files?computer=atlas.0000000000a1&cid=c0a7150000000000000000a1']);
     const atlas = computers.find((c) => c.name === 'atlas')!;
     const toServer = [...container.querySelectorAll('a[href^="#/computers/servers?"]')].map((a) => a.getAttribute('href'));
     expect(toServer.length).toBeGreaterThan(0);
     expect(new Set(toServer)).toEqual(new Set([`#${links.server(atlas.server_id!)}`]));
     const rest = container.innerHTML
-      .replaceAll('#/files?computer=atlas.00a1&amp;cid=c0a7150000000000000000a1"', '#/files?computer=atlas.00a1"')
+      .replaceAll('#/files?computer=atlas.0000000000a1&amp;cid=c0a7150000000000000000a1"', '#/files?computer=atlas.0000000000a1"')
       .replaceAll(`#${links.server(atlas.server_id!)}"`, '#/computers/servers"');
     expect(rest.match(/.{40}[0-9a-f]{24}.{12}/g) ?? []).toEqual([]);
   });

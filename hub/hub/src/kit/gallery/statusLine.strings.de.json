@@ -4,5 +4,13 @@
   "s.starting": "Ausführung startet …",
   "s.reading": "Aufgabenliste wird gelesen …",
   "s.done": "Die Ausführung hat begonnen.",
-  "again": "Neu beginnen"
+  "again": "Neu beginnen",
+  "a.title": "Aktivitätszeile",
+  "a.next": "Nächster Zustand",
+  "a.sending": "Deine Nachricht wird gesendet…",
+  "a.working": "Arbeitet…",
+  "a.meta": "2 Aufgaben laufen",
+  "a.stop": "Stoppen",
+  "a.waiting": "1 Aufgabe braucht Freigabe",
+  "a.offline": "Du bist offline. Auf dem Computer läuft die Arbeit vielleicht weiter."
 }

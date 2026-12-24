@@ -153,6 +153,7 @@ export function Band({ tone: given = 'neutral', size: givenSize = 'page', icon, 
     <div
       id={attach ? id : undefined}
       className={cx(s.band, s[tone], s[size], flush && s.flush, attach && s.attach, over && !attach && s.over, led && s.withLead, attach ? undefined : className)}
+      data-acts=""
       data-band-flush={flush ? '' : undefined}
       data-band-over={over && !attach ? '' : undefined}
       // Attached, the band describes its field (read when the field takes focus), so it never interrupts the typing.
@@ -166,7 +167,7 @@ export function Band({ tone: given = 'neutral', size: givenSize = 'page', icon, 
         {text}
       </span>
       {(actions || info) && (
-        <span className={s.actions}>
+        <span className={s.actions} data-act-slot="">
           {actions}
           {info && <ErrorDetails error={info} mode="button" />}
         </span>

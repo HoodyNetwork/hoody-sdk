@@ -10,31 +10,31 @@
  Vault                 │                         │ │   View shared plans  Bare metal  Add funds                       █
                        │                         │                                                                    █
 On this computer       │                         │ ── Storage ────────────────────────────────────────────────────────█
- Programs              │                         │ Account storage                                    unknown of 10 GB█
- Schedules             │                         │ ───────────────────────────────────────────────────────────────────█
- Scripts               │                         │ Fast-reading space                      500 MB of 500 MB ███████████
- Logs                  │                         │ ───────────────────────────────────────────────────────────────────█
+ Programs              │                         │ Account storage     unknown of 10 GB                               █
+ Schedules             │                         │ Fast-reading space                      500 MB of 500 MB ███████████
+ Scripts               │                         │                                                                    █
+ Logs                  │                         │ Recent mail kept ready to open. Being full is normal.              █
  Tunnels               │                         │                                                                    █
- Notes                 │                         │ Recent mail kept ready to open. Being full is normal.              █
- AI                    │                         │                                                                    █
- VMs                   │                         │ ── Addresses ──────────────────────────────────────────────────────█
-                       │                         │ Mailboxes                                         0 of 1 ░░░░░░░░░░
-                       │                         │ ───────────────────────────────────────────────────────────────────
-                       │                         │ Names on Hoody domains                            0 of 1 ░░░░░░░░░░
-                       │                         │ ───────────────────────────────────────────────────────────────────
-                       │                         │ Aliases                                                     Custom
-                       │                         │                                                 4 of 100 █░░░░░░░░░
-Account                │                         │ ───────────────────────────────────────────────────────────────────
- Plans & Billing       │                         │ Throwaways                                     61 of 300 ██░░░░░░░░
- Referrals             │                         │ ───────────────────────────────────────────────────────────────────
- Keys and tokens       │                         │ Throwaways today                                2 of 100 █░░░░░░░░░
- API                   │                         │ ───────────────────────────────────────────────────────────────────
- Notifications      26 │                         │ Custom domains                                         Not included
- Account               │                         │ ───────────────────────────────────────────────────────────────────
-                       │                         │
- + Rent servers        │                         │ ── Automation ─────────────────────────────────────────────────────
- Guide                 │                         │ Webhooks                                         2 of 20 █░░░░░░░░░
- Support             2 │                         │ ───────────────────────────────────────────────────────────────────
-                       │                         │ Webhook calls today                         37 of 10,000 █░░░░░░░░░
-hub.example.test       │                         │ ───────────────────────────────────────────────────────────────────
+ Notes                 │                         │ ── Addresses ──────────────────────────────────────────────────────█
+ AI                    │                         │ Mailboxes                                         0 of 1 ░░░░░░░░░░█
+ VMs                   │                         │ Names on Hoody domains                            0 of 1 ░░░░░░░░░░█
+                       │                         │ Aliases                                                     Custom █
+                       │                         │                                                 4 of 100 █░░░░░░░░░█
+                       │                         │ Throwaways                                     61 of 300 ██░░░░░░░░█
+                       │                         │ Throwaways today                                2 of 100 █░░░░░░░░░█
+                       │                         │ Custom domains          Not included                               █
+                       │                         │                                                                    █
+Account                │                         │ ── Automation ─────────────────────────────────────────────────────█
+ Plans & Billing       │                         │ Webhooks                                         2 of 20 █░░░░░░░░░█
+ Referrals             │                         │ Webhook calls today                         37 of 10,000 █░░░░░░░░░▀
+ Keys and tokens       │                         │ AI filter runs today                          5 of 1,000 █░░░░░░░░░
+ API                   │                         │
+ Notifications      26 │                         │ The AI filter uses your AI credit.
+ Account               │                         │
+                       │                         │ ── Forwarding ─────────────────────────────────────────────────────
+ + Rent servers        │                         │ Forwarding addresses  Not included
+ Guide                 │                         │ Forwards today        Not included
+ Support             2 │                         │
+                       │                         │ ── Plan rules ─────────────────────────────────────────────────────
+hub.example.test       │                         │ Largest email         25 MB
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

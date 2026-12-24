@@ -43,6 +43,8 @@ const rowsFor = (at: ShownComputer, realm: string): ConvListRow[] => [
   { ref: { computer: handle(at.name, at.id), realm, sid: 'new-1' }, title: 'Build the dashboard', at: Date.now() - 60_000 },
   { ref: { computer: handle(at.name, at.id), realm, sid: 'old-1' }, title: null, at: null },
 ];
+/** A row's chat as atlas's tile names it: with the end of atlas's id. */
+const onAtlas = (r: ConvListRow) => ({ ...r.ref, idEnd: 'c0a7150000000000000000a1'.slice(-12) });
 const picker = (p: Partial<PickerProps> = {}) => (
   <CoreQueryProvider>
     <Picker computers={[pc('c0a7150000000000000000a1', 'atlas'), pc('c0a7150000000000000000b2', 'cedar', 'stopped'), pc('c0a7150000000000000000c3', 'birch')]} failed={false} onRetry={() => {}} recents={[]} known={[]} onBoard={[]} realmName="Personal" onComputers={null} onPick={() => {}} {...p} />
@@ -100,8 +102,9 @@ describe('Agent in the add menu', () => {
     await act(async () => { asks[0]!.ok(rows); });
     expect(optionNames()).toEqual([S['picker.newConv'], 'Build the dashboard', S['picker.convUntitled']]);
     await user.click(screen.getByRole('option', { name: /Build the dashboard/ }));
-    expect(picked).toEqual([convTile(hubOrigin(), rows[0]!.ref, 'Build the dashboard')]);
-    expect(tileConv(picked[0])).toEqual(rows[0]!.ref);
+    // The tile names atlas for certain: the chat's reference with the end of its computer's id.
+    expect(picked).toEqual([convTile(hubOrigin(), onAtlas(rows[0]!), 'Build the dashboard')]);
+    expect(tileConv(picked[0])).toEqual({ ...rows[0]!.ref, idEnd: '0000000000a1' });
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -131,7 +134,7 @@ describe('Agent in the add menu', () => {
     await act(async () => { parts[1]!.ok([far]); });
     expect(optionNames()).toEqual([S['picker.newConv'], 'Build the dashboard', S['picker.convUntitled'], 'Chat 1001']);
     await user.click(screen.getByRole('option', { name: /Chat 1001/ }));
-    expect(picked).toEqual([convTile(hubOrigin(), far.ref, 'Chat 1001')]);
+    expect(picked).toEqual([convTile(hubOrigin(), onAtlas(far), 'Chat 1001')]);
   });
 
   it('in All realms it lists the chats in Global and says so; empty, one sentence says none in Global', async () => {
@@ -190,13 +193,15 @@ describe('Agent in the add menu', () => {
     expect(screen.queryByText('Atlas chat')).toBeNull();
   });
 
-  it('a chat already on this Board says so on its row (the other rows carry no mark); picking it is still possible', async () => {
+  // `twin`: the tile of a chat with the same id on a second computer with atlas's name and last four characters.
+  it.each([['its tile names the computer for certain', 'own'], ['its tile is one from before (the handle only)', 'old'], ['only a second computer\'s chat with its id is', 'twin']] as const)('a chat already on this Board says so on its row (the other rows carry no mark), %s; picking it is still possible', async (_n, which) => {
     bootFixtureCore();
     act(() => setRealm(R));
     const user = userEvent.setup();
     const { asks } = provider();
     const atlas = { project: 'p1', id: 'c0a7150000000000000000a1', name: 'atlas', server: 'n12' };
-    const onBoardRef = rowsFor(atlas, R)[1]!.ref;
+    const row = rowsFor(atlas, R)[1]!;
+    const onBoardRef = which === 'own' ? onAtlas(row) : which === 'old' ? row.ref : { ...row.ref, idEnd: '1111111100a1' };
     const picked: Tile[] = [];
     // The Board holds the untitled chat under the person's own label: the mark follows the chat, not the label.
     render(picker({ onBoardChats: [convTileUrl(hubOrigin(), onBoardRef)], onPick: (t) => picked.push(t) }));
@@ -205,9 +210,9 @@ describe('Agent in the add menu', () => {
     await waitFor(() => expect(asks).toHaveLength(1));
     await act(async () => { asks[0]!.ok(rowsFor(asks[0]!.at, R)); });
     const marks = screen.getAllByRole('option').map((o) => o.querySelector('[class*="optionMeta"]')?.textContent ?? null);
-    expect(marks).toEqual([null, null, S['picker.onBoard']]);
+    expect(marks).toEqual([null, null, which === 'twin' ? null : S['picker.onBoard']]);
     await user.click(screen.getByRole('option', { name: new RegExp(S['picker.convUntitled']!) }));
-    expect(tileConv(picked[0])).toEqual(onBoardRef);
+    expect(tileConv(picked[0])).toEqual(onAtlas(row));
   });
 
   it('New conversation adds the tile that starts a chat on that computer in the Board\'s realm, never an agent program tile', async () => {
@@ -220,10 +225,11 @@ describe('Agent in the add menu', () => {
     await user.click(screen.getByRole('row', { name: /atlas/ }));
     await user.click(tile(AGENT()));
     await user.click(screen.getByRole('option', { name: new RegExp('^' + S['picker.newConv']!) }));
-    const want = newConvTile(hubOrigin(), { computer: handle('atlas', 'c0a7150000000000000000a1'), realm: R }, S['picker.newConv']);
+    const at = { computer: handle('atlas', 'c0a7150000000000000000a1'), realm: R, idEnd: '0000000000a1' };
+    const want = newConvTile(hubOrigin(), at, S['picker.newConv']);
     expect(want).not.toBeNull();
     expect(picked).toEqual([want]);
-    expect(tileNewConv(picked[0]!)).toEqual({ computer: handle('atlas', 'c0a7150000000000000000a1'), realm: R });
+    expect(tileNewConv(picked[0]!)).toEqual(at);
     expect(picked.some((x) => isProgramTile(x))).toBe(false);
     expect(open).not.toHaveBeenCalled();
     // The read of the chats is the step's own; picking New conversation needs none of it.
@@ -243,7 +249,7 @@ describe('Agent in the add menu', () => {
     expect(screen.getByText(fill('picker.convStopped', { computer: 'cedar' }))).toBeTruthy();
     await user.click(screen.getByRole('option', { name: new RegExp('^' + S['picker.newConv']!) }));
     // All realms: the chat starts in Global (a chat reference names one realm).
-    expect(tileNewConv(picked[0]!)).toEqual({ computer: handle('cedar', 'c0a7150000000000000000b2'), realm: 'global' });
+    expect(tileNewConv(picked[0]!)).toEqual({ computer: handle('cedar', 'c0a7150000000000000000b2'), realm: 'global', idEnd: '0000000000b2' });
     expect(asks).toHaveLength(0);
   });
 });
@@ -285,8 +291,8 @@ describe('Agent in the add menu, by keyboard', () => {
     await user.keyboard('{ArrowDown}');
     await user.keyboard('{ArrowDown}');
     await user.keyboard('{Enter}');
-    expect(picked).toEqual([convTile(hubOrigin(), rows[1]!.ref, S['picker.convUntitled'])]);
-    expect(tileConv(picked[0])).toEqual(rows[1]!.ref);
+    expect(picked).toEqual([convTile(hubOrigin(), onAtlas(rows[1]!), S['picker.convUntitled'])]);
+    expect(tileConv(picked[0])).toEqual(onAtlas(rows[1]!));
     expect(open).not.toHaveBeenCalled();
   });
 

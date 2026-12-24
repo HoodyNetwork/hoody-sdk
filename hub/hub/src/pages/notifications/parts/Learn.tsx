@@ -2,32 +2,33 @@
 // the four sections share the section rail; #kinds / #where / #browser / #phone deep-link (the hints on other
 // pages and the bell point here). The browser card owns the permission state machine.
 import { SECTIONS, hostEnv, isSectionId } from '@core';
-import { FaqLink, Heading, Icon, ItemList, Row, RowNote, SettingsPage, Stack, StatusPill, useLocationHash, useStrings, type FaqItem, type IconName, type Translate } from '@kit';
+import { FaqLink, Heading, Icon, Row, RowNote, SettingsPage, Stack, useLocationHash, useStrings, type FaqItem, type IconName, type Translate } from '@kit';
 import { useEffect, useRef } from 'react';
 import { useAccountId, useBrowserOverride, useUnreadCount } from '../data';
 import { pageFaq } from '../faq';
 import { GROUPS } from '../logic';
 import strings from '../strings.en.json';
 import { BrowserCard } from './BrowserCard';
+import { KindLines } from './KindLines';
 import { landOnSection } from './landSection';
 import { usePageViews, useTabUnread } from './PageTabs';
 import s from './Learn.module.css';
 
 /** Each kind of notice as a row. A row list with literal keys, so the search index can read every label. */
 const kindRows = (t: Translate<typeof strings>) => ({
-  failed: { label: t('h.item.failed') },
   running: { label: t('h.item.running') },
   expired: { label: t('h.item.expired') },
   rental: { label: t('h.item.rental') },
   order: { label: t('h.item.order') },
   share: { label: t('h.item.share') },
-  reminder: { label: t('h.item.reminder') },
   renewed: { label: t('h.item.renewed') },
   stopped: { label: t('h.item.stopped') },
   deleted: { label: t('h.item.deleted') },
   security: { label: t('h.item.security') },
   keys: { label: t('h.item.keys') },
   payment: { label: t('h.item.payment') },
+  domain: { label: t('h.item.domain') },
+  support: { label: t('h.item.support') },
   projects: { label: t('h.item.projects') },
   standing: { label: t('h.item.standing') },
   maintenance: { label: t('h.item.maintenance') },
@@ -90,21 +91,12 @@ export function Learn() {
           {/* One group per kind of notice: body-weight sentence with dot+word channel meta on the right. */}
           {GROUPS.map(({ id, items: groupItems, mail }) => {
             const headId = `kinds-${id}`;
+            const lines = <KindLines label={t(`h.group.${id}`)} rows={groupItems.map((item) => ({ id: item, label: kinds[item].label, email: mail.includes(item) }))} />;
             if (!web) {
               return (
                 <Stack key={id} gap={2}>
                   <Heading id={headId}>{t(`h.group.${id}`)}</Heading>
-                  <ItemList
-                    label={t(`h.group.${id}`)}
-                    items={groupItems.map((item) => {
-                      const alsoEmail = mail.includes(item);
-                      return {
-                        id: item,
-                        title: kinds[item].label,
-                        status: { tone: alsoEmail ? 'ok' : 'neutral', label: t(alsoEmail ? 'h.goes.hubEmail' : 'h.goes.hub') },
-                      };
-                    })}
-                  />
+                  {lines}
                 </Stack>
               );
             }
@@ -113,20 +105,7 @@ export function Learn() {
                 <Heading id={headId}>
                   {t(`h.group.${id}`)}
                 </Heading>
-                <ul className={s.kindList}>
-                  {groupItems.map((item) => {
-                    const row = kinds[item];
-                    const alsoEmail = mail.includes(item);
-                    return (
-                      <li key={item} className={s.kindRow} data-kind-row={item}>
-                        <bdi>{row.label}</bdi>
-                        <StatusPill tone={alsoEmail ? 'ok' : 'neutral'} dot>
-                          {t(alsoEmail ? 'h.goes.hubEmail' : 'h.goes.hub')}
-                        </StatusPill>
-                      </li>
-                    );
-                  })}
-                </ul>
+                {lines}
               </div>
             );
           })}

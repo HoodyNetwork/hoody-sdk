@@ -1,7 +1,7 @@
 // Fake-API states of the home page for hub:dev, hub:shots, tests and specs, in core's format: the
 // answers of the routes the page reads, built from the one fixture world (Ada, her realms, atlas).
-import { answers, botsListRoute, claimCheckFixtures, defineFixtures, fixtureWorld, freeTierRoute, redeemRoute, reply, retrySetupRoute, serversRoute, setupFixtures, subsListRoute, type FixtureRule } from '@core';
-import { containersRoute, tokensRoute } from './data';
+import { answers, botsListRoute, claimCheckFixtures, defineFixtures, defineRoute, fixtureWorld, freeTierRoute, redeemRoute, reply, retrySetupRoute, serversRoute, setupFixtures, subsListRoute, type FixtureRule } from '@core';
+import { containersRoute } from './data';
 import { optionRules, plansRule } from '../onboarding/fixtures.links';
 
 /** Redeem POSTs the fixture world received (tests assert a held change sends nothing again). */
@@ -29,7 +29,11 @@ const here = W.computers.filter((c) => c.realm_ids.includes(personal));
 const list = (rows: Array<Record<string, unknown>>) => reply(containersRoute, answers.ok({ data: { computers: rows } }));
 // Key ids as the API writes them (24 lowercase hex): the shared key-list rule refuses any other id.
 const keyId = (i: number): string => (i + 1).toString(16).padStart(24, 'a0');
+// The account's key list, for the pages opened from these states (Home itself reads no keys).
+const tokensRoute = defineRoute<{ data?: unknown[] }>({ method: 'GET', path: '/auth/tokens', scope: 'base', baseOnly: true });
 const keys = (n: number) => reply(tokensRoute, answers.ok({ data: W.keys.slice(0, n).map((_k, i) => ({ id: keyId(i) })) }));
+/** Every running computer answers with no Bots. */
+const noBots = reply(botsListRoute, answers.ok({ items: [] }));
 
 let firstReadAt = 0;
 const firstReads = () => Date.now() - (firstReadAt ||= Date.now());
@@ -187,11 +191,10 @@ export default defineFixtures({
     // Home shows the first-run view (its title and Open) that only an observed setup earns.
     // The list is empty for the first 3 s of reads (the shell reads it too), so the first poll (5 s) finds the computer.
     firstVisit: [reply(containersRoute, answers.ok({ data: { computers: [] } }), { when: (r) => !r.query.include_expired && firstReads() < 3000 }), ...freeSetup('provisioning'), list([raw(here[0]!, new Date().toISOString())]), keys(0)],
-    // One computer and no API key yet: first steps are half done.
-    newAccount: [list([raw(here[0]!, new Date().toISOString())]), keys(0)],
+    // One computer made just now, and no Bot yet: the Start here card, on its second step.
+    newAccount: [list([raw(here[0]!, new Date().toISOString())]), noBots, keys(0)],
     // A new account whose one computer is still being made: Home opens the tour once (pages/onboarding).
-    firstMaking: [list([{ ...raw(here[0]!, new Date().toISOString()), status: 'claiming' }]), keys(0)],
-    factsUnknown: [list(here.map((c) => raw(c))), reply(tokensRoute, answers.refused(500, 'SERVER_ERROR'))],
+    firstMaking: [list([{ ...raw(here[0]!, new Date().toISOString()), status: 'claiming' }]), noBots, keys(0)],
     allKeys: [list(here.map((c) => raw(c))), keys(3)],
     // The realm holds a computer in a state that needs a look (ember failed) and a running computer's Bot waits at a
     // gate: Needs you names both.

@@ -1,5 +1,5 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                               [Use with your agent]   Browse market
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Computers                               [Use with your agent]   Rent a server
  Your servers and subscriptions, and how many computers run on each.
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
@@ -12,13 +12,13 @@
    Plan limit of 8 computers                                                 ░█
    ● Payment overdue                                                         ░█
    Unpaid since Oct 20, 2026 · $12.00/mo                                     ░█
-   L Large · Singapore · 8 vCPU · 32 GB · …200a › · Paid plan                ░█
-   320 GB disk                                                               ░▀
-   0 computers ›                                                             ░
-   Plan limit of 8 computers                                                 ░
-   ● Active                                                                  ░
-   Renews Dec 10, 2026                                                       ░
- 1–24 of 63 ‹ ›
+   AI USE                                                                    ░█
+   AI use wasn't read for this server.                                       ░█
+ 1–24 of 63 ‹ ›                                                               █
 
  Questions
+ ▸ What does a new computer come with?
+ ▸ What are realms and projects?
+ ▸ What does First project mean?
+ ▸ How do I let somebody else use a computer?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

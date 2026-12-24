@@ -221,6 +221,11 @@ export function keyStateOf(k: Pick<LinkKey, 'enabled' | 'expiresAt'>, now: numbe
   return k.enabled ? 'active' : 'paused';
 }
 
+/** The keys with full access nobody has decided about: made before a key could be limited. An expired key opens nothing, so it
+ *  is not counted; a paused one is (Resume opens it again). */
+export const undecidedKeys = <K extends Pick<LinkKey, 'enabled' | 'expiresAt' | 'access' | 'accessChosen'>>(keys: readonly K[], now: number): K[] =>
+  keys.filter((k) => k.access === 'full' && k.accessChosen === false && keyStateOf(k, now) !== 'expired');
+
 // ── limits ─────────────────────────────────────────────────────────────
 
 export type LimitName = 'key_rpm' | 'bot_rpm' | 'key_concurrency' | 'bot_concurrency';

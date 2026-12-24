@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    H hoody-agent auto 7f3a                 All realms      No end date      ● Active         ⋯
  Tunnels               │      Full · Agent sign-in · Can make keys
  Notes                 │    P projects-admin                        All realms      No end date      ● Active         ⋯
- AI                    │      8 of 44 rights
+ AI    Waiting for you │      8 of 44 rights
  VMs                   │    S sdk-readonly                          All realms      Nov 20, 2026     ● Active         ⋯
                        │      Read only
                        │

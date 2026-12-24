@@ -24,4 +24,8 @@ describe('Sections in a Stack', () => {
   it('the step it completes is the one Sections outside a Stack already use', () => {
     expect(anatomy).toMatch(/\.section \+ \.section \{\s*margin-block-start: var\(--gap-between-sections\);/);
   });
+
+  it('a page\'s own box with a gap (data-section-gap) keeps its gap alone', () => {
+    expect(anatomy).toMatch(/\[data-section-gap\] > \.section \+ \.section \{\s*margin-block-start: 0;/);
+  });
 });

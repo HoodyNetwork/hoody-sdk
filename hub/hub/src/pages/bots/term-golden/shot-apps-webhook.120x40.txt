@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │                             │   └────�
  Logs                  │                             │   │ Telegram sends this bot's messages to a webhook, so this │
  Tunnels               │                             │   │ app can't read them.                                     │
  Notes                 │                             │   │ ──────────────────────────────────────────────────────── │
- AI                    │                             │   │ The old address stops getting the bot's messages.        │
+ AI    Waiting for you │                             │   │ The old address stops getting the bot's messages.        │
  VMs                   │                             │   │  Remove the webhook                                      │
                        │                             │   └──────────────────────────────────────────────────────────┘
                        │                             │    2  Connect the app
@@ -27,12 +27,12 @@ On atlas ▾             │                             │   └────�
 Account                │                             │
  Plans & Billing       │                             │   ────────────────────────────────────────────────────────────
  Referrals             │                             │
- Keys and tokens       │                             │   Bot token                       [Replace]
- API                   │                             │   Replace it when you make a new
- Notifications      26 │                             │   one in the app.
+ Keys and tokens       │                             │   Bot token                                         [Replace]
+ API                   │                             │   Replace it when you make a new one in the app.
+ Notifications      26 │                             │
  Account               │                             │
                        │                             │
- + Rent servers        │                             │
+ + Rent servers        │
  Guide                 │
  Support             2 │
                        │

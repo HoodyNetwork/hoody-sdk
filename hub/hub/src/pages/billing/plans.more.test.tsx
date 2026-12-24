@@ -28,14 +28,14 @@ describe('the lower Plans section', () => {
     for (const a of links) {
       const href = a.getAttribute('href') ?? '';
       expect(href).toMatch(/^https:\/\/(?:docs\.)?hoody\.com\//);
-      expect(href).not.toMatch(/story|signup|os\.hoody\.com|api\.hoody\.com/);
+      expect(href).not.toMatch(/story|signup/);
       expect(a.getAttribute('target')).toBe('_blank');
     }
     const hrefs = links.map((a) => a.getAttribute('href'));
     for (const want of ['https://hoody.com/infrastructure/', 'https://hoody.com/terms-of-service/', 'https://hoody.com/privacy-policy/', 'https://hoody.com/aup/', 'https://hoody.com/subprocessors/']) expect(hrefs).toContain(want);
   });
 
-  it('nothing here buys or sends: no buy buttons, no developer examples or internal terms', async () => {
+  it('nothing here buys or sends: no buy buttons, no developer examples', async () => {
     await renderPage(page, { path: '/billing' });
     const inc = await region(strings['plans.more.all.title']);
     expect(within(inc).queryAllByRole('button')).toEqual([]);

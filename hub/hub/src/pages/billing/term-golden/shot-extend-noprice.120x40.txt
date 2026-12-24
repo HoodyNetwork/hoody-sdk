@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
@@ -15,8 +15,8 @@ On atlas ▾             │ │ · Extension price unavailable                 
  Scripts               │ │   [Open Support]                                                   │                      │█
  Logs                  │ │                                                                    │6                     │█
  Tunnels               │ │                                                            [Close] │                      │█
- Notes                 │ └────────────────────────────────────────────────────────────────────┘enewals               │
- AI                    │                                                 └───────────────────────────────────────────┘
+ Notes                 │ └────────────────────────────────────────────────────────────────────┘enewals               │▀
+ AI    Waiting for you │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
  VMs                   │
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
                        │  │  GitHub bonus                                                                            │
@@ -27,11 +27,11 @@ On atlas ▾             │ │ · Extension price unavailable                 
 Account                │
 ▌Plans & Billing       │
  Referrals             │  Your servers
- Keys and tokens       │  Dedicated servers don’t auto-renew. Choose Extend rental before the end date to pay from
- API                   │  your wallet. Adding funds alone won’t extend it. Turning on plan auto-renew is free. At
- Notifications      26 │  renewal we use referral credit, then your wallet balance. If it’s off or funds run short,
- Account               │  the server stops.
-                       │  What happens when auto-renew is off
+ Keys and tokens       │  Bare-metal servers end on the date shown unless you choose Extend rental. Adding funds alone
+ API                   │  doesn't extend them. Auto-renew is free to turn on. With it on, a plan renews from your
+ Notifications      26 │  wallet, never your card. If it is off or the balance is too low, the server stops on the
+ Account               │  date shown.
+                       │  How to cancel a server
  + Rent servers        │
  Guide                 │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
  Support             2 │

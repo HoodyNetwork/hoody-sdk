@@ -1,22 +1,22 @@
- ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
  Order status  ✗ Failing                                                    [⋯]
  /orders/:id  ·  atlas
-
   Overview   Code   Test   Settings
  ──────────────────━━━━━━──────────────────────────────────────────────────────
-
-  ▷ Send  ● Passed · 200 41 ms
-                                                                              ▄
+ Method  Address
+ │ GET ▾ │ /orders/hub-probe
+                                                                              █
+  ▷ Send  ● Passed · 200 41 ms                                                █
+                                                                              █
  Test name                                                                    █
  │ ____________________________________________________________ [Save as test]█
  Enter a test name to save this request.                                      █
                                                                               █
                                                                               █
- Answer                                                                       █
- ● Passed · 200 41 ms                                                         ▀
- Content type         application/json   Size                             30 B
- ─────────────────────────────────────   ─────────────────────────────────────
+ Answer
+ ● Passed · 200 41 ms
+ Content type  application/json          Size          30 B
  ▸ Headers (2)
  [▾ Hide body]
  ──────────────────────────────────────────────────────────────────────────────

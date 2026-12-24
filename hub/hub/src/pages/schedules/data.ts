@@ -1,12 +1,12 @@
 // The schedules page's data: its routes, queries and mutations, declared in one place.
 // Under the fixture transport (hub:dev, hub:shots, tests) the hooks read and write through core's pageFixtures; live, they
 // call the computer's own endpoints (live.ts, live-act.ts), with the same names and types.
-import { api, capture, fixtureModeActive, hostEnv, recordOrEmpty, useCore, useCurrentComputer, version, pageFixtures } from '@core';
+import { api, capture, fixtureModeActive, hostEnv, recordOrEmpty, useCore, useCurrentComputer, version, pageFixtures, type ComputerStanding } from '@core';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useShellData } from '@kit';
 import type { OutcomeKind } from '@kit';
 import { type Call, loadSchedules } from './live';
-import { type Act, type RawSchedules, type SchedRow, tookMs } from './logic';
+import { type Act, needsSignIn, type RawSchedules, type SchedRow, tookMs } from './logic';
 import { liveAct, liveDismiss, liveDismissSave, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
 
 export { routes } from './routes';
@@ -18,6 +18,8 @@ export interface Computer {
   name: string;
   /** 'running' | 'stopped' | ... as the platform reports it. */
   status: string;
+  /** How it stands (core computerStanding) when the shell's list says; else it is read from `status`. */
+  lifecycle?: ComputerStanding;
   /** IANA name of the computer's time zone when known. */
   tz?: string;
 }
@@ -61,9 +63,10 @@ function useComputerLive(): ComputerRead {
   // transport with fixtures compiled in (a terminal live mount, tests) never names a fixture computer.
   const name = row ? row.name : '';
   const status = row && row.running === false ? 'stopped' : 'running';
+  const lifecycle = row?.lifecycle;
   // The same computer, name and state give the same object on every render: the page's sign-in box keys on it, and a new
   // object each render re-ran the agent's sign-in reads on every poll and every change (AgentSignIn agentReplaceOffer).
-  const data = useMemo<Computer | null>(() => (id === null ? null : { name, status }), [id, name, status]);
+  const data = useMemo<Computer | null>(() => (id === null ? null : { name, status, ...(lifecycle ? { lifecycle } : {}) }), [id, name, status, lifecycle]);
   if (id === null) {
     const read = shell.computersRead;
     return { data: null, ...(read ? { read } : {}), ...(read && shell.retryComputers ? { retry: shell.retryComputers } : {}) };
@@ -166,6 +169,8 @@ export interface HistoryRun {
   tookMs?: number | null;
   /** The run's output, when the kit kept it. */
   output?: string;
+  /** The `hoody` command of this run had no login: said in words, because a command's output is not kept. */
+  needsSignIn?: boolean;
 }
 
 /** Past runs of the selected schedule, newest first. */
@@ -243,6 +248,7 @@ export async function readHistory(row: SchedRow, target: ReturnType<typeof useCu
         result: x.status === 'running' ? 'running' : x.status === 'lost' ? 'lost' : x.exit_code === 0 ? 'ok' : 'failed',
         exit: typeof x.exit_code === 'number' ? x.exit_code : null,
         tookMs: tookMs(num(x.started_at), num(x.finished_at)),
+        ...(needsSignIn(row, x.exit_code) ? { needsSignIn: true } : {}),
       })),
     };
   }

@@ -13,6 +13,8 @@ for (const [cols, rows] of [[80, 24], [80, 40], [120, 40]] as const) {
     s = await renderPage({ page: 'bots', fx: 'idle', cols, rows, path: '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&settings=guardrails' });
     let frame = await s.settle();
     for (let i = 0; i < 20 && !frame.includes(strings['guard.mode']); i++) { await pause(250); frame = await s.settle(); }
+    // At 80x24 the list of sections and the group's own words fill the drawer: the row stands further down.
+    for (let i = 0; i < 6 && !frame.includes(`(•) ${strings['guard.mode.strict']}`); i++) { await s.keys.press('pagedown'); frame = await s.settle(); }
     const row = frame.split('\n').find((l) => l.includes(strings['guard.mode.strict']));
     expect(row, frame).toBeDefined();
     expect(row).toContain(`(•) ${strings['guard.mode.strict']}`);

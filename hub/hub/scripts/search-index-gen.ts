@@ -89,6 +89,14 @@ export interface Hosts {
 
 const LISTED: Hosts = { hosts: HOSTS, tabHosts: TAB_HOSTS };
 
+/** The build flags a section may sit under, as `...(__HUB_X__ ? [{ id: …, title: … }] : [])`. A section under a flag
+ *  that is off is not drawn, so it is no place in Jump to: it is left out. The plugin passes the build's own values
+ *  (vite.config.mts, the same as its `define`); the default is every flag off. */
+export const SECTION_FLAGS = ['__HUB_DESIGNER__'] as const;
+export type SectionFlag = (typeof SECTION_FLAGS)[number];
+export type SectionFlags = Readonly<Record<SectionFlag, boolean>>;
+export const FLAGS_OFF: SectionFlags = { __HUB_DESIGNER__: false };
+
 const STOP = new Set(
   ('the a an and or of to in on for with by is are be it its this that you your can at as from not no if when then ' +
     'than so do does any all one each what which who how there here will was has have more only also into out up').split(' '),
@@ -338,13 +346,10 @@ function kitNames(src: string): Set<string> {
   return out;
 }
 
-/** Row labels that name the section's one row by its state (the Password row reads "Password set" or "No password
- *  set" on the web): read as the section itself, like a row named as its section, so Jump to holds one place for it.
- *  `<file>|<key>`; a listed label that no row draws fails. */
-export const STATE_LABELS: ReadonlySet<string> = new Set([
-  'pages/account/parts/PasswordSection.tsx|pw.setStatus',
-  'pages/account/parts/PasswordSection.tsx|pw.noneStatus',
-]);
+/** Row labels that name the section's one row by its state ("Password set" for the Password row): read as the section
+ *  itself, like a row named as its section, so Jump to holds one place for it. `<file>|<key>`; a listed label that no
+ *  row draws fails. None today: a row's name stays the same and its state has its own column. */
+export const STATE_LABELS: ReadonlySet<string> = new Set<string>([]);
 
 /** The STATE_LABELS entries read while the index in hand was built. */
 let statesSeen = new Set<string>();
@@ -413,6 +418,14 @@ function rowsOf(host: Source, span: string, read: Read, cache: Map<string, Sourc
         else if (/^[\w.]+(?:\[\w+\])?\.label$/.test(expr)) rowList(s, 'ItemList', expr);
       }
     }
+    // The kinds of notice (Notifications › Get notified) stand in the page's own list: its rows take their labels from a
+    // row list, as an ItemList's titles do.
+    for (const m of text.matchAll(/<KindLines\b/g)) {
+      const rows = propExpr(tagText(text, m.index), 'rows') ?? fail(`${s.rel}: a KindLines without rows`);
+      const labels = [...constExpr(s.src, rows).matchAll(/\blabel:\s*([^,}]+?)\s*(?=[,}]|$)/g)].map((l) => l[1]!);
+      if (labels.length !== 1 || !/^[\w.]+(?:\[\w+\])?\.label$/.test(labels[0]!)) fail(`${s.rel}: KindLines rows need one label, taken from a row list`);
+      rowList(s, 'KindLines', labels[0]!);
+    }
     if (depth === 3) return;
     for (const m of text.matchAll(/<([A-Z]\w*)\b/g)) {
       const base = s.imports.get(m[1]!);
@@ -451,7 +464,43 @@ function statementEnd(src: string, at: number): number {
 
 const hostOf = (h: Hosts, rel: string, what: string): string => h.hosts[rel] ?? fail(`${rel} draws ${what}: add where it is shown to HOSTS`);
 
-function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>, page: string, out: DeepEntry[]): void {
+/** `s` with its comments blanked (same length), strings and template text left as they are: a `//` inside a string
+ *  ('https://…') is not a comment. */
+export function blankComments(s: string): string {
+  let out = '';
+  let q: string | null = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (q) {
+      out += c;
+      if (c === '\\') { out += s[i + 1] ?? ''; i++; } else if (c === q) q = null;
+    } else if (c === '"' || c === "'" || c === '`') { q = c; out += c; }
+    else if (c === '/' && s[i + 1] === '/') { const e = s.indexOf('\n', i); const end = e < 0 ? s.length : e; out += ' '.repeat(end - i); i = end - 1; }
+    else if (c === '/' && s[i + 1] === '*') { const e = s.indexOf('*/', i + 2); const end = e < 0 ? s.length : e + 2; out += s.slice(i, end).replace(/[^\n]/g, ' '); i = end - 1; }
+    else out += c;
+  }
+  return out;
+}
+
+/** The build flag the section object at `at` (ending at `end`) sits under (`...(__HUB_X__ ? [` right before it), or
+ *  null. A build flag in any other shape between the previous element and the section (negated, combined, a flag not
+ *  in SECTION_FLAGS) fails, and so does a flagged spread holding more than this one section (the next one's text
+ *  after this one's `}` holds no flag, so it would be indexed while the flag keeps it from being drawn). */
+function flagOf(src: string, at: number, end: number, id: string, rel: string): SectionFlag | null {
+  // The whole text before the section, comments blanked: no fixed look-behind, so a long comment between the flag and
+  // the section cannot hide the flag.
+  const before = blankComments(src.slice(0, at));
+  const tail = before.slice(Math.max(before.lastIndexOf('}'), before.lastIndexOf(']')) + 1);
+  if (!/__HUB_[A-Z_]+__/.test(tail)) return null;
+  const m = /\(\s*(__HUB_[A-Z_]+__)\s*\?\s*\[\s*$/.exec(tail);
+  if (!m) return fail(`${rel}: section "${id}" sits under a build flag in a shape this script does not read (write \`...(__HUB_X__ ? [{ … }] : [])\`)`);
+  const after = blankComments(src.slice(end, end + 200));
+  if (!/^\s*,?\s*\]/.test(after)) return fail(`${rel}: section "${id}" shares its build-flag spread with another element (one section per \`...(__HUB_X__ ? [{ … }] : [])\`)`);
+  const flag = m[1]!;
+  return (SECTION_FLAGS as readonly string[]).includes(flag) ? (flag as SectionFlag) : fail(`${rel}: section "${id}" sits under ${flag}, which is not in SECTION_FLAGS`);
+}
+
+function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>, page: string, out: DeepEntry[], flags: SectionFlags): void {
   if (h.hosts[rel] === null) return;
   const tail = hostOf(h, rel, 'a SettingsPage');
   const s = loadSource(rel, read, cache);
@@ -461,6 +510,8 @@ function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>,
   for (const m of s.src.matchAll(rx)) {
     const end = groupEnd(s.src, m.index);
     spans.push([m.index, end]);
+    const flag = flagOf(s.src, m.index, end, m[1]!, rel);
+    if (flag !== null && !flags[flag]) continue;
     const title = keyText(s, m[2]!, m[3]!, `section ${m[1]}`);
     const to = `${tail}${tail.includes('?') ? '&' : '?'}section=${m[1]}`;
     const span = s.src.slice(m.index, end);
@@ -580,8 +631,9 @@ export function pageFiles(): string[] {
   return out.sort();
 }
 
-/** The deep index of the pages in `files` (paths relative to src), read through `read`. */
-export function searchIndex(files: readonly string[], read: Read, h: Hosts = LISTED): DeepEntry[] {
+/** The deep index of the pages in `files` (paths relative to src), read through `read`, for a build whose section
+ *  flags are `flags`. */
+export function searchIndex(files: readonly string[], read: Read, h: Hosts = LISTED, flags: SectionFlags = FLAGS_OFF): DeepEntry[] {
   const cache = new Map<string, Source>();
   const out: DeepEntry[] = [];
   const pages = [...new Set(files.filter((f) => /^pages\/[^/]+\/page\.ts$/.test(f)).map((f) => f.split('/')[1]!))].sort();
@@ -590,7 +642,7 @@ export function searchIndex(files: readonly string[], read: Read, h: Hosts = LIS
     refs = new Map();
     for (const rel of files.filter((f) => f.startsWith(`pages/${page}/`))) {
       const src = read(rel) ?? '';
-      if (/<SettingsPage\b/.test(src)) sections(h, rel, read, cache, page, out);
+      if (/<SettingsPage\b/.test(src)) sections(h, rel, read, cache, page, out, flags);
       if (/<Tabs\b/.test(src) || (rel in h.tabHosts && /\bPageViews\b/.test(src))) tabs(h, rel, read, cache, page, out);
     }
     faq(h, page, files, read, cache, out);

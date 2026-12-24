@@ -94,6 +94,19 @@ describe('SettingGroup: groups and stacked rows', () => {
     expect(groupRuleProblems(REAL)).toEqual([]);
   });
 
+  it('on a surface a titled group is a part: its title on the band as wide as the surface, no second line above', () => {
+    const band = decls(REAL, '[data-parts] .wrap > [data-hub-heading]::before');
+    expect(band.background).toBe('var(--hx-sec-bg)');
+    expect(band['inset-inline']).toBe('calc(-1 * var(--part-bleed, var(--sp-2)))');
+    expect(band.display).toBe('var(--part-band, block)');
+    expect(decls(REAL, '[data-parts] :not(:first-child).wrap:has(> [data-hub-heading])')['border-block-start']).toBe('0');
+    expect(strip(REAL)).toMatch(/:is\(\[data-parts\]:not\(\[data-flush\]\), \[data-parts\] \[role=tabpanel\]\) > \.wrap:first-child > \[data-hub-heading\],[^{}]*\{\s*--part-band: none;/);
+  });
+
+  it('a field group where no row has an action keeps no action track, so its fields end where its lines do', () => {
+    expect(decls(REAL, '.fieldWrap:not([data-stack]) > .field:not(:has(> .row > .action))')['grid-template-columns']).toBe('minmax(0, 1fr) minmax(0, var(--setting-field-w))');
+  });
+
   it('a stacked row with no actions gives its value the whole row', () => {
     expect(stackedValueProblems(REAL)).toEqual([]);
   });

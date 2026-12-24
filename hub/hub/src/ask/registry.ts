@@ -239,9 +239,10 @@ hostEnv().onExternalChange((_area, key) => {
 /** A conversation named by its reference: the computer's handle, the realm it is bound to and its session id. */
 export interface ConvRef { computer: string; realm: string; sid: string }
 
-/** Forgets the registry state for a single conversation. */
-export function forgetConversation(account: string, ref: ConvRef): void {
-  const id = directory?.resolve(ref.computer)?.id ?? [...handles].find(([, h]) => h === ref.computer)?.[0];
+/** Forgets the registry state for a single conversation. `at`: its computer's id where the caller knows it; the name alone can be
+ *  another computer's by now. */
+export function forgetConversation(account: string, ref: ConvRef, at?: string): void {
+  const id = at ?? directory?.resolve(ref.computer)?.id ?? [...handles].find(([, h]) => h === ref.computer)?.[0];
   if (id) conversations.forget(account, id, ref.realm, ref.sid);
 }
 export interface RefHandle {
@@ -316,7 +317,9 @@ export function openRef(account: string, ref: ConvRef, at?: { project: string; i
   migrateNow();
   // The chat is opened: a note that it was left running (core chat-attention) goes.
   clearChatNote(account, { computer: c.id, realm: ref.realm, sid: ref.sid });
-  const k = JSON.stringify([account, ref.computer, ref.realm, ref.sid]);
+  // Keyed by the computer's id as well as its handle: a computer made again under the same name, whose id ends the same,
+  // shares the handle but never the engine (the old one's engine would read and send to the old computer).
+  const k = JSON.stringify([account, ref.computer, c.id, ref.realm, ref.sid]);
   let e = pinned.get(k);
   while (e && (e.eng.getSnapshot().phase === 'ended' || !e.eng.checkAlive())) {
     // checkAlive() ends the engine, and that publishes: a listener may already have replaced this entry (a reentrant openRef). The
@@ -754,6 +757,29 @@ function seedBeats(k: FixtureChatSeed['script']): Beat[] {
   if (k === 'working') return [scripts.dashboard[0] as Beat, scripts.dashboard[1] as Beat, { k: 'hold' }];
   return scripts.dashboard;
 }
+/** The chat `s-today` after its agent saved a workflow and started it, the run at one moment: in a command step, in an agent step that
+ *  uses a tool, that writes text or that asks to approve. The run is a turn of its own, without a message, as the agent plays it. */
+function flowSeed(name: string, at: 'command' | 'tool' | 'text' | 'asks'): FakeOptions['seed'] {
+  const ev = (type: string, data: Record<string, unknown>): Beat => ({ k: 'event', type, data });
+  const { ask, said, found, command } = scripts.flow;
+  const moment: Beat[] = at === 'tool' ? [ev('tool_call', { tool_id: 'flow-1', name: 'bash', summary: command, arguments: { command } })]
+    : at === 'text' ? [ev('stream_chunk', { text: found })]
+    : at === 'asks' ? [{ k: 'confirm', tool: 'bash', params: { command: 'npm publish' }, risk: 'exec' }]
+    : [];
+  return [{ sid: 's-today', turns: [
+    { text: ask, script: [
+      { k: 'tool', name: 'upsert_workflow', summary: name, input: { name }, output: 'saved' },
+      { k: 'tool', name: 'run_workflow', summary: name, input: { name }, output: 'started' },
+      { k: 'text', text: said }] },
+    { text: '', script: [
+      ev('workflow_start', { workflow_name: name, total_steps: 3, run_id: 'run-release' }),
+      ev('workflow_step_start', { step_id: 'lint', step_idx: 1, total: 0, depth: 0 }),
+      ev('stream_chunk', { text: '> eslint .\n0 problems\n' }),
+      ev('workflow_step_done', { step_id: 'lint', step_idx: 1, total: 0, success: true, command: 'npm run lint', bash_output: '0 problems' }),
+      ev('workflow_step_start', { step_id: 'test', step_idx: 2, total: 0, depth: 0 }),
+      ...moment, { k: 'hold' }] },
+  ] }, ...scripts.seed];
+}
 // Built on call, never at module load, so a production build (no fixtures) drops the fake and its scripts.
 /** A fixture agent that can replace another account's sign-in: the fake's default capabilities plus replace_dead_login. */
 const REPLACE_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'replace_dead_login'];
@@ -764,6 +790,15 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
   // The approval with auto-approval off by the agent's policy (Strict): a new chat's first send cannot arm it, so the card shows
   // in the app (`approval` alone is auto-approved on a new chat, ask/engine AUTO_DEFAULT).
   approvalStrict: { strictApproval: true, script: [scripts.approval] },
+  // The same with the chat's approvals held by another window, and a helper that asks for an approval and a question at once.
+  approvalElsewhere: { strictApproval: true, approvalsTaken: true, script: [scripts.approval] },
+  helperAsks: { script: [[...scripts.helperAsks, hold]] },
+  // A workflow that runs in the chat s-today, at each moment of it, and one whose name is longer than the line.
+  flowCommand: { seed: flowSeed('nightly-check', 'command') },
+  flowTool: { seed: flowSeed('nightly-check', 'tool') },
+  flowText: { seed: flowSeed('nightly-check', 'text') },
+  flowAsks: { seed: flowSeed('nightly-check', 'asks') },
+  flowLong: { seed: flowSeed('quarterly-accounts-reconciliation-and-report-for-every-shop', 'tool') },
   // Hostile agent output: terminal escapes (clear screen, cursor moves, a hyperlink and a clipboard write),
   // bidi overrides and a hand-drawn look-alike of the approval card, then a real approval. The transcript must show the
   // look-alike as inert text and the real card only in the approvals area.

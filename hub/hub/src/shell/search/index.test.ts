@@ -2,11 +2,12 @@
 // URL-kept tab and FAQ question is in it, and the reader fails closed on anything it cannot read.
 import { describe, expect, it } from 'vitest';
 import { DEEP } from 'virtual:hub-search-index';
-import { checkHosts, HOSTS, pageFiles, readSrc, searchIndex, searchIndexModule, TAB_HOSTS, wordsOf } from '../../../scripts/search-index-gen';
+import { checkHosts, HOSTS, pageFiles, readSrc, searchIndex, searchIndexModule, SECTION_FLAGS, TAB_HOSTS, wordsOf } from '../../../scripts/search-index-gen';
 import { prepare, search } from './match';
 
 const files = pageFiles();
 const index = searchIndex(files, readSrc);
+const indexFlagsOn = searchIndex(files, readSrc, undefined, Object.fromEntries(SECTION_FLAGS.map((f) => [f, true])) as Record<(typeof SECTION_FLAGS)[number], boolean>);
 
 describe('the deep index of the pages', () => {
   it('is what the palette loads (the virtual module reads the same sources)', () => {
@@ -15,9 +16,10 @@ describe('the deep index of the pages', () => {
 
   it('finds the passcode lock and lands on its section', () => {
     expect(index).toContainEqual(expect.objectContaining({ page: 'account', kind: 'section', label: 'Passcode lock', to: '?section=passcode' }));
-    expect(index.filter((e) => e.kind === 'setting' && e.under === 'Passcode lock').length).toBeGreaterThan(0);
+    // Its row is named as the section in every state, so there is one place for it, not one for each state.
+    expect(index.filter((e) => e.page === 'account' && e.to === '?section=passcode')).toHaveLength(1);
     // Both texts of a conditional help (LockSection: t(on.onLeave ? 'lock.onBodyLeave' : 'lock.onBody', …)) are words.
-    expect(index.find((e) => e.label === 'Passcode on')?.words).toMatch(/\bleave\b|\bleaves\b/);
+    expect(index.find((e) => e.label === 'Passcode lock')?.words).toMatch(/\bleave\b|\bleaves\b/);
   });
 
   it('holds the rows of every row kind: SettingSwitch, row lists and ItemList rows (a drop fails here)', () => {
@@ -57,10 +59,11 @@ describe('the deep index of the pages', () => {
       // A file drawn for one item only (null) is no place; the reader case below pins that it lists nothing.
       if (tail === null) continue;
       expect(tail, rel).toBeDefined();
-      // Every object with an id and a content is a section (the reader also refuses one it could not read).
+      // Every object with an id and a content is a section (the reader also refuses one it could not read). A section
+      // under a build flag is read with its flag on (sectionFlags.test.ts: left out while it is off).
       const ids = [...src.matchAll(/\{\s*id:\s*'([a-z0-9-]+)',(?:(?!\{\s*id:)[\s\S]){0,400}?\bcontent:/g)].map((m) => m[1]);
       expect(ids.length, rel).toBeGreaterThan(0);
-      for (const id of ids) expect(index.some((e) => e.page === page && e.kind === 'section' && e.to === `${tail}?section=${id}`), `${rel} ${id}`).toBe(true);
+      for (const id of ids) expect(indexFlagsOn.some((e) => e.page === page && e.kind === 'section' && e.to === `${tail}?section=${id}`), `${rel} ${id}`).toBe(true);
     }
   });
 

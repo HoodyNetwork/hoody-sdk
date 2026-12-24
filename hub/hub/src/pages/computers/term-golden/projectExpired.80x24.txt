@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Computers                               [Use with your agent]   + New project
  Projects group your computers. Each computer is in one project.
   Computers   Servers   Projects
@@ -6,17 +6,17 @@
  ▸ How projects work  Group work by client and choose who has access.         █
  / Search projects                     3 projects  [↻ Refresh]  More actions ▾█
  ▌ █ Acme storefront›                                                        ⋯█
-   █   Acme client · 3 computers › · Only you · No access rules               █
+   █   Acme client · 3 computers › · Only you · No project rules              █
    █ Experiments›                                                            ⋯█
-   █   Lab · 2 computers › · Only you · No access rules                       █
+   █   Lab · 2 computers › · Only you · No project rules                      █
    █ Home base›  First project                                               ⋯█
-   █   Personal · 1 computer › · Only you · Access rules                      █
+   █   Personal · 1 computer › · Only you · Project rules set                 █
                                                                               █
  Questions                                                                    █
  ▸ What does a new computer come with?                                        █
  ▸ What are realms and projects?                                              █
  ▸ What does First project mean?                                              █
- ▸ How do People and Access rules work together?                              █
+ ▸ How do I let somebody else use a computer?                                 █
  ▸ What can I do in a project shared with me?                                 ▀
  ▸ Why is a project marked “Not in this realm”?
  ▸ Who can open my computer's programs?

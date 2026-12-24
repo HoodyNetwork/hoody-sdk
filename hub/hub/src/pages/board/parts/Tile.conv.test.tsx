@@ -143,6 +143,16 @@ describe('a conversation tile: what it is', () => {
     expect(own.url).toBe(convTileUrl('https://file.example', REF));
   });
 
+  it("a link with the end of its computer's id means that computer only: never a second one with its name and last four characters", () => {
+    const twin = 'd1a7159999999999999900a1';
+    const own = { ...REF, idEnd: ID.slice(-12) };
+    expect(info('running', { computers: [comp('running', twin), comp('running')] }, own).computer?.id).toBe(ID);
+    expect(info('running', { computers: [comp('running', twin)] }, own)).toMatchObject({ state: 'gone', computer: null });
+    // A link from before: neither of two, and the only one there is.
+    expect(info('running', { computers: [comp('running', twin), comp('running')] }).computer).toBeNull();
+    expect(info('running', { computers: [comp('running', twin)] }).computer?.id).toBe(twin);
+  });
+
   it("takes its computer's state; a handle no row names is gone from a whole list, unknown from a partial or failed one", () => {
     expect(info('stopped').state).toBe('stopped');
     expect(info('running', { computers: [comp('running', ID2)] })).toMatchObject({ state: 'gone', computer: null });
@@ -153,7 +163,23 @@ describe('a conversation tile: what it is', () => {
 
   it('two rows with the same handle name none (never a guess)', () => {
     const twin = computerOf({ id: 'ffffffffffffffffffff00a1', name: 'atlas', status: 'running', project_id: 'p2', server_name: 'n1' })!;
-    expect(info('running', { computers: [comp('running'), twin] }).computer).toBeNull();
+    const two = info('running', { computers: [comp('running'), twin] });
+    expect(two).toMatchObject({ state: 'gone', computer: null, why: 'unsure' });
+    // Said as it is, never "deleted, or moved".
+    render(<Tile {...props(two)} />);
+    expect(screen.getByText(S['tile.unsureTitle']!)).toBeInTheDocument();
+    expect(screen.queryByText(S['tile.goneBody']!)).toBeNull();
+  });
+
+  it('a tile from before takes its one row only from a whole list; one that names its computer needs no whole list, and says when it was renamed', () => {
+    const own = { ...REF, idEnd: ID.slice(-12) };
+    expect(info('running', { complete: false })).toMatchObject({ state: 'gone', computer: null, why: 'unsure' });
+    expect(info('running', { complete: false }, own)).toMatchObject({ state: 'live', computer: { id: ID } });
+    const now = computerOf({ id: ID, name: 'atlas-v2', status: 'running', project_id: 'p1', server_name: 'n12' })!;
+    const renamed = info('running', { computers: [now] }, own);
+    expect(renamed).toMatchObject({ state: 'gone', computer: null, why: 'renamed' });
+    render(<Tile {...props(renamed)} />);
+    expect(screen.getByText(S['tile.renamedTitle']!)).toBeInTheDocument();
   });
 });
 
@@ -168,6 +194,8 @@ describe('a conversation tile: the native body', () => {
     expect(screen.queryByText(/Reading only/)).toBeNull();
     // Text only in the tile: no add-files button (files are added in AI).
     expect(screen.queryByRole('button', { name: /attach|add file/i })).toBeNull();
+    // Automatic review is said and switched in the full chat only.
+    expect(screen.queryByRole('button', { name: /automatic review/i })).toBeNull();
     expect(fp.opened.map((o) => o.ref)).toEqual([REF]);
   });
 
@@ -323,9 +351,14 @@ describe('a conversation tile: keyboard ownership', () => {
     expect(fp.decide).not.toHaveBeenCalled();
     const second = document.getElementById('tile-s2')!;
     expect(within(second).getAllByText(C['conv.needs']!).length).toBeGreaterThan(0);
-    // The second tile's own card: Y there decides g2, on s2, and nothing else.
+    // The second tile's own card: Y on its Copy decides nothing; on its Allow once it decides g2, on s2, and nothing else.
     const card = second.querySelector<HTMLElement>('[data-gate-wrap]')!;
-    fireEvent.keyDown(within(card).getAllByRole('button')[0]!, { key: 'y' });
+    const allow = within(card).getByRole('button', { name: new RegExp(`^${KS['agent.allowOnce']}`) });
+    const first2 = within(card).getAllByRole('button')[0]!;
+    expect(first2).not.toBe(allow);
+    fireEvent.keyDown(first2, { key: 'y' });
+    expect(fp.decide).not.toHaveBeenCalled();
+    fireEvent.keyDown(allow, { key: 'y' });
     expect(fp.decide).toHaveBeenCalledTimes(1);
     expect(fp.decide.mock.calls[0]![0]).toBe('s2');
     expect(fp.decide.mock.calls[0]![1]).toMatchObject({ id: 'g2' });
@@ -563,7 +596,7 @@ describe('a conversation tile: the composer', () => {
     await act(async () => { fp.sends[0]!.answer({ k: 'unknown' }); await Promise.resolve(); });
     expect(screen.getByText(text('conv.send.unknown'))).toBeInTheDocument();
     // The record is the AI tab's (attemptTarget): the same chat there reads the same hold.
-    expect(attemptsOf(attemptTarget(fp.opened[0]!.account, REF.computer, REF.realm, REF.sid)).send).toEqual({ k: 'unknown' });
+    expect(attemptsOf(attemptTarget(fp.opened[0]!.account, ID, REF.realm, REF.sid)).send).toEqual({ k: 'unknown' });
     fireEvent.change(box, { target: { value: 'maybe' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(fp.sends).toHaveLength(1);
@@ -580,20 +613,21 @@ describe('a conversation tile: the composer', () => {
       </>,
     );
     fp.set(REF, snapOf([], 'running', facts, 't1'));
-    const stops = screen.getAllByRole('button', { name: 'Stop' });
+    const stops = screen.getAllByRole('button', { name: 'Stop reply' });
     expect(stops).toHaveLength(2);
+    for (const b of stops) expect(b.closest('[data-work-bar]'), 'at the end of the line that says what runs').not.toBeNull();
     fireEvent.click(stops[0]!);
     fireEvent.click(stops[1]!);
     expect(fp.stops).toHaveLength(1);
     fp.set(REF, snapOf([], 'running', idle));
-    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stop reply' })).toBeNull();
   });
 
   it('a Stop without an answer is said once: while the transcript says it (a stop line) the composer adds no note', async () => {
     render(<Tile {...props(info(), { inside: true })} />);
     const running = snapOf([], 'running', facts, 't1');
     fp.set(REF, running);
-    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop reply' }));
     await act(async () => { fp.stops[0]!.answer({ k: 'unknown' }); await Promise.resolve(); });
     expect(screen.getByText(text('conv.stop.unknown'))).toBeInTheDocument();
     const line = 'Stop may have gone through. The task still showed as running when it was last read.';
@@ -605,11 +639,24 @@ describe('a conversation tile: the composer', () => {
     expect(screen.getByText(text('conv.stop.unknown'))).toBeInTheDocument();
   });
 
+  it('a question that arrives while the person writes is not skipped by the first Enter: the text stays and the tile says so', () => {
+    render(<Tile {...props(info(), { inside: true })} />);
+    fp.set(REF, snapOf([], 'running', facts, 't1'));
+    const box = screen.getByRole('textbox');
+    fireEvent.change(box, { target: { value: 'and then' } });
+    const asked = { ...gate('q1'), gate: { kind: 'question' as const, question: 'Which day?', risk: '', options: ['Saturday'] } } as unknown as ReturnType<typeof gate>;
+    fp.set(REF, snapOf([asked], 'needs', { ...facts, gate: 'question', skipQuestion: 'next_step' }, 't1'));
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(fp.sends).toHaveLength(0);
+    expect(box).toHaveValue('and then');
+    expect(screen.getByText(KS['agent.heldQuestion']!)).toBeInTheDocument();
+  });
+
   it('no Stop while nothing runs; a waiting gate makes Send a follow-up, quiet', () => {
     render(<Tile {...props(info(), { inside: true })} />);
     fp.set(REF, snapOf([], 'running', idle));
-    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
-    act(() => setAttempts(attemptTarget(fp.opened[0]!.account, REF.computer, REF.realm, REF.sid), (x) => ({ ...x, draft: 'and then' })));
+    expect(screen.queryByRole('button', { name: 'Stop reply' })).toBeNull();
+    act(() => setAttempts(attemptTarget(fp.opened[0]!.account, ID, REF.realm, REF.sid), (x) => ({ ...x, draft: 'and then' })));
     fp.set(REF, snapOf([gate('g1')], 'needs', { ...facts, turn: false }));
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
     expect(fp.sends).toHaveLength(1);

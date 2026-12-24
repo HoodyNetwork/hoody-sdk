@@ -4,33 +4,33 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
- Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
  Vault                 │  ─────━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-On atlas ▾             │  │ At a glance                                                                               │
- Programs              │  │ [View access rules ›]                                                                     │
- Schedules             │  │ ✓Who can open Access rules apply                                                          │
- Scripts               │  │ Ports None open                                                                           │
- Logs                  │  │ Aliases 1                                                                                 │
- Tunnels               │  │ The access rule of atlas decides who can open its web addresses and aliases, the same for │
- Notes                 │  │ every port. Ports that are not web have no address.                                       │
- AI                    │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- VMs                   │
-                       │  ── Ports ────────────────────────────────────────────────────────────────────────────────────
+                       │  ── At a glance ────────────────────────────────────────────────────── [View access rules ›] ─
+On atlas ▾             │    ✓ Who can open  Access rules apply
+ Programs              │      Ports         None open
+ Schedules             │      Aliases       1
+ Scripts               │
+ Logs                  │    The access rule of atlas decides who can open its web addresses and aliases, the same for
+ Tunnels               │    every port. Ports that are not web have no address.
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │  ── Ports ────────────────────────────────────────────────────────────────────────────────────
                        │  Every port a program listens on; only web ports get an address on the
                        │  internet.
                        │  · Nothing is listening
-                       │    When a program opens a port it shows up here.
-                       │
+                       │    Ask the agent to make a website, or start a web
+                       │    server yourself, for example on port 3000. It
+                       │    shows up here.
 Account                │
- Plans & Billing       │  ── Aliases ─────────────────────────────────────────────────────────────────  Create alias  ─
- Referrals             │  Short addresses that point to a web port, under the same access rule as
- Keys and tokens       │  the computer.
- API                   │        shop                                                 Port 3000  [Use your own domain] ⋯
- Notifications      26 │        https://shop.example.test  ⧉ copy
- Account               │
+ Plans & Billing       │
+ Referrals             │  ── Aliases ─────────────────────────────────────────────────────────────────  Create alias  ─
+ Keys and tokens       │  Short addresses that point to a web port, under the same access rule as
+ API                   │  the computer.
+ Notifications      26 │        shop                                                 Port 3000  [Use your own domain] ⋯
+ Account               │        https://shop.example.test  [copy]
                        │
  + Rent servers        │
  Guide                 │

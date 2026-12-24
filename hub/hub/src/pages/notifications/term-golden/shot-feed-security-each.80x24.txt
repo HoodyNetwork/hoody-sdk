@@ -1,23 +1,23 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Notifications
  Messages about your account: computers, rentals, sign-in and keys.
   Inbox 11   Notices   Get notified
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  / Search               Filters ▾
- 11 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]
+ 16 notices  [Show oldest first]  [Mark all read (11)]  [↻ Refresh]
  View options ▾
- ▾ Needs you · 2 Mark all read                                                █
-  •   Computer failed                        14 minutes ago [Open Computers] ⋯█
+ ▾ Needs you · 2                                                              █
+  •   Computer failed                       14 minutes ago  [Open Computers] ⋯█
       ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try █
       restarting it from Computers in the Hub.                                █
-  •   Server rental expiring soon            2 hours ago      [Open Servers] ⋯█
-      ! Warning  Your rental of fra-7 (Frankfurt) ends in 3 days. Renew before█
+  •   Server rental expiring soon           2 hours ago       [Open Servers] ⋯█
+      ! Warning  Your rental of fra-7 (Frankfurt) ends in 3 days. Renew before░
       then to keep it running.                                                ░
  ▾ Today · 5                                                                  ░
-  •   Hoody SDK and CLI 1.0.2                22 minutes ago  [Release notes] ⋯░
+  •   Hoody SDK and CLI 1.0.2               22 minutes ago   [Release notes] ⋯░
        From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the   ░
       hoody command and the Hub in one package.                               ░
- ▌    API token created                      26 minutes ago    [Review tokens]░
+ ▌    API token created                     26 minutes ago       [Review keys]░
        Security   A new API token "ci-deploy" was created on your account. If ░
       you didn't make this change, revoke it right away under Keys and tokens ░
       in the Hub.                                                             ░

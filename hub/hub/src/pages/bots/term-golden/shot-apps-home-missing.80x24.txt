@@ -4,16 +4,14 @@
 
    Chat app sections                                                  Chats ▾
 
- │ Setup
- │ People
- │▌Chats
- │ Settings
 
    ── Chats ─────────────────────────────────────────────────────────────────
    A private chat shows here when someone writes to the Bot; a group, when
    it asks to join.
    ! Updates are not sent: this app has no home chat.    [Choose a home chat]
-     Support chat ● Approved…                                               ⋯
-     Ana ● Approved…                                                        ⋯
+     Support chat                                                           ⋯
+     ● Approved · Group
+     Ana                                                                    ⋯
+     ● Approved · Direct message
 
    ▸ Add the Bot to a group

@@ -21,7 +21,7 @@ import { Box } from './Box';
 import { cutCells, wrapCells } from './TableCells';
 import { focusInk } from './FocusInk';
 import { Text } from './Text';
-import { useFocusable, type Key, type KeyHandler } from './focus';
+import { shownNow, useFocusable, type Key, type KeyHandler } from './focus';
 import { colour, fill, type Colour } from './tokens';
 import { mergeRefs, useSem, type Sem } from './semantics';
 import { History, actionOf, apply, cellWidth, clampEdit, edit, engineOffsetOf, graphemes, insert, MUTATES, printable, scrollStart, selection, shownOf, unitsOf, type LineEdit, type MeasureText } from './Caret';
@@ -207,6 +207,31 @@ export function enginePaste(n: { insertText(text: string): void; isDestroyed: bo
   if (text !== '') n.insertText(text);
 }
 
+/** The keys an editing field does not take: Esc closes what holds it (a drawer, a list), and the Page keys scroll what it
+ *  stands in (a dialog or a page opened on a field could not be read to its end). A field of several rows whose text is
+ *  taller than its box pages that text first (pageArea). */
+export const NOT_EDITING: ReadonlySet<string> = new Set(['escape', 'pageup', 'pagedown']);
+
+/** PageUp/PageDown in an editor whose text is taller than its box: the text moves by a page less one row (one line stays
+ *  in view as context, as in a read-only area: areaStep) and the caret goes with it, as in a web textarea, so what is
+ *  typed next is in view. False when the key is another one (with Shift too: it would select, and a selection stays), the
+ *  text fits, or its end that way is in view already: the key goes on, and what the field stands in scrolls (useField
+ *  lets it go on before this when the field itself is out of view). */
+function pageArea(n: TextareaRenderable | null, k: Key): boolean {
+  if ((k.name !== 'pageup' && k.name !== 'pagedown') || k.ctrl || k.meta || k.shift || !n || n.isDestroyed) return false;
+  const v = n.editorView.getViewport();
+  const max = Math.max(0, n.editorView.getTotalVirtualLineCount() - v.height);
+  const step = Math.max(1, v.height - 1);
+  const down = k.name === 'pagedown';
+  if (down ? v.offsetY >= max : v.offsetY <= 0) return false;
+  const to = Math.min(max, Math.max(0, v.offsetY + (down ? step : -step)));
+  n.clearSelection();
+  // As the engine's own wheel does it: the last argument brings the caret into the rows shown.
+  n.editorView.setViewport(v.offsetX, to, v.width, v.height, true);
+  n.requestRender();
+  return true;
+}
+
 /** The engine's editor of a field, when it has one. */
 type Engine = { focused: boolean; focus(): void; handleKeyPress(k: Key): boolean; isDestroyed: boolean };
 
@@ -225,6 +250,9 @@ function useField(p: FieldInputProps, editorKeys: (k: Key) => boolean, engine?: 
     auto: p.autoFocus ? 'explicit' : undefined,
     onKey: (k) => {
       routed.current = k;
+      // Left behind out of view, a field takes no Page key, nor does a list it holds: what it stands in scrolls (from far
+      // below, one PageUp jumped back to the field).
+      if ((k.name === 'pageup' || k.name === 'pagedown') && f.ref.current && !shownNow(f.ref.current as never)) return false;
       if (p.onKey?.(k) === true) { k.preventDefault(); return true; }
       const mine = editorKeys(k);
       if (!mine) return false;
@@ -294,9 +322,8 @@ function useControlled(read: () => string | null, write: (v: string) => void, ra
 }
 
 function LineField(p: FieldInputProps): ReactElement {
-  // Escape is never the editor's: it closes what holds the field (a drawer, a list).
   const node = useRef<InputRenderable | null>(null);
-  const f = useField(p, (k) => k.name !== 'escape', node as unknown as { current: Engine | null }, (at) => engineCaret(node.current, node.current?.value ?? p.value, at));
+  const f = useField(p, (k) => !NOT_EDITING.has(k.name), node as unknown as { current: Engine | null }, (at) => engineCaret(node.current, node.current?.value ?? p.value, at));
   const syncing = useRef(false);
   const semRef = useSem(p.sem, { role: 'textbox', disabled: p.disabled, readonly: p.readOnly, focus: f, value: p.value });
   const setRef = useCallback((n: InputRenderable | null) => { node.current = n; f.ref.current = n as unknown as BoxRenderable; semRef(n); }, [f.ref, semRef]);
@@ -368,7 +395,7 @@ function LineField(p: FieldInputProps): ReactElement {
 
 function AreaField(p: FieldInputProps): ReactElement {
   const node = useRef<TextareaRenderable | null>(null);
-  const f = useField(p, (k) => k.name !== 'escape', node as unknown as { current: Engine | null }, (at) => engineCaret(node.current, node.current?.plainText ?? p.value, at));
+  const f = useField(p, (k) => (NOT_EDITING.has(k.name) ? pageArea(node.current, k) : true), node as unknown as { current: Engine | null }, (at) => engineCaret(node.current, node.current?.plainText ?? p.value, at));
   const syncing = useRef(false);
   const latest = useRef(p.onChange);
   latest.current = p.onChange;
@@ -441,7 +468,8 @@ function areaStep(k: Key, top: number, max: number, rows: number): number | null
  * rows pushing what follows down (an editable field keeps its `lines` rows to type into, and so does a field read-only
  * only while a send is out, `keepRows`: it does not shrink and grow back). It takes the focus as the
  * web's read-only textarea does, and the arrows, PageUp/PageDown, Home/End and the wheel move it. A key or a notch that
- * cannot move it (it all fits, or it is at that end) goes on, so the drawer or page around it scrolls instead. Every
+ * cannot move it (it all fits, or it is at that end) goes on, so the drawer or page around it scrolls instead; so does a
+ * Page key while the area is out of view. Every
  * edit is refused here, Enter included (it never submits a form around it); there is no paste handler. The last cell
  * of each row is its rail: ┃ while focused, │ idle, and ↑ / ↓ where more of the value lies above or below, so a
  * person sees there is more to read. Only rows in view are drawn: nothing is laid out past the box. Never a secret.

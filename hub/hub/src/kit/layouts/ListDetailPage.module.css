@@ -123,10 +123,11 @@
   --tabs-sticky-bg: var(--hx-card);
 
   /* A SettingGroup in the pane is bare while the pane paints its frame. The pane pads nothing itself: its rows keep
-     --pad-card, less the --pane-inset a DetailBody, pane body or Tabs panel pays on the way (SettingGroup.tsx). */
+     the pane's own inset, so their names start on the title's line, less what a DetailBody, pane body or Tabs panel pays
+     of it on the way (SettingGroup.tsx). */
   --sg-bw: 0px;
   --sg-fill: transparent;
-  --sg-pad: var(--pad-card);
+  --sg-pad: var(--pane-inset);
   --sg-pane: var(--pane-inset);
 
   display: flex;
@@ -155,7 +156,8 @@
   overflow: auto;
 }
 
-/* The detail pane's footer: flush, a hairline above, an action row (--gap-actions) on the end. */
+/* The detail pane's footer: flush, a hairline above, an action row (--gap-actions) on the end. Its buttons stand on the
+   edges of the lines above them (--pane-inset). */
 .detailFooter {
   display: flex;
   flex: none;
@@ -164,7 +166,7 @@
   justify-content: flex-end;
   gap: var(--gap-actions);
   min-height: var(--savebar-h);
-  padding: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--pane-inset, var(--sp-5));
   border-block-start: var(--bw) solid var(--hx-line);
   background: var(--hx-card);
 }
@@ -179,6 +181,11 @@
   display: none;
   flex: none;
   padding: var(--sp-2) var(--pane-inset, var(--sp-5)) 0; /* ends where the title and body do, not 12 px left of them */
+}
+
+/* Its words start where the title does (kit Button --words-start), not its unseen padding. */
+.back > button {
+  --words-start: 1;
 }
 
 /* Detail header (--detail-head-h): name, status, meta chips; actions and the pane control on the end. */
@@ -245,12 +252,35 @@
   align-items: center;
 }
 
+/* Touch: a mark that is a button (the computer's colour) keeps the mark's own box, so it stands on the pane's edge and
+   beside the name's first line; its press reaches --touch-min around it. */
+@media (pointer: coarse) {
+  .detailLeading > button {
+    position: relative;
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+
+  .detailLeading > button::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - var(--touch-min)) / 2));
+  }
+}
+
 .detailTitle {
   overflow: hidden;
   color: var(--hx-ink);
   font: var(--t-heading);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.detailTitle.detailTitleWraps {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
 }
 
 .detailTitle:focus {
@@ -326,6 +356,9 @@
 
 /* DetailBody: the pane's inset, as its header and tab strip; what it holds starts flush. */
 .detailBody {
+  /* A SubSection's band runs to the pane's edges; without a frame (one pane, a phone) to the page's (--pane-page). */
+  --part-bleed: var(--pane-page, max(var(--pane-inset, var(--sp-5)), var(--sp-2)));
+
   min-width: 0;
   padding: var(--sp-4) var(--pane-inset, var(--sp-5)) var(--sp-6);
 }
@@ -384,7 +417,7 @@
 
 /* A narrow footer (a phone): the buttons grow to fill the row and share it while their labels fit (Pause beside
    Edit key); a label that does not fit wraps, and each button then takes a whole row. One button fills the row. */
-@container detailfoot (width < 400px) {
+@container detailfoot (width < 392px) {
   .footerActions > * {
     flex: 1 1 auto;
   }
@@ -499,6 +532,32 @@
   }
 }
 
+/* detailAt="replace" (a theme's `detail: replace`): an open detail takes the list's place at every width, drawn as the
+   one-pane screen above draws it below 846 px. With no detail open the page is as always. */
+.replace.hasDetail .split {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.replace.hasDetail .handle,
+.replace.hasDetail .list,
+.replace.hasDetail .header,
+.replace.hasDetail .viewsOfList,
+.replace.hasDetail .paneCtl {
+  display: none;
+}
+
+.replace.hasDetail .back {
+  display: block;
+}
+
+.replace.hasDetail .detailHeader {
+  padding-inline-end: var(--pane-inset, var(--sp-5));
+}
+
+.replace.hasDetail :is(.detailStacked .detailActions, .detailNarrow:has(> .detailEnd) > .detailActions) {
+  padding-inline-end: 0;
+}
+
 @container content (width < 600px) {
   /* Phones: the page scrolls as one document (above the bottom bar and FAB padding the shell
      adds), not a short inner box cut off at the viewport. */
@@ -536,10 +595,12 @@
      the top instead: a strip stuck under it would cover its wrapped actions. */
   .detail {
     --pane-inset: 0px;
+    --pane-page: var(--pad-page);
     --tabs-sticky-top: 0;
     --tabs-sticky-bg: var(--hx-bg);
     --sg-bw: initial; /* the pane drops its frame: a SettingGroup in it is framed again */
     --sg-fill: initial;
+    --sg-pad: var(--pad-card); /* and its rows take the card's inset again */
     --ring-gap: var(--hx-bg); /* no card here: the page grey shows through, and the header and footer paint it */
     --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus); /* again with the gap: see kit/tokens.css Focus */
 
@@ -596,17 +657,11 @@
     flex-wrap: wrap;
   }
 
-  /* Thumb-size targets (--hit-narrow, whatever the pointer): the page's buttons in one row, and the ⋯, which is a
-     frameless glyph here (the phone's other icon buttons are), centred on the name's first line, not a framed plate
-     floating beside the name block. Its frame comes back under the pointer and on press, as any ghost button's. */
+  /* Thumb-size targets (--hit-narrow, whatever the pointer): the page's buttons in one row, and the ⋯, framed as in
+     every head, centred on the name's first line. */
   .detailActions,
   .detailEnd {
     --group-control-h: var(--hit-narrow);
-  }
-
-  .detailEnd button[data-more][data-rac]:not([data-hovered], [data-pressed]) {
-    --plate: transparent;
-    --plate-line: transparent;
   }
 
   .detailNarrow > .detailEnd {

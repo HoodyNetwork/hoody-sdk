@@ -48,6 +48,30 @@ describe('memory locks', () => {
     expect(await req('x', { ifAvailable: true }, (l) => (l === null ? 'busy' : 'ran'))).toBe('ran');
   });
 
+  it('steal takes the lock from every holder, whose request rejects, and goes before the waiters; never with a signal', async () => {
+    const m = createMemoryLocks();
+    const req = m.locks.request as unknown as Req;
+    const log: string[] = [];
+    let late!: () => void;
+    const a = req('x', { mode: 'shared' }, () => new Promise<void>((r) => { late = r; })).catch((e: Error) => { log.push(`a ${e.name}`); });
+    const other = req('y', {}, () => new Promise<void>(() => {}));
+    await tick();
+    const b = req('x', {}, () => { log.push('waiter'); });
+    let release!: () => void;
+    const s = req('x', { steal: true }, () => { log.push('thief'); return new Promise<void>((r) => { release = r; }); });
+    await tick();
+    expect(log.sort()).toEqual(['a AbortError', 'thief']);
+    expect(m.held().map((h) => [h.name, h.mode])).toEqual([['y', 'exclusive'], ['x', 'exclusive']]);
+    late(); // the robbed callback ending frees nothing
+    await tick();
+    expect(log).not.toContain('waiter');
+    release();
+    await Promise.all([a, b, s]);
+    expect(log).toContain('waiter');
+    await expect(req('x', { steal: true, signal: new AbortController().signal }, () => undefined)).rejects.toMatchObject({ name: 'NotSupportedError' });
+    void other;
+  });
+
   it('an abort signal drops a waiting request with an AbortError, and a request already aborted never runs', async () => {
     const m = createMemoryLocks();
     const req = m.locks.request as unknown as Req;

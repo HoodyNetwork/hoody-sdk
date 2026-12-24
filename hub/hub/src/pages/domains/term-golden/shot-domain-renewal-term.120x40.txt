@@ -5,36 +5,36 @@
  Bots                  │
  Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
 ▌Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Board                 │  Website                                                                                     █
- Demo                  │  Connect www.lumen-labs.ai to a computer.                                                    █
- Vault                 │  Point to a computer                                                                         █
-                       │                                                                                              █
-On atlas ▾             │  DNS records                                                                                 █
- Programs              │  Published                                                                                   █
- Schedules             │  Manage DNS                                                                                  █
- Scripts               │                                                                                              █
- Logs                  │  @ Email                                                                                     █
- Tunnels               │  Get email at this domain.                                                                   █
- Notes                 │  Set up email                                                                                █
- AI                    │                                                                                              █
- VMs                   │  Bots                                                                                        █
-                       │  Connect a Bot’s web app.                                                                    █
-                       │  Open Bots                                                                                   █
-                       │  ── Renewal · Nameservers ───────────────────────────────────────────────────────────────────█
-                       │                                                                                              █
-                       │  Renewal                                                                    [↻ Renew now] [⋯]█
-                       │  Auto-renew           On · renews Feb 15, 2028   Renewal price            $139.98 for 2 years█
-Account                │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
- Plans & Billing       │  Renews early        35 days before it expires   Your wallet          Covers the next renewal█
- Referrals             │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
- Keys and tokens       │                                                                                              █
- API                   │  Nameservers                                                             [Change nameservers]
- Notifications      26 │  Managed by                          Hoody DNS
- Account               │  ─────────────────────────────────────────────
+ Board                 │  Website      Connect www.lumen-labs.ai to a computer. · Point to a computer ›
+ Demo                  │  DNS records  Published · Manage DNS ›
+ Vault                 │  Email        Get email at this domain. · Set up email ›
+                       │  Bots         Connect a Bot’s web app. · Open Bots ›
+On atlas ▾             │
+ Programs              │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │  Renewal                                                                     [↻ Renew now] [⋯]
+ Logs                  │  Auto-renew     On · renews Feb 15, 2028         Renewal price  $139.98 for 2 years
+ Tunnels               │  Renews early   35 days before it expires        Your wallet    Covers the next renewal
+ Notes                 │
+ AI    Waiting for you │  Nameservers                                                              [Change nameservers]
+ VMs                   │  Managed by  Hoody DNS
+                       │
+                       │
+                       │  ── Owner · Registration ─────────────────────────────────────────────────────────────────────
+                       │
+                       │  Owner                                                                  [✎ Update address] [⋯]
+                       │  Name             Ada Example                    Email on record  a**@example.com
+Account                │  Owner email      ● Confirmed                    Country          CA Canada
+ Plans & Billing       │
+ Referrals             │  Registration                                                                              [⋯]
+ Keys and tokens       │  Registered on     Mar 21, 2026                  Transfer lock     On
+ API                   │  Expires           Mar 21, 2028                  Domain ID         d000…000a  [copy]
+ Notifications      26 │  Registered under  Your name
+ Account               │
                        │
  + Rent servers        │
- Guide                 │  ── Owner · Registration ────────────────────────────────────────────────────────────────────
+ Guide                 │
  Support             2 │
-                       │  Owner                                                                 [✎ Update address] [⋯]
-hub.example.test       │  Name                              Ada Example   Email on record              a**@example.com
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -40,10 +40,11 @@ test('Load older keeps the message the reader was on at the same screen row', as
   const t = await drawTest(<FocusRoot><Tab /></FocusRoot>, { width: 80, height: 20 });
   try {
     await t.settle();
-    // Read from the log's start: the first message and Load older on screen.
+    // Read from the log's start: the first message and Load older on screen (five rows a message here: this bare log has no page
+    // styles, so each part of a sender line is a row of its own).
     const wheelUp = (): void => { (t.renderer as unknown as { stdin: { emit(e: 'data', b: Buffer): unknown } }).stdin.emit('data', Buffer.from('\x1b[<64;10;5M')); };
     let f = await t.settle();
-    for (let i = 0; i < 40 && lineOf(f, /Reply 41\b/) < 0; i++) { wheelUp(); f = await t.settle(); }
+    for (let i = 0; i < 100 && lineOf(f, /Reply 41\b/) < 0; i++) { wheelUp(); f = await t.settle(); }
     // Two notches further: the reader sits a little below the log's start, Load older still on screen.
     wheelUp(); wheelUp();
     f = await t.settle();

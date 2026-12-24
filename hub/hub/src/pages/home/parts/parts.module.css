@@ -5,11 +5,22 @@
 .setup {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-4);
+  max-inline-size: var(--measure);
+}
+
+/* With the paid servers side by side in it, it is as wide as the card's column; a person's or the team's own long text
+   (.words) keeps the measure. */
+.selling {
+  max-inline-size: none;
+}
+
+.words {
   max-inline-size: var(--measure);
 }
 
 /* Ask strip */
+
 /* The card's handoff while the dock is open: one line, then Focus Ask right after it (at the start, so a dock
    that covers the page's end edge at narrow widths never hides the button). */
 .askOpen {
@@ -119,7 +130,8 @@
   }
 }
 
-/* Empty realm */
+/* A message on the page itself, no card around it: an empty realm, no card shown, an error. Home shows the look's picture
+   clear below its head (page.ts wallpaper), so its words stand on the page's plate (tokens.css --page-plate). */
 .canvas {
   display: flex;
   flex-direction: column;
@@ -127,6 +139,8 @@
   gap: var(--sp-4);
   grid-column: 1 / -1;
   padding-block: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--page-plate);
 }
 
 /* Setup */

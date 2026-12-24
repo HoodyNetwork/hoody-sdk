@@ -6,7 +6,7 @@
 //   - the account's first mailbox ends on its new address (to copy) and a way to the Inbox, not on a closed drawer;
 //   - Forwarding's rule cards say where the mail goes ("To"), as Addresses' "Delivers to" does.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
 import page from './page';
 import { routes } from './routes';
@@ -17,10 +17,19 @@ afterEach(() => cleanup());
 
 describe('the offered domains are part of the first read', () => {
   it('not offered yet, the domains still reading: no first-use step and no Create mailbox meanwhile', async () => {
-    await renderPage(page, { state: 'notPilot', rules: [reply(routes.platformDomains, () => answers.slow({ data: { items: [] } }, 60_000))] });
-    // The other reads answer; the page waits for the domains before it says anything.
-    await new Promise((r) => setTimeout(r, 600));
+    let open!: () => void;
+    const gate = new Promise<void>((r) => { open = r; });
+    let asked = 0;
+    const domains = reply(routes.platformDomains, async () => { asked++; await gate; return answers.ok({ items: [] }); });
+    const r = await renderPage(page, { state: 'notPilot', rules: [domains] });
+    // The other reads have answered; the page is drawn and waits for the domains before it says anything.
+    await waitFor(() => expect(asked).toBeGreaterThan(0), WAIT);
+    await waitFor(() => expect(r.queryClient.isFetching()).toBe(1), WAIT);
+    expect(await screen.findByRole('button', { name: strings['compose'] }, WAIT)).toHaveAccessibleDescription(strings['mailboxes.reading']);
     expect(screen.queryByText(strings['empty.mail.title'])).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['empty.mail.action'] })).toBeNull();
+    await act(async () => { open(); await gate; });
+    expect(await screen.findByText(strings['notYet.title'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['empty.mail.action'] })).toBeNull();
   });
 

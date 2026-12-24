@@ -7,7 +7,7 @@
 // eslint-disable-next-line no-restricted-imports -- a router harness for the list's URL state, not page code (as loops/List.test.tsx)
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { CoreQueryProvider } from '@core';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as DataModule from './data';
@@ -16,6 +16,7 @@ import { Workflows } from './List';
 import { parseRuns, type Pins } from './runs';
 import type * as RunsDataModule from './runsData';
 import type { RunsRead } from './runsData';
+import type * as WaitingModule from './waiting';
 import runStrings from './Runs.strings.en.json';
 import { answerRoutes, graphOf, parseWorkflows, stepKind, type AnswerRoute, type Workflow } from './logic';
 import strings from './strings.en.json';
@@ -28,6 +29,8 @@ const io = vi.hoisted(() => ({
   // The runs' read (runsData.ts is tested on its own): pending until a test gives it a listing.
   runs: { list: undefined, isPending: true, error: null, refetch: () => {} } as RunsRead,
   pins: { pinned: [], beyond: 0 } as Pins,
+  // The chats that wait for the person.
+  waiting: new Set<string>() as ReadonlySet<string>,
   // The agent reports workflow_hidden (data.hidden.test.tsx tests the read).
   cap: false,
 }));
@@ -42,6 +45,7 @@ vi.mock('./data', async (orig) => ({
   },
 }));
 
+vi.mock('./waiting', async (orig) => ({ ...(await orig<typeof WaitingModule>()), useWaitingChats: () => io.waiting }));
 vi.mock('./runsData', async (orig) => ({
   ...(await orig<typeof RunsDataModule>()),
   useRuns: () => io.runs,
@@ -388,6 +392,7 @@ beforeEach(() => {
   io.refreshed = 0;
   io.runs = { list: { runs: [], skipped: 0 }, isPending: false, error: null, refetch: () => {} };
   io.pins = { pinned: [], beyond: 0 };
+  io.waiting = new Set();
 });
 
 describe('workflows: list and detail', () => {
@@ -440,8 +445,11 @@ describe('workflows: list and detail', () => {
     await mount('?sel=plan-and-build');
     const head = header('plan-and-build');
     expect(within(head).getByRole('button', { name: 'Edit source' })).toBeTruthy();
+    // Run is a button of the page, not an item in "...".
+    expect(within(head).getByRole('button', { name: 'Run' })).toBeTruthy();
     await user.click(within(head).getByRole('button', { name: 'More actions' }));
     const names = screen.getAllByRole('menuitem').map((m) => m.textContent ?? '');
+    expect(names.some((n) => n.startsWith('Run'))).toBe(false);
     expect(names.some((n) => n.startsWith('Hide from the list'))).toBe(true);
     expect(names.some((n) => n.startsWith('Delete'))).toBe(false);
     expect(names.some((n) => n.startsWith('Edit source'))).toBe(false);
@@ -515,11 +523,10 @@ describe('workflows: list and detail', () => {
     const retry = vi.fn();
     io.detail = () => ({ state: 'failed', error: { code: 'unreachable', status: 502 }, retry, retrying: false });
     await mount('?sel=ask');
-    const sec = document.getElementById('wf-steps')!;
-    expect(within(sec).getByText(strings['wf.detailFailed'])).toBeTruthy();
+    expect(screen.getByText(strings['wf.detailFailed'])).toBeTruthy();
     expect(itemIds(steps(3))).toEqual(['q']);
     expect(markOf('q')).toBe('1');
-    await userEvent.setup().click(within(sec).getByRole('button', { name: /try again/i }));
+    await userEvent.setup().click(screen.getByRole('button', { name: /try again/i }));
     expect(retry).toHaveBeenCalledTimes(1);
     expect(screen.getByText(strings['wf.other.title'])).toBeTruthy();
     expect(itemIds(document.getElementById('wf-other')!)).toEqual(['yes', 'no']);
@@ -595,7 +602,13 @@ describe('workflows: list and detail', () => {
     }
     expect('wf.level' in strings).toBe(false);
     expect(strings['wf.stepsInfo']).not.toMatch(/decides|run order|same point/);
+    expect(screen.getByText(strings['wf.stepsInfo'])).toBeTruthy();
     expect(within(item('b')).getByText('After a')).toBeTruthy();
+  });
+  it('steps one after the other are not explained', async () => {
+    io.list = listOf([REVIEW_PR]);
+    await mount('?sel=review-pr');
+    expect(screen.queryByText(strings['wf.stepsInfo'])).toBeNull();
   });
 
   it('an open workflow the list no longer holds says so; it never shows another one', async () => {
@@ -680,7 +693,7 @@ const rt = (k: keyof typeof runStrings, v?: Record<string, string | number>) => 
   return out;
 };
 
-const NOTHING = /nothing here yet/i;
+const NOTHING = runStrings['none.here'];
 const bodyRows = (t: HTMLElement) => within(t).getAllByRole('row').slice(1);
 
 describe('workflows: runs in the detail', () => {
@@ -793,16 +806,52 @@ describe('workflows: All runs', () => {
     await mount('?view=runs&runsel=gone');
     expect(screen.getByText(runStrings['d.notFound'])).toBeTruthy();
   });
-  it('no runs: the table shows the kit\'s own empty state', async () => {
+  it('no runs: the table says what a run is and how to start one', async () => {
     await mount('?view=runs');
-    expect(screen.getByText(NOTHING)).toBeTruthy();
+    expect(screen.getByText(runStrings['none.title'])).toBeTruthy();
+    expect(screen.getByText(runStrings['none.body'])).toBeTruthy();
+    expect(screen.queryByText(NOTHING)).toBeNull();
   });
-  it('says how many running chats it keeps open, and when it cannot keep more open', async () => {
+  it('New workflow stands in the head of All runs too, and quiet once a run is open', async () => {
+    io.runs = runsOfRows([runRow({ run_id: 'b' })]);
+    const looks = () => screen.getAllByRole('button', { name: /new workflow/i }).map((b) => b.getAttribute('data-variant'));
+    await mount('?view=runs');
+    expect(looks()).toContain('primary');
+    cleanup();
+    await mount('?view=runs&runsel=b');
+    expect(looks().length).toBeGreaterThan(0);
+    expect(looks()).not.toContain('primary');
+  });
+  it('both halves of the switch wear one head: small as soon as a workflow or a run is open in either', async () => {
+    io.runs = runsOfRows([runRow({ run_id: 'b' })]);
+    const look = async (search: string) => {
+      cleanup();
+      await mount(search);
+      return screen.getByRole('heading', { level: 1 }).closest('header')!.className;
+    };
+    const large = await look('');
+    const small = await look('?sel=review-pr');
+    expect(small).not.toBe(large);
+    expect(await look('?view=runs')).toBe(large);
+    expect(await look('?view=runs&sel=review-pr')).toBe(small);
+    expect(await look('?view=runs&runsel=b')).toBe(small);
+    expect(await look('?runsel=b')).toBe(small);
+  });
+  it('the Needs you filter lists only the runs whose chat waits, and Running leaves them out', async () => {
+    io.runs = runsOfRows([runRow({ run_id: 'a', workflow_name: 'asks', session_id: 's-asks' }), runRow({ run_id: 'b', workflow_name: 'goes-on', session_id: 's-goes' })]);
+    io.waiting = new Set(['global/s-asks']);
+    const listed = () => ['asks', 'goes-on'].filter((n) => within(screen.getByRole('table', { name: runStrings.title })).queryByText(n));
+    await mount('?view=runs&runstate=needs');
+    expect(listed()).toEqual(['asks']);
+    cleanup();
+    await mount('?view=runs&runstate=running');
+    expect(listed()).toEqual(['goes-on']);
+  });
+  it('says when it cannot keep more running chats open, and nothing about the ones it does', async () => {
     const running = Array.from({ length: 10 }, (_, i) => runRow({ run_id: `r${i}`, session_id: `s${i}` }));
     io.runs = runsOfRows(running);
     io.pins = { pinned: parseRuns({ items: running.slice(0, 8), meta: { total: 8 } }).runs, beyond: 2 };
     await mount('?view=runs');
-    expect(screen.getByText(rt('kept_other', { count: 8 }))).toBeTruthy();
     expect(screen.getByText(rt('beyond_other', { count: 2 }))).toBeTruthy();
   });
   it('rows it could not read are counted', async () => {

@@ -16,7 +16,7 @@ On atlas ▾             │    Time     Result    From What happened           
 ▌Logs                  │    08:26:00 ● Problem Bots Bot call: support-desk                                        1.0 s
  Tunnels               │    08:22:00 ● OK      Bots Bot call: release-notes                                      959 ms
  Notes                 │    08:18:00 ✗ Failed  Bots Bot call: support-desk                                       906 ms
- AI                    │    08:14:00 ● OK      Bots Bot call: release-notes                                      853 ms
+ AI    Waiting for you │    08:14:00 ● OK      Bots Bot call: release-notes                                      853 ms
  VMs                   │    08:10:00 ● OK      Bots Bot call: support-desk                                       800 ms
                        │
                        │

@@ -39,7 +39,6 @@
   "empty.title": "No loops on {{computer}}",
   "empty.body": "Start a loop from a chat: it repeats a prompt there on a timer.",
   "error.title": "Loops could not be read",
-  "error.body": "The agent on {{computer}} did not answer. Try again.",
   "d.prompt": "Prompt",
   "d.started": "Started",
   "d.lastRun": "Last run",

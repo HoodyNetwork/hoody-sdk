@@ -125,6 +125,7 @@
   "select.more_many": "{{count}} d’autres résultats. Saisissez du texte pour affiner la recherche.",
   "select.more_other": "{{count}} autres résultats. Saisissez du texte pour affiner la recherche.",
   "faq.title": "Questions",
+  "faq.all": "Voir les {{total}} questions",
   "faq.peek": "Réponse",
   "upgrade.near": "Bientôt épuisé : {{label}}",
   "upgrade.full": "Limite atteinte : {{label}}",

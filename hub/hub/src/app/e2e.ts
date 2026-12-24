@@ -1,6 +1,7 @@
 // Playwright helpers for page.spec.ts. The hub:check / hub:shots scripts start a fixtures-mode
 // dev server and pass its URL as HUB_BASE_URL.
 import { devices, expect, test as playwrightTest, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import type { LookName } from '../shell/looks';
 // The search proofs every list page's @search and @reload tests call (e2e-search.ts).
 export { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, type ReloadProof, type SearchKind, type SearchProof, type SearchView } from './e2e-search';
 
@@ -11,6 +12,29 @@ export interface GotoOptions {
   state?: string;
   theme?: 'light' | 'dark';
   latency?: 'instant' | 'normal' | 'slow' | 'late';
+  /** The Style the device has picked (shell/looks.ts); without it the page draws the default look. It stays stored on this
+   * page, so later gotoHub calls keep it. For a whole file or group with the built-in `page`, take `storedLook`. */
+  look?: LookName;
+}
+
+const LOOK_KEY = 'hub_look_v1';
+
+/** `test.use(storedLook('hoody'))`: every page of the group starts on a device that has picked this Style. A spec that
+ * measures a look's own numbers (its sizes, corners or colours) names the look here, so it does not move with the default. */
+export function storedLook(look: LookName): { storageState: { cookies: never[]; origins: { origin: string; localStorage: { name: string; value: string }[] }[] } } {
+  return { storageState: { cookies: [], origins: [{ origin: new URL(hubUrl('/')).origin, localStorage: [{ name: LOOK_KEY, value: look }] }] } };
+}
+
+/** Store the Style from an empty same-origin document, before any Hub document loads. */
+async function pickLook(page: Page, look: LookName): Promise<void> {
+  const at = `${new URL(hubUrl('/')).origin}/__hub-pick-look`;
+  await page.route(at, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>look</title>' }));
+  try {
+    await page.goto(at);
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [LOOK_KEY, look] as const);
+  } finally {
+    await page.unroute(at);
+  }
 }
 
 /** Builds the Hub address for a browser test. */
@@ -23,6 +47,7 @@ export function hubUrl(path: string, opts: GotoOptions = {}): string {
 
 /** Open a hash path of the Hub in a fixture state and wait for the shell. */
 export async function gotoHub(page: Page, path: string, opts: GotoOptions = {}): Promise<void> {
+  if (opts.look) await pickLook(page, opts.look);
   await page.goto(hubUrl(path, opts));
   await page.locator('#hub-main').waitFor();
 }

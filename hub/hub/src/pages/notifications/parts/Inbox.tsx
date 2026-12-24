@@ -1,9 +1,12 @@
-// The Inbox: a feed of notices (unread or archive) and the kit's side inspector for the selected one (ListDetailPage
-// mode side). Each row is a notice's kind, its title, its whole sentence and the one place it leads to (events.ts);
-// what waits for the person comes first, then the rest by age, and several alike fold into one line (feed.ts). A priority summary and two shortcuts above the feed say what is unread, the latest news from Hoody and where notices reach the person. Search, the
-// Unread | Archive switch, the kind filter and "Needs you" are the table's own toolbar. The selection, box and filters
-// live in the URL, so Back and deep links work. Opening an unread notice marks it read; a mark-read whose outcome is
-// unknown says so wherever the page shows it, from core's lock (a read-back settles it; it is never resent blindly).
+// The Inbox: a feed of every notice, unread and read, and the kit's side inspector for the selected one (ListDetailPage
+// mode side). Each row is the kit's message row (messageColumns): a dot and a bold title while unread, its sentence
+// under it, and the one place it leads to (events.ts). What waits for the person comes first, then the rest by age, and
+// several alike fold into one line (feed.ts). A priority summary and two shortcuts above the feed say what is unread,
+// the latest news from Hoody and where notices reach the person. Search, "Mark all read" with its number, and the
+// filters (read or unread, kind, "Needs you") are the table's own toolbar. The selection and filters live in the URL,
+// so Back and deep links work. Opening an unread notice marks it read where it stands: its row never moves while the
+// page is open. A mark-read whose outcome is unknown says so wherever the page shows it, from core's lock (a read-back
+// settles it; it is never resent blindly).
 import {
   ActionCards,
   Row,
@@ -20,15 +23,14 @@ import {
   NoAccessState,
   OutcomeSlot,
   PageLinkTo,
-  SegmentedControl,
   Stack,
   StatusPill,
   Tag,
   TextButton,
-  UnreadMark,
   When,
-  createColumnHelper,
   NotifyHint,
+  messageColumns,
+  messageRowMark,
   openOutside,
   useContainerNarrow,
   useDataView,
@@ -61,6 +63,7 @@ import {
   useReadHolds,
 } from '../data';
 import { pageFaq } from '../faq';
+import { AskReadAll } from './AskReadAll';
 import { ForgetHold, ForgetReadAll } from './ForgetReadAll';
 import { ACTION_PAGE, KINDS, eventOf, tokenNameOf, type ActionId, type KindId } from '../events';
 import { FOLD_MIN, PERIODS, buildFeed, foldKey, periodOf } from '../feed';
@@ -74,11 +77,9 @@ import { links as homeLinks } from '../../home/links';
 import { links as keyLinks } from '../../keys/links';
 import { links as supportLinks } from '../../support/links';
 import { usePageViews, useTabUnread } from './PageTabs';
-import s from './Inbox.module.css';
-import { cardsRow, hintRow, isolated, kindMark, metaWord, noticeBody, rowSentence, titleMarks } from './noticeBits';
+import { cardsRow, hintRow, isolated, kindMark, metaWord, noticeBody } from './noticeBits';
 import { shortWhen } from './when';
 
-const col = createColumnHelper<Notice>();
 /** A notice's mark: what it is about, never how loud it is (the level is a word beside the title, and only where it
  *  matters). */
 const KIND_ICON: Readonly<Record<KindId, IconName>> = {
@@ -94,6 +95,9 @@ const KIND_ICON: Readonly<Record<KindId, IconName>> = {
 };
 /** Under this page width the cards above the feed are left out: on a phone the feed starts at once. */
 const CARDS_MIN_PX = 600;
+/** The most notices one press of Mark all read marks one by one, without a question. The API allows an account's
+ *  changes a small number a minute (20 unless a server raises it), and more would keep the person waiting. */
+const ONE_BY_ONE_MAX = 20;
 /** A notice's level as the pill's tone. */
 const levelTone = (n: Pick<Notice, 'severity'>): 'danger' | 'warn' => (n.severity === 'ERROR' ? 'danger' : 'warn');
 /** On a read row the level's mark steps down to the kit's quiet tones (still 3:1 on the card). */
@@ -166,17 +170,6 @@ function FoldSwitch({ each, onPress }: { each: boolean; onPress: () => void }) {
   );
 }
 
-/** Says whether the open notice fills the pane (one pane: a phone, a terminal too narrow for two): the page's header
- *  then keeps its Mark all read for the list, where it is about what is in sight. */
-function PaneWatch({ onOnePane }: { onOnePane: (one: boolean) => void }) {
-  const one = useDetailPane()?.onePane === true;
-  useEffect(() => {
-    onOnePane(one);
-    return () => onOnePane(false);
-  }, [one, onOnePane]);
-  return null;
-}
-
 /** The groups when the oldest come first: what waits, then the ages from the far end. */
 const OLDEST_FIRST: readonly (typeof PERIODS)[number][] = ['needs', 'earlier', 'week', 'today'];
 
@@ -184,49 +177,69 @@ export function Inbox() {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const go = useGo();
-  const [boxParam, setBox] = useSearchParam('box');
-  const box: Box = boxParam === 'archive' ? 'archive' : 'unread';
+  // The read filter (?box): every notice, only the unread ones, or only the read ones ('archive', the word old links use).
+  const [boxParam] = useSearchParam('box');
+  const box: Box | undefined = boxParam === 'archive' || boxParam === 'unread' ? boxParam : undefined;
   const [selected, select] = useSelection();
 
+  // The server keeps the unread and the read notices apart, so the feed is both reads as one list.
   const unread = useNotices('unread');
   const archive = useNotices('archive');
-  const list = box === 'unread' ? unread : archive;
-  // A notice read in this view keeps its row (as read) until the box changes, so the inspector and j/k
+  // A notice read in this view keeps its row (as read) until the filter changes, so the inspector and j/k
   // never lose their place; the server's list (and every count) already says it is read.
   const [kept, setKept] = useState<Notice[]>([]);
   // The notices whose mark-read is on its way, as they were at the press. One that a list read meanwhile no longer
   // holds keeps its row until this page has recorded what became of the press: a row never leaves and comes back.
   const askedRows = useRef(new Map<string, Notice>());
+  // The notices of the last press for the whole Inbox, until it is known what became of it.
+  const askedAll = useRef<readonly Notice[]>([]);
+  // The notices this visit showed under "Needs you": each stays there once it is read, until the page is left.
+  const stood = useRef(new Set<string>());
+  // The notices this list showed unread: read here, each stays in its fold until another read filter is chosen.
+  const wasUnread = useRef(new Set<string>());
   // The folds the person opened (feed.ts): each shows its notices one per row again.
   const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(NO_FOLDS);
-  // Another box forgets the kept rows and the opened folds. The open notice is closed by the switch itself (the
-  // person changed the box): a link that names a box and a notice together ("Read it", the bell) keeps its notice.
+  // Another read filter forgets the kept rows and the opened folds.
   const shownBox = useRef(box);
   useEffect(() => {
     if (shownBox.current === box) return;
     shownBox.current = box;
     setKept([]);
     askedRows.current.clear();
+    askedAll.current = [];
+    wasUnread.current.clear();
     setOpenFolds(NO_FOLDS);
   }, [box]);
   // A search looks at every notice: while one is typed nothing folds, so the row shown is the notice that matched.
   const [searching, setSearching] = useState(false);
+  const unreadLive = unread.data?.rows;
+  const readLive = archive.data?.rows;
   const all = useMemo(() => {
-    const live = list.data?.rows;
-    if (!live || box !== 'unread' || (kept.length === 0 && askedRows.current.size === 0)) return live;
-    const ids = new Set(live.map((n) => n.id));
-    const more = kept.filter((n) => !ids.has(n.id));
-    for (const n of more) ids.add(n.id);
+    if (!unreadLive && !readLive) return undefined;
+    // Each notice once. The two reads answer at different moments: one that either says is read, is read.
+    const byId = new Map<string, Notice>();
+    for (const n of readLive ?? []) byId.set(n.id, n);
+    for (const n of kept) if (!byId.has(n.id)) byId.set(n.id, n);
+    for (const n of unreadLive ?? []) {
+      if (!byId.has(n.id)) {
+        byId.set(n.id, n);
+        wasUnread.current.add(n.id);
+      }
+      if (eventOf(n).level === 'needs') stood.current.add(n.id);
+    }
     // On its way, gone from the unread list, and not yet recorded: the list says it is read.
-    for (const n of askedRows.current.values()) if (!ids.has(n.id)) more.push({ ...n, read: true });
-    return more.length === 0 ? live : [...live, ...more];
-  }, [list.data?.rows, kept, box]);
-  // The groups are dated from the moment the list was read: a row does not change group while the person reads.
+    for (const n of askedRows.current.values()) if (!byId.has(n.id)) byId.set(n.id, { ...n, read: true });
+    return [...byId.values()];
+  }, [unreadLive, readLive, kept]);
+  // The groups are dated from the moment the lists were read: a row does not change group while the person reads.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new answer is a new moment
-  const now = useMemo(() => Date.now(), [list.data]);
-  const waiting = box === 'unread';
+  const now = useMemo(() => Date.now(), [unread.data, archive.data]);
+  /** Whether a notice that needs the person stands under "Needs you": while unread, and for the rest of this visit. */
+  const waiting = useCallback((n: Notice) => !n.read || (box !== 'archive' && stood.current.has(n.id)), [box]);
+  /** Which fold a notice belongs to: with the unread ones while it is unread, and for as long as this list stands. */
+  const foldsUnread = useCallback((n: Notice) => !n.read || wasUnread.current.has(n.id), []);
   // The feed: several alike fold into their newest one, never the open notice (it keeps its own row).
-  const feed = useMemo(() => (all ? buildFeed(all, now, waiting, searching ? 'all' : openFolds, selected ? new Set([selected]) : undefined) : undefined), [all, now, waiting, openFolds, selected, searching]);
+  const feed = useMemo(() => (all ? buildFeed(all, now, waiting, foldsUnread, searching ? 'all' : openFolds, selected ? new Set([selected]) : undefined) : undefined), [all, now, waiting, foldsUnread, openFolds, selected, searching]);
   const rows = feed?.rows;
   // Where a notice leads: only pages this load serves get a link; no link for a hidden page.
   const served: Readonly<Record<string, PageLink | null>> = {
@@ -259,9 +272,13 @@ export function Inbox() {
   const ackOf = (id: string): AckKind | undefined => (pendingIds.includes(id) ? 'pending' : seen[id]);
   // The bulk run in progress: its number, so only that run's end clears it (an account change drops it at once).
   const [bulkRun, setBulkRun] = useState<number | null>(null);
+  // Mark all read's question is open.
+  const [askAll, setAskAll] = useState(false);
   const bulkRunning = bulkRun !== null;
   const runs = useRef(0);
   const [allState, setAll] = useState<'done' | 'pending' | 'failed' | null>(null);
+  // A Mark all read that stopped part of the way: the notices it was for, and whether the API's limit stopped it.
+  const [stopped, setStopped] = useState<{ ids: readonly string[]; limited: boolean } | null>(null);
   const asked = useRef(new Set<string>());
   // Each account shown gets its own generation (A, B and A again are three): an action started under one never shows
   // its answer, or goes on, under another, nor under the same account shown again. Core counts the changes as they
@@ -278,8 +295,6 @@ export function Inbox() {
   // The Inbox tab's count: the list's own total, and the shell's count (the one beside Notifications in the sidebar)
   // while the list has none (loading, or it did not load), so the two never disagree.
   const tabUnread = useTabUnread(unreadTotal);
-  // The open notice covers the list (PaneWatch).
-  const [overList, setOverList] = useState(false);
 
   const kindLabel = (n: Notice) => t(`kind.${eventOf(n).kind}`);
   /** The place action `id` of notice `n` opens, or null when this load serves no such page (or the notice has no link). */
@@ -385,15 +400,32 @@ export function Inbox() {
   // (markReadProves); one that went pending meanwhile, or that the list cannot prove, stays. True only when every
   // pending mark was proved.
   const checkAck = () => markRead.readBack();
+  /** What became of the notices of a press for the whole Inbox: read ones keep their rows (`kept`). */
+  const settleAll = (done: boolean) => {
+    const list = askedAll.current;
+    askedAll.current = [];
+    for (const n of list) askedRows.current.delete(n.id);
+    if (!done || list.length === 0) return;
+    const ids = new Set(list.map((n) => n.id));
+    setKept((k) => [...k.filter((x) => !ids.has(x.id)), ...list.map((n) => ({ ...n, read: true }))]);
+  };
   const checkAll = async () => {
     const at = start();
     const proved = await markAll.readBack();
-    if (proved && still(at)) setAll(null);
+    if (proved && still(at)) {
+      settleAll(true);
+      setAll(null);
+    }
     return proved;
   };
   // The hold is core's, shared with the Home widget: a Mark all read pressed there shows here too.
   const allHeld = usePendingReadAll();
   const allShown = allHeld ? 'pending' : allState === 'pending' ? null : allState;
+  // "All notifications marked read." is about the notices of that press: it goes when another unread one comes in.
+  const doneFor = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (allState === 'done' && unreadLive?.some((n) => !doneFor.current.has(n.id))) setAll(null);
+  }, [allState, unreadLive]);
   // Leaving the page while one may have gone through moves it to the sticky Check again toast (the row slots
   // themselves move between the list and the inspector, which is no leaving).
   usePendingToast(pendingIds.length > 0 ? PENDING : null, checkAck);
@@ -402,6 +434,9 @@ export function Inbox() {
     setSeen({});
     setKept([]);
     askedRows.current.clear();
+    askedAll.current = [];
+    stood.current.clear();
+    wasUnread.current.clear();
     setAll(null);
     asked.current.clear();
   }, [account]);
@@ -411,6 +446,9 @@ export function Inbox() {
   useEffect(() => {
     shownGen.current++;
     setBulkRun(null);
+    setStopped(null);
+    // The question was about that account's Inbox: its yes never marks this one's.
+    setAskAll(false);
   }, [coreAccount]);
   const currentAck = current ? ackOf(current.id) : undefined;
   // Rows not open in the inspector: every one that may have gone through (pending outranks failed), and the
@@ -430,16 +468,29 @@ export function Inbox() {
 
   const readAll = async () => {
     const at = start();
+    setStopped(null);
+    setAll(null); // the last answer's line goes: this press gets its own
+    // Its notices leave the unread list and reach the read one in two answers: meanwhile they keep their rows, as the
+    // ones marked one by one do. While the press may have gone through they stay named here, for its Check again.
+    const list = unread.data?.rows ?? [];
+    for (const n of list) askedRows.current.set(n.id, n);
+    askedAll.current = list;
+    doneFor.current = new Set(list.map((n) => n.id));
     const shown = readAllShown(await markAll.run());
     // The answer of a press under another account (or this one shown again) is not this view's.
-    if (shown && still(at)) setAll(shown);
+    if (!still(at)) return;
+    if (shown !== 'pending') settleAll(shown === 'done');
+    if (shown) setAll(shown);
   };
 
   /** Every notice a row stands for: itself, or its whole fold (newest first). */
   const membersOf = (n: Notice): readonly Notice[] => feed?.folds.get(n.id)?.members ?? [n];
   /** Marks each of `list` read, one request each, in order. It stops at the first one that may have gone through or
-   *  failed and opens it, so its answer is read where it stands. One run at a time (the bulk bar and a fold share it). */
-  const markMany = async (list: readonly Notice[]) => {
+   *  failed and opens it, so its answer is read where it stands. One run at a time (the bulk bar and a fold share it).
+   *  Resolves to that answer when it stopped, to 'open' when a mark sent before this run has no answer yet, else to
+   *  null. */
+  const markMany = async (list: readonly Notice[]): Promise<Change | 'open' | null> => {
+    let open = 0;
     const run = ++runs.current;
     setBulkRun(run);
     // The rows are this account's: a switch of account ends the run, and an answer that comes
@@ -456,17 +507,21 @@ export function Inbox() {
         const kind = record(n.id, r);
         if (kind === 'pending' || kind === 'failed') {
           select(n.id);
-          break;
+          return r;
         }
+        // Its own mark (from opening it) is still on its way: what becomes of it is not known here.
+        if (kind === null) open += 1;
       }
+      return open > 0 ? 'open' : null;
     } finally {
       setBulkRun((b) => (b === run ? null : b));
     }
   };
 
+  /** Whether a row reads as unread: any notice it stands for is. */
+  const isUnread = (n: Notice): boolean => membersOf(n).some((m) => !m.read);
   // What a row says about its notice beside the title: its level where that matters, a security change, news from
-  // Hoody, how many it stands for. Where they are drawn is the surface's choice (noticeBits): after the title on the
-  // web, at the start of the sentence in a terminal, whose title line is cut where it ends.
+  // Hoody, how many it stands for.
   const rowMarks = (n: Notice): ReactNode[] => {
     const ev = eventOf(n);
     const count = membersOf(n).length;
@@ -479,69 +534,29 @@ export function Inbox() {
   };
 
   const columns = useMemo(
-    () => [
-      col.accessor((n) => eventOf(n).kind, {
-        id: 'kind',
-        header: t('col.type'),
-        meta: {
-          width: '56px',
-          label: t('col.type'),
-          priority: 1,
-          list: 'lead',
+    () =>
+      messageColumns<Notice>({
+        ids: { mark: 'kind', title: 'title', line: 'message', when: 'when' },
+        labels: { mark: t('col.type'), title: t('col.title'), line: t('col.message'), when: t('col.when') },
+        unread: isUnread,
+        unreadLabel: t('unreadDot'),
+        open: (n) => n.id === selected,
+        mark: (n) => {
+          const kind = eventOf(n).kind;
+          const quiet = !isUnread(n);
+          return kindMark(KIND_ICON[kind], showsLevel(n) ? (quiet ? QUIET_TONE[levelTone(n)] : levelTone(n)) : quiet ? 'muted' : 'ink', t(`kind.${kind}`));
         },
-        cell: (c) => {
-          if (!web) return null;
-          const n = c.row.original;
-          const unreadRow = membersOf(n).some((m) => !m.read);
-          return (
-            <span className={s.mark}>
-              {kindMark(KIND_ICON[c.getValue()], showsLevel(n) ? (unreadRow ? levelTone(n) : QUIET_TONE[levelTone(n)]) : unreadRow ? 'ink' : 'muted', t(`kind.${c.getValue()}`))}
-            </span>
-          );
-        },
+        title: (n) => n.title || t('untitled'),
+        marks: rowMarks,
+        // A message of several paragraphs (news) keeps its first one here; the inspector has the rest.
+        line: (n) => noticeLead(n.message),
+        lineText: (n) => n.message,
+        when: (n) => (n.at ? <When at={n.at} {...(web ? { text: shortWhen(n.at) } : {})} /> : ''),
+        whenValue: (n) => n.at ?? '',
+        whenAtMenu: true,
       }),
-      col.accessor('title', {
-        header: t('col.title'),
-        // The title is the row's name: it wraps whole, never cut. A quiet unread dot leads unread rows on web.
-        meta: { pinned: true, minWidth: 240, list: 'primary', listWraps: true },
-        cell: (c) => {
-          const n = c.row.original;
-          const members = membersOf(n);
-          const unreadRow = members.some((m) => !m.read);
-          return (
-            <span className={s.title}>
-              {web && unreadRow && <UnreadMark unread label={t('unreadDot')} />}
-              <span className={unreadRow ? s.unreadTitle : s.readText} data-read-text={!unreadRow || undefined}>
-                <bdi>{c.getValue() || t('untitled')}</bdi>
-              </span>
-              {titleMarks(rowMarks(n))}
-            </span>
-          );
-        },
-      }),
-      col.accessor('message', {
-        header: t('col.message'),
-        // The sentence in full: it wraps onto the lines it needs. A message of several paragraphs (news) keeps its
-        // first one here; the inspector has the rest.
-        meta: { priority: 1, size: 'fill', minWidth: 192, list: 'meta', listWraps: true, wraps: true },
-        cell: (c) => (
-          <span className={membersOf(c.row.original).some((m) => !m.read) ? undefined : s.readText} data-read-text={!membersOf(c.row.original).some((m) => !m.read) || undefined}>
-            {rowSentence(rowMarks(c.row.original), noticeLead(c.getValue()))}
-          </span>
-        ),
-      }),
-      col.accessor((n) => n.at ?? '', {
-        id: 'when',
-        header: t('col.when'),
-        meta: { width: '112px', priority: 1, list: 'status' },
-        cell: (c) => {
-          const v = c.getValue();
-          return v ? <When at={v} {...(web ? { text: shortWhen(v) } : {})} /> : '';
-        },
-      }),
-    ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the cells read t and the feed's folds
-    [t, feed, web],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the cells read t, the open notice and the feed's folds
+    [t, feed, web, selected],
   );
 
   const noneAtAll = unread.data?.total === 0 && archive.data?.total === 0;
@@ -551,12 +566,12 @@ export function Inbox() {
   const oldestFirst = sortParam === 'when';
   const multiGroup = useMemo(() => {
     if (!rows || rows.length === 0) return false;
-    const keys = new Set(rows.map((r) => periodOf(r, now, waiting)));
+    const keys = new Set(rows.map((r) => periodOf(r, now, waiting(r))));
     return keys.size > 1;
   }, [rows, now, waiting]);
   const group = useMemo(
     () => ({
-      key: (n: Notice) => periodOf(n, now, waiting),
+      key: (n: Notice) => periodOf(n, now, waiting(n)),
       order: oldestFirst ? OLDEST_FIRST : PERIODS,
       label: (k: string) => t(`period.${k as (typeof PERIODS)[number]}`),
     }),
@@ -569,8 +584,23 @@ export function Inbox() {
     (n: Notice) => [n.title, t(`kind.${eventOf(n).kind}`), ...(feed?.folds.get(n.id)?.members ?? [n]).map((m) => noticePlainText(m.message))],
     [t, feed],
   );
+  const keptIds = useMemo(() => new Set(kept.map((n) => n.id)), [kept]);
   const filters = useMemo(
     () => [
+      {
+        id: 'box',
+        label: t('h.filter.readState'),
+        // Of a fold, any notice in it counts. One opened under "Unread" keeps its row there until the filter changes.
+        value: (n: Notice) => {
+          const members = feed?.folds.get(n.id)?.members ?? [n];
+          const unreadHere = members.some((m) => !m.read || keptIds.has(m.id) || askedRows.current.has(m.id));
+          return [...(unreadHere ? ['unread'] : []), ...(members.some((m) => m.read) ? ['archive'] : [])];
+        },
+        options: [
+          { value: 'unread', label: t('unread') },
+          { value: 'archive', label: t('readOnes') },
+        ],
+      },
       {
         id: 'type',
         label: t('h.filter.type'),
@@ -583,12 +613,15 @@ export function Inbox() {
       {
         id: 'look',
         label: t('h.filter.look'),
-        value: (n: Notice) => (eventOf(n).level === 'needs' ? '1' : '0'),
+        // What the group "Needs you" holds; among the read notices alone, the ones that did need the person.
+        value: (n: Notice) => (eventOf(n).level === 'needs' && (box === 'archive' || waiting(n)) ? '1' : '0'),
         options: [{ value: '1', label: t('h.filter.lookOnly') }],
       },
     ],
-    [t],
+    [t, feed, keptIds, box, waiting],
   );
+  const loading = unread.isPending || archive.isPending;
+  const listError = unread.error ?? archive.error;
   const view = useDataView<Notice>({
     rows,
     columns,
@@ -598,8 +631,10 @@ export function Inbox() {
     sort: '-when',
     ...(multiGroup ? { group } : {}),
     pageSize: 25,
-    isLoading: list.isPending,
-    error: list.error,
+    // One list from two reads: shown once both have answered. When one fails, the other's notices stay in sight under
+    // the table's own "may be out of date" line.
+    isLoading: loading,
+    error: listError,
   });
   const typed = view.q.trim() !== '';
   useEffect(() => setSearching(typed), [typed]);
@@ -649,11 +684,12 @@ export function Inbox() {
   // The fold the person opened from the open notice: its notices, newest first, so it can be folded again.
   const openedFold = useMemo(() => {
     if (!current || currentFold || !all || searching || !eventOf(current).folds) return undefined;
-    const key = foldKey(periodOf(current, now, waiting), current.title);
+    const keyOf = (n: Notice) => foldKey(periodOf(n, now, waiting(n)), n.title, foldsUnread(n));
+    const key = keyOf(current);
     if (!openFolds.has(key)) return undefined;
-    const members = all.filter((n) => eventOf(n).folds && foldKey(periodOf(n, now, waiting), n.title) === key).sort((a, b) => Date.parse(b.at ?? '') - Date.parse(a.at ?? ''));
+    const members = all.filter((n) => eventOf(n).folds && keyOf(n) === key).sort((a, b) => Date.parse(b.at ?? '') - Date.parse(a.at ?? ''));
     return members.length >= FOLD_MIN ? { key, members } : undefined;
-  }, [current, currentFold, all, searching, openFolds, now, waiting]);
+  }, [current, currentFold, all, searching, openFolds, now, waiting, foldsUnread]);
   const foldAgain = () => {
     if (!openedFold) return;
     // The fold's row is its newest notice: that one stays open, so the row the detail belongs to is still there.
@@ -670,10 +706,10 @@ export function Inbox() {
   );
   const detail = current ? (
     <>
-      <PaneWatch onOnePane={setOverList} />
       <DetailHeader
         leading={<Icon name={KIND_ICON[currentEvent?.kind ?? 'other']} tone="muted" />}
         title={<bdi>{current.title || t('untitled')}</bdi>}
+        titleWraps
         // The level, where the notice has one; what it is about is the first word of the line below.
         status={showsLevel(current) ? <StatusPill tone={levelTone(current)}>{t(`sev.${current.severity}`)}</StatusPill> : undefined}
         meta={
@@ -743,8 +779,9 @@ export function Inbox() {
     const unreadMembers = members.filter((m) => !m.read);
     const held = unreadMembers.some((m) => ackOf(m.id) === 'pending');
     return [
-      // Where the notice leads: the row's one word, in every presentation.
-      ...(lead ? [{ id: 'go', label: lead.label, inline: true, ...(lead.outside ? { icon: 'external' as const } : {}), onAction: () => follow(lead) }] : []),
+      // Where the notice leads: the row's one word. On a phone the row keeps its words (the ⋯ has the way, and the opened
+      // notice its button).
+      ...(lead ? [{ id: 'go', label: lead.label, inline: !(web && narrow), ...(lead.outside ? { icon: 'external' as const } : {}), onAction: () => follow(lead) }] : []),
       ...(unreadMembers.length > 0
         ? [
             {
@@ -764,28 +801,29 @@ export function Inbox() {
 
   // A shared-access (token) session: core refuses the account's notices unsent, so Try again could never work; say
   // where they are instead, as Keys and Vault do. The page keeps its frame (title, subtitle); the notice is the list.
-  const refused = list.error?.code;
+  const refused = listError?.code;
   // The tabs stay (one toolbar for both states): Learn reads nothing of the account, and Notices says the same as this.
   const noAccess = refused === 'TOKEN_SESSION_REFUSED' || refused === 'TOKEN_LACKS';
 
-  const total = box === 'unread' ? unreadTotal : list.data?.total;
-  // The unread among the rows the search and filters match: a read row kept in the unread box (opened or marked here)
+  // Every notice the account has, both reads together; undefined while either is not known.
+  const total = unread.data && archive.data ? unread.data.total + archive.data.total : undefined;
+  // The unread among the rows the search and filters match: a read row kept under "Unread" (opened or marked here)
   // is a match but no longer unread, and one the filters leave out is no match at all. A fold counts each of its notices.
   const unreadMatched = view.matchedRows.reduce((k, n) => k + membersOf(n).reduce((u, m) => u + (m.read ? 0 : 1), 0), 0);
   const matchedAll = view.matchedRows.reduce((k, n) => k + membersOf(n).length, 0);
-  const capped = list.data !== undefined && list.data.total > list.data.rows.length && box === 'unread' ? list.data : undefined;
-  // A search or a filter leaves some unread notices out of sight: the count then says of how many ("10 of 26 unread").
-  const narrowed = box === 'unread' && all !== undefined && matchedAll < all.length && unreadTotal !== undefined && unreadMatched < unreadTotal;
+  // More notices than the two reads brought (each its newest ones): the count then says of how many.
+  const cappedAll = total !== undefined && all !== undefined && total > all.length && matchedAll === all.length;
+  const cappedUnread = unread.data !== undefined && unread.data.total > unread.data.rows.length;
   // Mark all read marks every unread notice the account has, the ones out of sight too (a search, a filter, or the
-  // newest-only cap), and any that came in since the list was read. While some are out of sight the button says so in
-  // words, never with a count the press may not keep: "Mark the whole Inbox read".
-  const hidesUnread = box === 'unread' && unreadTotal !== undefined && unreadMatched < unreadTotal;
-  // While an open notice covers the list, the header's Mark all read steps aside; its answer (may have gone through,
-  // did not go through) stays.
-  const overNotice = overList && !!current;
+  // newest-only cap). While some are out of sight the button says so in words, "Mark the whole Inbox read", and asks
+  // first (pressAll).
+  // One marked here stays in the last list read until the next one answers: it is neither unread nor out of sight.
+  // The button, the count line and the card all say `unreadNow`.
+  const unreadRows = unread.data?.rows.filter((n) => ackOf(n.id) !== 'done');
+  const unreadNow = unread.data && unreadRows ? unread.data.total - (unread.data.rows.length - unreadRows.length) : undefined;
+  const hidesUnread = unreadNow !== undefined && unreadMatched < unreadNow;
 
   // The cards above the feed: show only cards that add real information (no empty-state echo or news-only repetition).
-  const unreadRows = unread.data?.rows;
   // More unread than this page read (the newest ones): the counts below are of those, and say so.
   const partial = unread.data !== undefined && unread.data.total > unread.data.rows.length;
   const needsRows = unreadRows?.filter((n) => eventOf(n).level === 'needs') ?? [];
@@ -793,20 +831,21 @@ export function Inbox() {
   // When "Needs you" leads the card, break down ONLY those needs-you notices so the counts sum to the heading.
   const countSource = needs > 0 ? needsRows : (unreadRows ?? []);
   const byKind = KINDS.map((k) => ({ kind: k, count: countSource.reduce((c, n) => c + (eventOf(n).kind === k ? 1 : 0), 0) })).filter((x) => x.count > 0);
-  const news = [...(unreadRows ?? []), ...(archive.data?.rows ?? [])].find((n) => eventOf(n).kind === 'news');
+  // News still unread leads; one just marked read counts as read, though the list read last still names it.
+  const news = [...(unreadRows ?? []), ...(unread.data?.rows ?? []), ...(archive.data?.rows ?? [])].find((n) => eventOf(n).kind === 'news');
   const onlyNews = (unreadRows?.length ?? 0) > 0 && unreadRows!.every((n) => eventOf(n).kind === 'news');
-  // "Show what needs you" shows exactly that: the unread box, the one filter, no search, no other filter, page one.
+  // "Show what needs you" shows exactly that: the one filter, no search, no other filter, page one.
   const showNeeds = () => {
     view.setQ('', { now: true });
     go(links.needs);
   };
-  // "Read it" shows the news beside its own row: the link names its box and its notice, and a typed search goes too.
+  // "Read it" shows the news beside its own row: the link names its notice alone (no filter), and a typed search goes too.
   const readNews = () => {
     if (!news) return;
     view.setQ('', { now: true });
-    go(news.read ? links.archived(news.id) : links.item(news.id));
+    go(links.item(news.id));
   };
-  const showUnreadCard = needs > 0 || ((unreadTotal ?? 0) > 0 && !onlyNews);
+  const showUnreadCard = needs > 0 || ((unreadNow ?? 0) > 0 && !onlyNews);
   const showNewsCard = !!news && !(onlyNews && unreadRows?.[0]?.id === news.id);
   const cards: ActionCard[] = [
     ...(showUnreadCard
@@ -814,7 +853,7 @@ export function Inbox() {
           {
             id: 'unread',
             icon: 'bell' as const,
-            title: needs > 0 ? t(partial ? 'cards.needsMore' : 'cards.needs', { n: needs }) : t('cards.unread', { n: unreadTotal ?? 0 }),
+            title: needs > 0 ? t(partial ? 'cards.needsMore' : 'cards.needs', { n: needs }) : t('cards.unread', { n: unreadNow ?? 0 }),
             body: ((kinds: string) => (partial ? t('cards.inNewest', { n: unreadRows?.length ?? 0, kinds }) : kinds))(
               byKind.map((x) => t('cards.kindCount', { n: x.count, kind: t(`kind.${x.kind}`) })).join(t('cards.join')),
             ),
@@ -869,35 +908,71 @@ export function Inbox() {
   const showCards = !noAccess && !noneAtAll && !narrow && unread.data !== undefined && nothingOpen;
   const views = usePageViews('inbox', noAccess ? undefined : tabUnread);
 
-  // Omit group headers when the whole list sits in one group; put Mark all read as a quiet text action in the first
-  // group header when grouped, or in the page header when ungrouped or holding an outcome.
-  const showReadAll = !noAccess && box === 'unread' && (unreadTotal ?? 0) > 0 && !overNotice && allShown === null && !allHeld;
+  // Mark all read stands in the list's toolbar with its number; what became of a press is said in the page header.
+  // After a done one the button is there again as soon as a read finds something unread.
+  const showReadAll = !noAccess && (unreadTotal ?? 0) > 0 && (allShown === null || allShown === 'done') && !allHeld;
+  // With few unread and each of them a row of its own on this page of the list, a press marks exactly those, one by one:
+  // a notice that comes in meanwhile stays unread, so there is nothing to ask. Otherwise the press asks first, Try again
+  // too. None can be marked unread again, so one the person never had in sight (a filter, another page, a collapsed
+  // group, inside a fold that shows its newest sentence only, or come in since: the API's one call marks whatever is
+  // unread when it arrives) never goes without that question. `drawn`: the rows the table shows now.
+  const pressAll = (drawn: readonly Notice[]) => {
+    const here = new Set(drawn.map((n) => n.id));
+    const list = (unread.data?.rows ?? []).filter((n) => ackOf(n.id) !== 'done');
+    if (cappedUnread || (unreadTotal ?? 0) > ONE_BY_ONE_MAX || !list.every((n) => here.has(n.id))) return setAskAll(true);
+    const at = start();
+    setAll(null);
+    setStopped(null);
+    const ids = list.map((n) => n.id);
+    // One that may have gone through is not sent again, so the press cannot say that all are read.
+    const everyOne = !list.some((n) => ackOf(n.id) === 'pending');
+    void markMany(list).then((r) => {
+      if (!still(at)) return;
+      if (r === 'open') return; // the row whose mark was sent before says what became of it
+      if (r) setStopped({ ids, limited: r.limited === true });
+      else if (everyOne) {
+        doneFor.current = new Set(ids);
+        setAll('done');
+      }
+    });
+  };
+  // Nothing a press could send: every notice still to mark has a mark that may have gone through (its own line has Check
+  // again). One already marked stays in the last list read until the next one answers, and does not count.
+  const toMark = (unread.data?.rows ?? []).filter((n) => ackOf(n.id) !== 'done');
+  const allUnsure = !cappedUnread && toMark.length > 0 && toMark.every((n) => ackOf(n.id) === 'pending');
+  // What a press that stopped part of the way left, counted now: the line goes once the rest is read, whoever reads it.
+  // The button stays in the toolbar with the number still unread.
+  const stoppedLine = (): string | null => {
+    if (!stopped || bulkRunning || (allShown !== null && allShown !== 'done') || !unread.data) return null;
+    const open = new Set(unread.data.rows.map((n) => n.id));
+    const unsure = stopped.ids.filter((id) => ackOf(id) === 'pending').length;
+    const left = stopped.ids.filter((id) => open.has(id) && ackOf(id) !== 'pending' && ackOf(id) !== 'done').length;
+    if (left === 0 && unsure === 0) return null;
+    return [
+      t('readAllStopped', { done: stopped.ids.length - left - unsure, left }),
+      unsure > 0 && t('readAllStopped.unsure', { n: unsure }),
+      stopped.limited && t('readAllStopped.wait'),
+    ]
+      .filter(Boolean)
+      .join(' ');
+  };
+  const stoppedText = noAccess ? null : stoppedLine();
+  // With nothing left to mark (or a press held) the question goes, and it never comes back by itself.
+  const canAskAll = !noAccess && unreadTotal !== 0 && !allHeld;
+  useEffect(() => {
+    if (!canAskAll) setAskAll(false);
+  }, [canAskAll]);
+  // Omit group headers when the whole list sits in one group.
   const visibleGroups = useMemo(() => {
     if (!view.groups || !view.groupOf || view.rows.length === 0) return [];
     const visible = new Set(view.rows.map((r) => view.groupOf!(r)));
     return view.groups.filter((g) => visible.has(g.id));
   }, [view.groups, view.groupOf, view.rows]);
   const useGroups = visibleGroups.length > 1;
-  const firstGroupId = useGroups ? visibleGroups[0]?.id : undefined;
-  const tableGroups = useMemo<readonly TableGroup[] | undefined>(() => {
-    if (!useGroups || !view.groups) return undefined;
-    return view.groups.map((g) =>
-      showReadAll && g.id === firstGroupId
-        ? {
-            id: g.id,
-            label: g.label,
-            count: g.count,
-            extraEnd: true,
-            extra: (
-              <TextButton busy={markAll.running} onPress={() => void readAll()}>
-                {hidesUnread ? t('readAllInbox') : t('readAll')}
-              </TextButton>
-            ),
-          }
-        : { id: g.id, label: g.label, count: g.count },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- readAll reads current state via refs/mutations
-  }, [useGroups, view.groups, showReadAll, firstGroupId, markAll.running, hidesUnread, t]);
+  const tableGroups = useMemo<readonly TableGroup[] | undefined>(
+    () => (useGroups ? view.groups?.map((g) => ({ id: g.id, label: g.label, count: g.count })) : undefined),
+    [useGroups, view.groups],
+  );
 
   return (
     <ListDetailPage
@@ -911,26 +986,26 @@ export function Inbox() {
         // The Inbox / Notices / Get notified tabs open directly under the header: their line closes it.
         tabsFollow: true,
         actions:
-          !noAccess && (allHeld || (box === 'unread' && (allShown !== null || (showReadAll && !firstGroupId)))) ? (
+          !noAccess && (allHeld || allShown !== null) ? (
             <>
               {/* wrap: once the header gives its actions a line of their own, a long outcome sentence wraps there
-                  instead of running past the edge; the slot still swaps the button for its line. */}
+                  instead of running past the edge. The button itself is in the list's toolbar (markAll). */}
               <OutcomeSlot
                 wrap
                 outcome={allShown}
                 detail={allShown === 'pending' ? t('ack.allPendingDetail') : allShown === 'failed' ? t('ack.allFailed') : undefined}
                 doneText={t('allRead')}
                 onCheck={checkAll}
-                onRetry={() => void readAll()}
+                onRetry={() => setAskAll(true)}
               >
-                {showReadAll && !firstGroupId ? (
-                  <TextButton busy={markAll.running} onPress={() => void readAll()}>
-                    {hidesUnread ? t('readAllInbox') : t('readAll')}
-                  </TextButton>
-                ) : null}
+                {null}
               </OutcomeSlot>
               {allHeld && <ForgetReadAll holds={allHolds} onForget={markAll.forget} overlayId="notifications-forget-all" />}
             </>
+          ) : stoppedText ? (
+            <OutcomeSlot wrap outcome="failed" detail={stoppedText} /* noDetails: core answers each mark with an outcome, never an error object */>
+              {null}
+            </OutcomeSlot>
           ) : undefined,
       }}
       toolbar={noAccess ? undefined : rowNotice}
@@ -942,10 +1017,8 @@ export function Inbox() {
           {showCards && cardsRow(<ActionCards label={t('cards.label')} cards={cards} equal />)}
           <DataTable
             label={
-              // No total yet (loading, or the list did not load): name the list without a count, never "0 in all".
-              total === undefined
-                ? t(box === 'unread' ? 'unreadListName' : 'archiveListName')
-                : t(box === 'unread' ? 'unreadList' : 'archiveList', { n: total })
+              // No total yet (loading, or a read failed): name the list without a count, never "0 in all".
+              total === undefined ? t('title') : t('allList', { n: total })
             }
             view={view}
             columns={columns}
@@ -953,25 +1026,7 @@ export function Inbox() {
             groups={tableGroups ?? []}
             // A feed at every width: the title, the whole sentence under it, and where it leads.
             presentation="list"
-            // Unread | Archive picks the list read (?box, default unread): the feed's own switch, in sight at every
-            // width (list rows fold the filters behind one button). With no notice in either box there is nothing
-            // to switch.
-            toolbarEnd={
-              noneAtAll ? undefined : (
-                <SegmentedControl
-                  variant="folder"
-                  fullWidth={narrow}
-                  label={t('which')}
-                  param="box"
-                  // The person changed the box: the notice open in the other one closes.
-                  onChange={() => select(undefined, { replace: true })}
-                  items={[
-                    { id: 'unread', label: t('unread') },
-                    { id: 'archive', label: t('archive') },
-                  ]}
-                />
-              )
-            }
+            markAll={showReadAll ? { count: unreadNow ?? 0,label: hidesUnread ? t('readAllInbox') : undefined, busy: markAll.running || bulkRunning, isDisabled: allUnsure, disabledReason: allUnsure ? t('readHeld') : undefined, onPress: pressAll } : undefined}
             // The feed's one order switch (list rows have no column headers to sort by): in the toolbar, or in the
             // view menu when the toolbar is tight.
             toolbarActions={[
@@ -984,52 +1039,51 @@ export function Inbox() {
               },
             ]}
             countLabel={() =>
-              capped
-                ? t('count.unreadCapped', { n: unreadMatched, total: capped.total })
-                : narrowed
-                  ? t('count.unreadOf', { n: unreadMatched, total: unreadTotal ?? 0 })
-                  : t(box === 'unread' ? 'count.unread' : 'count.archive', {
-                      count: box === 'unread' ? unreadMatched : matchedAll,
-                    })
+              box === 'unread'
+                ? cappedUnread
+                  ? t('count.unreadCapped', { n: unreadMatched, total: unreadNow ?? 0 })
+                  : hidesUnread
+                    ? t('count.unreadOf', { n: unreadMatched, total: unreadNow ?? 0 })
+                    : t('count.unread', { count: unreadMatched })
+                : cappedAll
+                  ? t('count.shownNewest', { n: matchedAll, total: total ?? 0 })
+                  : t('count.archive', { count: matchedAll })
             }
-            onRetry={() => void list.refetch()}
+            onRetry={() => {
+              if (unread.error) void unread.refetch();
+              if (archive.error) void archive.refetch();
+            }}
             onRefresh={() => {
               void unread.refetch();
               void archive.refetch();
             }}
-            rowMark={web ? undefined : (n) => (membersOf(n).some((m) => !m.read) ? 'ink' : false)}
-            selectable={box === 'unread'}
+            rowMark={(n) => messageRowMark(isUnread(n))}
+            // Picking rows only serves Mark read: nothing to pick for while everything is read.
+            selectable={box !== 'archive' && (unreadTotal ?? 0) > 0}
             bulkActions={(picked) => (
               <Button size="sm" busy={bulkRunning} isDisabled={bulkRunning} onPress={() => void markMany(picked.flatMap((n) => membersOf(n)))}>
                 {t('read')}
               </Button>
             )}
             actions={rowEntries}
+            menuRoom
             storageKey="notifications"
             fill
+            // Under "Unread" with nothing unread: good news, not a search that found nothing.
+            noMatch={box === 'unread' && unreadTotal === 0 ? t('noneUnread') : undefined}
             empty={
-              noneAtAll ? (
-                <EmptyState
-                  icon="bell"
-                  title={t('noneAtAll')}
-                  body={t('noneAtAllHint')}
-                  secondary={<FaqLink item={byId.kinds}>{t('noneAtAllMore')}</FaqLink>}
-                  action={<Button onPress={() => go(links.learn)}>{t('h.tab.learn')}</Button>}
-                />
-              ) : (
-                <EmptyState
-                  icon={box === 'unread' ? 'check-circle' : 'bell'}
-                  title={t(box === 'unread' ? 'noneUnread' : 'noneArchive')}
-                  // Where the read ones went: one press away, the button below.
-                  {...(box === 'unread' ? { body: t('noneUnreadBody') } : {})}
-                  // An empty list has no toolbar, so no switch: each empty box leads to the other one.
-                  action={<Button onPress={() => setBox(box === 'unread' ? 'archive' : undefined, { replace: true })}>{t(box === 'unread' ? 'openArchive' : 'openUnread')}</Button>}
-                />
-              )
+              <EmptyState
+                icon="bell"
+                title={t('noneAtAll')}
+                body={t('noneAtAllHint')}
+                secondary={<FaqLink item={byId.kinds}>{t('noneAtAllMore')}</FaqLink>}
+                action={<Button onPress={() => go(links.learn)}>{t('h.tab.learn')}</Button>}
+              />
             }
           />
           {/* The browser-alert tip shows only when the "Where you get notified" card is not already in view and the list loaded. */}
-          {!showCards && !list.isPending && !list.error && hintRow(<NotifyHint kind="inbox" />)}
+          {!showCards && !loading && !listError && hintRow(<NotifyHint kind="inbox" />)}
+          <AskReadAll isOpen={askAll} onClose={() => setAskAll(false)} onYes={() => void readAll()} overlayId="notifications-read-all" />
         </>
         )
       }

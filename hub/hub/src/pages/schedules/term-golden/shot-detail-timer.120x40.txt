@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB            Schedules                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Schedules  Esc
- Computers             │  morning-check  · Result is in the chat                                                    [⋯]
+ Computers             │  morning-check  · Ran                                                                      [⋯]
  Files                 │  Agent timer · Set by the agent · change it in chat
  Bots                  │
- Email               3 │  Schedule                                                                   Every day at 08:00
- Domains               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │  Schedule  Every day at 08:00
+ Domains               │  Next run  in 15 hours · 08:00 · your 00:00
  Board                 │
- Demo                  │  Status                          [■ on ]
+ Demo                  │  Status                                       [■ on ]
  Vault                 │
                        │
-On atlas ▾             │  Next run
- Programs              │  Times are in the computer's time zone.
+On atlas ▾             │  History
+ Programs              │  Whether a run reached the chat can't be checked here. Times are in the computer's time zone.
 ▌Schedules             │
- Scripts               │  in 15 hours                                                                             08:00
- Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Tunnels               │
- Notes                 │
- AI                    │  History
- VMs                   │  Times are in the computer's time zone.
+ Scripts               │      Started                         Result                                            Took
+ Logs                  │      Today 16:00                     · Ran                                             21 s
+ Tunnels               │      Yesterday 16:00                 · Ran                                             24 s
+ Notes                 │      Oct 21 16:00                    · Ran                                             22 s
+ AI    Waiting for you │      Oct 20 16:00                    · Ran                                             25 s
+ VMs                   │      Oct 19 16:00                    · Ran                                             23 s
+                       │      Oct 18 16:00                    · Ran                                             26 s
+                       │      Oct 17 16:00                    · Ran                                             24 s
                        │
-                       │      Started                       Result                                              Took
-                       │      Today 16:00                   ✓ Worked                                            21 s
-                       │      Yesterday 16:00               ✓ Worked                                            24 s
-                       │      Oct 21 16:00                  ✓ Worked                                            22 s
-                       │      Oct 20 16:00                  ✓ Worked                                            25 s
-Account                │      Oct 19 16:00                  ✓ Worked                                            23 s
- Plans & Billing       │      Oct 18 16:00                  ✓ Worked                                            26 s
- Referrals             │      Oct 17 16:00                  ✓ Worked                                            24 s
- Keys and tokens       │
+                       │
+                       │  Advanced
+                       │  The saved command, with the secrets we recognise hidden.
+Account                │
+ Plans & Billing       │  Cron expression  0 8 * * * [copy]
+ Referrals             │                   Every day at 08:00
+ Keys and tokens       │  [Show the command]
  API                   │
- Notifications      26 │  Advanced
- Account               │  The saved command, with the secrets we recognise hidden.
+ Notifications      26 │
+ Account               │
                        │
- + Rent servers        │  Cron expression                                                              0 8 * * * ⧉ copy
- Guide                 │                                                                             Every day at 08:00
- Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  [Show the command]
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

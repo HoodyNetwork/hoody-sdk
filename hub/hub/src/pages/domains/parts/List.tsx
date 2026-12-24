@@ -8,7 +8,11 @@ import {
 import { useComputersAll } from '@core';
 import { useMemo } from 'react';
 import { links as supportLinks } from '../../support/links';
+import { useAddressesShown } from '../addresses/limits';
+import addressStrings from '../addresses/strings.en.json';
+import { noDomainText } from '../addresses/words';
 import { useDomains, useLimits } from '../data';
+import { links } from '../links';
 import { CURRENT_STATUSES, DOMAIN_STATUSES, attentionRank, daysUntil, inGrace, pillOf, renewalWindowClosed, type Domain } from '../logic';
 import strings from '../strings.en.json';
 import { Globe, ListSort, renewalLine } from './Collection';
@@ -78,6 +82,13 @@ export function List() {
   const { items } = pageFaq(t);
   const list = useDomains();
   const limits = useLimits();
+  // With no domain yet the empty state offers both: a free address for an app now, or a domain.
+  const tt = useStrings(addressStrings);
+  const { shown: offersAddress, limits: addresses } = useAddressesShown();
+  // Shown with nothing to make a new one from: there is at least one.
+  const hasAddress = offersAddress && (addresses === null || !addresses.enabled || (addresses.used ?? 0) > 0);
+  // Offered only while a domain takes one: the form could not be sent.
+  const offersNew = offersAddress && !hasAddress && noDomainText(tt, addresses?.domains ?? []) === undefined;
   const rows = list.data;
   // The Current | All switch shows once an ended domain exists; under Current the status menu offers current states only.
   const hasEnded = rows?.some(ended) ?? false;
@@ -250,9 +261,14 @@ export function List() {
             <EmptyState
               icon="globe"
               title={onlyEnded ? t('empty.currentTitle') : t('empty.title')}
-              body={onlyEnded ? t('empty.currentBody') : t('empty.body')}
+              body={onlyEnded ? t('empty.currentBody') : hasAddress ? tt('both.have') : offersNew ? tt('empty.domains') : t('empty.body')}
+              secondary={onlyEnded ? undefined : hasAddress ? <PageLinkTo href={links.addresses}>{tt('title')}</PageLinkTo> : offersNew ? <PageLinkTo href={links.find}>{t('find.go')}</PageLinkTo> : undefined}
               action={
-                onlyEnded ? undefined : (
+                onlyEnded ? undefined : offersNew ? (
+                  <Button variant="primary" icon="plus" onPress={() => go(links.newAddress)}>
+                    {tt('get')}
+                  </Button>
+                ) : (
                   <Button variant="primary" icon="search" onPress={() => go('/domains/new')}>
                     {t('find.go')}
                   </Button>

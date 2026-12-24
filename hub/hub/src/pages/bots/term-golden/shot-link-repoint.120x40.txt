@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Re-point the link                                                                    [× Close]
  Computers             │ Move the address of Chief to another computer.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -8,15 +8,15 @@
  Board                 │ The address and its visitor keys stay the same. Calls start reaching the Bot on the computer
  Demo                  │ you pick.
  Vault                 │
-                       │ ( ) SG atlas (unavailable)
-On atlas ▾             │     Running · Current
- Programs              │ ( ) US cinder
- Schedules             │     Running
+                       │ ( ) atlas (unavailable)
+On atlas ▾             │     SG Singapore · Swift Otter · Running · Current
+ Programs              │ ( ) cinder
+ Schedules             │     US Ashburn · Vivid Hawk · Running
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

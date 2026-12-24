@@ -44,7 +44,7 @@ test('rows of a list; an empty address is a dash; webAddress is Link’s rule', 
 
 test('actions wider than the row (Computers Connect, Files at 60 cells: five actions, 72 cells) wrap, none past the edge', async () => {
   const { Text } = await import('../../term/prim');
-  const acts = ['⧉ copy', '[QR]', '[Mount on your device]', '[Open Files]', '[Put Files on Board]'];
+  const acts = ['[copy]','[QR]', '[Mount on your device]', '[Open Files]', '[Put Files on Board]'];
   const t = await drawTest(
     <FocusRoot><AddressList><AddressRow name="Files" url="https://files-0123456789abcdef01234567.example.org" open actions={<>{acts.map((a) => <Text key={a}>{a}</Text>)}</>} /></AddressList></FocusRoot>,
     { width: 58, height: 6 },

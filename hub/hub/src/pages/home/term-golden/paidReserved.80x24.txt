@@ -5,7 +5,7 @@
  · Your reservation is pending. You can create a computer once the server
    is ready.
    [Your reservations]  Refresh
- Read the 2-minute Guide
+ Read the Guide
 
 
 

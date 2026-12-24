@@ -3,7 +3,7 @@
 // list proves about a lost deliver, stop or discard. A pending upload that is gone from the list proves only that it
 // is no longer held on the computer: delivered or discarded, the list cannot tell which.
 import { describe, expect, it } from 'vitest';
-import { deliverProved, heldFilesOf, heldGone, heldOf, mountsOf, stopProved, syncOf, writeSync, type Held, type Mount } from './logic';
+import { deliverProved, heldFileArgs, heldFilesOf, heldGone, heldOf, mountsOf, stopProved, syncOf, writeSync, type Held, type Mount } from './logic';
 
 const M = 'mount_' + 'b'.repeat(32);
 const B = 'a'.repeat(16);
@@ -108,6 +108,17 @@ describe('pending uploads', () => {
     ]);
     expect(page.more).toBe(true);
     expect(page.complete).toBe(true);
+  });
+  it('the command that saves a held file: named by its path bytes, saved here under a name no shell reads', () => {
+    const c = 'e'.repeat(24);
+    const at = (name: string, key = 'eA') => heldFileArgs(c, P, { key, name });
+    expect(at('docs/a b.txt', '-eA')).toBe(`files uploads download ${P} --computer ${c} --path-b64=-eA --out-file './a b.txt'`);
+    const before = `files uploads download ${P} --computer ${c} --path-b64=eA --out-file '`;
+    const saved = (name: string) => { const x = at(name); expect(x.startsWith(before)).toBe(true); return /^([^'\n]*)'$/.exec(x.slice(before.length))?.[1]; };
+    expect(saved("it's $(x) `y` \"z\"; rm -rf ~\n.txt")).toBe('./its x y z rm -rf .txt');
+    for (const [name, as] of [['..', './download'], ['a/', './download'], ['', './download'], ['-', './-'], ['.bashrc', './download.bashrc'], ['???.pdf', './download.pdf'], ['日本.txt', './日本.txt'], ['x\\..\\y', './x..y']]) expect(saved(name!), name).toBe(as!);
+    // A disk takes 255 bytes of name: cut there between two letters, never inside one.
+    expect(saved('.' + '\u6f22'.repeat(84))).toBe('./download.' + '\u6f22'.repeat(82));
   });
   it('a files page with a row it cannot read, or a cursor it cannot read, is not complete', () => {
     expect(heldFilesOf({ data: { files: [{ path_b64: 'eA', size: 'x', complete: true }] } }).complete).toBe(false);

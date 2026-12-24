@@ -1,16 +1,16 @@
- ≡  ▐━┓ HOODY  Notifications               ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Inbox 3   Notices   Get notified
- ━━━━━━━━━─────────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Notifications  !            ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notifications  Esc
  The Hoody SDK is open source
  From Hoody 30 minutes ago Read
-
  Picture: The Hoody SDK, CLI and Hub on GitHub
 
  The SDK, the hoody command and the Hub are open source. Read the code, open an
  issue or follow what we build next.
 
   Hoody on GitHub
+
+
+
 
 
 

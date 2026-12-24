@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
 import { layoutFaults } from '../../term/prim/layoutcheck';
-import { CodeBlock, CodeLine, CopyField, IdChip, codeLineText, copyText, maskId } from './Ids';
+import { CodeBlock, CodeLine, CopyButton, CopyField, IdChip, codeLineText, copyText, maskId } from './Ids';
 
 /** What the terminal was asked to copy: the renderer's OSC 52 call, observed in this test only (nothing logs copies). */
 function copies(t: TestTerm): string[] {
@@ -19,7 +19,7 @@ test('IdChip shows only the masked id; Enter and c copy the whole id', async () 
   const t = await drawTest(<FocusRoot><IdChip id={ID} label="Box" /></FocusRoot>, { width: 40, height: 3 });
   const copied = copies(t);
   let f = await t.settle();
-  expect(f).toContain('Box abcd…ef01 ⧉');
+  expect(f).toContain('Box abcd…ef01 [copy]');
   expect(f).not.toContain(ID);
   t.mockInput.pressTab();
   await t.settle();
@@ -62,8 +62,8 @@ test('CopyField in a narrow row stays inside it: a long web address wraps whole,
   expect(faults).toEqual([]);
   const lines = f.split('\n');
   for (const l of lines) expect(l.slice(30).trim()).toBe('');
-  expect(f).toContain('⧉ copy');
-  expect(f.replace('⧉ copy', '').replace(/\s+/g, '')).toContain(v);
+  expect(f).toContain('[copy]');
+  expect(f.replace('[copy]', '').replace(/\s+/g, '')).toContain(v);
   t.renderer.destroy();
 });
 
@@ -102,11 +102,21 @@ test('CodeBlock ansi: a closing newline draws no empty line (as every other lang
 test('CodeLine draws the value and its copy; pure helpers are the shared ones', async () => {
   const t = await drawTest(<FocusRoot><CodeLine value="/setprivacy" /></FocusRoot>, { width: 40, height: 2 });
   const copied = copies(t);
-  expect(await t.settle()).toContain('/setprivacy ⧉ copy');
+  expect(await t.settle()).toContain('/setprivacy [copy]');
   t.renderer.destroy();
   expect(maskId(ID)).toBe('abcd…ef01');
   expect(codeLineText({ code: ['a', { placeholder: 'x' }] })).toBeUndefined();
   expect(await copyText('x')).toBe(false);
+});
+
+test('a copy that is off, or refused with its reason, has no brackets: it does not read as a button without colour', async () => {
+  const lines = [{ code: ['curl ', { placeholder: 'bot' }] }];
+  const t = await drawTest(<FocusRoot><Box dir="column"><CopyButton text="x" label="Copy link" isDisabled /><CodeBlock lang="shell" lines={lines} placeholderReason="Pick a Bot" /></Box></FocusRoot>, { width: 60, height: 5 });
+  const f = await t.settle();
+  t.renderer.destroy();
+  expect(f.split('\n')[0]!.trim()).toBe('copy');
+  expect(f).toContain('copy (Pick a Bot)');
+  expect(f).not.toMatch(/\[copy/);
 });
 
 test('a copy is a user action through the one sanitised seam: controls never reach the clipboard', async () => {

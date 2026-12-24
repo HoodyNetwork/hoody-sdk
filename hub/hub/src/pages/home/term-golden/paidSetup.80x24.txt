@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
+ ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
+ 1 Claim your server                                                          █
+   In progress                                                                █
+ 2 Open your computer  After your server is there                             █
+ 3 Make your first Bot  The last step                                         █
  ── Setting up your paid server ──────────────────────────────────────────────█
  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒█
  Your plan is in place. You can create your first computer as soon as the     █
  server is ready.                                                             █
-                                                                              █
- [Check again]                                                                █
- ─────────────────────────────────────────────────────────────────────────────█
- Your own computers in the cloud, each with an                        [× Hide]█
- AI agent. Reach them from anywhere.                                          █
-                                                                              █
+
+ [Check again]
+ ─────────────────────────────────────────────────────────────────────────────
+ Your own computers in the cloud, each with an                        [× Hide]
+ AI agent. Reach them from anywhere.
+
  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=all#/onboarding
 
  Open-source SDK and CLI
-
- [Star on GitHub]
- ─────────────────────────────────────────────────────────────────────────────
- HOW HOODY FITS TOGETHER
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

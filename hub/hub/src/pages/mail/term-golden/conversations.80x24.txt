@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Email  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Mail  Esc
+ Quick test                                                                 [⋯]
+ Acme client, Ada │ 2 emails
+                                                                              █
+     A  Acme client                            Oct 23, 2026, 8:51 AM [Reply]  █
+        billing@acme.example.test                                             █
+       ● First email from this sender                                         █
+                                                                              █
+       test                                                                   █
+                                                                              █
+       ⇗ The formatted view of an email needs a browser.                      █
+       [c Copy link] [r QR code]                                              █
+       https://hub.example.test/auth/home?                                    █
+       realm=f1f1…f1f1&computer=c0a7…00a1#/mail?sel=7b00…0001%2Ft0900         █
+                                                                              █
+       ▸ Details                                                              █
+                                                                              █
+                                                                              █
+     A  me to billing@acme.example.test                Oct 23, 2026, 8:58 AM
+       Got it, thanks. I will look at it this afternoon.
+
+       Ada
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

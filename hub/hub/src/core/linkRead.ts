@@ -44,7 +44,7 @@ const ACTION_PATHS: readonly string[] = ['/api/v1/browser/restart', '/api/v1/bro
 
 /** A Hub page's query keeps only what selects something. `open_realm`, `add`, `cid`, `do`, `drawer`, `edit`, `new`, `connect`,
  *  `share`, `settings` and anything else are gone. */
-const HUB_KEEP: readonly string[] = ['b', 'computer', 'realm', 'sel'];
+const HUB_KEEP: readonly string[] = ['b', 'computer', 'idend', 'realm', 'sel'];
 const HUB_PAGE = '/auth/home';
 /** The other addresses the server answers with the Hub, keeping the fragment: its `.html` and retired-Hub redirects. */
 const HUB_ALIASES: readonly string[] = [HUB_PAGE, '/auth/home.html', '/auth/home-legacy.html'];
@@ -79,7 +79,9 @@ export interface LinkRead {
   readonly bare: boolean;
 }
 
-const LOCAL = (h: string) => h === 'localhost' || h.endsWith('.localhost') || /^127\./.test(h) || h === '0.0.0.0' || h === '[::1]';
+// The local hosts, read on the URL parser's host (an IPv4 address is always four dotted numbers there, `127.1` included):
+// loopback 127/8, localhost and its subdomains, 0.0.0.0 and [::1]. `127.evil.example` is a name, not loopback.
+const LOCAL = (h: string) => h === 'localhost' || h.endsWith('.localhost') || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) || h === '0.0.0.0' || h === '[::1]';
 const NAMES = ['http', 'https', 'exec', 't', ...LINK_PROGRAMS, ...LINK_KIT_HOSTS].join('|');
 const LABEL = new RegExp(`^(.+)-([^-]+)-(${NAMES})-(\\d+)$`);
 const SHAPED = new RegExp(`^([0-9a-f]{24})-([0-9a-f]{24})-(${NAMES})-(\\d+)$`);

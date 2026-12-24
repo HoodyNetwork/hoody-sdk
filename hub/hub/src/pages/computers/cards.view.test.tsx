@@ -105,16 +105,26 @@ describe('computers: the computer card', () => {
     expect(within(card('borealis')).queryByRole('button', { name: /more realm/ })).toBeNull();
   });
 
-  it('location and size: the place under a mono label (server name in its title), cores and RAM as two tiles', async () => {
+  it('location and size: the place in words and the server, as the pickers say it (server name in its title), cores and RAM as two tiles', async () => {
     await renderPage(page, { path: '/computers' });
     await screen.findByRole('article', { name: 'atlas' }, { timeout: T });
     const c = card('atlas');
     const where = within(c).getByText(strings['card.location']).parentElement as HTMLElement;
     expect(where.getAttribute('title')).toBe(strings['card.server'].replace('{{name}}', 'Swift Otter'));
-    const w = fixtureWorld.computers.find((x) => x.name === 'atlas')!;
+    expect(where).toHaveTextContent('Singapore · Swift Otter');
+    const w =fixtureWorld.computers.find((x) => x.name === 'atlas')!;
     expect(within(c).getByText(String(w.size.cpu))).toBeInTheDocument();
     const ramTile = within(c).getByText((_, e) => e?.tagName === 'SPAN' && /RAM$/.test(e.textContent ?? '')).parentElement as HTMLElement;
     expect(parts(ramTile)).toBe(`${w.size.ram} GB RAM`);
+  });
+
+  it('long names: the card says the whole name, place and server, and its state in words', async () => {
+    await renderPage(page, { path: '/computers', state: 'cardsLongNames' });
+    const name = 'customer-portal-staging-frankfurt-02';
+    await screen.findByRole('article', { name }, { timeout: T });
+    expect(card(name)).toHaveTextContent('Frankfurt am Main · Warehouse and nightly builds Frankfurt');
+    expect(card(name)).toHaveTextContent('State not known');
+    expect(card('warehouse-nightly-report-builder-eu')).toHaveTextContent('Expired');
   });
 
   // The list's usage read (usageAll) has no route yet, so the page never has readings: the card is checked on its own,

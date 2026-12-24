@@ -27,17 +27,18 @@ export interface Form {
   maxFileSize: string;
   tmpSize: string;
   privateTmp: boolean;
+  keepDocker: boolean;
 }
 
 export const EMPTY_FORM: Form = {
   readOnlyRoot: false, writable: '', hidden: '', mode: 'full', bindMode: 'program', bindPorts: '', connectPorts: '',
   ingressFrom: '', allowPlatform: true, rate: '', udpDeny: false, maxMemory: '', maxPids: '', maxOpenFiles: '',
-  maxCpu: '', maxFileSize: '', tmpSize: '', privateTmp: false,
+  maxCpu: '', maxFileSize: '', tmpSize: '', privateTmp: false, keepDocker: false,
 };
 
 const FS_KEYS = ['read_only_root', 'writable', 'hidden'];
 const NET_KEYS = ['mode', 'bind_ports', 'connect_ports', 'ingress_allow_from', 'ingress_allow_platform', 'ingress_rate_limit', 'udp'];
-const PROC_KEYS = ['max_memory', 'max_pids', 'max_open_files', 'max_cpu', 'max_file_size', 'tmp_size', 'private_tmp'];
+const PROC_KEYS = ['max_memory', 'max_pids', 'max_open_files', 'max_cpu', 'max_file_size', 'tmp_size', 'private_tmp', 'keep_docker_group'];
 const portText = (p: unknown) => String(p);
 
 /** Fills the form from a stored block. `unsupported` names every stored field the form cannot carry exactly (a field
@@ -107,6 +108,7 @@ export function fromBlock(b: SandboxBlock | null): { form: Form; unsupported: st
   f.maxFileSize = str('process.max_file_size', p.max_file_size);
   f.tmpSize = str('process.tmp_size', p.tmp_size);
   f.privateTmp = bool('process.private_tmp', p.private_tmp, false);
+  f.keepDocker = bool('process.keep_docker_group', p.keep_docker_group, false);
   return { form: f, unsupported: bad };
 }
 
@@ -141,6 +143,8 @@ export function toBlock(f: Form): SandboxBlock | null {
   if (f.maxFileSize.trim()) p.max_file_size = f.maxFileSize.trim();
   if (f.tmpSize.trim()) p.tmp_size = f.tmpSize.trim();
   if (f.privateTmp) p.private_tmp = true;
+  // Sent only when on: a computer whose daemon does not know the field yet refuses a block that names it.
+  if (f.keepDocker) p.keep_docker_group = true;
   const b: SandboxBlock = {};
   if (Object.keys(fs).length) b.filesystem = fs;
   if (Object.keys(net).length) b.network = net;

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │                                                                                              █
@@ -9,26 +9,26 @@
  Demo                  │                                                                                              █
  Vault                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-On atlas ▾             │ Copy from                       │ / Search                                                   █
- Programs              │                                  ( ) █ atlas Running                                         █
- Schedules             │                                                                                   Swift Otter█
- Scripts               │                                  ( ) █ borealis Running                                      █
- Logs                  │                                                                                   Bright Lynx█
- Tunnels               │                                  (•) █ cedar Stopped                                         █
- Notes                 │                                                                                   Swift Otter
- AI                    │                                  ( ) █ dune Starting
- VMs                   │                                                                                    Vivid Hawk
-                       │                                  ( ) █ ember Failed
-                       │                                                                                   Bright Lynx
-                       │                                  ( ) █ fjord Paused
-                       │                                                                                    Vivid Hawk
-                       │                                  ( ) █ granite Running
-                       │                                                                                   Swift Otter
-Account                │                                  ( ) █ harbor Running
- Plans & Billing       │                                                                                    Vivid Hawk
- Referrals             │
- Keys and tokens       │
- API                   │ ── The copy ─────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │ Copy from                                │ / Search                                          █
+ Programs              │                                           ( ) █ atlas    Swift Otter               ● Running █
+ Schedules             │                                           ( ) █ borealis Bright Lynx               ● Running █
+ Scripts               │                                           (•) █ cedar    Swift Otter               ● Stopped █
+ Logs                  │                                           ( ) █ dune     Vivid Hawk                ● Starting█
+ Tunnels               │                                           ( ) █ ember    Bright Lynx               ✗ Failed  █
+ Notes                 │                                           ( ) █ fjord    Vivid Hawk                ● Paused  █
+ AI    Waiting for you │                                           ( ) █ granite  Swift Otter               ● Running █
+ VMs                   │                                           ( ) █ harbor   Vivid Hawk                ● Running █
+                       │                                                                                              █
+                       │
+                       │ ── The copy ─────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │ Name                                     │ cedar-copy
+                       │ Letters, numbers, dashes and
+Account                │ underscores, 3 to 100 characters.
+ Plans & Billing       │
+ Referrals             │ Where it runs                             (•) SG Singapore · 16 dedicated cores · 64 GB RAM…
+ Keys and tokens       │                                               Swift Otter
+ API                   │
  Notifications      26 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Account               │ ✗ Didn't go through
                        │ You don't have permission to do this in this realm. This realm did not

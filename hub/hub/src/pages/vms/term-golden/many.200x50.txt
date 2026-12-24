@@ -8,17 +8,17 @@
  Board                 │  ┌ VMs ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
  Demo                  │  │/ Search                        State ▾                                                                                                 17 VMs  [↻ Refresh]  View options ▾│
  Vault                 │  │                                                                                                                                                                           │
-                       │  │  Name                                        State ↑                                   Memory            CPUs                  Disk  Screen                     Ports     │
-On atlas ▾             │  │    batch                                     ✗ Failed                                   32 GB               8                 20 GB  Off                            0    ⋯│
- Programs              │  │    import-1                                  ✗ Not created                                  —               —                     —  —                              —    ⋯│
- Schedules             │  │    ghost                                     ● Needs repair                              2 GB               2                 20 GB  Off                            0     │
- Scripts               │  │    build                                     ● Creating                                     —               —                     —  —                              —     │
- Logs                  │  │    cache                                     ● Starting                                  1 GB               1                 20 GB  Off                            0    ⋯│
- Tunnels               │  │    old-api                                   ● Stopping                                  2 GB               2                 20 GB  Off                            0    ⋯│
- Notes                 │  │    web-1                                     ● Running                                   2 GB               2                 20 GB  On                             2    ⋯│
- AI                    │  │    stuck                                     ! Not answering                             1 GB               1                 20 GB  On                             0    ⋯│
-▌VMs                   │  │    db-1                                      ● Paused                                    4 GB               4                100 GB  Off                            1    ⋯│
-                       │  │    win11                                     ● Stopped                                   4 GB               2                 64 GB  On                             0    ⋯│
+                       │  │  Name                                   State ↑                                     Memory             CPUs                   Disk  Screen                      Ports     │
+On atlas ▾             │  │  batch                                  ✗ Failed                                     32 GB                8                  20 GB  Off                             0    ⋯│
+ Programs              │  │  import-1                               ✗ Not created                                    —                —                      —  —                               —    ⋯│
+ Schedules             │  │  ghost                                  ● Needs repair                                2 GB                2                  20 GB  Off                             0     │
+ Scripts               │  │  build                                  ● Creating                                       —                —                      —  —                               —     │
+ Logs                  │  │  cache                                  ● Starting                                    1 GB                1                  20 GB  Off                             0    ⋯│
+ Tunnels               │  │  old-api                                ● Stopping                                    2 GB                2                  20 GB  Off                             0    ⋯│
+ Notes                 │  │  web-1                                  ● Running                                     2 GB                2                  20 GB  On                              2    ⋯│
+ AI    Waiting for you │  │  stuck                                  ! Not answering                               1 GB                1                  20 GB  On                              0    ⋯│
+▌VMs                   │  │  db-1                                   ● Paused                                      4 GB                4                 100 GB  Off                             1    ⋯│
+                       │  │  win11                                  ● Stopped                                     4 GB                2                  64 GB  On                              0    ⋯│
                        │  │                                                                                                                                                                           │
                        │  │1–10 of 17 ‹ ›                                                                                                                                                             │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -26,7 +26,7 @@ On atlas ▾             │  │    batch                                     �
                        │  │ VMs need a bare-metal server, with KVM on for the computer.                                                                                                               │
                        │  │ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │
                        │  │                                                                                                                                                                           │
-                       │  │ Run VMs on this computer        [■ on ]                                                                                                                                   │
+                       │  │ Run VMs on this computer                                                                                                                                          [■ on ] │
                        │  │ KVM is on for this computer.                                                                                                                                              │
                        │  │                                                                                                                                                                           │
                        │  │                                                                                                                                                                           │

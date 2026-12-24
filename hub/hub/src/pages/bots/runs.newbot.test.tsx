@@ -91,8 +91,8 @@ describe('New Bot: Runs on (merged into Model chooser)', () => {
     await userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.changeName'] }));
     const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
     const card = within(chooser).getByRole('radio', { name: mcStrings['mc.account.claude'] });
-    // The card says what the account runs through (Claude Code on the Bot's computer) and that it is ready there.
-    expect(card).toHaveAccessibleDescription(`${mcStrings['mc.via.claude'].replace('{{computer}}', 'Atlas')}\n${mcStrings['mc.account.ready']}`);
+    // The card says that the account is ready on the Bot's computer, then what it runs through.
+    expect(card).toHaveAccessibleDescription(`${mcStrings['mc.account.ready']}\n${mcStrings['mc.via.claude']}`);
     await userEvent.click(card);
     expect(within(d).getByText(strings['model.via.claude'].replace('{{computer}}', 'Atlas'))).toBeInTheDocument();
     const picker = within(d).getAllByRole('button', { name: new RegExp(strings['runs.model']) }).find((x) => x.getAttribute('aria-haspopup') === 'listbox')!;
@@ -108,20 +108,39 @@ describe('New Bot: Runs on (merged into Model chooser)', () => {
     await userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.changeName'] }));
     const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
     const card = within(chooser).getByRole('radio', { name: mcStrings['mc.account.claude'] });
-    expect(card).toHaveAccessibleDescription(`${mcStrings['mc.via.claude'].replace('{{computer}}', 'Atlas')}\n${mcStrings['mc.account.setup']}`);
+    expect(card).toHaveAccessibleDescription(`${mcStrings['mc.account.setup']}\n${mcStrings['mc.via.claude']}`);
     expect(card).not.toBeChecked();
     // The way forward is named: where the setup is finished, with its button.
     expect(within(chooser).getByText(mcStrings['mc.account.where'])).toBeInTheDocument();
     expect(within(chooser).getByRole('button', { name: mcStrings['mc.account.connect.claude'] })).toBeInTheDocument();
   });
 
-  it('an agent that does not list bot_backend: Claude account is not offered and the drawer says to update the agent', async () => {
+  it('"use your own account" opens the chooser at the account cards: Claude, OpenAI, Google', async () => {
+    const { d } = await mount();
+    await userEvent.click(within(d).getByRole('button', { name: strings['newbot.ownAccount'] }));
+    const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
+    const cards = within(within(chooser).getByRole('radiogroup', { name: mcStrings['mc.accounts'] })).getAllByRole('radio');
+    expect(cards).toHaveLength(3);
+    expect(cards[0]).toHaveAccessibleName(mcStrings['mc.account.claude']);
+    expect(cards[1]).toHaveAccessibleName(mcStrings['mc.account.openai']);
+    expect(cards[2]).toHaveAccessibleName(mcStrings['mc.account.antigravity']);
+    await waitFor(() => expect(cards[0]).toHaveFocus());
+    // Once the Bot runs on an account, the line has said its piece.
+    await userEvent.click(cards[0]!);
+    expect(within(d).queryByRole('button', { name: strings['newbot.ownAccount'] })).toBeNull();
+  });
+
+  it('an agent that does not list bot_backend: the Claude card says it needs a newer agent, and the drawer says to update it', async () => {
     const { d, createButton } = await mount(false);
     expect(within(d).getByText(strings['model.membersOld'].replace('{{computer}}', 'Atlas'))).toBeInTheDocument();
     expect(createButton()).not.toBeDisabled();
     await userEvent.click(within(d).getByRole('button', { name: strings['newBot.model.changeName'] }));
     const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
-    expect(within(chooser).queryByRole('radio', { name: mcStrings['mc.account.claude'] })).toBeNull();
+    const card = within(chooser).getByRole('radio', { name: mcStrings['mc.account.claude'] });
+    // Never offered as a way to run the Bot: a press opens the API key, the way this agent has.
+    expect(card).toHaveAccessibleDescription(`${mcStrings['mc.account.unavailable']}\n${mcStrings['mc.account.keyInstead']}`);
+    await userEvent.click(card);
+    expect(within(d).queryByText(strings['model.via.claude'].replace('{{computer}}', 'Atlas'))).toBeNull();
   });
 });
 

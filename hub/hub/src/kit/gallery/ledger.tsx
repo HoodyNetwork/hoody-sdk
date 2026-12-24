@@ -4,11 +4,13 @@
 // A StaticTable (kit/data/StaticTable): column headers, a row-header column, mono cells, long paths that break after
 // their separators at 390 px, and one overlong hash run (the only text that may break anywhere).
 // ActionCards (kit/data/ActionCards): cards that are not a press, each with an icon, a title, a line and its actions.
+// LinkRows (kit/data/LinkRows): large link rows in one frame, one with a note.
 // The checkout ledger: a warn row "Short by" and the attached strip with its one button.
 import { Button } from '../controls/Button';
 import { Ledger, ShortcutTable } from '../data/Ledger';
 import { StaticTable } from '../data/StaticTable';
 import { ActionCards } from '../data/ActionCards';
+import { LinkRows } from '../data/LinkRows';
 import { Link } from '../controls/Link';
 import { AnatomySection } from '../layouts/anatomy/Section';
 import { useStrings } from '../strings';
@@ -72,6 +74,14 @@ export function LedgerPieces() {
           { id: 'terminal', icon: 'terminal', title: t('cards.terminal'), body: t('cards.terminalBody'), actions: <><Button size="sm">{t('cards.open')}</Button><Link href="https://hoody.com/kit/terminals/" variant="nav">{t('cards.docs')}</Link></> },
           { id: 'files', icon: 'files', title: t('cards.files'), body: t('cards.filesBody'), actions: <Button size="sm">{t('cards.open')}</Button> },
           { id: 'recipe', title: t('cards.recipe'), body: t('cards.recipeBody'), actions: <Button size="sm">{t('cards.try')}</Button> },
+        ]}
+      />
+      <LinkRows
+        label={t('rows.label')}
+        rows={[
+          { id: 'terminal', icon: 'terminal', label: t('cards.terminal'), note: t('cards.terminalBody'), href: '/computers' },
+          { id: 'files', icon: 'files', label: t('cards.files'), href: '/files' },
+          { id: 'recipe', icon: 'scripts', label: t('cards.recipe'), href: '/scripts' },
         ]}
       />
     </AnatomySection>

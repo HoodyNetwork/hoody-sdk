@@ -1,47 +1,65 @@
-// Onboarding tour cards, open first-task links, and optional questions section.
+// Onboarding tour cards and optional questions section.
 import { useEffect, useId, useRef, useState } from 'react';
-import { ActionCards, Button, Heading, Icon, Link, Row, RowNote, Stack, Widget, motionOff, usePerf, useStrings, type LoadAsk, type ActionCard, type TourAction } from '@kit';
+import { ActionCards, Button, Heading, Meter, Row, RowNote, Stack, Widget, motionOff, useNow, usePerf, useStrings, type LoadAsk, type ActionCard } from '@kit';
 import type { AnswersLine } from './askCard';
 import strings from './strings.en.json';
 import s from './arrival.module.css';
 
-/** Paginated overview cards and optional first-task links for onboarding. */
-export function Tour({ topics, next, page, onPage }: { topics: ActionCard[]; next: TourAction[]; page: number; onPage: (page: number) => void }) {
+/** How long the shown topics stay while the tour plays, and how often the bar beside Pause moves on. */
+export const TURN_MS = 8000;
+const TICK_MS = 200;
+
+/** The shown topics' time as a small bar that fills, then the turn. It stands still while `held` and in a hidden tab. */
+function TurnBar({ label, held, onTurn }: { label: string; held: boolean; onTurn: () => void }) {
+  const [passed, setPassed] = useState(0);
+  const turn = useRef(onTurn);
+  turn.current = onTurn;
+  // The kit's clock ticks only while the topics are not held; the time since its last tick counts in a tab in view.
+  const now = useNow(!held, TICK_MS);
+  const seen = useRef<number | null>(null);
+  useEffect(() => {
+    const from = seen.current;
+    seen.current = held ? null : now;
+    if (held || from === null || document.visibilityState === 'hidden') return;
+    setPassed((ms) => Math.min(TURN_MS, ms + now - from));
+  }, [now, held]);
+  const over = passed >= TURN_MS;
+  useEffect(() => {
+    if (over) turn.current();
+  }, [over]);
+  return <span aria-hidden="true" data-tour-time={held ? 'held' : ''}><Meter tone="neutral" value={(passed / TURN_MS) * 100} label={label} /></span>;
+}
+
+/** Paginated overview cards for onboarding. Play turns to the other topics at once, then again and again; pointing at a
+ *  card, or a focus inside one, holds the shown topics. */
+export function Tour({ topics, page, onPage }: { topics: ActionCard[]; page: number; onPage: (page: number) => void }) {
   const t = useStrings(strings);
   const [playing, setPlaying] = useState(false);
+  const [over, setOver] = useState(false);
+  const [inside, setInside] = useState(false);
   const still = usePerf().on || motionOff();
-  useEffect(() => {
-    if (!playing || still) return;
-    const timer = setTimeout(() => onPage(1 - page), 16000);
-    return () => clearTimeout(timer);
-  }, [playing, still, onPage, page]);
+  const runs = playing && !still;
+  const turn = () => onPage(1 - page);
   const cards = topics.slice(page * 4, page * 4 + 4);
   return (
     <Stack gap={3}>
-      {next.length > 0 && (
-        <Stack gap={2}>
-          <Heading>{t('next.title')}</Heading>
-          <div data-load-next="" role="group" aria-label={t('next.label')}>
-            <Row gap={4} wrap>
-              {next.map((item) => (
-                <Link key={item.id} href={item.href} variant="plain">
-                  <Row gap={2}><Icon name={item.icon} size="sm" /><span>{item.label}</span>{item.description}<Icon name="arrow-right" size="sm" /></Row>
-                </Link>
-              ))}
-            </Row>
-          </div>
-        </Stack>
-      )}
       <Row justify="between" wrap>
         <Heading>{t('cards.label')}</Heading>
-        <Row wrap>
-          {!still && <Button size="sm" variant="ghost" icon={playing ? 'pause' : 'play'} onPress={() => setPlaying(!playing)}>{t(playing ? 'tour.pause' : 'tour.play')}</Button>}
-          <Button size="sm" iconEnd={page ? 'arrow-left' : 'arrow-right'} onPress={() => { onPage(1 - page); setPlaying(false); }}>
+        <Row wrap align="center">
+          {runs && <TurnBar key={page} label={t('tour.next')} held={over || inside} onTurn={turn} />}
+          {!still && (
+            <Button size="sm" variant="ghost" icon={playing ? 'pause' : 'play'} onPress={() => { if (!playing) turn(); setPlaying(!playing); }}>
+              {t(playing ? 'tour.pause' : 'tour.play')}
+            </Button>
+          )}
+          <Button size="sm" chip={page ? false : undefined} icon={page ? 'arrow-left' : undefined} iconEnd={page ? undefined : 'arrow-right'} onPress={() => { turn(); setPlaying(false); }}>
             {t(page ? 'tour.previous' : 'tour.more')}
           </Button>
         </Row>
       </Row>
-      <ActionCards label={t('cards.label')} cards={cards} equal />
+      <div data-tour-topics="" onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={() => setInside(true)} onBlur={() => setInside(false)}>
+        <ActionCards label={t('cards.label')} cards={cards} equal />
+      </div>
     </Stack>
   );
 }

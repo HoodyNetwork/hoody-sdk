@@ -1,6 +1,6 @@
 // The Test tab: two panes at wide widths, the request on the start side and the answer on the other. Saved tests stay
 // with the script on its computer; a request can be saved as one, and a saved one run again or removed.
-import { hostEnv } from '@core';
+import { computerSel, hostEnv } from '@core';
 import { Button, CodeBlock, ConfirmDialog, Disclosure, EmptyState, Facts, FieldRow, ItemList, NotifyHint, Row, RowNote, Select, Spinner, Stack, StatusPill, SubSection, TextField, formatBytes, notifyAlert, showToast, useStrings } from '@kit';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRunTest, useTests, useTestsDelete, useTestsPut, type RunHeld } from '../data';
@@ -151,7 +151,7 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
     // its own exec folder (links.script adds ?exec= past folder 1), so the answer shown here stays mounted. The tag is that
     // address (it carries the folder; the item id does not), so two folders' scripts of one name never replace each other's alert.
     if (res?.outcome === 'done') {
-      const at = links.script(item.compHandle, item.path);
+      const at = links.script(computerSel({ id: item.compId, name: item.compName }), item.path);
       void notifyAlert('script', { title: t('test.alertTitle'), body: t('test.alertBody'), tag: at ?? item.id, to: (at ? `${at}&tab=test` : links.list) as `/${string}` });
     }
     // Scrubbed once, here, against the request that produced it (not the form, which may change while it shows): only

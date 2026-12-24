@@ -16,7 +16,7 @@ On atlas ▾             │    agent-door             Port 15000              a
  Logs                  │  Questions                                                                                   █
  Tunnels               │  ▸ What is a program, and what are Running programs and Apps?                                █
  Notes                 │  ▸ What are the system programs, and is it safe to stop one?                                 █
- AI                    │  ▸ What is the difference between Keep it and Run once?                                      █
+ AI    Waiting for you │  ▸ What is the difference between Keep it and Run once?                                      █
  VMs                   │  ▸ When does a start count as done, and what happens when a program stops?                   █
                        │  ▸ What does a sandbox limit, and what do the starting points do?                            █
                        │  ▸ What do the network choices and allowed ranges do?                                        █

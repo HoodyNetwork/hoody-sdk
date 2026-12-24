@@ -7,7 +7,7 @@
  Domains               │  Your models and keys are set up on a computer.
  Board                 │  The Free plan isn’t available for your account or region right now. Paid plans are
  Demo                  │  available.
- Vault                 │  [View shared plans] [Bare metal] [Add funds]
+ Vault                 │  [View shared plans]  Bare metal  Add funds
                        │  Adding funds tops up your wallet. Choose a server separately.
 On this computer       │
  Programs              │
@@ -16,11 +16,11 @@ On this computer       │
  Logs                  │  Your servers
  Tunnels               │  · No server allowance to show yet.
  Notes                 │    AI allowance is shown for each server you own.
-▌AI                    │
- VMs                   │  AI credit
-                       │  $0.00 credit left
-                       │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.
-                       │
+▌AI                    │  ──────────────────────────────────────────────────────────────────────────────────────────
+ VMs                   │
+                       │  AI credit                                   $0.00 credit left
+                       │  Paid AI uses your AI credit. Adding funds
+                       │  tops up your wallet separately.
                        │
                        │
                        │

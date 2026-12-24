@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add a contact                                                                        [× Close]
  Computers             │ Owner details for a domain.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ Owner                                              
  Logs                  │                                                                                              █
  Tunnels               │ First name                                                                                   █
  Notes                 │ │ ___________________________________________________________________________________________█
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │ Last name                                                                                    █
                        │ │ ___________________________________________________________________________________________█
                        │                                                                                              █

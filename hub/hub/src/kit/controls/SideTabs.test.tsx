@@ -104,7 +104,7 @@ describe('SideTabs look', () => {
     expect(row).not.toMatch(/border-block/);
     expect(row).toMatch(/border-radius:\s*0;/);
     expect(row).toMatch(/background:\s*none;/);
-    expect(rule('.row[data-picked]')).toMatch(/box-shadow:\s*inset .*var\(--hx-plate-pick-bar\)/);
+    expect(rule('.row[data-picked]')).toMatch(/box-shadow:\s*inset .*var\(--hx-selected-bar\)/);
   });
 
   it('leaves the rail unframed and clear of the panel', () => {
@@ -114,7 +114,7 @@ describe('SideTabs look', () => {
   it('the active row keeps the logical start marker and the focus ring without extending into the panel', () => {
     const on = rule('.row[data-picked]');
     expect(on).not.toMatch(/background|inline-size/);
-    expect(on).toMatch(/box-shadow:\s*inset var\(--bar-offset, var\(--plate-pick-bar\)\) 0 0 var\(--hx-plate-pick-bar\)/);
+    expect(on).toMatch(/box-shadow:\s*inset var\(--bar-offset, var\(--plate-pick-bar\)\) 0 0 var\(--hx-selected-bar\)/);
     expect(rule('.row[data-picked]:dir(rtl)')).toContain('calc(-1 * var(--plate-pick-bar))');
     expect(rule('.row[data-picked][data-focus-visible]')).toMatch(/var\(--plate-pick-bar\).*var\(--focus-ring\)/);
   });

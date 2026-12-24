@@ -13,10 +13,10 @@ On atlas ▾             │                                                    
  Programs              │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
  Schedules             │  atlas ● Running · SG Swift Otter                                                            █
  Scripts               │                                                                                              █
- Logs                  │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
- Tunnels               │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
- Notes                 │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
- AI                    │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
+ Logs                  │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
+ Tunnels               │  Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                              █
+ Notes                 │  Files ⇗     [copy] [QR] [Put Files on Board]                                                █
+ AI    Waiting for you │  Browser ⇗   [copy] [QR] [Put Browser on Board]                                              █
  VMs                   │                                                                                              █
                        │  Programs: 0 running ! 2 need a look                                                         █
                        │                                                                                              █
@@ -33,7 +33,7 @@ Account                │  on your computers       and displays side by     Led
  Account               │
                        │  MORE
  + Rent servers        │  Open Keys and tokens  Open Vault
- Guide                 │  Connect an AI model  Get another computer
+ Guide                 │  Connect an AI account  Get another computer
  Support             2 │
                        │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─
 hub.example.test       │  $42.50                                         ✗ Computer atlas stopped          19 days ago

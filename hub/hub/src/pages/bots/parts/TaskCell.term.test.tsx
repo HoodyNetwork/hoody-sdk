@@ -7,7 +7,7 @@ import { drawTest } from '../../../term/prim/testing';
 import { Box, FocusRoot } from '../../../term/prim';
 import { focusedNode, semanticsOf } from '../../../term/prim/semantics';
 import { useStrings } from '@kit';
-import type { Delegate } from '../data';
+import { delegateOf, type Delegate } from '../data';
 import strings from '../strings.en.json';
 import { taskCell } from './TaskCell';
 
@@ -41,6 +41,14 @@ test('narrow: the title gives way, the clock stays (the waiting is never lost)',
   expect(line).toMatch(/^\S+ Draft/);
   expect(line).toContain('…');
   expect(sem).toContain(WAIT);
+});
+
+test('a task that runs a workflow says which one and its step, after the title', async () => {
+  const run = delegateOf({ session_id: 's1', title: 'Check', state: 'open', open_gates: [], current_step: { kind: 'tool', tool: 'run_workflow', since: new Date(Date.now() - 4 * 60_000).toISOString(), workflow: { name: 'nightly-check', run_id: 'r1', step_id: 'test-step', step_idx: 2, total_steps: 3 } } });
+  const t = await drawTest(<FocusRoot><Box width={120} height={1} dir="row" clip><TaskCell task={run} /></Box></FocusRoot>, { width: 124, height: 3 });
+  const line = (await t.settle()).split('\n')[0]!.trimEnd();
+  t.renderer.destroy();
+  expect(line).toContain('Check · Running nightly-check, step 2 of 3 · 4 min');
 });
 
 test('not waiting: the title alone, no mark', async () => {

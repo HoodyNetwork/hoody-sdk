@@ -54,7 +54,7 @@
   "group.yesterday": "Ieri",
   "group.week": "Ultimi 7 giorni",
   "group.older": "Meno recenti",
-  "group.needsCover": "Include le chat gestite dal gateway web di questo agente, aperte nell'Hub o in un altro client web. L'elenco esclude quelle in esecuzione solo nell'app da terminale.",
+  "group.needsCover": "Include le chat gestite dal gateway web di questo agente, aperte nell'Hub o in un altro client web.",
   "group.needsMore": "Altre in attesa · ",
   "group.needsMoreShow": "Mostra altre chat in attesa",
   "group.needsUnknown": "Impossibile verificare le chat in attesa · ",

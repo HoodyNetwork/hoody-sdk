@@ -31,5 +31,6 @@
   "cards.recipeBody": "Ein Skript prüft eine Seite stündlich und meldet dir Änderungen.",
   "cards.open": "Öffnen",
   "cards.docs": "Docs",
-  "cards.try": "Ausprobieren"
+  "cards.try": "Ausprobieren",
+  "rows.label": "Ziele"
 }

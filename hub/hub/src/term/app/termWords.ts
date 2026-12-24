@@ -64,7 +64,9 @@ import filesTransfer from '../../pages/files/Transfer.strings.en.json';
 import filesStorage from '../../pages/files/storage/strings.en.json';
 import logs from '../../pages/logs/strings.en.json';
 import home from '../../pages/home/strings.en.json';
+import domains from '../../pages/domains/strings.en.json';
 import programsSandbox from '../../pages/programs/sandbox/strings.en.json';
+import kitDataGroupNotes from '../../kit/data/GroupNotes.strings.en.json';
 import kitStates from '../../kit/states/strings.en.json';
 import computersExitIp from '../../pages/computers/parts/ExitIp.strings.en.json';
 import words from './termWords.json';
@@ -129,7 +131,9 @@ export const TERM_WORD_TABLES: Readonly<Record<string, Record<string, string>>> 
   'pages/files/storage/strings.en.json': filesStorage,
   'pages/logs/strings.en.json': logs,
   'pages/home/strings.en.json': home,
+  'pages/domains/strings.en.json': domains,
   'pages/programs/sandbox/strings.en.json': programsSandbox,
+  'kit/data/GroupNotes.strings.en.json': kitDataGroupNotes,
   'kit/states/strings.en.json': kitStates,
   'pages/computers/parts/ExitIp.strings.en.json': computersExitIp,
 };

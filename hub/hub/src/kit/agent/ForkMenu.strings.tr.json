@@ -20,5 +20,8 @@
   "tm.wholeRefused": "Bu sohbet dallandırılamadı",
   "tm.wholeUnknown": "Bu sohbetten yeni bir sohbet oluşturulduğu doğrulanmadı",
   "tm.wholeNone": "Bu sohbetten yeni bir sohbet oluşturulmadı",
-  "tm.wholeCheckDesc": "Bu sohbetten daha önce yeni bir sohbet oluşturulup oluşturulmadığını kontrol edin."
+  "tm.wholeCheckDesc": "Bu sohbetten daha önce yeni bir sohbet oluşturulup oluşturulmadığını kontrol edin.",
+  "tm.hoody": "Hoody'de devam et",
+  "tm.hoodyDesc": "Bu konuşmayı, Hoody modeli kullanan yeni bir sohbete dallandırın. Bu sohbet olduğu gibi kalır.",
+  "tm.hoodyUsed": "Bu sohbetin planı şimdilik doldu. Konuşmayı, Hoody modeli kullanan yeni bir sohbete dallandırın. Bu sohbet olduğu gibi kalır."
 }

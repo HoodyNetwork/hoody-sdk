@@ -203,5 +203,7 @@
   "wait.hours_other": "{{count}}시간",
   "field.help": "{{counter}} · {{hint}}",
   "count_other": "티켓 {{count}}건",
-  "countMore_other": "{{count}}건 불러옴, 더 불러올 수 있어요"
+  "countMore_other": "{{count}}건 불러옴, 더 불러올 수 있어요",
+  "markAll.failed": "일부 티켓을 읽음으로 표시하지 못했어요",
+  "markAll.every": "모든 티켓 읽음으로 표시"
 }

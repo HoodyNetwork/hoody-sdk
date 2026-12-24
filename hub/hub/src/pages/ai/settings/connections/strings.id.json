@@ -4,7 +4,7 @@
   "place": "Akun untuk",
   "place.realm": "Ranah ini",
   "place.global": "Global",
-  "place.globalOff": "Akses bersama tidak mencakup Global.",
+  "place.globalOff": "Sesi ini tidak dapat mengakses Global.",
   "place.globalOk": "Global berlaku untuk folder di luar ranah.",
   "place.globalNote": "Akun untuk folder di luar ranah.",
   "place.inRealm": "ranah ini",

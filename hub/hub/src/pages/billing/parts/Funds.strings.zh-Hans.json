@@ -15,6 +15,7 @@
   "coinHint": "比特币、以太坊、稳定币等",
   "continueCard": "银行卡付款确认后，你的钱包将全额到账。",
   "cardOptions": "你可在银行卡付款页面上选择银行卡或支付宝。",
+  "walletNote": "Apple Pay 和 Google Pay 是否可用取决于设备。",
   "coinOptions": "你可在加密货币付款页面上选择币种及对应网络。",
   "openingCard": "正在打开银行卡付款页面……",
   "openingCrypto": "正在打开加密货币付款页面……",

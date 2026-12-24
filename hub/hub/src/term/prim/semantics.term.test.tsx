@@ -4,7 +4,8 @@ import { useState, type ReactNode } from 'react';
 import { drawTest } from './testing';
 import { Box } from './Box';
 import { Text } from './Text';
-import { FocusRoot, useFocusable, isPressKey } from './focus';
+import { FocusRoot, useFocusable, isPressKey, type Focusable } from './focus';
+import { Pressable } from './Pressable';
 import { act, focusedNode, getByRole, getByText, mergeRefs, queryByRole, semanticsOf, semText, useSem, within, type Sem } from './semantics';
 import { SemOnly, semOfDom } from './semdom';
 
@@ -68,6 +69,24 @@ test('roles, names from content, states, secret redaction, text runs', async () 
   expect(n).toBe(2);
   // a disabled node refuses unless forced, and forced input is inert
   expect(() => act(getByRole(tree, 'button', { name: 'Delete' }), 'press')).toThrow(/disabled/);
+  t.renderer.destroy();
+});
+
+test('press reaches a guarded action, as a person does; code asking for the focus does not', async () => {
+  const log: string[] = [];
+  const own: { current: Focusable | null } = { current: null };
+  const t = await drawTest(
+    <FocusRoot>
+      <Pressable onPress={() => log.push('other')}><Text>Other</Text></Pressable>
+      <Pressable guarded handle={own} onPress={() => log.push('allow')}><Text>Allow once</Text></Pressable>
+    </FocusRoot>, { width: 20, height: 4 });
+  own.current!.focus();
+  await t.settle();
+  expect(focusedNode(semanticsOf(t.renderer))?.name).not.toBe('Allow once');
+  act(getByRole(semanticsOf(t.renderer), 'button', { name: 'Allow once' }), 'press');
+  await t.settle();
+  expect(log).toEqual(['allow']);
+  expect(focusedNode(semanticsOf(t.renderer))?.name).toBe('Allow once');
   t.renderer.destroy();
 });
 

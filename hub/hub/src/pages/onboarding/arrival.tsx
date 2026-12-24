@@ -8,8 +8,16 @@ import { WaitArt, type WaitScene } from './WaitArt';
 import strings from './strings.en.json';
 import s from './arrival.module.css';
 
-type Scene = ServerScene | WaitScene;
+/** `offers`: the two paid servers the card sells, as the website shows them (a picture file, arrival.module.css .servers). */
+type Scene = ServerScene | WaitScene | 'offers';
 const isWait = (scene: Scene): scene is WaitScene => scene === 'list' || scene === 'busy' || scene === 'invite';
+
+/** Decorative only: all of the information is in the accompanying text. */
+function Art({ scene }: { scene: Scene }) {
+  if (scene === 'offers') return <div className={`${s.art} ${s.servers}`} aria-hidden="true" />;
+  if (isWait(scene)) return <div className={`${s.art} ${s.artWait}`}><WaitArt scene={scene} /></div>;
+  return <div className={s.art}><ServerArt scene={scene} /></div>;
+}
 
 const STOPPED_REASONS = new Set(['reviewDenied', 'checkRefused', 'capacity', 'mailbox']);
 
@@ -31,7 +39,7 @@ function Milestones({ steps, stage }: { steps: readonly Step[]; stage: Stage }) 
         return (
           <Fragment key={id}>
             {i > 0 && <span className={s.arrow} aria-hidden="true"><Icon name="chevron-right" size="sm" /></span>}
-            <div role="listitem" data-step={id} data-state={shown} aria-current={active || stopMark ? 'step' : undefined}
+            <div role="listitem" className={s.stage} data-step={id} data-state={shown} aria-current={active || stopMark ? 'step' : undefined}
               aria-label={t(`stage.${shown}`, { label })}>
               <StatusPill wrap icon={done ? 'check' : stopMark ? 'x' : undefined} dot={active} live={shown === 'now'}
                 tone={done ? 'ok' : stopMark ? 'warn' : active ? 'accent' : 'neutral'}>{label}</StatusPill>
@@ -50,11 +58,13 @@ interface ArrivalProps {
   polls?: number;
   scene?: Scene;
   setupKind?: string;
+  /** `false`: without the row of setup steps, on a page that is not the first run (GetServer.tsx). */
+  milestones?: boolean;
   children?: ReactNode;
 }
 
 /** Draw the arrival hero card with milestones, message, actions, and optional scene art. */
-export function Arrival({ title, description, stage, polls = 0, scene, setupKind, children }: ArrivalProps) {
+export function Arrival({ title, description, stage, polls = 0, scene, setupKind, milestones = true, children }: ArrivalProps) {
   const steps = shownSteps(stage, polls);
   const kind = stage.kind === 'blocked' ? stage.why : stage.kind;
   return (
@@ -63,14 +73,14 @@ export function Arrival({ title, description, stage, polls = 0, scene, setupKind
         <div className={s.hero} data-art={scene}>
           <div className={s.copy}>
             <Stack>
-              {kind !== 'expired' && kind !== 'reinstalled' && <Milestones steps={steps} stage={stage} />}
+              {milestones && kind !== 'expired' && kind !== 'reinstalled' && <Milestones steps={steps} stage={stage} />}
               <div aria-live="polite" aria-atomic="true" className={s.message}>
-                <WidgetStat value={title} caption={description} />
+                <WidgetStat words value={title} caption={description} />
               </div>
               {children}
             </Stack>
           </div>
-          {scene && (isWait(scene) ? <div className={`${s.art} ${s.artWait}`}><WaitArt scene={scene} /></div> : <div className={s.art}><ServerArt scene={scene} /></div>)}
+          {scene && <Art scene={scene} />}
         </div>
       </div>
     </Widget>
@@ -104,7 +114,7 @@ export function sceneFor(stage: Stage): Scene | undefined {
   if (stage.kind === 'making' || stage.kind === 'planSetup' || stage.kind === 'looking') return 'build';
   if (stage.kind === 'loading') return 'clock';
   if (stage.kind === 'unread' || stage.kind === 'failed') return 'muted';
-  if (stage.kind === 'reserved' || stage.kind === 'stopped') return 'computer';
+  if (stage.kind === 'reserved' || stage.kind === 'stopped' || stage.kind === 'choose') return 'computer';
   if (stage.kind !== 'blocked') return undefined;
   switch (stage.why) {
     case 'waiting': return 'list';

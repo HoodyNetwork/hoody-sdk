@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add a record                                                                         [× Close]
  Computers             │ DNS record for ada.dev.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │ Cache time (TTL)
  Notes                 │ │ 1 hour (default) ▾
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

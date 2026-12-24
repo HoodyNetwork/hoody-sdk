@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Addresses
+ Computers             │     Mail                │ ada@hoody.email
+ Files                 │  ▌@ Addresses           │ ‹ 2   Auto-reply   Sharing   Storage and data   PGP keys    1 ›
+ Bots                  │     Domains             │ ─────━━━━━━━━━━━━───────────────────────────────────────────────────
+▌Email               3 │     Forwarding          │ ── Auto-reply ─────────────────────────────────────────────────────
+ Domains               │     Webhooks            │ ───────────────────────────────────────────────────────────────────
+ Board                 │     Senders             │
+ Demo                  │     Usage               │ Reply automatically                                        [■ on ]
+ Vault                 │                         │ Send the message below when someone emails this mailbox.
+                       │   Inboxes               │
+On atlas ▾             │   A ada@hoody.email  2  │ Subject * (required)
+ Programs              │   A work@ada.hoody.… 1  │ │ On leave
+ Schedules             │   O orders@hoodymail.…  │ Message * (required)
+ Scripts               │                         │ │ Back in June
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │                                                                    █
+ AI    Waiting for you │                         │                                                                    █
+ VMs                   │                         │                                                                    █
+                       │                         │ Schedule and frequency                                             █
+                       │                         │ Start                                                              █
+                       │                         │ │ YYYY-MM-DD      │ HH:MM                                          █
+                       │                         │ Empty: starts now.                                                 █
+                       │                         │ End                                                                █
+                       │                         │ │ YYYY-MM-DD      │ HH:MM                                          █
+Account                │                         │ Empty: on until you turn it off.
+ Plans & Billing       │                         │ Reply to the same sender at most once every (days)
+ Referrals             │                         │ │ [−] 7                                                         [+]
+ Keys and tokens       │                         │ │ ! This was changed somewhere else, so your edits are not saved
+ API                   │                         │ │   yet. Fields you didn't edit now show the new version. Save
+ Notifications      26 │                         │ │   keeps your edits; Discard drops them.
+ Account               │                         │ ● Unsaved changes                                  [Discard]  Save
+                       │                         │ Never sent to mailing lists, automated mail or spam.
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │ ── Sharing ────────────────────────────────────────────────────────
+                       │                         │
+hub.example.test       │                         │ Realms
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

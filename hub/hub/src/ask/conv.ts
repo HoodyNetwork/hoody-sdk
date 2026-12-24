@@ -13,6 +13,7 @@ import { addEdit, editOf, settleEdit, turnFiles } from './edits';
 import type { Saved } from './saved';
 import * as L from './logic';
 import type { AskRecord, AskState, AskStore, Step } from './logic';
+import { answerSeg, runAt, savedRun, savesFlow, type RunView } from './run';
 
 export type SendState = 'sending' | 'unknown' | 'queued' | 'sent' | 'notSent' | 'refused' | 'superseded';
 /** How a message is sent: the session's first turn (create, then turns), a turn on an idle session, or a command
@@ -57,7 +58,7 @@ export interface UserMsg {
 
 /** A follow-up committed into a running turn: the turn's steps from `step` and segments from `seg` follow it. */
 /** Where a follow-up joined its turn: after `step` steps and `seg` reply segments, and (`dec`) after that many decided cards. */
-export interface Mark { unsupported?: true; commands?: readonly string[]; user: string; step: number; seg: number; dec?: number;
+export interface Mark { run?: RunView; unsupported?: true; commands?: readonly string[]; user: string; step: number; seg: number; dec?: number;
   /** Committed after the turn ended (a replay or a receipt told it late): where it reached the turn is not known, so it cuts nothing;
    *  its message is drawn just before the turn's final answer. */
   late?: true }
@@ -269,6 +270,12 @@ export function commandFrame(name: string, data: unknown): { kind: 'committed' |
 const PATH_KEYS = ['path', 'file_path', 'filepath', 'file', 'dir', 'directory'];
 function summaryOf(name: string, input: unknown): string {
   if (!L.isObj(input)) return '';
+  // As the agent's own line for this step (SummarizeToolInput): it is also what names the helper on its approvals.
+  if (name === 'spawn_agent') {
+    const type = typeof input.agent_type === 'string' && input.agent_type ? input.agent_type : 'general';
+    const prompt = [...(typeof input.prompt === 'string' ? input.prompt : '')];
+    return `${type}${input.background === true ? ' (background)' : ''}: ${prompt.slice(0, 60).join('')}${prompt.length > 60 ? '...' : ''}`;
+  }
   if (typeof input.command === 'string' && /bash|shell|exec/i.test(name)) return '$ ' + input.command;
   for (const k of PATH_KEYS) if (typeof input[k] === 'string') return input[k] as string;
   if (typeof input.pattern === 'string') return input.pattern;
@@ -357,6 +364,20 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
       }
       continue;
     }
+    const saved = savedRun(ms, i);
+    if (saved) {
+      // The agent's own note of a workflow run and its fixed answer: a turn of its own, one line with what else the note tells folded
+      // under it, nothing the person or the agent said. (Where the record cut no turn before it, a turn that broke off, it stands at
+      // that turn's end: the turns keep to their boundaries.)
+      if (!t || !bounds.length || closedAt >= tStart) t = begin(i);
+      const s = t.s;
+      if (s.segs.at(-1)) s.segs.push('');
+      const seg = s.segs.length - 1;
+      s.segs[seg] = saved.rest;
+      s.runs = [...s.runs, runAt(saved.run, seg, s.stepsTotal, [[seg, seg]])];
+      i++;
+      continue;
+    }
     if (m.role === 'user') {
       // Unknown content is a notice between runs of authored words. Never
       // put the placeholder inside the prompt or move a picture past it.
@@ -390,7 +411,7 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
         const s = t.s, name = typeof b.tool_name === 'string' ? b.tool_name : '';
         if (s.segs[s.segs.length - 1] !== '') s.segs.push('');
         const id = typeof b.tool_id === 'string' ? b.tool_id : '';
-        s.steps.push({ id, name, summary: summaryOf(name, b.input), ok: null, n: s.stepsTotal, seg: s.segs.length - 1 });
+        s.steps.push({ id, name, summary: summaryOf(name, b.input), ok: null, n: s.stepsTotal, seg: s.segs.length - 1, ...savesFlow(name, b.input) });
         s.stepsTotal++;
         const e = editOf(id, name, b.input);
         if (e) addEdit(s, e);
@@ -432,7 +453,11 @@ export type Row = TrailRow | NoteRow;
 export type Block = { area?: 'current' | 'recent' | 'pending'; operation?: string } & (
   | { k: 'notice'; key: string; label: NonNullable<TurnBlock['retryNote']> | 'ask.unsupportedItem' | 'ask.visit' | 'ask.visitHelp' | 'ask.visitOnly' | 'ask.visitRunning' | 'ask.shorter' | 'ask.historyUpdated' | 'ask.savedProgress' | 'ask.historyChanged' | 'ask.trimUnknown' | 'ask.gap' | 'ask.effects' | 'ask.savedHistory' | 'ask.recovered' | 'ask.reviewCorrected' | 'ask.reviewChecked' | 'ask.reviewSentFindings' | 'ask.reviewNoAnswer' | 'ask.reviewAnswerMissing' | 'ask.rejectedWithheld' | 'ask.uncheckedWithheld' | 'ask.reviewFix' }
   | { k: 'user'; key: string; msg: UserMsg }
-  | { k: 'trail'; key: string; rows: Row[]; total: number; shown: number; live: Step | null; failed: boolean; unknown: boolean; done: boolean; ms: number | null }
+  | { k: 'trail'; key: string; rows: Row[]; total: number; shown: number; live: Step | null; failed: boolean; unknown: boolean; done: boolean; ms: number | null;
+      /** A person refused one of its steps (never counted as failed). */
+      denied?: true;
+      /** Under a workflow run's line, no tool step in it: only what the run wrote. */
+      output?: true }
   | { k: 'reply'; key: string; text: string; streaming: boolean; cut: boolean; cost: number | null; at: number | null; final: boolean; turn?: number;
       /** The final chunk of a finished turn only: how many files the turn's edit tools changed (or may have), a count, never the list. */
       files?: number;
@@ -452,6 +477,10 @@ export type Block = { area?: 'current' | 'recent' | 'pending'; operation?: strin
   | { k: 'hooks'; key: string }
   /** The agent's summary of the conversation before this turn (TurnBlock.summary). */
   | { k: 'summary'; key: string; text: string }
+  /** A workflow run, where it began in its turn (AskState.runs): its step while it runs, then how it ended. */
+  | { k: 'run'; key: string; run: RunView }
+  // A workflow a step above it saved (by name): the way to it.
+  | { k: 'flow'; key: string; name: string }
   /** The automatic review of the turn's work (AskState.review), under its reply: the step that runs, then the report. `since`: when
    *  this page saw it start (null: it did not). */
   | { k: 'review'; key: string; review: L.AskState['review'] & object; since: number | null; lost?: true });
@@ -542,6 +571,13 @@ export function unresolved(u?: UserMsg): boolean {
   return u?.state === 'queued' || u?.state === 'sending' || u?.state === 'unknown';
 }
 
+/** A turn's marks with its workflow runs among them, in the turn's order: a run cuts the turn where it began, as a follow-up does. */
+function withRuns(marks: readonly Mark[], runs: AskState['runs']): readonly Mark[] {
+  if (!runs.length) return marks;
+  const all = [...marks, ...runs.map((r): Mark => ({ user: '', step: r.step, seg: r.seg, run: r.run }))];
+  return all.map((m, i) => ({ m, i })).sort((a, b) => a.m.seg - b.m.seg || a.m.step - b.m.step || a.i - b.i).map((x) => x.m);
+}
+
 /** The text of the reply part at segment `seg` with what the withheld spans cover taken out (`held`, with the steps); a span with no
  *  end runs through the turn's end. */
 function cutSpans(raw: string, seg: number, spans: { from: L.TextPos; to: L.TextPos | null }[]): { raw: string; held: string } {
@@ -566,6 +602,50 @@ function cutSpans(raw: string, seg: number, spans: { from: L.TextPos; to: L.Text
   return { raw: kept, held: held.join('').trim() };
 }
 
+/** What a run printed, as its saved note quotes it: plain line ends, without the line that names the command. */
+const printed = (text: string): string => text.replace(/\r\n?/g, '\n').trim().replace(/^> .*\n/, '').trim();
+/** The Output part of a saved note, up to the next part or the end. */
+const NOTE_OUTPUT = /^Output:\n([\s\S]*?)(?=\n(?:Outputs|Steps):\n|$(?![\s\S]))/m;
+/**
+ * A finished turn of this visit that only ran a workflow, whose run the saved chat (the blocks before `saved`) tells of too: what this
+ * visit drew of it (the blocks from `offset` on: its steps, their answer) takes the place of the saved line, so the run stands once and
+ * above what was said after it. The agent never proves such a turn saved (foldedTurns), but the run's id names it. How the run ended is
+ * the saved chat's word when this visit did not see it. What else the saved note tells (the error, a warning, the outputs, the steps)
+ * stays too, unless the run finished well, this visit saw all of it, and the note neither warns nor names outputs (the live turn
+ * draws none). Answers by how many blocks the saved part grew.
+ */
+function runInSaved(out: Block[], offset: number, saved: number, t: TurnBlock): number {
+  const id = t.s.runs[0]?.run.id;
+  if (t.history || !id || t.s.runs.length !== 1 || t.users.length || t.marks.length || running(t)) return 0;
+  const at = out.findIndex((b, i) => i < saved && b.k === 'run' && b.run.id === id);
+  if (at < 0) return 0;
+  const known = (out[at] as Extract<Block, { k: 'run' }>).run;
+  const next = out[at + 1];
+  const told = at + 1 < saved && next?.k === 'trail' && next.output ? next : null;
+  const old = told ? 2 : 1;
+  const mine = out.splice(offset).map((b) => (b.k === 'run' && (b.run.state === 'ended' || b.run.state === 'running') ? { ...b, run: known } : b));
+  const r = t.s.runs[0]!.run;
+  const whole = r.state === 'completed' && r.idx > 0 && r.nums.length === r.idx && !t.s.gap && !t.s.cut && !t.blind;
+  if (told && (!whole || told.rows.some((x) => x.k === 'note' && /^(Warning: |Outputs:$)/m.test(x.text)))) {
+    const i = mine.findIndex((b) => b.k === 'trail' && b.output);
+    const own = mine[i];
+    // What the note quotes line for line was printed here too: it stands once.
+    const said = `\n${told.rows.map((x) => (x.k === 'note' ? x.text : '')).join('\n')}\n`;
+    if (own?.k === 'trail') mine[i] = { ...own, rows: [...told.rows, ...own.rows.filter((x) => x.k !== 'note' || !said.includes(`\n${printed(x.text)}\n`))], failed: told.failed, unknown: told.unknown };
+    else {
+      // (drawn as the step's answer, or folded with the agent's steps: the note's own copy goes, its other parts stay)
+      const drawn = new Set(mine.flatMap((b) => (b.k === 'reply' ? [printed(b.text)] : b.k === 'trail' ? b.rows.flatMap((x) => (x.k === 'note' ? [printed(x.text)] : [])) : [])));
+      const rows = told.rows.flatMap((x): Row[] => {
+        const text = x.k === 'note' ? x.text.replace(NOTE_OUTPUT, (all: string, body: string) => (drawn.has(body.trim()) ? '' : all)).trim() : '';
+        return x.k !== 'note' ? [x] : text === '' ? [] : [{ ...x, text }];
+      });
+      if (rows.length) mine.splice(mine.findIndex((b) => b.k === 'run') + 1, 0, { ...told, rows });
+    }
+  }
+  out.splice(at, old, ...mine);
+  return mine.length - old;
+}
+
 /** Builds the ordered display blocks from saved and live conversation state. */
 export function blocks(c: Conv, now: number): Block[] {
   const out: Block[] = [];
@@ -584,7 +664,7 @@ export function blocks(c: Conv, now: number): Block[] {
       for (const b of progress) out.push(b);
     }
   }
-  const visitStart = out.length;
+  let visitStart = out.length;
   if (c.notices) out.push(...c.notices);
   const trailing = new Map<string | null, Block[]>();
   for (const id of c.loose) {
@@ -666,13 +746,14 @@ export function blocks(c: Conv, now: number): Block[] {
     // The first chunk opens with the turn's prompt. A turn started without it (noPrompt: a chat opened while another client's turn
     // runs) holds only follow-ups in `users`, and each of those is drawn at its own mark: never a second time as the prompt.
     // (a follow-up committed after the turn ended cuts nothing: it is drawn before the final answer, below)
-    const cuts: Mark[] = [{ commands: t.batch, user: t.noPrompt ? '' : (t.users[0] ?? ''), step: 0, seg: 0 }, ...t.marks.filter((x) => !x.late)];
+    const cuts: Mark[] = [{ commands: t.batch, user: t.noPrompt ? '' : (t.users[0] ?? ''), step: 0, seg: 0 }, ...withRuns(t.marks.filter((x) => !x.late), t.s.runs)];
     const drawn = new Set<string>();
     cuts.forEach((m, ci) => {
       const next = cuts[ci + 1];
       const lastChunk = !next;
       const u = m.user ? c.users[m.user] : undefined;
       if (m.unsupported) out.push({ k: 'notice', key: 'unsupported-' + ti + ':' + ci, label: 'ask.unsupportedItem' });
+      if (m.run) out.push({ k: 'run', key: 'run' + ti + ':' + ci, run: m.run });
       const members = m.commands && (!u || u.key) ? m.commands.flatMap(id => {
         const row = t.users.find(key => c.users[key]?.commandId === id);
         return row ? [c.users[row]!] : [];
@@ -689,8 +770,14 @@ export function blocks(c: Conv, now: number): Block[] {
       const replyIdx = segEnd - 1;
       const rows: Row[] = [];
       let noteAt = m.seg;
-      const pushNotes = (upTo: number, cap = replyIdx) => {
+      // A workflow run's part: its answer is the last text of an agent step, whatever a command or a silent step brought after it (an
+      // agent that names no step's type: a command's output is known at its end). All else its steps wrote goes with the steps.
+      const ofRun = t.s.runs.some((x) => x.seg <= m.seg && x.step <= m.step);
+      const byRun = ofRun && !t.s.fixes.length && !t.s.review;
+      const runReply = byRun ? answerSeg(t.s.runs, t.s.segs, steps, m.seg, segEnd) : -1;
+      const pushNotes = (upTo: number, cap = byRun ? segEnd : replyIdx) => {
         for (; noteAt < upTo && noteAt < cap; noteAt++) {
+          if (byRun && noteAt === runReply) continue;
           const text = (t.s.segs[noteAt] ?? '').trim();
           if (text) rows.push({ k: 'note', text });
         }
@@ -707,7 +794,7 @@ export function blocks(c: Conv, now: number): Block[] {
       const replaced = !!fix && !atEnd && (t.s.segs[replyIdx] ?? '').trim() !== '';
       // An end-of-turn check the agent answered nothing after is no correction at all, wherever it sits (also right before a
       // person's follow-up): the earlier answer stands. (Its own empty segment is then not this part's answer: the one before it is.)
-      let replyAt = replyIdx;
+      let replyAt = byRun ? runReply : replyIdx;
       if (fix && fix.by === 'other' && !replaced && !(live && lastChunk)) {
         if (!atEnd && fix.seg === replyIdx && replyIdx > m.seg) replyAt = replyIdx - 1;
         fix = undefined;
@@ -721,12 +808,15 @@ export function blocks(c: Conv, now: number): Block[] {
       // (not when the saved transcript settles this part: the corrected answer is the one drawn, so nothing of it is missing)
       const missed = unseen && holdsReviewed && (!live || !lastChunk) && !(settled !== undefined && lastChunk);
       if (missed) pushNotes(segEnd, segEnd);
+      if (byRun) pushNotes(segEnd);
+      // (a run's steps part the text without a tool call between them)
+      else if (ofRun) pushNotes(segEnd, Math.min(replyIdx, replyAt));
       if (total > 0 || rows.length) {
         const liveStep = live && lastChunk ? [...steps].reverse().find((x) => x.ok === null) ?? null : null;
         const first = steps.find((x) => x.at !== undefined), last = [...steps].reverse().find((x) => x.end !== undefined || x.at !== undefined);
         const span = lastChunk && t.startedAt !== null ? (t.endedAt ?? (live ? now : null)) : null;
         const ms = span !== null && t.startedAt !== null ? span - t.startedAt : first && last ? (last.end ?? last.at ?? 0) - (first.at ?? 0) : null;
-        out.push({ k: 'trail', key: 't' + ti + ':' + ci, rows, total, shown: steps.length, live: liveStep, failed: steps.some((x) => x.ok === false && !x.unknown), unknown: steps.some((x) => !!x.unknown), done: !live || !lastChunk, ms });
+        out.push({ k: 'trail', key: 't' + ti + ':' + ci, rows, total, shown: steps.length, live: liveStep, failed: steps.some((x) => x.ok === false && !x.unknown && !x.denied), unknown: steps.some((x) => !!x.unknown), ...(steps.some((x) => x.denied) ? { denied: true as const } : {}), done: !live || !lastChunk, ms, ...(ofRun && total <= 0 ? outputOf(t.s.runs.findLast((x) => x.seg <= m.seg && x.step <= m.step)?.run.state) : {}) });
       }
       // A decided card belongs to the chunk it was decided in: by the count of cards decided before each mark when the mark keeps it
       // (a card decided at the very step a follow-up joined is above it), else by its step.
@@ -736,6 +826,7 @@ export function blocks(c: Conv, now: number): Block[] {
         // Keyed by the decision's own place in the turn (decided only grows): two cards decided the same way at the same step are two blocks.
         if (from && to) out.push({ k: 'decided', key: 'd' + ti + ':' + di + ':' + d.kind, d });
       });
+      for (const name of new Set(steps.flatMap((x) => (x.saves && x.ok === true ? [x.saves] : [])))) out.push({ k: 'flow', key: 'f' + ti + ':' + ci + ':' + name, name });
       let raw = replyAt >= m.seg && !atEnd && !missed ? t.s.segs[replyAt] ?? '' : '';
       let held = '';
       if (withheldFrom || gap) {
@@ -803,14 +894,17 @@ export function blocks(c: Conv, now: number): Block[] {
       if (t.recovered) out.splice(offset, 0, { k: 'notice', key: 'recovered-' + ti, label: 'ask.recovered' });
       if (t.blind || t.s.gap || t.s.cut) out.push({ k: 'notice', key: 'gap-' + ti, label: 'ask.gap' });
     }
-    for (let i = offset; i < out.length; i++) {
+    const grew = runInSaved(out, offset, visitStart, t);
+    visitStart += grew;
+    const mine = offset + grew;
+    for (let i = mine; i < out.length; i++) {
       const b = out[i]!;
       if (!t.history) {
         b.area = isCurrent ? 'current' : 'recent';
         b.operation = t.s.turnId ?? undefined;
       }
     }
-    follow(t, offset);
+    follow(t, mine);
   });
   if (c.unsure && !c.turns.length) out.push({ k: 'unsure', key: 'q' });
   for (const id of trailing.keys()) drawFollowing(id);
@@ -892,6 +986,9 @@ export function mergeUsage(kept: readonly UsageEntry[], now: readonly UsageEntry
   for (const e of now) if (!had.has(e.key)) out.push(entry(e, e.responses.length ? [e.responses] : [], e));
   return out;
 }
+/** The fold of what a run wrote carries the run's own mark: a failed or stopped run's output is no success. */
+const outputOf = (state: L.AskState['runs'][number]['run']['state'] | undefined): { output: true; failed: boolean; unknown: boolean } =>
+  ({ output: true, failed: state === 'failed', unknown: state === 'cancelled' || state === 'ended' });
 const sameCounts = (a: L.ResponseCounts, b: L.ResponseCounts) => a.input === b.input && a.output === b.output && a.cacheRead === b.cacheRead && a.cacheWrite === b.cacheWrite;
 /**
  * `y` laid on `x`, both one contiguous run of a turn's responses in order: at the first place of `x` where every response both hold

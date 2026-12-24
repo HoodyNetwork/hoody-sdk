@@ -4,10 +4,10 @@
  Files                 │  ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ✓4 Check it  ▌5 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │  ── It's live ────────────────────────────────────────────────────────────────────────────────
- Domains               │  WHAT IS LIVE
+ Domains               │  What is live
  Board                 │  Answering at /notes on atlas.
  Demo                  │  People and programs call your script at this address.
- Vault                 │  https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/notes ⧉ copy ⓘ Open
+ Vault                 │  https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/notes [copy] ⓘ Open
                        │  [Try it] [Open the script]  Done  [⋯]
 On atlas ▾             │
  Programs              │
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  ▸ Do I need to know how to code?
  Tunnels               │  ▸ What can a script do?
  Notes                 │  ▸ How does the assistant write a script?
- AI                    │  ▸ How do I make a script run on a schedule?
+ AI    Waiting for you │  ▸ How do I make a script run on a schedule?
  VMs                   │  ▸ What is a public link, and how is its name chosen?
                        │  ▸ How does a script key work?
                        │  ▸ Where do I keep secrets such as passwords or API keys?

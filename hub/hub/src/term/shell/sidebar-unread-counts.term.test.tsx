@@ -4,14 +4,17 @@
 // loaded at all (so it draws nothing from the shared random stream either).
 import { afterEach, expect, test } from 'bun:test';
 import { useEffect, useState, type ReactNode } from 'react';
+import { bootFixtureCore } from '@core';
 import { definePage, type PageManifest } from '../../kit/page';
 import { PagesProvider } from '../../shell/pageLinks';
 import { FocusRoot } from '../prim';
 import { drawTest, type TestTerm } from '../prim/testing';
+import { beginTermSession, type TermSession } from '../env/session';
 import { Sidebar } from './Sidebar';
 
 let t: TestTerm | null = null;
-afterEach(() => { t?.renderer.destroy(); t = null; });
+let session: TermSession | null = null;
+afterEach(() => { t?.renderer.destroy(); t = null; session?.end(); session = null; });
 
 const loads: Record<string, number> = {};
 const page = (id: string, name: string, order: number, total?: number, unread = false): PageManifest =>
@@ -51,6 +54,8 @@ function Later({ children }: { children: ReactNode }) {
 const rowOf = (f: string, name: string): string => f.split('\n').find((l) => new RegExp(`^[ ▌]${name}\\b`).test(l)) ?? '';
 
 test('the sidebar shows Email\'s unread count and leaves the Board\'s program count out, unread', async () => {
+  session = beginTermSession();
+  bootFixtureCore(); // the sidebar reads the signed-in account (whether an agent waits)
   const pages = [page('home', 'Home', 1), page('mail', 'Email', 2, 3, true), page('board', 'Board', 3, 7)];
   t = await drawTest(
     <FocusRoot>

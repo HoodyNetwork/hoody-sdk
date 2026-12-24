@@ -7,16 +7,16 @@
  Domains               │  Programs on this computer use this address to reach the service on your device. The address
  Board                 │  is private.
  Demo                  │
- Vault                 │  127.0.0.1:6379 ⧉ copy
+ Vault                 │  127.0.0.1:6379 [copy]
                        │
 On atlas ▾             │
  Programs              │  Session
- Schedules             │
- Scripts               │  Connection address              192.0.2.x ⧉ copy                                         Show
- Logs                  │  Streams                                                                             0 streams
-▌Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │  Protocol                                                                                   v2
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Streams   0 streams
+ Scripts               │  Protocol  v2
+ Logs                  │
+▌Tunnels               │  Connection address                           192.0.2.x [copy]                           Show
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

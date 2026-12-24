@@ -3,6 +3,9 @@
 import { answers, commerce, reply, type FixtureRule } from '@core';
 import { routes } from './routes';
 
+/** The step words, for Home's test that its card and the list below it say a thing once. */
+export { default as onboardingStrings } from './strings.en.json';
+
 const term = (price: number, months: number, free = 0) => ({
   term_months: months,
   billed_months: months - free,
@@ -31,8 +34,34 @@ export const PLANS = [
 ];
 export const plansRule = (plans: readonly unknown[] = PLANS): FixtureRule => reply(commerce.commerceRoutes.plansRoute, answers.ok({ data: { plans } }));
 
-// Account-level options. Tests can substitute a zero allowance or a failed read.
+// The bare metal market in wire form: two machines in stock and one pre-order.
+const hexId = (n: number): string => n.toString(16).padStart(24, 'd0');
+const inStock = (n: number, price: string, cpu: { model: string; cores: number; threads: number }, ram: number, [diskGb, disks]: [number, string], at: { country: string; city: string }) => ({
+  id: hexId(n),
+  name: `metal-${n}`,
+  ...at,
+  is_vm: false,
+  specs: { cpu, ram: { capacity_gb: ram }, disks: { total_gb: diskGb, summary: disks }, network: { bandwidth_mbps: 1000, traffic_unlimited: true } },
+  pricing: { price_tiers: { 30: { price, total_first_payment: price, hold_days: 3 } } },
+});
+export const STOCK = [
+  inStock(2, '64.00', { model: 'AMD Ryzen 7 3700X', cores: 8, threads: 16 }, 64, [2000, '2x 1 TB NVMe'], { country: 'DE', city: 'Falkenstein' }),
+  inStock(1, '29.90', { model: 'Intel Xeon E3-1245 v5', cores: 4, threads: 8 }, 32, [960, '2x 480 GB SSD'], { country: 'CA', city: 'Beauharnois' }),
+];
+export const PRE_ORDERS = [{
+  id: hexId(3), name: 'metal-3', country: 'FR', city: 'Gravelines', cpu_model: 'Intel Xeon E5-1650 v4', cpu_cores: 6, cpu_threads: 12, ram_gb: 64,
+  disks: [{ type: 'ssd', capacity_gb: 480, count: 2 }], stock: 4, delivery_hours: 48, setup_fee_cents: 0, pricing_rules: { 30: 4900 }, hold_rules: { 30: 3 },
+}];
+export const marketRules = (stock: readonly unknown[] = STOCK, preOrders: readonly unknown[] = PRE_ORDERS): FixtureRule[] => [
+  reply(commerce.commerceRoutes.stockRoute, answers.ok({ data: stock })),
+  reply(commerce.commerceRoutes.offersRoute, answers.ok({ data: preOrders })),
+];
+
+// What every screen of an account with no computer reads: the account's options, the plans and the market. Tests can put
+// a zero allowance, another catalogue or a failed read before them.
 export const optionRules = [
+  plansRule(),
+  ...marketRules(),
   reply(routes.mail, answers.ok({ data: { items: [{ key: 'max_mailboxes', kind: 'count', used: 0, max: 2 }] } })),
   reply(routes.domains, answers.ok({ data: { domains_held: { used: 1, max: 5 }, dns_writes_enabled: true, purchase_enabled: false } })),
 ];

@@ -16,7 +16,7 @@ On atlas ▾             │  https://hub.example.test/auth/home#/billing
  Logs                  │  Invoices for purchases, receipts for top-ups and credit notes.
  Tunnels               │
  Notes                 │  / Search by number         Type ▾  Status ▾                                       [↻ Refresh]
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │  ✗ Documents
                        │    The server had a problem. Try again in a moment.

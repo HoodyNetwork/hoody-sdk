@@ -319,8 +319,6 @@
   "display.clipboard.help": "Copia e incolla tra questo dispositivo e lo schermo. Attivo per impostazione predefinita.",
   "display.fileTransfer.label": "Trasferimento file",
   "display.fileTransfer.help": "Trascina i file sullo schermo e scaricali da lì. Attivo per impostazione predefinita.",
-  "display.printing.label": "Stampa",
-  "display.printing.help": "Stampa dallo schermo su questo dispositivo. Attivo per impostazione predefinita.",
   "display.sound.label": "Audio",
   "display.sound.help": "Riproduce qui l'audio dello schermo. Per impostazione predefinita decide il programma.",
   "display.toolbar.label": "Barra strumenti e menu",

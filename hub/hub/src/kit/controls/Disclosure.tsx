@@ -31,10 +31,15 @@ export interface DisclosureProps {
   /** `false`: a fold inside a list row (one per row of a long log). The same trigger and panel with no heading around
    *  the trigger, so a list of rows does not fill the page's heading outline; small type and no block padding. */
   heading?: boolean;
+  /** A row fold (`heading={false}`) whose one-line trigger sits in the middle of its 44 px press on a touch screen, so
+   *  the press adds even room above and below the label (the Bot chat's log rows, where room only under it read as a gap
+   *  at the row's end). Off by default: the label sits at the top of the press. Look only; a fold with a description,
+   *  a fine pointer and the terminal are unchanged. */
+  centred?: boolean;
 }
 
 /** Toggle a labelled region without moving its trigger. */
-export function Disclosure({ title, description, children, defaultExpanded, isExpanded, onExpandedChange, className, id, level, triggerRef, heading = true }: DisclosureProps) {
+export function Disclosure({ title, description, children, defaultExpanded, isExpanded, onExpandedChange, className, id, level, triggerRef, heading = true, centred = false }: DisclosureProps) {
   // React Aria takes `id` as the item's key in a DisclosureGroup and never writes it to the DOM, so the root's DOM id is
   // set on the element itself (a layout effect: before any landing effect of a parent reads it).
   const root = useRef<HTMLDivElement>(null);
@@ -58,7 +63,7 @@ export function Disclosure({ title, description, children, defaultExpanded, isEx
   return (
     <AriaDisclosure
       ref={root}
-      className={cx(s.disclosure, !heading && s.rowFold, className)}
+      className={cx(s.disclosure, !heading && s.rowFold, !heading && centred && s.rowFoldCentred, className)}
       data-row-fold={heading ? undefined : ''}
       defaultExpanded={defaultExpanded}
       isExpanded={isExpanded}

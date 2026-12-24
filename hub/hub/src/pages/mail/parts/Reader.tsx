@@ -5,19 +5,20 @@
 // A report never blocks anyone by itself: blocking the sender is the person's own choice in the report dialog.
 import { downloadApi, hostEnv, isStandalone, useMailSummary } from '@core';
 import {
-  Band, Button, Checkbox, CodeBlock, ConfirmDialog, CopyField, DetailPage, Disclosure, Facts, Icon, IconButton, InfoTip, ItemList, MailFrame, Notice, RadioGroup, SrOnly, StatusPill, SubSection, TextButton, When,
-  Row, Stack, TextField, formatBytes, formatDateTime, formatNumber, showErrorToast, showToast, useContainerNarrow, useDrawerParam, useSearchParam, useShellData, useStrings, type Fact, type ItemProps, type MenuEntry, type SectionState, type Translate,
+  Band, Button, Checkbox, CodeBlock, ConfirmDialog, CopyField, DetailPage, Disclosure, Facts, Icon, IconButton, InfoTip, ItemList, MailFrame, Notice, RadioGroup, RowNote, SrOnly, StatusPill, SubSection, TextButton, When,
+  Row, Stack, TextField, formatBytes, formatDateTime, formatNumber, showErrorToast, showToast, useContainerNarrow, useDetailPane, useDrawerParam, useSearchParam, useShellData, useStrings, type Fact, type ItemProps, type MenuEntry, type SectionState, type Translate,
 } from '@kit';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { InvalidMailViewLink, batchesOf, source, useAllPages, useThread, useWrite, viewLink, type MsgRef, type MsgSet, type ReportVars } from '../data';
 import {
-  REPORT_KINDS, REPORT_NOTE_MAX, SENDER_FLAGS, arrivalOf, arrivalShown, attachmentMark, blockedKey, catchAllArrival, dataOf, domainOfAddress, isSafeLink, openedMessage, recipientParts, replyAllAdds, savedFileName, sendMoving, senderWarnings, sendingMode, unreadInFolder, heldFor,
+  REPORT_KINDS, REPORT_NOTE_MAX, SENDER_FLAGS, arrivalOf, arrivalShown, attachmentMark, blockedKey, catchAllArrival, dataOf, domainOfAddress, isSafeLink, openedMessage, recipientParts, replyAllAdds, savedFileName, sendMoving, sendTone, senderWarnings, sendingMode, unreadInFolder, heldFor,
   type Address, type AuthResult, type BatchAction, type Domain, type BatchItemResult, type Folder, type MessageDetail, type MessageRow, type ReportKind, type Send,
 } from '../logic';
 import { routes } from '../routes';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
 import { HeldWrites, receiveOnlyText, roleAllows, tell, useFreeServerWay, useMailCtx, when } from './common';
+import { InlineReply, answeredKey, useComposeWrites, useInlineAnswer, type SentReply } from './Compose';
 import { SendPill } from './MailList';
 import s from './Reader.module.css';
 import { MailIdentity } from './MailIdentity';
@@ -60,7 +61,22 @@ export function Reader({ id, row, threads, folder, onClose }: { id: string; row:
   // conversation's other messages are rows that open it.
   const [pickedP, setPicked] = useSearchParam('m');
   const picked = typeof pickedP === 'string' ? pickedP : undefined;
-  const open = openedMessage(msgs, folder, picked);
+  // An answer written under the open email keeps that email open while it is written: a newer email the read brings
+  // in the meantime does not take its place (the form, its words and its files would go with it, unasked). Once the
+  // form has closed it stays open too (the answers come back under the email just answered, and the newer one stands
+  // after it), until the person opens another email of the conversation (another conversation is another Reader).
+  // Only an answer begun on the open email pins it; a link to another email's answer opens as before.
+  const [replyP] = useDrawerParam('reply');
+  const [fwdP] = useDrawerParam('fwd');
+  const answering = answeredKey(replyP ?? fwdP);
+  const natural = openedMessage(msgs, folder, picked);
+  const [pin, setPin] = useState<string | null>(null);
+  const pinNow = picked !== undefined ? null
+    : answering === null ? pin
+      : pin === answering ? pin : natural && keyOf(natural) === answering ? answering : null;
+  if (pinNow !== pin) setPin(pinNow);
+  const pinned = pinNow !== null ? msgs.find((m) => keyOf(m) === pinNow) : undefined;
+  const open = pinned ?? natural;
   // Opening a conversation reads it: its other unread emails in this folder are marked read too (the open one marks
   // itself), once, where the person may mark them (the read right and edit rights on the mailbox, on an account that
   // takes changes), in batches the API takes.
@@ -84,8 +100,36 @@ export function Reader({ id, row, threads, folder, onClose }: { id: string; row:
       if (marked) summary.refetch();
     })();
   }, [threadKnown, toMark.length, role, ctx.canRead, ctx.stopped]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened conversation
+  // The conversation and its open email, told to the page's compose host: a reply to the open email is written here,
+  // under the conversation; once another email is open, a form written here for an earlier one is closed.
+  const cw = useComposeWrites();
+  const setConvo = cw?.setConvo;
+  const keysSig = msgs.map(keyOf).join(' ');
+  const activeKey = open ? keyOf(open) : '';
+  useEffect(() => {
+    if (setConvo && activeKey) setConvo({ keys: new Set(keysSig.split(' ')), active: activeKey });
+  }, [setConvo, keysSig, activeKey]);
+  useEffect(() => () => setConvo?.(null), [setConvo]);
+  // A reply sent from here shows at once as the conversation's last email, until the conversation's read has it (the
+  // same send id). Still missing after the read its send made, it is read once more 3 s later; then the row says it waits.
+  const inConvo = new Set(keysSig.split(' '));
+  const pending = threads ? (cw?.sent ?? []).filter((x) => inConvo.has(answeredKey(x.target) ?? '') && !(x.sendId !== null && msgs.some((m) => m.sendId === x.sendId))) : [];
+  const pendingSig = pending.map((x) => x.sendId ?? String(x.at)).join(' ');
+  const [waited, setWaited] = useState('');
+  useEffect(() => {
+    if (!pendingSig) return;
+    const timer = setTimeout(() => void thread.refetch().finally(() => setWaited(pendingSig)), 3000);
+    return () => clearTimeout(timer);
+  }, [pendingSig]); // eslint-disable-line react-hooks/exhaustive-deps -- once per new reply
+  const ours = threads ? (cw?.sent ?? []).filter((x) => inConvo.has(answeredKey(x.target) ?? '')) : [];
+  const latest = ours[ours.length - 1];
+  const fresh = latest && Date.now() - latest.at < REVEAL_MS ? latest : undefined;
   const title = row?.subject || openedMessage(msgs, folder, undefined)?.subject || t('reader.noSubject');
-  const head: Head = { title, messages: msgs, select: setPicked, picked };
+  const head: Head = {
+    title, messages: msgs, select: setPicked, picked, threaded: threads, pending,
+    waiting: pendingSig !== '' && waited === pendingSig, refresh: () => void thread.refetch(),
+    fresh, revealed: cw?.revealed ?? NO_REVEALED, wentSeen: cw?.wentSeen ?? NO_WENT_SEEN, sends: ours,
+  };
   if (gone) return <Gone head={head} onClose={onClose} />;
   if (!open || state.kind !== 'ready') return <DetailPage header={{ title }} state={state} />;
   // With the email the conversation opens on (none older picked), a move takes every email of the conversation in this
@@ -140,7 +184,42 @@ function Gone({ head, onClose }: { head: Head; onClose: () => void }) {
 // strict AI filter that applies but could not run. Neither is a decision.
 const VERDICT_ACTIONS = ['keep', 'spam', 'quarantine', 'delete', 'wake', 'timeout', 'unavailable'] as const;
 
-type Head = { title: string; messages: readonly MessageRow[]; select: (mid: string) => void; picked: string | undefined };
+/** `threaded`: a conversation (not one email alone). `pending`: replies sent from here that its read has not yet, shown
+ *  last; `waiting`: they are still missing after a second read; `refresh` reads the conversation again. `fresh`: the
+ *  reply sent from here a moment ago, brought into view once (`revealed`: the page's sends already brought into view).
+ *  `sends`: every reply sent from here to this conversation (their state stays said once the read has them).
+ *  `wentSeen`: when the page first saw each of them as sent (its "Sent" is said for a moment from then). */
+type Head = {
+  title: string; messages: readonly MessageRow[]; select: (mid: string) => void; picked: string | undefined;
+  threaded: boolean; pending: readonly SentReply[]; waiting: boolean; refresh: () => void;
+  fresh: SentReply | undefined; revealed: Set<string>; wentSeen: Map<string, number>; sends: readonly SentReply[];
+};
+
+const keyOf = (m: { mailboxId: string; messageId: string }): string => `${m.mailboxId}/${m.messageId}`;
+/** A sent reply's mark on its card (`data-send`): its send id, else when it was sent. */
+const sendMark = (sendId: string | null, at: number): string => sendId ?? `at:${at}`;
+/** How long after its send a reply is still brought into view when its card first shows. */
+const REVEAL_MS = 30_000;
+/** How long after an answer form under the conversation closes its moves take no press (longer than a double press). */
+const MOVE_SETTLE_MS = 600;
+/** Outside the page's compose scope nothing was sent from here. */
+const NO_REVEALED = new Set<string>();
+/** Outside a ComposeScope there are no sends from here (SentCard writes only for its own), so this stays empty. */
+const NO_WENT_SEEN = new Map<string, number>();
+/** The plain view of a sent reply never makes a link (MailFrame `plain`). */
+const noMint = (): Promise<string> => Promise.reject(new Error('plain view'));
+
+/** Whether the reading column is under 480 px (Reader.module.css's `conversation` container): every mark is small. */
+const NarrowColumn = createContext(false);
+// A provider by name: the page's static checks follow its children as the page's own.
+const NarrowColumnProvider = NarrowColumn.Provider;
+
+/** A sender's mark in the column kept for it (its width: Reader.module.css): a received email's large mark, a sent reply's small
+ *  one centred in the same width; small in a narrow column. */
+function Lane({ address, name = null, small = false }: { address: string; name?: string | null; small?: boolean }) {
+  const narrow = useContext(NarrowColumn);
+  return <span className={s.lane}><MailIdentity address={address} name={name} small={small || narrow} /></span>;
+}
 
 /** Show the people who wrote, in conversation order. Never combine two different senders with the same display name. */
 function Participants({ messages }: { messages: readonly MessageRow[] }) {
@@ -154,27 +233,35 @@ function Participants({ messages }: { messages: readonly MessageRow[] }) {
     <span className={s.participants}>
       <bdi className={s.names}>{names.slice(0, 3).map((name) => `\u2068${name}\u2069`).join(', ')}</bdi>
       {names.length > 3 && <bdi>{t('list.others', { others: formatNumber(names.length - 3) })}</bdi>}
+      {/* A conversation counts its emails; one email alone has nothing to count. */}
       {messages.length > 1 && <SrOnly>{t('reader.thread')}</SrOnly>}
-      <bdi className={s.count}>{t('reader.count', { count: messages.length })}</bdi>
+      {messages.length > 1 && <bdi className={s.count}>{t('reader.count', { count: messages.length })}</bdi>}
     </span>
   );
 }
 
+/** Who a sent email went to, as its rows say it: "me to …" (the first address, "+N" for the others, Bcc marked). */
+function meTo(t: Translate<typeof strings>, m: Pick<MessageRow, 'recipients'>): string {
+  const sent = recipientParts(m);
+  if (!sent) return t('reader.meTo', { who: t('list.toUnknown') });
+  const first = sent.bcc ? t('list.bccFirst', { first: sent.first }) : sent.first;
+  return t('reader.meTo', { who: sent.others ? t('list.fromMore', { first, others: formatNumber(sent.others) }) : first });
+}
+
 function Summary({ m, onOpen, focusRef }: { m: MessageRow; onOpen: () => void; focusRef?: React.Ref<HTMLButtonElement> }) {
   const t = useStrings(strings);
-  const sent = m.folder === 'sent' ? recipientParts(m) : null;
-  const first = sent ? (sent.bcc ? t('list.bccFirst', { first: sent.first }) : sent.first) : '';
-  const who = sent
-    ? t('reader.sentTo', { who: sent.others ? t('list.fromMore', { first, others: formatNumber(sent.others) }) : first })
-    : m.fromName || m.from || t('reader.noSender');
+  const who = m.folder === 'sent' ? meTo(t, m) : m.fromName || m.from || t('reader.noSender');
   return (
+    // The spaces between the parts are for the terminal, which draws the row as one line of text (the web's flex row
+    // drops white space and keeps its gap). The files mark is a labelled icon, as on the list's rows: the terminal
+    // draws an unlabelled word icon as nothing, which left the files unsaid and two spaces in their place.
     <TextButton literal className={s.summary} onPress={onOpen} aria-expanded={false} ref={focusRef}>
-      <MailIdentity address={m.from} name={m.fromName} small />
-      <bdi className={s.writer}>{who}</bdi>
-      {m.unread && <><Icon name="mail" size="sm" /><SrOnly>{t('col.unreadMark')}</SrOnly></>}
-      {m.attachments && <><Icon name="paperclip" size="sm" /><SrOnly>{t('col.attMark')}</SrOnly></>}
-      {m.folder === 'trash' && <bdi>{t('reader.inTrash')}</bdi>}
-      <bdi className={s.snippet}>{m.snippet}</bdi>
+      <MailIdentity address={m.from} name={m.fromName} small />{' '}
+      <bdi className={s.writer}>{who}</bdi>{' '}
+      {m.unread && <><Icon name="mail" size="sm" /><SrOnly>{t('col.unreadMark')}</SrOnly>{' '}</>}
+      {m.attachments && <><Icon name="paperclip" size="sm" label={t('col.attMark')} />{' '}</>}
+      {m.folder === 'trash' && <><bdi>{t('reader.inTrash')}</bdi>{' '}</>}
+      <bdi className={s.snippet}>{m.snippet}</bdi>{' '}
       <When at={m.at} />
       <SrOnly>{formatDateTime(m.at)}</SrOnly>
       <Icon name="chevron-down" size="sm" />
@@ -184,11 +271,94 @@ function Summary({ m, onOpen, focusRef }: { m: MessageRow; onOpen: () => void; f
 
 const SUMMARY_BATCH = 20;
 
+/** A sent reply drawn whole under the open email, read only: the conversation's newest email when it is the person's
+ *  own and comes after the open one (`row`, its words read once; its snippet until then), or a reply just sent from here
+ *  that the conversation's read has not yet (`pending`: its words as typed and the state its send was accepted in). A
+ *  press on its "me to …" opens it (a row only). Neither mounts the open email's controls or marks anything read.
+ *  A reply sent from here (`pending`, or `known` once the read has it) keeps its send's state beside its date, read
+ *  again while it moves: queued, held or retrying stay said (held and the troubled ones with their words); a send that
+ *  went is said only for a moment after it was sent. Its typed words stand in until the email's own are read, and a
+ *  reply of files alone says so. */
+function SentCard({ row, pending, known, onOpen, waiting = false, refresh, wentSeen }: {
+  row?: MessageRow; pending?: SentReply; known?: SentReply; onOpen?: () => void; waiting?: boolean; refresh?: () => void;
+  wentSeen: Map<string, number>;
+}) {
+  const t = useStrings(strings);
+  const narrow = useContext(NarrowColumn);
+  const detail = source.useQuery<MessageDetail, MsgRef & { headers?: boolean }>('message', { mb: row?.mailboxId ?? '', mid: row?.messageId ?? '', headers: false }, { enabled: row !== undefined });
+  const mine = pending ?? known;
+  const [moving, setMoving] = useState(false);
+  const live = source.useQuery<Send, string>('sendOne', mine?.sendId ?? '', { enabled: Boolean(mine?.sendId), refetchInterval: moving ? 30_000 : false });
+  const sendState = live.data?.state ?? mine?.state ?? null;
+  useEffect(() => setMoving(sendState !== null && sendMoving(sendState)), [sendState]);
+  // A send that went is said for REVEAL_MS from when the reader first saw it go, then no more (a past reply needs no
+  // mark; one still queued at the first read still shows Sent when it goes). That moment is the page's (`wentSeen`), so
+  // a card mounted again (the conversation reopened, another of its emails picked) does not say it again.
+  const mark = mine ? sendMark(mine.sendId, mine.at) : '';
+  const [wentAt, setWentAt] = useState<number | null>(() => (mark ? wentSeen.get(mark) ?? null : null));
+  useEffect(() => {
+    if (sendState !== 'sent' || !mark || wentAt !== null) return;
+    const first = wentSeen.get(mark) ?? Date.now();
+    wentSeen.set(mark, first);
+    setWentAt(first);
+  }, [sendState, mark, wentAt, wentSeen]);
+  const [, setAged] = useState(0);
+  useEffect(() => {
+    if (wentAt === null) return;
+    const left = wentAt + REVEAL_MS - Date.now();
+    if (left <= 0) return;
+    const timer = setTimeout(() => setAged((x) => x + 1), left + 50);
+    return () => clearTimeout(timer);
+  }, [wentAt]);
+  const said = sendState !== null && !(wentAt !== null && Date.now() - wentAt >= REVEAL_MS);
+  const who = row ? meTo(t, row) : t('reader.meTo', { who: (pending?.to ?? []).join(', ') || t('list.toUnknown') });
+  const at = row?.at ?? pending?.at ?? 0;
+  const words = detail.data?.text?.trim() ? detail.data.text : mine?.text.trim() ? mine.text : (row?.snippet ?? '');
+  const files = detail.data?.attachmentList.length ?? mine?.files ?? 0;
+  const from = row?.from ?? '';
+  const name = <bdi className={s.name}>{who}</bdi>;
+  return (
+    <>
+      <div className={s.byline}>
+        {/* Its name is the press that opens it: an action that reads as text, named by what it shows. */}
+        <Row gap={narrow ? 2 : 3}>
+          <Lane address={from} small />
+          {row && onOpen ? <TextButton literal onPress={onOpen}>{name}</TextButton> : name}
+        </Row>
+        <Row gap={2} wrap>
+          {said && (live.data ? <SendPill send={live.data} /> : <StatusPill tone={sendTone(sendState)} dot>{t(`send.state.${sendState}` as never)}</StatusPill>)}
+          <span className={s.date}><When at={at} text={formatDateTime(at)} /></span>
+        </Row>
+      </div>
+      <div className={s.sentBody}>
+        {said && sendState === 'held' && <Notice level="calm">{t('compose.sentHeld')}</Notice>}
+        {/* Partly delivered: the card lists no recipients, so its sentence says where to see them. */}
+        {said && sendState === 'partially_failed' && <Notice level="calm">{t('reader.sentPartly')}</Notice>}
+        {said && (sendState === 'deferred' || sendState === 'bounced' || sendState === 'failed') && <Notice level="calm">{t(`delivery.what.${sendState}`)}</Notice>}
+        {!words.trim() && files > 0
+          ? <Notice level="calm">{t('attach.title', { count: files })}</Notice>
+          : <MailFrame plain mint={noMint} title={who} text={words} />}
+        {pending && waiting && (
+          <Row wrap gap={2}>
+            <Notice level="calm">{t('reader.waitingForCopy')}</Notice>
+            {refresh && <Button size="sm" variant="ghost" icon="reload" onPress={refresh}>{t('reader.refreshThread')}</Button>}
+          </Row>
+        )}
+      </div>
+    </>
+  );
+}
+
 /** Only the selected message mounts its read and write controls. Keeping that card in time order also keeps ?m=,
- * Back, permission checks, read receipts and the scope of moves attached to exactly the email being read. */
-function Conversation({ head, current, children }: { head: Head; current: string; children: ReactNode }) {
+ * Back, permission checks, read receipts and the scope of moves attached to exactly the email being read. The newest
+ * email, when it is the person's own and comes after the open one, is drawn whole (read only: SentCard), as is a reply
+ * just sent from here. `answers` close the conversation's card, after its last email; `after` (the reply being written
+ * in their place) follows the card. */
+function Conversation({ head, current, children, answers, after }: { head: Head; current: string; children: ReactNode; answers?: ReactNode; after?: ReactNode }) {
   const t = useStrings(strings);
   const active = useRef<HTMLDivElement>(null);
+  const column = useRef<HTMLDivElement>(null);
+  const narrow = useContainerNarrow(480, column);
   const index = head.messages.findIndex((m) => m.messageId === current);
   // Bound the cost of opening very long threads. This only limits the folded rows drawn, never the
   // conversation used for marking, moving or resolving a direct link. Focus the first newly exposed row.
@@ -197,17 +367,50 @@ function Conversation({ head, current, children }: { head: Head; current: string
   useEffect(() => {
     if (range.focus >= 0) firstRevealed.current?.focus();
   }, [range]);
+  const lastAt = head.messages.length - 1;
+  const newest = head.messages[lastAt];
+  // The newest email stays in sight below the open one: a later-emails reveal stands before it when others are hidden.
   const start = Math.max(0, index - range.before);
   const end = Math.min(head.messages.length, index + 1 + range.after);
+  const keepNewest = end < head.messages.length && newest !== undefined;
+  const hiddenLater = keepNewest ? head.messages.slice(end, lastAt) : [];
+  // A reply just sent from here (head.fresh) shows once, focused and brought into view with what follows it (the
+  // answers), never again: its card is found by its send id, whether it is still the just-sent one or the read has it.
+  const listRef = useRef<HTMLDivElement>(null);
+  const toReveal = useRef<HTMLElement | null>(null);
+  const freshKey = head.fresh ? sendMark(head.fresh.sendId, head.fresh.at) : '';
+  useLayoutEffect(() => {
+    if (!freshKey || head.revealed.has(freshKey)) return;
+    const el = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-send]') ?? [])].find((x) => x.dataset.send === freshKey);
+    if (!el) return;
+    head.revealed.add(freshKey);
+    el.focus({ preventScroll: true });
+    toReveal.current = el;
+  });
+  // Once the form has closed and the answers stand in its place: the reply and the answers under it come into view (a
+  // reply taller than most of the view shows from its byline). The card keeps its node when the read brings the reply.
+  const hasAnswers = answers !== undefined && answers !== null;
+  useEffect(() => {
+    const el = toReveal.current;
+    if (!el || !hasAnswers) return;
+    toReveal.current = null;
+    requestAnimationFrame(() => {
+      if (!el.isConnected) return;
+      const tall = el.getBoundingClientRect().height > window.innerHeight * 0.6;
+      const end = el.closest(`.${s.thread}`)?.querySelector<HTMLElement>('[data-answers]') ?? el;
+      (tall ? el : end).scrollIntoView?.({ block: tall ? 'start' : 'end' });
+    });
+  }, [hasAnswers, freshKey]);
   const more = (earlier: boolean) => {
-    const hidden = earlier ? head.messages.slice(0, start) : head.messages.slice(end);
+    // With the newest kept in sight, only the emails between hide (none: no reveal).
+    const hidden = earlier ? head.messages.slice(0, start) : keepNewest ? hiddenLater : head.messages.slice(end);
     if (!hidden.length) return null;
     const reveal = () => setRange(earlier
       ? { ...range, before: range.before + SUMMARY_BATCH, focus: Math.max(0, start - SUMMARY_BATCH) }
       : { ...range, after: range.after + SUMMARY_BATCH, focus: end });
     return (
-      <div role="listitem" className={s.collapsed}>
-        <TextButton literal className={s.summary} onPress={reveal}>
+      <div role="listitem">
+        <TextButton literal className={`${s.summary} ${s.reveal}`} onPress={reveal}>
           <Icon name={earlier ? 'chevron-up' : 'chevron-down'} size="sm" />
           {t(earlier ? 'reader.earlier' : 'reader.later')}
           <bdi>{t('reader.count', { count: hidden.length })}</bdi>
@@ -220,19 +423,46 @@ function Conversation({ head, current, children }: { head: Head; current: string
     if (head.picked === current) active.current?.focus({ preventScroll: true });
     if (index > 2 || head.picked === current) active.current?.scrollIntoView?.({ block: 'start' });
   }, [index, head.picked, current]);
+  const drawn = [...head.messages.slice(start, end).map((m, offset) => ({ m, at: start + offset })), ...(keepNewest ? [{ m: newest, at: lastAt }] : [])];
+  // A sent email's card keeps one key from the moment it was sent to its arrival in the read, so it never redraws.
+  const cardKey = (sendId: string | null, fallback: string) => (sendId ? `sent:${sendId}` : fallback);
+  // One list of children, so a sent reply's card moves from "just sent" to the read's own row without redrawing.
+  const rows: ReactNode[] = drawn.map(({ m, at }) => m.messageId === current ? (
+    <div key={m.key} className={s.message} ref={active} tabIndex={-1} role="listitem" aria-current="true">
+      {children}
+    </div>
+  ) : at === lastAt && at > index && m.folder === 'sent' && head.threaded ? (
+    <div key={cardKey(m.sendId, m.key)} className={s.sent} role="listitem" tabIndex={-1} data-send={m.sendId ?? undefined}>
+      <SentCard row={m} known={head.sends.find((x) => x.sendId !== null && x.sendId === m.sendId)} onOpen={() => head.select(m.messageId)} wentSeen={head.wentSeen} />
+    </div>
+  ) : (
+    <div key={m.key} role="listitem">
+      <Summary m={m} onOpen={() => head.select(m.messageId)} focusRef={at === range.focus ? firstRevealed : undefined} />
+    </div>
+  ));
+  // Later emails hidden: their reveal stands just before the newest, which stays drawn.
+  if (keepNewest) rows.splice(rows.length - 1, 0, <Fragment key="later">{more(false)}</Fragment>);
+  for (const x of head.pending) {
+    rows.push(
+      <div key={cardKey(x.sendId, `sent:${x.at}`)} className={s.sent} role="listitem" tabIndex={-1} data-send={sendMark(x.sendId, x.at)}>
+        <SentCard pending={x} waiting={head.waiting} refresh={head.refresh} wentSeen={head.wentSeen} />
+      </div>,
+    );
+  }
   return (
-    <div className={s.conversation} role="list" aria-label={t('reader.thread')}>
-      {more(true)}
-      {head.messages.slice(start, end).map((m, offset) => m.messageId === current ? (
-        <div key={m.key} className={s.message} ref={active} tabIndex={-1} role="listitem" aria-current="true">
-          {children}
-        </div>
-      ) : (
-        <div key={m.key} role="listitem" className={s.collapsed}>
-          <Summary m={m} onOpen={() => head.select(m.messageId)} focusRef={start + offset === range.focus ? firstRevealed : undefined} />
-        </div>
-      ))}
-      {more(false)}
+    <div className={s.thread} ref={column}>
+      <NarrowColumnProvider value={narrow}>
+        <Stack gap={3}>
+          <div className={s.card}>
+            <div ref={listRef} className={s.conversation} role="list" aria-label={t('reader.thread')}>
+              {more(true)}
+              {rows}
+            </div>
+            {answers}
+          </div>
+          {after}
+        </Stack>
+      </NarrowColumnProvider>
     </div>
   );
 }
@@ -252,7 +482,7 @@ function Message({ ref_, head, onClose, marks, convo, sentLink, partial = false 
   }
   const state: SectionState = q.error ? { kind: 'failed', error: q.error, onRetry: () => void q.refetch() } : { kind: 'loading', rows: 4 };
   return (
-    <DetailPage className={s.reader} header={{ title: head.title, subtitle: head.messages.length > 1 ? <Participants messages={head.messages} /> : undefined }}>
+    <DetailPage className={s.reader} titleWraps header={{ title: head.title, subtitle: head.messages.length > 1 ? <Participants messages={head.messages} /> : undefined }}>
       <Conversation head={head} current={ref_.mid}>
         <SubSection title={t('reader.message')} state={state} />
       </Conversation>
@@ -278,6 +508,7 @@ function blockedWords(t: Translate<typeof strings>, reason: string): string {
 function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDetail; head: Head; onClose: () => void; marks: Marks; convo: readonly MsgRef[]; partial: boolean }) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
+  const pane = useDetailPane();
   const summary = useMailSummary();
   const role = ctx.mailboxes?.find((x) => x.id === m.mailboxId)?.role;
   const known = role !== undefined;
@@ -289,7 +520,6 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
   const rule = useWrite<SenderRuleVars>('senderRuleAdd');
   const moves = useWrite<{ items: readonly MsgRef[]; action: BatchAction }, readonly BatchItemResult[]>('batch');
   const [pictures, setPictures] = useState(false);
-  const narrow = useContainerNarrow(600);
   const paper = useRef<HTMLDivElement>(null);
   const [frameError, setFrameError] = useState<unknown>(null);
   const details = useRef<HTMLButtonElement>(null);
@@ -565,43 +795,96 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
         : m.folder === 'spam' ? { out: 'not_spam', off: mayEdit ? undefined : editWhy }
           : inTrash ? { out: 'restore', off: mayDelete ? undefined : deleteWhy }
             : null;
-  // Consistent action hierarchy: Reply is the one accent on the open email; every other action is quiet ghost.
+  // The answers stand after the conversation's last email (Conversation `answers`), for the open one, with the folder's
+  // way out and Trash at their end (one entry point each, never also in More actions; Archive beside the list stands in
+  // the header instead, archiveOnTop). When the open email is not the
+  // last, the line above them says which email they answer.
+  const isLast = head.messages[head.messages.length - 1]?.messageId === m.messageId && head.pending.length === 0;
+  // What a move takes, said on its button: the conversation's emails in this folder (counted: `many`), an earlier email
+  // alone (`selected`: the line above names it), or the last email alone (the plain word).
+  const n = convo.length;
+  const scope: 'many' | 'selected' | 'one' = n > 1 ? 'many' : isLast ? 'one' : 'selected';
+  const wayOutLabel = !wayOut ? ''
+    : wayOut.out === 'archive' ? (scope === 'many' ? t('reader.archiveMany', { count: n }) : scope === 'selected' ? t('reader.archiveSelected') : t('reader.archive'))
+      : wayOut.out === 'inbox' ? (scope === 'many' ? t('reader.toInboxMany', { count: n }) : scope === 'selected' ? t('reader.toInboxSelected') : t('reader.toInbox'))
+        : wayOut.out === 'not_spam' ? (scope === 'many' ? t('reader.notSpamMany', { count: n }) : scope === 'selected' ? t('reader.notSpamSelected') : t('reader.notSpam'))
+          : scope === 'many' ? t('reader.restoreMany', { count: n }) : scope === 'selected' ? t('reader.restoreSelected') : t('reader.restore');
+  const trashLabel = scope === 'many' ? t('reader.trashMany', { count: n }) : scope === 'selected' ? t('reader.trashSelected') : t('reader.trash');
+  // A reply that goes elsewhere than the sender (a Reply-To) says where, in sight.
+  const replyElsewhere = !toSelf && target !== '' && target.toLowerCase() !== from;
+  // Consistent action hierarchy: Reply is the one accent of the conversation; on the person's own email (no Reply),
+  // Forward is. Every other action is quiet ghost.
+  const composing = useInlineAnswer(reply);
+  // The answers come back where the form's Send stood: for a moment after the form closes the moves take no press, so a
+  // quick second press on Send never archives or trashes the conversation.
+  const settleUntil = useRef(0);
+  const wasComposing = useRef(false);
+  useLayoutEffect(() => {
+    if (wasComposing.current && !composing) settleUntil.current = Date.now() + MOVE_SETTLE_MS;
+    wasComposing.current = composing;
+  }, [composing]);
+  const moveNow = (to: MoveOut) => {
+    if (Date.now() < settleUntil.current) return;
+    void moveOut(to);
+  };
+  // The form closed (Cancel, Discard, a forward that went): focus goes back to the answers, whose Reply or Forward
+  // opened it (that button left with the form). A reply drawn as the last email takes focus there instead.
+  const backToAnswers = () => (hostEnv().browserPage === true ? document.querySelector<HTMLElement>('[data-answers] button') ?? undefined : undefined);
+  // Beside the list, Archive stands in the header, in sight whatever the email's length (one entry point: then not under
+  // it too). In one pane (a phone) and in a terminal it stays with the answers, where the reading ends.
+  const archiveOnTop = wayOut?.out === 'archive' && hostEnv().browserPage === true && pane !== null && !pane.onePane;
+  const moveButton = wayOut && (
+    <Button literal variant="ghost" onPress={() => moveNow(wayOut.out)} isDisabled={wayOut.off !== undefined} disabledReason={wayOut.off}>
+      {wayOutLabel}
+    </Button>
+  );
   const answers = (
-    <Row gap={2} wrap>
-      {!toSelf && (
-        <Button variant="primary" icon="reply" onPress={() => openReply(reply)} isDisabled={!mayReply} disabledReason={noSend}
-          aria-label={t('reader.replyTo', { who: target || t('reader.noSender') })}>
-          {t('reader.reply')}
-        </Button>
-      )}
-      {replyAllShown && (
-        <Button variant="ghost" icon="reply-all" onPress={() => openReply(`${reply}/all`)} isDisabled={noAnswerAll !== undefined} disabledReason={noAnswerAll}>
-          {t('reader.replyAll')}
-        </Button>
-      )}
-      <Button variant="ghost" icon="forward" onPress={() => openFwd(reply)} isDisabled={noAnswerAll !== undefined} disabledReason={noAnswerAll}>
-        {t('reader.forward')}
-      </Button>
-      {wayOut && (
-        <Button literal variant="ghost" onPress={() => void moveOut(wayOut.out)} isDisabled={wayOut.off !== undefined} disabledReason={wayOut.off}>
-          {wayOut.out === 'archive' ? t('reader.archive') : wayOut.out === 'inbox' ? t('reader.toInbox') : wayOut.out === 'not_spam' ? t('reader.notSpam') : t('reader.restore')}
-        </Button>
-      )}
-      {!inTrash && (
-        <Button variant="ghost" icon="trash" onPress={() => void moveOut('trash')} isDisabled={!mayDelete} disabledReason={mayDelete ? undefined : deleteWhy}>
-          {t('reader.trash')}
-        </Button>
-      )}
-    </Row>
+    <div className={s.answers} data-answers="">
+      {/* An email that is not the last: the line says which one the answers (and moves, when they take it alone) are
+          for; moves that take the conversation say their count. A Reply-To: where a reply goes. Sending off: the first
+          reason, in sight. */}
+      {!isLast && <RowNote>{t(scope === 'many' ? 'reader.answering' : 'reader.selected', { who: m.folder === 'sent' ? meTo(t, m) : m.fromName || m.from || t('reader.noSender'), date: formatDateTime(m.at) })}</RowNote>}
+      {replyElsewhere && <RowNote>{t('reader.replyTo', { who: target })}</RowNote>}
+      {!mayReply && <RowNote>{noSend}</RowNote>}
+      <div className={s.answerRow}>
+        <Row gap={2} wrap>
+          {!toSelf && (
+            <Button variant="primary" icon="reply" onPress={() => openReply(reply)} isDisabled={!mayReply} disabledReason={noSend}
+              aria-label={t('reader.replyTo', { who: target || t('reader.noSender') })}>
+              {t('reader.reply')}
+            </Button>
+          )}
+          {replyAllShown && (
+            <Button variant="ghost" icon="reply-all" onPress={() => openReply(`${reply}/all`)} isDisabled={noAnswerAll !== undefined} disabledReason={noAnswerAll}>
+              {t('reader.replyAll')}
+            </Button>
+          )}
+          <Button variant={toSelf && noAnswerAll === undefined ? 'primary' : 'ghost'} icon="forward" onPress={() => openFwd(reply)} isDisabled={noAnswerAll !== undefined} disabledReason={noAnswerAll}>
+            {t('reader.forward')}
+          </Button>
+        </Row>
+        {(wayOut || !inTrash) && (
+          <Row gap={2} wrap>
+            {!archiveOnTop && moveButton}
+            {!inTrash && (
+              <Button literal variant="ghost" icon="trash" onPress={() => moveNow('trash')} isDisabled={!mayDelete} disabledReason={mayDelete ? undefined : deleteWhy}>
+                {trashLabel}
+              </Button>
+            )}
+          </Row>
+        )}
+      </div>
+    </div>
   );
   const spamOk = !why && m.folder !== 'sent' && !inTrash && mayEdit;
-  const compactReply = toSelf ? undefined : (
+  // The quiet Reply beside the email it answers (its byline); not while its reply is being written under it.
+  const compactReply = toSelf || composing ? undefined : (
     <IconButton icon="reply" label={t('reader.reply')} onPress={() => openReply(reply)} isDisabled={!mayReply} disabledReason={noSend} />
   );
+  // While its reply or forward is written under it, the email's other answers wait (as its byline Reply does).
   const menu: MenuEntry[] = [
-    ...(replyAllShown ? [{ id: 'replyAll', label: t('reader.replyAll'), icon: 'reply-all' as const, isDisabled: noAnswerAll !== undefined, disabledReason: noAnswerAll, onAction: () => openReply(`${reply}/all`) }] : []),
-    { id: 'forward', label: t('reader.forward'), icon: 'forward', isDisabled: noAnswerAll !== undefined, disabledReason: noAnswerAll, onAction: () => openFwd(reply) },
-    '-',
+    ...(replyAllShown && !composing ? [{ id: 'replyAll', label: t('reader.replyAll'), icon: 'reply-all' as const, isDisabled: noAnswerAll !== undefined, disabledReason: noAnswerAll, onAction: () => openReply(`${reply}/all`) }] : []),
+    ...(composing ? [] : [{ id: 'forward', label: t('reader.forward'), icon: 'forward' as const, isDisabled: noAnswerAll !== undefined, disabledReason: noAnswerAll, onAction: () => openFwd(reply) }, '-' as const]),
     ...(why && mayAllow ? [{ id: 'allow', label: t('reader.allowSender'), onAction: () => void allowFrom() }] : []),
     ...(mayMark ? [{ id: 'unread', label: t('reader.markUnread'), onAction: () => void markUnread() }] : []),
     ...(spamOk ? [{ id: 'spam', label: t('reader.spam'), onAction: () => void moveOut('spam') }] : []),
@@ -698,21 +981,30 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
       header={{
         title: m.subject && head.messages.length === 1 ? m.subject : head.title,
         subtitle: <Participants messages={head.messages.length === 1 ? [m] : head.messages} />,
-        meta: narrow ? compactReply : undefined,
-        actions: narrow ? undefined : compactReply,
+        ...(archiveOnTop && !composing ? { actions: moveButton } : {}),
       }}
+      titleWraps
       menu={menu}
     >
-      <Conversation head={head} current={m.messageId}>
+      <Conversation head={head} current={m.messageId} {...(composing ? { after: <InlineReply email={reply} shows={head.threaded} returnFocus={backToAnswers} /> } : { answers })}>
+        {/* [identity, sender and address] then [date, quiet Reply]; on a narrow card the second part takes its own line. */}
         <div className={s.byline}>
-          <MailIdentity address={m.from} name={m.fromName} />
-          <div className={s.author}>
-            <bdi className={s.name}>{m.fromName || m.from || t('reader.noSender')}</bdi>
-            {m.fromName && m.from && <bdi className={s.address}>{m.from}</bdi>}
-            {arrivedPiece}
+          <div className={s.who}>
+            <Lane address={m.from} name={m.fromName} />
+            <div className={s.author}>
+              {/* The person's own email says who it went to; its sending address stays under it. */}
+              <bdi className={s.name}>{m.folder === 'sent' ? meTo(t, m) : m.fromName || m.from || t('reader.noSender')}</bdi>
+              {m.folder === 'sent' ? m.from && <bdi className={s.address}>{m.from}</bdi> : m.fromName && m.from && <bdi className={s.address}>{m.from}</bdi>}
+              {arrivedPiece}
+            </div>
           </div>
-          <span className={s.date}><When at={m.at} text={formatDateTime(m.at)} /></span>
+          <Row gap={2}>
+            <span className={s.date}><When at={m.at} text={formatDateTime(m.at)} /></span>
+            {compactReply}
+          </Row>
         </div>
+        {/* The email itself starts where its sender's text does (the identity lane before it). */}
+        <div className={s.body}>
         <Stack gap={3}>
           <HeldWrites write={set as never} text={t('held.message')} />
           <HeldWrites write={marks as never} text={t('held.batch')} dismissOnly />
@@ -773,7 +1065,8 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
                 {(m.hasHtml && picturesHere ? m.htmlClipped : m.textClipped) && (
                   <Band tone="neutral" icon="info" /* noDetails: shortened by design */>{t('reader.clipped')}</Band>
                 )}
-                <MailFrame key={pictures ? 'p' : 'n'} mint={mint} title={t('reader.frameTitle', { subject: m.subject })} text={m.text} plain={!m.hasHtml} />
+                <MailFrame key={pictures ? 'p' : 'n'} mint={mint} title={t('reader.frameTitle', { subject: m.subject })} text={m.text} plain={!m.hasHtml}
+                  fit={{ remote: m.remote > 0, clipped: m.htmlClipped }} />
               </>
             )}
           </div>
@@ -802,12 +1095,14 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
                 <SubSection title={t('reader.headersTitle')} state={headerState}>
                   {headers?.length ? <CodeBlock code={headers.map(([k, v]) => `${k}: ${v}`).join('\n')} lang="http" /> : <Notice level="calm">{t('reader.noHeaders')}</Notice>}
                 </SubSection>
-              ) : <TextButton onPress={revealHeaders}>{t('reader.headers')}</TextButton>}
+              ) : (
+                <Row><Button variant="ghost" size="sm" onPress={revealHeaders}>{t('reader.headers')}</Button></Row>
+              )}
               {m.sendId && <Delivery sendId={m.sendId} mayCancel={maySend} />}
             </Stack>
           </Disclosure>
         </Stack>
-        <div className={s.actions}>{answers}</div>
+        </div>
       </Conversation>
       <ConfirmDialog
         overlayId="mail-reader-purge"
@@ -891,6 +1186,7 @@ function ReportDialog({ m, mayBlock, blockWhy, onDone, send }: { m: MessageDetai
       body={t('report.body')}
       confirmLabel={t('report.send')}
       busy={busy}
+      dirty={note.trim() !== ''}
       onConfirm={() => {
         setBusy(true);
         // The dialog closes once the report went (or is the held band's to check); a refused one keeps it open.

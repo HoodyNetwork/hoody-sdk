@@ -12,7 +12,7 @@ import { logsLinkFor } from '../../logs/links';
 import { links as programsLinks } from '../../programs/links';
 import { subjectOf, usePrograms } from '../data';
 import type { useProgramOps, ProgramAct } from './programOps';
-import { PROGRAM_ATTENTION, bucket, handleOf, upText } from '../logic';
+import { PROGRAM_ATTENTION, bucket, selOf, upText } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Program, ProgramState } from '../types';
 
@@ -70,7 +70,7 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
   // Logs through the shell's page link and the Logs page's own logsLinkFor: this program on this computer inside
   // the Hub; no Logs control when this load hides Logs (there is no classic page to fall back to).
   const logsLink = usePageLink('logs');
-  const logsHref = (p: Program) => logsLinkFor({ computer: handleOf(c), program: p.id });
+  const logsHref = (p: Program) => logsLinkFor({ computer: selOf(c), program: p.id });
   const openLogs = (p: Program) => {
     if (!logsLink) return;
     if (logsLink.kind === 'hub') go(logsHref(p));

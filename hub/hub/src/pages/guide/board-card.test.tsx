@@ -51,7 +51,8 @@ describe('guide Board card and recipe', () => {
 });
 
 describe('guide way back to the Welcome', () => {
-  it('links "Show the welcome again" to the Home welcome', async () => {
+  it('links "What is Hoody?", the same words Home uses, to the Home welcome', async () => {
+    expect(strings['welcome.again']).toBe('What is Hoody?');
     await renderPage(page);
     const ask = await region(strings['ask.title']);
     expect(href(within(ask).getByRole('link', { name: strings['welcome.again'] }))).toBe('/home?intro=1');

@@ -53,7 +53,7 @@
   "group.yesterday": "Dün",
   "group.week": "Son 7 gün",
   "group.older": "Daha eski",
-  "group.needsCover": "Ajanın web ağ geçidindeki, Hub veya başka bir web istemcisinde açılmış sohbetleri kapsar. Yalnızca terminal uygulamasında çalışan sohbetler listelenmez.",
+  "group.needsCover": "Ajanın web ağ geçidindeki, Hub veya başka bir web istemcisinde açılmış sohbetleri kapsar.",
   "group.needsMore": "Bekleyen başka sohbetler var · ",
   "group.needsMoreShow": "Bekleyenleri göster",
   "group.needsUnknown": "Bekleyen sohbetler kontrol edilemedi · ",

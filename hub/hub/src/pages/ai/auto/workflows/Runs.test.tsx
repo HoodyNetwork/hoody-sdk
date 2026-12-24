@@ -106,7 +106,20 @@ describe('run detail', () => {
     show(run(), fake({ get: 'gone' }));
     await settle();
     expect(screen.getByText(words('steps.gone'))).toBeTruthy();
-    expect(screen.getByText('deploy')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'deploy' })).toBeTruthy();
+  });
+  it('links its workflow in its own realm, and links nothing where the list would show another one', async () => {
+    const at = async (realm: string, flowsRealm?: string) => {
+      cleanup();
+      inRouter(<RunDetail run={{ ...run(), realm }} runs={[]} makeApi={fake().make} {...(flowsRealm ? { flowsRealm } : {})} />);
+      await settle();
+      return screen.queryByRole('link', { name: 'deploy' })?.getAttribute('href') ?? null;
+    };
+    expect(await at(R1)).toMatch(/\/ai\/auto\/workflows\?sel=deploy$/);
+    expect(await at(R2)).toContain(`?sel=deploy&open_realm=${R2}`);
+    expect(await at('global', 'global')).toMatch(/\?sel=deploy$/);
+    expect(await at('global', R1)).toBeNull();
+    expect(screen.getAllByText('deploy').length).toBeGreaterThan(1);
   });
 });
 

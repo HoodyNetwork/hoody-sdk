@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    H hoody-agent auto 7f3a                 All realms      No end date      ● Active         ⋯
  Tunnels               │      Full · Agent sign-in · Can make keys
  Notes                 │    U Unnamed key                           Personal        No end date      ● Active         ⋯
- AI                    │      Full · Can make keys
+ AI    Waiting for you │      Full · Can make keys
  VMs                   │
                        │
                        │  Questions

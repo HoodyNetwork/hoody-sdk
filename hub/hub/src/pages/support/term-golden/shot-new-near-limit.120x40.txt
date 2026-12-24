@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New ticket                                                                           [× Close]
  Computers             │ Support will reply in this ticket.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │ Subject * (required)
  Notes                 │ │ ____________________________________________________________________________________________
- AI                    │
+ AI    Waiting for you │
  VMs                   │ Message * (required)
                        │ │
                        │

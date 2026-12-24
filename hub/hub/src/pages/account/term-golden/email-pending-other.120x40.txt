@@ -9,32 +9,32 @@
  Demo                  │  │ ✓ Your email address is verified.                                                     │█
  Vault                 │  │ ◷ An email change to someone.else@example.com is waiting for confirmation.            │█
                        │  │ ✓ Two-step sign-in is on.                                                             │█
-On atlas ▾             │  │ i 11 other browsers or devices are signed in.                                [Review] │▀
+On atlas ▾             │  │ i 11 other browsers or devices are signed in.                                [Review] │█
  Programs              │  └───────────────────────────────────────────────────────────────────────────────────────┘
  Schedules             │
  Scripts               │  ── Profile ──────────────────────────────────────────────────────────────────────────────
  Logs                  │
- Tunnels               │  Display name                    Ada                                 [Change display name]
+ Tunnels               │  Display name                               Ada                     [Change display name]
  Notes                 │
- AI                    │  Username                        ada
+ AI    Waiting for you │  Username                                   ada
  VMs                   │
-                       │  Email                           ada@example.com ✓ Verified                 [Change email]
+                       │  Email                                      ada@example.com ✓ Verified     [Change email]
                        │
-                       │  Change email                    ! Pending                                 [Cancel change]
-                       │  Changing the email again        Waiting for confirmation at
-                       │  replaces this request.          someone.else@example.com until Oct 24,
-                       │                                  2026.
+                       │  Change email                               ! Pending                     [Cancel change]
+                       │  Changing the email again replaces this     Waiting for confirmation at
+                       │  request.                                   someone.else@example.com
+                       │                                             until Oct 24, 2026.
 Account                │
- Plans & Billing       │  Member since                    Mar 14, 2025
+ Plans & Billing       │  Member since                               Mar 14, 2025
  Referrals             │
- Keys and tokens       │  Account ID                      64f0…0001 ⧉
+ Keys and tokens       │  Account ID                                 64f0…0001 [copy]
  API                   │
  Notifications      26 │  Delete account
-▌Account               │  Account deletion goes through
-                       │  support.
- + Rent servers        │
- Guide                 │
- Support             2 │  ── Password ─────────────────────────────────────────────────────────────────────────────
+▌Account               │  Account deletion goes through support.
                        │
-hub.example.test       │  Password                        [Change password]
+ + Rent servers        │
+ Guide                 │  ── Password ─────────────────────────────────────────────────────────────────────────────
+ Support             2 │
+                       │  Password                                                               [Change password]
+hub.example.test       │  Changing it signs you out everywhere.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

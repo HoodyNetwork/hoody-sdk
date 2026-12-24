@@ -683,6 +683,41 @@ describe('holders that reopen from the ended engine', () => {
   });
 });
 
+describe('a chat left while its Stop is on its way', () => {
+  it('opened again, the turn that waits is not "stopping" for good: its approval can be answered, and Stop stays held', async () => {
+    const { R, sid } = await dockWithGate([scripts.approval]);
+    const { engineSource } = await import('./source');
+    const first = R.openRef(ACCOUNT, refOf(sid), AT)!;
+    await vi.waitFor(() => expect(first.current().getSnapshot().gates).toHaveLength(1), { timeout: 5000 });
+    // The Stop never reaches the agent, and its answer finds nobody.
+    hang({ cancel: true });
+    const left = first.current();
+    left.stop();
+    expect(C.current(left.getSnapshot().conv)?.s.stopping).toBe(true);
+    first.release();
+    await tick(50);
+    expect(left.getSnapshot().phase).toBe('ended');
+
+    const again = R.openRef(ACCOUNT, refOf(sid), AT)!;
+    const source = engineSource(again, refOf(sid), () => ({ computer: 'atlas', realm: 'Personal' }));
+    const off = source.subscribe(() => source.snapshot());
+    source.watch('stream');
+    await vi.waitFor(() => {
+      expect(source.snapshot().gates).toHaveLength(1);
+      expect(again.current().getSnapshot().gates[0]!.decidable).toBe(true);
+    }, { timeout: 5000 });
+    expect(again.current()).not.toBe(left);
+    // The views lock the card by this word alone (kit/agent/SessionView.tsx, web and terminal).
+    expect(source.snapshot().activity?.phase).not.toBe('stopping');
+    // Whether the Stop took is not known: the chat says so, and never sends a second one.
+    expect(C.current(again.current().getSnapshot().conv)?.s.stopUnsure).toBe(true);
+    again.current().stop();
+    expect(C.current(again.current().getSnapshot().conv)?.s.stopping).toBe(false);
+    off();
+    source.release();
+  });
+});
+
 describe('the dock\'s Recent cannot adopt a conversation the shared engine holds', () => {
   it('openConversation of a held session opens nothing and says so', async () => {
     const { R, eng, sid } = await dockWithSession();

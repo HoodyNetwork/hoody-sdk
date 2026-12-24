@@ -560,6 +560,7 @@ export const SHARE_NEVER: readonly { right: string; reason: NeverReason }[] = Ob
       ["resources.events", "history"],
       ["event_access", "history"],
       ["resources.read_account", "account"],
+      ["resources.addresses", "account"],
       ["resources.realms", "realms"],
       ["resources.auth_token_public_profile", "realms"],
       ["projects.members", "members"],

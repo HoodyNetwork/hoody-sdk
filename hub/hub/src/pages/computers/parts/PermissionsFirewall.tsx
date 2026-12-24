@@ -7,7 +7,7 @@ import { useCan } from '@core';
 import { AnatomySection, Band, Facts, useGo, useStrings, type Fact } from '@kit';
 import { useFirewall } from '../firewall.data';
 import { links } from '../links';
-import { handleOf } from '../logic';
+import { selOf } from '../logic';
 import type { Computer } from '../types';
 import { accessPill } from './Firewall';
 import fwStrings from './Firewall.strings.en.json';
@@ -56,7 +56,7 @@ export function PermissionsFirewall({ c }: { c: Computer }) {
       id="perm-firewall"
       title={t('perm.fw.title')}
       description={t('perm.fw.lede', { name: c.name })}
-      {...(on ? { actions: { secondary: [{ id: 'open-firewall', label: t('perm.fw.open'), icon: 'chevron-right' as const, onPress: () => go(links.firewall(handleOf(c))) }] } } : {})}
+      {...(on ? { actions: { secondary: [{ id: 'open-firewall', label: t('perm.fw.open'), icon: 'chevron-right' as const, onPress: () => go(links.firewall(selOf(c))) }] } } : {})}
       {...(off ? { notices: <Band size="table" /* noDetails: why no firewall facts show, not a rejection */>{off}</Band> } : {})}
       state={{ kind: 'ready' }}
     >

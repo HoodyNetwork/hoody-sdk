@@ -8,6 +8,7 @@ import kit from '@kit/strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import tableStrings from '@kit/data/DataTable.strings.en.json';
 import strings from './strings.en.json';
+import domainStrings from './parts/domains/Domains.strings.en.json';
 
 const table = (page: Page, name: string) => page.getByRole('table', { name });
 const rows = (page: Page, name = strings['tab.addresses']) => table(page, name).locator('tbody tr');
@@ -39,15 +40,25 @@ test('@sort a column header sorts the addresses and keeps ?sort', async ({ page 
   await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
 });
 
-test('@page the pager moves to page 2, keeps ?page and shows the next addresses', async ({ page }) => {
+// The addresses table grows (Show more, 8 rows at a time; parts/Addresses.tsx `more`): no numbered pager. Each Show
+// more is one more page in the address (?page), so Back and a reload come back to the same length.
+test('@page Show more adds the next addresses under the first, keeps ?page, and Back shows the first ones again', async ({ page }) => {
   await gotoHub(page, '/mail/addresses');
   await expect(rows(page).first()).toBeVisible();
-  const first = await rows(page).first().innerText();
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Next page' }).click();
+  const before = await rows(page).count();
+  // Rows by their id (the table's data-row-id), not their text: one value to compare, whatever the cells hold.
+  const first = await rows(page).first().getAttribute('data-row-id');
+  const last = await rows(page).last().getAttribute('data-row-id');
+  expect(first && last).toBeTruthy();
+  await expect(page.getByRole('navigation', { name: tableStrings['pager.label'] })).toHaveCount(0);
+  await page.getByRole('button', { name: tableStrings.more }).click();
   await expect(page).toHaveURL(/[?&]page=2/);
-  await expect(rows(page).first()).not.toHaveText(first);
+  await expect.poll(() => rows(page).count()).toBeGreaterThan(before);
+  await expect(rows(page).first()).toHaveAttribute('data-row-id', first!);
+  await expect(rows(page).last()).not.toHaveAttribute('data-row-id', last!);
   await page.goBack();
   await expect(page).not.toHaveURL(/[?&]page=/);
+  await expect(rows(page)).toHaveCount(before);
 });
 
 test('@reload chip, sort and page survive a reload, the search does not', async ({ page }) => {
@@ -61,8 +72,10 @@ test('@reload chip, sort and page survive a reload, the search does not', async 
     unsearched: async () => {
       await expect(rows(page).first()).toBeVisible();
     },
+    // ?page=2 of a table that grows: two pages of throwaways (16 of the 61), Show more still offered.
     after: async () => {
-      await expect(page.getByRole('navigation', { name: 'Pages' })).toContainText('51');
+      await expect(rows(page)).toHaveCount(16);
+      await expect(page.getByRole('button', { name: tableStrings.more })).toBeVisible();
     },
   });
 });
@@ -151,4 +164,15 @@ test('Check again on a send that went out: the drawer says it in its state, clos
   await expect(page.getByLabel(strings['compose.subject'])).toBeVisible();
   await page.getByLabel(strings['compose.subject']).fill('Second');
   await expect(page.getByLabel(strings['compose.subject'])).toHaveValue('Second');
+});
+
+// A whole-account sign-in that picked one realm gets the owner's reduced view of a domain (fixture state domainReduced,
+// realm Personal): the page says the steps are in All realms, and its Show all realms opens the full page there.
+test('a domain seen in one realm says where its steps are, and Show all realms opens its full page', async ({ page }) => {
+  await gotoHub(page, '/mail/domains/d00000000000000000000002', { state: 'domainReduced' });
+  await expect(page.getByText(domainStrings['reduced.proveTitle'], { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: strings['realm.showAll'] }).click();
+  await expect(page.getByText(strings['domain.step.prove']).first()).toBeVisible(); // reason: the step's name is on its row and in the plate's list
+  await expect(page.getByText(domainStrings['reduced.proveTitle'], { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: strings['realm.showAll'] })).toHaveCount(0);
 });

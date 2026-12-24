@@ -7,7 +7,7 @@
  │                                                                           │█
  └───────────────────────────────────────────────────────────────────────────┘
 
- 2 GB RAM · 2 cores · 20 GB disk · UEFI · Screen on
+ 2 GB RAM · 2 CPUs · 20 GB disk · UEFI · Screen on
 
  ── The VM ───────────────────────────────────────────────────────────────────
 
@@ -19,6 +19,6 @@
 
  ─────────────────────────────────────────────────────────────────────────────
  System
- Sets the starting sizes and what the system needs to start.
+ Sets sizes and start settings. The system itself comes from what you pick
  ──────────────────────────────────────────────────────────────────────────────
                                                            [Cancel]  Create VM

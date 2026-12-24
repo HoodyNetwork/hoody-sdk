@@ -15,13 +15,13 @@ On atlas ▾             │    experiment. Its computers   │  top. Keys limit
  Scripts               │  / Search projects                                    3 projects  [↻ Refresh]  More actions ▾█
  Logs                  │                                                                                              █
  Tunnels               │    █ Acme storefront›  Not in this realm                                                    ⋯█
- Notes                 │    █   Acme client · 3 computers › · Only you · No access rules                              █
- AI                    │                                                                                              █
+ Notes                 │    █   Acme client · 3 computers › · Only you · No project rules                             █
+ AI    Waiting for you │                                                                                              █
  VMs                   │    █ Experiments›  Not in this realm                                                        ⋯█
-                       │    █   Lab · 2 computers › · Only you · No access rules                                      █
+                       │    █   Lab · 2 computers › · Only you · No project rules                                     █
                        │                                                                                              █
                        │  ▌ █ Home base›  First project                                                              ⋯█
-                       │    █   Personal · 3 computers › · Only you · No access rules                                 █
+                       │    █   Personal · 3 computers › · Only you · No project rules                                █
                        │                                                                                              █
                        │                                                                                              █
 Account                │                                                                                              █
@@ -29,7 +29,7 @@ Account                │                                                      
  Referrals             │  ▸ What does a new computer come with?                                                       █
  Keys and tokens       │  ▸ What are realms and projects?                                                             █
  API                   │  ▸ What does First project mean?                                                             █
- Notifications      26 │  ▸ How do People and Access rules work together?                                             █
+ Notifications      26 │  ▸ How do I let somebody else use a computer?                                                █
  Account               │  ▸ What can I do in a project shared with me?                                                █
                        │  ▸ Why is a project marked “Not in this realm”?                                              █
  + Rent servers        │  ▸ Who can open my computer's programs?                                                      █

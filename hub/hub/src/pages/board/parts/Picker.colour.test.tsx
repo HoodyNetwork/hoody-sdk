@@ -1,6 +1,5 @@
 // The board picker's computer tiles (Add a program's computer
-// list) draw each computer's colour mark after the computer icon (the tile's mark), at the end of the title line,
-// through kit ComputerMark: a valid colour draws its mark, a hostile or missing one draws none and reaches no style.
+// list) lead with each computer's letter in its colour (kit ComputerLetter), then its name and its state in words: a valid colour draws its mark, a hostile or missing one draws none and reaches no style.
 import { bootFixtureCore, CoreQueryProvider } from '@core';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,15 +26,12 @@ const noUrlInStyles = () => { for (const el of document.querySelectorAll<HTMLEle
 const expectMarks = (rows: HTMLElement) => {
   const at = (name: string) => within(rows).getByRole('row', { name: new RegExp(`^${name}\\b`) });
   expect(markOf(at('atlas'))).toBe('#3B82F6');
-  // After the computer icon (the tile's mark) and the name, at the end of the title line before the state words.
-  const icon = at('atlas').querySelector('[class*="tileMark"] svg')!;
+  // The letter with its colour leads, then the name, then the state in words.
   const mark = at('atlas').querySelector('[data-computer-color]')!;
   const name = within(at('atlas')).getByText('atlas');
-  const state = within(at('atlas')).getByText(S['state.running']!);
-  expect(icon).not.toBeNull();
-  expect(icon.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(name.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(mark.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const state = within(at('atlas')).getByText('Running');
+  expect(mark.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(name.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(markOf(at('cedar'))).toBeNull();
   expect(markOf(at('dune'))).toBeNull();
   noUrlInStyles();

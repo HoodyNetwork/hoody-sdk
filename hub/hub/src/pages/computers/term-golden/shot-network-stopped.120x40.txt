@@ -3,38 +3,38 @@
 ▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │  ‹ Computers  Esc
- Email               3 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Email               3 │  cedar  ● Stopped                                       ▷ Start  [Switch to this computer] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 4 months ago
  Board                 │
- Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
  Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │  │ ✓Internet access Allowed                                                                 │█
- Programs              │  │ Traffic leaves from Not read while cedar is stopped                                      │█
- Schedules             │  │ Firewall 4 of 500 █░░░░░░░░░                                                             │█
- Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Logs                  │                                                                                              █
- Tunnels               │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
- Notes                 │  Whether cedar can open new connections to the internet.                                     █
- AI                    │      ✓ Allowed cedar can open connections to the internet.                                   █
+                       │  ✓ Internet access      Allowed                                                              █
+On atlas ▾             │    Traffic leaves from  Not read while cedar is stopped                                      █
+ Programs              │    Firewall             4 of 500 █░░░░░░░░░                                                  █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
+ Tunnels               │  Whether cedar can open new connections to the internet.                                     █
+ Notes                 │      ✓ Allowed cedar can open connections to the internet.                                   █
+ AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
-                       │                                                                                              █
                        │  ── Where your traffic comes out ────────────────────────────────────────────────────────   ─█
                        │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  cedar's proxy.                                                                              █
                        │                                            Exit                       The internet           █
                        │    Your app  →  cedar's proxy: stopped  →  Can't tell                 websites and services  █
-Account                │  Start cedar to use its proxy and see where requests leave from.                             █
- Plans & Billing       │  Exit addresses in the docs  VPN inside a computer                                           ▀
+                       │  Start cedar to use its proxy and see where requests leave from.                             █
+Account                │  Exit addresses in the docs  VPN inside a computer                                           █
+ Plans & Billing       │                                                                                              █
  Referrals             │
- Keys and tokens       │
- API                   │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
- Notifications      26 │  Anything not blocked is allowed. A block always wins over an allow,
- Account               │  whatever the order.
-                       │  ▾ Inbound · 3
- + Rent servers        │       ×  Block TCP port 3306                                                         [Edit] ⋯
- Guide                 │          198.51.100.0/24 · Old office
- Support             2 │
-                       │       ×  Refuse ● Off UDP ports 27015-27030                                          [Edit] ⋯
-hub.example.test       │          anywhere · No game server
+ Keys and tokens       │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+ API                   │  Anything not blocked is allowed. A block always wins over an allow,
+ Notifications      26 │  whatever the order.
+ Account               │  ▾ Inbound · 3
+                       │          Block TCP port 3306                                                         [Edit] ⋯
+ + Rent servers        │          198.51.100.0/24 · Old office
+ Guide                 │
+ Support             2 │          Refuse ● Off UDP ports 27015-27030                                          [Edit] ⋯
+                       │          anywhere · No game server
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

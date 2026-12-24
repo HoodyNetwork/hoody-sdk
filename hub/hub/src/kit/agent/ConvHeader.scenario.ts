@@ -1,6 +1,7 @@
 // Behaviour contract of the conversation header (web and terminal): the title, where the chat runs
-// (computer · realm and the folder at every size; the agent and model only above the small sizes), its state in words, and
-// the buttons: Details (pressed while open), Back below the small sizes, and the host's own actions.
+// (the computer, then "· realm", and the folder at every size; the agent and model only above the small sizes), its state in
+// words, and the buttons: Details (pressed while open), Back below the small sizes, and the host's own actions. The web draws
+// the computer as a chip beside the realm, the terminal on one line: the computer and the realm are found apart.
 import { createElement as h } from 'react';
 import { scenarios } from '../scenario-types';
 import { Button } from '../controls/Button';
@@ -27,7 +28,7 @@ export default scenarios<ConvHeaderProps>('ConvHeader', ConvHeader, {
       expect: { nodes: [
         { target: { role: 'heading', name: 'Fix the failing checkout tests' } },
         { target: { role: 'list', name: strings['head.meta'] } },
-        { target: { text: 'atlas · Personal' } }, { target: { text: '/home/ada/projects/shop' } },
+        { target: { text: 'atlas' } }, { target: { text: '· Personal' } }, { target: { text: '/home/ada/projects/shop' } },
         { target: { text: 'Reviewer' } }, { target: { text: 'hoody-ai/hoody-free' } },
         { target: { text: strings['head.status.running'] } },
       ] },
@@ -36,14 +37,14 @@ export default scenarios<ConvHeaderProps>('ConvHeader', ConvHeader, {
       name: 'a small size keeps computer, realm and folder; the agent and model are left to Details',
       props: (s) => base(s, { size: 's' }),
       steps: [],
-      expect: { nodes: [{ target: { text: 'atlas · Personal' } }, { target: { text: '/home/ada/projects/shop' } }] },
+      expect: { nodes: [{ target: { text: 'atlas' } }, { target: { text: '· Personal' } }, { target: { text: '/home/ada/projects/shop' } }] },
     },
     {
       name: 'a small size draws no agent and no model',
       only: { platform: 'term', why: 'the web hides them with a class style (display: none), which its test DOM does not apply' },
       props: (s) => base(s, { size: 'xs' }),
       steps: [],
-      expect: { nodes: [{ target: { text: 'atlas · Personal' } }], neverShown: ['Reviewer', 'hoody-ai/hoody-free'] },
+      expect: { nodes: [{ target: { text: 'atlas' } }, { target: { text: '· Personal' } }], neverShown: ['Reviewer', 'hoody-ai/hoody-free'] },
     },
     {
       name: 'a chat with no title yet is named New chat',

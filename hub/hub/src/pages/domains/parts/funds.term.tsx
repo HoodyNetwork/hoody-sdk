@@ -4,3 +4,6 @@
 import type * as Web from './funds';
 
 export const FundsPress: typeof Web.FundsPress = ({ children }) => <>{children}</>;
+
+// A terminal has no second tab: Add funds leaves the checkout, which asks first once details are typed.
+export const fundsBeside: typeof Web.fundsBeside = () => false;

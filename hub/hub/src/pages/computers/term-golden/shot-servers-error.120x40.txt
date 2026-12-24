@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                              [Use with your agent]   Browse market
+ Home                  │  Computers                                              [Use with your agent]   Rent a server
 ▌Computers             │  Your servers and subscriptions, and how many computers run on each.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
@@ -16,9 +16,9 @@ On atlas ▾             │    [Try again]
  Logs                  │
  Tunnels               │  Questions
  Notes                 │  ▸ What does a new computer come with?
- AI                    │  ▸ What are realms and projects?
+ AI    Waiting for you │  ▸ What are realms and projects?
  VMs                   │  ▸ What does First project mean?
-                       │  ▸ How do People and Access rules work together?
+                       │  ▸ How do I let somebody else use a computer?
                        │  ▸ What can I do in a project shared with me?
                        │  ▸ Why is a project marked “Not in this realm”?
                        │  ▸ Who can open my computer's programs?

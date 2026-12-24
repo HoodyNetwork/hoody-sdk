@@ -5,7 +5,7 @@
 //
 // Attempts bind to their target: the open chat's send and Stop attempts, and its
 // draft, kept OUTSIDE the render and bound to the chat they were made for. The target is captured when the person presses
-// (account, computer handle, realm, session id); an answer lands on that target, never on whichever chat is shown when it
+// (account, the computer's id, realm, session id); an answer lands on that target, never on whichever chat is shown when it
 // arrives, and leaving the chat and coming back shows the attempt again. Memory only (one page life): nothing here is ever
 // sent again, and a reload starts empty (the transcript's own rows say what became of a message).
 //
@@ -15,7 +15,7 @@
 // checked the chat: nothing sends that text a second time, and dismissing records nothing as failed.
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { composerCount, composerPlain } from './Composer';
-import type { CapFacts } from './capability';
+import { mainWaits, type CapFacts } from './capability';
 import type { ActiveSource, Draft, SendOutcome } from './source';
 
 /** The commands the agent runs only as the exact text (the agent's own input handling: /clear, /skills, /hooks, /hooks reload);
@@ -43,7 +43,8 @@ const EMPTY: ChatAttempts = Object.freeze({ draft: '', send: null, stop: null })
 const byTarget = new Map<string, ChatAttempts>();
 const subs = new Set<() => void>();
 
-/** The chat's identity for its attempts: the account and the chat's own reference. */
+/** The chat's identity for its attempts: the account, its computer's id (every surface that shows the chat names it the same, also
+ *  after a rename), its realm and session id. */
 export const attemptTarget = (account: string, computer: string, realm: string, sid: string): string => `${account}|${computer}|${realm}|${sid}`;
 
 /** Read the send attempts associated with a conversation. */
@@ -123,7 +124,7 @@ export function useConvComposer(source: ActiveSource, target: string, files?: Co
   const read = useCallback(() => attemptsOf(target), [target]);
   const a: ChatAttempts = useSyncExternalStore(subscribeAttempts, read, read);
   const f = snap.facts;
-  const action = f.turn || f.gate !== 'none' ? 'followUp' : 'send';
+  const action = f.turn || mainWaits(f) ? 'followUp' : 'send';
   const cap = source.can(action);
   const plain = composerPlain(a.draft);
   const sending = a.send?.k === 'sending';

@@ -13,7 +13,7 @@ On this computer       │  │                                                 
  Programs              │  │   ◷ Loading…                                                                             │█
  Schedules             │  │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   │█
  Scripts               │  │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                               │█
- Logs                  │  │   Review AI usage Reservation history                                                    │█
+ Logs                  │  │   Review AI usage Your reservations                                                      │█
  Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Notes                 │                                                                                              █
  AI                    │                                                                                              █

@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │         New realm
+ Home                  │  New realm
  Computers             │  A separate space in your account, with its own computers, keys and
  Files                 │  settings.
  Bots                  │
@@ -16,7 +16,7 @@ On this computer       │  │ ________________________________________________
  Logs                  │  [✓ █ Red] [█ Orange] [█ Green] [█ Teal] [█ Blue] [█ Purple] [█ Pink]
  Tunnels               │  Kept on this device only.
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │  Questions
                        │  ▸ What is a realm?
                        │  ▸ What is in a new realm?

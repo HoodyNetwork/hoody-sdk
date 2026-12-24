@@ -19,7 +19,7 @@ import { PagesProvider } from './pageLinks';
 import { AccountMenu, ComputerSwitcher, PhoneContext, RealmSwitcher } from './Switchers';
 
 let canAccount = true;
-vi.mock('@core', () => ({ useCan: (cap: string) => cap === 'account' && canAccount }));
+vi.mock('@core', () => ({ useCan: (cap: string) => cap === 'account' && canAccount, computerColor: () => null }));
 // Rename realms opens the provider's dialog; here only whether it is offered and opened matters.
 let renameOpen: (() => void) | null = null;
 vi.mock('./RenameRealms', () => ({ useRenameRealms: () => renameOpen }));
@@ -64,7 +64,7 @@ describe('computer menu: Get a computer', () => {
     expect(screen.getByRole('button', { name: / Computer$/ })).toHaveAttribute('data-hub-switch', 'computer');
     await openComputers();
     const items = menuItems();
-    expect(items.map((i) => i.textContent)).toEqual(['box-oneParisRunning', 'box-twoOsloNot running', 'Get a computer']);
+    expect(items.map((i) => i.textContent)).toEqual(['box-one ParisRunning', 'box-two OsloStopped','Get a computer']);
     const get = screen.getByRole('menuitem', { name: 'Get a computer' });
     expect(get).toHaveAttribute('href', '/computers?get=1');
     await press(get);
@@ -134,7 +134,7 @@ describe('computer menu: Get a computer', () => {
     await press(screen.getByRole('button', { name: / Realm and computer$/ }));
     const link = screen.getByRole('link', { name: 'Get a computer' });
     const rows = Array.from(link.closest('ul')?.querySelectorAll('li') ?? []).map((li) => li.textContent);
-    expect(rows).toEqual(['box-one Paris Running', 'box-two Oslo Not running', 'Get a computer']);
+    expect(rows).toEqual(['box-one Paris Running', 'box-two Oslo Stopped','Get a computer']);
     expect(link).toHaveAttribute('href', '/computers?get=1');
     await press(link);
     expect(navigate).toHaveBeenCalledWith('/computers?get=1', undefined);
@@ -325,7 +325,7 @@ describe('menu footers', () => {
     expect(within(foot).queryByRole('link', { name: 'Get a computer' })).toBeNull();
     const lists = screen.getByRole('dialog', { name: 'Realm and computer' }).querySelectorAll('ul');
     expect(Array.from(lists[0]?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toEqual(['All realms', 'Acme client', 'Personal', 'Rename realms…']);
-    expect(Array.from(lists[1]?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toEqual(['box-one Paris Running', 'box-two Oslo Not running', 'Get a computer']);
+    expect(Array.from(lists[1]?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toEqual(['box-one Paris Running', 'box-two Oslo Stopped','Get a computer']);
   });
 
   it('phone sheet: Tab goes through the lists, then the footer; a footer link opens its page and closes the sheet', async () => {

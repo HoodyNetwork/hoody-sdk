@@ -22,6 +22,7 @@ import { setRealm } from '@core/ctx';
 import { chatRules, chatWorld, type ChatRuleOpts, type ChatWorld, type Stall } from './fixtures.chats';
 import newChatStrings from '../new/NewChat.strings.en.json';
 import strings from './Pane.strings.en.json';
+import menuStrings from './ConvMenu.strings.en.json';
 import wfStrings from '../auto/workflows/strings.en.json';
 import aiStrings from '../strings.en.json';
 import head from '@kit/agent/ConvHeader.strings.en.json';
@@ -140,7 +141,9 @@ describe('the pane on the chat routes', () => {
     // The open chat is drawn selected, and its header names it with its computer, realm and folder.
     expect(await screen.findByRole('heading', { level: 2, name: 'Fix the failing checkout tests' })).toBeInTheDocument();
     const where = within(screen.getByRole('list', { name: head['head.meta'] }));
-    expect(where.getByText('atlas · Personal')).toBeInTheDocument();
+    // The computer is a chip (its name alone), the realm beside it.
+    expect(where.getByText('atlas', { exact: true })).toBeInTheDocument();
+    expect(where.getByText('· Personal')).toBeInTheDocument();
     expect(where.getByText('/home/ada/projects/shop')).toBeInTheDocument();
   });
 
@@ -583,6 +586,40 @@ describe('the All computers chat list', () => {
     expect(router.state.location.search).toMatchObject({ computer: `borealis.${borealis.id.slice(-4)}`, realm: ACME });
   });
 
+  it('All computers: the chat open on another computer is the list\'s marked row (its own computer\'s row, not the top bar\'s)', async () => {
+    const w = allWorld();
+    // The same session id and realm on atlas too: only the row on the chat's own computer is marked.
+    w.sessions = [...w.sessions, { id: 's-bor', realm: ACME, first_message: 'Same id on atlas', last_request_at: new Date(Date.now() - 9 * 60_000).toISOString() }];
+    const router = await open('/ai', { world: w }, 'all');
+    await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
+    await userEvent.click(scopeRadio(strings['scope.all']));
+    const bor = `${borealis.id}|${ACME}/s-bor`;
+    const atl = `${atlas.id}|${ACME}/s-bor`;
+    await waitFor(() => expect(rowsShown()).toEqual(expect.arrayContaining([bor, atl])));
+    await act(async () => { router.history.push(`/ai/c/s-bor?computer=borealis.${borealis.id.slice(-4)}&realm=${ACME}`); });
+    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${bor}"]`)).toHaveAttribute('aria-selected', 'true'));
+    expect(document.querySelector(`tr[data-row-id="${atl}"]`)).not.toHaveAttribute('aria-selected', 'true');
+    // The same chat on atlas: its own row is the marked one.
+    await act(async () => { router.history.push(`/ai/c/s-bor?computer=${HANDLE}&realm=${ACME}`); });
+    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${atl}"]`)).toHaveAttribute('aria-selected', 'true'));
+    expect(document.querySelector(`tr[data-row-id="${bor}"]`)).not.toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('a chat open on another computer adds no "Some chats may not be shown" line under All computers (the list says what it said without it)', async () => {
+    const partials = () => screen.queryAllByText(strings['list.partial']).length;
+    const router = await open('/ai', { world: allWorld() }, 'all');
+    await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
+    await userEvent.click(scopeRadio(strings['scope.all']));
+    const bor = `${borealis.id}|${ACME}/s-bor`;
+    await waitFor(() => expect(rowsShown()).toContain(bor));
+    await act(async () => { await new Promise((r) => setTimeout(r, PENDING_NOTE_MS + 300)); });
+    const without = partials();
+    await act(async () => { router.history.push(`/ai/c/s-bor?computer=borealis.${borealis.id.slice(-4)}&realm=${ACME}`); });
+    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${bor}"]`)).toHaveAttribute('aria-selected', 'true'));
+    await act(async () => { await new Promise((r) => setTimeout(r, PENDING_NOTE_MS + 300)); });
+    expect(partials()).toBe(without);
+  });
+
   it('computers the list does not read keep their group (empty, never claimed empty); each says so in its group', async () => {
     await open('/ai', { world: allWorld() }, 'all');
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
@@ -795,6 +832,17 @@ describe('coverage x view: never "No chats"; the generic notice unless proven co
   const fiftyOne = (w: ChatWorld) => { w.sessions = Array.from({ length: 51 }, (_, i) => ({ id: `s-${i}`, first_message: `chat ${i}`, cwd: '/home/ada', last_request_at: ago((i + 1) * 60_000) })); w.gates = []; };
   // A re-read every view's reads start, never awaited (a held answer never comes).
   const refresh = () => act(async () => { void queryClient.refetchQueries(); await new Promise((r) => setTimeout(r, 80)); });
+  // The computer list marked old, with nothing read: only the list's own re-read can bring a new answer.
+  const isList = (q: { queryKey: readonly unknown[] }) => q.queryKey.includes(containersRoute.id);
+  // Active only: the walk also watches the pages it never asks for, and those stay marked old.
+  const watchedLists = () => queryClient.getQueryCache().findAll({ type: 'active', predicate: isList });
+  const listOld = () => act(async () => { await queryClient.invalidateQueries({ predicate: isList, refetchType: 'none' }); });
+  // "No notice" alone would also hold inside the notice's grace: the new answer itself is what is waited for.
+  const listReadAgain = () => waitFor(() => {
+    expect(watchedLists().length).toBeGreaterThan(0);
+    for (const q of watchedLists()) expect({ fetch: q.state.fetchStatus, old: q.state.isInvalidated }).toEqual({ fetch: 'idle', old: false });
+  }, { timeout: 5000 });
+  const listReadFailed = () => waitFor(() => expect(watchedLists().some((q) => q.state.status === 'error')).toBe(true), { timeout: 5000 });
   const showMore = () => screen.findByRole('button', { name: new RegExp(`^(Load more|Show more|${strings['all.showMore']})$`) });
 
   const rows: Row[] = [
@@ -830,7 +878,11 @@ describe('coverage x view: never "No chats"; the generic notice unless proven co
     // offline while every read is idle (no refresh).
     { name: 'the change feed fails', views: ALL3, world: one, opts: { stall: { feed: 'failed' } }, want: 'partial' },
     { name: 'the change feed fails after a clean answer', views: ALL3, world: one, before: 'clean', then: async (c) => { c.stall.feed = 'failed'; dropFeeds(); await refresh(); }, want: 'partial' },
-    { name: 'the computer list goes stale with no re-read', views: ['all'], world: one, before: 'clean', then: async () => { await act(async () => { await queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes(containersRoute.id), refetchType: 'none' }); }); }, want: 'partial', list: true },
+    // The computer list goes stale: All computers reads it again by itself (AllReads useListReread). An answer leaves the
+    // list whole; a re-read that stays out or fails leaves it a gap.
+    { name: 'the computer list goes stale, its re-read answered', views: ['all'], world: one, before: 'clean', then: async () => { await listOld(); await listReadAgain(); }, want: 'clean', list: true },
+    { name: 'the computer list goes stale, its re-read held', views: ['all'], world: one, before: 'clean', then: async (c) => { c.stall.computers = 'pending'; await listOld(); }, want: 'partial', list: true },
+    { name: 'the computer list goes stale, its re-read failed', views: ['all'], world: one, before: 'clean', then: async (c) => { c.stall.computers = 'failed'; await listOld(); await listReadFailed(); }, want: 'partial', list: true },
     { name: 'offline while every read is idle', views: ALL3, world: one, before: 'clean', then: async () => { act(() => setBrowserOnline(false)); }, want: 'partial' },
   ];
 
@@ -1226,7 +1278,12 @@ describe('the list row menu: Rename, Close and Delete, each to the row\'s own co
     await open('/ai', {}, undefined, [deleteRule()]);
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
     const before = listReads();
-    await pressDelete(k('s-today'));
+    await rowMenu(k('s-today'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }));
+    const d = await screen.findByRole('alertdialog');
+    // Its confirm names the computer it deletes on, as under All computers.
+    expect(d.textContent).toContain(menuStrings['delete.bodyOn'].replace('{{computer}}', 'atlas'));
+    await userEvent.click(within(d).getByRole('button', { name: 'Delete chat' }));
     await waitFor(() => expect(deletes()).toHaveLength(1));
     expect(deletes()[0]).toMatchObject({ path: expect.stringContaining('/sessions/s-today') });
     expect(deletes()[0]!.target?.container.id).toBe(atlas.id);
@@ -1254,7 +1311,13 @@ describe('the list row menu: Rename, Close and Delete, each to the row\'s own co
     await waitFor(() => expect(rowsShown()).toContain(bor));
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     const [atlasBefore, borBefore] = [listReads(atlas.id), listReads(borealis.id)];
-    await pressDelete(bor);
+    await rowMenu(bor);
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }));
+    const d = await screen.findByRole('alertdialog');
+    // Its confirm names the computer it deletes on (the row's group's), never the top bar's.
+    expect(d.textContent).toContain(menuStrings['delete.bodyOn'].replace('{{computer}}', 'borealis'));
+    expect(d.textContent).not.toContain(menuStrings['delete.bodyOn'].replace('{{computer}}', 'atlas'));
+    await userEvent.click(within(d).getByRole('button', { name: 'Delete chat' }));
     await waitFor(() => expect(deletes()).toHaveLength(1));
     expect(deletes()[0]!.target?.container.id).toBe(borealis.id);
     expect(deletes()[0]!.path).toContain('/sessions/s-bor');

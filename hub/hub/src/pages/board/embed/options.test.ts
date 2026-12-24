@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildEmbedUrl, checkOption } from './build';
 import { FIRST_CLASS, startView, TILE_PROGRAMS, type Catalog } from './catalog';
 import catalog from './catalog.ui.json';
-import { BOARD_OWNED, BOARD_REFUSED, cleanParams, programOptions, tileUrl } from './options';
+import { BOARD_OWNED, BOARD_REFUSED, cleanParams, lostIds, programOptions, tileUrl } from './options';
 import { PLACEMENT, placedIds } from './placement';
 import { parseProgramTile } from '../model/persist';
 
@@ -45,18 +45,18 @@ describe('every option of every tile program is placed', () => {
   it('the first-class programs are the four of the spec (the agent is a conversation, not a program tile)', () => {
     expect([...FIRST_CLASS]).toEqual(['terminal', 'display', 'files', 'browser']);
   });
-  // display: 47 user options in the catalogue, 9 of them Board-refused.
-  it('the option counts are the spec\'s (terminal 34, display 38)', () => {
+  // display: 47 user options in the catalogue, 10 of them Board-refused.
+  it('the option counts are the spec\'s (terminal 34, display 37)', () => {
     expect(programOptions(CAT, 'terminal')).toHaveLength(34);
-    expect(programOptions(CAT, 'display')).toHaveLength(38);
-    expect(Object.keys(BOARD_REFUSED.display ?? {})).toHaveLength(9);
+    expect(programOptions(CAT, 'display')).toHaveLength(37);
+    expect(Object.keys(BOARD_REFUSED.display ?? {})).toHaveLength(10);
   });
 });
 
 describe('Board-refused display options never reach a tile URL', () => {
   const refused = Object.keys(BOARD_REFUSED.display ?? {});
-  const all = { record: true, record_codec: 'vp9', record_format: 'webm', record_fps: 10, reconnect_count: 3, slow_retry_delay: 5000, slow_retry_max_ms: 60000, soft_giveup_attempts: 2, soft_giveup_ms: 5000 };
-  it('the fixture names all nine', () => expect(Object.keys(all).sort()).toEqual([...refused].sort()));
+  const all = { record: true, record_codec: 'vp9', record_format: 'webm', record_fps: 10, reconnect_count: 3, slow_retry_delay: 5000, slow_retry_max_ms: 60000, soft_giveup_attempts: 2, soft_giveup_ms: 5000, printing: false };
+  it('the fixture names all ten', () => expect(Object.keys(all).sort()).toEqual([...refused].sort()));
   it.each([['live', false], ['share', true]] as const)('%s URL: stored values and Board defaults both left out', (_n, share) => {
     const r = tileUrl(CAT, { program: 'display', session: 1, params: { ...all, toolbar: false } }, T, { ...D, share, defaults: all });
     expect('url' in r).toBe(true);
@@ -72,6 +72,14 @@ describe('a stored display tile from before the current catalogue (load path)', 
       override_width: '1280', override_height: '720', web_notifications: true, notification_connection_type: 'polling', record: true, soft_giveup_ms: 5000, toolbar: false,
     } });
     expect(t && 'params' in t ? t.params : null).toEqual({ override_width: '1280', toolbar: false });
+  });
+  it.each([[false], [true], ['false']])('a board saved with printing: %j loads, without the option', (printing) => {
+    const t = parseProgramTile({ project: 'p1a2b3', computer: 'c0ffee', program: 'display', session: 1, params: { printing, file_transfer: false } });
+    expect(t && 'params' in t ? t.params : null).toEqual({ file_transfer: false });
+  });
+  it('only the printing of a display is lost without a word', () => {
+    expect(lostIds('display', { readonly: true, printing: false, record: true }, { readonly: true })).toEqual(['record']);
+    expect(lostIds('terminal', { fontSize: 22, printing: false }, { fontSize: 22 })).toEqual(['printing']);
   });
 });
 

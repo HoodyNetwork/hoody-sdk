@@ -12,29 +12,29 @@
 On atlas ▾             │  Renewal
  Programs              │  Details show once registration finishes.
  Schedules             │
- Scripts               │  Auto-renew                                 On
- Logs                  │  ─────────────────────────────────────────────
- Tunnels               │
- Notes                 │  Nameservers
- AI                    │  Managed by                          Hoody DNS
- VMs                   │  ─────────────────────────────────────────────
-                       │
-                       │
+ Scripts               │  Auto-renew  On
+ Logs                  │
+ Tunnels               │  Nameservers
+ Notes                 │  Managed by  Hoody DNS
+ AI    Waiting for you │
+ VMs                   │
                        │  ── Owner · Registration ─────────────────────────────────────────────────────────────────────
                        │
                        │  Owner
                        │  Details show once registration finishes.
+                       │
+                       │  Country  CA Canada
 Account                │
- Plans & Billing       │  Country                             CA Canada
- Referrals             │  ─────────────────────────────────────────────
+ Plans & Billing       │  Registration                                                                              [⋯]
+ Referrals             │  Details show once registration finishes.
  Keys and tokens       │
- API                   │  Registration                                                                              [⋯]
- Notifications      26 │  Details show once registration finishes.
+ API                   │  Added to your account  Nov 11, 2026             Domain ID              d000…0003  [copy]
+ Notifications      26 │  Registered under       Your name
  Account               │
-                       │  Added to your account            Nov 11, 2026   Domain ID                   d000…0003  ⧉ copy
- + Rent servers        │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Guide                 │  Registered under                    Your name
- Support             2 │  ─────────────────────────────────────────────
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

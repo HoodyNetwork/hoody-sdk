@@ -34,7 +34,7 @@ const TABLES: Record<string, Table> = {
     },
     wrong: {
       id: 7, address: 7, display_name: 7, signature_text: 7, state: 7, role: 7, unread: 'x', storage: null, plus_addressing: 'yes', created_at: 'today',
-      retention_days: 'forever', trash_days: 'x', realm_ids: 'r1', project_id: 7, pgp_encrypt_fingerprint: 7, is_default: false,
+      retention_days: 'forever', trash_days: 'x', realm_ids: 'r1', project_id: 7, pgp_encrypt_fingerprint: 7, is_default: false, revision: 'x',
     },
     always: ['id', 'address', 'display_name', 'signature_text', 'state', 'role', 'unread', 'storage', 'plus_addressing', 'created_at'],
     contradictions: [['being deleted without its restore answer', { state: 'deleting', restore_until: T }]],

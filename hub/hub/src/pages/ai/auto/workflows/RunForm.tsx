@@ -5,9 +5,10 @@
 // A start's store outlives the drawer (one per account, computer, realm and workflow, by identity, for the page's life):
 // closing and reopening the drawer on an unknown start shows it again, so reopening never sends a second start. A
 // drawer whose page has moved to another computer, account or realm sends and reads nothing and says so.
-import { Band, Button, Drawer, formatDateTime, Link, Outcome, RadioGroup, Row, Stack, TextButton, TextField, useStrings } from '@kit';
+import { Band, Button, Drawer, formatDateTime, LinkButton, Outcome, RadioGroup, Row, Stack, TextButton, TextField, useStrings } from '@kit';
 import { capture, useCore, type Ctx } from '@core';
 import { useMemo, useState, useSyncExternalStore } from 'react';
+import { links } from '../../links';
 import { scopeOf } from './createAttempts';
 import type { Workflow } from './logic';
 import { createRunStore, runBodyOf, workflowRunApi, type RunApi, type RunStore, type RunView } from './runApi';
@@ -92,6 +93,8 @@ export function RunForm({ workflow: w, realm, computer, chatHref, onClose, makeA
       dirty={idle && typed}
       outcome={moved ? undefined : <RunOutcome t={t} v={v} name={w.name} computer={computer} store={store} here={here} />}
       primary={primary}
+      // Without a start to send there is nothing to cancel: "Cancel" would read as if it stopped the run.
+      cancel={primary ? undefined : t('run.close')}
     >
       <Stack gap={4}>
         {moved ? <Band tone="warn" size="table" /* noDetails: nothing was sent; the words say what changed */>{v.phase === 'idle' ? t('run.movedIdle') : t('run.moved', { computer })}</Band> : null}
@@ -151,7 +154,8 @@ function RunNext({ t, v, realm, chatHref, store }: { t: T; v: RunView; realm: st
   if (v.phase === 'done') {
     return (
       <Row gap={2}>
-        {chatHref && <Link href={chatHref(v.sessionId, realm)}>{t('run.open')}</Link>}
+        {v.runId && <LinkButton variant="secondary" href={`${links.workflows}?view=runs&runsel=${encodeURIComponent(v.runId)}`}>{t('run.openRun')}</LinkButton>}
+        {chatHref && <LinkButton variant="secondary" href={chatHref(v.sessionId, realm)}>{t('run.open')}</LinkButton>}
         <TextButton onPress={() => store.clear()}>{t('run.again')}</TextButton>
       </Row>
     );

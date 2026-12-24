@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains                                                                 + Get a free address
+ Computers             │  A free address opens one app or script on your computer, at a short name
+ Files                 │  you choose. HTTPS is included.
+ Bots                  │   Your domains   Free addresses   Find a domain   Prices   Contacts
+ Email               3 │  ───────────────━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+▌Domains               │
+ Board                 │  │ i You have 4 addresses, more than your plan includes (1). They all keep working, See plans
+ Demo                  │  │   but you can't add another.
+ Vault                 │  Addresses              Changes left             New names left
+                       │  4 of 1                 21                       8
+On atlas ▾             │  Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days
+ Programs              │
+ Schedules             │  ── Your free addresses ──────────────────────────────────────────────────────────────────────
+ Scripts               │  / Search addresses         State ▾                   4 addresses  [↻ Refresh]  View options ▾
+ Logs                  │
+ Tunnels               │    Address                             Opens                             State
+ Notes                 │  ▌ corner-bakery.link.example          App on port 3000, on atlas        ● Live              ⋯
+ AI    Waiting for you │    still-river-falcon-42.link.example  App on port 8001, on atlas        ● Getting ready     ⋯
+ VMs                   │                                        This page shows it as soon as
+                       │                                        it's ready.
+                       │    team-dashboard.link.example         App on port 8443, on atlas        ● Moving            ⋯
+                       │                                        Moving to atlas. It opens on
+                       │                                        cedar until atlas is ready.
+                       │    signup-form.link.example            Script /hooks/signup, on cedar    ● Live              ⋯
+                       │
+Account                │  ── Good to know ─────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  ▸ Who can open it?
+ Referrals             │  ▸ What counts as a change?
+ Keys and tokens       │  ▸ Does turning it off stop everyone at once?
+ API                   │  ▸ Can I move it to another computer?
+ Notifications      26 │  ▸ What happens to the name when I delete it?
+ Account               │  ▸ Is it the same as an alias or my own domain?
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

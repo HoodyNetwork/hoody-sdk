@@ -16,7 +16,7 @@ On atlas ▾             │      Nix
  Logs                  │      Registry
  Tunnels               │    H htop                           ● Ready               Terminal        [Open]             ⋯
  Notes                 │      Installed
- AI                    │    F Firefox                        ● Warming up          Display         [Open display]     ⋯
+ AI    Waiting for you │    F Firefox                        ● Warming up          Display         [Open display]     ⋯
  VMs                   │      Installed
                        │    V VS Code                        ● Starting            Web                                ⋯
                        │      Registry

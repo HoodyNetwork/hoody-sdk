@@ -4,21 +4,20 @@
                                                                               █
    Chat app sections                                                 Chats ▾  █
                                                                               █
- │ Setup                                                                      █
- │ People                                                                     █
- │▌Chats                                                                      █
- │ Settings                                                                   █
                                                                               █
    ── Chats ────────────────────────────────────────────────────────────────  █
    A private chat shows here when someone writes to the Bot; a group, when    █
    it asks to join.                                                           █
-     Ana  Home chat  ● Approved…                                           ⋯  █
-     Home chat (automatic)                                                    █
-                                                                              ▀
-   ▾ Add the Bot to a group
-     IN THE CHAT APP ───────────────────────────────────────────────────────
-     01  Send /setprivacy ⧉ copy to @BotFather and choose Disable
-         It then sees messages that mention it. Making it an admin of the
-         group works too.
-     02  Add your bot to the group
-         Its name is @atlas_support_bot ⧉ copy. In the group’s info, choose
+     Ana                                                                   ⋯  █
+     ● Approved · Home chat (automatic) · Direct message                      █
+                                                                              █
+   ▾ Add the Bot to a group                                                   █
+     IN THE CHAT APP ───────────────────────────────────────────────────────  █
+     01  Send /setprivacy [copy] to @BotFather and choose Disable             █
+         It then sees messages that mention it. Making it an admin of the     █
+         group works too.                                                     █
+     02  Add your bot to the group                                            ▀
+         Its name is @atlas_support_bot [copy]. In the group’s info, choose
+         Add members.
+     03  Send /bind [copy] in the group
+         You, or someone with “Stop and steer work”.

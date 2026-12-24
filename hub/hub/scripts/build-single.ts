@@ -6,14 +6,14 @@
 // Steps: vite build with vite.single.config.mts (one JS chunk, one CSS file, the upload worker inline) into a stage
 // folder, then this script writes dist/hub-single/hoody-hub.html with
 //   - a meta Content-Security-Policy carrying the sha256 of every inline script and style (no 'unsafe-inline'), with
-//     the plain-http loopback sources only when shared.js lists an alternative Hoody (listsAlternative);
+//     the plain-http loopback sources only when shared.js lists more than one origin (listsAlternative);
 //   - first the memory-only guard for a page opened as a file (src/standalone/fileMemory.ts: on file:// nothing is
 //     stored on the computer), then
 //   - the auth scripts the served Hub loads from /auth/ inline, in their served order: fouc.js, shared.js, then the two
 //     the Hub needs that the served page loads on demand (token-auth.js, hub-boot-token.js). Each goes through Bun's
 //     transpiler first (no comments, no spare white space; `'use strict'` kept by keepStrict), as the API does for the
-//     copies it serves: the source comments name server files and are over half of these scripts. A shared.js that
-//     lists one Hoody goes in without its unread STANDALONE_ALT_ORIGIN declaration (sharedForInline);
+//     copies it serves: the source comments name server files and are over half of these scripts. A
+//     STANDALONE_ALT_ORIGIN declaration that shared.js never reads is left out (sharedForInline);
 //   - the Hub fonts (hub-fonts.css with each woff2 as a data: URL) and the icons (SVG, and the 96 px PNG the page's
 //     browser alerts carry) as data: URLs;
 //   - the CSS as one <style>, the bundle as one <script type="module">, each voice worklet as a blob: URL made in the page;
@@ -143,7 +143,7 @@ async function assembleFrom(out: string, stage: string, args: ReturnType<typeof 
   const minifyProblems: string[] = [];
   const scripts = INLINE_SCRIPTS.map((n) => {
     const raw = fs.readFileSync(path.join(PUBLIC_AUTH, n), 'utf8');
-    // A shared.js that lists one Hoody leaves its unread second origin out of the file (sharedForInline).
+    // An origin that shared.js declares and never reads stays out of the file (sharedForInline).
     const inline = n === 'shared.js' ? sharedForInline(raw) : { text: raw };
     if ('problem' in inline) minifyProblems.push(inline.problem);
     const src = 'text' in inline ? inline.text : raw;
@@ -151,8 +151,8 @@ async function assembleFrom(out: string, stage: string, args: ReturnType<typeof 
     if ('problem' in kept) minifyProblems.push(kept.problem);
     return [n, 'text' in kept ? kept.text : src] as const;
   });
-  // Whether the file lists an alternative Hoody (shared.js as written, not its minified copy): only then does the CSP
-  // carry the plain-http loopback sources a link may choose.
+  // Whether shared.js lists more than one origin (as written, not its minified copy): only then does the CSP carry the
+  // plain-http loopback sources.
   const listed = listsAlternative(fs.readFileSync(path.join(PUBLIC_AUTH, 'shared.js'), 'utf8'));
   const fontsCss = inlineFonts(minifyPlainCss(fs.readFileSync(path.join(PUBLIC_AUTH, 'hub-fonts.css'), 'utf8')), (rel) => fs.readFileSync(path.join(PUBLIC_AUTH, rel)));
   const files = noticeFiles();
@@ -168,7 +168,10 @@ async function assembleFrom(out: string, stage: string, args: ReturnType<typeof 
     return 2;
   }
   const src = path.join(HUB, 'src');
-  const tongues = how === 'none' ? [] : languageTags(src).map((tag) => [tag, JSON.stringify(Object.fromEntries(Object.entries(languageTables(src, tag)).filter(([file]) => !file.startsWith('operator/'))))] as const);
+  // Folders of src/ whose texts this file does not carry.
+  const without: string[] = [
+  ];
+  const tongues = how === 'none' ? [] : languageTags(src).map((tag) => [tag, JSON.stringify(Object.fromEntries(Object.entries(languageTables(src, tag)).filter(([file]) => !without.some((dir) => file.startsWith(dir)))))] as const);
   const blocks = languageBlocks(tongues, 'gzip' satisfies LanguageEncoding, (text) => zlib.gzipSync(text, { level: 9, memLevel: 9 }));
   const { html: unlabelled, problems } = assemble({
     stageHtml: fs.readFileSync(htmlPath, 'utf8'),

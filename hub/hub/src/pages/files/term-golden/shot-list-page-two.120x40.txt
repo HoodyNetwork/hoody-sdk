@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                       ◆ Personal ▾  Computer not listed ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
@@ -9,14 +9,14 @@
  Demo                  │  / Search                   Kind ▾                        3 items  [↻ Refresh]  View options ▾
  Vault                 │
                        │    [ ] Name                                   Size  Modified                 Kind ↑
-On this computer ▾     │  ▌ [ ] Folder a                                     Oct 22, 2025, 6:13 AM    Folder          ⋯
+On atlas ▾             │  ▌ [ ] Folder a                                     Oct 22, 2025, 6:13 AM    Folder          ⋯
  Programs              │    [ ] Folder app                                   Oct 21, 2025, 6:13 AM    Folder          ⋯
  Schedules             │    [ ] Folder media                                 Oct 23, 2025, 6:13 AM    Folder          ⋯
  Scripts               │
  Logs                  │
  Tunnels               │  Questions
  Notes                 │  ▸ How do I open a computer's files on my own device?
- AI                    │  ▸ How do I mount the files on Linux without a desktop?
+ AI    Waiting for you │  ▸ How do I mount the files on Linux without a desktop?
  VMs                   │  ▸ Can I mount from the command line or from my code?
                        │  ▸ What do I need to use a computer's files from my PC?
                        │  ▸ How do I put a folder from my PC into a computer?

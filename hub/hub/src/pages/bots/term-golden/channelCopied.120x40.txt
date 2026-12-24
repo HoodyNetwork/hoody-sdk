@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │                                                                                              █
+ Email               3 │ │▌Setup                     │                                                                █
+ Domains               │ │ People                    │   ! This computer is a copy, so this chat app  [Turn on here]  █
+ Board                 │ │ Chats                     │     is paused here. Turn it off on the                         █
+ Demo                  │ │ Settings                  │     original computer first, then turn it on                   █
+ Vault                 │                             │     here.                                                      █
+                       │                             │                                                                █
+On atlas ▾             │                             │   ┌─────────────────────────────────────────────────────────┐  █
+ Programs              │                             │   │ GET IT WORKING                              4 OF 5 DONE │  █
+ Schedules             │                             │   │ It is paused: it belongs to the original computer.      │  █
+ Scripts               │                             │   │ ━━━━━━━━━━━ ━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━ ━━━━━━━━━━ │  █
+ Logs                  │                             │   └─────────────────────────────────────────────────────────┘  █
+ Tunnels               │                             │                                                                █
+ Notes                 │                             │    ✓  Connect the app                                  Paused  █
+ AI    Waiting for you │                             │    ✓  Become its owner                                    Ana  █
+ VMs                   │                             │   ┌─────────────────────────────────────────────────────────┐  █
+                       │                             │   │  Optional   Privacy on                                  │  █
+                       │                             │   │ Let it read groups                                      │  █
+                       │                             │   │ In groups it sees only commands and replies.            │  █
+                       │                             │   │                                                         │  █
+                       │                             │   │ IN THE CHAT APP ───────────────────── Open @BotFather ⇗ │  █
+                       │                             │   │ 01  Send /setprivacy [copy] to @BotFather and choose    │  █
+Account                │                             │   │     Disable                                             │  █
+ Plans & Billing       │                             │   │ 02  Pick @atlas_support_bot [copy]                      │  █
+ Referrals             │                             │   │                                                         │  █
+ Keys and tokens       │                             │   │ BACK HERE ───────────────────────────────────────────── │  █
+ API                   │                             │   │ 03  Add the Bot to each group again                     │
+ Notifications      26 │                             │   │ 04  Pause and resume this app                           │
+ Account               │                             │   │     [Open Settings]                                     │
+                       │                             │   │ With privacy on     It sees commands and replies to it  │
+ + Rent servers        │                             │   │ With privacy off    It sees every message in the group  │
+ Guide                 │                             │   │ Reaches a group     When the Bot joins it again         │
+ Support             2 │                             │   │ Read by this page   When the app starts                 │
+                       │                             │   │ Admin of one group  Reads that group only; the warning  │
+hub.example.test       │                             │   │                     stays                               │
+ Page shortcuts paused

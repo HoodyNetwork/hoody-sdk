@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  F┌──────────────────────────────────────────────────────────────────────────┐]
  T│ Mount atlas on your device                                         Esc × │
  1│ ──────────────────────────────────────────────────────────────────────── │
@@ -8,7 +8,7 @@
  3│ Files address                                                            │
   │ The address is the key: anyone with it can open and change these files.  │
  T│ You manage access in Keys and tokens.                                    │
- ▸│ https://•••• ⧉ copy [QR] [Open Keys and tokens]                          │
+ ▸│ https://•••• [copy] [QR] [Open Keys and tokens]                          │
   │                                                                          │
   │ Your device                                                              │
   │ (•) Mac  ( ) Windows  ( ) Linux  ( ) Phone                               │
@@ -20,5 +20,5 @@
   │                                                                          │█
  ─│                                                                  [Close] │
   └──────────────────────────────────────────────────────────────────────────┘
- Files address                   https://••••              ⧉ copy [QR] [Mount]
+ Files address                       https://••••         [copy] [QR] [Mount]
  Page shortcuts paused

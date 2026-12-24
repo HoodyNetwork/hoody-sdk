@@ -3,9 +3,9 @@
 // available yet" ("After registration" while the domain is registering, "None" once it has ended), and a sentence that
 // would need it is said without that part.
 // The page opens by name, or by id (an ended row of the list): until the name is read the title shows the masked id.
-import { ActionCards, type ActionCard, AnatomySection, Band, Button, DetailPage, Facts, HeldBand, PageLinkTo, SubSection, TextButton, formatDate, maskId, useGo, useStrings, type DetailTab } from '@kit';
-import { useComputersAll } from '@core';
-import { useEffect, useState } from 'react';
+import { ActionCards, type ActionCard, AnatomySection, Band, Button, DetailPage, Facts, HeldBand, PageLinkTo, Stack, SubSection, TextButton, formatDate, maskId, useGo, usePageLink, useStrings, type DetailTab } from '@kit';
+import { hostEnv, useComputersAll } from '@core';
+import { useEffect, useState, type ReactNode } from 'react';
 import { links as botLinks } from '../../bots/links';
 import { links as mailLinks } from '../../mail/links';
 import { links as supportLinks } from '../../support/links';
@@ -284,30 +284,43 @@ function Destinations({ d }: { d: Domain }) {
   const point = pointShown(d);
   const dns = d.dns?.publishStatus;
   const href = links.domain(d.name);
-  const cards: ActionCard[] = [
+  const web = hostEnv().browserPage === true;
+  // Email and Bots can be off in a load; their link is then not drawn, and nothing may lead to it.
+  const noLink = { email: usePageLink('mail') === null, bot: usePageLink('bots') === null } as Record<string, boolean>;
+  // In a terminal a link that leads on ends in "›": it is a link without its colour too.
+  const words = (text: string): string => (web ? text : `${text} ›`);
+  const cards: (ActionCard & { body: string })[] = [
     {
       id: 'point', title: t('home.point'), icon: 'computer',
       body: d.point ? point === 'active' && typeof computer === 'string' && computer ? t('home.host', { name: d.name, computer })
         : t(`point.st.${point}`) : d.pointKnown ? t('home.noPoint', { name: d.name }) : t('notYet'),
-      actions: <PageLinkTo href={`${href}?tab=point`}>{t(d.point ? 'home.change' : 'home.start')}</PageLinkTo>,
+      actions: <PageLinkTo href={`${href}?tab=point`}>{words(t(d.point ? 'home.change' : 'home.start'))}</PageLinkTo>,
     },
     {
       id: 'dns', title: t('home.dns'), icon: 'server',
       body: d.nameservers?.mode === 'custom' ? t('home.custom') : dns ? t(`dns.publish.${dns}`) : t('notYet'),
-      actions: <PageLinkTo href={`${href}?tab=dns`}>{t('home.manage')}</PageLinkTo>,
+      actions: <PageLinkTo href={`${href}?tab=dns`}>{words(t('home.manage'))}</PageLinkTo>,
     },
     {
       id: 'email', title: t('home.mail'), icon: 'mail',
       body: d.mail?.status === 'active' ? t('home.mailOn', { name: d.name })
         : d.mail?.status === 'failing' ? t('portfolio.emailFailed') : d.mail?.status === 'pending' ? t('portfolio.emailPending') : t('home.mailHelp'),
-      actions: <PageLinkTo href={mailLinks.domains}>{t(d.mail ? 'home.reviewMail' : 'home.toEmail')}</PageLinkTo>,
+      actions: <PageLinkTo href={mailLinks.domains}>{words(t(d.mail ? 'home.reviewMail' : 'home.toEmail'))}</PageLinkTo>,
     },
     {
       id: 'bot', title: t('home.bot'), icon: 'bot', body: t('home.botHelp'),
-      actions: <PageLinkTo href={botLinks.list}>{t('home.toBot')}</PageLinkTo>,
+      actions: <PageLinkTo href={botLinks.list}>{words(t('home.toBot'))}</PageLinkTo>,
     },
   ];
+  // A terminal: a row each (what it is, how it stands, " · ", its link). As cards they took fifteen rows of a 24-row screen
+  // and the renewal began under it.
+  if (!web) return <Facts layout="spec" columns={1} label={t('home.connections')} items={cards.map((c) => ({ label: c.title, value: noLink[c.id] ? c.body : <>{`${c.body} ·`} {c.actions}</> }))} />;
   return <ActionCards label={t('home.connections')} cards={cards} equal />;
+}
+
+/** The Overview's parts: in a terminal an empty row stands between them, on the web the page's own gaps do it. */
+function Parts({ children }: { children: ReactNode }) {
+  return hostEnv().browserPage === true ? <>{children}</> : <Stack gap={4}>{children}</Stack>;
 }
 
 function Overview({ d, readAt }: { d: Domain; readAt: number }) {
@@ -322,9 +335,9 @@ function Overview({ d, readAt }: { d: Domain; readAt: number }) {
   // "Added to your account" only when it says something "Registered on" does not.
   const created = !d.registeredAt || (d.createdAt !== null && formatDay(d.createdAt) !== formatDay(d.registeredAt));
   return (
-    <>
+    <Parts>
       {d.status === 'active' && <Destinations d={d} />}
-      <div className={s.home}>
+      <div className={s.home} data-section-gap="">
         <AnatomySection id="domains-renewal" title={serviceTitle} headless state={{ kind: 'ready' }}>
           {renewal && <RenewalSection d={d} unset={unset} readAt={readAt} />}
           <NameserversSection d={d} unset={unset} />
@@ -362,6 +375,6 @@ function Overview({ d, readAt }: { d: Domain; readAt: number }) {
           )}
         </AnatomySection>
       </div>
-    </>
+    </Parts>
   );
 }

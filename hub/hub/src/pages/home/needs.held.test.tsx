@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { act } from '@testing-library/react';
-import { fixtureWorld } from '@core';
+import { computerSel, fixtureWorld } from '@core';
+import { holdAttempt } from '@core/attempts';
 import { CHANGE_STORE_KEY, writeChanges, type StoredChange } from '@core/change-store';
 import * as C from '@core/changes';
 import { render, renderPage, screen, within } from '@app/testing';
@@ -45,9 +46,9 @@ describe('heldLine', () => {
     expect(line.href).toBe(`/scripts?sel=${encodeURIComponent(`${emberRow.handle}~discard-held-probe.ts`)}`);
   });
 
-  it('never shows a computer id: a computer Home does not list leaves the computer out and links to Scripts', () => {
+  it('never shows a computer id: a computer Home does not list is left out of the words, and the link goes by the end of its id', () => {
     const line = heldLine(scriptHeld('ce0000000000000000000c01'), [emberRow], scripts.script);
-    expect(line).toEqual({ id: 'c7', kind: 'script', path: 'discard-held-probe.ts', href: '/scripts' });
+    expect(line).toEqual({ id: 'c7', kind: 'script', path: 'discard-held-probe.ts', href: '/scripts?computer=computer.000000000c01' });
     expect(JSON.stringify(line)).not.toContain('ce0000000000000000000c01');
     expect(JSON.stringify(line)).not.toContain('live-node-1');
   });
@@ -65,7 +66,36 @@ describe('heldLine', () => {
   });
 
   it('a script save that names no path (an older build\'s record) still links to Scripts, which lists it with its Stop tracking', () => {
-    expect(heldLine({ ...scriptHeld(ember.id), identity: null }, [emberRow], scripts.script)).toEqual({ id: 'c7', kind: 'page', page: 'scripts', computer: ember.name, href: '/scripts' });
+    expect(heldLine({ ...scriptHeld(ember.id), identity: null }, [emberRow], scripts.script)).toEqual({ id: 'c7', kind: 'page', page: 'scripts', computer: ember.name, href: `/scripts?computer=${encodeURIComponent(emberRow.handle)}` });
+  });
+
+  it('a change on a page that shows the top bar\'s computer names its own computer in the link; other pages do not', () => {
+    const on = (p: string, id = ember.id) => heldLine({ ...scriptHeld(id), base: `s:${p}:x`, page: p, identity: null }, [emberRow], scripts.script).href;
+    const sel = encodeURIComponent(emberRow.handle);
+    for (const p of ['schedules', 'logs', 'programs', 'tunnels', 'vms']) expect(on(p), p).toBe(`/${p}?computer=${sel}`);
+    expect(on('computers')).toBe('/computers');
+    expect(on('schedules', 'ce0000000000000000000c01')).toBe('/schedules?computer=computer.000000000c01');
+  });
+
+  it('on Keys only an SSH key change opens the SSH key tab, with its computer; an API key change opens Keys', () => {
+    const keys = (base: string, identity: unknown) => heldLine({ ...scriptHeld(ember.id), base, page: 'keys', identity }, [emberRow], scripts.script).href;
+    expect(keys('lock:computer.ssh_key', { computer: ember.id, key: 'x' })).toBe(`/keys/ssh?computer=${encodeURIComponent(emberRow.handle)}`);
+    for (const base of ['keys', 's:keys:remove']) expect(keys(base, null), base).toBe('/keys');
+  });
+
+  it('a change of another computer than the top bar\'s (KVM on the list of computers) names that one, in the words and in the link', () => {
+    const other = { id: 'ce0000000000000000000c02', name: 'atlas', handle: 'atlas.000000000c02' };
+    const line = heldLine({ ...scriptHeld(ember.id), base: 'lock:computer.lifecycle', page: 'vms', identity: { computer: other.id, op: 'kvm', kvm: true } }, [emberRow, other], scripts.script);
+    expect(line).toEqual({ id: 'c7', kind: 'page', page: 'vms', computer: 'atlas', href: '/vms?computer=atlas.000000000c02' });
+  });
+
+  it('a change of a computer on the AI page has no Check (AI shows the top bar\'s computer): the sentence names the computer', () => {
+    const line = heldLine({ ...scriptHeld(ember.id), base: 's:ai:x', page: 'ai', identity: null }, [emberRow], scripts.script);
+    render(<NeedsYou items={items([line])} realm={realm} />);
+    expect(screen.getByText(`A change made on AI for ${ember.name} was not confirmed. Check whether it went through.`, { selector: '[data-need] *' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: strings['needs.held.action'] })).toBeNull();
+    // One that belongs to no computer still opens the page.
+    expect(heldLine({ ...scriptHeld(ember.id), base: 's:ai:x', page: 'ai', identity: null, target: null }, [emberRow], scripts.script).href).toBe('/ai');
   });
 
   it('gives a change whose page is not known no link', () => {
@@ -96,6 +126,12 @@ describe('needs you, held changes', () => {
     render(<NeedsYou items={items([line])} realm={realm} />);
     expect(screen.getByText('A change made on Computers was not confirmed. Check whether it went through.', { selector: '[data-need] *' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: strings['needs.held.action'] })).toHaveAttribute('href', '/computers');
+  });
+
+  it("Check on another computer's schedule opens that computer's schedules", () => {
+    const line = heldLine({ ...scriptHeld(ember.id), base: 's:schedules:x', page: 'schedules', identity: null }, [emberRow], scripts.script);
+    render(<NeedsYou items={items([line])} realm={realm} />);
+    expect(screen.getByRole('link', { name: strings['needs.held.action'] })).toHaveAttribute('href', `/schedules?computer=${encodeURIComponent(emberRow.handle)}`);
   });
 
   it('shows at most three lines, then one line for the rest that checks the first of them', () => {
@@ -162,7 +198,7 @@ describe('Home with the held script save stored', () => {
     const line = (await screen.findByText(text, { selector: '[data-need] *' }, { timeout: 8000 })).closest('li')!;
     const check = within(line).getByRole('link', { name: strings['needs.held.action'] });
     // The page router's links carry the hash (#/scripts?...).
-    expect(check).toHaveAttribute('href', '#' + scripts.script(`${ember.name}.${ember.id.slice(-4)}`, PATH));
+    expect(check).toHaveAttribute('href', '#' + scripts.script(computerSel(ember), PATH));
     expect(screen.queryByText(/not settled yet/)).toBeNull();
   });
 
@@ -191,6 +227,19 @@ describe('Home with the held script save stored', () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(screen.queryByText(/discard-held-probe/)).toBeNull();
     expect(screen.queryByRole('heading', { name: strings['needs.title'] })).toBeNull();
+  });
+});
+
+describe('Home with a change of the AI page held (core holdAttempt)', () => {
+  it('names the computer it was made for and has no Check, whatever computer the top bar shows', async () => {
+    await renderPage(page);
+    const got = await holdAttempt('ai.home-needs-test', { by: 'ai.agent-model', identity: { computer: ember.id, agent: 'build' } });
+    if (!got.ok) throw new Error(got.code);
+    act(() => got.hold.sent());
+    try {
+      await screen.findByText(`A change made on AI for ${ember.name} was not confirmed. Check whether it went through.`, { selector: '[data-need] *' }, { timeout: 8000 });
+      expect(screen.queryByRole('link', { name: strings['needs.held.action'] })).toBeNull();
+    } finally { act(() => { got.hold.release(); }); }
   });
 });
 

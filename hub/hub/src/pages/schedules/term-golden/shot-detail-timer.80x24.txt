@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Schedules  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
- morning-check  · Result is in the chat                                    [⋯]█
+ morning-check  · Ran                                                      [⋯]█
  Agent timer · Set by the agent · change it in chat                           █
+ Schedule  Every day at 08:00                                                 █
+ Next run  in 15 hours · 08:00 · your 00:00                                   █
                                                                               █
- Schedule                                                   Every day at 08:00█
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Status                          [■ on ]                                      █
+ Status                              [■ on ]                                  █
                                                                               █
                                                                               █
- Next run                                                                     █
- Times are in the computer's time zone.                                       █
- in 15 hours                                                             08:00█
- ─────────────────────────────────────────────────────────────────────────────█
+ History                                                                      █
+ Whether a run reached the chat can't be checked here. Times are in the       █
+ computer's time zone.                                                        █
+     Started                 Result                                    Took   █
+     Today 16:00             · Ran                                     21 s   █
+     Yesterday 16:00         · Ran                                     24 s   █
+     Oct 21 16:00            · Ran                                     22 s   █
+     Oct 20 16:00            · Ran                                     25 s   █
+     Oct 19 16:00            · Ran                                     23 s   ▀
+     Oct 18 16:00            · Ran                                     26 s
+     Oct 17 16:00            · Ran                                     24 s
 
 
- History
- Times are in the computer's time zone.
-     Started                 Result                                    Took
-     Today 16:00             ✓ Worked                                  21 s
-     Yesterday 16:00         ✓ Worked                                  24 s
-     Oct 21 16:00            ✓ Worked                                  22 s
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

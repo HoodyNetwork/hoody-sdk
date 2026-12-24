@@ -41,7 +41,8 @@ test('wide: list and detail side by side with a handle; the detail title takes t
   expect(f).toContain('detail of one');
   expect(f).not.toContain('‹ Things');
   // the focus is on the detail's title, not the row
-  expect(f).toMatchSnapshot();
+  // Without the blanks at the line ends: they say nothing, and an editor drops them from the stored frame.
+  expect(f.split('\n').map((l) => l.trimEnd()).join('\n')).toMatchSnapshot();
 });
 
 test('narrow: one pane; the detail replaces the list with "‹ <page>" focused; Esc closes', async () => {

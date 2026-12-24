@@ -135,8 +135,12 @@ function sites(): { judged: Site[]; unfolded: string[] } {
 
 const specKey = (r: RouteDef): string => '/api/v1/agent' + (r.path.startsWith('/') ? r.path : '/' + r.path).replace(/:([A-Za-z_]\w*)/g, '{$1}');
 
+/** A path without its placeholders' names: they never go out, so the Hub's `:file` and the spec's `{file_id}` are one path. */
+const shape = (path: string): string => path.replace(/\{[^}]*\}/g, '{}');
+
 function queryParams(spec: Spec, r: RouteDef): Map<string, Schema> | undefined {
-  const op = spec.paths[specKey(r)]?.[r.method.toLowerCase()];
+  const at = Object.keys(spec.paths).find((p) => shape(p) === shape(specKey(r)));
+  const op = at === undefined ? undefined : spec.paths[at]?.[r.method.toLowerCase()];
   if (!op) return undefined;
   const out = new Map<string, Schema>();
   for (const raw of op.parameters ?? []) {
@@ -204,14 +208,14 @@ describe.skipIf(!existsSync(SPEC_FILE))('the Bots page asks the agent only what 
     expect(agentSites.some((s) => s.route === 'models' && s.key === 'limit')).toBe(true);
   });
 
-  // Not judged, by design: archive.before (the seq the archive page ends before, from the shown page), audioVoices.model (a speech model the person picked), chanSetup.kind (a ChannelKind from the type), delegates.limit (FINISHED_PAGE, a const 10, and CLOSED_PROOF_PAGE, 500), delegates.page (the page asked for, in the finished and the closed proof reads), log.before (the seq of the oldest row shown) and logStream.since (the seq of the newest row shown).
+  // Not judged, by design: archive.before (the seq the archive page ends before, from the shown page), audioVoices.model (a speech model the person picked), chanSetup.kind (a ChannelKind from the type), delegates.limit (FINISHED_PAGE, a const 10, and CLOSED_PROOF_PAGE, 500), delegates.page (the page asked for, in the finished and the closed proof reads), fileDelete.expect_uid (the uid of the Bot whose file is shown), log.before (the seq of the oldest row shown) and logStream.since (the seq of the newest row shown).
   it('no query property is a spread or a computed key (those would bypass the judging above)', () => {
     expect(unfolded.filter((r) => defs.get(r)?.scope === 'agent')).toEqual([]);
   });
 
   it('the values the scan cannot read are the known ones (a new one must be judged and added here)', () => {
     const unresolved = agentSites.filter((s) => !s.value || !isLiteral(unwrap(s.value))).map((s) => `${s.route}.${s.key}`).sort();
-    expect(unresolved).toEqual(['archive.before', 'audioVoices.model', 'chanSetup.kind', 'delegates.limit', 'delegates.limit', 'delegates.page', 'delegates.page', 'log.before', 'logStream.since']);
+    expect(unresolved).toEqual(['archive.before', 'audioVoices.model', 'chanSetup.kind', 'delegates.limit', 'delegates.limit', 'delegates.page', 'delegates.page', 'fileDelete.expect_uid', 'log.before', 'logStream.since']);
   });
 
   it('what the handlers accept beyond the schema: the log tail is exactly true, and the open list asks for the open delegates', () => {
@@ -239,6 +243,10 @@ describe.skipIf(!existsSync(SPEC_FILE))('the Bots page asks the agent only what 
     expect(wrong(num, log?.get('tail') ?? {})).toMatch(/not a boolean/);
     expect(wrong(ts.factory.createStringLiteral('true'), log?.get('tail') ?? {})).toBeUndefined();
     expect(wrong(ts.factory.createStringLiteral('x'), queryParams(spec, defs.get('delegates') as RouteDef)?.get('state') ?? {})).toMatch(/not one of/);
+    // A placeholder's name is not compared, the rest of the path is: a route the agent does not have stays unknown.
+    expect(queryParams(spec, defs.get('fileContent') as RouteDef)?.has('variant')).toBe(true);
+    expect(queryParams(spec, { method: 'GET', path: '/bots/:id/filez/:file/content', scope: 'agent', query: [] })).toBeUndefined();
+    expect(queryParams(spec, { method: 'PATCH', path: '/bots/:id/files/:file/content', scope: 'agent', query: [] })).toBeUndefined();
     // The shared models route is judged too: a malformed limit is refused.
     const models = queryParams(spec, defs.get('models') as RouteDef);
     expect(models?.get('limit')).toBeDefined();

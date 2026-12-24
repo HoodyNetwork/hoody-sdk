@@ -20,5 +20,8 @@
   "tm.wholeRefused": "No se pudo bifurcar este chat",
   "tm.wholeUnknown": "Bifurcación de este chat sin confirmar",
   "tm.wholeNone": "No se creó una bifurcación de este chat",
-  "tm.wholeCheckDesc": "Comprueba si se creó la bifurcación anterior de este chat."
+  "tm.wholeCheckDesc": "Comprueba si se creó la bifurcación anterior de este chat.",
+  "tm.hoody": "Continuar en Hoody",
+  "tm.hoodyDesc": "Bifurca esta conversación en un chat nuevo con un modelo de Hoody. Este chat se queda como está.",
+  "tm.hoodyUsed": "El plan de este chat se ha agotado por ahora. Bifurca la conversación en un chat nuevo con un modelo de Hoody. Este chat se queda como está."
 }

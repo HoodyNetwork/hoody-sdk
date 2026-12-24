@@ -781,6 +781,10 @@
 .stageFrame {
   flex: 1 0 auto;
   margin-block-start: calc(-1 * var(--bw));
+
+  /* Joined to the square tabs above, so square in every look, its line (CutFrame draws the corner it reads here) and
+     its fill (.stage), until the tabs and the stage round as one surface. */
+  border-radius: 0;
 }
 
 .stage {
@@ -789,6 +793,7 @@
   min-block-size: calc(6 * var(--sp-10) + var(--sp-8));
   padding: var(--sp-5);
   overflow: hidden;
+  border-radius: 0;
   background: var(--hx-tour-stage);
 }
 

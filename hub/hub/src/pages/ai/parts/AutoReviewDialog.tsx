@@ -1,4 +1,5 @@
-// AutoReviewDialog: "Automatic review" for one chat, from the open chat's menu (ConvMenu). It reads the chat when it opens and
+// AutoReviewDialog: "Automatic review" for one chat, from the open chat's menu (ConvMenu) and the button beside its approval mode
+// (ReviewChip.tsx). It says what a review does and costs, and leads to Review now. It reads the chat when it opens and
 // shows what decides its review now (the chat's own setting, the chat agent's, the default, or this computer turning review off)
 // and the refusal an enabled review would meet. The switch is a draft; Save sends the chat's own layer once, as read, with
 // `enabled` changed (agent.autoReviewWithEnabled): the agent replaces the layer with the body, so nothing else the chat set is
@@ -19,6 +20,7 @@ import { agent } from '@core';
 import { Band, ConfirmDialog, StatusLine, Switch, TextButton, useStrings, type FaqItem, type OutcomeLike } from '@kit';
 import type { ChatId } from './closeAttempts';
 import { checkAutoReview, reviewRefusalKey, sendAutoReview, type AutoReviewAttempt, type AutoReviewAttempts } from './reviewAttempts';
+import newStrings from '../new/NewChat.strings.en.json';
 import strings from './ConvMenu.strings.en.json';
 
 export interface AutoReviewDialogProps {
@@ -33,6 +35,8 @@ export interface AutoReviewDialogProps {
   /** Why it is unavailable now ('' when it is). */
   unavailable: string;
   attempts: AutoReviewAttempts;
+  /** The way to the chat's Review now (its own dialog, in this one's place), and why it is unavailable ('' when it is not). */
+  reviewNow: { why: string; onPress: () => void };
   faqItem?: FaqItem;
   faqLabel?: string;
   returnFocus: () => HTMLElement | null;
@@ -41,8 +45,9 @@ export interface AutoReviewDialogProps {
 type Ui = OutcomeLike & { message?: string };
 type Read = { k: 'reading' } | { k: 'ok'; s: agent.AutoReviewSettings } | { k: 'none' } | { k: 'failed' };
 
-export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavailable, attempts, faqItem, faqLabel, returnFocus }: AutoReviewDialogProps) {
+export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavailable, attempts, reviewNow, faqItem, faqLabel, returnFocus }: AutoReviewDialogProps) {
   const t = useStrings(strings);
+  const tn = useStrings(newStrings);
   useSyncExternalStore(attempts.subscribe, attempts.version, attempts.version);
   const key = chat?.key ?? null;
   // The dialog's chat key, the read, the draft and the attempt it shows (null: a fresh one), taken in the render that opens it.
@@ -155,6 +160,9 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
   const line = !s ? '' : s.source === 'settings' ? t(s.session?.enabled === true ? 'autoReview.src.settings.chatOn' : 'autoReview.src.settings')
     : s.source === 'session' ? (s.enabled ? t('autoReview.src.session.on') : t('autoReview.src.session.off'))
       : s.source === 'agent' ? (s.enabled ? t('autoReview.src.agent.on') : t('autoReview.src.agent.off')) : t('autoReview.src.default');
+  // The switch holds a change nobody saved: it differs from what was read, or it was moved and a later read (Save's own) failed.
+  const unsaved = s ? !same : draft !== null;
+  const nowWhy = reviewNow.why || (busy || held !== undefined ? t('autoReview.nowWaits') : unsaved ? t('autoReview.nowUnsaved') : '');
   // One band at most: the read failed (Try again), or the chat is not live. A refusal an enabled review meets is the switch's line.
   return (
     <ConfirmDialog
@@ -162,6 +170,8 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       isOpen={isOpen}
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={t('autoReview.title')}
+      // What it does and costs, in New chat's own words for the same switch.
+      body={tn('autoReview.on')}
       confirmLabel={t('autoReview.save')}
       busy={busy}
       outcome={out}
@@ -188,7 +198,11 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       ) : read.k === 'none' ? (
         <Band tone="neutral" size="table" /* noDetails: a chat that is not live reports no settings */>{t('autoReview.notLive')}</Band>
       ) : null}
-
+      {/* The other half of the same thing: one review of the last reply, now. Not while the switch holds a change nobody saved
+          (leaving would drop it) or one that is still out. */}
+      <div>
+        <TextButton icon="search" isDisabled={nowWhy !== ''} disabledReason={nowWhy} onPress={reviewNow.onPress}>{t('menu.reviewNow')}</TextButton>
+      </div>
     </ConfirmDialog>
   );
 }

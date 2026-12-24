@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Support  Esc
  Computers             │  Invoice shows the wrong country                                                           [⋯]
  Files                 │  Billing ◷ Waiting for support
@@ -16,7 +16,7 @@ On atlas ▾             │      │ Stop tracking only if you know it did not 
  Logs                  │      └──────────────────────────────────────────────────────────┘
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

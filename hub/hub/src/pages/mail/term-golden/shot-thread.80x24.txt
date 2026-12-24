@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Email                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Email  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Mail  Esc
  Welcome to Hoody Email                                                     [⋯]
  Personal, Ada │ 2 emails
+ P Personal Hello Ada, here is the update you asked for. Everything is ready …█
+                                                                              █
+     A  Ada                                            Oct 23, 2026, 7:26 AM  █
+        ada@hoody.email                                                       █
+       ! Name doesn't match the address ! Failed its domain's check           █
+                                                                              █
+       Hello Ada,                                                             █
+                                                                              █
+       Here is the update you asked for. Your code is 482913.                 █
+                                                                              █
+       See https://acme.example.test/orders/1042 for the details.             █
+                                                                              █
+       Thanks,                                                                █
+       Ada
 
- PPersonalHello Ada, here is the update you asked for. Everything is ready on…█
-                                                                              █
-   A Ada                                               Oct 23, 2026, 7:26 AM  █
-     ada@hoody.email                                                          █
-                                                                              █
-   ! Name doesn't match the address ! Failed its domain's check               █
-                                                                              █
-   Hello Ada,                                                                 █
-                                                                              █
-   Here is the update you asked for. Your code is 482913.                     █
-                                                                              █
-   See https://acme.example.test/orders/1042 for the details.                 █
-
-   Thanks,
-   Ada
-
-   ⇗ The formatted view of an email needs a browser.
-   [c Copy link] [r QR code]
+       ⇗ The formatted view of an email needs a browser.
+       [c Copy link] [r QR code]
+       https://hub.example.test/auth/home?
+       realm=f1f1…f1f1&computer=c0a7…00a1#/mail?sel=7b00…0001%2Ft0002
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

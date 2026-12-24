@@ -4,37 +4,37 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
- Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
  Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │  │ ✓Internet access Allowed                                                                 │█
- Programs              │  │ Traffic leaves from socks5h://127.0.0.1:40001                                            │█
- Schedules             │  │ Firewall 4 of 500 █░░░░░░░░░                                                             │█
- Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Logs                  │                                                                                              █
- Tunnels               │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
- Notes                 │  Whether atlas can open new connections to the internet.                                     █
- AI                    │      ✓ Allowed atlas can open connections to the internet.                                   █
+                       │  ✓ Internet access      Allowed                                                              █
+On atlas ▾             │    Traffic leaves from  socks5h://127.0.0.1:40001                                            █
+ Programs              │    Firewall             4 of 500 █░░░░░░░░░                                                  █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
+ Tunnels               │  Whether atlas can open new connections to the internet.                                     █
+ Notes                 │      ✓ Allowed atlas can open connections to the internet.                                   █
+ AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
-                       │                                                                                              █
                        │  ── Where your traffic comes out ────────────────────────────────── [Use another exit…] [⋯] ─█
                        │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
                        │                                   Exit                                                       █
                        │                                     socks5h://127.0.0.1:40001         The internet           █
-Account                │    Your app  →  atlas's proxy  →  now · someone's own machine      →  websites and services
- Plans & Billing       │                                   (current exit)
- Referrals             │
- Keys and tokens       │  Requests leave through socks5h://127.0.0.1:40001.
- API                   │  ! This exit seems to run on someone's own machine, started with the hoody command-line tool.
- Notifications      26 │    If you clear it, atlas stops using that machine.
- Account               │  Exit addresses in the docs  VPN inside a computer
+                       │    Your app  →  atlas's proxy  →  now · someone's own machine      →  websites and services  █
+Account                │                                   (current exit)                                             ▀
+ Plans & Billing       │
+ Referrals             │  Requests leave through socks5h://127.0.0.1:40001.
+ Keys and tokens       │  ! This exit seems to run on someone's own machine, started with the hoody command-line tool.
+ API                   │    If you clear it, atlas stops using that machine.
+ Notifications      26 │  Exit addresses in the docs  VPN inside a computer
+ Account               │
                        │
- + Rent servers        │
- Guide                 │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
- Support             2 │  Anything not blocked is allowed. A block always wins over an allow,
-                       │  whatever the order.
-hub.example.test       │  ▾ Inbound · 3
+ + Rent servers        │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+ Guide                 │  Anything not blocked is allowed. A block always wins over an allow,
+ Support             2 │  whatever the order.
+                       │  ▾ Inbound · 3
+hub.example.test       │          Block TCP port 3306                                                         [Edit] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

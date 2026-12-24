@@ -130,23 +130,6 @@
   gap: var(--sp-3);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-width: 0;
-  padding: var(--sp-3) var(--sp-4);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
-  background: var(--hx-raised);
-}
-
-.card h4 {
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: var(--fw-semibold);
-}
-
 /* The drawer's room row: the fill meter takes what is left (it may shrink), the count ("2 of 8") keeps its own width on
    one line, inside the panel. The list's usage cell keeps .usageBars and its fixed 60 px meter. */
 .roomBar {
@@ -218,6 +201,12 @@
   margin-inline: auto;
 }
 
+/* The card with the offers stands on the page's own left edge, under the tabs, as wide as the page. */
+.zeroWrap:has([data-arrival]) {
+  max-inline-size: none;
+  margin-inline: 0;
+}
+
 .widget {
   display: flex;
   flex-direction: column;
@@ -279,7 +268,9 @@
 }
 
 .stripTile strong {
+  padding-block: var(--label-pad);
   font-weight: var(--fw-semibold);
+  text-box: var(--label-box);
 }
 
 .stripGo {
@@ -615,16 +606,6 @@
   font: var(--t-small);
 }
 
-/* A plain list of links (ServerDetail "Computers on this server"): no bullets or indent, rows on the token scale. */
-.plain {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .aiLanes {
   display: flex;
   flex-direction: column;
@@ -676,10 +657,14 @@
   display: flex;
   align-items: center;
   min-block-size: var(--sp-4);
+
+  /* The meter's start on the lane's first whole device pixel: --bar-snap, under one device pixel (ServerAi.tsx
+     useWholePixelStart; a card in a fractional grid track starts its lanes between two). */
+  padding-inline-start: var(--bar-snap, 0);
 }
 
 /* The meter's ten blocks are exact only on a whole 10 px period from a whole pixel: on a fractional period one 2 px gap
-   rasterizes to 1 px. So the lane's width is rounded down to 10 px, from the lane's own start, not 100%. */
+   rasterizes to 1 px. So the room after the bar's snap is rounded down to 10 px, not 100%. */
 .aiBar > [role='meter'] {
   inline-size: round(down, 100%, 10px);
 }
@@ -749,10 +734,12 @@
   justify-content: flex-start;
 }
 
+/* A fact's value: it ends where the other facts' values end. */
 .realmLine {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sp-2) var(--sp-3);
   min-width: 0;
 }

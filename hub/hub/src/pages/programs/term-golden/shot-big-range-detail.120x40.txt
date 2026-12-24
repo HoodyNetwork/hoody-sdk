@@ -3,38 +3,38 @@
  Computers             │  shards-wide  ● Stopped                                                  [+ Launch an app] [⋯]
  Files                 │
  Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Email               3 │  Kind                                                                            Your program█
- Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Board                 │  Restarts                                                          Stays stopped when it ends█
- Demo                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Email               3 │  Kind      Your program                                                                      █
+ Domains               │  Restarts  Stays stopped when it ends                                                        █
+ Board                 │                                                                                              █
+ Demo                  │  Startup                                      [□ off] Start with the computer                █
  Vault                 │                                                                                              █
-                       │  Startup                         [□ off] Start with the computer                             █
-On atlas ▾             │                                                                                              █
-▌Programs              │                                                                                              █
- Schedules             │  ── Ports ──────────────────────────────────────────────────────────────────  Start a port  ─█
- Scripts               │  0 of 40 ports running                                                                       █
- Logs                  │  9100 · Not started                                                                       [⋯]█
+                       │                                                                                              █
+On atlas ▾             │  ── Ports ──────────────────────────────────────────────────────────────────  Start a port  ─█
+▌Programs              │  0 of 40 ports running                                                                       █
+ Schedules             │  9100 · Not started                                                                       [⋯]█
+ Scripts               │    Not running yet                                                                           █
+ Logs                  │  9101 · Not started                                                                       [⋯]█
  Tunnels               │    Not running yet                                                                           █
- Notes                 │  9101 · Not started                                                                       [⋯]█
- AI                    │    Not running yet                                                                           █
- VMs                   │  9102 · Not started                                                                       [⋯]█
-                       │    Not running yet                                                                           █
-                       │  9103 · Not started                                                                       [⋯]█
+ Notes                 │  9102 · Not started                                                                       [⋯]█
+ AI    Waiting for you │    Not running yet                                                                           █
+ VMs                   │  9103 · Not started                                                                       [⋯]█
                        │    Not running yet                                                                           █
                        │  9104 · Not started                                                                       [⋯]█
                        │    Not running yet                                                                           █
                        │  9105 · Not started                                                                       [⋯]█
+                       │    Not running yet                                                                           █
+                       │  9106 · Not started                                                                       [⋯]█
 Account                │    Not running yet                                                                           █
- Plans & Billing       │  9106 · Not started                                                                       [⋯]█
+ Plans & Billing       │  9107 · Not started                                                                       [⋯]█
  Referrals             │    Not running yet                                                                           █
- Keys and tokens       │  9107 · Not started                                                                       [⋯]▀
- API                   │    Not running yet
- Notifications      26 │  9108 · Not started                                                                       [⋯]
+ Keys and tokens       │  9108 · Not started                                                                       [⋯]█
+ API                   │    Not running yet                                                                           █
+ Notifications      26 │  9109 · Not started                                                                       [⋯]█
  Account               │    Not running yet
-                       │  9109 · Not started                                                                       [⋯]
- + Rent servers        │    Not running yet
- Guide                 │  Show all 40
- Support             2 │
-                       │
-hub.example.test       │  ── Sandbox ───────────────────────────────────────────────────────────────── [Add sandbox] ─
+                       │  Show all 40
+ + Rent servers        │
+ Guide                 │
+ Support             2 │  ── Sandbox ───────────────────────────────────────────────────────────────── [Add sandbox] ─
+                       │  Limits what this program can reach: files, network and resources.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

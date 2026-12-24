@@ -161,6 +161,7 @@
 
 .drawerSection .drawerHead [data-hub-heading] {
   font: var(--t-stat);
+  font-family: var(--font-head); /* as Dialog's title: words, never a look's figure face */
 }
 
 .drawerHead .panelDesc {
@@ -201,6 +202,8 @@
   --sg-fill: transparent;
   --sg-pad: 0px;
   --sg-pane: var(--pane-inset, 0px);
+  --sg-ends: 0px; /* the body's padding stands above the first row and under the last (SettingGroup) */
+  --part-bleed: var(--pad-card); /* a SubSection's band runs to the card's edges (anatomy.module.css) */
 
   min-width: 0;
   padding: var(--sp-4) var(--pad-card) var(--pad-card);
@@ -208,6 +211,8 @@
 
 .flush {
   --sg-pad: var(--pad-card);
+  --sg-ends: var(--sp-3); /* no padding here: the rows keep theirs */
+  --part-bleed: 0px;
 
   /* A table here starts its toolbar and its first column at the head band's own inset (DataTable.module.css). */
   --dt-toolbar-inset: var(--pad-card);
@@ -245,6 +250,11 @@
 /* A flush body that opens with a framed table starts at the head band's rule: no empty band between a section's head
    and its table's toolbar, and the band's rule is the table's top line (never two lines). */
 .panelHead + .flush:has(> [data-table-frame]:first-child, > :first-child > [data-table-frame]:first-child) {
+  margin-block-start: 0;
+}
+
+/* So do steps side by side: their greys start at the rule. */
+.panelHead + .flush:has(> [data-track-across]:first-child) {
   margin-block-start: 0;
 }
 
@@ -447,12 +457,17 @@
   background: var(--hx-bg);
 }
 
+/* On the ground the pane gives its sticky bars (--tabs-sticky-bg, ListDetailPage): the card beside a list, the page's grey
+   on a phone, where the pane is no card. */
 .paneFooter {
   padding-inline: var(--pane-inset);
-  background: var(--hx-card);
+  background: var(--tabs-sticky-bg, var(--hx-card));
 }
 
 .paneBody {
+  /* As ListDetailPage .detailBody: to the pane's edges, on a phone (no pane frame) to the page's. */
+  --part-bleed: var(--pane-page, max(var(--pane-inset), var(--sp-2)));
+
   min-width: 0;
   padding: 0 var(--pane-inset) var(--sp-6);
 }
@@ -615,6 +630,8 @@
   --sg-fill: transparent;
   --sg-pad: 0px;
   --sg-pane: var(--pane-inset, 0px);
+  --sg-ends: 0px;
+  --part-bleed: var(--pad-card);
 
   display: flex;
   flex-direction: column;
@@ -644,6 +661,13 @@
 }
 
 .settingsSectionBody:last-child > [data-table-frame]:last-child {
+  margin-block-end: calc(var(--pad-card) * -1);
+  border-block-end: 0;
+}
+
+/* The same where the table ends the card's last part or its last column of parts. */
+.settingsSectionBody:last-child > :last-child > [data-table-frame]:last-child,
+.settingsSectionBody:last-child > :last-child > :last-child > [data-table-frame]:last-child {
   margin-block-end: calc(var(--pad-card) * -1);
   border-block-end: 0;
 }
@@ -694,6 +718,8 @@
 }
 
 .settingsSectionBody {
+  --form-gap: var(--sp-4); /* published as Stack does, so the parts take it off their own step */
+
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
@@ -842,6 +868,18 @@
   grid-auto-flow: row;
 }
 
+/* DashboardPage `lead`: full-width blocks between the notices and the cards, one under the other, at the grid's gap. */
+.dashLead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-block-end: var(--sp-4);
+}
+
+.dashLead:empty {
+  display: none;
+}
+
 /* Card tone: Panel and Widget `tone`. After the card frame rule, so a tone wins over the frame's own colour at the same
    weight. The colour goes through --card-edge, which the corner edge draws too (CardEdge). */
 .panelWarn {
@@ -897,6 +935,11 @@
   text-decoration: none;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.viewAllWords {
+  padding-block: var(--label-pad);
+  text-box: var(--label-box);
 }
 
 /* View all goes somewhere, so it is link blue, the same blue on hover, underlined on hover 3 px below. */
@@ -976,6 +1019,18 @@
   max-block-size: none;
 }
 
+/* lead: the title a step larger, the description at the end of its line (under it when the card is narrow). */
+.widgetLead .panelTitles {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--sp-4);
+}
+
+.widgetLead .widgetTitle {
+  font: var(--t-card-lead);
+}
+
 /* level: cards that end level beside each other. The head is --card-level-head high; the body holds --card-level-rows
    whole rows (plus its top inset and one line's room) and ends with 12 px under it, with no line of its own, so
    nothing scrolls until one more row comes. */
@@ -1008,6 +1063,61 @@
   padding-block-end: var(--sp-2);
 }
 
+/* Card footprints (footprint.ts): only a Widget with data-footprint, which a theme's arrangement sets; without it none
+   of these rules applies. Span by size class, clamped to the tracks below (xs and s 1, m 2, l and xl 3, full the row);
+   the body takes a fixed height and scrolls inside, except a level body (Realms, Shortcuts), which keeps its own. A
+   footprinted card is as high as its own footprint (align-self: start): a taller card beside it, a level card above
+   all, never stretches it. */
+.widget[data-footprint] {
+  --fp-body: 240px;
+
+  align-self: start;
+}
+
+.widget[data-footprint=m] {
+  --fp-body: 320px;
+
+  grid-column: span 2;
+}
+
+.widget[data-footprint=l],
+.widget[data-footprint=xl],
+.widget[data-footprint=full] {
+  --fp-body: 360px;
+}
+
+.widget[data-footprint=xs],
+.widget[data-footprint=s] {
+  grid-column: span 1;
+}
+
+.widget[data-footprint=l],
+.widget[data-footprint=xl] {
+  grid-column: span 3;
+}
+
+.widget[data-footprint=full] {
+  grid-column: 1 / -1;
+}
+
+.widget[data-footprint] > .widgetBody:not(.levelRows, .levelFill) {
+  flex: none;
+  height: var(--fp-body);
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+
+/* xs: one track, as high as its content up to the cap, and no grid minimum (as `fit`). */
+.widget[data-footprint=xs] {
+  min-block-size: 0;
+}
+
+.widget[data-footprint=xs] > .widgetBody:not(.levelRows, .levelFill) {
+  height: auto;
+  max-height: 152px;
+}
+
 /* A rows body holds one list: each item is a row of the row height with a line under it, and the scroll rests on a row's
    start. (A grid of columns on the list keeps this: the rows are its items.) */
 .levelRows > :is(ul, ol) > li {
@@ -1038,6 +1148,7 @@
 
 .tileFill {
   border-color: color-mix(in srgb, currentcolor 14%, transparent);
+  border-radius: var(--r-card); /* a filled tile: a container's corner, never cut (tokens.css corner roles) */
   background: var(--hx-tile-fill);
 }
 
@@ -1453,6 +1564,28 @@ button.stripBtn:focus-visible {
   inset-block-end: calc(var(--shell-fab-room, 0px) * -1);
   border: var(--bw) solid var(--hx-panel-line);
   border-block-start: 0;
+  border-end-start-radius: var(--r-card);
+  border-end-end-radius: var(--r-card);
+}
+
+/* The footer continues the step's card, so the card's cut corner would stand in the middle of the frame, above the
+   footer's line. While a footer follows, the cards of the step are not cut (CardEdge reads the same token). */
+.flowMain:has(> .flowFooter) > .wizardBody {
+  --card-cut: 0px;
+}
+
+/* One frame of the two: the step's last card (in the step, or in the step's form) is square where the footer goes on,
+   and the footer carries the frame's lower corners. The edge line knows one radius for all corners, so this card draws
+   its own border, as the footer does. */
+.wizardBody:has(+ .flowFooter) > .panel:last-child,
+.wizardBody:has(+ .flowFooter) > :last-child > .panel:last-child {
+  border-color: var(--card-edge);
+  border-radius: var(--r-card) var(--r-card) 0 0;
+}
+
+.wizardBody:has(+ .flowFooter) > .panel:last-child > [data-card-edge],
+.wizardBody:has(+ .flowFooter) > :last-child > .panel:last-child > [data-card-edge] {
+  display: none;
 }
 
 /* The flow's questions close the main column, under the footer (or under the step when a step draws no footer, as
@@ -1659,6 +1792,13 @@ button.stripBtn:focus-visible {
 
   .wizardFooter .wizardBack {
     gap: 0;
+    min-inline-size: var(--touch-min);
+  }
+
+  /* The word is not drawn, so its box takes no width (the button gives it a floor on a touch screen): the arrow stands in
+     the middle. */
+  .wizardFooter .wizardBack > :has(> .wizardBackLabel) {
+    min-inline-size: 0;
   }
 
   .wizardBackLabel {
@@ -1727,6 +1867,56 @@ button.stripBtn:focus-visible {
   button.stripBtn:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);
+  }
+}
+
+/* Card footprints, clamped to the tracks (after every tier rule, so the clamp wins): 2 tracks (< 1180) take l and xl
+   across both; 1 track (< 600) takes every footprint across the row. 3 tracks need none (l and xl span 3). */
+@container content (width < 1180px) {
+  .widget[data-footprint=l],
+  .widget[data-footprint=xl] {
+    grid-column: span 2;
+  }
+}
+
+@container content (width < 600px) {
+  .widget[data-footprint] {
+    grid-column: 1 / -1;
+  }
+
+  /* One track: no row to line up with, so a card is as high as its content, the footprint's height its cap (it scrolls
+     past it), as a card without a footprint. xs keeps its own cap. */
+  .widget[data-footprint]:not([data-footprint=xs]) > .widgetBody:not(.levelRows, .levelFill) {
+    height: auto;
+    max-height: var(--fp-body);
+  }
+}
+
+/* DashboardPage `columns` (a theme's; classes cols1-3, the grid also carries data-columns): at most N tracks; where the
+   content width gives fewer (the rules above), those stay. After every tier and footprint rule, so the cap and its
+   span clamp win: no card spans more tracks than are drawn (a span past them would open an implicit track). `4` is
+   the grid's own most, so it needs no rule. */
+.dashGrid.cols1 {
+  --tracks: 1;
+}
+
+.dashGrid.cols1 .widget {
+  grid-column: 1 / -1;
+}
+
+@container content (width >= 600px) {
+  .dashGrid.cols2 {
+    --tracks: 2;
+  }
+
+  .dashGrid.cols2 .widget:is([data-footprint=l], [data-footprint=xl]) {
+    grid-column: span 2;
+  }
+}
+
+@container content (width >= 1560px) {
+  .dashGrid.cols3 {
+    --tracks: 3;
   }
 }
 

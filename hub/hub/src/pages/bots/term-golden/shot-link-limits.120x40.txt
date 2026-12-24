@@ -1,39 +1,39 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Link settings                                                                        [× Close]
  Computers             │ Browser access, limits and removing the link.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │                                                                                              █
- Email               3 │ ── Browser access ───────────────────────────────────────────────────────────────────────────█
- Domains               │                                                                                              █
- Board                 │ Allow other websites (CORS)     [■ on ]                                                      █
- Demo                  │ CORS: lets a page on another                                                                 █
- Vault                 │ website call the link from a                                                                 █
-                       │ browser.                                                                                     █
-On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
- Schedules             │ ── Limits ───────────────────────────────────────────────────────────────────────────────────█
- Scripts               │                                                                                              █
- Logs                  │ Calls per minute, each key      │ 60                                                         █
- Tunnels               │ 1 to 600                                                                                     █
- Notes                 │                                                                                              █
- AI                    │ Calls per minute, all keys      │ 120                                                        █
- VMs                   │ 1 to 3000                                                                                    █
-                       │                                                                                              █
-                       │ Calls at once, each key         │ 4                                                          █
-                       │ 1 to 16                                                                                      █
-                       │                                                                                              █
-                       │ Calls at once, all keys         │ 8                                                          █
-                       │ 1 to 32                                                                                      █
-Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │ ▸ What do CORS and the limits do?                                                            █
- Keys and tokens       │                                                                                              █
- API                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Notifications      26 │                                                                                              █
- Account               │ Delete link                     [Delete link]                                                █
-                       │ The address stops working and                                                                █
- + Rent servers        │ its keys are removed. The Bot                                                                █
- Guide                 │ stays.                                                                                       █
+▌Bots                  │
+ Email               3 │ ── Browser access ────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │ Allow other websites (CORS)                                                           [■ on ]
+ Demo                  │ CORS: lets a page on another website call the link from a browser.
+ Vault                 │
+                       │
+On atlas ▾             │ ── Limits ────────────────────────────────────────────────────────────────────────────────────
+ Programs              │
+ Schedules             │ Calls per minute, each key                │ 60
+ Scripts               │ 1 to 600
+ Logs                  │
+ Tunnels               │ Calls per minute, all keys                │ 120
+ Notes                 │ 1 to 3000
+ AI    Waiting for you │
+ VMs                   │ Calls at once, each key                   │ 4
+                       │ 1 to 16
+                       │
+                       │ Calls at once, all keys                   │ 8
+                       │ 1 to 32
+                       │
+                       │
+Account                │ ▸ What do CORS and the limits do?
+ Plans & Billing       │
+ Referrals             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │ Delete link                                                                     [Delete link]
+ Notifications      26 │ The address stops working and its keys are removed. The Bot stays.
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                [Cancel]  Save

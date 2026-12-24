@@ -1,21 +1,21 @@
- ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
  Weather lookup  ● Working                                                  [⋯]
  /weather  ·  atlas
-
   Overview   Code   Test   Settings
  ───────────━━━━━━─────────────────────────────────────────────────────────────
- ⧉ copy                                                                       █
+ [copy]                                                                       █
  Script code                                                                  █
  │ // @label Weather lookup                                                   █
    // @description Current weather for a city.                                █
    export default async function (request: Request) {                         █
      const city = new URL(request.url).searchParams.get("city") ??            █
    "Singapore";                                                               █
-     const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?
+     const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?    █
    format=j1`);
      return Response.json(await res.json());
    }
+
 
 
 

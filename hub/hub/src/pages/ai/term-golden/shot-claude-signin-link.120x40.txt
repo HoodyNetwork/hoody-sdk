@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │   Chats   Agents   Automations   Knowledge  ▌Settings
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
@@ -12,29 +12,29 @@
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
  Programs              │
  Schedules             │  Claude Code on this computer
- Scripts               │  Not signed in to Claude Code                                                             ▄
+ Scripts               │  Not signed in to Claude Code                                                             █
  Logs                  │                                                                                           █
  Tunnels               │                                                                                           █
  Notes                 │  Setting up Claude Code                                                                   █
-▌AI                    │  The sign-in command is running in a terminal on the computer. Open the sign-in page, sign█
+▌AI    Waiting for you │  The sign-in command is running in a terminal on the computer. Open the sign-in page, sign█
  VMs                   │  in, then paste the code Claude gives you; Open outside the Hub shows the terminal. This  █
                        │  page sees when you are signed in.                                                        █
                        │
                        │  ▸ Sign-in link
-                       │  [Open sign-in page] ⧉ Copy link
+                       │  [Open sign-in page] [Copy link]
                        │  Paste the code
                        │  ┃
 Account                │  [Send code]
  Plans & Billing       │  [Check again] [Do it myself]
  Referrals             │  ─────────────────────────────────────────────────────────────────────────────────────────
  Keys and tokens       │
- API                   │  Sign-in on other computers      [Copy sign-in…]
- Notifications      26 │  Copy Claude Code's sign-in
- Account               │  from a computer where it works
-                       │  to another computer of this
- + Rent servers        │  realm.
- Guide                 │
- Support             2 │  Settings on other computers     [Copy settings…]
-                       │  Copy Claude Code's settings,
-hub.example.test       │  agents, commands and skills to
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ API                   │  Sign-in on other computers                                               [Copy sign-in…]
+ Notifications      26 │  Copy Claude Code's sign-in from a computer where it works to another
+ Account               │  computer of this realm.
+                       │
+ + Rent servers        │  Settings on other computers                                             [Copy settings…]
+ Guide                 │  Copy Claude Code's settings, agents, commands and skills to another
+ Support             2 │  computer of this realm. Sign-ins and chats are never copied.
+                       │
+hub.example.test       │
+ Typing · Esc leaves the field · Ctrl+K commands

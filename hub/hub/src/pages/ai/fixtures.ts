@@ -10,7 +10,7 @@ import { buyerFixtures } from '@core';
 //   its definition revision read, still reading, read without a revision, and a save answered definition_changed),
 //   catalogue7k (the real chat catalogue's size: 206 providers, 7,078 models, only Hoody Free ready), readyLost (the
 //   ready list fails: nothing can be proven ready; switched to mid-flow, it makes a pick unknown before Confirm).
-import { agent, answers, fixtureAgentKnows, fixtureAgentYolo, fixtureWorld, manyNames, reply, type FixtureRequest } from '@core';
+import { agent, answers, approverFixtures, fixtureAgentApprovalsTaken, fixtureAgentKnows, fixtureAgentYolo, fixtureWorld, manyNames, reply, type FixtureRequest } from '@core';
 import { defineFixtures, type FixtureState, type MutationAnswer, type QueryAnswer, type StateOpen } from '@app/fixtures';
 import { loadCatalogue7k } from '@kit';
 import { agentRules, loopRules, runRules, safetyRules, todoRules, workflowRules } from './autoFixtures';
@@ -30,7 +30,7 @@ import { attachRules } from './parts/fixtures.attach';
 import { urlRules } from './parts/fixtures.url';
 import { shotRules } from './parts/fixtures.shot';
 import { folderRoute, rootRoute } from '../files/fixtures.links';
-import { chatRules, chatWorld, type ChatRuleOpts, type ChatWorld } from './parts/fixtures.chats';
+import { allComputersWorld, chatRules, chatWorld, type ChatRuleOpts, type ChatWorld } from './parts/fixtures.chats';
 import { routes } from './routes';
 import { githubRoutes } from './settings/connections/routes';
 
@@ -301,7 +301,7 @@ function approvalRules() {
 }
 
 /** The core-format rules of the tab's screens and the pane's chat list; `many` gives each Automations list a second page. */
-function tabRules(o: { skills?: SkillOpts; github?: GitHubOpts; many?: boolean; refuse?: 'pause' | 'resume' | 'read'; instructions?: InstructionsOpts; loopsFail?: boolean; chats?: ChatRuleOpts; memory?: MemoryFixtureOpts } = {}) {
+function tabRules(o: { skills?: SkillOpts; github?: GitHubOpts; many?: boolean; refuse?: 'pause' | 'resume' | 'read'; instructions?: InstructionsOpts; loopsFail?: boolean | 'refused'; chats?: ChatRuleOpts; memory?: MemoryFixtureOpts } = {}) {
   const many = { many: o.many };
   // the settings sessions open now, each with its folder: mcpRules opens and closes them, the hooks list reads on them
   const settings: SettingsSessions = new Map();
@@ -320,6 +320,8 @@ function tabRules(o: { skills?: SkillOpts; github?: GitHubOpts; many?: boolean; 
     // An open chat's attachment lease, for the sessions the chat list has.
     // Sessions a fixture fake agent made (a chat started on /ai/new with ?askfx / HUB_ASKFX) hold a keep-alive too, so they can send.
     ...attachRules(() => { const world = new Set(chatWorld().sessions.map((x) => x.id)); return { has: (sid: string) => world.has(sid) || fixtureAgentKnows(sid) }; }),
+    // The right to answer such a chat's approvals (one that asks every time): this page's, or another window's in ?askfx=approvalElsewhere.
+    ...approverFixtures(fixtureAgentKnows, fixtureAgentApprovalsTaken),
     // An open chat's approvals (the composer's chip, Details > Session), as the agent answers them: the mode with its revision,
     // and auto-approve as the fixture fake agent holds it (the chat's own switch writes there). A session no fake agent holds: 404.
     ...approvalRules(),
@@ -531,6 +533,8 @@ export default defineFixtures({
     autoMany: { ...base, rules: tabRules({ many: true }) },
     // The loops listing cannot be read (its error view keeps the FAQ link).
     loopsFailed: { ...base, rules: tabRules({ loopsFail: true }) },
+    // The agent answered the loops listing and refused it: never "did not answer".
+    loopsRefused: { ...base, rules: tabRules({ loopsFail: 'refused' }) },
     githubLost: { ...base, rules: tabRules({ github: { login: 'lost' } }) },
     catalogue7k: {
       ...base,
@@ -553,14 +557,20 @@ export default defineFixtures({
     // The agent on atlas reports its home folder and no chat has run in a folder yet: a new TODO's folder starts on the
     // home folder by its path, and a chat's "Another folder…" lists under it and Browse opens there.
     folderHome: { ...base, rules: tabRules({ chats: { world: { ...chatWorld(), cwds: [], home: '/home/ada' } } }) },
+    // All computers (All realms): borealis and granite hold their own chats in the Acme client realm, one of borealis's
+    // waiting on an approval; opening one reads it on its own computer while the top bar keeps atlas.
+    allComputers: { ...base, rules: tabRules({ chats: { world: allComputersWorld(), computersOnly: fixtureWorld.computers.map((c) => c.name) } }) },
   },
 });
 
 /** Where the terminal page gate draws a state that the chat list does not show (goldens.ts StateOpen): the agents states
- *  on Agents, the home folder in a new TODO's folder field. Both screens are lazy views of the tab: each waits for its
- *  text. */
+ *  on Agents, the home folder in a new TODO's folder field, a loops list that cannot be read on Loops. These screens are
+ *  lazy views of the tab: each waits for its text. */
 export const stateOpens: Readonly<Record<string, StateOpen>> = {
   emptyAgents: { path: '/agents', waitForText: 'No agents are defined here.' },
   agentCreateUnavailable: { path: '/agents', waitForText: 'No agents are defined here.' },
   folderHome: { path: '/auto/todos?new=1', waitForText: 'Home folder (/home/ada)' },
+  loopsFailed: { path: '/auto/loops', waitForText: 'The service is unavailable right now.' },
+  loopsRefused: { path: '/auto/loops', waitForText: 'access settings keep the Hub out' },
+  allComputers: { realm: 'all' },
 };

@@ -1,7 +1,7 @@
 // ComputerPicker order and groups: the shell's current realm first, then the other realms, each under its heading
 // when there is more than one, running computers first in each; failed or unknown-state computers last in a folded
-// "Not running (N)" group that search and the keyboard still reach. One line per row: the state word only when not
-// running, then the place and the realm.
+// "Not running (N)" group that search and the keyboard still reach. One line per row: the name, where it runs, the
+// realm and the state in words.
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
@@ -39,7 +39,9 @@ async function open(props: Parameters<typeof Host>[0] = {}) {
   await userEvent.click(screen.getByRole('button', { name: /Computer$/ }));
   return screen.findByRole('dialog', { name: 'Computer' });
 }
-const names = (list: HTMLElement) => within(list).queryAllByRole('radio').map((r) => r.textContent?.split(' ')[0]);
+// A row's words as they are read: the letter it leads with is decoration (aria-hidden).
+const said = (r: HTMLElement) => (r.textContent ?? '').slice((r.querySelector('[data-monogram]')?.textContent ?? '').length);
+const names = (list: HTMLElement) => within(list).queryAllByRole('radio').map((r) => said(r).split(' ')[0]);
 
 describe('ComputerPicker groups', () => {
   it('puts the current realm first, then the other realms, running computers first in each', async () => {
@@ -59,15 +61,15 @@ describe('ComputerPicker groups', () => {
     expect(names(list)).toEqual(['charlie', 'bravo', 'alpha', 'echo', 'delta', 'foxtrot']);
   });
 
-  it('draws one line per row: the state word only when not running, then the place and the realm', async () => {
+  it('draws one line per row: the name, where it runs, the realm and the state in words, running included', async () => {
     const list = await open();
-    const row = (n: string) => within(list).getAllByRole('radio').find((r) => r.textContent?.startsWith(n))!;
+    const row = (n: string) => within(list).getAllByRole('radio').find((r) => said(r).startsWith(n))!;
     expect(within(row('bravo')).getByText('Stopped')).toBeVisible();
     expect(row('bravo')).toHaveTextContent('Frankfurt · de-1');
     // Under its realm's heading a row draws no realm of its own; it still says it to assistive tech.
     expect(within(row('bravo')).getByText('Personal')).toHaveClass(/srOnly/);
-    // A running row draws no state word; the word is still in the row's text for assistive tech.
-    expect(within(row('charlie')).getByText('Running')).toHaveClass(/srOnly/);
+    expect(within(row('charlie')).getByText('Running')).toBeVisible();
+    expect(within(row('charlie')).getByText('Running')).not.toHaveClass(/srOnly/);
     expect(row('alpha')).toHaveTextContent('Singapore · sg-2');
     expect(within(row('alpha')).getByText('Work')).toHaveClass(/srOnly/);
     // In "Not running" (no realm heading) the row draws its realm chip.
@@ -96,7 +98,7 @@ describe('ComputerPicker groups', () => {
     await userEvent.keyboard('{Enter}');
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await userEvent.keyboard('{ArrowDown}');
-    expect(within(list).getAllByRole('radio').find((r) => r.textContent?.startsWith('delta'))).toHaveFocus();
+    expect(within(list).getAllByRole('radio').find((r) => said(r).startsWith('delta'))).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}[Space]');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });

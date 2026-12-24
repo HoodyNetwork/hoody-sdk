@@ -1,0 +1,95 @@
+/* A purchase's plates: what is bought and what it costs share one look, so the two read as one question. */
+.item,
+.pay {
+  display: grid;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  padding: var(--sp-4);
+  background-color: var(--hx-feature-bg);
+  color: var(--hx-feature-ink);
+  box-shadow: var(--sh-feature-plate);
+  overflow-wrap: anywhere;
+}
+
+.cap {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font: var(--t-small);
+}
+
+.name,
+.name > [data-hub-heading] {
+  margin: 0;
+  color: inherit;
+  font: var(--t-stat);
+  font-family: var(--font-head); /* a name is words, never a look's figure face */
+}
+
+.about,
+.then {
+  color: var(--hx-feature-next);
+  font: var(--t-body);
+}
+
+/* What stands under a title keeps clear of it: the title and its lines never read as one block. */
+.about {
+  padding-block-start: var(--sp-1);
+}
+
+.where {
+  margin: var(--sp-2) 0 0;
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+  font: var(--t-group);
+}
+
+.pay {
+  gap: var(--sp-3);
+}
+
+/* The amount stands at the end of the first line; what it is for has the whole width under it. */
+.now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--sp-4);
+}
+
+.payLabel {
+  font: var(--t-group);
+}
+
+.amount {
+  color: var(--hx-feature-accent);
+  font: var(--t-readout);
+  text-align: end;
+}
+
+.what,
+.then {
+  grid-column: 1 / -1;
+}
+
+.what {
+  padding-block-start: var(--sp-2);
+  font: var(--t-body);
+}
+
+/* The rule stands midway: the plate's gap above it, the same below it. */
+.lines {
+  min-inline-size: 0;
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The way to add what is missing stands a little apart from the line that says how much. */
+.act {
+  padding-block-start: var(--sp-2);
+}
+
+/* The line that leads to what the button waits for: a sentence, so it wraps. */
+button.reason {
+  white-space: normal;
+  text-align: start;
+}

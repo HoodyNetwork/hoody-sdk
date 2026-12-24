@@ -15,7 +15,7 @@
 //   - Refusals are typed and nothing is called: a refused action returns { k: 'refused', code: <the capability reason> }.
 // The host's operations write their key to the journal BEFORE the first request (the ask engine does); this module
 // cannot do that for them, it only refuses to call them while the journal is missing.
-import { can, type Action, type CapFacts, type Capability } from './capability';
+import { can, cardFacts, mainWaits, type Action, type CapFacts, type Capability } from './capability';
 import type { ApproverState } from './approver';
 import type { ShellJobStops } from './shellJobStop';
 import { whyWords } from './why';
@@ -32,6 +32,10 @@ export interface SourceOps {
   check(p: PendingRef): Promise<SendOutcome>;
   /** Reads the conversation again for a turn whose outcome is not known; never sends. Optional. */
   recheckOutcome?(): void;
+  /** Starts the chat's stopped computer, once (ActiveSource.startComputer); sends no message. Optional. */
+  startComputer?(): void;
+  /** Reads the computer and its agent again from the start (ActiveSource.reopen); never sends. Optional. */
+  reopen?(): void;
   /** Row actions. The host re-reads the row at the call and refuses one that is no longer on offer. */
   resend?(p: PendingRef): Promise<SendOutcome>;
   retry?(p: PendingRef, ask?: AskRetryConfirmation): Promise<SendOutcome>;
@@ -42,6 +46,7 @@ export interface SourceOps {
   canDismiss(g: GateRef): number | false;
   /** Optional: a host that cannot fork leaves them out and the active source has no fork. */
   fork?(o?: { turn: number; pin?: number }): Promise<ForkOutcome>;
+  continueOnHoody?(): Promise<ForkOutcome>;
   checkFork?(k1: string): Promise<ForkOutcome>;
   hideFork?(k1: string): Promise<boolean>;
   forks?(): readonly ForkRowView[] | null;
@@ -136,12 +141,18 @@ export function activateSource(deps: ActivationDeps): ActiveSource {
     cache = { base, ready: key, extra, snap };
     return snap;
   };
-  const canNow = (a: Action): Capability => can(a, snapshot().facts);
+  /** `g`: the card a decision or an answer is for. It is judged by that card alone; one no longer there is `no_gate`. */
+  const canNow = (a: Action, g?: GateRef): Capability => {
+    const { facts, gates } = snapshot();
+    if (!g || (a !== 'decide' && a !== 'answer')) return can(a, facts);
+    const card = gates.find((x) => x.ref.id === g.id && x.ref.generation === g.generation);
+    return can(a, card ? cardFacts(facts, card) : { ...facts, gate: 'none' });
+  };
 
-  /** Runs `fn` only when every listed action is allowed right now; the first refusal is the answer. */
-  const guarded = async (actions: readonly Action[], fn: () => Promise<SendOutcome>): Promise<SendOutcome> => {
+  /** Runs `fn` only when every listed action is allowed right now; the first refusal is the answer. `g`: the card it is about. */
+  const guarded = async (actions: readonly Action[], fn: () => Promise<SendOutcome>, g?: GateRef): Promise<SendOutcome> => {
     for (const a of actions) {
-      const c = canNow(a);
+      const c = canNow(a, g);
       if (!c.ok) return { k: 'refused', code: c.reason };
     }
     try { return outcomeOf(await fn()); } catch { return { k: 'unknown' }; }
@@ -170,19 +181,23 @@ export function activateSource(deps: ActivationDeps): ActiveSource {
     send(d, o) {
       // A message while a turn runs is a follow-up; either way the chat must be allowed to take it.
       const f = snapshot().facts;
-      const action: Action = f.turn || f.gate !== 'none' ? 'followUp' : 'send';
+      const action: Action = f.turn || mainWaits(f) ? 'followUp' : 'send';
       const need: Action[] = [action];
       if (d.decline) need.push('answer');
       if (d.images && d.images.length) need.push('attachImages');
       if (o?.autoApproveTurn) need.push('autoApproveTurn');
-      return guarded(need, () => ops.send(d, o));
+      return guarded(need, () => ops.send(d, o), d.decline);
     },
     stop: (scope) => guarded([scope === 'turn' ? 'stopTurn' : 'stopChat'], () => ops.stop(scope)),
-    decide: (g, d) => guarded(['decide'], () => ops.decide(g, d)),
-    answer: (g, a) => guarded(['answer'], () => ops.answer(g, a)),
+    decide: (g, d) => guarded(['decide'], () => ops.decide(g, d), g),
+    answer: (g, a) => guarded(['answer'], () => ops.answer(g, a), g),
     check: (p) => guarded(['check'], () => ops.check(p)),
     // A read only, so no send prerequisite and no unsettled send is needed; a chat that is gone has nothing to read.
     ...(ops.recheckOutcome ? { recheckOutcome: () => { if (snapshot().facts.state !== 'gone') ops.recheckOutcome!(); } } : {}),
+    // The chat's computer, not the chat: no capability or send prerequisite applies (the page offers them only while the source
+    // says the computer cannot serve the chat); a chat that is gone has nothing to start or read.
+    ...(ops.startComputer ? { startComputer: () => { if (snapshot().facts.state !== 'gone') ops.startComputer!(); } } : {}),
+    ...(ops.reopen ? { reopen: () => { if (snapshot().facts.state !== 'gone') ops.reopen!(); } } : {}),
     ...(ops.resend ? { resend: (p: PendingRef) => guarded(['resend'], () => ops.resend!(p)) } : {}),
     ...(ops.retry ? { retry: (p: PendingRef, ask?: AskRetryConfirmation) =>
       guarded(['retry'], () => ask ? ops.retry!(p, confirm => ask(() => guarded(['retry'], confirm))) : ops.retry!(p)) } : {}),
@@ -208,6 +223,7 @@ export function activateSource(deps: ActivationDeps): ActiveSource {
       if (canDismiss(g) === tok) ops.dismissDecision(g, tok);
     },
     ...(ops.fork ? { fork: (o?: { turn: number; pin?: number }) => forked(() => ops.fork!(o)) } : {}),
+    ...(ops.continueOnHoody ? { continueOnHoody: () => forked(() => ops.continueOnHoody!()) } : {}),
     ...(ops.checkFork ? { checkFork: (k1: string) => ops.checkFork!(k1) } : {}),
     ...(ops.hideFork ? { hideFork: (k1: string) => ops.hideFork!(k1) } : {}),
     ...(ops.forks ? { forks: () => ops.forks!() } : {}),

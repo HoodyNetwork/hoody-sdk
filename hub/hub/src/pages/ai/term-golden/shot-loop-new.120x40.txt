@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New loop                                                                             [× Close]
  Computers             │ It repeats a prompt in one chat on atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │ Schedule
  Tunnels               │
  Notes                 │ Every                                           Unit
-▌AI                    │ │ 30                                            │ minutes ▾
+▌AI    Waiting for you │ │ 30                                            │ minutes ▾
  VMs                   │
                        │ [ ] Run once now, then on the timer
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────

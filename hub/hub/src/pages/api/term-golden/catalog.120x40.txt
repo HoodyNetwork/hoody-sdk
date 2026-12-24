@@ -16,7 +16,7 @@ On atlas ▾             │  ┌───────────────�
  Logs                  │  ┌─────────────────────────────────────┐                                                     █
  Tunnels               │  │ Terminal                            │                                                     █
  Notes                 │  │ Run commands with the Hoody CLI     │                                                     █
- AI                    │  └─────────────────────────────────────┘                                                     █
+ AI    Waiting for you │  └─────────────────────────────────────┘                                                     █
  VMs                   │  ┌─────────────────────────────────────┐                                                     █
                        │  │ SDK                                 │                                                     █
                        │  │ Build with TypeScript or JavaScript │                                                     █

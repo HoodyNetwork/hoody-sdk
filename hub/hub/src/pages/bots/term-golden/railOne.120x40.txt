@@ -10,13 +10,13 @@
  Vault                 │
                        │  ▌ C Chief                                                        ● Waiting for you [Answer] ⋯
 On atlas ▾             │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries
- Programs              │       · atlas · Acme client · Model Hoody Free
+ Programs              │       · atlas · Acme client · Model Hoody Free ▂▄___
  Schedules             │      Telegram Slack Discord
  Scripts               │       Public link
  Logs                  │
  Tunnels               │
  Notes                 │  Questions
- AI                    │  ▸ What is a Bot, and where does it run?
+ AI    Waiting for you │  ▸ What is a Bot, and where does it run?
  VMs                   │  ▸ What is the default Bot of a realm?
                        │  ▸ What is a link, and what do keys do?
                        │  ▸ What do Other websites (CORS) and the call limits mean?

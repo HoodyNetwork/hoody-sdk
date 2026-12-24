@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines                             [Use with your agent]   + New VM
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
@@ -6,19 +6,19 @@
  ── VMs ──────────────────────────────────────────────────────────────────────█
  / Search               Filters ▾           8 VMs  [↻ Refresh]  View options ▾█
    Name                    State ↑                     Memory        CPUs     █
-     win11                 ● Stopped                     4 GB           2    ⋯█
-     files-1               ● Stopped                     2 GB           2    ⋯█
-     lab-01                ● Stopped                     1 GB           1    ⋯█
-     lab-02                ● Stopped                     1 GB           1    ⋯█
-     lab-03                ● Stopped                     1 GB           1    ⋯█
-     lab-04                ● Stopped                     1 GB           1    ⋯█
-     lab-05                ● Stopped                     1 GB           1    ⋯
-     lab-06                ● Stopped                     1 GB           1    ⋯
+   win11                   ● Stopped                     4 GB           2    ⋯█
+   files-1                 ● Stopped                     2 GB           2    ⋯█
+   lab-01                  ● Stopped                     1 GB           1    ⋯█
+   lab-02                  ● Stopped                     1 GB           1    ⋯█
+   lab-03                  ● Stopped                     1 GB           1    ⋯█
+   lab-04                  ● Stopped                     1 GB           1    ⋯█
+   lab-05                  ● Stopped                     1 GB           1    ⋯
+   lab-06                  ● Stopped                     1 GB           1    ⋯
  ── This computer ────────────────────────────────────────────────────────────
  VMs need a bare-metal server, with KVM on for the computer.
  ─────────────────────────────────────────────────────────────────────────────
 
- Run VMs on this computer        [■ on ]
+ Run VMs on this computer                                             [■ on ]
  KVM is on for this computer.
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

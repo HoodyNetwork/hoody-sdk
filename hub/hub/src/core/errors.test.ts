@@ -368,12 +368,9 @@ describe('errorInfo keeps the codes the agent and API send', () => {
     }
   });
 
-  // The list holds what a signed-in user can be answered with. A code that only the API's admin routes answer is
-  // not in it, so it reads as no code here (a route that needs one declares it: routes.ts codes).
-  it('keeps no code that only admin routes answer', () => {
-    for (const [status, c] of [[400, 'CHALLENGE_QUERY_INVALID'], [503, 'CHALLENGE_EVIDENCE_UNAVAILABLE'], [404, 'SERVER_PRICING_NOT_FOUND']] as const) {
-      expect(errorInfo({ status, code: c }, { now }).code, c).toBeNull();
-    }
+  // The list holds what a signed-in user can be answered with. Any other code reads as no code here (a route that needs
+  // one declares it: routes.ts codes).
+  it('keeps the codes a signed-in user can be answered with', () => {
     for (const c of ['COMPUTER_EXPIRED', 'RATE_LIMITED', 'NO_PAID_CAPACITY_IN_REGION']) {
       expect(errorInfo({ status: 409, code: c }, { now }).code, c).toBe(c);
     }

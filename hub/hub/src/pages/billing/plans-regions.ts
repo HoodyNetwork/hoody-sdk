@@ -2,18 +2,35 @@
 // each location with whether a server of that plan can be placed there now. Nothing here names a location the API
 // did not list: the plan cards, the Compare plans table and the checkout's Location choice all read this one shape.
 import { type commerceRules, listingRules } from '@core';
+import { cityAndCountry, hubLocale } from '@kit/pure';
 
 /** A location a server is or would be in (the region code; country code and city for display, either may be ''). */
 export type PaidPlace = commerceRules.PaidPlace;
 /** A location of a plan's list, with `available`: a server of that plan can be placed there now. */
 export type PaidRegion = commerceRules.PaidRegion;
 
+/** A country's name in the Hub's language ("Deutschland" in German); its code when that is no country's. */
+function countryHere(code: string): string {
+  try {
+    return new Intl.DisplayNames([hubLocale()], { type: 'region' }).of(code.toUpperCase()) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** A location's two names: its city as the API gives it, and its country in the Hub's language. No city when none is
+ *  named, or when it only repeats its country (the API's "Singapore", whatever the Hub's language calls the country). */
+export function placeParts(p: PaidPlace): { city: string; country: string } {
+  const country = p.country ? countryHere(p.country) : '';
+  const same = (name: string) => p.city.toLowerCase() === name.toLowerCase();
+  return { city: country && (same(country) || same(listingRules.countryName(p.country))) ? '' : p.city, country };
+}
+
 /** A location as the page words it: "Frankfurt, Germany"; the country alone when no city is named (or the city is the
  *  country's own name); the region code when the API names neither. */
 export function placeName(p: PaidPlace): string {
-  const country = p.country ? listingRules.countryName(p.country) : '';
-  const city = p.city;
-  if (city && country) return city.toLowerCase() === country.toLowerCase() ? country : `${city}, ${country}`;
+  const { city, country } = placeParts(p);
+  if (city && country) return cityAndCountry(city, country);
   return city || country || p.region.toUpperCase();
 }
 

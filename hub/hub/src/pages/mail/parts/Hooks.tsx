@@ -2,7 +2,7 @@
 // shown once), and one hook's detail: settings (pause/resume, edit, rotate the secret, delete), Send test (then the
 // delivery is read back until it has an outcome) and the delivery log (server-paged, no bodies).
 import {
-  AnatomySection, Band, Button, Checkbox, CheckboxGroup, ConfirmDialog, DataTable, DetailPage, Drawer, EmptyState, Facts, Link, Notice, Outcome, FormSection, NumberField, RadioGroup, Row, SecretField, Select,
+  AnatomySection, Band, Button, Checkbox, CheckboxGroup, ComputerPicker, ConfirmDialog, DataTable, DetailPage, Drawer, EmptyState, Facts, Link, Notice, Outcome, FormSection, NumberField, PickerField, RadioGroup, Row, SecretField, listedChoice,
   Stack, StatusPill, TablePage, TextButton, TextField, createColumnHelper, formatDateTime, formatNumber, useDataView, useDrawerParam, useGo, statusPillMetrics, useSearchParam, useShellData, useStrings, useWipeOn,
 } from '@kit';
 import { maskAddress } from '@core';
@@ -159,6 +159,8 @@ function TargetFields({ kind, target, setTarget, url, setUrl, computer, setCompu
   const t = useStrings(strings);
   const ctx = useMailCtx();
   const shell = useShellData();
+  // Still loading, or could not be read: never the same as an account without computers.
+  const unlisted = shell.computers.length > 0 ? undefined : shell.computersRead;
   const urlProblem = target === 'external' && url !== '' ? hookUrlProblem(url) : null;
   const oneRealm = !ctx.realmLimited && shell.realmId !== 'all';
   const [askEvery, setAskEvery] = useState(false);
@@ -176,19 +178,25 @@ function TargetFields({ kind, target, setTarget, url, setUrl, computer, setCompu
         hideQuery && maskUrlQuery(url) !== url ? (
           <Stack gap={1}>
             <TextField label={t('hook.url')} value={maskUrlQuery(url)} isReadOnly />
-            <TextButton onPress={() => onShowQuery?.()}>{t('hook.urlShow')}</TextButton>
+            <Row><Button variant="ghost" size="sm" onPress={() => onShowQuery?.()}>{t('hook.urlShow')}</Button></Row>
           </Stack>
         ) : (
           <TextField label={t('hook.url')} value={url} onChange={(v) => setUrl(v.trim())} placeholder={t('hook.placeholder')} errorMessage={urlProblem ? t(`hook.urlProblem.${urlProblem}`) : undefined} />
         )
       ) : (
         <>
-          <Select label={t('hook.computer')} description={shell.computers.length === 0 ? t('hook.noComputers') : t('hook.computerOwn')} value={computer} onChange={(v: string) => setComputer(v)} options={shell.computers.map((c) => ({ value: c.id, label: c.name }))} />
+          <PickerField label={t('hook.computer')} description={shell.computers.length === 0 && !unlisted ? t('hook.noComputers') : t('hook.computerOwn')}>
+            <ComputerPicker
+              label={t('hook.computer')} value={computer} onChange={setComputer}
+              computers={unlisted ? undefined : shell.computers.map((c) => listedChoice(c))}
+              status={unlisted === 'unknown' ? { error: true, onRetry: shell.retryComputers } : undefined}
+            />
+          </PickerField>
           <NumberField label={t('hook.port')} value={port} onChange={setPort} minValue={1} maxValue={65535} />
           {hideQuery && maskUrlQuery(path) !== path ? (
             <Stack gap={1}>
               <TextField label={t('hook.path')} value={maskUrlQuery(path)} isReadOnly />
-              <TextButton onPress={() => onShowQuery?.()}>{t('hook.urlShow')}</TextButton>
+              <Row><Button variant="ghost" size="sm" onPress={() => onShowQuery?.()}>{t('hook.urlShow')}</Button></Row>
             </Stack>
           ) : (
             <TextField label={t('hook.path')} value={path} onChange={setPath} />
@@ -236,13 +244,14 @@ function TargetFields({ kind, target, setTarget, url, setUrl, computer, setCompu
 const targetReady = (target: HookVars['target'], url: string, computer: string | undefined, port: number): boolean =>
   target === 'external' ? url !== '' && hookUrlProblem(url) === null : Boolean(computer) && port > 0;
 /** What a target that is not ready still needs, in the words its field uses: the address's own problem once one is
- *  typed, and no computer at all said as such (never "Choose a computer." with none to choose). */
-const targetNeed = (t: T, target: HookVars['target'], url: string, computers: number): string => {
+ *  typed, and no computer at all said as such (never "Choose a computer." with none to choose). A list still loading or
+ *  not read is not "none" (`read`: the shell's computersRead). */
+const targetNeed = (t: T, target: HookVars['target'], url: string, computers: number, read: string | undefined): string => {
   if (target === 'external') {
     const p = url !== '' ? hookUrlProblem(url) : null;
     return p ? t(`hook.urlProblem.${p}`) : t('need.url');
   }
-  return computers === 0 ? t('hook.noComputers') : t('need.computer');
+  return computers === 0 && !read ? t('hook.noComputers') : t('need.computer');
 };
 
 /** In one realm's view an empty pick would cover every mailbox in every realm, so it needs the explicit choice. */
@@ -286,7 +295,7 @@ function AddHook({ onClose }: { onClose: () => void }) {
   const scope = scopeNeed(t, oneRealm, mbs, everyRealm);
   const ready = targetReady(target, url, computer, port) && scope === undefined;
   // Why Create waits, in words on the drawer (touch has no hover).
-  const why = presendOff ? noSendWords : !targetReady(target, url, computer, port) ? targetNeed(t, target, url, shell.computers.length) : scope;
+  const why = presendOff ? noSendWords : !targetReady(target, url, computer, port) ? targetNeed(t, target, url, shell.computers.length, shell.computersRead) : scope;
   const submit = async () => {
     const r = await add.run({ kind, target, url: target === 'external' ? url : undefined, computer: target === 'computer' ? computer : undefined, port: target === 'computer' ? port : undefined, path: target === 'computer' ? path : undefined, mailboxes: mbs, timeoutMs: timeout, onTimeout });
     if (!tell(t, t('hook.addFailed'), r, () => add.check())) return;
@@ -381,7 +390,7 @@ function EditHook({ h, onClose }: { h: Hook & { readonly targetKind: HookVars['t
   const why = (hookPatchWidens(h, patch) ? hookOff(t, ctx) : hookManageOff(t, ctx)) ?? (held ? t('held.setting') : undefined);
   // What the target or the mailboxes still need, in words on the drawer (touch has no hover).
   const scope = scopeNeed(t, !ctx.realmLimited && shell.realmId !== 'all', mbs, everyRealm);
-  const need = ready ? scope : targetNeed(t, target, url, shell.computers.length);
+  const need = ready ? scope : targetNeed(t, target, url, shell.computers.length, shell.computersRead);
   const save = async () => {
     const r = revive ? await resumeW.run({ id: h.id, state: 'active', patch }) : await setW.run({ id: h.id, patch });
     if (tell(t, t('hook.setFailed'), r, () => (revive ? resumeW : setW).check())) onClose();

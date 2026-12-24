@@ -2,6 +2,7 @@
 // decision waiting for the cross-tab lock, or eight earlier decisions still unsettled; the column draws the
 // engine's reason on the card.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { GateCard, type CardProps, type GateView } from './GateCard';
 import strings from './Conversation.strings.en.json';
@@ -90,7 +91,7 @@ describe('GateCard: Y and N answer only with focus inside the card', () => {
     render(<GateCard {...p} />);
     expect(screen.queryByRole('button', { name: new RegExp(strings['agent.allowOnce']) })).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
-    expect(screen.getByText(strings['agent.continueInAgent'])).toBeTruthy();
+    expect(screen.getByText(strings['agent.onlyStarterNoStop'])).toBeTruthy();
   });
 });
 
@@ -330,12 +331,54 @@ describe('GateCard: keys, arrival focus and the reason field', () => {
     fireEvent.keyDown(allow(), { key: 'n' });
     expect(p.onDecide).toHaveBeenLastCalledWith('deny', undefined);
   });
-  it('arrival focus goes to the first enabled control, never the code block Copy', () => {
-    const p = props({ typing: false, gate: { kind: 'confirm', risk: '', tool: 'bash', params: { command: 'make all' } } });
-    render(<GateCard {...p} />);
-    const active = document.activeElement as HTMLElement;
-    expect(active.closest('figure')).toBeNull();
-    expect(active.textContent).toMatch(new RegExp(strings['agent.allowOnce']));
+  it('"yes, but" typed at an arriving approval decides nothing and reaches no page key; on a button, Y allows', async () => {
+    const p = props({ typing: false });
+    const page: string[] = [];
+    const onPage = (e: KeyboardEvent) => { if (!e.defaultPrevented) page.push(e.key); };
+    window.addEventListener('keydown', onPage);
+    try {
+      render(<GateCard {...p} />);
+      expect(document.activeElement).toBe(screen.getByRole('region', { name: strings['agent.needsApproval'] }));
+      await userEvent.keyboard('yes,but/no?');
+      expect(page).toEqual([]);
+      expect(p.onDecide).not.toHaveBeenCalled();
+      // Tab, Esc and a browser shortcut are not swallowed.
+      await userEvent.keyboard('{Escape}{Control>}k{/Control}');
+      expect(page).toEqual(['Escape', 'Control', 'k']);
+      // Moved to the button on purpose: Y allows.
+      for (let i = 0; i < 6 && document.activeElement !== allow(); i++) await userEvent.tab();
+      expect(document.activeElement).toBe(allow());
+      await userEvent.keyboard('y');
+      expect(p.onDecide).toHaveBeenCalledTimes(1);
+      expect(p.onDecide).toHaveBeenCalledWith('once');
+    } finally { window.removeEventListener('keydown', onPage); }
+  });
+  it('a card that arrives while the person types in a field anywhere leaves the keyboard there', async () => {
+    const p = props({ typing: false });
+    const page = (open: boolean) => <><input aria-label="Search" />{open && <GateCard {...p} />}</>;
+    const { rerender } = render(page(false));
+    const search = screen.getByLabelText<HTMLInputElement>('Search');
+    search.focus();
+    rerender(page(true));
+    expect(document.activeElement).toBe(search);
+    await userEvent.keyboard('yes');
+    expect(search.value).toBe('yes');
+    expect(p.onDecide).not.toHaveBeenCalled();
+  });
+  it('Y and N count only on Allow once and Deny: not on the command\'s Copy, on Add a reason or on any other control of the card', () => {
+    const p = props({ gate: { ...gate, tool: 'bash', params: { command: 'rm -rf build' }, offerSession: true } });
+    const { container } = render(<GateCard {...p} />);
+    const deny = screen.getByRole('button', { name: new RegExp(`^${strings['agent.deny']}`) });
+    const others = Array.from(container.querySelectorAll<HTMLElement>('button, a[href], input')).filter((el) => el !== allow() && el !== deny);
+    expect(others.length).toBeGreaterThan(2);
+    for (const el of others) for (const key of ['y', 'Y', 'n']) fireEvent.keyDown(el, { key });
+    expect(p.onDecide).not.toHaveBeenCalled();
+    fireEvent.keyDown(deny, { key: 'y' });
+    expect(p.onDecide).toHaveBeenCalledWith('once');
+  });
+  it('an arriving question answered in a field puts the keyboard in that field', () => {
+    render(<GateCard {...props({ typing: false, gate: { kind: 'question', risk: '', question: 'Which branch?' } })} />);
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
   });
   it('a person who is typing keeps focus', () => {
     const { rerender } = render(<textarea aria-label="draft" />);

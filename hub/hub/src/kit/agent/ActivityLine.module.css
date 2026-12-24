@@ -1,0 +1,114 @@
+/* ActivityLine: one row of constant height in the host's dock, above the composer, at the column's start edge. Its height is
+   the larger of a compact row and the touch minimum, whatever it says (nothing in flight moves what is around it). The mark
+   has a fixed box (the loader, the icons and a Bot's picture differ in size), the words then the muted facts on one line, cut
+   with an ellipsis, the host's controls at the far end. Words fade in when they change; reduced motion and Performance mode
+   show them at once. Kit tokens only. */
+.line {
+  container: actline / inline-size;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: max(var(--sp-8), var(--btn-h-sm), var(--touch-min));
+  min-inline-size: 0;
+  font: var(--t-body-strong);
+}
+
+/* The busy Hub mark is muted, as in the AI chat's work bar (kit/brandPairs.test.ts place workBar); the host's dock is the
+   card ground. */
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--sp-5);
+  color: var(--hx-muted);
+}
+
+.line:not([data-tone]) .mark {
+  inline-size: 0;
+}
+
+.body {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.words,
+.meta {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The words keep their whole length (cut only when longer than the line); the facts take what is left. */
+.words {
+  flex: none;
+  max-inline-size: 100%;
+}
+
+.meta {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Each fact is cut by itself, at the end of its own direction: cut as one line, a Latin title in an Arabic line would lose
+   its start. The last one gives way first. */
+.fact {
+  display: flex;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+/* So much more that the first one loses nothing at all: a hundredth of a pixel is enough to cut "1 queued". */
+.fact:last-child { flex-shrink: 1000000; }
+
+.fact > bdi {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  flex: none;
+  white-space: pre;
+}
+
+/* The narrowest lines have room for the words only: a fact cut to a few letters says nothing. In the Bot chat a
+   360 px phone still shows a short fact ("1 queued") after the words, a 320 px one does not. */
+@container actline (width < 300px) {
+  .meta { display: none; }
+}
+
+/* A warning's mark (a class, not an attribute selector: the kit purity check and stylelint disagree on quoting one). */
+.markWarn { color: var(--hx-warn); }
+
+/* At the far end, one place whatever the line says; a frameless word ends on the message box's edge (--words-end, Button). */
+.end {
+  --words-end: 1;
+
+  display: flex;
+  flex: none;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade { animation: fade var(--dur-enter) var(--ease-out); }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}

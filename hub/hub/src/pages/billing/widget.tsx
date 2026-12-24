@@ -1,7 +1,7 @@
 // Home widget "Billing": the wallet balance and the paid servers that need money first, in 32 px rows, with View all.
 // A balance or a list that did not load is said to have not loaded (Try again), never shown as 0 or as "no servers".
 // The card's own frame carries "View all", so the body has none. A framed Hub reads nothing here: Billing is a sensitive page and opens in the Hub's own tab.
-import { EmptyState, ErrorState, LinkButton, RowNote, Skeleton, type Tone, When, WidgetList, WidgetRow, WidgetStat, formatRelative, useNow, useStrings } from '@kit';
+import { EmptyState, ErrorState, LinkButton, RowNote, Skeleton, type Tone, When, WidgetList, WidgetRow, WidgetStat, compactFootprint, formatRelative, useCardFootprint, useNow, useStrings } from '@kit';
 import { isFramed } from '@core';
 import { useBalance, useSubs } from './data';
 import { displayHost, usd } from './logic';
@@ -29,11 +29,13 @@ function Body() {
   const now = useNow(true, 60_000);
   const balance = useBalance();
   const subs = useSubs();
+  const compact = compactFootprint(useCardFootprint());
   if (balance.isPending && subs.isPending) return <Skeleton variant="widget" />;
   // Every live row, so two unnamed servers on one plan read apart here as they do in the list; the widget lists the
   // first ones (the same order, read once).
   const everyRow = subs.data ? widgetSubs(subs.data.subs as RawSub[], Infinity, now) : [];
-  const rows = everyRow.slice(0, WIDGET_ROWS);
+  // A theme's xs footprint draws the compact form: the balance and the one server that needs money first (same reads).
+  const rows = everyRow.slice(0, compact ? 1 : WIDGET_ROWS);
   // A refresh that failed leaves the last read on screen: say it is not current, with a way to read again.
   const stale = (balance.isError && !!balance.data) || (subs.isError && !!subs.data);
   const refresh = () => {
@@ -55,7 +57,7 @@ function Body() {
         <ErrorState size="compact" title={t('subs.loadErr')} onRetry={() => void subs.refetch()} />
       ) : rows.length > 0 ? (
         <>
-          <p className={s.section}>{t('widget.servers')}</p>
+          {compact ? null : <p className={s.section}>{t('widget.servers')}</p>}
           <WidgetList label={t('widget.servers')}>
             {rows.map((r) => {
               const needsPill = r.pay !== null || r.tone === 'warn' || r.tone === 'danger';

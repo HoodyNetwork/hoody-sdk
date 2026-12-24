@@ -69,11 +69,8 @@ export const allow: PageAllow = {
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
-  'ui.computerList': {
-    'parts/ShareComputers.tsx': 1,
-  },
   'ui.pageLook': {
-    'parts/keys.module.css': 19,
+    'parts/keys.module.css': 20, // the key's details take the kit pane's own inset and band width (as DetailBody), so they start under the key's name
   },
   'ui.rawControl': {
     'parts/CopyKeyDrawer.tsx': 1,

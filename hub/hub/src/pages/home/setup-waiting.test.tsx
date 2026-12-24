@@ -1,7 +1,7 @@
 // Vitest: Home's setup panel for an account on the list for a free server (setup kind 'waiting': the free-tier status
 // says pool_empty with free_server_waiting true). One explanation: a free server comes by itself and an email says so.
 // The state shows as a live status in words, and one sentence says how long it can take; nothing measures the wait.
-// Its only actions spend the wait (Explore the guide; View paid plans where this session may buy). Nothing claims,
+// Its only actions spend the wait (the Guide; the two paid servers where this session may buy). Nothing claims,
 // retries or checks again, and the panel goes on the first read that shows the free server owned.
 // A test harness drives the window focus the setup read listens to.
 // eslint-disable-next-line no-restricted-imports -- a test harness drives the window focus the read listens to, not page code
@@ -11,6 +11,7 @@ import { act, renderPage, screen, waitFor, within } from '@app/testing';
 import { answers, freeTierRoute, redeemRoute, reply, retrySetupRoute, type FixtureRule } from '@core';
 import page from './page';
 import strings from './strings.en.json';
+import { onboardingStrings } from '../onboarding/fixtures.links';
 import './testWaits';
 
 const gate = vi.hoisted(() => ({ purchase: true, framed: false }));
@@ -39,10 +40,11 @@ afterEach(() => {
 
 const link = (name: string | RegExp) => screen.queryByRole('link', { name });
 const button = (name: string) => screen.queryByRole('button', { name });
-const plansLink = () => link(new RegExp(`^${strings['setup.waiting.plans'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+const plansLink = () => link(onboardingStrings['offer.shared.go']);
+const metalLink = () => link(onboardingStrings['offer.metal.go']);
 
 describe('home: on the list for a free server', () => {
-  it('says it once: title, body, the email line; the Guide leads, paid plans beside it', async () => {
+  it('says it once: title, body, the email line; the Guide, and under them the paid servers with the one accent', async () => {
     await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
     expect(await screen.findByText(strings['setup.waiting.title'])).toBeInTheDocument();
     expect(screen.getByText(strings['setup.waiting.body'])).toBeInTheDocument();
@@ -52,13 +54,17 @@ describe('home: on the list for a free server', () => {
     const plans = plansLink();
     expect(guide).not.toBeNull();
     expect(guide!.getAttribute('href')).toContain('/guide');
-    expect(guide!.getAttribute('data-variant')).toBe('primary');
+    expect(guide!.getAttribute('data-variant')).toBe('secondary');
     expect(plans).not.toBeNull();
-    expect(plans!.getAttribute('href')).toContain('view=plans');
-    expect(plans!.getAttribute('data-variant')).not.toBe('primary');
+    expect(plans!.getAttribute('href')).toContain('/billing');
+    expect(plans!.getAttribute('data-variant')).toBe('primary');
+    expect(metalLink()).not.toBeNull();
+    // Who buys keeps the place in line, and the card says so.
+    expect(screen.getByText(onboardingStrings['plans.notice'])).toBeInTheDocument();
     // One accent on the screen, and one way to the Guide (the fits-together card's link stays out).
     expect(document.querySelectorAll('a[data-variant="primary"], button[data-variant="primary"]')).toHaveLength(1);
-    expect(screen.queryByText(strings['intro.guide'])).toBeNull();
+    // Both are worded "Read the Guide", so it is counted: the panel's own and no second.
+    expect(screen.getAllByText(strings['intro.guide'])).toHaveLength(1);
   });
 
   it('shows the state as a live active milestone in words, with the email line and no-estimate line', async () => {
@@ -87,9 +93,10 @@ describe('home: on the list for a free server', () => {
     await screen.findByText(strings['setup.waiting.title']);
     const card = (document.querySelector('[data-setup="waiting"]') as HTMLElement).closest('section') as HTMLElement;
     expect(card.querySelector('ol, [role="progressbar"], [role="meter"], progress, meter, [aria-valuenow], [aria-busy="true"], time')).toBeNull();
-    const plansPrefix = strings['setup.waiting.plansFrom'].split('{{price}}')[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const withoutPrice = (card.textContent ?? '').replace(new RegExp(`${plansPrefix}[^/]+/mo`, 'g'), '');
-    expect(withoutPrice).not.toMatch(/\d/);
+    // The paid servers aside: their prices and sizes are figures, never a time or a place in line.
+    const said = card.cloneNode(true) as HTMLElement;
+    said.querySelector('[data-offers]')?.remove();
+    expect(said.textContent).not.toMatch(/\d/);
     const art = card.querySelector('[data-wait-art="list"]') as HTMLElement;
     expect(art).not.toBeNull();
     expect(art.getAttribute('aria-hidden')).toBe('true');
@@ -110,19 +117,21 @@ describe('home: on the list for a free server', () => {
     expect(posts).toEqual({ retry: 0, redeem: 0 });
   });
 
-  it('a session that may not buy sees no paid plans; the Guide stays', async () => {
+  it('a session that may not buy plans sees none, only the bare metal it may rent; the Guide stays', async () => {
     gate.purchase = false;
     await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
     await screen.findByText(strings['setup.waiting.title']);
     expect(link(strings['setup.waiting.guide'])).not.toBeNull();
     expect(plansLink()).toBeNull();
+    expect(metalLink()).not.toBeNull();
   });
 
-  it('a framed page sees no paid plans', async () => {
+  it('a framed page sees no paid servers', async () => {
     gate.framed = true;
     await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
     await screen.findByText(strings['setup.waiting.title']);
     expect(plansLink()).toBeNull();
+    expect(metalLink()).toBeNull();
   });
 
   it('a return to the page reads again; once the free server is owned the panel goes (no polling meanwhile)', async () => {

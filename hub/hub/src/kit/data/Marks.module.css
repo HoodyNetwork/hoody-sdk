@@ -61,7 +61,23 @@
   background: var(--hx-ink);
 }
 
+/* NeedsMark: an 8 px accent square (square in every look: --r-mark-square), edged where the accent is pale. */
+.needsMark {
+  display: inline-block;
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border-radius: var(--r-mark-square);
+  background: var(--hx-acc);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-mark-needs-edge);
+}
+
 @media (forced-colors: active) {
+  .needsMark {
+    forced-color-adjust: none;
+    background: canvastext;
+  }
+
   .unreadDot {
     forced-color-adjust: none;
     background: canvastext;

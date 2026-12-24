@@ -2,8 +2,8 @@
 // make an alias.
 // Each keeps its form only while open (nothing is kept after close) and shows the change outcome in
 // its footer; a change whose answer was lost is read back, never sent again.
-import { Band, Button, CodeLine, ComputerMark, ConfirmDialog, Drawer, ErrorState, errorSentence, Facts, Form, FormFooter, type FormFooterProps, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, Select, Row, SettingRow, Stack, SuggestionActions, TextButton, TextField, useErrorInfo, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn } from '@kit';
-import { useCan, useRealms } from '@core';
+import { Band, Button, CodeLine, ConfirmDialog, Drawer, ErrorState, errorSentence, Facts, Form, FormFooter, type FormFooterProps, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, Select, Row, SettingRow, Stack, SuggestionActions, TextButton, TextField, useComputerStateWord, useComputerStateWords, useErrorInfo, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn } from '@kit';
+import { computerShownState, useCan, useRealms } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aliasesBefore, copyOriginUnsaid, keptBefore, pressBefore, pressRealm, readRealmIds, useAccountComputers, useAliases, useComputers, useCopy, useCreateAlias, useHostRealm, useRemoveAlias, useRuntime, useSetRealms, useSetSshKey, useShownRealm, type CopyVars } from '../data';
 import { holdWatch, sameSet, type ShownHold } from './holdWatch';
@@ -14,7 +14,8 @@ import { SSH_KEY_TEXT_MAX, checkSshKey, keySummary, secretLike } from '../ssh-lo
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm, Server } from '../types';
 import { portUrl } from '../urls';
-import { RealmDot } from './Bits';
+import { RealmDot, StatePill } from './Bits';
+import { MachineMark } from './MachineMark';
 import { SshKeyHelp } from './SshKeyHelp';
 import { Held } from './Held';
 import { KIT_PORTS } from './Firewall.logic';
@@ -468,6 +469,7 @@ export function importableRows(rows: readonly Computer[], here: string): Compute
 /** Pick a computer outside the current realm for the realm membership step. */
 export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isOpen: boolean; realms: Realm[] | undefined; /** The computer picked before Back from its realms step. */ initial?: string; onClose: () => void; onPick: (c: Computer) => void }) {
   const t = useStrings(strings);
+  const stateWord = useComputerStateWord();
   const here = useShownRealm();
   const q = useAccountComputers(isOpen);
   const [picked, setPicked] = useState<string[]>([]);
@@ -479,6 +481,7 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
   const rows = useMemo(() => (q.data && !q.isError ? importableRows(q.data.rows, here) : undefined), [q.data, q.isError, here]);
+  const stateWords = useComputerStateWords((rows ?? []).map(computerShownState));
   const nameOf = (id: string) => realms?.find((r) => r.id === id)?.name;
   // The reason line and Next's description speak only of a list that answered and has rows: while it loads, failed or
   // is empty the body says so (its skeleton, Retry or empty line), and Next is plainly off.
@@ -514,9 +517,11 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
               return {
                 id: c.id,
                 label: c.name,
-                lead: <ComputerMark color={c.color} />,
+                lead: <MachineMark item={c} />,
                 facts: (c.realm_ids ?? []).length === 0 ? t('importd.inNone') : named.length > 0 ? t('importd.in', { realms: named.join(', ') }) : undefined,
-                figures: [t(`state.${bucket(c.status)}`)],
+                aside: <StatePill computer={c} columnLabels={stateWords} />,
+                // The state drawn at the row's end, for the search and for a screen reader in the terminal.
+                keywords: [stateWord(computerShownState(c))],
               };
             })}
             value={picked}

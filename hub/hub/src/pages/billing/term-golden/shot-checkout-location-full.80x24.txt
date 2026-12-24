@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
  Plus · $10.00 / month
  ──────────────────────────────────────────────────────────────────────────────
+   You buy                                                                    █
+   Plus                                                                       █
+   You’re adding a separate server. Your free server Vivid Hawk stays as it   █
+   is.                                                                        █
                                                                               █
-   Your purchase                                                 Charged now  █
-   Plus                                                          $10.00       █
-   You’re adding a separate server.                                           █
-                                                                              █
-   Your free server                                                           █
-   Vivid Hawk                                                                 █
-    stays as it is.                                                           █
-                                                                              █
-                                                                              █
- Location                                                                     █
- │ Automatic (best available) ▾                                               █
+ Where should your server be?                                                 █
+ The location can't be changed later.                                         █
+ (•) Automatic                                                                █
+ ( ) DE Frankfurt, Germany (unavailable)                                  Full█
+ ( ) FI Helsinki, Finland (unavailable)                                   Full█
+ ( ) SG Singapore (unavailable)                                           Full█
+ ( ) US New York, United States (unavailable)                             Full█
  No location has room right now. A purchase may be refused.                   █
                                                                               █
- Charged now                                                            $10.00
- Wallet balance                                                         $42.50
+   You pay now                                                        $10.00
+   Plus
+   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
 
- ▸ What you get
-
+   Wallet balance now                                                 $42.50
  ──────────────────────────────────────────────────────────────────────────────
- Tick the box to agree to the terms first.         [Cancel]   Confirm purchase
+ Tick the box to agree to the terms first.      [Cancel]   Buy Plus for $10.00

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Addresses
+ Computers             │     Mail                │ ada@hoody.email
+ Files                 │  ▌@ Addresses           │ ◷ This change may have gone through.  [Check again]  [Stop tracking]
+ Bots                  │     Domains             │  Name and signature   AI filter   Auto-reply   Sharing    3 ›
+▌Email               3 │     Forwarding          │ ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────
+ Domains               │     Webhooks            │ ── Name and signature ─────────────────────────────────────────────█
+ Board                 │     Senders             │ Display name                                                       █
+ Demo                  │     Usage               │ │ Ada Lovelace                                                     █
+ Vault                 │                         │ The name people see next to your address.                          █
+                       │   Inboxes               │ Signature                                                          █
+On atlas ▾             │   A ada@hoody.email  2  │ │ Ada                                                              █
+ Programs              │   A work@ada.hoody.… 1  │   Sent from Hoody                                                  █
+ Schedules             │   O orders@hoodymail.…  │                                                                    █
+ Scripts               │                         │                                                                    ▀
+ Logs                  │                         │ ───────────────────────────────────────────────────────────────────
+ Tunnels               │                         │
+ Notes                 │                         │ Plus addressing                                            [■ on ]
+ AI    Waiting for you │                         │ Add +anything before the @ (you+shop@…) and the email
+ VMs                   │                         │ still reaches you, tagged so you can filter it.
+                       │                         │
+                       │                         │ ◷ May have gone through                                Check again
+                       │                         │
+                       │                         │
+                       │                         │ ── AI filter ──────────────────────────────────────────────────────
+                       │                         │ AI checks email by your rules. Uses AI credit.
+Account                │                         │ Model
+ Plans & Billing       │                         │ │ Choose a model ▾
+ Referrals             │                         │ Pick a model first.
+ Keys and tokens       │                         │ ───────────────────────────────────────────────────────────────────
+ API                   │                         │
+ Notifications      26 │                         │ Check new email                                            [□ off]
+ Account               │                         │ Apply the rules below when mail arrives.
+                       │                         │                        ┌────────────────────────────────────── F6 ─┐
+ + Rent servers        │                         │ Rules for new email (un│ ◷ This may have gone through    × Dismiss │
+ Guide                 │                         │ │                      │ It may have gone through. Check before    │
+ Support             2 │                         │                        │ you try again.                            │
+                       │                         │                        │ Details  [Check again]                    │
+hub.example.test       │                         │                        └───────────────────────────────────────────┘
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

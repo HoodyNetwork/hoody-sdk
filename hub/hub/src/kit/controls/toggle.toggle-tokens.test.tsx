@@ -74,7 +74,9 @@ describe('the look', () => {
     expect(o?.get('gap')).toBe('var(--tog-gap)');
     expect(o?.get('border')).toBe('var(--bw) solid transparent');
     expect(o?.get('background')).toBe('transparent');
-    expect(o?.get('border-radius')).toBe('var(--r-0)');
+    // The track's corner less the inset (the track's --segment-inner-r): square in the default look, concentric in a
+    // look that rounds the track (kit/corners.conformance.test.tsx).
+    expect(o?.get('border-radius')).toBe('var(--segment-inner-r)');
     expect(o?.get('color')).toBe('var(--hx-tog-text)');
     expect(o?.get('font-family')).toBe('var(--font-text)');
     expect(o?.get('font-size')).toBe('var(--fs-md)');

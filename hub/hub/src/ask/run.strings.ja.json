@@ -1,0 +1,18 @@
+{
+  "run.on": "ワークフロー {{name}} を実行中です",
+  "run.step": "ワークフロー {{name}} · {{step}}",
+  "run.stepOf": "ワークフロー {{name}} · ステップ {{n}}/{{total}}: {{step}}",
+  "run.completed": "ワークフロー {{name}} が完了しました",
+  "run.completedIn": "ワークフロー {{name}} が {{time}} で完了しました",
+  "run.failed": "ワークフロー {{name}} が失敗しました",
+  "run.failedAfter": "ワークフロー {{name}} が {{time}} 後に失敗しました",
+  "run.cancelled": "ワークフロー {{name}} が停止されました",
+  "run.cancelledAfter": "ワークフロー {{name}} が {{time}} 後に停止されました",
+  "run.ended": "ワークフロー {{name}} はもう実行されていません",
+  "run.now": "{{name}} を実行中",
+  "run.nowOf": "{{name}} を実行中、ステップ {{n}}/{{total}}",
+  "run.open": "実行を開く",
+  "run.output": "出力",
+  "flow.saved": "ワークフロー {{name}} を保存しました",
+  "flow.open": "ワークフローを開く"
+}

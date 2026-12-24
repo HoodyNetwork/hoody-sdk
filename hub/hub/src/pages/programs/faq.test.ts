@@ -116,13 +116,14 @@ describe('programs pageFaq', () => {
     expect(byId.ownDomain.a).not.toContain('Your domain points to');
   });
 
-  it('the ports answers use the words the tab shows: the Web and Other kinds, "No web address", Create alias, the Hoody kit tag', () => {
+  it('the ports answers use the words the tab shows: the Web and Other kinds, "No web address", Create alias, the Hoody Kit tag', () => {
     for (const k of ['pa.ports.kind.web', 'pa.ports.kind.other'] as const) expect(byId.whichPorts.a).toContain(`- ${strings[k]}: `);
     expect(byId.whichPorts.a).toContain(`"${strings['pa.ports.noAddress']}"`);
     expect(byId.makeAlias.a).toContain(strings['pa.ports.alias']);
     expect(byId.makeAlias.a).toContain(`${strings['pa.ports.kind.web']} port`);
     // The alias form is on Computers; a page test may not read another page's strings, so its two labels are written out here.
-    expect(byId.makeAlias.a).toContain('Choose Make alias.');
+    expect(byId.makeAlias.a).toContain('3. Choose Create alias.');
+    expect(byId.makeAlias.a).not.toContain('Make alias');
     expect(byId.hoodyPorts.a).toContain(`${strings['pa.ports.kit']} tag`);
     expect(byId.whoCanOpen.a).toContain('Permissions tab');
   });

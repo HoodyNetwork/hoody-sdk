@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Connect a device to atlas                                                            [× Close]
  Computers             │ Run a tunnel on your phone, laptop, or server to share an app through
  Files                 │ atlas.
@@ -16,7 +16,7 @@ On atlas ▾             │     │     address.                             �
  Logs                  │  2  ┌────────────────────────────────────────────────────────────────────────────────────────┐
 ▌Tunnels               │     │ On your device                                                                         │
  Notes                 │     │                                                                                        │
- AI                    │     │ Host                                        Port                                       │
+ AI    Waiting for you │     │ Host                                        Port                                       │
  VMs                   │     │ │ ________________________________________  ┃ 0                                        │
                        │     │ Leave blank to use the device running the   ✗ Use a port from 1 to 65535.              │
                        │     │ tunnel.                                                                                │
@@ -31,9 +31,9 @@ Account                │     Fix the fields above to see the command.
  API                   │  4  Online at its web address
  Notifications      26 │     Its address shows in the list when it connects.
  Account               │
-                       │     Anyone with the address can open it, unless this computer's  ·
+                       │     Anyone with the address can open it, unless this computer's       [Access settings] [Keys]
  + Rent servers        │     access settings say otherwise.
- Guide                 │     Access settings · Keys
+ Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]

@@ -78,7 +78,9 @@
 
 .triggerText {
   overflow: hidden;
+  padding-block: var(--label-pad);
   text-overflow: ellipsis;
+  text-box: var(--label-box);
   white-space: nowrap;
 }
 
@@ -111,24 +113,14 @@
   margin-inline-end: calc(var(--gap-dot) - var(--sp-2));
 }
 
-.live {
-  flex: none;
-  inline-size: var(--gap-dot);
-  block-size: var(--gap-dot);
-  border-radius: var(--r-round);
-  background: var(--hx-muted);
-}
-
-.liveOn {
-  background: var(--hx-ok);
-}
-
 /* The phone shares the bar with the avatar and resources, so its chip keeps the state dot. */
 @container topbar (width >= 960px) {
   .stateText {
     overflow: hidden;
+    padding-block: var(--label-pad);
+    line-height: var(--lh-tight); /* room for the tail of a g inside the cut */
     text-overflow: ellipsis;
-    max-inline-size: 16ch;
+    text-box: var(--label-box);
   }
 }
 
@@ -145,7 +137,7 @@
   max-height: 420px;
   overflow: auto;
   border: var(--bw) solid var(--pop-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2); /* a floating shell's corner (tokens.css corner roles) */
   background: var(--pop-bg);
   box-shadow: var(--sh-pop);
   z-index: var(--z-popover);
@@ -214,9 +206,10 @@
   font: var(--t-small);
 }
 
+/* The state's word stays whole on one line, right after its dot; the name and the place beside it wrap. */
 .running {
-  max-inline-size: 36%;
-  text-align: end;
+  flex: none;
+  text-align: start;
 }
 
 .running:last-child {
@@ -354,16 +347,23 @@
   outline: none;
 }
 
+/* One letter: its line is as high as the tile, trimmed to the capital and padded back (base.css --label-box), so the
+   letter stands on the tile's middle. */
 .avatar {
-  display: grid;
-  place-items: center;
-  width: var(--sp-6); /* 24 x 24 */
-  height: var(--sp-6);
+  --avatar: var(--sp-6); /* 24 x 24 */
+
+  display: block;
+  inline-size: var(--avatar);
+  block-size: var(--avatar);
+  padding-block: var(--label-pad);
   background: var(--hx-ink);
   color: var(--hx-on-ink);
   font-family: var(--font-text);
   font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
+  line-height: var(--avatar);
+  text-align: center;
+  text-box: var(--label-box);
 }
 
 .accountHead {
@@ -384,9 +384,9 @@
 }
 
 .accountHeadItem .avatar {
+  --avatar: var(--sp-8);
+
   grid-row: 1 / span 2;
-  inline-size: var(--sp-8);
-  block-size: var(--sp-8);
 }
 
 .accountHeadItem .itemSub {
@@ -568,8 +568,20 @@
   }
 }
 
-@container topbar (width < 360px) {
+/* On a phone the name needs the flag's room; the sheet the chip opens says the place. */
+@container topbar (width < 480px) {
   .phoneChip .flag {
     display: none;
+  }
+}
+
+/* On the narrowest phones the letter gives its place to the name: only its colour mark stays, in the row. */
+@container topbar (width < 360px) {
+  .chipLetter > [data-monogram] {
+    display: none;
+  }
+
+  .chipLetter > :not([data-monogram]) {
+    position: static;
   }
 }

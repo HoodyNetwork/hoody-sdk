@@ -11,30 +11,30 @@
                        │  │   $120.00                                 │  │ T Tokyo Workshop                          │█
 On atlas ▾             │  │                                           │  │   Rental ends Nov 14, 2026                │█
  Programs              │  │                                           │  │                                           │█
- Schedules             │  │   Use your balance for servers and        │  │ Manage servers and renewals               │█
- Scripts               │  │   renewals.                               │  └───────────────────────────────────────────┘█
- Logs                  │  │   Review AI usage Reservation history     │                                               █
- Tunnels               │  └───────────────────────────────────────────┘                                               █
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │  Your servers                                                                                █
-                       │  Dedicated servers can renew from your wallet. We never charge your card.                    █
-                       │  What happens when auto-renew is off                                                         █
+ Schedules             │  │   Pays for servers and domains. Bonus     │  │ Manage servers and renewals               │█
+ Scripts               │  │   and Referral credit normally pay for    │  │                                           │█
+ Logs                  │  │   servers only.                           │  │                                           │█
+ Tunnels               │  │   Review AI usage Your reservations       │  │                                           │█
+ Notes                 │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
+ AI    Waiting for you │                                                                                              █
+ VMs                   │                                                                                              █
+                       │  Your servers                                                                                █
+                       │  With auto-renew on, a bare-metal server renews from your wallet, never your card. If it is  █
+                       │  off or the balance is too low, the rental ends unless you extend it.                        █
+                       │  How to cancel a server                                                                      █
                        │                                                                                              █
-                       │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
-                       │                                                                                              █
-                       │    JP Tokyo Workshop                                            ● Active [Accept new price] ⋯█
-Account                │    Dedicated server (bare metal) · Tokyo · Rental ends Nov 14, 2026 · $39.00 every 30 days   ▀
-▌Plans & Billing       │     · [■ on ] Auto-renew on
- Referrals             │     · The renewal price went up. Accept the new price to keep renewing from your wallet.
- Keys and tokens       │
- API                   │
+                       │  / Search                   Filters ▾                                   1 server  [↻ Refresh]▀
+Account                │
+▌Plans & Billing       │    JP Tokyo Workshop                                            ● Active [Accept new price] ⋯
+ Referrals             │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · $39.00 every 30 days
+ Keys and tokens       │     · [■ on ] Auto-renew on
+ API                   │     · The renewal price went up. Accept the new price to keep renewing from your wallet.
  Notifications      26 │
- Account               │  AI usage & limits
-                       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- + Rent servers        │
- Guide                 │                                                         1 server  [↻ Refresh]  View options ▾
+ Account               │
+                       │
+ + Rent servers        │  AI usage & limits
+ Guide                 │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
  Support             2 │
-                       │    T Tokyo Workshop · Dedicated server
-hub.example.test       │    Can't read this server right now. Try again in a minute.
+                       │                                                         1 server  [↻ Refresh]  View options ▾
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

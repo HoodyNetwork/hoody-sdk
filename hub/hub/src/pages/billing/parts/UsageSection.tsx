@@ -107,10 +107,10 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
     }
     if (r.bareNext && market) {
       return (
-        // Reads 'Get more AI' like the plan suggestion, so it fits the action column; the name says where it leads
+        // Short like the plan suggestion's 'See plans', so it fits the action column; the name also says what for
         // (label in name: the drawn words open it).
-        <Button size="sm" onPress={market.open} aria-label={t('aiu.bare')}>
-          {t('aiu.more')}
+        <Button size="sm" onPress={market.open} aria-label={t('aiu.bareNamed')}>
+          {t('aiu.bare')}
         </Button>
       );
     }

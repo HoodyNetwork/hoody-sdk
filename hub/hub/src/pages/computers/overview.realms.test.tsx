@@ -149,7 +149,7 @@ describe('Overview: sections', () => {
     const sw = within(status).getByRole('switch', { name: strings['usage.show'] });
     expect(sw.closest('header')).toBeNull();
     expect(within(status).getByText(strings['usage.off'])).toBeInTheDocument();
-    expect(within(status).getByText(interpolate(strings['usage.shared'], { server: 'Swift Otter' }))).toBeVisible();
+    expect(within(status).getByText(strings['create.dedicatedHelp'])).toBeVisible();
   }, 40000);
 
   it('the other pages are rows of "On <name>" after Open on, with counts for the tabs; never a loose "Also:" line', async () => {
@@ -161,11 +161,12 @@ describe('Overview: sections', () => {
     const uses = screen.getByRole('heading', { name: interpolate(strings['uses.title'], { name: 'atlas' }) }).closest('section') as HTMLElement;
     expect(uses.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // atlas keeps 1 address of its own (its list row): the row says so. A computer row carries no snapshot count, so
-    // the Backups row points at the tab's list.
-    const backups = within(nav).getAllByRole('link', { name: strings['on.seeList'] }).find((l) => (l.getAttribute('href') ?? '').includes('tab=backups'));
-    expect(backups).toBeDefined();
+    // Backups has no row here: its tab stands above.
+    expect(within(nav).getAllByRole('link').filter((l) => (l.getAttribute('href') ?? '').includes('tab=backups'))).toHaveLength(0);
+    expect(screen.getByRole('tab', { name: strings['tab.backups'] })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: interpolate(strings['on.addresses.count_one'], { count: 1 }) }).getAttribute('href') ?? '').toContain('tab=ports');
-    expect(within(nav).getByRole('link', { name: strings['on.files'] })).toBeInTheDocument();
+    // Every other page of this computer is one press away, in one line.
+    for (const id of ['files', 'schedules', 'logs', 'bots', 'board', 'keys'] as const) expect(within(nav).getByRole('link', { name: strings[`goto.${id}`] })).toBeInTheDocument();
   }, 40000);
 
   it('on the current computer the section says nothing about making it current', async () => {

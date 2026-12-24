@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  sqlite-web  ● Check needed                                   + Launch an app █
-                                                                              █
  │ ◷ Opening sqlite-web may have gone through                                 █
  │   The computer did not confirm. Check before you open it again, so a       █
  │   second copy is not started.                                              █
  │   [Check again]                                                            █
                                                                               █
- Opens in                                                                  Web█
- ─────────────────────────────────────────────────────────────────────────────█
- Where                                                          Terminal 15009█
- ─────────────────────────────────────────────────────────────────────────────█
- Started                                                         3 minutes ago█
- ─────────────────────────────────────────────────────────────────────────────
- Source                                                                   pkgx
- ─────────────────────────────────────────────────────────────────────────────
- Variables                                                  DB_PATH, READ_ONLY
- ─────────────────────────────────────────────────────────────────────────────
- Handle                                                      a7b8…a7b8  ⧉ copy
- ─────────────────────────────────────────────────────────────────────────────
+ Opens in   Web                                                               █
+ Where      Terminal 15009                                                    █
+ Started    3 minutes ago                                                     █
+ Source     pkgx                                                              █
+ Variables  DB_PATH, READ_ONLY                                                █
+ Handle     a7b8…a7b8  [copy]                                                 █
+                                                                              █
+                                                                       [copy] █
+  $ sqlite_web data.db                                                        █
+                                                                              █
+ ── Stop or remove ───────────────────────────────────────────────────────────▀
 
-                                                                       ⧉ copy
+ Stop sqlite-web                                                     [■ Stop]
+ It closes the app and anything unsaved in it. You can open it
+ again later.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -30,6 +30,7 @@ function engineOf(s: Snapshot) {
   let cur = s;
   const subs = new Set<() => void>();
   return {
+    slot: { computer: 'c0a71500000000000000a1b2' },
     getSnapshot: () => cur,
     subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
     put(n: Snapshot) { cur = n; for (const f of [...subs]) f(); },

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents   Automations  ▌Knowledge   Settings                          █
   Skills   Instructions  ▌Memory                                               █
  Memory                                                                        █
@@ -9,16 +9,16 @@
  │ i Realm Personal · Choosing this realm's  Use this computer   Hide details  █
  │   memory host… · memory on                                                  █
                                                                                █
-   ── Memory on or off ─────────────────────────────────────────────────────   █
+   ─────────────────────────────────────────────────────────────────────────   █
                                                                                █
-   Agents remember what they       [■ on ]                                     █
-   learn in realm Personal                                                     █
-   Turns memory on or off for                                                  █
-   every agent in realm Personal                                               █
-   on atlas. What is stored
-   stays.
+   Agents remember what they learn in realm Personal                [■ on ]    █
+   Turns memory on or off for every agent in realm Personal on                 █
+   atlas. What is stored stays.                                                █
+                                                                               █
+                                                                               █
+                                                                               █
+   Memory hosts                                                                █
+   State      Choosing a memory host
+   Computers  atlas · this computer
 
-
-
-   Memory hosts
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

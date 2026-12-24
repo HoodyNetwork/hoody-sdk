@@ -8,8 +8,11 @@ export function Preview({ name, computer, replies, link }: { name: string; compu
   const t = useStrings(strings);
   return (
     <div className={s.preview} aria-hidden="true">
-      <svg viewBox="0 0 64 64" className={s.mark} aria-hidden="true">
-        <path fill="currentColor" fillRule="evenodd" d="M0 0h64v52L52 64H0z M29 10h6v6h-2v5h12l5 5v16l-5 5H31l-8 7v-7h-4l-5-5V26l5-5h12v-5h-2zM8 30h4v9H8zm44 0h4v9h-4z M23 27h18l3 3v8l-3 3H23l-3-3v-8z M25 31h4v6h-4zm10 0h4v6h-4z" />
+      {/* Hoody's own Bot: the yellow "b" of the website's Bot block, its pixels drawn six units wide, on the black plate.
+          The same in light and dark, whatever the highlight. */}
+      <svg viewBox="0 0 64 64" className={s.mark} aria-hidden="true" shapeRendering="crispEdges">
+        <path fill="var(--hx-verdict-bg)" d="M0 0h64v64H0z" />
+        <path fill="var(--hx-brand-yellow)" fillRule="evenodd" d="M14 11h12v12h18v6h6v18h-6v6H14zm12 24v6h12v-6z" />
       </svg>
       <div className={s.details}>
         <Stack gap={1}>

@@ -16,8 +16,8 @@ describe('the Bare metal band', () => {
   it('names the cheapest 30-day rental and pillars, and its one button opens the Bare metal view', async () => {
     const { router } = await renderPage(page, { state: 'plans-live', path: '/billing' });
     const b = await band();
-    expect(from).not.toBe('');
-    await waitFor(() => expect(within(b).getByText(from)).toBeVisible());
+    expect(from).toBe('$29.90'); // with its cents, never "$30"
+    await waitFor(() => expect(within(b).getByText(strings['buy.perMonthShort'].replace('{{price}}', from))).toBeVisible());
     expect(within(b).getByText(strings['bare.from'])).toBeVisible();
     for (const k of ['bare.privacy', 'bare.security', 'bare.own', 'bare.where'] as const) expect(within(b).getByText(strings[k])).toBeVisible();
     // The band is the tab's one way to the market: the section's own "Browse the market" is gone.

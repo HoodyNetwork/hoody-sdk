@@ -55,7 +55,8 @@ describe('programs: Logs through the Logs page link', () => {
     link.current = { kind: 'hub', href: '/logs' };
     const { router } = await renderPage(page, { path: '/programs?sel=prog%3A1' });
     await userEvent.click(await inspectorLogs());
-    const want = new URL(logsLinkFor({ computer: `atlas.${atlas.id.slice(-4)}`, program: '1' }), 'http://x');
+    // The link names one computer for certain (core computerSel: the id's last 12).
+    const want = new URL(logsLinkFor({ computer: `atlas.${atlas.id.slice(-12)}`, program: '1' }), 'http://x');
     await waitFor(() => expect(router.state.location.pathname).toBe(want.pathname));
     expect(router.state.location.href).toBe(want.pathname + want.search);
   });

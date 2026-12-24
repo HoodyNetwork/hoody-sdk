@@ -65,5 +65,19 @@
   "provided.reason.paused": "一時停止中",
   "provided.reason.retired": "提供終了",
   "provided.reason.unavailable": "ここでは利用できません",
-  "provided.reason.other": "利用できません"
+  "provided.reason.other": "利用できません",
+  "tip.pending_proof": "このドメインの所有を証明するDNSレコードが、まだHoodyで見つかっていません。",
+  "tip.verified": "所有権は確認済みですが、メールの設定はまだ完了していません。",
+  "tip.active": "このドメインでメールに必要なDNSレコードはすべて見つかっています。",
+  "tip.failing": "DNSレコードの前回の確認に失敗しました。メールが届かなくなる可能性があります。",
+  "tip.review": "Hoodyサポートがこのドメインを審査しています。現在、操作は不要です。",
+  "tip.lost": "ほかの人がこのドメインの所有を証明したため、このドメインのアドレスは廃止されました。",
+  "tip.suspended": "Hoodyサポートがこのドメインを一時停止しました。現在、このドメインのアドレスではメールの送受信ができません。",
+  "tip.other": "Hubはこのドメインの現在の状態を認識できません。",
+  "reduced.proveTitle": "ドメインの確認",
+  "reduced.title": "ドメイン設定の詳細",
+  "reduced.prove": "DNSレコードを追加すると、{{domain}} があなたのものだと証明できます。手順とレコードは、1つのレルムではなくアカウント全体でログインすると表示されます。",
+  "reduced.where": "このログインは1つのレルムだけが対象です。このドメインの設定手順とDNSレコードは、アカウント全体でログインすると表示されます。",
+  "reduced.proveAll": "DNSレコードを追加すると、{{domain}} があなたのものだと証明できます。手順とレコードは「すべてのレルム」で確認できます。",
+  "reduced.whereAll": "この表示は1つのレルムだけです。このドメインの設定手順とDNSレコードは「すべてのレルム」で確認できます。"
 }

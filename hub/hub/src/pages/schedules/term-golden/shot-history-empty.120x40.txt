@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB            Schedules                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Schedules  Esc
- Computers             │  Nightly backup  ✓ Worked                                                                 [⋯]█
- Files                 │  Command                                                                                     █
- Bots                  │                                                                                              █
- Email               3 │  Schedule                                                                  Every day at 02:00█
- Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Board                 │                                                                                              █
- Demo                  │  Status                          [■ on ]                                                     █
- Vault                 │                                                                                              █
-                       │                                                                                              █
-On atlas ▾             │  Next 5 runs                                                                                 █
- Programs              │  Times are in the computer's time zone.                                                      █
-▌Schedules             │                                                                                              █
- Scripts               │  in 9 hours                                                                             02:00█
- Logs                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Tunnels               │  in 2 days                                                                      Oct 25, 02:00█
- Notes                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
- AI                    │  in 3 days                                                                      Oct 26, 02:00█
- VMs                   │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  in 4 days                                                                      Oct 27, 02:00█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  in 5 days                                                                      Oct 28, 02:00█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                              █
-                       │                                                                                              █
-Account                │  History                                                                                     █
- Plans & Billing       │  Times are in the computer's time zone.                                                      █
- Referrals             │                                                                                              █
- Keys and tokens       │  No runs yet.                                                                                █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │  Advanced                                                                                    █
-                       │  The saved command, with the secrets we recognise hidden.                                    █
- + Rent servers        │                                                                                              █
- Guide                 │  Cron expression                                                             0 2 * * * ⧉ copy
- Support             2 │                                                                            Every day at 02:00
+ Computers             │  Nightly backup  ✓ Worked                                                                  [⋯]
+ Files                 │  Command
+ Bots                  │
+ Email               3 │  Schedule  Every day at 02:00
+ Domains               │
+ Board                 │  Status                                       [■ on ]
+ Demo                  │
+ Vault                 │
+                       │  Next 5 runs
+On atlas ▾             │  Times are in the computer's time zone.
+ Programs              │
+▌Schedules             │  in 9 hours  02:00
+ Scripts               │  in 2 days   Oct 25, 02:00
+ Logs                  │  in 3 days   Oct 26, 02:00
+ Tunnels               │  in 4 days   Oct 27, 02:00
+ Notes                 │  in 5 days   Oct 28, 02:00
+ AI    Waiting for you │
+ VMs                   │
+                       │  History
+                       │  Times are in the computer's time zone.
+                       │
+                       │  No runs yet.
+                       │
+                       │
+Account                │  Advanced
+ Plans & Billing       │  The saved command, with the secrets we recognise hidden.
+ Referrals             │
+ Keys and tokens       │  Cron expression  0 2 * * * [copy]
+ API                   │                   Every day at 02:00
+ Notifications      26 │  [Show the command]
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                              [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

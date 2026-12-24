@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    C ci-made                               Personal        Feb 9, 2027      ● Active         ⋯
  Tunnels               │      Full · Can make keys
  Notes                 │    H hoody-agent auto 7f3a                 All realms      No end date      ● Active         ⋯
- AI                    │      Full · Agent sign-in · Can make keys
+ AI    Waiting for you │      Full · Agent sign-in · Can make keys
  VMs                   │    S sdk-readonly                          All realms      Nov 20, 2026     ● Active         ⋯
                        │      Read only
                        │

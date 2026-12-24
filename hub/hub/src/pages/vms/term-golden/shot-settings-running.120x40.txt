@@ -7,20 +7,20 @@
  Domains               │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
  Board                 │  ── Settings ─────────────────────────────────────────────────────────────────────────────────
  Demo                  │  Shut the VM down to change this.
- Vault                 │  Memory (GiB)                                                                             2 GB
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  CPUs                                                                                        2
- Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │  Start with the computer                                                                   Yes
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  Shut-down wait (seconds)                                                              Default
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │  Show a screen                                                                              On
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
-▌VMs                   │  Disk speed (MiB/s)                                                                   No limit
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Disk operations per second                                                           No limit
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  Memory (GiB)                2 GB
+                       │  CPUs                        2
+On atlas ▾             │  Start with the computer     Yes
+ Programs              │  Shut-down wait (seconds)    Default
+ Schedules             │  Show a screen               On
+ Scripts               │  Disk speed (MiB/s)          No limit
+ Logs                  │  Disk operations per second  No limit
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+▌VMs                   │
+                       │
+                       │
+                       │
                        │
                        │
                        │

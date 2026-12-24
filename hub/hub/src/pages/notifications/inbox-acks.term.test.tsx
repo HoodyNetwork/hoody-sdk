@@ -14,6 +14,7 @@ import { act, queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/
 import { doneAckSends, lostAckSends } from './fixtures';
 import ns from './strings.en.json';
 import ks from '../../kit/strings.en.json';
+import ms from '../../kit/data/MessageRows.strings.en.json';
 import fo from '../../kit/forms/forms.strings.en.json';
 import os from '../../kit/overlays/strings.en.json';
 
@@ -62,6 +63,8 @@ const BOREALIS = '4e0001000000000000000000';
 const BOREALIS_TITLE = 'Payment received for borealis';
 // The row under atlas in the feed: the next notice that waits for the person.
 const NEXT_TITLE = 'Server cedar rental ends in 3 days';
+// The list's "Mark all read" with its number (the fixture has 26 unread).
+const MARK_ALL = ms['messages.markAll'].replace('{{n}}', '26');
 // The first sentence of the held line, enough to tell one notice's from another's.
 const heldLine = (title: string) => fill(ns.pendingNamed, { title }).split('. ')[0]!;
 const allHeldLine = ns['ack.allPendingDetail'].split('. ')[0]!;
@@ -120,11 +123,13 @@ test('held row', async () => {
 
 test('held mark all', async () => {
   s = await renderPage({ page: 'notifications', fx: 'ack-lost', path: '/notifications', cols: 200, rows: 50 });
-  expect(await until(() => enabled(buttons(ns.readAll)).length > 0)).toBe(true);
-  await press(ns.readAll);
+  expect(await until(() => enabled(buttons(MARK_ALL)).length > 0)).toBe(true);
+  await press(MARK_ALL);
+  expect(await until(() => !!dialog(ns['readAllAsk.title']))).toBe(true);
+  await press(ns.readAll, [dialog(ns['readAllAsk.title'])!]);
   expect(await until(() => shows(allHeldLine))).toBe(true);
   expect(lostAckSends()).toBe(1);
-  expect(buttons(ns.readAll)).toEqual([]);
+  expect(buttons(MARK_ALL)).toEqual([]);
   await press(ns['forgetAll.button']);
   expect(await until(() => !!dialog(ns['forgetAll.title']))).toBe(true);
   await press(os.cancel, [dialog(ns['forgetAll.title'])!]);
@@ -133,7 +138,7 @@ test('held mark all', async () => {
   await press(ns['forgetAll.button']);
   expect(await until(() => !!dialog(ns['forgetAll.title']))).toBe(true);
   await press(ns['forgetAll.confirm'], [dialog(ns['forgetAll.title'])!]);
-  expect(await until(() => !dialog(ns['forgetAll.title']) && !shows(allHeldLine) && enabled(buttons(ns.readAll)).length > 0)).toBe(true);
+  expect(await until(() => !dialog(ns['forgetAll.title']) && !shows(allHeldLine) && enabled(buttons(MARK_ALL)).length > 0)).toBe(true);
   expect(lostAckSends()).toBe(1);
 }, 240_000);
 

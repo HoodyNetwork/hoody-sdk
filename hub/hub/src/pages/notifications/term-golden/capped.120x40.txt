@@ -5,10 +5,10 @@
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Email               3 │
  Domains               │  / Search                   Filters ▾
- Board                 │  26 of 312 unread · newest shown  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]
- Demo                  │  View options ▾
+ Board                 │  66 of 352 notices · newest shown  [Show oldest first]  [Mark the whole Inbox read (312)]
+ Demo                  │  [↻ Refresh]  View options ▾
  Vault                 │
-                       │  ▾ Needs you · 10 Mark the whole Inbox read                                                  █
+                       │  ▾ Needs you · 10                                                                            █
 On atlas ▾             │  ▌•   Computer atlas stopped                                   19 days ago [Open Computers] ⋯█
  Programs              │       ✗ Error  atlas stopped after running out of memory. Start it again from Computers, or  █
  Schedules             │       open the logs to see what happened.                                                    █
@@ -16,7 +16,7 @@ On atlas ▾             │  ▌•   Computer atlas stopped                   
  Logs                  │   •   Server cedar rental ends in 3 days                       19 days ago   [Open Billing] ⋯█
  Tunnels               │       ! Warning  Your rental of cedar ends on Oct 26. Extend it from Market to keep your     █
  Notes                 │       computers running.                                                                     █
- AI                    │                                                                                              ░
+ AI    Waiting for you │                                                                                              ░
  VMs                   │   •   Storage share granite expires tomorrow                   19 days ago [Open Computers] ⋯░
                        │       ! Warning  The share "granite" expires tomorrow.                                       ░
                        │                                                                                              ░
@@ -36,5 +36,5 @@ Account                │   •   Server proud-koala rental ends in 3 days     
  Guide                 │       Computers, or open the logs to see what happened.                                      ░
  Support             2 │                                                                                              ░
                        │   •   Server steady-squid rental ends in 3 days                20 days ago   [Open Billing] ⋯░
-hub.example.test       │  1–25 of 26 ‹ ›
+hub.example.test       │  1–25 of 66 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

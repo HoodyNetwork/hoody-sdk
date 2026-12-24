@@ -6,28 +6,28 @@
  Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
 ▌Domains               │  ─────────────────━━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────
  Board                 │  ── Points to ──────────────────────────────────────────────────────────── [× Stop pointing] ─
- Demo                  │  Computer                                                                              atlas ›
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Web address                                                     https://www.ada.dev ⇗  ⧉ copy
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │  Port                                                                                     3000
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │  State                                                                                ● Active
- Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Tunnels               │  The domain itself                                                Sends ada.dev to www.ada.dev
- Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │
- VMs                   │  ── Change where it points ───────────────────────────────────────────────────────────────────
-                       │  Connect www.ada.dev to a program on one of your computers.
-                       │  Computer
-                       │  │ ● atlas ▾
-                       │
-                       │  Port
+ Demo                  │  Computer           atlas ›
+ Vault                 │  Web address        https://www.ada.dev ⇗  [copy]
+                       │  Port               3000
+On atlas ▾             │  State              ● Active
+ Programs              │  The domain itself  Sends ada.dev to www.ada.dev
+ Schedules             │
+ Scripts               │  ── Change where it points ───────────────────────────────────────────────────────────────────
+ Logs                  │  Connect www.ada.dev to a program on one of your computers.
+ Tunnels               │  Computer
+ Notes                 │  │ ● atlas ▾
+ AI    Waiting for you │
+ VMs                   │  Port
                        │  │ [−] 3000                                                                                [+]
-Account                │  .dev uses HTTPS only.
+                       │  .dev uses HTTPS only.
+                       │
+                       │  [x] Also send ada.dev to www.ada.dev
+                       │
+                       │  No changes yet.                                                                         Save
+Account                │
  Plans & Billing       │
- Referrals             │  [x] Also send ada.dev to www.ada.dev
- Keys and tokens       │  No changes yet.                                                                         Save
+ Referrals             │
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │

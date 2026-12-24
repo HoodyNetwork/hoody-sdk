@@ -88,7 +88,7 @@
   "read.group.access_few": "لا يُسمح لمنصة Hub بقراءة {{count}} أجهزة.",
   "read.group.access_many": "لا يُسمح لمنصة Hub بقراءة {{count}} جهازًا.",
   "read.group.access_other": "لا يُسمح لمنصة Hub بقراءة {{count}} جهاز.",
-  "read.permission": "لا يملك هذا الرابط المشترك الإذن اللازم. اطلب من المالك إذن الوصول.",
+  "read.permission": "لا يسمح مفتاح الوصول في هذه الجلسة بذلك. اطلب إذن الوصول ممن أعطاك المفتاح. إن كان المفتاح لك، فسجّل الدخول بحسابك.",
   "read.group.permission_zero": "{{count}} جهاز بحاجة إلى إذن مختلف.",
   "read.group.permission_one": "جهاز واحد بحاجة إلى إذن مختلف.",
   "read.group.permission_two": "جهازان بحاجة إلى إذن مختلف.",

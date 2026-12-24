@@ -148,6 +148,9 @@ export interface EmptyStateProps {
   size?: 'sm' | 'md' | 'compact';
   /** Where an `md` card sits; by default the nearest EmptyPlace's, else `center`. */
   place?: EmptyPlaceKind;
+  /** What the state says ends by itself (a computer that is starting): the icon tile's corner slowly dims and comes back.
+   *  Look only: the words say it. Still under reduced motion and in performance mode; `compact` and the terminal draw no tile. */
+  waiting?: boolean;
   /** Extra class for the empty state. */
   className?: string;
 }
@@ -172,7 +175,7 @@ function useStateFrame(asked: EmptyStateProps['size'], place?: EmptyPlaceKind) {
 }
 
 /** Describe an empty collection and its next available action. */
-export function EmptyState({ icon = 'sparkle', title, body, action, secondary, hint, size: asked, place, className }: EmptyStateProps) {
+export function EmptyState({ icon = 'sparkle', title, body, action, secondary, hint, size: asked, place, waiting, className }: EmptyStateProps) {
   const { size, card, frameClass, attrs } = useStateFrame(asked, place);
   const Title = useInStrictSection() ? 'p' : 'h2';
   if (size === 'compact') {
@@ -192,15 +195,15 @@ export function EmptyState({ icon = 'sparkle', title, body, action, secondary, h
     );
   }
   return (
-    <div className={cx(frameClass, className)} {...attrs} data-empty-sm={size === 'sm' ? '' : undefined}>
+    <div className={cx(frameClass, className)} {...attrs} data-acts="" data-empty-sm={size === 'sm' ? '' : undefined}>
       {card && <CardEdge />}
-      <div className={s.emptyIcon}>
+      <div className={cx(s.emptyIcon, waiting && s.waiting)}>
         <Icon name={icon} size="lg" />
       </div>
       <Title className={s.emptyTitle}>{title}</Title>
       {body && <p className={s.emptyBody}>{body}</p>}
       {(action || secondary) && (
-        <div className={s.emptyActions}>
+        <div className={s.emptyActions} data-act-slot="">
           {action}
           {secondary}
         </div>
@@ -281,7 +284,7 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
     );
   }
   return (
-    <div className={cx(frameClass, !pending && s.error, className)} {...attrs} role="alert" data-outcome={pending ? 'pending' : undefined}>
+    <div className={cx(frameClass, !pending && s.error, className)} {...attrs} data-acts="" role="alert" data-outcome={pending ? 'pending' : undefined}>
       {card && <CardEdge />}
       <div className={cx(s.emptyIcon, !pending && s.errorIcon)}>
         <Icon name={icon} size="lg" />
@@ -289,7 +292,7 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
       <Title className={s.emptyTitle}>{own.title ?? t('state.errorTitle')}</Title>
       {text !== null && <p className={s.emptyBody}>{text}</p>}
       {(retry || extra) && (
-        <div className={s.emptyActions}>
+        <div className={s.emptyActions} data-act-slot="">
           {retry && (
             <Button icon="reload" onPress={retry} busy={retrying}>
               {t('action.retry')}
@@ -414,6 +417,7 @@ export function OutcomeBanner({
   return (
     <div
       className={cx(s.outcome, s[`o_${kind}`], className)}
+      data-acts=""
       data-outcome={kind}
       role={kind === 'failed' || kind === 'pending' ? 'alert' : 'status'}
     >
@@ -448,7 +452,7 @@ export function OutcomeBanner({
                 {t('outcome.pending.check')}
               </Button>
             )}
-            {hasActions && <span className={s.outcomeRecover} data-outcome-actions="">{actions}</span>}
+            {hasActions && <span className={s.outcomeRecover} data-act-slot="" data-outcome-actions="">{actions}</span>}
             {/* The close says what it does: a pending change is forgotten (Stop tracking, after the warning when the
                 kit gives it), drawn as HeldBand draws it; any other note is only hidden. */}
             {onDismiss && (

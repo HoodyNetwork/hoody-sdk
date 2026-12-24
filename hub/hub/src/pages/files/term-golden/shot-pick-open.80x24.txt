@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Files                       [Use with your agent]  ( ) One pane  (•) Two panes
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC                             █
@@ -8,9 +8,9 @@
  [Up one folder] │ ● SG atl… · █ Personal ▾ / [Find] [New folder] [Upload] [⋯]█
 ┌─ To: computer ───────────────────────────────────────────────────────────────┐
 │ ┃ /  Find a computer                                                         │
-│  (•) ● SG atlas                          Singapore · Swift Otter  █ Personal │
-│  ( ) ○ SG cedar Stopped                  Singapore · Swift Otter  █ Personal │
-│  ( ) ○ US fjord Paused                      Ashburn · Vivid Hawk  █ Personal │
+│  (•) A atlas               SG Singapore · Swift Otter  █ Personal  ● Running │
+│  ( ) C cedar               SG Singapore · Swift Otter  █ Personal  ● Stopped │
+│  ( ) F fjord               US Ashburn · Vivid Hawk     █ Personal  ● Paused  │
 └──────────────────────────────────────────────────────────────────────────────┘
    [ ] Folder home                                 Oct 20, 2025, 6:13 AM     ⋯█
    [ ] Folder root                                 Oct 19, 2025, 6:13 AM     ⋯█

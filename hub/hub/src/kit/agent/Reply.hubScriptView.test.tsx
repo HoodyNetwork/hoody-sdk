@@ -99,10 +99,10 @@ describe('an exec address shaped like one outside the proxy domain (a terminal H
     }
     expect(open).not.toHaveBeenCalled();
   });
-  it('on a computer of yours its mark opens the Scripts page, never the address', () => {
+  it('on a computer of yours its mark opens that computer\'s Scripts page, never the address', () => {
     const r = readLink(shaped, { proxy: PROXY, origin: 'https://hub.cloud.test' })!;
     expect(r.family).toBe('shaped');
-    expect(markOf(r, hostOf())).toMatchObject({ kind: 'script', open: { k: 'hub', path: '/scripts' } });
+    expect(markOf(r, hostOf())).toMatchObject({ kind: 'script', open: { k: 'hub', path: `/scripts?computer=atlas.${'b'.repeat(12)}` } });
   });
 });
 

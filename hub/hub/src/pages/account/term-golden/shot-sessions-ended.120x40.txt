@@ -8,24 +8,24 @@
  Board                 │  Each browser or device signed in to your account. End one you do not
  Demo                  │  recognise.
  Vault                 │
-                       │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
+                       │  This device's address ⓘ                    PT 203.0.113.7 · Lisbon [copy] (i)
 On atlas ▾             │  / Search by device or…    Filters ▾                               6 sessions  [↻ Refresh]
  Programs              │
- Schedules             │    Device               Ended ↓      IP / country         Ended because
- Scripts               │    Safari on iPhone     19 days ago  192.0.2.88 · US      Ended by you
- Logs                  │    build-server         20 days ago  203.0.113.90 · SG    Expired
- Tunnels               │     Hoody CLI
- Notes                 │    Edge on Windows      20 days ago  198.51.100.130 · GB  Password changed                █
- AI                    │    Chrome on Android    20 days ago  192.0.2.12 · IN      Ended with all other sessions   █
- VMs                   │    Chrome on macOS      20 days ago  203.0.113.24 · SG    Two-step sign-in changed        █
-                       │    Firefox on Linux     21 days ago  198.51.100.7 · DE    Too many sessions               █
+ Schedules             │     Device              Ended ↓      IP / country         Ended because
+ Scripts               │     Safari on iPhone    19 days ago  192.0.2.88 · US      Ended by you
+ Logs                  │     build-server        20 days ago  203.0.113.90 · SG    Expired
+ Tunnels               │      Hoody CLI                                                                            ▄
+ Notes                 │     Edge on Windows     20 days ago  198.51.100.130 · GB  Password changed                █
+ AI    Waiting for you │     Chrome on Android   20 days ago  192.0.2.12 · IN      Ended with all other sessions   █
+ VMs                   │     Chrome on macOS     20 days ago  203.0.113.24 · SG    Two-step sign-in changed        █
+                       │     Firefox on Linux    21 days ago  198.51.100.7 · DE    Too many sessions               █
                        │                                                                                           █
-                       │                                                                                           ▀
+                       │                                                                                           █
                        │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
                        │
-                       │  Days signed in                  │ 90
-Account                │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time
- Plans & Billing       │  in from this device.            the agent's sign-in is renewed.
+                       │  Days signed in                             │ 90
+Account                │  How long an agent stays signed in from     A whole number from 1 to 365. It applies the
+ Plans & Billing       │  this device.                               next time the agent's sign-in is renewed.
  Referrals             │
  Keys and tokens       │
  API                   │  ── Security history ─────────────────────────────────────────────────────────────────────

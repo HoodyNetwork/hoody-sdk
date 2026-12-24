@@ -16,7 +16,7 @@ On this computer       │    [Try again]
  Logs                  │
  Tunnels               │  Questions
  Notes                 │  ▸ Can I see a key's secret again?
- AI                    │  ▸ What is an API key for?
+ AI    Waiting for you │  ▸ What is an API key for?
  VMs                   │  ▸ Which realms does a key work in?
                        │  ▸ What can a key do, and what does Full mean?
                        │  ▸ When does a key stop working, and can I limit where it works from?

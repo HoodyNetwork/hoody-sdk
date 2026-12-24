@@ -10,6 +10,7 @@
   "mp.state.unknown": "Can't tell",
   "mp.setup": "Set up {{provider}} to use this",
   "mp.setupNone": "Connect {{provider}} on the AI page to use this",
+  "mp.setupNoneOn": "To use this, pick {{computer}} in the top bar and connect {{provider}} on the AI page",
   "mp.current": "Current",
   "mp.default": "This computer's default",
   "mp.recommended": "Recommended",

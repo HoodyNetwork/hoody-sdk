@@ -9,32 +9,32 @@
  Demo                  │  The model your AI helper and your Bots use unless told otherwise.                        █
  Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                           █
-On this computer       │  AI helper and tasks             Hoody Free  Included                             [Change]█
- Programs              │  The model for chat and                                                                   █
- Schedules             │  everyday work on this                                                                    █
- Scripts               │  computer.                                                                                █
- Logs                  │                                                                                           █
- Tunnels               │  Bots                            Hoody Free  Included                             [Change]█
- Notes                 │  Bots follow the default.
+On this computer       │  AI helper and tasks                        Hoody Free ▂▄___  Included           [Change] █
+ Programs              │  The model for chat and everyday work on                                                  █
+ Schedules             │  this computer.                                                                           █
+ Scripts               │                                                                                           █
+ Logs                  │  Bots                                       Hoody Free ▂▄___  Included           [Change] █
+ Tunnels               │  Bots follow the default.                                                                 █
+ Notes                 │                                                                                           ▀
 ▌AI                    │
  VMs                   │
-                       │
                        │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
                        │  The AI providers this computer can use, and how each one connects.
                        │  / Search                                                           1 account  [↻ Refresh]
                        │
                        │    Provider                   How it connects         Status               Used by
-Account                │    H Hoody AI                 Included with Hoody     ● Ready              0 Bots
- Plans & Billing       │
- Referrals             │  Only Hoody AI is connected. Hoody Free works without a key.
+                       │    H Hoody AI                 Included with Hoody     ● Ready              0 Bots
+Account                │
+ Plans & Billing       │  Only Hoody AI is connected. Hoody Free works without a key.
+ Referrals             │
  Keys and tokens       │
- API                   │
- Notifications         │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
- Account               │  Use your own Claude plan through Claude Code on this computer.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │
- Guide                 │  Claude Code on this computer    [Open a terminal to install] Do it myself
- Support               │  Claude Code is not installed
+ API                   │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+ Notifications         │  Use your own Claude plan through Claude Code on this computer.
+ Account               │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
-hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  Claude Code on this computer                   [Open a terminal to install] Do it myself
+ Guide                 │  Claude Code is not installed
+ Support               │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

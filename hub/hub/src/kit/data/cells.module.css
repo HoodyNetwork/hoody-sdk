@@ -84,6 +84,20 @@
   color: var(--mark-quiet-ink, var(--hx-muted));
 }
 
+/* MarkCell `lead`: what the column header does not say for this row ("7 days ·" before a price), quieter than the
+   text after it, on its baseline, with a word space between them (the drawn words read "7 days · $12.90"). */
+.markedLead {
+  font: var(--t-small);
+  font-weight: var(--fw-medium);
+  color: var(--hx-muted);
+}
+
+/* MarkCell `full` in a table column: the words a screen reader hears in place of the drawn ones. Never selected, so a
+   copied row holds the drawn words once ("$29.90"), not the drawn and the heard ones side by side. */
+.markedHeard {
+  user-select: none;
+}
+
 .markedAfter {
   display: inline-flex;
   flex: none;

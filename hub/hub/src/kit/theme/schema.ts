@@ -105,9 +105,11 @@ const REFUSED_CLASSES = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
 /** A character a reader sees: not white space, not default-ignorable, not a combining mark, and not one of
  *  BLANK_POINTS. A name or reason needs one (a filler, a joiner, a blank pattern or marks alone look empty). */
 const VISIBLE = /^[^\p{White_Space}\p{Default_Ignorable_Code_Point}\p{M}]$/u;
-/** Drawn blank though they are neither white space nor ignorable: the braille pattern blank and the musical null
- *  notehead. */
-const BLANK_POINTS: readonly number[] = [0x2800, 0x1d159];
+/** Drawn blank though they are neither white space nor ignorable: the braille pattern blank, the musical null
+ *  notehead, the object replacement character and the two Egyptian hieroglyph full and half blanks. A list like this
+ *  cannot be complete (what draws blank depends on the font), so a screen that shows a name still needs its own
+ *  fallback for a name that draws nothing. */
+const BLANK_POINTS: readonly number[] = [0x2800, 0x1d159, 0xfffc, 0x13441, 0x13442];
 /** The zero-width non-joiner and joiner, which some scripts need inside a word (Persian, the Indic scripts). Each is
  *  kept only between letters: after a letter or a combining mark and before a letter. Anywhere else (an emoji
  *  sequence, the end of a name) it is refused like every other default-ignorable character. */

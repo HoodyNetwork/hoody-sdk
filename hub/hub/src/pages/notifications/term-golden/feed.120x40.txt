@@ -5,36 +5,36 @@
  Bots                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Email               3 │
  Domains               │  / Search                   Filters ▾
- Board                 │  12 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ Board                 │  16 notices  [Show oldest first]  [Mark all read (12)]  [↻ Refresh]  View options ▾
  Demo                  │
- Vault                 │  ▾ Needs you · 2 Mark all read                                                               █
-                       │  ▌•   Computer failed                                       14 minutes ago [Open Computers] ⋯█
+ Vault                 │  ▾ Needs you · 2                                                                             █
+                       │  ▌•   Computer failed                                      14 minutes ago  [Open Computers] ⋯█
 On atlas ▾             │       ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try restarting it  █
  Programs              │       from Computers in the Hub.                                                             █
  Schedules             │                                                                                              █
- Scripts               │   •   Server rental expiring soon                           2 hours ago      [Open Servers] ⋯█
+ Scripts               │   •   Server rental expiring soon                          2 hours ago       [Open Servers] ⋯█
  Logs                  │       ! Warning  Your rental of fra-7 (Frankfurt) ends in 3 days. Renew before then to keep  █
  Tunnels               │       it running.                                                                            █
  Notes                 │                                                                                              █
- AI                    │  ▾ Today · 3                                                                                 █
- VMs                   │   •   Hoody SDK and CLI 1.0.2                               22 minutes ago  [Release notes] ⋯█
+ AI    Waiting for you │  ▾ Today · 3                                                                                 █
+ VMs                   │   •   Hoody SDK and CLI 1.0.2                              22 minutes ago   [Release notes] ⋯█
                        │        From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command and█
                        │       the Hub in one package.                                                                █
                        │                                                                                              █
-                       │   •   API token created                                     26 minutes ago  [Review tokens] ⋯█
+                       │   •   API token created                                    26 minutes ago     [Review keys] ⋯█
                        │        Security    3 alike   A new API token "ci-deploy" was created on your account. If you █
                        │       didn't make this change, revoke it right away under Keys and tokens in the Hub.        █
 Account                │                                                                                              █
- Plans & Billing       │   •   Two-factor authentication enabled                     41 minutes ago   [Open Account] ⋯█
- Referrals             │        Security   Two-factor authentication is now active on your account.                   █
- Keys and tokens       │                                                                                              █
- API                   │  ▾ Earlier this week · 4                                                                     █
-▌Notifications      12 │   •   Payment received                                      yesterday         [Open wallet] ⋯█
+ Plans & Billing       │   •   Two-factor authentication enabled                    41 minutes ago    [Open Account] ⋯░
+ Referrals             │        Security   Two-factor authentication is now active on your account.                   ░
+ Keys and tokens       │                                                                                              ░
+ API                   │  ▾ Earlier this week · 4                                                                     ░
+▌Notifications      12 │   •   Payment received                                     yesterday          [Open wallet] ⋯░
  Account               │       Your payment of $50.00 was added to your wallet. Your balance is now $84.50.           ░
                        │                                                                                              ░
- + Rent servers        │   •   Support reply                                         2 days ago       [Open Support] ⋯░
+ + Rent servers        │   •   Support reply                                        2 days ago        [Open Support] ⋯░
  Guide                 │       You have a new reply in a support ticket. Sign in to read it.                          ░
  Support             2 │                                                                                              ░
-                       │   •   Paid server renewed                                   3 days ago       [Open Billing] ⋯░
+                       │   •   Paid server renewed                                  3 days ago        [Open Billing] ⋯░
 hub.example.test       │       Your paid server on n12 was renewed for 1 month. $12.00 was charged to your wallet.    ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

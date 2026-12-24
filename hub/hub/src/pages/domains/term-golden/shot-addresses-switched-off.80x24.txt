@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains                                                 + Get a free address  █
+ A free address opens one app or script on your computer, at a short name      █
+ you choose. HTTPS is included.                                                █
+  Your domains   Free addresses   Find a domain   Prices   Contacts            █
+ ───────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────── █
+ │ i No new addresses are possible right now. Try again later.                 █
+ Addresses              Changes left             New names left                █
+ 5 of 25                21                       8                             █
+ Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days          █
+ ── Your free addresses ────────────────────────────────────────────────────── █
+ / Search addresses     Filters ▾     5 addresses  [↻ Refresh]  View options ▾ █
+   Address                            Opens                        State       █
+ ▌ corner-bakery.link.example         App on port 3000, on atlas   ● Off     ⋯
+                                      Addresses on link.example
+                                      are switched off by Hoody
+                                      for now.
+   still-river-falcon-42.link.example App on port 8001, on atlas   ● Off     ⋯
+                                      Addresses on link.example
+                                      are switched off by Hoody
+                                      for now.
+   team-dashboard.link.example        App on port 8443, on atlas   ● Off     ⋯
+                                      Addresses on link.example
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

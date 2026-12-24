@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Reserve a server                                                                     [× Close]
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │ Wallet balance                                                                          $42.50
  Tunnels               │
  Notes                 │ This charges at most $39.00. If the price goes up, you are asked again.
- AI                    │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
+ AI    Waiting for you │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
  VMs                   │ the reservation is still pending.
                        │
                        │ [x] Renew automatically from my wallet

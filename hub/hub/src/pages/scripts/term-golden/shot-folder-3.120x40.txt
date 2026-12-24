@@ -16,7 +16,7 @@ On atlas ▾             │  ▌   Inventory count                           �
  Logs                  │
  Tunnels               │    borealis Runs an older Scripts program. You can read and test its scripts. To change them,…
  Notes                 │
- AI                    │    cedar Turned off. Start it to see its scripts.
+ AI    Waiting for you │    cedar Turned off. Start it to see its scripts.
  VMs                   │
                        │    harbor Keeps its scripts private from the Hub. Allow access in the computer's settings to…
                        │

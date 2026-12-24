@@ -2,7 +2,7 @@
 // Live: each key goes through core (coreSource) over the routes in routes.ts, for the computer the shell has
 // selected. Under the fixture transport (hub:dev, hub:shots, tests) the same keys answer from fixtures.ts.
 // The pure rules are in logic.ts.
-import { EXEC_DEFAULT, aliasLock, api, buildPortUrl, capture, computerHandle, coreSource, execOfParam, execRoot, heldChanges, mergeStoredChanges, useChangesVersion, useLockedChange, containersRoute, fixtureModeActive, refreshFresh, run as kitRun, versionRoute, sourceReads, useCore, useCurrentComputer, useRealms, stringOrEmpty as str, type HeldRow, type Target, pageFixtures, wholeFirstPage } from '@core';
+import { EXEC_DEFAULT, aliasLock, api, buildPortUrl, capture, computerHandle, computerStanding, coreSource, execOfParam, execRoot, heldChanges, mergeStoredChanges, useChangesVersion, useLockedChange, containersRoute, fixtureModeActive, refreshFresh, run as kitRun, versionRoute, sourceReads, useComputersAll, useCore, useCurrentComputer, useRealms, stringOrEmpty as str, type HeldRow, type Target, pageFixtures, wholeFirstPage } from '@core';
 
 type ReadVerdict = 'applied' | 'not_applied' | undefined;
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
@@ -306,10 +306,14 @@ function useLiveOverview(exec: number) {
   const containers = source.useQuery<unknown>('containers');
   const selectedRealm = useRealms().selected;
   const body = rec(containers.data).data ? rec(rec(containers.data).data) : containers.data;
-  const row = arr(body, 'computers').map(rec).find((c) => str(c.id) === cid);
-  // A computer missing from this page proves nothing unless the page is the whole list: a body without a list, or a first page
-  // of a longer list, is a read error (the page offers Try again), never "no computer selected".
   const whole = wholeFirstPage(body);
+  const first = arr(body, 'computers').map(rec).find((c) => str(c.id) === cid);
+  // The computer shown may be on a later page (a link chose it): those are read up to the one that holds it.
+  const further = useComputersAll({ enabled: containers.isSuccess && !first && !whole && !!cid, throughId: cid });
+  const row = first ?? further.rows?.map(rec).find((c) => str(c.id) === cid);
+  const seeking = !row && !further.failed && !further.paused && (further.loading || further.more);
+  // A computer missing from these pages proves nothing unless the first is the whole list: a body without a list, or a longer
+  // list, is a read error (the page offers Try again), never "no computer selected".
   const running = !!row && String(row.status).toLowerCase() === 'running';
   const on = { enabled: running };
   const folder = useMemo(() => ({ exec }), [exec]);
@@ -336,7 +340,7 @@ function useLiveOverview(exec: number) {
     const handle = computerHandle({ name, id: cid });
     const state = stateOf(row.status);
     const origin = target ? buildPortUrl(target.project, target.container, 'exec', exec) : '';
-    const base = { id: cid, name, handle, state, serverName: str(row.server_name), realmIds: arr(row.realm_ids).map(str), origin, ...(typeof row.color === 'string' ? { color: row.color } : {}) };
+    const base = { id: cid, name, handle, state, lifecycle: computerStanding(row), serverName: str(row.server_name), realmIds: arr(row.realm_ids).map(str), origin, ...(typeof row.color === 'string' ? { color: row.color } : {}) };
     if (state !== 'on') return { computers: [{ ...base, err: null, caps: null, agent: NO_AGENT, rows: [], summary: {}, instances: {}, aliases: [], deleted: null }] };
     if (list.isError) {
       const forbidden = (list.error as { kind?: string } | null)?.kind === 'forbidden';
@@ -375,11 +379,12 @@ function useLiveOverview(exec: number) {
     return { computers: [c] };
   }, [exec, row, cid, target, agentRealm, ownerRealm, containers.isSuccess, whole, health.isPending, health.data, list.isPending, list.isError, list.error, list.data, summary.data, instances.isSuccess, instances.isError, instances.error, instances.data, version.isSuccess, version.isPending, version.data, authStatus.isSuccess, authStatus.isPending, authStatus.data, account, aliases.data, deleted.isSuccess, deleted.data]);
 
-  const failedAll = containers.isError ? containers.error : containers.isSuccess && !row && cid && !whole ? { kind: 'unavailable', status: 0, code: 'BAD_LIST' } : null;
+  const failedAll = containers.isError ? containers.error : containers.isSuccess && !row && cid && !whole && !seeking ? { kind: 'unavailable', status: 0, code: 'BAD_LIST' } : null;
   return { data, isPending: data === undefined && !failedAll, isError: !!failedAll, error: failedAll, refetch: async (): Promise<ScriptPaths | null> => {
       // The list of THIS computer, read now by its own key (not through the observer, which follows whatever computer the shell
       // shows by the time the read answers): core counts only a fetch's own success sent after this call. The other reads
-      // only refresh what the page shows.
+      // only refresh what the page shows. A later page of the computers that failed is read again too: the row may be on it.
+      if (further.failed) further.retry();
       const [f] = await Promise.all([refreshFresh(sourceReads('scripts', 'list', { computer: cid })), containers.refetch(), summary.refetch(), version.refetch(), authStatus.refetch(), instances.refetch(), aliases.refetch(), deleted.refetch(), health.refetch()]);
       // Only this folder's list answers; none of them means nothing was read for it (absent proves nothing).
       const mine = f.state === 'fresh' ? f.answers.map((a) => listedRows(a.data, exec)).filter((x): x is ScriptRow[] => x !== null) : [];

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  [Back to chats] Fix the failing checkout tests                      ● Needs you [⋯] [Details]
  Computers             │  atlas · Personal  /home/ada/projects/shop
- Files                 │  [Hoody Free]
+ Files                 │  [Hoody Free ▂▄___]
  Bots                  │ ───────────────────────────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  ⧉ Copy
- Board                 │
- Demo                  │  Saved progress
+ Email               3 │  [Copy]
+ Domains               │
+ Board                 │  Saved progress
+ Demo                  │
  Vault                 │
-                       │
-On atlas ▾             │  │ You
- Programs              │  │ Run the checkout tests again
- Schedules             │
- Scripts               │  ✦ Agent on atlas                                                                             █
- Logs                  │  ▸ 1 step ✓ Done                                                                              █
- Tunnels               │                                                                                               █
- Notes                 │  This visit                                                                                   █
-▌AI                    │                                                                                               █
- VMs                   │  Messages here may also appear in saved history.                                              █
-                       │                                                                                               █
+                       │  │ You [Copy]
+On atlas ▾             │  │ Run the checkout tests again
+ Programs              │
+ Schedules             │  ✦ Agent on atlas
+ Scripts               │  ▸ 1 step ✓ Done                                                                              █
+ Logs                  │                                                                                               █
+ Tunnels               │  This visit                                                                                   █
+ Notes                 │                                                                                               █
+▌AI    Waiting for you │  Messages here may also appear in saved history.                                              █
+ VMs                   │                                                                                               █
                        │  ✦ Agent on atlas                                                                             █
                        │  ▸ 1 step ◌ Running                                                                           █
                        │                                                                                               █
                        │  ┌─ ! Needs you ─────────────────────────────────────────────────────────────────────────────┐
-                       │  │  Allow this action?  Run a command (Can change files)                                     │
-Account                │  │                                                                                           │
- Plans & Billing       │  │ Shell ⧉ copy                                                                              │
- Referrals             │  │  npm install chart.js                                                                     │
- Keys and tokens       │  │ Allow once and Deny apply to this call only.                                              │
+                       │  │  Allow this action on atlas?  Run a command (Can change files)                            │
+                       │  │                                                                                           │
+Account                │  │ Shell [copy]                                                                              │
+ Plans & Billing       │  │  npm install chart.js                                                                     │
+ Referrals             │  │ Allow once and Deny apply to this call only.                                              │
+ Keys and tokens       │  │ Allow for this session: every later command in this chat runs without asking.             │
  API                   │  │ [Deny n]  [Allow once y]  [Allow for this session]  Add a reason                          │
  Notifications      26 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Account               │  Waiting for your answer                                                              [■ Stop]
+ Account               │  Waiting for your answer                                                                [Stop]
                        │  Your agent reads this after you answer the waiting approval. To decline it, use Deny.
  + Rent servers        │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Guide                 │  │ Then add a disk chart too.                                                                │
  Support             2 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-                       │  [+]  [/ Commands]  [Ask when needed]                                            [Send ↵]  [▾]
-hub.example.test       │  Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+                       │  [+]  [/ Commands]  [Ask when needed] [Review off]                               [Send ↵]  [▾]
+hub.example.test       │  Enter send · Alt+Enter or Ctrl+J new line · @ files · PgUp scroll
  Typing · Esc leaves the field · Ctrl+K commands

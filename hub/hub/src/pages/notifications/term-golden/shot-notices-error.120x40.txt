@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    ▸ Details
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

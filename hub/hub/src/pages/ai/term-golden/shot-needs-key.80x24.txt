@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
@@ -12,9 +12,9 @@
 
  AI helper and tasks
  Claude Sonnet needs a key from Anthropic before it can answer.
- Claude Sonnet ● Needs a key      Connect Anthropic  [Use Hoody Free] [Change]
+ Claude Sonnet ● Needs a key     Connect Anthropic  [Use Hoody Free] [Change]
 
- Bots                            Hoody Free  Included                 [Change]
+ Bots                                Hoody Free ▂▄___  Included      [Change]
  Bots follow the default.
 
  ── Accounts ─────────────────────────────────────────────────────────────────

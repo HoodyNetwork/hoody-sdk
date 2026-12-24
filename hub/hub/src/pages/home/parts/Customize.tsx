@@ -1,11 +1,12 @@
 // The Customize Home drawer: the "Cards on Home" section (which cards show and in what order) first, then the section
 // that adds a web widget (`add`). Reorder by dragging a row's grip, with the move buttons, or Alt+Up/Down on a row
 // (widgets/OrderList).
-import { SubSection, Button, Drawer, EmptyState, Stack, useStrings } from '@kit';
+import { SubSection, Button, Drawer, EmptyState, Stack, Switch, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import { OrderList } from '../widgets';
 import { CardsList } from './CardsList';
 import { LAYOUT_IN_MEMORY } from './customizeWords';
+import startStrings from './start.strings.en.json';
 import strings from '../strings.en.json';
 
 interface Props {
@@ -16,15 +17,20 @@ interface Props {
   onMoveTo: (key: string, to: number) => void;
   /** The Add a web widget section, under the list. */
   add?: ReactNode;
+  /** The Start here card, while it applies: it has no place among the cards (it stands above them), only a switch. */
+  start?: { shown: boolean; onToggle: (show: boolean) => void };
   onReset: () => void;
-  /** Nothing to reset: every card shows, in the default order. Reset is then off (it would change nothing). */
+  /** A theme arranges Home: Reset goes back to the theme's arrangement, and says so. */
+  themed?: boolean;
+  /** Nothing to reset: no order, hide or show of the person's own. Reset is then off (it would change nothing). */
   isDefault?: boolean;
   onDone: () => void;
 }
 
 /** Put card order and widget controls in one drawer, with their own section boundaries. */
-export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, onReset, isDefault = false, onDone }: Props) {
+export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, start, onReset, themed = false, isDefault = false, onDone }: Props) {
   const t = useStrings(strings);
+  const ts = useStrings(startStrings);
   return (
     <Drawer overlayId="home-customize-drawer" resizeKey="home-customize"
       isOpen
@@ -35,7 +41,7 @@ export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, on
       footer={
         <>
           <Button variant="ghost" onPress={onReset} isDisabled={isDefault}>
-            {t('customize.reset')}
+            {themed ? t('customize.resetTheme') : t('customize.reset')}
           </Button>
           <Button variant="primary" onPress={onDone}>
             {t('customize.done')}
@@ -44,6 +50,7 @@ export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, on
       }
     >
       <Stack gap={4}>
+        {start && <Switch label={ts('title')} description={ts('customize')} isSelected={start.shown} onChange={start.onToggle} />}
         {/* The terminal drawer holds this one list (no web widget can be added there): the drawer's own title names it,
             so no section heading or rule is stacked under the drawer's (parts/CardsList). */}
         {LAYOUT_IN_MEMORY ? (

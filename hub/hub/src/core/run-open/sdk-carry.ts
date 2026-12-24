@@ -4,28 +4,9 @@
 //   - a terminal the core made and could not prove closed (its DELETE not answered 2xx, 404 or 409) is never dropped
 //       silently: a refusal after the create (notSent) and a confirmed stop carry `leftover`; discard(leftover) sends
 //       only that DELETE and answers removed only on the same proof (else remove_unconfirmed).
-// Computer references:
-//   - computerIdOf reads the newest spelling present (computer_id, computer, container) and never rescues an unusable
-//       one with an older spelling; a handle whose computer block is present but unusable (computerRefOk: a string,
-//       an array, null, no project or no id) is not a valid handle, and discard() refuses such a leftover unsent.
-//   - computerIdOf is exported on HoodyRunOpenCore, so the Hub's facade (index.ts) reads the engine's one rule.
-//   - a computer reference binds only with a non-empty project and id (computerRefOk), and a deps.computer that is
-//       present but unusable throws at createRunOpen instead of leaving the machine unbound.
-// The served copy (public/auth/hub-run-open-core.js) has the computer-reference rules (computerref.test.ts runs them
-// on its bytes), but not the leftover-terminal rule.
+// discard() also refuses, unsent, a leftover whose computer block is present but unusable. The rules for a computer
+// reference (computerIdOf, computerRefOk) are in the SDK's file and in the served copy; computerref.test.ts runs them.
 export const SDK_CARRY: ReadonlyArray<readonly [string, string]> = [
-  [
-    "    var computer = isObj(deps.computer) ? deps.computer : undefined;\n",
-    "    // A configured computer must name one (computerRefOk). One that is present but unusable is refused here, never\n    // read as \"no computer\": an unbound machine accepts a handle from any computer.\n    if (deps.computer !== undefined && deps.computer !== null && !computerRefOk(deps.computer)) {\n      throw new TypeError('createRunOpen: deps.computer must name a project and a computer');\n    }\n    var computer = deps.computer == null ? undefined : deps.computer;\n",
-  ],
-  [
-    "      && (h.web === undefined || (isObj(h.web) && isInt(h.web.port, 1, 65535)));\n  }\n",
-    "      && (h.web === undefined || (isObj(h.web) && isInt(h.web.port, 1, 65535)))\n      // A computer block that is present must be usable (computerRefOk): an unreadable one (a string, an array,\n      // null, an object without a project or an id) never leaves the handle unbound. Only an omitted block is none.\n      && (h.computer === undefined || computerRefOk(h.computer));\n  }\n"
-  ],
-  [
-    "  // The id half of a computer reference. A handle (or deps.computer) names it `computer_id`, `computer`\n  // or `container`. Every spelling is read, in\n  // this order: a string `computer`, then `computer_id`, then the retired `container`; the first one present wins,\n  // so `{ computer: 'B', computer_id: 'A' }` yields B. Only `computer_id` is written (copyHandle and the two places\n  // that build a handle's `computer` block).\n  function computerIdOf(c) {\n    if (!isObj(c)) return undefined;\n    if (typeof c.computer === 'string') return c.computer;\n    if (typeof c.computer_id === 'string') return c.computer_id;\n    if (typeof c.container === 'string') return c.container; // retired spelling, read only\n    return undefined;\n  }\n",
-    "  // The id half of a computer reference. A handle (or deps.computer) names it `computer_id`, `computer`\n  // or `container`. The newest spelling present decides: `computer_id`, else `computer`, else the retired `container`, so\n  // `{ computer_id: 'A', computer: 'B' }` yields A, and an unusable newest one (not a string) is undefined, never\n  // rescued by an older one. The Hub's computerIdOf (core/run-open/index.ts) reads the same rule. Only `computer_id`\n  // is written (copyHandle and the two places that build a handle's `computer` block).\n  function computerIdOf(c) {\n    if (!isObj(c)) return undefined;\n    var keys = ['computer_id', 'computer', 'container'];\n    for (var i = 0; i < keys.length; i++) {\n      if (c[keys[i]] !== undefined) return typeof c[keys[i]] === 'string' ? c[keys[i]] : undefined;\n    }\n    return undefined;\n  }\n\n  // A computer block a handle or a leftover may carry, and deps.computer: an object with a non-empty project and a\n  // non-empty id. An empty one names no computer: it never binds a handle, nor matches another empty one.\n  function computerRefOk(c) {\n    var id = computerIdOf(c);\n    return isObj(c) && typeof c.project === 'string' && c.project !== '' && typeof id === 'string' && id !== '';\n  }\n"
-  ],
   [
     "//     anything else, a failed read included.\n//\n",
     "//     anything else, a failed read included.\n//   - A terminal the core made and could not prove closed is never dropped silently: a refusal after the\n//     create (still `notSent`: the app never ran) and a confirmed stop carry `leftover` ({terminal_id,\n//     incarnation, computer?, launch_tag?}) when its DELETE was not proven (deleted, already gone 404 or\n//     already replaced 409). `discard(leftover)` sends only that DELETE: `removed` on the same proof, else\n//     `remove_unconfirmed`, and the caller keeps it.\n//\n"
@@ -65,10 +46,6 @@ export const SDK_CARRY: ReadonlyArray<readonly [string, string]> = [
   [
     "      find: findOne,\n    });\n",
     "      find: findOne,\n      discard: discard,\n    });\n"
-  ],
-  [
-    "    formatHandle: formatHandle,\n    message: fill,\n",
-    "    formatHandle: formatHandle,\n    computerIdOf: computerIdOf,\n    message: fill,\n"
   ]
 ];
 

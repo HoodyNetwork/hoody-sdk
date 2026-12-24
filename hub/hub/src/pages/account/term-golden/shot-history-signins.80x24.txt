@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device    1 ›
@@ -11,9 +11,9 @@
    Signed in                    20 days ago  192.0.2.88 · US      Browser
    Signed in                    20 days ago  198.51.100.130 · GB  Browser
    Signed in                    20 days ago  203.0.113.24 · SG    Browser
-   Signed in                    21 days ago  192.0.2.88 · US      Hoody CLI   ▄
+   Signed in                    21 days ago  192.0.2.88 · US      Hoody CLI
    Signed in                    21 days ago  198.51.100.130 · GB  Browser     █
-   Signed in                    22 days ago  203.0.113.24 · SG    Browser
+   Signed in                    22 days ago  203.0.113.24 · SG    Browser     █
    Signed in                    22 days ago  192.0.2.88 · US      Browser
    Signed in                    22 days ago  198.51.100.130 · GB  Browser
  ── SSH keys ─────────────────────────────────────────────────────────────────

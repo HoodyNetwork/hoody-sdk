@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
@@ -7,18 +7,18 @@
  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals    █
                                                                               █
-                                                                              ▀
- ✗ Couldn't load the offer.
-   No answer from the server. Check your connection, then try again.
+ ✗ Couldn't load the offer.                                                   █
+   No answer from the server. Check your connection, then try again.          █
    [Try again]
    ▸ Details
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │               Bare metal                                                  │
- │               Your own physical server                                    │
- │               A whole machine for you alone, fully run by Hoody. Nothing  │
- │               on it is shared with another customer.                      │
- │               ◷ Instant delivery                                          │
- │               @ 100 mailboxes · 2,000 emails a day                        │
- │               ✓ Email on your own domain: you@yourdomain.com              │
+ Bare metal                               From $29.90/mo  [Browse machines →]
+   ▸ Your own physical server  Instant delivery
+
+  Free · $0/mo
+  Up to 3 computers · Your server Vivid Hawk stays on Free.        About Free
+  @ 3 mailboxes @hoody.email · 5 emails a day
+
+ Without a server: 1 mailbox @hoody.email · receive only
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

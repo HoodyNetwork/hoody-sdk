@@ -54,7 +54,7 @@
   "group.yesterday": "Hier",
   "group.week": "7 derniers jours",
   "group.older": "Plus anciens",
-  "group.needsCover": "Inclut les chats gérés par la passerelle web de cet agent, ouverts dans le Hub ou un autre client web. Les chats ouverts uniquement dans l’application de terminal ne sont pas listés.",
+  "group.needsCover": "Inclut les chats gérés par la passerelle web de cet agent, ouverts dans le Hub ou un autre client web.",
   "group.needsMore": "Autres chats en attente · ",
   "group.needsMoreShow": "Voir plus de chats en attente",
   "group.needsUnknown": "Impossible de vérifier les chats en attente · ",

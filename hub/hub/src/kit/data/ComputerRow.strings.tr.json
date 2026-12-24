@@ -1,0 +1,11 @@
+{
+  "state.running": "Çalışıyor",
+  "state.starting": "Başlatılıyor",
+  "state.stopped": "Durduruldu",
+  "state.paused": "Duraklatıldı",
+  "state.failed": "Başarısız",
+  "state.unknown": "Durum bilinmiyor",
+  "state.expired": "Süresi doldu",
+  "state.gone": "Artık yok",
+  "state.reinstalled": "Sunucu yeniden kuruldu"
+}

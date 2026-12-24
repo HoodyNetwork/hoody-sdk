@@ -41,7 +41,7 @@ export default scenarios('CreditCard', CreditCard, {
           { target: { text: '$12.50' } },
           { target: { text: '$4.00' } },
           { target: { text: 'Processing or a review can make it arrive later; refunds can reduce or reverse credit.' } },
-          { target: { text: 'Creators only. You\'re a Referrer.' } },
+          { target: { text: 'Withdrawals are for Creators.' } },
           { target: { text: 'Owed' }, absent: true },
           { target: { role: 'button', name: 'Withdraw…' }, absent: true },
         ],

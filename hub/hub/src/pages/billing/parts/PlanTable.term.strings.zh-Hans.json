@@ -1,0 +1,16 @@
+{
+  "table.buy": "你要购买",
+  "table.item": "{{plan}}，一台单独的服务器",
+  "table.pay": "支付金额",
+  "table.month": "每月 {{amount}}",
+  "table.each_other": "每 {{count}} 个月 {{amount}}（按今日价格）",
+  "table.eachYear": "每年 {{amount}}（按今日价格）",
+  "table.fromWallet": "{{price}}，从钱包扣除",
+  "table.wallet": "钱包余额",
+  "table.now": "当前 {{now}}",
+  "table.nowAfter": "当前 {{now}}，支付后 {{after}}",
+  "table.nowShort": "当前 {{now}}，还差 {{short}}",
+  "table.credit": "推荐额度",
+  "table.creditFirst": "{{amount}}，优先使用",
+  "table.short": "差额"
+}

@@ -148,6 +148,20 @@ describe('a conversation pinned by its reference', () => {
     h!.release();
   });
 
+  it('a computer made again with the same handle (same name, id ending the same) gets its own engine, never the old one\'s', async () => {
+    w = world();
+    const R = await reg();
+    const a = R.openRef(ACCOUNT, REF, { ...AT, server: SERVER })!;
+    const old = a.current();
+    expect(last().container.id).toBe(AT.id);
+    const again = { ...AT, id: `${'e'.repeat(AT.id.length - 4)}${AT.id.slice(-4)}`, server: SERVER };
+    expect(computerHandle(again)).toBe(REF.computer);
+    const b = R.openRef(ACCOUNT, REF, again)!;
+    expect(b.current(), 'the old computer\'s engine is not joined').not.toBe(old);
+    expect(last().container.id).toBe(again.id);
+    a.release(); b.release();
+  });
+
   it('a restored reference gets its server only from the shell directory when the page does not show the computer', async () => {
     w = world();
     const R = await reg();

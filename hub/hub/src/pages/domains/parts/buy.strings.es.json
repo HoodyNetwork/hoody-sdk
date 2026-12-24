@@ -1,0 +1,11 @@
+{
+  "what": "{{name}} · {{term}}",
+  "years": "¿Cuántos años?",
+  "owner": "¿A nombre de quién?",
+  "late": "Si renuevas tarde",
+  "out": "Ya hay un pedido de este dominio en curso. Espera su respuesta.",
+  "mine": "{{name}} ya está en tu cuenta. Esta vez no se cobró nada.",
+  "mineSoon": "{{name}} ya se está registrando en tu cuenta. Esta vez no se cobró nada.",
+  "open": "Abrir el dominio",
+  "go": "Comprar {{name}} por {{price}}"
+}

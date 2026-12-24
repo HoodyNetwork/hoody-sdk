@@ -1,13 +1,14 @@
 // Bots list view: grouped attention/running/idle rows and mobile cards with live status, computer and chat-app counts.
-import { computerHandle } from '@core';
+import { computerSel } from '@core';
 import {
   Button, CHAT_SLOTS, ChatNames, ComputerLink, CountryFlag, CutFrame, Icon, Row,
-  Spinner, SrOnly, Stack, StatusPill, When, formatRelative, hubLocale, useStrings,
+  SpeedBars, Spinner, SrOnly, Stack, StatusPill, When, formatRelative, hubLocale, useStrings,
   type DataView, type IconName, type Translate,
 } from '@kit';
 import { useId, type ReactNode } from 'react';
 import type { BotRow, Computer, Delegate } from '../data';
 import { type listSummary, needsYou, plainLine, scrubSecrets } from '../logic';
+import { rowActiveTasks } from '../task.logic';
 import strings from '../strings.en.json';
 import { STATUS_TONE } from './Bits';
 import { RailLine } from './RailLine';
@@ -18,13 +19,14 @@ import c from './Team.module.css';
 // The list has a role and a name, no lifecycle flag. Fold only numbered helpers
 // with no external reach. A new request, work or a lock always takes precedence.
 export function idleHelper(r: BotRow): boolean {
-  return !r.locked && r.status === 'idle' && !r.chatsWaiting && !r.queued && !r.chatApps.length &&
+  return !r.locked && r.status === 'idle' && !rowActiveTasks(r) && !r.chatsWaiting && !r.queued && !r.chatApps.length &&
     r.link === 'none' && /\bhelper\b/i.test(r.role) && /\d+$/.test(r.name);
 }
 
 export function priorityGroup(r: BotRow) {
   if (needsYou(r)) return 'requests';
-  if (!r.locked && (r.status === 'working' || r.status === 'queued')) return 'active';
+  // An idle Bot whose tasks are at work is in progress too (never among the idle helpers).
+  if (!r.locked && (r.status === 'working' || r.status === 'queued' || rowActiveTasks(r) > 0)) return 'active';
   return idleHelper(r) ? 'helpers' : 'others';
 }
 
@@ -108,11 +110,11 @@ function metaLine(t: Translate<typeof strings>, bot: BotRow, host: Computer | un
       {host && (
         <span className={s.reachLink}>
           <span aria-hidden="true"><CountryFlag code={host.flag} /></span>
-          <ComputerLink name={host.name} handle={computerHandle(host)} variant="nav" />
+          <ComputerLink name={host.name} handle={computerSel(host)} variant="nav" />
         </span>
       )}
       <bdi><SrOnly>{t('col.realm')} </SrOnly>{bot.realmName}</bdi>
-      <bdi><SrOnly>{t('col.model')} </SrOnly>{bot.modelLabel}</bdi>
+      <bdi><SrOnly>{t('col.model')} </SrOnly><span>{bot.modelLabel}<SpeedBars spec={bot.modelSpec ?? bot.model} within /></span></bdi>
       {bot.chatApps.map((kind) => (
         <span key={kind}>
           <ChatNames text={CHAT_SLOTS[kind]} />
@@ -166,11 +168,11 @@ export function renderTeamCard(t: Translate<typeof strings>, { bot, host, menu, 
       {host && (
         <span className={s.reachLink}>
           <span aria-hidden="true"><CountryFlag code={host.flag} /></span>
-          <ComputerLink name={host.name} handle={computerHandle(host)} variant="nav" />
+          <ComputerLink name={host.name} handle={computerSel(host)} variant="nav" />
         </span>
       )}
       <bdi><SrOnly>{t('col.realm')} </SrOnly>{bot.realmName}</bdi>
-      <bdi><SrOnly>{t('col.model')} </SrOnly>{bot.modelLabel}</bdi>
+      <bdi><SrOnly>{t('col.model')} </SrOnly><span>{bot.modelLabel}<SpeedBars spec={bot.modelSpec ?? bot.model} within /></span></bdi>
     </div>
   );
   if (idleHelper(bot)) return (
@@ -186,7 +188,8 @@ export function renderTeamCard(t: Translate<typeof strings>, { bot, host, menu, 
   const at = started || lastActivityAt;
   const when = at ? formatRelative(at) : '';
   const working = !locked && status === 'working';
-  const state = locked ? t('status.locked') : status === 'queued' ? t('status.queuedRail', { count: bot.queued }) : t(`status.${status}`);
+  const active = rowActiveTasks(bot);
+  const state = locked ? t('status.locked') : status === 'queued' ? t('status.queuedRail', { count: bot.queued }) : active ? t('bg.active', { count: active }) : t(`status.${status}`);
   return (
     <div className={s.teamCard} data-team={priorityGroup(bot)}>
       <CutFrame innerClassName={s.teamBody}>

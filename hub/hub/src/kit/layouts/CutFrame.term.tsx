@@ -28,7 +28,7 @@ export const useFrameSize: typeof Web.useFrameSize = () => null;
 
 /** A terminal reads no look from a page element and rounds no corner: a card edge keeps the kit's own cut, square
  *  (CardEdge, whose path a terminal never draws: useFrameSize answers null). */
-export const useFrameCorner: typeof Web.useFrameCorner = (_ref, _of, _mark, cut) => ({ cut, round: 0 });
+export const useFrameCorner: typeof Web.useFrameCorner = (_ref, _of, _mark, cut) => ({ cut, round: 0, lookRound: 0 });
 
 const TAG_ROLE: Partial<Record<string, Role>> = { article: 'article', section: 'region' };
 

@@ -9,16 +9,16 @@
  Colour                          ( ) ██ Coral  ( ) ██ Turquoise               █
                                  ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream   █
                                  ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower   █
-                                 Hex code
+                                 Hex code                                     █
                                  │ #F7DC6F                      ████
 
- Where it runs                       SG Singapore · 16 dedicated cores · 64 G…
- Your computers on this server   (•)
- share its cores, memory and          Swift Otter
- disk.                            ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 G…
-                                      Bright Lynx
+ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64…
+ Your computers on this server        Swift Otter
+ share its cores, memory and      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 G…
+ disk.                                Bright Lynx
                                   ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB…
                                       Vivid Hawk
                                  [+ Get a new server]
+
  ──────────────────────────────────────────────────────────────────────────────
                                                         [Cancel]  Get computer

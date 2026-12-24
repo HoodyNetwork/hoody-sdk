@@ -1,39 +1,39 @@
  ▐━┓ HOODY HUB            Email                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  │ Mail ▾
  Computers             │  ‹ Mail  Esc
- Files                 │  Your invoice for October                                                          [Reply] [⋯]
+ Files                 │  Your invoice for October                                                                  [⋯]
  Bots                  │  Hoody, Acme client │ 2 emails
 ▌Email               3 │
  Domains               │
- Board                 │      Hoody                                                             Oct 23, 2026, 8:13 AM
- Demo                  │    H team@hoody.email
- Vault                 │      to shop@ada.hoody.email
-                       │
-On atlas ▾             │    ✓ Sent from a verified Hoody Email address
- Programs              │
+ Board                 │         Hoody                                                  Oct 23, 2026, 8:13 AM [Reply]
+ Demo                  │      H  team@hoody.email
+ Vault                 │         to shop@ada.hoody.email
+                       │        ✓ Sent from a verified Hoody Email address
+On atlas ▾             │
+ Programs              │        Hello Ada,
  Schedules             │
- Scripts               │    Hello Ada,
+ Scripts               │        Here is the update you asked for. Your code is 482913.
  Logs                  │
- Tunnels               │    Here is the update you asked for. Your code is 482913.
+ Tunnels               │        See https://acme.example.test/orders/1042 for the details.
  Notes                 │
- AI                    │    See https://acme.example.test/orders/1042 for the details.
- VMs                   │
-                       │    Thanks,
-                       │    Hoody
+ AI    Waiting for you │        Thanks,
+ VMs                   │        Hoody
+                       │
+                       │        482913  [copy] https://acme.example.test/orders/1042 ⇗  [copy]
                        │
                        │
-                       │    482913  ⧉ copy https://acme.example.test/orders/1042 ⇗  ⧉ copy
-                       │
-Account                │
- Plans & Billing       │    Attachments (1)
- Referrals             │    invoice-october.pdf ! Check before opening                                   [↓ Download]
- Keys and tokens       │      84 KB
- API                   │
- Notifications      26 │    ▸ Details
- Account               │
-                       │     Reply  [Forward] [Archive] [Trash]
+                       │        Attachments (1)
+                       │        invoice-october.pdf ! Check before opening                               [↓ Download]
+Account                │          84 KB
+ Plans & Billing       │
+ Referrals             │        ▸ Details
+ Keys and tokens       │
+ API                   │  A Acme client Hello Ada, here is the update you asked for. Everything is ready on our side. …
+ Notifications      26 │
+ Account               │    Selected email · Hoody · Oct 23, 2026, 8:13 AM
+                       │     Reply  [Forward]                                     [Archive selected] [Trash selected]
  + Rent servers        │
- Guide                 │  AAcme clientHello Ada, here is the update you asked for. Everything is ready on our side.19 …
+ Guide                 │
  Support             2 │
                        │
 hub.example.test       │

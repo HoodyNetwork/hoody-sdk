@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                  ◆ Personal ▾  ● design ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                  ◆ Personal ▾  ● design ▾  [A]
  Home                  │ Bright Lynx                                                                          [× Close]
 ▌Computers             │ Denver · Shared hardware
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Email               3 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- Domains               │ │ THIS SERVER                                                                               │█
- Board                 │ │ Room for 7 more computers.                                                                │█
- Demo                  │ └────┌──────────────────────────────────────────────────────────┐───────────────────────────┘█
- Vault                 │      │ Rename server                                      Esc × │                            █
-                       │ ── Ab│ ──────────────────────────────────────────────────────── │────────────────────────────█
-On design ▾            │ [Rena│ Use up to 48 characters. Changing the name leaves        │                            █
- Programs              │ Techn│ addresses and connections unchanged.                     │       paid-2e0a…1b0c ⧉ copy█
- Schedules             │ ─────│                                                          │────────────────────────────█
- Scripts               │ Serve│ ✗ This didn't go through                                 │                 0112…abbc ⧉█
- Logs                  │ ─────│ You already use that name for another server. Choose a   │────────────────────────────█
- Tunnels               │ Plan │ different name.                                          │                        Paid█
- Notes                 │ ─────│                                                          │────────────────────────────█
- AI                    │ Place│ Details                                                  │                   US Denver█
- VMs                   │ ─────│                                                          │────────────────────────────█
-                       │ Kind │ Current name                                 Bright Lynx │             Shared hardware█
-                       │ ─────│ ──────────────────────────────────────────────────────── │────────────────────────────█
-                       │ Allow│                                                          │                          No█
-                       │ ─────│ Display name                                             │────────────────────────────█
-                       │      │ │ Denver Lab                                             │
-                       │      │ Choose a unique name for this account with at least one  │
-Account                │ ── Pl│ letter or number.                                        │────────────────────────────
- Plans & Billing       │ What │                                                          │
- Referrals             │ vCPU │                                    [Cancel]   Save name  │                           6
- Keys and tokens       │ ─────└──────────────────────────────────────────────────────────┘────────────────────────────
- API                   │ Memory                                                                                  16 GB
- Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Account               │ Disk                                                                                    80 GB
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │
+ Email               3 │ This server                                                                                  █
+ Domains               │ Room for 7 more computers.                                                                   █
+ Board                 │                                                                                              █
+ Demo                  │ ── Co┌──────────────────────────────────────────────────────────┐────────────────────────────█
+ Vault                 │ █████│ Rename server                                      Esc × │░░░░░░░░░░░░░░░░░░░░░ 1 of 8█
+                       │ █ des│ ──────────────────────────────────────────────────────── │                            █
+On design ▾            │      │ Use up to 48 characters. Changing the name leaves        │                            █
+ Programs              │      │ addresses and connections unchanged.                     │                            █
+ Schedules             │ ── Ab│                                                          │────────────────────────────█
+ Scripts               │ [Rena│ ✗ This didn't go through                                 │                            █
+ Logs                  │ Techn│ You already use that name for another server. Choose a   │       paid-2e0a…1b0c [copy]█
+ Tunnels               │ Serve│ different name.                                          │                            █
+ Notes                 │ Plan │                                                          │                            █
+ AI    Waiting for you │ Place│ Details                                                  │                            █
+ VMs                   │ Kind │                                                          │                            █
+                       │ Allow│ Current name  Bright Lynx                                │                            █
+                       │      │                                                          │                            █
+                       │      │ Display name                                             │                            █
+                       │ ── Pl│ │ Denver Lab                                             │────────────────────────────█
+                       │ What │ Choose a unique name for this account with at least one  │                            █
+                       │ vCPU │ letter or number.                                        │                            █
+Account                │ Memor│                                                          │                            █
+ Plans & Billing       │ Disk │                                    [Cancel]   Save name  │                            █
+ Referrals             │      └──────────────────────────────────────────────────────────┘                            █
+ Keys and tokens       │                                                                                              █
+ API                   │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │ This server's CPU, memory and disk space are shared by all the computers
+ Account               │ on it.
+                       │ CPU 37%
+ + Rent servers        │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Guide                 │
- Support             2 │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
-                       │ This server's CPU, memory and disk space are shared by all the computers
-hub.example.test       │ on it.
+ Support             2 │ Memory 61%
+                       │ █████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+hub.example.test       │
  Page shortcuts paused

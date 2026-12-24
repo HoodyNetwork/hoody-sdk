@@ -1,20 +1,20 @@
- ≡  ▐━┓ HOODY  Tunnels                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Tunnels  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Tunnels  Esc
  Web address :8080  ● Reconnecting or closing                               [⋯]
-
  i This address is reserved while a device reconnects or   What does this mean?
-   the session closes. First seen
-   now.
+   the session closes. First seen now.
 
- Web address                                           [Access settings] [Keys]
- Anyone with the address can open it, unless this computer's access settings
- say otherwise.
- https://••••  ⧉ copy
+ Address
+ https://••••  [copy]
+
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Who can open                                         [Access settings] [Keys]
+ Anyone with the address can open it, unless this
+ computer's access settings say otherwise.
+
 
  ▸ Not loading?
-
-
-
 
 
 

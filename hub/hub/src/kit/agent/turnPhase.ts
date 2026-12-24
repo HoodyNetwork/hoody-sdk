@@ -12,8 +12,9 @@ export type TurnPhase =
   /** The message left this page and the agent has not taken it yet. */
   | { k: 'sending' }
   /** A turn runs. `step`: the tool step running now; `writing`: the reply is streaming; `doing`: what the host says it waits on
-   *  (compacting the conversation, or the model thinking). None of them: the row keeps its generic line. */
-  | { k: 'working'; step?: PhaseStep; writing?: true; doing?: 'compacting' | 'thinking' }
+   *  (compacting the conversation, or the model thinking); `on`: what the host says runs, in its own words, drawn instead of all of
+   *  these (a `step` stands beside it where there is room). None of them: the row keeps its generic line. */
+  | { k: 'working'; step?: PhaseStep; writing?: true; doing?: 'compacting' | 'thinking'; on?: string }
   /** A gate waits for the person: its card speaks, the working row does not. */
   | { k: 'waiting' }
   /** A Stop of this turn was pressed and the turn has not ended yet. */
@@ -61,6 +62,8 @@ export function turnPhase(snap: ConvSnapshot, host: { stopping?: boolean } = {})
   // Compacting is said by the host alone and comes first: no step runs and nothing streams while it lasts.
   if (snap.work === 'compacting') return { k: 'working', doing: 'compacting' };
   const step = runningStep(snap);
+  // The host's own words stand for as long as they are given: a workflow's agent steps use tools and write text of their own meanwhile.
+  if (snap.workOn) return { k: 'working', on: snap.workOn, ...(step ? { step } : {}) };
   if (step) return { k: 'working', step };
   const last = snap.blocks[snap.blocks.length - 1];
   if (last && last.k === 'reply' && last.streaming) return { k: 'working', writing: true };

@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createBody } from '@ask/io';
 import { agentScopes, HOOKS_AGENT, HookAskDialog, HookHowDialog, hookMessage } from './HookAsk';
 import strings from './HookAsk.strings.en.json';
+import overlayWords from '@kit/overlays/strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const FOLDER = '/home/ada/shop';
@@ -53,7 +54,7 @@ function Host({ cwd }: { cwd?: string }) {
   if (!target) return null;
   return <HookAskDialog at={{ target, realm, ...(cwd !== undefined ? { cwd } : {}) }} computer="atlas" scopes={['user', 'project', 'local']} onClose={() => { closed++; }} />;
 }
-let router: { load(): Promise<void>; state: { location: { pathname: string } } };
+let router: { load(): Promise<void>; navigate(o: never): Promise<void>; state: { location: { pathname: string } } };
 async function show(cwd?: string) {
   router = createRouter({ routeTree: createRootRoute({ component: () => <Host {...(cwd !== undefined ? { cwd } : {})} /> }), history: createMemoryHistory({ initialEntries: ['/ai/rules'] }) });
   await act(async () => {
@@ -132,6 +133,38 @@ describe('hooks: write it with the Agent', () => {
     await flush();
     expect(closed).toBe(1);
     expect(router.state.location.pathname).toBe('/ai/c/s-1');
+  });
+
+  it('while the start is under way neither Esc, Cancel nor Back leaves; one that ends not sent has the words still there, and closing asks', async () => {
+    const dlg = await show(FOLDER);
+    await userEvent.type(ask(dlg), 'Log every shell command');
+    await userEvent.click(start(dlg));
+    await flush();
+    for (const p of [{ k: 'starting' }, { k: 'waiting' }] as StartPhase[]) {
+      setPhase(p);
+      await flush();
+      await userEvent.keyboard('{Escape}');
+      await userEvent.click(within(dlg).getByRole('button', { name: overlayWords.cancel }));
+      await act(async () => { router.navigate({ to: '/computers' } as never); });
+      await flush();
+      expect(closed, p.k).toBe(0);
+      expect(router.state.location.pathname, p.k).toBe('/ai/rules');
+    }
+    setPhase({ k: 'notSent', why: '' });
+    await flush();
+    expect(ask(dlg)).toHaveValue('Log every shell command');
+    expect(ask(dlg)).toBeEnabled();
+    await userEvent.click(within(dlg).getByRole('button', { name: overlayWords.cancel }));
+    expect(closed).toBe(0);
+    expect(within(dlg).getByText(overlayWords.discardAsk)).toBeInTheDocument();
+  });
+
+  it('a start of another form under way, with nothing typed here: the dialog can be closed', async () => {
+    const dlg = await show(FOLDER);
+    setPhase({ k: 'starting' });
+    await flush();
+    await userEvent.click(within(dlg).getByRole('button', { name: overlayWords.cancel }));
+    expect(closed).toBe(1);
   });
 
   it('a start taken up again after a reload (it carries no kind): once Check again proves it, the dialog closes and the chat opens', async () => {

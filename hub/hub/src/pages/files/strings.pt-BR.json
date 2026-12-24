@@ -103,6 +103,9 @@
   "hidden_other": "{{count}} itens desta pasta não podem ser exibidos.",
   "empty.title": "Esta pasta está vazia.",
   "empty.hidden": "Nenhum item desta pasta pode ser exibido.",
+  "empty.home": "A pasta pessoal está vazia.",
+  "empty.homeStart": "Para começar, envie arquivos ou crie uma pasta. As pastas do sistema ficam na pasta raiz.",
+  "empty.homeRead": "Nada foi salvo aqui ainda. As pastas do sistema ficam na pasta raiz.",
   "action.open": "Abrir",
   "action.up": "Subir uma pasta",
   "action.parent": "Subir uma pasta",
@@ -205,7 +208,7 @@
   "preview.notText": "Este arquivo não é de texto, por isso não dá para exibir uma prévia aqui. Baixe-o para ver o conteúdo.",
   "preview.gone": "Este arquivo já não existe.",
   "preview.failed": "Não foi possível carregar a prévia",
-  "preview.failedBody": "O computador não enviou o arquivo inteiro.",
+  "preview.refused": "As configurações de acesso deste computador ou as permissões do próprio arquivo bloqueiam o Hub.",
   "preview.actionOff": "{{action}} está indisponível: {{why}}",
   "preview.viewEditOff": "{{view}} e {{edit}} estão indisponíveis: {{why}}",
   "preview.ways": "Mais formas de abrir",
@@ -272,5 +275,6 @@
   "faq.storageUploadWait.a": "Eles ficam neste computador até chegarem ao armazenamento. Os arquivos cujo envio parou ficam em Aguardando envio, na guia Armazenamento, até você enviá-los, baixá-los ou descartá-los. A opção Enviar manda todos os arquivos completos para o armazenamento e substitui as cópias que estão lá, mesmo as que mudaram desde então. Os arquivos incompletos ficam no computador. Se você fechar uma pasta de armazenamento ou remover um armazenamento, os arquivos que ainda não foram enviados ficam neste computador.",
   "faq.limits.q": "Quanto posso enviar, copiar ou baixar de uma vez?",
   "faq.limits.a": "Cada envio aceita até 5.000 arquivos, com até 50 GiB no total e até 10 GiB por arquivo. Cada ação de copiar ou mover para o outro lado aceita até 100 itens, dos quais até 5 podem ser pastas em uma cópia. Um download por link pode ter até 100 GiB e levar até 12 horas. A busca verifica até 50.000 itens. Ainda não é possível abrir pastas com mais de 8 níveis de profundidade aqui.",
+  "faq.limits.a.terminal": "Cada envio aceita até 5.000 arquivos, com até 50 GiB no total e até 1 GiB por arquivo a partir de um terminal. Cada ação de copiar ou mover para o outro lado aceita até 100 itens, dos quais até 5 podem ser pastas em uma cópia. Um download por link pode ter até 100 GiB e levar até 12 horas. A busca verifica até 50.000 itens. Ainda não é possível abrir pastas com mais de 8 níveis de profundidade aqui.",
   "bar.notListed": "Esta pasta não está na lista, por isso não é possível adicionar nada a ela por aqui."
 }

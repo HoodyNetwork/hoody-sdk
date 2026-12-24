@@ -1,5 +1,5 @@
 {
-  "new.on": "Add a task to a folder on {{computer}}.",
+  "new.on": "Add a TODO to a folder on {{computer}}.",
   "new": "New TODO",
   "new.title": "New TODO",
   "new.mode": "How to make it",

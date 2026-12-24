@@ -33,6 +33,7 @@
   --sg-fill: transparent;
   --sg-pad: 0px;
   --sg-pane: 0px;
+  --sg-ends: 0px;
 
   display: flex;
   width: min(var(--dialog-w), 100%);
@@ -101,6 +102,7 @@
 @media (width >= 600px) {
   .head .title {
     font: var(--t-stat);
+    font-family: var(--font-head); /* the figures' size, never a look's figure face: a title is words */
   }
 }
 
@@ -160,6 +162,8 @@
   background: var(--bar-bg);
   --ring-gap: var(--bar-bg);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+  border-start-start-radius: var(--r-2); /* its fill keeps inside the frame's corners, as the footer's does */
+  border-start-end-radius: var(--r-2);
 }
 
 .head[data-scrolled] {
@@ -241,17 +245,13 @@
   font: var(--t-mono);
 }
 
-/* Beside the danger mark, where the title starts: the mark's width and the header's gap. */
-.bodyMarked {
-  padding-inline-start: calc(var(--pad-surface-lg) + var(--ctl-h-sm) + var(--sp-3));
-}
-
 .extra:has(> [data-panel-sections]:only-child) {
   padding: 0;
 }
 
 .extra {
   --form-gap: var(--sp-4); /* read by a FormSection in the column */
+  --part-bleed: var(--pad-surface-lg); /* a part's band runs to the dialog's edges */
 
   display: flex;
   flex: none;
@@ -330,6 +330,20 @@
   border-block-start-color: var(--hx-faint);
 }
 
+/* The question of a dialog that holds typed text, in place of the buttons: the side panel's plate (Drawer .ask). */
+.ask {
+  flex-wrap: nowrap;
+  background: var(--hx-warn-t);
+  box-shadow: inset 0 var(--bw-2) 0 var(--hx-warn-fill);
+}
+
+.askText {
+  flex: 1;
+  min-width: 0;
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+}
+
 .consequences {
   margin: 0;
   padding-inline-start: var(--sp-5);
@@ -397,10 +411,10 @@
   padding-block-start: var(--sp-5);
 }
 
-/* The statement and consequences keep separate descriptions and share the dialog surface. */
+/* The statement and consequences keep separate descriptions and share the dialog surface: the statement, the lines and a
+   field under them start on one edge, the surface's own inset. */
 .centered .impact,
 .centered .impact + .extra > .consequences {
-  margin-inline: var(--pad-surface-lg);
   color: var(--hx-ink);
 }
 
@@ -418,8 +432,7 @@
 }
 
 .centered .impact + .extra > .consequences {
-  margin-inline: 0;
-  padding-block-start: 0;
+  padding: 0;
   list-style-position: inside;
 }
 
@@ -469,6 +482,12 @@
 
     flex-wrap: wrap-reverse;
     padding-block: var(--sp-3);
+  }
+
+  /* The question on its own row above its buttons (the rows wrap in reverse, so the last in order is on top). */
+  .askText {
+    flex-basis: 100%;
+    order: 1;
   }
 }
 

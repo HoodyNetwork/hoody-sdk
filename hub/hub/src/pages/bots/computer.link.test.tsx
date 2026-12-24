@@ -5,7 +5,7 @@
 // stopped computers; the fixture world has three, so it is read in the source, a PageLinkTo to the list.)
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, renderPage as renderPageRaw, screen, userEvent, within } from '@app/testing';
-import { computerHandle, computerHref, localSetting } from '@core';
+import { computerHref, computerSel, localSetting } from '@core';
 import type * as Kit from '@kit';
 import type { PageLink } from '@kit';
 import { links as computerLinks } from '../computers/links';
@@ -43,7 +43,7 @@ afterEach(() => {
 });
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
-const ATLAS = computerHref(computerHandle({ id: 'c-atlas', name: 'atlas' }));
+const ATLAS = computerHref(computerSel({ id: 'c-atlas', name: 'atlas' }));
 const hrefOf = (el: HTMLElement) => el.getAttribute('href') ?? '';
 const header = async () => (await screen.findByRole('heading', { level: 2, name: 'Chief' })).closest('header') as HTMLElement;
 const hosting = async (h: HTMLElement) => {

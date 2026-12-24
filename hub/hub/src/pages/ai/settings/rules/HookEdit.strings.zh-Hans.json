@@ -38,6 +38,7 @@
   "save.update": "保存更改",
   "save.replace": "替换钩子",
   "save.need": "此钩子的必填字段为空或有误。先检查上方字段。",
+  "backToForm": "返回表单",
   "close": "关闭",
   "test": "测试……",
   "test.title": "要立即运行此命令吗？",

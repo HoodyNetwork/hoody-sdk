@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
  Plus · $10.00 / month
  ──────────────────────────────────────────────────────────────────────────────
- │ ! That billing term is no longer available. Nothing was charged. Choose    █
- │   another term.                                                            █
+ │   another term.                                                            ▄
                                                                               █
+   You buy                                                                    █
+   Plus                                                                       █
+   You’re adding a separate server. Your free server Vivid Hawk stays as it   █
+   is.                                                                        █
                                                                               █
-   Your purchase                                                 Charged now  █
-   Plus                                                          $10.00       █
-   You’re adding a separate server.                                           █
-                                                                              █
-   Your free server                                                           █
-   Vivid Hawk                                                                 █
-    stays as it is.                                                           █
-                                                                              █
-                                                                              █
+ Where should your server be?                                                 █
+ The location can't be changed later.                                         █
+ (•) Automatic                                                                █
+     Right now that is Frankfurt, Germany. The location is set when you       █
+     confirm.                                                                 ▀
+ ( ) DE Frankfurt, Germany
+ ( ) FI Helsinki, Finland
+ ( ) SG Singapore
+ ( ) US New York, United States (unavailable)                             Full
+
  Billing term
  ┃ Monthly ▾
-
- Location
- │ Automatic (best available) ▾
- Right now that is Frankfurt, Germany. The location is set when you confirm.
  ──────────────────────────────────────────────────────────────────────────────
- Tick the box to agree to the terms first.         [Cancel]   Confirm purchase
+ Tick the box to agree to the terms first.      [Cancel]   Buy Plus for $10.00

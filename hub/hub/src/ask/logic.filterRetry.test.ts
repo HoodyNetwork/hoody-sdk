@@ -90,7 +90,7 @@ describe('a failed turn on a refused or filtered response whose error frame this
   });
 });
 
-describe('after the wave-5B review', () => {
+describe("the agent's closing failure line, and flushes sent together", () => {
   const receipt = (code: string) => ({ type: 'receipt', body: { turn_id: 'T1', state: 'failed', error_code: code } }) as L.Action;
   const MARKER = '[response failed: refusal]';
   it("the agent's closing failure line is no response: the refused text before it stays withheld, and later text moves nothing", () => {
@@ -121,7 +121,7 @@ describe('after the wave-5B review', () => {
   });
 });
 
-describe('after the day review', () => {
+describe('a refusal at the end of the turn, clipped closing lines and attempts that wrote nothing', () => {
   const MAX = 200000;
   const MARKER = '[response failed: refusal]';
   const receipt = (code: string) => ({ type: 'receipt', body: { turn_id: 'T1', state: 'failed', error_code: code } }) as L.Action;
@@ -206,7 +206,7 @@ describe('one rule: a rejected response is never drawn as an answer, whatever th
   });
 });
 
-describe('after the wave-3 Hub review: the one rule on more paths', () => {
+describe('the one rule on more paths', () => {
   const view = (s: L.AskState, more: Partial<C.TurnBlock> = {}) => {
     const tb: C.TurnBlock = { s, users: [], noPrompt: true, marks: [], decided: [], startedAt: null, endedAt: null, history: false, ...more };
     return C.blocks({ ...C.emptyConv('s1'), turns: [tb] }, 1);
@@ -268,7 +268,7 @@ describe('after the wave-3 Hub review: the one rule on more paths', () => {
   });
 });
 
-describe('after the wave-4 Hub review: the two invariants on the review\'s scenarios', () => {
+describe('the two invariants: nothing refused is published, no accepted text is erased', () => {
   const view = (s: L.AskState, more: Partial<C.TurnBlock> = {}) => {
     const tb: C.TurnBlock = { s, users: [], noPrompt: true, marks: [], decided: [], startedAt: null, endedAt: null, history: false, ...more };
     return C.blocks({ ...C.emptyConv('s1'), turns: [tb] }, 1);
@@ -381,7 +381,7 @@ describe('after the wave-4 Hub review: the two invariants on the review\'s scena
   });
 });
 
-describe('stretches this page missed (wave 6: a filtered retry lost in a gap)', () => {
+describe('stretches this page missed (a filtered retry lost in a gap)', () => {
   const lagged = () => ({ type: 'frame', name: 'lagged', data: { code: 'replay_gap' }, now: 1 }) as unknown as L.Action;
   const refusal = () => frame('event.error', { code: 'refusal' });
   const filteredRetry = (seq: number) => ({ seq, incarnation: 'i1', turn_id: 'T1', event: { type: 'event.retry', data: { attempt: 1, max_retries: 1, wait_secs: 0, reason: L.FILTERED_RETRY } } });
@@ -429,50 +429,50 @@ describe('stretches this page missed (wave 6: a filtered retry lost in a gap)', 
   });
 });
 
-describe('after the wave-5 Hub review (HIGH 1, 4; MED 5, 6)', () => {
+describe('what accepts an answer, and what a receipt or a textless refusal does to it', () => {
   const refusal = () => frame('event.error', { code: 'refusal' });
   const receipt = (state: string) => ({ type: 'receipt', body: { turn_id: 'T1', state } }) as L.Action;
 
-  it("HIGH 1: a stop's commitment (the envelope names the turn, its payload none) accepts nothing: the refusal still drops the verdict", () => {
+  it("a stop's commitment (the envelope names the turn, its payload none) accepts nothing: the refusal still drops the verdict", () => {
     const s = run(started(), chunk('An answer. '), done(), chunk(VERDICT), frame('event.command_committed', { how: 'stop', command_ids: ['c9'] }), refusal());
     expect(s.segs.join('')).toBe('An answer. ');
   });
 
-  it("HIGH 1: a follow-up's commitment for another turn accepts nothing either", () => {
+  it("a follow-up's commitment for another turn accepts nothing either", () => {
     const s = run(started(), chunk(VERDICT), frame('event.command_committed', { how: 'next_step', command_ids: ['c9'], turn_id: 'T2' }), refusal());
     expect(s.segs.join('')).not.toContain('high risk');
   });
 
-  it('HIGH 4: an interrupted receipt read before any text leaves the text that comes after it unchecked', () => {
+  it('an interrupted receipt read before any text leaves the text that comes after it unchecked', () => {
     const s = run(started(), receipt('interrupted'), chunk(VERDICT));
     expect(s.rejectPending).toBe(true);
     expect(s.rejectWhy).toBe('unchecked');
   });
 
-  it('HIGH 4: an interrupted turn seen to its end frame with no gap is checked: nothing is withheld', () => {
+  it('an interrupted turn seen to its end frame with no gap is checked: nothing is withheld', () => {
     const s = run(started(), chunk('Whole. '), done(), frame('event.agent_done', { outcome: 'interrupted' }), receipt('interrupted'));
     expect(s.rejectPending).toBe(false);
   });
 
-  it("MED 5: a completed receipt read before a draft's retirement and retry protects nothing: the retry still drops the draft", () => {
+  it("a completed receipt read before a draft's retirement and retry protects nothing: the retry still drops the draft", () => {
     const s = run(started(), chunk('Draft half '), receipt('completed'), frame('event.stream_done', { retired: true }),
       frame('event.retry', { attempt: 1, max_retries: 3, wait_secs: 0, reason: 'overloaded' }), chunk('The answer.'));
     expect(s.segs.join('')).toBe('The answer.');
   });
 
-  it('MED 5: the end frame in stream order accepts the answer', () => {
+  it('the end frame in stream order accepts the answer', () => {
     const s = run(started(), chunk('The answer. '), done(), frame('event.agent_done', { outcome: 'completed' }));
     expect(s.acceptedTo && s.acceptedTo.len).toBe('The answer. '.length);
   });
 
-  it('MED 6: a textless refusal after another request that wrote nothing keeps the earlier answer (withheld, unchecked), never drops it', () => {
+  it('a textless refusal after another request that wrote nothing keeps the earlier answer (withheld, unchecked), never drops it', () => {
     const s = run(started(), chunk('Answer A. '), done(), frame('event.stream_done', { input_tokens: 4, output_tokens: 0 }), refusal());
     expect(s.segs.join('')).toBe('Answer A. ');
     expect(s.rejectPending).toBe(true);
     expect(s.rejectWhy).toBe('unchecked');
   });
 
-  it("HIGH 3: a follow-up's commitment replayed in a new history's backlog never accepts the first copy of a later verdict", () => {
+  it("a follow-up's commitment replayed in a new history's backlog never accepts the first copy of a later verdict", () => {
     let s = run(started(), chunk('An answer. '), done(), frame('event.command_committed', { how: 'next_step', command_ids: ['c1'], turn_id: 'T1' }),
       { type: 'split' } as L.Action, chunk(VERDICT));
     s = run(s, { type: 'frame', name: 'replay_boundary', data: { incarnation: 'i2' }, now: 1 } as unknown as L.Action);
@@ -485,7 +485,7 @@ describe('after the wave-5 Hub review (HIGH 1, 4; MED 5, 6)', () => {
     expect(s.segs.join('')).not.toContain('high risk');
   });
 
-  it('MED 6: a refusal right after its own flush (no other flush between) still drops that response', () => {
+  it('a refusal right after its own flush (no other flush between) still drops that response', () => {
     const s = run(started(), chunk('Answer A. '), frame('event.tool_call', { tool_id: 't1', name: 'bash', summary: '$ ls' }), chunk(VERDICT), done(), refusal());
     expect(s.segs.join('')).toBe('Answer A. ');
     expect(s.rejectPending).toBe(false);
@@ -508,9 +508,9 @@ describe('a copy kept at a reattach goes from the middle of the text', () => {
   });
 });
 
-// (withdrawn in wave 8: placing a replay in the text chunk by chunk could change what an answer says; a new history's backlog is
-// written at the text's end again, words drawn twice rather than a changed meaning. Kept skipped for the design pass.)
-describe.skip('MED 9: a new history replays the turn in place, never twice', () => {
+// (withdrawn: placing a replay in the text chunk by chunk could change what an answer says; a new history's backlog is
+// written at the text's end again, words drawn twice rather than a changed meaning. Kept skipped until that is designed anew.)
+describe.skip('a new history replays the turn in place, never twice', () => {
   const usage = { input_tokens: 1, output_tokens: 1, cache_read_tokens: 0, cache_creation_tokens: 0 };
   const reattach = (s: L.AskState, inc = 'i2') => run(s, { type: 'frame', name: 'replay_boundary', data: { incarnation: inc }, now: 1 } as unknown as L.Action);
   const history = (inc: string) => {
@@ -569,7 +569,7 @@ describe.skip('MED 9: a new history replays the turn in place, never twice', () 
   });
 });
 
-describe('after the wave-6 Hub review (HIGH 3; MED 4-7)', () => {
+describe('what a gap withholds, and what a later replay covers', () => {
   const lagged = () => ({ type: 'frame', name: 'lagged', data: { code: 'replay_gap' }, now: 1 }) as unknown as L.Action;
   const refusal = () => frame('event.error', { code: 'refusal' });
   const replay = (s: L.AskState, min: number, max: number, events: unknown[] = []) =>
@@ -579,7 +579,7 @@ describe('after the wave-6 Hub review (HIGH 3; MED 4-7)', () => {
     return C.blocks({ ...C.emptyConv('s1'), turns: [tb] }, 1);
   };
 
-  it('HIGH 3: a replay read before a later loss covers nothing past its own max_seq: the text before that loss stays', () => {
+  it('a replay read before a later loss covers nothing past its own max_seq: the text before that loss stays', () => {
     let s = run(started(), chunk('Good. '));
     const staleMax = SEQ;
     s = run(s, lagged());
@@ -592,7 +592,7 @@ describe('after the wave-6 Hub review (HIGH 3; MED 4-7)', () => {
     expect(s.segs.join('')).not.toContain('high risk');
   });
 
-  it('MED 4: a gap in earlier progress withholds only that progress: an answer after a known boundary stays the final answer', () => {
+  it('a gap in earlier progress withholds only that progress: an answer after a known boundary stays the final answer', () => {
     let s = run(started(), chunk('Progress A. '), lagged());
     SEQ += 1;
     s = run(s, frame('event.tool_call', { tool_id: 't1', name: 'bash', summary: '$ ls' }), frame('event.tool_result', { tool_id: 't1', is_error: false }),
@@ -602,14 +602,14 @@ describe('after the wave-6 Hub review (HIGH 3; MED 4-7)', () => {
     expect(bs.some((b) => b.k === 'reply' && b.text.includes('Progress A.'))).toBe(false);
   });
 
-  it("MED 5: a filtered retry after a gap that lost a whole response never takes back the answer before that gap", () => {
+  it("a filtered retry after a gap that lost a whole response never takes back the answer before that gap", () => {
     let s = run(started(), chunk('Answer A. '), done(), lagged());
     SEQ += 4; // (a tool call, its result, the filtered response and its flush: lost)
     s = run(s, frame('event.retry', { attempt: 1, max_retries: 1, wait_secs: 0, reason: L.FILTERED_RETRY }), chunk('Retried. '));
     expect(s.segs.join('')).toContain('Answer A. ');
   });
 
-  it('MED 6: a covering replay releases an earlier answer withheld over a gap, even after a refusal was placed', () => {
+  it('a covering replay releases an earlier answer withheld over a gap, even after a refusal was placed', () => {
     let s = run(started(), chunk('Answer A. '), lagged());
     const lost = SEQ + 1;
     SEQ += 1;
@@ -621,7 +621,7 @@ describe('after the wave-6 Hub review (HIGH 3; MED 4-7)', () => {
     expect(drawn(s).some((b) => b.k === 'reply' && b.text === 'Answer A. ')).toBe(true);
   });
 
-  it('MED 7: many later losses never evict the one stretch that keeps a response unsettled', () => {
+  it('many later losses never evict the one stretch that keeps a response unsettled', () => {
     let s = run(started(), chunk('Maybe filtered. '), done(), lagged());
     SEQ += 1; // (its filtered retry: lost)
     s = run(s, chunk('Replacement. '));
@@ -660,7 +660,7 @@ describe('after the wave-6 Hub review (HIGH 3; MED 4-7)', () => {
   });
 });
 
-describe('after the wave-7 Hub review (HIGH 1-5; MED 9)', () => {
+describe('what a replay brings late: errors, flushes and retries', () => {
   const lagged = () => ({ type: 'frame', name: 'lagged', data: { code: 'replay_gap' }, now: 1 }) as unknown as L.Action;
   const replay = (s: L.AskState, min: number, max: number, events: unknown[] = []) =>
     ({ type: 'reply', epoch: s.epoch, rev: s.gateRev, replay: { incarnation: 'i1', min_seq: min, max_seq: max, events } }) as unknown as L.Action;
@@ -672,7 +672,7 @@ describe('after the wave-7 Hub review (HIGH 1-5; MED 9)', () => {
     return C.blocks({ ...C.emptyConv('s1'), turns: [tb] }, 1).filter((b): b is Extract<C.Block, { k: 'reply' }> => b.k === 'reply' && b.final).map((b) => b.text).join('|');
   };
 
-  it('HIGH 1: a refusal error a replay brings late, before a cancelled end, never lets the refused text count as checked', () => {
+  it('a refusal error a replay brings late, before a cancelled end, never lets the refused text count as checked', () => {
     let s = run(started(), chunk(VERDICT), done(), lagged());
     const lost = SEQ + 1;
     SEQ += 1; // (the refusal's error: lost)
@@ -682,7 +682,7 @@ describe('after the wave-7 Hub review (HIGH 1-5; MED 9)', () => {
     expect(finals(s)).not.toContain('high risk');
   });
 
-  it("HIGH 2: a filtered response's flush a replay brings late never keeps it: the deferred removal still takes it", () => {
+  it("a filtered response's flush a replay brings late never keeps it: the deferred removal still takes it", () => {
     let s = run(started(), chunk(VERDICT), lagged());
     const lost = SEQ + 1;
     SEQ += 1; // (its flush: lost)
@@ -693,7 +693,7 @@ describe('after the wave-7 Hub review (HIGH 1-5; MED 9)', () => {
     expect(s.segs.join('')).toContain('Answer A.');
   });
 
-  it('HIGH 3: a replay holding only the end of a stretch never lets a filtered retry there take the answer before the stretch', () => {
+  it('a replay holding only the end of a stretch never lets a filtered retry there take the answer before the stretch', () => {
     let s = run(started(), chunk('Answer A. '), done(), lagged());
     const lost = SEQ + 1;
     SEQ += 5; // (a tool call, its result, a filtered response, its flush, its retry: lost)
@@ -702,7 +702,7 @@ describe('after the wave-7 Hub review (HIGH 1-5; MED 9)', () => {
     expect(s.segs.join('')).toContain('Answer A. ');
   });
 
-  it('HIGH 4: a filtered response received whole after a harmless gap is the only text its retry takes, then or on a later replay', () => {
+  it('a filtered response received whole after a harmless gap is the only text its retry takes, then or on a later replay', () => {
     let s = run(started(), chunk('Answer A. '), done(), lagged());
     const lost = SEQ + 1;
     SEQ += 1; // (an event of no turn: lost)
@@ -712,7 +712,7 @@ describe('after the wave-7 Hub review (HIGH 1-5; MED 9)', () => {
     expect(s.segs.join('')).toBe('Answer A. Then B.');
   });
 
-  it("HIGH 5: a new history's backlog never changes what the answer says (written at the end, never matched into it)", () => {
+  it("a new history's backlog never changes what the answer says (written at the end, never matched into it)", () => {
     let s = run(started(), chunk('Timing. '), frame('event.tool_call', { tool_id: 't1', name: 'bash', summary: '$ ls' }), frame('event.tool_result', { tool_id: 't1', is_error: false }));
     SEQ += 1; // (the chunk "1": lost)
     s = run(s, chunk('210'));
@@ -725,7 +725,7 @@ describe('after the wave-7 Hub review (HIGH 1-5; MED 9)', () => {
     expect(s.segs[s.segs.length - 1]).toBe('1210 ms');
   });
 
-  it('MED 9: merged losses never release the filtered text a missed retry in them named, whatever a later replay covers', () => {
+  it('merged losses never release the filtered text a missed retry in them named, whatever a later replay covers', () => {
     let s = started();
     const lost: number[] = [];
     for (let i = 0; i < 18; i++) { s = run(s, chunk(`R${i}. `), done(), lagged()); lost.push(SEQ + 1); SEQ += 1; }

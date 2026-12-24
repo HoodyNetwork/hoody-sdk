@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New backup codes                                                                     [× Close]
  Computers             │ The backup codes you have now stop working. Use a code from your
  Files                 │ authenticator app to confirm.
@@ -16,7 +16,7 @@ On atlas ▾             │ The 6-digit code from your authenticator app.
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │
@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                     [Cancel]   Make new codes
- Page shortcuts paused
+ Typing · page shortcuts paused

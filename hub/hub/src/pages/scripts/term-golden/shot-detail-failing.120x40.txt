@@ -8,33 +8,33 @@
  Board                 │                                                                                              █
  Demo                  │  Address pattern                                                                             █
  Vault                 │  People and programs call your script at this address.                                       █
-                       │  https://atlas-exec-1.cloud.example.test/orders/:id ⧉ copy ⓘ                                 █
+                       │  https://atlas-exec-1.cloud.example.test/orders/:id [copy] ⓘ                                 █
 On atlas ▾             │                                                                                              █
- Programs              │  Computer                                atlas   Schedule                                None█
- Schedules             │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
-▌Scripts               │  File                           orders/[id].ts   Key                                Protected█
- Logs                  │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
- Tunnels               │                                                                                              █
- Notes                 │                                                                                              █
- AI                    │  Last 24 hours                                                        [Open failures in Logs]█
- VMs                   │   Calls                          Failed                         Typical time                 █
-                       │   1,290                          ✗ 61                           38 ms                        █
-                       │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
+ Programs              │  Computer  atlas                                 Schedule  None                              █
+ Schedules             │  File      orders/[id].ts                        Key       Protected                         █
+▌Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │  Last 24 hours                                                        [Open failures in Logs]█
+ Notes                 │   Calls                          Failed                         Typical time                 █
+ AI    Waiting for you │   1,290                          ✗ 61                           38 ms                        █
+ VMs                   │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  Recent failures                                                                             ▀
                        │
+                       │  500
+                       │  19 days ago                                                                     See the call
+Account                │  TypeError: order.items is undefined
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  404
+ API                   │  19 days ago                                                                     See the call
+ Notifications      26 │  not found
+ Account               │
                        │
-                       │  Recent failures
-                       │
-Account                │  500
- Plans & Billing       │  19 days ago                                                                     See the call
- Referrals             │  TypeError: order.items is undefined
- Keys and tokens       │
- API                   │
- Notifications      26 │  404
- Account               │  19 days ago                                                                     See the call
-                       │  not found
- + Rent servers        │
- Guide                 │
- Support             2 │  500
+ + Rent servers        │  500
+ Guide                 │  19 days ago                                                                     See the call
+ Support             2 │  TypeError: order.items is undefined
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                         [▷ Try it]  [✦ Fix with the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

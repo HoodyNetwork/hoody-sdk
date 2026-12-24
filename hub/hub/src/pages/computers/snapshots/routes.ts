@@ -19,8 +19,10 @@ export const snapshotRoutes = {
   create: defineRoute({ method: 'POST', path: '/computers/:id/snapshots', scope: 'realm', body: ['alias', 'expiry'] }),
   remove: defineRoute({ method: 'DELETE', path: '/computers/:id/snapshots/:name', scope: 'realm' }),
   // A restore replaces the computer's files and settings with the snapshot's: sent once, a lost answer is read back
-  // through the computer's receipt (last_restore_request_id names the request id sent).
-  restore: defineRoute({ method: 'PATCH', path: '/computers/:id/snapshots/:name', scope: 'realm', query: ['request_id', 'expected_created_at'], body: [], refuses: NOT_APPLIED }),
+  // through the computer's receipt (last_restore_request_id names the request id sent). COMPUTER_SHARES_FOLDERS: this
+  // computer gives a shared folder, or its withdrawal is unfinished. The API answers it before anything is sent to the
+  // host, so it is a definite refusal too, and it has its own words (kit/states/errorWords.ts).
+  restore: defineRoute({ method: 'PATCH', path: '/computers/:id/snapshots/:name', scope: 'realm', query: ['request_id', 'expected_created_at'], body: [], refuses: [...NOT_APPLIED, 'COMPUTER_SHARES_FOLDERS'] }),
   rename: defineRoute({ method: 'PATCH', path: '/computers/:id/snapshots/:name/alias', scope: 'realm', query: ['expected_created_at'], body: ['alias'], refuses: NOT_APPLIED }),
   copyFrom: defineRoute({
     method: 'POST', path: '/computers/:id/copy', scope: 'realm',

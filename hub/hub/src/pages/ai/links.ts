@@ -10,7 +10,17 @@ export interface ChatRef {
   readonly computer: string;
   readonly realm: string;
   readonly sid: string;
+  /** The computer's id where it is known. The link carries its last 12 characters (idTail), so it never opens on a second computer
+   *  with the same handle; without it (a link or a Board tile from before) the one computer with the handle is taken. */
+  readonly id?: string;
 }
+
+const TAIL = 12;
+/** What a chat link carries of the computer's id beside the handle: its last 12 characters, never the full id. '' for an id that has
+ *  no more than that. */
+export const idTail = (id: string): string => (id.length > TAIL && /^[0-9a-f]+$/.test(id) ? id.slice(-TAIL) : '');
+/** The same, read back from an address (`idend`; `cid` is a whole id elsewhere in the Hub): '' when it is not one. */
+export const tailOf = (v: unknown): string => (typeof v === 'string' && v.length === TAIL && /^[0-9a-f]+$/.test(v) ? v : '');
 
 // The rules a Board conversation tile applies (pages/board/links.ts convTileUrl), so both name a chat the same way.
 const HANDLE = /^[^\s/?#]{1,80}$/;
@@ -86,11 +96,14 @@ export function chatNewAgentLink(realm: string, page: string, pinned = false): s
   return !pinned && isRealmId(realm) ? `${links.newAgent}&${new URLSearchParams({ open_realm: realm }).toString()}` : '';
 }
 
-/** A conversation: `/ai/c/<sid>?computer=<handle>&realm=<realm>`; '' when a part of the reference is not one a link may
- *  carry (link nothing then). Outside `links`: app/conformance calls every `links` function with a string id. */
+/** A conversation: `/ai/c/<sid>?computer=<handle>&realm=<realm>&idend=<the id's last 12>` (`idend` only with the computer's id); '' when a
+ *  part of the reference is not one a link may carry (link nothing then). Outside `links`: app/conformance calls every `links`
+ *  function with a string id. */
 export function chatLink(r: ChatRef, details?: 'model'): string {
   if (!isRealmOrGlobal(r.realm) || !SID.test(r.sid) || !HANDLE.test(r.computer) || LONE_SURROGATE.test(r.computer)) return '';
   const search = new URLSearchParams({ computer: r.computer, realm: r.realm });
+  const tail = idTail(r.id ?? '');
+  if (tail) search.set('idend', tail);
   if (details) search.set('details', details);
   return `/ai/c/${encodeURIComponent(r.sid)}?${search.toString()}`;
 }

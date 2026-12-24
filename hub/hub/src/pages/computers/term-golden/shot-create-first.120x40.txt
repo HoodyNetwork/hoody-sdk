@@ -1,34 +1,34 @@
- ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │                                                                                              █
  Bots                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
  Email               3 │                                                                                              █
- Domains               │ Name                            ┃ plucky-ruby-cobra   [Suggest another name]                 █
- Board                 │ Leave this blank to use the                                                                  █
- Demo                  │ suggested name.                                                                              █
+ Domains               │ Name                                     ┃ plucky-ruby-cobra   [Suggest another name]        █
+ Board                 │ Leave this blank to use the suggested                                                        █
+ Demo                  │ name.                                                                                        █
  Vault                 │                                                                                              █
-                       │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
-On this computer       │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
- Programs              │                                 (•) ██ Sunflower                                             █
- Schedules             │                                 Hex code                                                     █
- Scripts               │                                 │ #F7DC6F                      ████                          █
+                       │ Colour                                   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue     █
+On this computer       │                                          ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum              █
+ Programs              │                                          ( ) ██ Mint  (•) ██ Sunflower                       █
+ Schedules             │                                          Hex code                                            █
+ Scripts               │                                          │ #F7DC6F                      ████                 █
  Logs                  │                                                                                              █
- Tunnels               │ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64 GB RAM · 1 TB di…█
- Notes                 │ Your computers on this server        Swift Otter                                             █
- AI                    │ share its cores, memory and      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk           █
- VMs                   │ disk.                                Bright Lynx                                             █
-                       │                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk            █
-                       │                                      Vivid Hawk                                              █
-                       │                                 [+ Get a new server]                                         █
+ Tunnels               │ Where it runs                             (•) SG Singapore · 16 dedicated cores · 64 GB RAM… █
+ Notes                 │ Your computers on this server share its       Swift Otter                                    █
+ AI                    │ cores, memory and disk.                   ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk  █
+ VMs                   │                                               Bright Lynx                                    █
+                       │                                           ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk   █
+                       │                                               Vivid Hawk                                     █
+                       │                                          [+ Get a new server]                                █
                        │                                                                                              █
-                       │ Project and realm               │ █ Home base ▾                                              █
-                       │ Project access rules apply.     [+ New project in this realm]                                █
-Account                │                                 Realm  █   Personal                                          █
- Plans & Billing       │                                        Added automatically                                   █
+                       │ Project and realm                        │ █ Home base ▾                                     █
+                       │ Its people and rules apply.              [+ New project in this realm]                       █
+Account                │                                          Realm  █   Personal                                 █
+ Plans & Billing       │                                                 Added automatically                          █
  Referrals             │                                                                                              █
- Keys and tokens       │
- API                   │
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
  Notifications      26 │ ▸ More options  Software, startup, SSH key, realms, note and variables
  Account               │
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,12 +1,12 @@
- ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Notifications
  Messages about your account: computers, rentals, sign-in and keys.
   Inbox 2   Notices   Get notified
  ━━━━━━━━━─────────────────────────────────────────────────────────────────────
  / Search               Filters ▾
- [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ [Show oldest first]  [↻ Refresh]  View options ▾
 
- ✗ Unread notifications
+ ✗ Notifications
    The server had a problem. Try again in a moment.
    [Try again]
    ▸ Details

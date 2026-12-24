@@ -1,23 +1,23 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Bots  Esc
- Computers             │  Chief  ● Idle                                                        [Settings] [Details] [⋯]
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ Computers             │  Chief  ! 1 task needs approval · 1 working                           [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
  Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │    ● Up to date  [ ] Hide task updates  Archive
+ Demo                  │    [ ] Hide task updates  Archive
  Vault                 │
-                       │    Chief 19 days ago
+                       │    Chief 19 days ago [Copy]
 On atlas ▾             │    ▤ notes.md Markdown · File expired
  Programs              │
- Schedules             │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
- Scripts               │    │ Message the Bot                                                                       │
- Logs                  │    └───────────────────────────────────────────────────────────────────────────────────────┘
- Tunnels               │    [+ Attach files]                               Write a message first.  [⇗ Talk]  [Send ↵]
- Notes                 │
- AI                    │
- VMs                   │
+ Schedules             │
+ Scripts               │    ! 1 task needs approval · 1 working
+ Logs                  │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ Tunnels               │    │ Message the Bot                                                                       │
+ Notes                 │    └───────────────────────────────────────────────────────────────────────────────────────┘
+ AI    Waiting for you │    [+ Attach files]                               Write a message first.  [⇗ Talk]  [Send ↵]
+ VMs                   │    Enter send · Alt+Enter or Ctrl+J new line · PgUp scroll
                        │
                        │
                        │
@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Typing · Esc leaves the field · Ctrl+K commands

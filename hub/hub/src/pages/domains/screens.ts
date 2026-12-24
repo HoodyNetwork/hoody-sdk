@@ -4,6 +4,8 @@ import type { PageScreen } from '@kit';
 
 export const SCREENS = [
   { id: 'list', path: '' },
+  // The free addresses of the account's apps, shown only while the API has them.
+  { id: 'addresses', path: 'addresses' },
   { id: 'find', path: 'new' },
   { id: 'prices', path: 'tlds' },
   { id: 'contacts', path: 'contacts' },

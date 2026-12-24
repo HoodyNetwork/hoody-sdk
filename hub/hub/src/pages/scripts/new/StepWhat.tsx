@@ -1,6 +1,6 @@
 // Step 1 of New script, "What it does": the description and its examples (the AI way, the
 // default), or an idea from the grid, or the choice to write the code. Pure presentation: the flow owns the draft.
-import { ActionMenu, AnatomySection, Band, Button, Icon, RadioGroup, SubSection, SuggestionActions, TextField, useStrings, type MenuGroup } from '@kit';
+import { ActionMenu, AnatomySection, Band, Button, RadioGroup, SubSection, SuggestionActions, TextField, useStrings, type MenuGroup } from '@kit';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { TEMPLATES } from '../logic';
 import strings from '../strings.en.json';
@@ -9,6 +9,7 @@ import { focusDescriptionEnd } from '../describeFocus';
 
 import type { Way } from './draft';
 import { EXAMPLES } from './examples';
+import { WayTitle } from './WayTitle';
 
 export type { Way };
 export { EXAMPLES };
@@ -97,7 +98,6 @@ export function StepWhat(p: StepWhatProps) {
   // its card comes last, disabled with its reason, and nothing focuses the dead box.
   const ways = p.aiOff ? [ideaCard, writeCard, aiCard] : [aiCard, ideaCard, writeCard];
   return (
-    <div className={f.stepWrap}>
     <AnatomySection
       id="new-what"
       // The examples and the ideas are lists built into the page, never read: always ready.
@@ -148,14 +148,13 @@ export function StepWhat(p: StepWhatProps) {
         </SubSection>
       ) : null}
     </AnatomySection>
-    </div>
   );
 }
 
 function OptionCard({ icon, title, body, on, disabled, onPress }: { icon: 'sparkle' | 'apps' | 'scripts'; title: string; body: string; on: boolean; disabled?: boolean; onPress: () => void }) {
   return (
     <button type="button" className={f.card} aria-pressed={on} disabled={disabled} data-on={on ? 'true' : undefined} onClick={onPress}>
-      <span className={f.cardTitle}><Icon name={icon} size="sm" /> {title}</span>
+      <span className={f.cardTitle}><WayTitle icon={icon} title={title} on={on} /></span>
       <span className={f.cardBody}>{body}</span>
     </button>
   );

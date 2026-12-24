@@ -16,7 +16,7 @@ On atlas ▾             │    [Clear filters]
  Logs                  │
  Tunnels               │  Questions
  Notes                 │  ▸ Who registers my domain?
- AI                    │  ▸ Is the domain mine, and can I move it elsewhere?
+ AI    Waiting for you │  ▸ Is the domain mine, and can I move it elsewhere?
  VMs                   │  ▸ How long does registering take, and why is a name unavailable?
                        │  ▸ Will my contact details be public?
                        │  ▸ Does my domain renew by itself?

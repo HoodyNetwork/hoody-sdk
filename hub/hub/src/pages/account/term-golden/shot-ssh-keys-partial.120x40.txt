@@ -16,25 +16,25 @@ On atlas ▾             │    Computer ↑        Key
  Logs                  │    cedar             RSA …lyCedar9
  Tunnels               │    fjord             · No key
  Notes                 │    granite           ED25519 …Granite7
- AI                    │                      ci-deploy@build-runner-07.acme.example (rotated 2026-11-01, owner
+ AI    Waiting for you │                      ci-deploy@build-runner-07.acme.example (rotated 2026-11-01, owner
  VMs                   │                      platform team, read-only)
                        │
                        │
                        │  ── Emails ───────────────────────────────────────────────────────────────────────────────
                        │  What Hoody also sends to your email address.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────▄
-                       │                                                                                           █
-Account                │  Support replies                 [■ on ]                                                  █
- Plans & Billing       │  Email me when support replies                                                            █
- Referrals             │  to one of my tickets. The                                                                █
- Keys and tokens       │  email names no ticket and                                                                █
- API                   │  shows none of its text.
- Notifications      26 │
-▌Account               │  Product updates                 [■ on ]
-                       │  Email me about new features
- + Rent servers        │  and announcements from Hoody.
- Guide                 │  Sign-in, security and service
- Support             2 │  emails always arrive, whatever
-                       │  you choose here.
-hub.example.test       │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+                       │                                                                                           ▄
+Account                │  Support replies                                                                  [■ on ] █
+ Plans & Billing       │  Email me when support replies to one of my tickets. The email names no ticket            █
+ Referrals             │  and shows none of its text.                                                              █
+ Keys and tokens       │                                                                                           █
+ API                   │  Product updates                                                                  [■ on ] █
+ Notifications      26 │  Email me about new features and announcements from Hoody. Sign-in, security and          ▀
+▌Account               │  service emails always arrive, whatever you choose here.
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
+                       │  Other places that act on your account.
+hub.example.test       │  API keys
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

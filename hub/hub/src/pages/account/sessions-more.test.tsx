@@ -1,14 +1,14 @@
-// Vitest: the Security summary reads the first page of sessions (50) only. For example:
-// "49 other browsers or devices are signed in" beside a sessions list of 266. With more pages it says "N+".
+// Vitest: the Security card's sign-ins line reads the first page of sessions (50) only. For example:
+// "49 other devices" beside a sessions list of 266. With more pages it says "N+".
 import { renderPage, screen } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
 
-const more = new RegExp(`^${strings['sum.sessionsMore'].replace(/[.+]/g, '\\$&').replace('{{count}}', '\\d+')}$`);
-const exact = new RegExp(`^${strings['sum.sessions_other'].replace('{{count}}', '\\d+').replace('.', '\\.')}$`);
+const more = new RegExp(`^${strings['s.othersMore'].replace('+', '\\+').replace('{{count}}', '\\d+')}$`);
+const exact = new RegExp(`^${strings['s.others_other'].replace('{{count}}', '\\d+')}$`);
 
-describe('account: the sessions line of the Security summary', () => {
+describe('account: the sign-ins line of the Security card', () => {
   it('says "N+" when more pages of sessions exist', async () => {
     await renderPage(page, { state: 'sessions-more' });
     expect((await screen.findAllByText(more, {}, { timeout: 10000 })).length).toBeGreaterThan(0);

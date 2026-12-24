@@ -16,7 +16,7 @@ On this computer       │
  Logs                  │  ▸ Who registers my domain?
  Tunnels               │  ▸ Is the domain mine, and can I move it elsewhere?
  Notes                 │  ▸ How long does registering take, and why is a name unavailable?
- AI                    │  ▸ Will my contact details be public?
+ AI    Waiting for you │  ▸ Will my contact details be public?
  VMs                   │  ▸ Does my domain renew by itself?
                        │  ▸ What happens if my domain expires?
                        │  ▸ Can I use my domain with my Hoody computers?

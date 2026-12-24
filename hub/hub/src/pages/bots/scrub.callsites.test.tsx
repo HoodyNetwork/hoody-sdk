@@ -129,14 +129,16 @@ describe('the tasks in the Details panel', () => {
 
 describe('the Work tab', () => {
   const stop = { run: vi.fn(), outcome: 'idle', data: undefined, code: undefined, details: undefined, idem: undefined, running: false, readBack: vi.fn(), dismiss: vi.fn(), reset: vi.fn() } as unknown as Change<void, { sessionId: string; close: boolean }>;
-  const finished: FinishedList & { open: boolean } = { count: 0, rows: [], loading: false, error: false, canMore: false, more: () => undefined, retry: () => undefined, open: false };
+  const finished: FinishedList & { open: boolean } = { count: 0, rows: [], loading: false, error: false, canMore: false, more: () => undefined, retry: () => undefined, refresh: () => undefined, complete: false, settled: true, readAt: 0, open: false };
 
   it.each(VARIANTS)('hides it in the title and in what a task waits on, and a search never finds it, with %s', async (_n, v) => {
-    await show(<WorkTab delegates={[task({ sessionId: 'a', title: v }), task({ sessionId: 'b', title: 'Plain task', waitingOn: v })]} computers={[]} stop={stop} canStop finished={finished} />);
+    await show(<WorkTab delegates={[task({ sessionId: 'a', title: v }), task({ sessionId: 'b', title: 'Plain task', state: 'waiting', waitingOn: v, asks: [{ id: 'g1', kind: 'approval', summary: v }] })]} computers={[]} stop={stop} canStop finished={finished} />);
     const table = within(await screen.findByRole('table', { name: strings['work.title'] }));
     expect(table.getByText('Plain task')).toBeInTheDocument();
-    expect(document.body.textContent).toContain('Waiting to:');
-    expect(document.body.textContent).toContain('[hidden]');
+    // The title of the first task and what the second waits on (its row's second line) each show the key hidden.
+    const second = (table.getByText('Plain task').closest('tr') as HTMLElement).textContent ?? '';
+    expect(second).toContain('[hidden]');
+    expect((document.body.textContent ?? '').split('[hidden]').length - 1).toBeGreaterThanOrEqual(2);
     expectNoKey();
     const box = screen.getByPlaceholderText(strings['work.search']);
     await userEvent.click(box);

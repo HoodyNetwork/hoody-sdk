@@ -18,7 +18,8 @@ const rel = (p: string) => relative(SRC, p).split(sep).join('/');
  *  there once: the shell's page region, and the kit's ContentRegion (a page's own region, such as the AI tab's). */
 const KNOWN: Record<string, [tsx: string, marked: string]> = {
   'kit/layouts/ContentRegion.module.css': ['kit/layouts/ContentRegion.tsx', '{...{ [CONTENT_CONTAINER]: \'\' }}'],
-  'shell/AppShell.module.css': ['shell/AppShell.tsx', `${CONTENT_CONTAINER}=""`],
+  // The shell's main region is drawn by the region components (shell/regions.tsx MainRegion).
+  'shell/AppShell.module.css': ['shell/regions.tsx', `${CONTENT_CONTAINER}=""`],
 };
 
 /** Pages whose own region is a `content` container, and how many times each draws it as ContentRegion. */

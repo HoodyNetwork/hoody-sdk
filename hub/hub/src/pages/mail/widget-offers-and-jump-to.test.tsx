@@ -77,7 +77,7 @@ describe('a framed Hub', () => {
     expect(await screen.findByText(strings['widget.framed'], undefined, WAIT)).toBeInTheDocument();
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     screen.getByRole('button', { name: strings['widget.framedOpen'] }).click();
-    expect(open).toHaveBeenCalledWith(window.location.href, '_blank', 'noopener');
+    expect(open).toHaveBeenCalledWith(window.location.href, '_blank', 'noopener,noreferrer');
     open.mockRestore();
     expect(screen.queryByText(strings['widget.unread'])).toBeNull();
     expect(screen.queryByRole('link', { name: strings['widget.compose'] })).toBeNull();

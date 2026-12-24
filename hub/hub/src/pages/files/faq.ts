@@ -8,7 +8,8 @@ type T = Translate<typeof strings>;
 
 export type FaqId = 'mountDevice' | 'mountLinux' | 'mountCli' | 'pcNeeds' | 'pcShare' | 'storageConnect' | 'storageUploadWait' | 'limits';
 
-export function pageFaq(t: T): { items: FaqItem[]; byId: Record<FaqId, FaqItem> } {
+/** `terminal`: a terminal takes smaller files than a web page does (term/jsx/filePick.ts PICK_MAX_BYTES). */
+export function pageFaq(t: T, terminal = false): { items: FaqItem[]; byId: Record<FaqId, FaqItem> } {
   const items = [
     { id: 'mountDevice', q: t('faq.mountDevice.q'), a: t('faq.mountDevice.a') },
     { id: 'mountLinux', q: t('faq.mountLinux.q'), a: t('faq.mountLinux.a') },
@@ -17,7 +18,7 @@ export function pageFaq(t: T): { items: FaqItem[]; byId: Record<FaqId, FaqItem> 
     { id: 'pcShare', q: t('faq.pcShare.q'), a: t('faq.pcShare.a') },
     { id: 'storageConnect', q: t('faq.storageConnect.q'), a: t('faq.storageConnect.a') },
     { id: 'storageUploadWait', q: t('faq.storageUploadWait.q'), a: t('faq.storageUploadWait.a') },
-    { id: 'limits', q: t('faq.limits.q'), a: t('faq.limits.a') },
+    { id: 'limits', q: t('faq.limits.q'), a: terminal ? t('faq.limits.a.terminal') : t('faq.limits.a') },
   ];
   return {
     items,

@@ -76,7 +76,7 @@ export const listings: Listing[] = [
   l({ id: 'l03', name: 'Tokyo L', country: 'JP', city: 'Tokyo', datacenter: 'Example DC 2', cpu: 'AMD EPYC 7502P', cores: 32, threads: 64, ramGb: 256, ramType: 'DDR4 ECC', ramMhz: 2933, diskGb: 19840, diskSummary: '2 x 1.92 TB NVMe + 2 x 8 TB HDD', disks: [{ count: 2, gb: 1920, type: 'NVMe', iface: 'PCIe', model: null }, { count: 2, gb: 8000, type: 'HDD', iface: 'SATA', model: 'Toshiba MG08' }], isVm: null, category: 'storage', ipv6: false, cpuScore: 56000, stockLeft: 1, deliveryHours: 0, terms: [term(30, 17900, 4900), term(90, 49900)] }),
   l({ id: 'l04', name: 'Singapore M', country: 'SG', city: 'Singapore', datacenter: 'Example DC 3', cpu: 'Intel Xeon E-2288G', cores: 8, threads: 16, ramGb: 64, diskGb: 960, diskSummary: '2 x 480 GB SSD', cpuScore: 21000, cpuScoreType: 'passmark', bandwidthMbps: 500, trafficUnlimited: false, trafficTb: 20, deliveryHours: 2, terms: [term(30, 8900, null, 0), term(90, 24900, null, 0)] }),
   l({ id: 'l05', name: 'Ashburn M', country: 'US', city: 'Ashburn', region: 'Virginia', datacenter: 'Example DC 4', cpu: 'Intel Xeon Gold 6226R', cpuAlt: 'Xeon Cascade Lake 12C', cores: 12, threads: 24, ramGb: 96, diskGb: 1000, diskSummary: '1 TB NVMe', disks: [{ count: 1, gb: 1000, type: null, iface: null, model: null }], cpuScore: 29000, terms: [term(30, 7900), term(90, 21900), term(180, 41900)] }),
-  l({ id: 'l06', name: 'Singapore S', country: 'SG', city: 'Singapore', datacenter: 'Example DC 5', cpu: 'Intel Core i5-13500', cores: 4, threads: 8, ramGb: 32, diskGb: 500, diskSummary: '500 GB NVMe', cpuScore: 17000, stockLeft: 12, terms: [term(30, 3000), term(90, 7900)] }),
+  l({ id: 'l06', name: 'Singapore S', country: 'SG', city: 'Singapore', datacenter: 'Example DC 5', cpu: 'Intel Core i5-13500', cores: 4, threads: 8, ramGb: 32, diskGb: 500, diskSummary: '500 GB NVMe', cpuScore: 17000, stockLeft: 12, terms: [term(30, 2990), term(90, 7900)] }),
   l({ id: 'l07', ramType: 'DDR5', name: 'Tokyo M', country: 'JP', city: 'Tokyo', datacenter: 'Example DC 6', cpu: 'AMD Ryzen 9 7950X', cores: 16, threads: 32, ramGb: 128, diskGb: 2000, diskSummary: '2 x 1 TB NVMe', cpuScore: 62000, stockLeft: 3, terms: [term(30, 11900), term(90, 32900), term(365, 119000)] }),
   l({ id: 'l08', name: 'Frankfurt S', cpu: 'AMD Ryzen 7 5700X', cores: 8, threads: 16, ramGb: 64, diskGb: 1000, diskSummary: '2 x 500 GB NVMe', cpuScore: 25000, stockLeft: 6, terms: [term(30, 3400), term(90, 9400)] }),
   l({ id: 'o01', kind: 'offer', cpuScoreType: null, name: 'Frankfurt XL', city: 'Frankfurt', datacenter: 'Example DC 7', cpu: 'AMD EPYC 7443P', cores: 24, threads: 48, ramGb: 256, diskGb: 3840, diskSummary: '2 x 1.92 TB NVMe', disks: [{ count: 2, gb: 1920, type: 'NVMe', iface: 'PCIe', model: 'Micron 7450' }], cpuScore: null, stockLeft: null, deliveryHours: 72, setupMinutes: 30, terms: [term(30, 14900, 2900, 14), term(90, 41900, null, 14)] }),
@@ -187,6 +187,41 @@ function reservationRules(
 
 const account = { data: { banned: false } };
 const balance = { data: { general: 25000, referral: 0, cents: 25000 } };
+/** A sample catalogue (Bare metal > List): long city names (Beauharnois, Nuremberg,
+ *  Falkenstein), 30-day prices with cents ($29.90), and one machine whose cheapest first payment buys 7 days, so a row
+ *  whose term is not the header's still says its own. */
+const op = (o: Partial<Listing>): Listing => l({ ramType: 'DDR4', ramMhz: 2133, cpuScore: null, cpuScoreType: null, stockLeft: null, region: '', ...o });
+export const catalogueRows: Listing[] = [
+  op({ id: 'p01', name: 'Server 01', country: 'CA', city: 'Beauharnois', cpu: 'Intel Xeon D-1521', cores: 4, threads: 8, ramGb: 32, diskGb: 960, diskSummary: '2 x 480 GB SSD', bandwidthMbps: 500, terms: [term(30, 2990), term(90, 8970)] }),
+  op({ id: 'p02', name: 'Server 02', country: 'CA', city: 'Beauharnois', cpu: 'Intel Xeon D-1521', cores: 4, threads: 8, ramGb: 32, diskGb: 960, diskSummary: '2 x 480 GB SSD', bandwidthMbps: 500, terms: [term(30, 2990)] }),
+  op({ id: 'p03', name: 'Server 12', country: 'US', city: 'St. Louis', cpu: 'Intel Core i7-6700', cores: 4, threads: 8, ramGb: 32, diskGb: 1024, diskSummary: '2 x 512 GB SSD', terms: [term(30, 4990)] }),
+  op({ id: 'p04', name: 'Server 08', country: 'DE', city: 'Nuremberg', cpu: 'Intel Core i7-6700', cores: 4, threads: 8, ramGb: 64, diskGb: 500, diskSummary: '2 x 250 GB SSD', terms: [term(30, 5490)] }),
+  op({ id: 'p05', name: 'Server 05', country: 'DE', city: 'Falkenstein', cpu: 'Intel Core i7-6700', cores: 4, threads: 8, ramGb: 64, diskGb: 1920, diskSummary: '2 x 960 GB SSD', terms: [term(30, 5990)] }),
+  op({ id: 'p06', name: 'Server 06', country: 'FR', city: 'Gravelines', cpu: 'Intel Xeon E3-1245 v5', cores: 4, threads: 8, ramGb: 32, diskGb: 4000, diskSummary: '2 x 2 TB HDD', terms: [term(7, 1290), term(30, 3990)] }),
+  op({ id: 'p07', name: 'Server 09', country: 'FR', city: 'Roubaix', cpu: 'Intel Xeon D-2141I', cores: 8, threads: 16, ramGb: 64, diskGb: 1024, diskSummary: '2 x 512 GB NVMe', terms: [term(30, 6490)] }),
+  op({ id: 'p08', name: 'Server 13', country: 'PL', city: 'Warsaw', cpu: 'Intel Xeon D-2141I', cores: 8, threads: 16, ramGb: 64, diskGb: 1024, diskSummary: '2 x 512 GB NVMe', terms: [term(30, 6490)] }),
+  op({ id: 'p09', name: 'Server 04', country: 'GB', city: 'Erith', cpu: 'Intel Xeon D-2141I', cores: 8, threads: 16, ramGb: 64, diskGb: 1024, diskSummary: '2 x 512 GB NVMe', terms: [term(30, 6490)] }),
+  op({ id: 'p10', name: 'Server 07', country: 'DE', city: 'Limburg', cpu: 'Intel Xeon D-2141I', cores: 8, threads: 16, ramGb: 64, diskGb: 1024, diskSummary: '2 x 512 GB NVMe', terms: [term(30, 6490)] }),
+  op({ id: 'p11', name: 'Server 03', country: 'CA', city: 'Beauharnois', cpu: 'Intel Xeon D-2141I', cores: 8, threads: 16, ramGb: 64, diskGb: 1024, diskSummary: '2 x 512 GB NVMe', terms: [term(30, 6490)] }),
+  op({ id: 'p12', name: 'Server 10', country: 'FR', city: 'Strasbourg', cpu: 'AMD EPYC 7351P', cores: 16, threads: 32, ramGb: 128, ramType: 'DDR4 ECC', diskGb: 3840, diskSummary: '2 x 1.92 TB NVMe', bandwidthMbps: 1000, terms: [term(30, 12990)] }),
+];
+/** Six disk groups, a disks line over 500 px wide in every look ('long-disk'): wider than the column's floor (the kit's
+ *  320 px at most) and than the whole spare a 1280 px window leaves. */
+const LONG_DISKS: Listing['disks'] = [
+  { count: 2, gb: 480, type: 'SSD', iface: 'SATA', model: null },
+  { count: 2, gb: 1920, type: 'NVMe', iface: 'PCIe', model: null },
+  { count: 4, gb: 8000, type: 'HDD', iface: 'SATA', model: null },
+  { count: 2, gb: 3840, type: 'NVMe', iface: 'PCIe', model: null },
+  { count: 2, gb: 960, type: 'SSD', iface: 'SAS', model: null },
+  { count: 1, gb: 16000, type: 'HDD', iface: 'SAS', model: null },
+];
+/** A catalogue with no listing whose cheapest first payment buys 30 days (7 and 90 days): the price header then names
+ *  no term and every price says its own. */
+export const otherTermRows: Listing[] = [
+  catalogueRows.find((r) => r.id === 'p06')!,
+  { ...catalogueRows.find((r) => r.id === 'p12')!, id: 'p13', name: 'Server 11', terms: [term(90, 34970)] },
+];
+
 const stockRows = listings.filter((x) => x.kind === 'stock');
 const offerRows = listings.filter((x) => x.kind === 'offer');
 // More listings than one page (50) holds, for the pager and reload tests.
@@ -202,6 +237,18 @@ export default defineFixtures({
   states: {
     many: { ...same },
     long: { ...same, stock: { data: longStock } },
+    /** The sample catalogue (catalogueRows): in stock only, long city names, $29.90 rows, one 7-day term. */
+    catalogue: { ...same, stock: { data: catalogueRows }, offers: { data: [] } },
+    /** No cheapest first payment buys 30 days (otherTermRows): the header says "From" alone, each price its term. */
+    'other-terms': { ...same, stock: { data: otherTermRows }, offers: { data: [] } },
+    /** The sample catalogue with one very long disks line (p12: six disk groups, wider than the column's floor). */
+    'long-disk': { ...same, stock: { data: catalogueRows.map((r) => (r.id === 'p12' ? { ...r, disks: LONG_DISKS } : r)) }, offers: { data: [] } },
+    /** The sample catalogue with one disk group whose count is not listed (p12: "960 GB SSD, number of disks not
+     *  listed", wider than a whole group may be). */
+    'uncounted-disk': { ...same, stock: { data: catalogueRows.map((r) => (r.id === 'p12' ? { ...r, disks: [{ count: null, gb: 960, type: 'SSD', iface: 'SATA', model: null }] } : r)) }, offers: { data: [] } },
+    /** The sample catalogue with one counted disk group whose kind is not listed (p12: "1 TB type not listed + 2 ×
+     *  1.92 TB NVMe"; two groups, so the row's summary names no kind for it). */
+    'kindless-disk': { ...same, stock: { data: catalogueRows.map((r) => (r.id === 'p12' ? { ...r, disks: [{ count: 1, gb: 1000, type: null, iface: null, model: null }, { count: 2, gb: 1920, type: 'NVMe', iface: 'PCIe', model: null }] } : r)) }, offers: { data: [] } },
     loading: { ...same, stock: { pending: true }, offers: { pending: true } },
     'one-failed': { ...same, offers: { error: 'server' } },
     'both-failed': { ...same, stock: { error: 'server' }, offers: { error: 'server' } },

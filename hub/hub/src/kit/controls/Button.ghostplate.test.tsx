@@ -56,9 +56,14 @@ describe('ghost actions rest on a transparent plate', () => {
 
   it('its CSS: a text ghost clears the base fill and frame, with hover and press steps', () => {
     const ghost = rule(button, '.ghost');
-    expect(ghost.split(';').map((d) => d.trim()).filter(Boolean)).toEqual(['color: var(--ghost-text, var(--hx-btn-text))', '--plate: transparent', '--plate-line: transparent']);
-    expect(decl(rule(button, '.ghost:is([data-hovered], [data-pressed])'), '--plate')).toBe('var(--hx-hover)');
-    expect(decl(rule(button, '.ghost[data-pressed]'), '--plate')).toBe('var(--hx-press)');
+    // The --words-* properties are set on a marked surface only (the next test); without them the plate is clear.
+    expect(ghost.split(';').map((d) => d.trim()).filter(Boolean)).toEqual([
+      'color: var(--ghost-text, var(--hx-btn-text))',
+      '--plate: var(--words-plate, transparent)',
+      '--plate-line: var(--words-line, transparent)',
+    ]);
+    expect(decl(rule(button, '.ghost:is([data-hovered], [data-pressed])'), '--plate')).toBe('var(--words-plate-hover, var(--hx-hover))');
+    expect(decl(rule(button, '.ghost[data-pressed]'), '--plate')).toBe('var(--words-plate-press, var(--hx-press))');
     expect(button).not.toMatch(/\.ghost\[data-words\]/);
     const base = rule(button, '.button');
     expect(decl(base, '--plate')).toBe('var(--hx-btn-plate)');
@@ -66,6 +71,60 @@ describe('ghost actions rest on a transparent plate', () => {
     expect(decl(base, 'border-radius')).toBe('var(--r-1)');
     expect(decl(rule(button, '.button[data-hovered]'), '--plate')).toBe('var(--hx-btn-plate-hover)');
     expect(decl(rule(button, '.button[data-pressed]'), '--plate')).toBe('var(--hx-btn-plate-press)');
+  });
+
+  // Bare words read as text, not as a button: every surface that holds actions marks itself data-acts, and the kit draws
+  // the secondary plate there. One rule, so no page frames a button by hand.
+  const FRAMED = '.ghost:where([data-acts] *):where([data-words]:not(.toolbar, .inStrip, .iconStart[aria-expanded], [data-bare-words], [data-bare-words] *))';
+
+  it('its CSS: on a marked surface a ghost with words takes the secondary plate, line, hover and press', () => {
+    const framed = rule(button, FRAMED);
+    expect(['--words-plate', '--words-line', '--words-plate-hover', '--words-line-hover', '--words-plate-press', '--words-out'].map((p) => decl(framed, p))).toEqual([
+      'var(--hx-btn-plate)',
+      'var(--hx-btn-line)',
+      'var(--hx-btn-plate-hover)',
+      'var(--hx-btn-line-hover)',
+      'var(--hx-btn-plate-press)',
+      '0',
+    ]);
+    expect(framed).not.toMatch(/background|border/);
+  });
+
+  it('every surface that holds actions is marked: cards, side panels, dialogs, notices, empty states and the browser-alert tip', () => {
+    const marks = (p: string) => read(p).match(/data-acts=""/g)?.length ?? 0;
+    expect({
+      layouts: marks('kit/layouts/Layouts.tsx'),
+      section: marks('kit/layouts/anatomy/Section.tsx'),
+      detail: marks('kit/layouts/ListDetailPage.tsx'),
+      dialog: marks('kit/overlays/Dialog.tsx'),
+      drawer: marks('kit/overlays/Drawer.tsx'),
+      band: marks('kit/states/Band.tsx'),
+      states: marks('kit/states/States.tsx'),
+      tip: marks('shell/notify/NotifyHint.tsx'),
+    }).toEqual({ layouts: 5, section: 1, detail: 3, dialog: 1, drawer: 1, band: 1, states: 3, tip: 1 });
+  });
+
+  it('an underlined TextButton in an action slot takes the same small plate; in a sentence it stays underlined', () => {
+    const link = read('kit/controls/Link.module.css');
+    const slot = rule(link, '.textButton:where([data-act-slot] > *)');
+    expect(decl(slot, 'border')).toBe('var(--bw) solid var(--hx-btn-line)');
+    expect(decl(slot, 'background')).toBe('var(--hx-btn-plate)');
+    expect(decl(slot, 'text-decoration')).toBe('none');
+    expect(decl(rule(link, '.textButton'), 'text-decoration')).toBe('underline');
+    const slots = (p: string) => read(p).match(/data-act-slot=""/g)?.length ?? 0;
+    expect({ band: slots('kit/states/Band.tsx'), row: slots('kit/forms/SettingGroup.tsx'), states: slots('kit/states/States.tsx'), reads: slots('kit/data/ComputerReads.tsx') }).toEqual({ band: 1, row: 1, states: 3, reads: 1 });
+  });
+
+  it('an icon button that is a setting row\'s own action has the three-dot\'s frame, hover and press included', () => {
+    const IN_ROW = '.iconOnly.ghost:not(.more, .toolbar, .inStrip):where([data-sg-actions] > *)';
+    const plate = (sel: string) => ['--plate', '--plate-line'].map((p) => decl(rule(button, sel), p));
+    expect(plate(IN_ROW)).toEqual(['var(--hx-btn-plate)', 'var(--hx-field-line)']);
+    expect(plate(IN_ROW)).toEqual(plate('.iconOnly.more'));
+    expect(plate(`${IN_ROW}[data-hovered]`)).toEqual(['var(--hx-btn-plate-hover)', 'var(--hx-btn-line-hover)']);
+    expect(plate(`${IN_ROW}[data-pressed]`)).toEqual(['var(--hx-btn-plate-press)', 'var(--hx-btn-line-hover)']);
+    // After the frameless rules, which weigh the same.
+    expect(button.indexOf(`${IN_ROW} {`)).toBeGreaterThan(button.indexOf('.iconOnly.ghost:not(.more, .toolbar, .inStrip)[data-pressed]'));
+    expect(read('kit/forms/SettingGroup.tsx')).toContain('data-sg-actions=""');
   });
 
   it('its CSS: an icon-only ghost has no plate, line or cut at rest; the plate\'s fill hovered, one step darker pressed; never a line', () => {

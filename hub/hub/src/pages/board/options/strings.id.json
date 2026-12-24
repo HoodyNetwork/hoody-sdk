@@ -313,8 +313,6 @@
   "display.clipboard.help": "Salin dan tempel antara perangkat ini dan layar. Bawaan: aktif.",
   "display.fileTransfer.label": "Transfer file",
   "display.fileTransfer.help": "Seret lalu jatuhkan file ke layar untuk mengunggahnya. File juga dapat diunduh dari layar. Bawaan: aktif.",
-  "display.printing.label": "Pencetakan",
-  "display.printing.help": "Cetak dari layar ke perangkat ini. Bawaan: aktif.",
   "display.sound.label": "Suara",
   "display.sound.help": "Putar audio layar di sini. Bawaan: program menentukan.",
   "display.toolbar.label": "Toolbar dan menu",

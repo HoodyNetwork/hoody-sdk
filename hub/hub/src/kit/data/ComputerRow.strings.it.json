@@ -1,0 +1,11 @@
+{
+  "state.running": "In esecuzione",
+  "state.starting": "In avvio",
+  "state.stopped": "Fermo",
+  "state.paused": "In pausa",
+  "state.failed": "Non riuscito",
+  "state.unknown": "Stato sconosciuto",
+  "state.expired": "Scaduto",
+  "state.gone": "Assente",
+  "state.reinstalled": "Server reinstallato"
+}

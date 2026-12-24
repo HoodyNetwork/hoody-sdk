@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Files                                      [Use with your agent]  ( ) One pane  (•) Two panes
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
@@ -9,14 +9,14 @@
  Demo                  │  [Up one folder] │ ● SG atlas · █ Personal ▾ /              [Find] [+ New folder] [Upload] [⋯]
  Vault                 │                ┌─ To: computer ───────────────────────────────────────────────────────────────┐
                        │  / Search      │ ┃ /  Find a computer                                                         │
-On atlas ▾             │                │  (•) ● SG atlas                          Singapore · Swift Otter  █ Personal │
- Programs              │    [ ] Name    │  ( ) ○ SG cedar Stopped                  Singapore · Swift Otter  █ Personal │
- Schedules             │    [ ] Folder b│  ( ) ○ US fjord Paused                      Ashburn · Vivid Hawk  █ Personal │
+On atlas ▾             │                │  (•) A atlas               SG Singapore · Swift Otter  █ Personal  ● Running │
+ Programs              │    [ ] Name    │  ( ) C cedar               SG Singapore · Swift Otter  █ Personal  ● Stopped │
+ Schedules             │    [ ] Folder b│  ( ) F fjord               US Ashburn · Vivid Hawk     █ Personal  ● Paused  │
  Scripts               │    [ ] Folder c└──────────────────────────────────────────────────────────────────────────────┘
  Logs                  │    [ ] Folder etc                                     Oct 21, 2025, 6:13 AM    Folder        ⋯
  Tunnels               │    [ ] Folder home                                    Oct 20, 2025, 6:13 AM    Folder        ⋯
  Notes                 │    [ ] Folder root                                    Oct 19, 2025, 6:13 AM    Folder        ⋯
- AI                    │    [ ] Folder srv                                     Oct 18, 2025, 6:13 AM    Folder        ⋯
+ AI    Waiting for you │    [ ] Folder srv                                     Oct 18, 2025, 6:13 AM    Folder        ⋯
  VMs                   │    [ ] Folder tmp                                     Oct 17, 2025, 6:13 AM    Folder        ⋯
                        │    [ ] Folder usr                                     Oct 16, 2025, 6:13 AM    Folder        ⋯
                        │    [ ] Folder var                                     Oct 15, 2025, 6:13 AM    Folder        ⋯

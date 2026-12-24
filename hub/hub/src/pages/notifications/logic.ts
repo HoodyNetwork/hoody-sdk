@@ -8,19 +8,19 @@ import type { NoticePage, NoticeType, Severity } from './data';
 export type GroupId = 'machines' | 'paid' | 'account' | 'notices';
 
 export type ItemId =
-  | 'failed'
   | 'running'
   | 'expired'
   | 'rental'
   | 'order'
   | 'share'
-  | 'reminder'
   | 'renewed'
   | 'stopped'
   | 'deleted'
   | 'security'
   | 'keys'
   | 'payment'
+  | 'domain'
+  | 'support'
   | 'projects'
   | 'standing'
   | 'maintenance'
@@ -38,20 +38,20 @@ export const GROUPS: readonly Group[] = [
   {
     id: 'machines',
     type: 'STATUS_UPDATE',
-    items: ['failed', 'running', 'expired', 'rental', 'order', 'share'],
-    mail: [],
+    items: ['running', 'expired', 'rental', 'order', 'share'],
+    mail: ['rental', 'order'],
   },
   {
     id: 'paid',
     type: 'BILLING',
-    items: ['reminder', 'renewed', 'stopped', 'deleted'],
-    mail: ['reminder', 'stopped', 'deleted'],
+    items: ['renewed', 'stopped', 'deleted'],
+    mail: ['renewed', 'stopped', 'deleted'],
   },
   {
     id: 'account',
     type: 'ANNOUNCEMENT',
-    items: ['security', 'keys', 'payment', 'projects', 'standing'],
-    mail: [],
+    items: ['security', 'keys', 'payment', 'domain', 'support', 'projects', 'standing'],
+    mail: ['payment', 'domain', 'support'],
   },
   {
     id: 'notices',

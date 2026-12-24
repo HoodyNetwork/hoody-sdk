@@ -3,8 +3,10 @@
 // screen, Renew now (and in the grace period), the renewal settings, a domain's orders, and every control off while the API
 // says buying and renewing are switched off.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { answers, reply, type FixtureAnswer, type FixtureRequest } from '@core';
+import { act, cleanup, fireEvent, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answers, commerce, reply,type FixtureAnswer, type FixtureRequest } from '@core';
+import { writeChanges } from '@core/change-store';
+import * as C from '@core/changes';
 import { resetFixtureServer } from './fixtures';
 import { parseAccepted, parseLimits, parseOrder, registerBody, renewYears, EMPTY_CONTACT } from './logic';
 import page from './page';
@@ -14,6 +16,9 @@ import strings from './strings.en.json';
 afterEach(() => {
   cleanup();
   resetFixtureServer();
+  // An order whose answer never comes stays out: the next test's Buy would rightly wait for it.
+  C.resetChanges();
+  writeChanges([]);
 });
 
 const ok = (data: unknown, status = 200): FixtureAnswer => ({ status, body: { statusCode: status, message: 'OK', data } });
@@ -23,7 +28,7 @@ const say = (key: keyof typeof strings, vars: Record<string, string | number> = 
   Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)), strings[key] as string);
 // A kit checkbox is named by its label and its description together.
 const AGREE = new RegExp(`^${strings['buy.agree'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
-const BUY = say('buy.cta', { price: '$18.99' });
+const BUY = 'Buy ada-studio.com for $18.99';
 
 const NEW_ID = hex('d0', 0x500);
 const ORDER_ID = hex('e1', 0x500);
@@ -51,7 +56,7 @@ function registerSeq(...turns: (FixtureAnswer | 'accept')[]) {
 const openCheckout = async (path = '/domains/new?quote=ada-studio.com', o: { state?: string; rules?: unknown[] } = {}) => {
   const r = await renderPage(page, { path, ...(o.state ? { state: o.state } : {}), ...(o.rules ? { rules: o.rules as never } : {}) });
   const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
-  await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+  await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
   return { r, dialog };
 };
 
@@ -64,8 +69,53 @@ describe('the checkout', () => {
     expect(within(dialog).getAllByText(strings['buy.off.agree']).length).toBeGreaterThan(0);
     expect(within(dialog).getByRole('button', { name: /Registered to/ }).textContent).toContain('Personal: Ada Example');
     expect((within(dialog).getByRole('checkbox', { name: say('buy.renewal.auto', { days: 35 }) }) as HTMLInputElement).checked).toBe(true);
+    // The footer's line leads to the box and ticks nothing.
+    await user.click(within(dialog).getByRole('button', { name: strings['buy.off.agree'] }));
+    expect(within(dialog).getByRole('checkbox', { name: AGREE })).toHaveFocus();
+    expect(within(dialog).getByRole('checkbox', { name: AGREE })).not.toBeChecked();
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
     await waitFor(() => expect(isOff(within(dialog).getAllByRole('button', { name: BUY }).at(-1)!)).toBe(false));
+  });
+
+  it('reads in the shared order: what you buy, the owner, what you pay now with every later price, then the agreement', async () => {
+    const { dialog } = await openCheckout();
+    const item = within(dialog).getByRole('group', { name: 'You buy' });
+    const owner = within(dialog).getByRole('button', { name: /Registered to/ });
+    const pay = within(dialog).getByRole('group', { name: 'You pay now' });
+    const agree = within(dialog).getByRole('checkbox', { name: AGREE });
+    expect(item).toHaveTextContent('ada-studio.com');
+    expect(item).toHaveTextContent(strings['buy.dnsNote']);
+    const parts = [item, owner, pay, agree];
+    for (let i = 1; i < parts.length; i += 1) expect(parts[i - 1]!.compareDocumentPosition(parts[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The price, what it is for, and each year after; the wallet as the quote says it, never an amount the quote has not.
+    expect(pay).toHaveTextContent('$18.99');
+    expect(pay).toHaveTextContent('ada-studio.com · 1 year');
+    expect(pay).toHaveTextContent(`${strings['quote.thenYear']} $18.99`);
+    // Until when it runs, and the wallet's line, are in the price box, as for a plan: nothing stands loose under it.
+    expect(within(pay).getByText(strings['col.expires'])).toBeVisible();
+    expect(within(pay).getByText(/^[A-Z][a-z]{2} \d{1,2}, 20\d\d$/)).toBeVisible();
+    // Each choice stands under a title of the same level.
+    for (const title of ['How many years?', 'Who will own it?']) expect(within(within(dialog).getByRole('group', { name: title })).getByRole('heading', { name: title })).toBeVisible();
+    expect(within(pay).getByText(strings['quote.wallet'])).toBeVisible();
+    expect(within(pay).getByText(strings['quote.covers'])).toBeVisible();
+    expect(within(dialog).getAllByText(strings['quote.wallet'])).toHaveLength(1);
+    expect(within(dialog).queryByText('Wallet balance now')).toBeNull();
+    // What being late costs is one press away.
+    const late = within(dialog).getByRole('button', { name: 'If you renew late' });
+    expect(late).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.setup().click(late);
+    expect(late).toHaveAttribute('aria-expanded', 'true');
+    expect(within(dialog).getByText(strings['col.lateRenew'])).toBeVisible();
+    expect(within(dialog).getByText(strings['col.restore'])).toBeVisible();
+  });
+
+  it('a long name leaves the button to the price alone, so it stays on one line on a phone', async () => {
+    const name = 'a-rather-long-name-for-a-studio.com';
+    await renderPage(page, { path: `/domains/new?quote=${name}` });
+    const dialog = await screen.findByRole('dialog', { name: `Buy ${name}` }, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
+    expect(within(dialog).getAllByRole('button', { name: /^Buy for \$/ }).length).toBeGreaterThan(0);
+    expect(within(dialog).getByRole('group', { name: 'You buy' })).toHaveTextContent(name);
   });
 
   it('Buy sends the shown total as the most it may charge, the saved owner and the agreement, then opens the order', async () => {
@@ -91,6 +141,91 @@ describe('the checkout', () => {
     await user.dblClick(within(dialog).getAllByRole('button', { name: BUY }).at(-1)!);
     await waitFor(() => expect(seq.bodies.length).toBeGreaterThan(0));
     await new Promise((res) => setTimeout(res, 300));
+    expect(seq.bodies).toHaveLength(1);
+  });
+
+  // Enter held down is one keydown and then repeats of it, each to whatever has the focus by then.
+  const hold = async (first: boolean) => {
+    for (let i = 0; i < 20; i += 1) {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Enter', code: 'Enter', repeat: !first || i > 0 });
+      await new Promise((res) => setTimeout(res, 10));
+    }
+    fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Enter', code: 'Enter' });
+    await new Promise((res) => setTimeout(res, 100));
+  };
+
+  it('Enter three times on Buy in one moment, nothing drawn between them, sends one order', async () => {
+    const seq = registerSeq({ status: 202, body: {}, delayMs: 3_600_000 });
+    const { dialog } = await openCheckout(undefined, { rules: seq.rules });
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: AGREE }));
+    const buy = within(dialog).getAllByRole('button', { name: BUY }).at(-1)!;
+    buy.focus();
+    // One act: the page is drawn again only after it, so the checkout's own memory stops the second press. Were it left to
+    // core's lock on the name (order-elsewhere.test.tsx), the panel would say that a second one was refused.
+    act(() => {
+      for (let i = 0; i < 3; i += 1) {
+        fireEvent.keyDown(buy, { key: 'Enter', code: 'Enter' });
+        fireEvent.keyUp(buy, { key: 'Enter', code: 'Enter' });
+      }
+    });
+    await waitFor(() => expect(seq.bodies.length).toBeGreaterThan(0));
+    await act(() => new Promise<void>((res) => setTimeout(res, 300)));
+    expect(seq.bodies).toHaveLength(1);
+    expect(within(dialog).queryByText(strings['refusal.BUSY'])).toBeNull();
+  });
+
+  it('Enter pressed again and held as the checkout opens sends nothing', async () => {
+    const seq = registerSeq('accept');
+    const { dialog } = await openCheckout(undefined, { rules: seq.rules });
+    await userEvent.keyboard('{Enter}');
+    await hold(false);
+    expect(seq.bodies).toHaveLength(0);
+    expect(within(dialog).getByRole('checkbox', { name: AGREE })).not.toBeChecked();
+  });
+
+  it('Enter twice on Buy, and Enter held on it, send one order', async () => {
+    const seq = registerSeq('accept');
+    const { r, dialog } = await openCheckout(undefined, { rules: seq.rules });
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: AGREE }));
+    within(dialog).getAllByRole('button', { name: BUY }).at(-1)!.focus();
+    await userEvent.keyboard('{Enter}{Enter}');
+    await hold(false);
+    await waitFor(() => expect(r.router.state.location.pathname).toBe(`/domains/orders/${ORDER_ID}`));
+    await hold(false);
+    expect(seq.bodies).toHaveLength(1);
+  });
+
+  it('the answer never comes: Enter twice more at once, held and pressed again sends one order', async () => {
+    const seq = registerSeq({ status: 202, body: {}, delayMs: 3_600_000 });
+    const { dialog } = await openCheckout(undefined, { rules: seq.rules });
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: AGREE }));
+    within(dialog).getAllByRole('button', { name: BUY }).at(-1)!.focus();
+    await userEvent.keyboard('{Enter}{Enter}{Enter}');
+    await waitFor(() => expect(seq.bodies).toHaveLength(1));
+    await hold(false);
+    await userEvent.keyboard('{Enter}{Enter}');
+    await hold(true);
+    expect(seq.bodies).toHaveLength(1);
+  });
+
+  it('a lost answer: Enter pressed again and held on what stands in Buy\'s place sends nothing by itself', async () => {
+    const seq = registerSeq(answers.pending5xx(502), 'accept');
+    const { dialog } = await openCheckout(undefined, { rules: seq.rules });
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: AGREE }));
+    within(dialog).getAllByRole('button', { name: BUY }).at(-1)!.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(await within(dialog).findByText(say('held.buy', { name: 'ada-studio.com' }))).toBeTruthy();
+    await hold(false);
+    expect(seq.bodies).toHaveLength(1);
+    // Check again by Enter, and Enter twice more at once: only reads.
+    within(dialog).getByRole('button', { name: 'Check again' }).focus();
+    await userEvent.keyboard('{Enter}{Enter}{Enter}');
+    await hold(false);
+    expect(seq.bodies).toHaveLength(1);
+    // A new press on what stands in Buy's place asks first; asking sends nothing.
+    within(dialog).getAllByRole('button', { name: strings['buy.again'] }).at(-1)!.focus();
+    await userEvent.keyboard('{Enter}');
+    await hold(false);
     expect(seq.bodies).toHaveLength(1);
   });
 
@@ -138,10 +273,27 @@ describe('the checkout', () => {
 
   it('a short wallet: the wallet row leads to Add funds and Buy is off with its reason', async () => {
     const { dialog } = await openCheckout(undefined, { state: 'walletShort' });
-    expect(await within(dialog).findByText(say('buy.walletShortHelp', { price: '$18.99' }))).toBeTruthy();
-    expect(within(dialog).getByRole('link', { name: strings['buy.addFunds'] })).toBeTruthy();
+    const says = await within(dialog).findByText(say('buy.walletShortHelp', { price: '$18.99' }));
+    const add = within(dialog).getByRole('link', { name: strings['buy.addFunds'] });
+    // The row stands under the term, before the owner; the price box doesn't say it a second time.
+    const pay = within(dialog).getByRole('group', { name: 'You pay now' });
+    expect(pay).not.toContainElement(says);
+    expect(pay).not.toContainElement(add);
+    expect(within(pay).queryByText(strings['quote.wallet'])).toBeNull();
+    expect(within(dialog).getByRole('button', { name: strings['buy.checkBalance'] })).toBeEnabled();
     expect(within(dialog).getAllByText(strings['buy.off.wallet']).length).toBeGreaterThan(0);
     expect(isOff(within(dialog).getAllByRole('button', { name: BUY }).at(-1)!)).toBe(true);
+    const user = userEvent.setup();
+    expect(commerce.readBuyResume()).toBeNull();
+    // Once the agreement is ticked, leaving would lose it: the footer's line is only said, and leads nowhere.
+    const agree = within(dialog).getByRole('checkbox', { name: AGREE });
+    await user.click(agree);
+    await waitFor(() => expect(within(dialog).queryByRole('button', { name: strings['buy.off.wallet'] })).toBeNull());
+    expect(commerce.readBuyResume()).toBeNull();
+    await user.click(agree);
+    // With nothing to lose, it is a way to Add funds too, and leaves the same way back.
+    await user.click(await within(dialog).findByRole('button', { name: strings['buy.off.wallet'] }));
+    await waitFor(() => expect(commerce.readBuyResume()).toMatchObject({ domain: expect.stringMatching(/^\/domains\/new\?quote=ada-studio\.com&co=1-1-/), title: 'ada-studio.com' }));
   });
 
   it('no saved contact: the owner is someone new, every field is asked, and nothing is sent until they are filled', async () => {
@@ -153,6 +305,12 @@ describe('the checkout', () => {
     await user.click(within(dialog).getAllByRole('button', { name: BUY }).at(-1)!);
     expect((await within(dialog).findAllByText(strings['contact.problem.required'])).length).toBeGreaterThan(3);
     expect(seq.bodies).toHaveLength(0);
+    // A first correction asks the agreement again, and the footer still says what is left first: the marked fields.
+    await user.type(within(dialog).getByRole('textbox', { name: new RegExp(`^${strings['contact.f.firstName']}`) }), 'Ada');
+    expect(within(dialog).getByRole('checkbox', { name: AGREE })).not.toBeChecked();
+    // The button and the footer give the same reason.
+    expect(within(dialog).getAllByText(strings['contact.fixFields']).length).toBeGreaterThan(0);
+    expect(within(dialog).queryByText(strings['buy.off.agree'])).toBeNull();
   });
 
   it('buying switched off: the price shows, Buy is off and says it opens soon', async () => {

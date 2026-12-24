@@ -28,7 +28,7 @@
   "read.group.password_other": "{{count}} 台电脑要求输入密码。",
   "read.access": "Hub 无权读取此内容。向所有者申请访问权限。",
   "read.group.access_other": "{{count}} 台电脑不允许 Hub 读取。",
-  "read.permission": "此分享链接缺少所需权限。向所有者申请访问权限。",
+  "read.permission": "此会话的访问密钥不允许这样做。向给你密钥的人申请访问权限。如果密钥是你自己的，改用你的账号登录。",
   "read.group.permission_other": "{{count}} 台电脑需要其他权限。",
   "read.paused": "Hoody 服务已暂停。",
   "read.group.paused_other": "{{count}} 台电脑的 Hoody 服务已暂停。",

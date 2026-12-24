@@ -12,7 +12,7 @@ import { WorkTab } from './parts/WorkTab';
 import strings from './strings.en.json';
 
 const task: Delegate = { sessionId: 's-1', title: 'Read deploy log', state: 'working', computerId: 'c1', model: 'm', waitingOn: null, startedAt: '2026-11-14T10:00:00Z' };
-const finished: FinishedList & { open: boolean } = { count: 0, rows: [], loading: false, error: false, canMore: false, more: () => {}, retry: () => {}, open: false };
+const finished: FinishedList & { open: boolean } = { count: 0, rows: [], loading: false, error: false, canMore: false, more: () => {}, retry: () => {}, refresh: () => {}, complete: false, settled: true, readAt: 0, open: false };
 
 type Stop = Change<void, { sessionId: string; close: boolean }>;
 const control: { set?: (s: Partial<Stop>) => void; shown?: (on: boolean) => void } = {};

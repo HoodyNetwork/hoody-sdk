@@ -11,9 +11,13 @@ const WAIT = { timeout: 8000 };
 describe('the reader has a Close', () => {
   it('Close details closes the open email', async () => {
     const r = await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001` });
-    const reply = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    // The pane's own header: the nearest one outside the conversation (each email has its own inside it).
+    const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
+    let head: Element | undefined;
+    for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
     const close = await screen.findByRole('button', { name: kitStrings['listDetail.close'] }, WAIT);
-    expect(reply.closest('header')?.contains(close)).toBe(true);
+    expect(head?.contains(close)).toBe(true);
     await userEvent.click(close);
     await waitFor(() => expect(r.router.state.location.search).not.toHaveProperty('sel'), WAIT);
     cleanup();

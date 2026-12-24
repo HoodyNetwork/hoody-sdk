@@ -195,6 +195,8 @@
   "pu.files.inexact": "Der Name enthält Zeichen, die diese Seite nicht exakt darstellen kann.",
   "pu.files.tooBig": "Zu groß für den Download hier.",
   "pu.files.failed": "Der Download wurde vorzeitig beendet. Es wurde nichts gespeichert.",
+  "pu.files.terminal": "Der Hub im Terminal kann keine Dateien speichern. Führe stattdessen diesen Befehl aus: Er speichert die Datei in dem Ordner, in dem du ihn ausführst, und ersetzt dort eine Datei mit demselben Namen.",
+  "pu.files.command": "Download-Befehl",
   "pu.files.error": "Die Dateien ließen sich nicht lesen.",
   "pu.files.partial": "Die Liste ließ sich nur teilweise lesen. Daher fehlen möglicherweise Dateien.",
   "pu.files.empty": "Keine zurückgehaltenen Dateien.",

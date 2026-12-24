@@ -1,10 +1,10 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notifications                                        Mark the whole Inbox read
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Notifications
  Messages about your account: computers, rentals, sign-in and keys.
   Inbox 26   Notices   Get notified
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  / Search               Filters (1) ▾
- 10 of 26 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]
+ 10 notices  [Show oldest first]  [Mark the whole Inbox read (26)]  [↻ Refresh]
  View options ▾
  ▌• Computer atlas stopped                      19 days ago [Open Computers] ⋯█
     ✗ Error  atlas stopped after running out of memory. Start it again from   █

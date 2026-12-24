@@ -16,7 +16,7 @@ On atlas ▾             │  │ When credit becomes usable                    
  Logs                  │                                                                                              █
  Tunnels               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
  Notes                 │  │ What you'll get                                                                          │█
- AI                    │  │ ✓ A link to share, and codes of your own                                                 │█
+ AI    Waiting for you │  │ ✓ A link to share, and codes of your own                                                 │█
  VMs                   │  │ ✓ Credit when the people you invite pay for servers                                      │
                        │  │ ✓ Totals only: how many signed up and pay, never who                                     │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘

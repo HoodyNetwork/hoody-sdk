@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Bots  Esc
- Computers             │  Chief  ● Working                                                      [■ Stop] [Details] [⋯]
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ Computers             │  Chief  ● Working                                                    [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
  Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │    │ ▸ Advanced details
- Demo                  │
- Vault                 │    │ i Task ended ·  Read deploy log  · on atlas                               19 days ago
-                       │    │ Task "Read deploy log" finished.
-On atlas ▾             │
- Programs              │                                                                  Direct message 19 days ago
- Schedules             │                                      Can you check why the last deploy of the shop failed?
- Scripts               │
- Logs                  │    Chief 19 days ago
- Tunnels               │    I opened a task to read the deploy log. It is working on it now.
- Notes                 │                                                                                              ▄
- AI                    │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago   █
- VMs                   │    │ Task "Read deploy log" started on atlas.                                                █
-                       │    │ ▸ Advanced details                                                                      █
-                       │                                                                                              █
+ Board                 │    │ i Task ended ·  Read deploy log  · on atlas                               19 days ago
+ Demo                  │    │ Task "Read deploy log" finished.
+ Vault                 │
+                       │                                                           Direct message 19 days ago [Copy]
+On atlas ▾             │                                      Can you check why the last deploy of the shop failed?
+ Programs              │
+ Schedules             │    Chief 19 days ago [Copy]
+ Scripts               │    I opened a task to read the deploy log. It is working on it now.
+ Logs                  │
+ Tunnels               │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
+ Notes                 │    │ Task "Read deploy log" started on atlas.
+ AI    Waiting for you │    │ ▸ Advanced details                                                                      █
+ VMs                   │                                                                                              █
                        │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago   █
                        │    │ The deploy failed because the build step ran out of memory. I suggest raising the       █
                        │    │ limit to 2 GB.                                                                          █
                        │                                                                                              █
-Account                │                                                                  Direct message 19 days ago  █
- Plans & Billing       │                                            Do that, but ask me before restarting anything.   █
- Referrals             │                                                                                              █
- Keys and tokens       │    Chief 19 days ago                                                                         █
- API                   │    Understood. I will change the limit and ask before any restart.                           █
- Notifications      26 │     … Working on it Chief is working                                                         █
- Account               │                                                                                              █
-                       │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
- + Rent servers        │    │ Message the Bot                                                                      │  █
- Guide                 │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Support             2 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+                       │                                                           Direct message 19 days ago [Copy]  █
+                       │                                            Do that, but ask me before restarting anything.   █
+Account                │                                                                                              █
+ Plans & Billing       │    Chief 19 days ago [Copy]                                                                  █
+ Referrals             │    Understood. I will change the limit and ask before any restart.                           █
+ Keys and tokens       │                                                                                              █
+ API                   │    … Working… · 1 queued                                                             [Stop]  █
+ Notifications      26 │    ! 1 task needs approval · 1 working                                                       █
+ Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
+                       │    │ Message the Bot                                                                      │  █
+ + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Support             2 │    Enter send · Alt+Enter or Ctrl+J new line · PgUp scroll                                   █
                        │                                                                                              █
 hub.example.test       │                                                                                              █
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Typing · Esc leaves the field · Ctrl+K commands

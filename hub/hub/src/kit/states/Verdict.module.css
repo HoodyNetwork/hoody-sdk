@@ -12,6 +12,7 @@
 
 .tone_calm {
   border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card); /* a supporting plate: a content container's corner, never cut (tokens.css corner roles) */
   background: var(--hx-plate-bg);
   color: var(--hx-ink);
 }

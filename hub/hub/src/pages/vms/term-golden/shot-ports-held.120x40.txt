@@ -16,7 +16,7 @@ On atlas ▾             │  · No open ports
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
 ▌VMs                   │
                        │
                        │

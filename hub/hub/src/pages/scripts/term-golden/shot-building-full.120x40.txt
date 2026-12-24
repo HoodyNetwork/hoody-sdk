@@ -16,7 +16,7 @@ On atlas ▾             │  Job 02                                            
  Logs                  │  Job 04                                                                                   [⋯]█
  Tunnels               │    jobs/job-04.ts · 3 minutes ago                                                            █
  Notes                 │  Job 05                                                                                   [⋯]█
- AI                    │    jobs/job-05.ts · 4 minutes ago                                                            █
+ AI    Waiting for you │    jobs/job-05.ts · 4 minutes ago                                                            █
  VMs                   │  Show all 29                                                                                 █
                        │   Turn the store feed into a daily summary                 ● Stopped borealis 40 minutes ago █
                        │   [Open] [⋯]                                                                                 █

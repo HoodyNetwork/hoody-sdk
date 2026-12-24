@@ -69,5 +69,19 @@
   "provided.reason.paused": "En pause",
   "provided.reason.retired": "N’est plus proposé",
   "provided.reason.unavailable": "Indisponible ici",
-  "provided.reason.other": "Indisponible"
+  "provided.reason.other": "Indisponible",
+  "tip.pending_proof": "Hoody n’a pas encore trouvé l’enregistrement DNS qui prouve que ce domaine vous appartient.",
+  "tip.verified": "La propriété est vérifiée, mais la configuration des e-mails n’est pas encore terminée.",
+  "tip.active": "Hoody a trouvé tous les enregistrements DNS dont les e-mails ont besoin sur ce domaine.",
+  "tip.failing": "La dernière vérification des enregistrements DNS a échoué : les e-mails pourraient ne plus arriver.",
+  "tip.review": "Le support Hoody examine ce domaine. Rien à faire pour le moment.",
+  "tip.lost": "Quelqu’un d’autre a prouvé que ce domaine lui appartient : ses adresses sont clôturées.",
+  "tip.suspended": "Le support Hoody a mis ce domaine en pause. Ses adresses ne peuvent ni recevoir ni envoyer d’e-mails pour le moment.",
+  "tip.other": "Le Hub ne reconnaît pas l’état actuel de ce domaine.",
+  "reduced.proveTitle": "Vérification de votre domaine",
+  "reduced.title": "Détails de configuration du domaine",
+  "reduced.prove": "Vous prouvez que {{domain}} vous appartient en ajoutant un enregistrement DNS. Les étapes et les enregistrements s’affichent avec une connexion à tout votre compte, pas à un seul espace.",
+  "reduced.where": "Cette connexion couvre un seul espace. Les étapes de configuration et les enregistrements DNS de ce domaine s’affichent avec une connexion à tout votre compte.",
+  "reduced.proveAll": "Vous prouvez que {{domain}} vous appartient en ajoutant un enregistrement DNS. Les étapes et les enregistrements s’affichent dans la vue Tous les espaces.",
+  "reduced.whereAll": "Cette vue montre un seul espace. Les étapes de configuration et les enregistrements DNS de ce domaine s’affichent dans la vue Tous les espaces."
 }

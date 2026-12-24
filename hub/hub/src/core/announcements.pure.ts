@@ -159,8 +159,7 @@ export function isAnnouncementOfficialPageLink(url: unknown): url is string {
 
 /**
  * The web hosts a link may open on a platform (the domain of the page's realm API, api.<platform>), as the API's
- * announcement link rule lists them: ANNOUNCEMENT_WEB_HOSTS on the production platform and on any platform the chain
- * does not name. A first-match chain, production first: never a list of platforms.
+ * announcement link rule lists them (ANNOUNCEMENT_WEB_HOSTS).
  */
 export function announcementWebHosts(platform: string): readonly string[] {
   if (platform === 'hoody.com') return ANNOUNCEMENT_WEB_HOSTS;

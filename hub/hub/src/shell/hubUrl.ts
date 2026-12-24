@@ -15,6 +15,7 @@ import { readPage } from '@core/session';
 import type { LifecycleConfig } from '@core/shell';
 import type { PageManifest } from '@kit/page';
 import { SIGNIN_VIEW, signInViewOf } from './pageLinks';
+import { isResetLoad, RESET_KEY, RESET_VALUE } from './resetLoad';
 
 const SIGN_IN = new Set(['/auth/login', '/auth/2fa']);
 
@@ -77,6 +78,9 @@ export function keepHubState(to: string): string {
   if (url.origin !== window.location.origin || !SIGN_IN.has(url.pathname)) return to;
   url.searchParams.set('hub', 'v3');
   if (new URLSearchParams(window.location.search).get('preview') === '1') url.searchParams.set('preview', '1');
+  // A reset load (?hub-theme=default) survives the sign-in round trip. The address no longer carries the field
+  // (main.tsx took it out), so the in-memory flag is read.
+  if (isResetLoad()) url.searchParams.set(RESET_KEY, RESET_VALUE);
   const id = hashPath(window.location.hash).replace(/^\/+/, '').split(/[/?#]/)[0] ?? '';
   const view = signInViewOf(id);
   if (view && view !== 'home' && !url.searchParams.has('view')) url.searchParams.set('view', view);

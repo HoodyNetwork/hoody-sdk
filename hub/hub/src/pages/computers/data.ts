@@ -1,7 +1,7 @@
 // The computers page's data: its queries and mutations, declared in one place.
 // Every read and change goes through core (coreSource over the routes in routes.ts); in fixture mode core's rules
 // answer (fixtures.ts, in core's format). The pure rules are in logic.ts.
-import { useSharedPlacement, paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
+import { useSharedPlacement, paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, hostEnv, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
 import { bytesToMemoryGb, ipDetailsFrom, type IpDetails } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fromAnswer, requestBody } from './cmd-logic';
@@ -13,6 +13,7 @@ import { KEY_PARAM, personName, stepVerdict, type StepWrite } from './parts/acce
 import { serverDetailRoutes } from './parts/ServerDetail.data';
 import { candidatesOf, makeDefaultProves, type Candidates } from './parts/defaultSwitch.logic';
 import { factsOf, oneFacts } from './parts/ServerDetail.logic';
+import { CPU_REREAD_MS, CPU_UPGRADE_READS, cpuHighReads, type CpuHigh } from './parts/upgrade';
 import { computerKey, forgetComputer } from './parts/desktopSlots';
 import { membersFrom, myLevel, projectComputersOf, projectWriteVerdict, sharedWithMe, type AddTarget, type Level, type Member, type Mine, type ProjectComputer, type ProjectWant, type Roster } from './parts/projectPerms.logic';
 import { routes } from './routes';
@@ -53,6 +54,11 @@ const COMPACT: Record<ProgramStateKey, ProgramState> = {
   running: 'running', starting: 'starting', stopping: 'stopping', restarting: 'restarting', stopped: 'stopped', idle: 'idle',
   finished: 'stopped', fatal: 'failed', failed: 'failed', ended: 'ended', off: 'off', unknown: 'unknown',
 };
+/** By computer id, the reads in a row that found its CPU at the upgrade limit. Counted here, where an answer arrives, so
+ *  each answer counts once however many views draw it (the source runs `select` once per answer). */
+const highReads = new Map<string, CpuHigh>();
+/** A computer seen not running starts its count again (beside forgetComputer). */
+export const forgetCpuReads = (id: string): void => { highReads.delete(id); };
 /** The wire answer behind each selected programs value: the shared proves judges the wire, not the page shape. */
 const programsWire = new WeakMap<object, unknown>();
 function programsOf(raw: unknown): Program[] {
@@ -403,9 +409,14 @@ export const computersTable: SourceTable = {
           const root = obj(obj(x.disk)?.root);
           const diskUsed = num(root?.usage);
           const diskTotal = num(root?.total);
+          // The use at this moment. `usage_percent` is the average since start: never shown in its place.
+          const cpu = num(obj(x.cpu)?.current_usage_percent);
+          const high = cpuHighReads(highReads.get(p.id), cpu, num(obj(x.cpu)?.usage_percent), Date.now());
+          highReads.set(p.id, high);
           return {
             [p.id]: {
-              cpu: num(obj(x.cpu)?.usage_percent),
+              cpu,
+              cpuHighReads: high.n,
               mem: num(mem?.usage) !== null && num(mem?.total) !== null ? { used: usageGb(mem?.usage), total: usageGb(mem?.total) } : null,
               disk: num(root?.usage) !== null && num(root?.total) !== null ? { used: usageGb(root?.usage), total: usageGb(root?.total) } : null,
               diskBytes: diskUsed !== null && diskTotal !== null ? { used: diskUsed, total: diskTotal } : null,
@@ -733,7 +744,7 @@ export function useComputers() {
   // A computer the list shows not running (stopped, restarting): every claim the Desktop tab keeps about its desktops
   // ends, whether that tab is open or not (a restart seen only here must not leave a stopped desktop).
   useEffect(() => {
-    for (const c of q.data ?? []) if (bucket(c.status) !== 'running') forgetComputer(computerKey(c));
+    for (const c of q.data ?? []) if (bucket(c.status) !== 'running') { forgetComputer(computerKey(c)); forgetCpuReads(c.id); }
   }, [q.data]);
   return q;
 }
@@ -1174,6 +1185,28 @@ export function useUsage(id: string | undefined, enabled: boolean) {
   return { ...q, data, isPending: enabled && q.isPending };
 }
 
+/** While the Overview shows usage (`open`): a CPU found high, but not yet often enough for the upgrade link, is read again
+ *  by itself after CPU_REREAD_MS, at most twice per opened view and only while the Hub is in sight. A normal or missing
+ *  figure ends it, and so does a failed read. */
+export function useCpuReread(id: string, open: boolean, usage: ReturnType<typeof useUsage>): void {
+  const left = useRef(0);
+  useEffect(() => { left.current = open ? CPU_UPGRADE_READS - 1 : 0; }, [id, open]);
+  const { refetch, dataUpdatedAt } = usage;
+  const high = usage.data?.cpuHighReads ?? 0;
+  const again = open && !usage.isError && !usage.isFetching && high > 0 && high < CPU_UPGRADE_READS;
+  useEffect(() => {
+    if (!again) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      clearTimeout(timer);
+      if (left.current > 0 && hostEnv().visible()) timer = setTimeout(() => { left.current -= 1; void refetch(); }, CPU_REREAD_MS);
+    };
+    arm();
+    const off = hostEnv().onVisibilityChange(arm);
+    return () => { off(); clearTimeout(timer); };
+  }, [again, id, refetch, dataUpdatedAt]);
+}
+
 /** Reuse the Overview and Programs answers in the same account, realm and computer scope.
  * These observers never start a read. A failed or paused read cannot supply a new sample. */
 export function useLastUsage(c: Computer) {
@@ -1458,7 +1491,7 @@ export async function countProjectComputers(id: string): Promise<number | null> 
     return null;
   }
 }
-// The project's computers for a project-rules confirm (owner only: the API refuses members): the first
+// The project's computers for a project-rules confirm (read for the owner's confirm only): the first
 // 100 (the API's page maximum; the confirm counts only "the computers shown"), expired and deleting ones too.
 const projectComputersListQ = defineQuery<unknown, unknown, { id: string }>(routes.projectComputers, {
   input: (p) => ({ params: { pid: p.id }, query: { page: '1', limit: '100', include_expired: 'true', include_deleting: 'true' }, timeoutMs: PROJECT_READ_MS }),

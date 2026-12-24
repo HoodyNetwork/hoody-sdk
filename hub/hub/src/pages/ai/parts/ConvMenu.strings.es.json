@@ -60,6 +60,7 @@
   "delete.title": "¿Eliminar este chat?",
   "delete.go": "Eliminar chat",
   "delete.body": "Se eliminan el chat y su historial de forma definitiva. Todo lo que se esté ejecutando en el chat se detiene.",
+  "delete.bodyOn": "Se eliminan el chat y su historial en {{computer}} de forma definitiva. Todo lo que se esté ejecutando en el chat se detiene.",
   "delete.live": "Sigue abierto en otro lugar. Ciérralo allí y vuelve a pulsar Eliminar chat.",
   "delete.missing": "No se encontró este chat en tu cuenta. No se eliminó nada.",
   "delete.absent": "Ya no se encuentra este chat en tu cuenta. Puede que se haya eliminado.",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "Desactivada para este chat.",
   "autoReview.src.agent.on": "Activada: el agente del chat la activa.",
   "autoReview.src.agent.off": "Desactivada: el agente del chat la desactiva.",
-  "autoReview.src.default": "Desactivada: nada la activa.",
+  "autoReview.src.default": "Desactivada. Actívala aquí para este chat.",
   "autoReview.dismiss": "Dejar de seguir",
   "autoReview.dismissWarn": "Deja de seguirlo solo si sabes que no se completó.",
   "reviewNow.title": "Revisar ahora",
@@ -118,5 +119,12 @@
   "review.err.other": "El agente no aceptó esto. No cambió nada.",
   "autoReview.src.settings.chatOn": "Desactivada en esta computadora. Desactívala para borrar el valor Activada propio de este chat.",
   "review.err.changed": "Estos ajustes cambiaron en otro lugar desde que se leyeron. No se cambió nada: revísalos y vuelve a guardar.",
-  "review.appliesUnconfirmed": "Se aplica ya; no se confirmó el guardado, así que un reinicio puede deshacerlo."
+  "review.appliesUnconfirmed": "Se aplica ya; no se confirmó el guardado, así que un reinicio puede deshacerlo.",
+  "autoReview.nowUnsaved": "Guarda primero el interruptor o déjalo como estaba.",
+  "autoReview.nowWaits": "Espera a que se resuelva el cambio del interruptor.",
+  "chip.on": "Con revisión",
+  "chip.off": "Sin revisión",
+  "chip.blocked": "Revisión bloqueada",
+  "chip.unknown": "Revisión",
+  "chip.name": "{{state}}: revisión automática del trabajo del agente"
 }

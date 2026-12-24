@@ -1,12 +1,12 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  New script
  ✓1 What it does  ✓2 Where it answers  ✓3 Check it  ▌4 Make it live
  ──────────────────────────────────────────────────────────────────────────────
  ── It's live ────────────────────────────────────────────────────────────────█
- WHAT IS LIVE                                                                 █
+ What is live                                                                 █
  Answering at /note on atlas.                                                 █
  People and programs call your script at this address.                        █
- https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/note ⧉ copy ⓘ Open    █
+ https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/note [copy] ⓘ Open    █
                                                                               █
  Save your key now                                                            █
  This key is shown once. Store it somewhere safe before you close this.       █

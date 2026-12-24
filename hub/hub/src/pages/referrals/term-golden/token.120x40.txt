@@ -5,7 +5,7 @@
  Bots                  │
  Email                 │  · Referrals need your account
  Domains               │    Your referral program opens when you sign in with your account. It is
- Board                 │    not available with an access token.
+ Board                 │    not available with an API key.
  Demo                  │
  Vault                 │    [Leave the Hub]
                        │
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

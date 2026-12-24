@@ -7,7 +7,7 @@
 //   - Email not offered yet: the rail has no Compose that could only be off;
 //   - a verified domain with every record found says Check now finishes setup.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
 import { PD_MAIN, world } from './fixtures';
 import page from './page';
@@ -47,17 +47,27 @@ describe('a lost first-mailbox create proved by Check again', () => {
 describe('the offered domains\' Try again in New mailbox', () => {
   it('reads only the domains again: the drawer and the typed name stay', async () => {
     let fail = true;
-    const domains = reply(routes.platformDomains, () => (fail ? answers.refused(500, 'SERVER_ERROR') : answers.slow({ items: [{ id: PD_MAIN.id, name: PD_MAIN.name, is_default: true, subdomains: true, usable: true }] }, 600)));
+    let again = 0;
+    let open!: () => void;
+    const gate = new Promise<void>((r) => { open = r; });
+    const domains = reply(routes.platformDomains, async () => {
+      if (fail) return answers.refused(500, 'SERVER_ERROR');
+      again++;
+      await gate;
+      return answers.ok({ items: [{ id: PD_MAIN.id, name: PD_MAIN.name, is_default: true, subdomains: true, usable: true }] });
+    });
     await renderPage(page, { state: 'firstUse', path: '/mail/addresses?new=mailbox', rules: [domains] });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newMailbox']) }, WAIT);
     await waitFor(() => expect(within(d).getByText(strings['domains.failed'])).toBeInTheDocument(), WAIT);
     await userEvent.type(within(d).getByRole('textbox', { name: strings['addr.local'] }), 'hello');
     fail = false;
     await userEvent.click(within(d).getByRole('button', { name: /try again/i }));
-    // While they are read again: the same drawer, with the name, and the band's Try again shows its progress.
-    await new Promise((r) => setTimeout(r, 150));
+    // While they are read again: the same drawer, with the name and the band.
+    await waitFor(() => expect(again).toBe(1), WAIT);
     expect(screen.getByRole('dialog', { name: new RegExp(strings['addr.newMailbox']) })).toBe(d);
     expect((within(d).getByRole('textbox', { name: strings['addr.local'] }) as HTMLInputElement).value).toBe('hello');
+    expect(within(d).getByText(strings['domains.failed'])).toBeInTheDocument();
+    await act(async () => { open(); await gate; });
     // Read: the band goes, the name is still there.
     await waitFor(() => expect(within(d).queryByText(strings['domains.failed'])).toBeNull(), WAIT);
     const now = screen.getByRole('dialog', { name: new RegExp(strings['addr.newMailbox']) });

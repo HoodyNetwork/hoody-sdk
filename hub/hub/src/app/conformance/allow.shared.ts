@@ -7,6 +7,10 @@ export const shared: SharedAllow = {
     'kit/controls/FileButton.tsx': [1, 'label: each caller passes its own t() string (a kit part, no data of its own)'],
     'kit/data/DataTable.tsx': [1, 'ToolbarAction label: each caller passes its own t() string (computers view: usage, reload, explain access)'],
     'shell/ComputerRequired.shared.tsx': [1, 'none.way.label: noComputersYet\'s own t(\'cr.showAllRealms\') or t(\'cr.getComputer\'), fixed Hub strings'],
+    'kit/agent/ForkMenu.tsx': [1, 'ContinueOnHoody\'s button: the menu item\'s label, one of its own t(\'tm.*\') strings (Continue on Hoody or Check)'],
+    'kit/agent/GateCard.tsx': [2, 'the wider choice under the card\'s decisions: its own t(\'am.card.all\') or the host offer\'s label, each caller\'s own t() string (Bots task view: allow.cardAll); and hold.take.label: useHoldWords\' own takeOver word; a kit part, no data of its own'],
+    'kit/lazyPanel.tsx': [2, 'label: its own t() words, Reload or Try again, on the one button of both forms'],
+    'kit/states/FreePlanAvailability.tsx': [1, 'main.label: one of its own t(\'availability.*\') strings; a kit part, no data of its own'],
     'kit/data/GroupNotes.tsx': [2, 'GroupNoteAction label (TextButton and the chip Button): each caller passes its own t() string (AI chat list Refresh, Bots Try again and Resume; a kit part, no data of its own)'],
     'kit/data/Ids.tsx': [2, 'CopyButton receives translated button labels from its callers for the primary button and the ghost withLabel button'],
     'kit/states/Toast.tsx': [1, 'action.label: every showToast caller passes a t() string (Keys, Schedules, Share, gallery; a kit part, no data of its own)'],
@@ -44,12 +48,12 @@ export const shared: SharedAllow = {
     'ask/Column.tsx': 5,
     'kit/gallery/aiConversation.tsx': 1,
     'kit/gallery/overlays.tsx': 1,
-    'shell/AppShell.tsx': 1,
     'shell/CommandPalette.tsx': 1,
     'shell/LockNotices.tsx': 1,
     'shell/RenameRealms.tsx': 2,
     'shell/chrome.tsx': 1,
     'shell/notify/NotifyHint.tsx': 1,
+    'shell/regions.tsx': 1, // the switch line's Cancel
   },
   'layout.heading': {
     'ask/AskPanel.tsx': 1,
@@ -108,7 +112,7 @@ export const shared: SharedAllow = {
   },
   'layout.slot': {
     'shell/ComputerRequired.shared.tsx': 2, // the shared component's own row
-    'ask/AskPanel.tsx': 2, // Both Popovers receive controls through the trigger prop outside the slot registry.
+    'ask/AskPanel.tsx': 3, // Both Popovers receive controls through the trigger prop outside the slot registry; the dock bar's Toolbar.start is handed in by its helper's callers, so the check cannot read it (the slot is declared since the toolbar's start is checked).
     'ask/DockSession.tsx': 1, // a value written directly in a slot that takes no text must be one the check can read
     'kit/gallery/aiConversation.tsx': 1, // UsageTab in ConversationView.usage is the kit's declared conv-usage part
     'kit/gallery/hubforms.tsx': 1,
@@ -170,18 +174,21 @@ export const shared: SharedAllow = {
     'ask/Ask.module.css': 32,
     'shell/CommandPalette.module.css': 37, // Autocomplete owns its modal, the virtual focus indicator and a full-screen phone layout with inset close focus.
     'shell/RenameRealms.module.css': 26,
-    'shell/Switchers.module.css': 82,
+    'shell/Switchers.module.css': 81, // two of them are line heights for words trimmed to their capitals (--label-box): the phone's switcher label and the letter tile
     'shell/chrome.module.css': 5,
     'shell/notify/NotifyHint.module.css': 2,
     'shell/pageHost.module.css': 5,
   },
   'ui.rawControl': {
-    'shell/AppShell.tsx': 2,
     'shell/AskDock.tsx': 1,
     'shell/LockScreen.tsx': 2,
     'shell/OtpDialog.tsx overlay:otp': 1, // Enter in the code field confirms the prompt.
     'shell/RenameRealms.tsx': 1,
     'shell/notices.tsx': 1,
+    'shell/regions.tsx': 2, // the skip link and the drawer scrim
+    // The Reset link, twice (its strings, and its English fallback): plain HTML on purpose, so a failure of the kit or
+    // the shell can't take it down.
+    'shell/shellBoundary.tsx': 2,
   },
   // ui:end
   'std.flag': {

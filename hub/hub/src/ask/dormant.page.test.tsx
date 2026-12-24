@@ -11,6 +11,7 @@ import { provideActiveConversations, type ShellData } from '@kit';
 import { WAIT_MS, engineActive, liveDeps, type ActiveDeps } from './active';
 import { scripts } from './fake';
 import { world, type World } from './accept/env';
+import { onFetch } from '../core/test/env';
 import { ShellDataProvider } from '@shell/context';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -28,6 +29,12 @@ const atlas = fixtureWorld.computers[0]!;
 const HANDLE = `atlas.${atlas.id.slice(-4)}`;
 const PERSONAL = fixtureWorld.realms[0]!.id;
 const shell: ShellData = { realms: [], realmId: PERSONAL, computers: [{ id: atlas.id, name: 'atlas', running: true }] as ShellData['computers'] };
+// The world's boot (accept/env) puts core's test fetch back in place of the fixture's, and its answer to the computer list is no
+// list. The list is answered as the fixture world's: the chat opens once its computer is known in it (chatComputer walks the
+// list whole, the top bar's computer included). Every other read keeps the test fetch's own answer.
+const computerList = () => onFetch((c) => (c.method === 'GET' && /\/computers(\?|$)/.test(c.url)
+  ? { status: 200, body: { data: { computers: fixtureWorld.computers.filter((x) => x.realm_ids.includes(PERSONAL)) } } }
+  : { status: 200, body: { data: {} } }));
 
 let w: World | null = null;
 let mgr: LeaseManager | null = null;
@@ -43,6 +50,7 @@ async function chatWorld(sleep: boolean, exchanges = 1) {
   bootFixtureCore({ rules: chatRules() });
   act(() => chooseComputer(atlas));
   w = world({ script: [scripts.dashboard] });
+  computerList();
   const approval = (w.agent as any).approval.bind(w.agent);
   (w.agent as any).approval = (sid: string) => approval(sid).then((r: any) => ({ ...r, mode: 'default' }));
   const first = await w.dock();
@@ -97,6 +105,8 @@ async function open(sid: string) {
     );
     await router.load();
   });
+  // The chat opens once its computer is known (the computer list read whole, chatComputer): its composer is there then.
+  await waitFor(() => expect(box()).toBeTruthy());
   return router;
 }
 const box = () => screen.getByRole('textbox', { name: kc['agent.composer'] }) as HTMLTextAreaElement;

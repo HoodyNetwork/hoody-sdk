@@ -16,7 +16,7 @@ On atlas ▾             │    up here.                                        
  Logs                  │  Short addresses that point to a web port or a program. Each one can also                    █
  Tunnels               │  open at a domain you own.                                                                   █
  Notes                 │  · No aliases yet                                                                            █
- AI                    │    Create one for any web port, for example port                                             █
+ AI    Waiting for you │    Create one for any web port, for example port                                             █
  VMs                   │    3000 as my-shop. Nothing needs to be running on                                           █
                        │    it yet.                                                                                   █
                        │                                                                                              █

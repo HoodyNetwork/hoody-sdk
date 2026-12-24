@@ -1,11 +1,11 @@
-// The detail of one computer: header (name, state, server, project, realms; primary action),
-// then the tabs Overview, Connect, Permissions, Ports & addresses, Desktop, Network, Run, Programs, Backups and Storage. The tab is kept in the URL
+// The detail of one computer: header (name, state, server, project, realms, when it was created; primary action),
+// then the tabs Overview, Connect, Permissions, Ports & addresses, Desktop, Network, Run, Programs, Snapshots and Storage. The tab is kept in the URL
 // (an old ?tab=advanced opens Ports & addresses).
-import { Button, DetailPage, Icon, Tag, Link, LinkButton, OutcomeBanner, Row, StatusPill, Tooltip, useSearchParam, useStrings, type MenuEntry, useContainerNarrow } from '@kit';
+import { Button, DetailPage, Icon, Tag, Link, LinkButton, OutcomeBanner, Row, StatusPill, Tooltip, When, usePageArrangement, useSearchParam, useStrings, type MenuEntry, useContainerNarrow } from '@kit';
 import { MachineMark } from './MachineMark';
-import { computerColor, useCore } from '@core';
+import { computerColor, hostEnv, useCore } from '@core';
 import { useEffect } from 'react';
-import { type Caps, access, allowedOps, allows, bucket } from '../logic';
+import { type Caps, access, allowedOps, allows, bucket, createdOf } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm } from '../types';
 import { programUrl } from '../urls';
@@ -34,6 +34,15 @@ import { serverShown } from './serverShown';
 import { useServerOf } from './useServerOf';
 import { DefaultBadge, useDefaultMenu } from './DefaultSwitch';
 import { TabColumn } from './TabA';
+
+/** The control nearest to `el` that stays when it goes: the first one in the closest box that holds another. */
+function neighbour(el: Element): HTMLElement | undefined {
+  for (let box = el.parentElement; box; box = box.parentElement) {
+    const near = [...box.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]')].find((x) => x !== el);
+    if (near) return near;
+  }
+  return undefined;
+}
 
 /** Keep the selected computer and its available actions above the active tab. */
 export function DetailView({
@@ -70,6 +79,8 @@ export function DetailView({
 }) {
   const t = useStrings(strings);
   const tn = useStrings(networkStrings);
+  // The theme's arrangement of the computer's detail (computers/item, nest `detail`): which tabs, in which order.
+  const detailArr = usePageArrangement('computers').screen('computers', 'item')?.nested.detail;
   const narrow = useContainerNarrow(600);
   const out = useOut();
   // A newer read of the computer's access (the Permissions tab's, a save's re-read) wins over its list row.
@@ -86,7 +97,7 @@ export function DetailView({
   const opOut = op?.kind === 'busy' || op?.kind === 'pending';
   const canStart = (primary === 'start' || primary === 'resume') && !opOut;
   const lifecycleOff = opOut ? t('menu.lifecycleWait') : undefined;
-  // At phone width Open terminal and Make current leave the head for the menu; wider, the head holds them.
+  // At phone width Open terminal and Switch to this computer leave the head for the menu; wider, the head holds them.
   const defaults = useDefaultMenu(projects, onAction)(c);
   const items: MenuEntry[] = computerMenu(c, caps, current, t, onAction, { terminal: narrow && b === 'running', logs: out.has.logs, ...(lifecycleOff ? { lifecycleOff } : {}), defaults }).filter((e) => e === '-' || (narrow || (e.id !== 'openTerminal' && e.id !== 'makeCurrent')));
 
@@ -103,19 +114,31 @@ export function DetailView({
   // The title line: the colour mark before the name (it opens the colour dialog when the colour may change), then
   // the state pill.
   const leading = colour && onColour ? <ColourButton c={c} colour={colour} onPress={onColour}>{mark}</ColourButton> : mark;
-  const state = op?.kind === 'busy' ? <StatusPill tone="info" dot>{t(`op.busy.${op.op}`)}</StatusPill> : <StatePill status={c.status} />;
+  const state = op?.kind === 'busy' ? <StatusPill tone="info" dot>{t(`op.busy.${op.op}`)}</StatusPill> : <StatePill computer={c} />;
   // Current follows the top bar. Default belongs to the owner of the computer.
   const currentTag = current ? <Tag tip={t('current.help')}>{t('current.label')}</Tag> : null;
   const defaultTag = defaults.badge ? <DefaultBadge explain /> : null;
   // The server's own name and its panel's link, by the row's server id (parts/serverShown.ts).
   const sv = serverShown(c, useServerOf(c));
   const ids = c.realm_ids ?? [];
+  // When it was created, last on the line: "Created 5 minutes ago", kept current by the kit (only that part re-renders),
+  // the full date on hover and for a screen reader ("Created Dec 21, 2026, 5:40 PM", also shown while the date is too
+  // far ahead of this device's clock for relative words). Left out, with its place on the line, only when the row has
+  // no readable date (logic.ts createdOf).
+  const created = createdOf(c);
+  const createdItem = created ? (
+    <HeadItem>
+      <When at={created} live="past" label={(when) => t('head.created', { when })} dateLabel={(date) => t('head.createdOn', { date })} />
+    </HeadItem>
+  ) : null;
   // Keep Current beside the state. The location, project and realms can wrap independently beneath it. On a phone the
-  // kit's header starts this line with the state (the status slot below), so the line holds Current and Default only.
+  // kit's header starts this line with the state (the status slot below), so the line holds Current, Default and when
+  // it was created (which wraps to its own line when it does not fit).
   const meta = narrow ? (
     <HeadLine>
       {currentTag ? <HeadItem>{currentTag}</HeadItem> : null}
       {defaultTag ? <HeadItem>{defaultTag}</HeadItem> : null}
+      {createdItem}
     </HeadLine>
   ) : (
     <HeadLine>
@@ -132,6 +155,7 @@ export function DetailView({
           <RealmChips ids={ids} realms={realms} max={2} {...(allows(caps, 'realms') ? { open: { name: c.name, onPress: () => onOverlay('realms') } } : {})} />
         </HeadItem>
       ) : null}
+      {createdItem}
     </HeadLine>
   );
 
@@ -153,7 +177,7 @@ export function DetailView({
         ],
         // Title line: colour mark, name, state. Under it one meta row. On the end side one cluster, every control the
         // kit's default size: the way in (Open terminal while it runs, else Start, Resume or Restart; an expired computer
-        // links to its server instead), Make current; the kit adds the computer's menu, then the list control last.
+        // links to its server instead), Switch to this computer; the kit adds the computer's menu, then the list control last.
         // Pinning the terminal to a board is on the Terminal tile of Open on, so the head does not repeat it.
         leading,
         meta: narrow ? state : <Row wrap>{state}{currentTag}{defaultTag}</Row>,
@@ -178,7 +202,9 @@ export function DetailView({
             ) : null}
             {current || narrow ? null : (
               <Tooltip content={t('menu.makeCurrent.tip')}>
-                <Button onPress={() => onAction(c, 'makeCurrent')}>{t('menu.makeCurrent')}</Button>
+                {/* The button goes once this computer is the current one: the focus moves to the control beside it first (the
+                    terminal's focus scope does that by itself). */}
+                <Button onPress={(e) => { if (hostEnv().browserPage === true) neighbour(e.target)?.focus(); onAction(c, 'makeCurrent'); }}>{t('menu.makeCurrent')}</Button>
               </Tooltip>
             )}
           </>
@@ -189,25 +215,30 @@ export function DetailView({
       menuLabel={t('menu.actions', { name: c.name })}
       notice={banner}
       accent={c.color}
+      // Each tab is a block of the theme's arrangement (computers/item/detail, slot `tabs`): drawn in its order, a tab it
+      // leaves out not drawn. FULL is today's ten tabs in today's order. The lifecycle notice is a required block.
+      arrangement={detailArr}
+      blocks={{ notice: 'computers.detail-notice' }}
       tabs={[
         {
+          block: 'computers.tab-overview',
           id: 'overview',
           label: t('tab.overview'),
           content: (
-            <Overview c={c} projects={projects} realms={realms} usageOn={usageOn} onUsageOn={onUsageOn} canStart={canStart} onStart={() => primary && onAction(c, primary)} onRealms={allows(caps, 'realms') ? () => onOverlay('realms') : undefined} onColour={onColour} current={current} />
+            <Overview c={c} projects={projects} realms={realms} usageOn={usageOn} onUsageOn={onUsageOn} canStart={canStart} onStart={() => primary && onAction(c, primary)} onRealms={allows(caps, 'realms') ? () => onOverlay('realms') : undefined} onSshKey={allows(caps, 'sshKey') ? () => onOverlay('ssh') : undefined} onColour={onColour} current={current} busy={op?.kind === 'busy'} />
           ),
         },
-        { id: 'connect', label: t('tab.connect'), content: <Connect c={c} canSshKey={caps === 'all' || caps.has('account')} onSshKey={() => onOverlay('ssh')} /> },
+        { block: 'computers.tab-connect', id: 'connect', label: t('tab.connect'), content: <Connect c={c} canSshKey={caps === 'all' || caps.has('account')} onSshKey={() => onOverlay('ssh')} /> },
         // No access rules at all (the row says so and no newer read shows any): the tab says so from the bar (a warn
         // icon, its sentence on hover or keyboard focus).
-        { id: 'permissions', label: t('tab.permissions'), warn: access(c).state === 'open' && !seen.ruled ? t('tab.permissions.warn') : undefined, content: <Permissions c={c} projects={projects} onRealms={allows(caps, 'realms') ? () => onOverlay('realms') : undefined} /> },
-        { id: 'ports', label: t('tab.ports'), content: <Ports c={c} onOverlay={onOverlay} /> },
-        { id: 'desktop', label: t('tab.desktop'), content: <Desktop key={c.id} c={c} own={own} canStart={canStart} onStart={() => primary && onAction(c, primary)} /> },
-        { id: 'network', label: tn('network.tab'), content: <Network c={c} canWrite={caps === 'all' || caps.has('account')} /> },
-        { id: 'run', label: t('tab.run'), content: <Run key={c.id} c={c} canStart={canStart} onStart={() => primary && onAction(c, primary)} onCheck={onCheck} /> },
-        { id: 'programs', label: t('tab.programs'), content: <Programs c={c} ops={programOps} /> },
-        { id: 'backups', label: t('tab.backups'), content: <SnapshotsTab key={c.id} computer={c} canWrite={caps === 'all' || caps.has('account')} /> },
-        { id: 'storage', label: t('tab.storage'), content: <StorageHost c={c} canWrite={caps === 'all' || caps.has('account')} usageOn={usageOn} onStart={canStart ? () => primary && onAction(c, primary) : undefined} /> },
+        { block: 'computers.tab-permissions', id: 'permissions', label: t('tab.permissions'), warn: access(c).state === 'open' && !seen.ruled ? t('tab.permissions.warn') : undefined, content: <Permissions c={c} projects={projects} onRealms={allows(caps, 'realms') ? () => onOverlay('realms') : undefined} /> },
+        { block: 'computers.tab-ports', id: 'ports', label: t('tab.ports'), content: <Ports c={c} onOverlay={onOverlay} /> },
+        { block: 'computers.tab-desktop', id: 'desktop', label: t('tab.desktop'), content: <Desktop key={c.id} c={c} own={own} canStart={canStart} onStart={() => primary && onAction(c, primary)} /> },
+        { block: 'computers.tab-network', id: 'network', label: tn('network.tab'), content: <Network c={c} canWrite={caps === 'all' || caps.has('account')} /> },
+        { block: 'computers.tab-run', id: 'run', label: t('tab.run'), content: <Run key={c.id} c={c} canStart={canStart} onStart={() => primary && onAction(c, primary)} onCheck={onCheck} /> },
+        { block: 'computers.tab-programs', id: 'programs', label: t('tab.programs'), content: <Programs c={c} ops={programOps} /> },
+        { block: 'computers.tab-backups', id: 'backups', label: t('tab.backups'), content: <SnapshotsTab key={c.id} computer={c} shownProjects={projects} canWrite={caps === 'all' || caps.has('account')} /> },
+        { block: 'computers.tab-storage', id: 'storage', label: t('tab.storage'), content: <StorageHost c={c} canWrite={caps === 'all' || caps.has('account')} usageOn={usageOn} onStart={canStart ? () => primary && onAction(c, primary) : undefined} /> },
       ]}
     />
   );

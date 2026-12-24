@@ -223,5 +223,7 @@
   "count_other": "{{count}} tickets",
   "countMore_one": "{{count}} chargé, d’autres à charger",
   "countMore_many": "{{count}} chargés, d’autres à charger",
-  "countMore_other": "{{count}} chargés, d’autres à charger"
+  "countMore_other": "{{count}} chargés, d’autres à charger",
+  "markAll.failed": "Impossible de marquer tous les tickets comme lus",
+  "markAll.every": "Marquer tous les tickets comme lus"
 }

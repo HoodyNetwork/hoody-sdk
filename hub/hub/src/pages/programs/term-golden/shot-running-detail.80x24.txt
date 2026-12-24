@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  web  ● Running                                            + Launch an app  [⋯]
-
  ── At a glance ──────────────────────────────────────────────────────────────█
- Kind                                                             Your program█
- ─────────────────────────────────────────────────────────────────────────────█
- Up                                                                     3 days█
- ─────────────────────────────────────────────────────────────────────────────█
- Restarts                                        Starts again whenever it ends█
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              ▀
- Startup                         [■ on ] Start with the computer
-
- ── Ports ────────────────────────────────────────────────────────────────────
- 3000 ✓ Running                                                            [⋯]
-   Aliases  shop-front
+ Kind      Your program                                                       █
+ Up        3 days                                                             █
+ Restarts  Starts again whenever it ends                                      █
+                                                                              █
+ Startup                             [■ on ] Start with the computer          █
+                                                                              █
+ ── Ports ────────────────────────────────────────────────────────────────────█
+ 3000 ✓ Running                                                            [⋯]█
+   Aliases  shop-front                                                        █
 
  ── Sandbox ───────────────────────────────────────────────── [Edit sandbox] ─
  Limits what this program can reach: files, network and resources.
 
+ Saved policy
+ Files are read-only except /hoody/storage/apps/web/data
+ Ports named: 8000 (listening is not limited in this network mode)
+ New inbound IPv4 TCP connections from outside to its listening ports only fr…
  ──────────────────────────────────────────────────────────────────────────────
                                                           [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

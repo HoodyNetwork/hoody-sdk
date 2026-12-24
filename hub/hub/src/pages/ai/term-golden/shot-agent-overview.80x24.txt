@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  AI                          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats  ▌Agents   Automations   Knowledge   Settings
  ‹ Agents  Esc
- reviewer  Shipped copy                              [New chat with this agent]
+ reviewer  Copy of a built-in                        [New chat with this agent]
  Reviews a change before it ships
-
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Model                           The chat's model               [Change model]█
+ Model                               The chat's model          [Change model] █
  This agent follows the model                                                 █
  selected in the chat.                                                        █
-
- Reasoning effort                │ Model default ▾
- How much the model thinks
- before it answers. Model
- default uses the model's own
- level.
+                                                                              █
+ Reasoning effort                    │ Model default ▾                        ▀
+ How much the model thinks before
+ it answers. Model default uses the
+ model's own level.
 
 
 
  About this agent
- Turn limit                                                       No limit set
- ─────────────────────────────────────────────────────────────────────────────
+ Turn limit  No limit set
+ Tools       Every tool
+ Tool list   A base: Hoody adds what this agent needs
+ Skills      Skills depend on this agent's tools
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

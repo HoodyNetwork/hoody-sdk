@@ -1,0 +1,211 @@
+/* The rows of every message list: the unread dot, the mark, a title that is bold only while unread, a quiet second line. */
+.lead {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--sp-6);
+  min-block-size: var(--sp-6);
+  color: var(--hx-muted);
+}
+
+.titleLine {
+  display: block;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.titleLine > * {
+  vertical-align: middle;
+}
+
+/* The gap before a mark: a space, which a line that breaks there drops. */
+.gap {
+  word-spacing: var(--sp-1);
+  white-space: normal;
+}
+
+/* The same gap as a space no line breaks at, and an icon: they stay with the title's last word. */
+.titleLine > .stays {
+  vertical-align: baseline;
+  word-spacing: var(--sp-1);
+  white-space: nowrap;
+}
+
+.title {
+  color: var(--hx-ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.unread {
+  font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
+}
+
+.read {
+  color: var(--hx-muted);
+}
+
+.line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Words of the other direction stand at the page's start edge too, which is their own end. A class, not `:dir()`: the
+   build turns that into a language rule, which a line's own direction never matches. */
+.against {
+  text-align: end;
+}
+
+/* Where the time stands in the row's middle (column meta listMiddle), it takes its room from the second line too. A line
+   that ends in a text (an email's preview) then stays one line high: the text gives way with "…", and who it is from
+   keeps every letter, on more lines if it must, also in a row without such a text. */
+tr:has([data-list-middle]) .line[data-line-ends-in=nothing] {
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+}
+
+/* The gap stands for the space between the two parts; the text starts beside the last line of a long name. */
+tr:has([data-list-middle]) .line[data-line-ends-in=text] {
+  display: flex;
+  align-items: flex-end;
+  column-gap: var(--sp-1);
+}
+
+tr:has([data-list-middle]) .line[data-line-ends-in=text].against {
+  justify-content: flex-end;
+}
+
+tr:has([data-list-middle]) .line[data-line-ends-in=text] > :last-child {
+  flex: 0 1000000 auto;
+  min-inline-size: 1ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.whole {
+  display: block;
+}
+
+/* A row beside an open message: the title on one line, its marks whole behind it. */
+.oneLine {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.oneLine > .title {
+  min-inline-size: 6ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oneLine > :not(.title) {
+  flex: none;
+}
+
+/* A second line for little room: its first words give way first, what must be read is never cut, and what is only nice
+   to have takes the room that is left. */
+.fit {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.gives,
+.restWords {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* It takes the whole shortage while it can: a hair's breadth off what is kept would already break that line. */
+.gives {
+  flex: 0 1000000 auto;
+  min-inline-size: 1ch;
+}
+
+.keeps {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.rest {
+  container: line-rest / inline-size;
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.restWords {
+  display: block;
+}
+
+/* Less than a word's room: nothing, never half a letter. */
+@container line-rest (width < 64px) {
+  .restWords {
+    display: none;
+  }
+}
+
+/* Whole or not at all: one line high, and words too long for the room left wrap below it, out of sight. The empty
+   first item is what they wrap away from. */
+.ends {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-inline-size: 0;
+  block-size: 1lh;
+  overflow: hidden;
+}
+
+.ends::before {
+  content: '\200b';
+  inline-size: 1px;
+}
+
+.endsWords {
+  flex: none;
+  white-space: nowrap;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-3);
+  inline-size: 100%;
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+.when {
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

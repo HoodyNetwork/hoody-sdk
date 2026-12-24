@@ -32,6 +32,12 @@ const say = (key: keyof typeof strings, vars: Record<string, string | number> = 
   Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)), strings[key] as string);
 const t = ((key: keyof typeof strings, vars?: Record<string, string | number>) => say(key, vars)) as never;
 const lastButton = (scope: HTMLElement, name: string | RegExp) => within(scope).getAllByRole('button', { name }).at(-1)!;
+/** Ticks the registration agreement; its box is off until the price and the owner are read. */
+const agree = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) => {
+  const box = within(dialog).getByRole('checkbox', { name: /I accept the domain registration agreement/ });
+  await waitFor(() => expect(box).toBeEnabled(), { timeout: 20000 });
+  await user.click(box);
+};
 const ID = 'd00000000000000000000901';
 const REQ = 'f30000000000000000000901';
 const ATLAS_ID = 'c0a7150000000000000000a1';
@@ -245,15 +251,15 @@ describe('checkout: WHOIS privacy and the renewal price', () => {
     const sw = within(dialog).getByRole('switch', { name: strings['buy.privacy.included'] });
     expect((sw as HTMLInputElement).checked).toBe(true);
     const user = userEvent.setup();
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(false));
-    await user.click(lastButton(dialog, /^Buy for/));
+    await agree(user, dialog);
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(false));
+    await user.click(lastButton(dialog, /^Buy \S+ for/));
     await waitFor(() => expect(c.bodies.length).toBe(1));
     expect(c.bodies[0]).toMatchObject({ whois_privacy: true });
     expect(c.bodies[0]).not.toHaveProperty('accept_public_whois');
     await user.click(within(dialog).getByRole('switch', { name: strings['buy.privacy.included'] }));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(false));
-    await user.click(lastButton(dialog, /^Buy for/));
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(false));
+    await user.click(lastButton(dialog, /^Buy \S+ for/));
     await waitFor(() => expect(c.bodies.length).toBe(2));
     expect(c.bodies[1]).toMatchObject({ whois_privacy: false });
   });
@@ -264,11 +270,11 @@ describe('checkout: WHOIS privacy and the renewal price', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.me' }, { timeout: 20000 });
     expect(within(dialog).getByText(say('buy.privacy.none', { tld: 'me' }))).toBeTruthy();
     const user = userEvent.setup();
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(true));
+    await agree(user, dialog);
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(true));
     await user.click(within(dialog).getByText(strings['buy.privacy.accept']));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(false));
-    await user.click(lastButton(dialog, /^Buy for/));
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(false));
+    await user.click(lastButton(dialog, /^Buy \S+ for/));
     await waitFor(() => expect(c.bodies.length).toBe(1));
     expect(c.bodies[0]).toMatchObject({ whois_privacy: false, accept_public_whois: true });
   });
@@ -279,9 +285,9 @@ describe('checkout: WHOIS privacy and the renewal price', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     expect(within(dialog).queryByRole('switch', { name: /WHOIS privacy/ })).toBeNull();
     const user = userEvent.setup();
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(false));
-    await user.click(lastButton(dialog, /^Buy for/));
+    await agree(user, dialog);
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(false));
+    await user.click(lastButton(dialog, /^Buy \S+ for/));
     await waitFor(() => expect(c.bodies.length).toBe(1));
     expect(c.bodies[0]).not.toHaveProperty('whois_privacy');
   });
@@ -321,9 +327,9 @@ describe('the receipt of a registration and the owner rules of an ending', () =>
     await renderPage(page, { state: 'byRequest', path: '/domains/new?quote=ada-studio.com' });
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     const user = userEvent.setup();
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(false));
-    await user.click(lastButton(dialog, /^Buy for/));
+    await agree(user, dialog);
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(false));
+    await user.click(lastButton(dialog, /^Buy \S+ for/));
     expect(await screen.findByText(strings['receipt.privacyRequested'], undefined, { timeout: 20000 })).toBeTruthy();
   });
 
@@ -398,10 +404,10 @@ describe('more of the same flows', () => {
     await renderPage(page, { path: '/domains/new?quote=ada-studio.com', rules });
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     const user = userEvent.setup();
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(false));
+    await agree(user, dialog);
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(false));
     const before = tldReads;
-    await user.click(lastButton(dialog, /^Buy for/));
+    await user.click(lastButton(dialog, /^Buy \S+ for/));
     expect(await within(dialog).findByText(strings['buy.privacy.acceptFirst'])).toBeTruthy();
     await waitFor(() => expect(tldReads).toBeGreaterThan(before));
   });
@@ -482,9 +488,9 @@ describe('more of the same flows', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     const user = userEvent.setup();
     await user.click(within(dialog).getByRole('switch', { name: strings['buy.privacy.included'] }));
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(false));
-    await user.click(lastButton(dialog, /^Buy for/));
+    await agree(user, dialog);
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(false));
+    await user.click(lastButton(dialog, /^Buy \S+ for/));
     expect(await within(dialog).findByText(say('held.buy', { name: 'ada-studio.com' }), undefined, { timeout: 10000 })).toBeTruthy();
     expect(bodies[0]).toMatchObject({ whois_privacy: false });
     cleanup();
@@ -534,8 +540,8 @@ describe('more of the same flows', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     const user = userEvent.setup();
     await user.type(await within(dialog).findByLabelText(strings['contact.f.firstName'], undefined, { timeout: 10000 }), 'Hoódy');
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await user.click(lastButton(dialog, /^Buy for/));
+    await agree(user, dialog);
+    await user.click(lastButton(dialog, /^Buy \S+ for/));
     expect(await within(dialog).findByText(say('contact.problem.plainLetters', { plain: 'Hoody' }))).toBeTruthy();
     expect(bodies).toEqual([]);
   });
@@ -726,8 +732,8 @@ describe('owner rules, nameservers and DNS limits', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     expect(await within(dialog).findByText(say('buy.owner.rulesProblem', { field: strings['contact.f.firstName'], problem: say('contact.problem.plainLetters', { plain: 'Jose' }) }))).toBeTruthy();
     const user = userEvent.setup();
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(true));
+    await agree(user, dialog);
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(true));
     expect(within(dialog).getAllByText(strings['buy.off.ownerRules']).length).toBeGreaterThan(0);
   });
 
@@ -735,9 +741,9 @@ describe('owner rules, nameservers and DNS limits', () => {
     await renderPage(page, { path: '/domains/new?quote=ada-studio.com', rules: [reply(routes.register, () => refused(400, 'DOMAIN_CONTACT_INVALID', { field: 'first_name' }))] });
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     const user = userEvent.setup();
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(false));
-    await user.click(lastButton(dialog, /^Buy for/));
+    await agree(user, dialog);
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy \S+ for/))).toBe(false));
+    await user.click(lastButton(dialog, /^Buy \S+ for/));
     expect(await within(dialog).findByText(say('buy.ownerFieldRefused', { field: strings['contact.f.firstName'] }))).toBeTruthy();
   });
 

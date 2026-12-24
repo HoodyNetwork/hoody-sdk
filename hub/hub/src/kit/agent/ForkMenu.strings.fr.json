@@ -20,5 +20,8 @@
   "tm.wholeRefused": "Impossible de créer une branche de ce chat",
   "tm.wholeUnknown": "Création de la branche de ce chat non confirmée",
   "tm.wholeNone": "Aucune branche créée à partir de ce chat",
-  "tm.wholeCheckDesc": "Vérifiez si la branche demandée plus tôt à partir de ce chat a été créée."
+  "tm.wholeCheckDesc": "Vérifiez si la branche demandée plus tôt à partir de ce chat a été créée.",
+  "tm.hoody": "Continuer sur Hoody",
+  "tm.hoodyDesc": "Créez une branche de cette conversation dans un nouveau chat avec un modèle Hoody. Ce chat reste tel quel.",
+  "tm.hoodyUsed": "Le forfait de ce chat est épuisé pour le moment. Créez une branche de la conversation dans un nouveau chat avec un modèle Hoody. Ce chat reste tel quel."
 }

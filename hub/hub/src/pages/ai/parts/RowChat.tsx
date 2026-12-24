@@ -34,6 +34,8 @@ export interface RowChatWhere {
   handle: string;
   /** The list's context (its realm selection): a dialog opened in one scope is refused in another. */
   scope: string;
+  /** The computer's name, when the list holds chats of several computers: Delete's confirm says which one it deletes on. */
+  name?: string;
 }
 
 /** Whether a list reading `listRealm` ('all' or one realm) on `listTarget` shows chats of `chat`: the only completions that may
@@ -71,6 +73,8 @@ interface Active {
   title: string;
   calls: agent.SessionApi;
   open: boolean;
+  /** The computer's name (RowChatWhere `name`), when the list says it. */
+  computerName?: string;
 }
 
 export interface RowChat {
@@ -93,7 +97,7 @@ export function useRowChat({ faqItem, faqLabel, ...o }: RowChatOptions): RowChat
     const id: ChatId = { computer: at.handle, realm: row.realm, sid: row.sid, target: tid };
     // The same key ConvMenu builds for this chat and target.
     const chat = { key: attemptKey(id), ...id };
-    const open = (kind: Active['kind']) => () => setActive({ kind, chat, row, scope: at.scope, title: row.title, calls: apiFor ? apiFor(at.target) : agent.sessionApi(liveTarget(at.target)), open: true });
+    const open = (kind: Active['kind']) => () => setActive({ kind, chat, row, scope: at.scope, title: row.title, calls: apiFor ? apiFor(at.target) : agent.sessionApi(liveTarget(at.target)), open: true, ...(at.name ? { computerName: at.name } : {}) });
     return [
       { id: 'rename', label: t('menu.rename'), icon: 'pen', opens: true, onAction: open('rename') },
       { id: 'close', label: t('menu.close'), icon: 'x', opens: true, onAction: open('close') },
@@ -146,6 +150,7 @@ export function useRowChat({ faqItem, faqLabel, ...o }: RowChatOptions): RowChat
       <DeleteDialog
         isOpen={active.kind === 'delete' && active.open}
         onClose={dismiss}
+        {...(active.computerName ? { computerName: active.computerName } : {})}
         chat={active.chat}
         calls={active.calls}
         allowed={allowed}

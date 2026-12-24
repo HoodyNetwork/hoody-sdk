@@ -82,7 +82,8 @@ describe('Point serves www only until the redirect is offered', () => {
     await user.tab();
     await waitFor(() => expect(isOff(goNow())).toBe(false), { timeout: 5000 });
     await user.click(goNow());
-    expect(await screen.findByText(strings['refusal.DOMAIN_APEX_REDIRECT_UNAVAILABLE'])).toBeTruthy();
+    // This domain already has the redirect, so the sentence is the one for an existing redirect.
+    expect(await screen.findByText("The redirect can't be saved again right now, so nothing was changed. Untick it to save the rest; it can't be added back for now.")).toBeTruthy();
   });
 });
 
@@ -95,7 +96,7 @@ describe('a re-point keeps the old route\'s date until a newer read shows anothe
     expect(answerOutdated(answer, { ...pointA, computerId: 'B', apex: 'none' }, 1100)).toBe(false);
   });
 
-  it('the "keeps answering until" band survives the refetch that follows the point', async () => {
+  it('the "old route is kept until" band survives the refetch that follows the point', async () => {
     let pointed = false;
     const rules = [
       reply(routes.domain, () => ok(ADA(pointed ? 'none' : 'redirect'))),
@@ -109,9 +110,9 @@ describe('a re-point keeps the old route\'s date until a newer read shows anothe
     await user.click(await screen.findByRole('checkbox', { name: strings['point.apexLabel'].replaceAll('{{name}}', 'ada.dev') }));
     await waitFor(() => expect(isOff(goNow())).toBe(false), { timeout: 5000 });
     await user.click(goNow());
-    expect(await screen.findByText(/keeps answering until/)).toBeTruthy();
+    expect(await screen.findByText(/old route is kept until/)).toBeTruthy();
     await screen.findByText(strings['point.apex.none']);
-    expect(screen.getByText(/keeps answering until/)).toBeTruthy();
+    expect(screen.getByText(/old route is kept until/)).toBeTruthy();
   });
 });
 

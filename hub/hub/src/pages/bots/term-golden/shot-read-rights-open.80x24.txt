@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                                    [Use with your agent] █
  Answer requests, follow tasks and choose who can reach your Bots.             █
  !  ▾ 1 computer keeps the Hub out with its access       Retry failed requests █
@@ -11,14 +11,14 @@
       daring-jaguar: The Hub isn’t allowed to read                             █
       this. Ask the owner for access.                                          █
       Open computer  Try again  Details                                        █
-      daring-puffin: This shared link can't use Bot                            █
-      links. Ask the owner for “Bot links”.                                    ▀
+      daring-puffin: This sign-in can't use Bot links.                         ▀
+      Ask whoever gave you its access key for “Bot
+      links”. If the key is yours, leave the Hub, run
+      hoody login with your account, then run hoody hub
+      again.
       Open computer  Try again  Details
       sunny-panda: You don’t have access in this realm.
       Ask the owner for access.
       Open computer  Try again  Details
       fresh-raven: Choose a realm to continue.
-      Open computer  Try again  Details
- · No Bot lists available
-   The Hub couldn’t check any of the running computers for Bots.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

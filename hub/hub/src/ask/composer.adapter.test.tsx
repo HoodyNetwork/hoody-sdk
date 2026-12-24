@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import kitStrings from '@kit/agent/Conversation.strings.en.json';
+import { GATE_SEND } from '@kit/agent/gateSend';
 import { Composer } from './Composer';
 import * as C from './conv';
 import type { AskEngine, Snapshot } from './engine';
@@ -15,12 +16,18 @@ function mount(draft: string, o: { accept?: boolean; snap?: Record<string, unkno
   const send = vi.fn(() => o.accept ?? true);
   const setDraft = vi.fn();
   const eng = { autoShown: () => false, send, setAuto: () => {}, attBlock: () => null, clearAttNotes: vi.fn() } as unknown as AskEngine;
-  const snap = {
-    auto: { cap: false, on: false, busy: false, err: '', note: '' }, conv: C.emptyConv(), dup: null, followUps: true, gate: null, gates: [],
-    needLogin: false, sendable: true, att: { items: [], refused: [], dropped: false }, ...(o.snap ?? {}),
-  } as unknown as Snapshot;
-  render(<Composer eng={eng} snap={snap} computer="box" draft={draft} setDraft={setDraft} note={o.note ?? null} onDismissNote={() => {}} flash={false} inputRef={{ current: null }} onTyping={() => {}} />);
-  return { send, setDraft };
+  const input = { current: null };
+  const view = (over: Record<string, unknown>) => {
+    const snap = {
+      auto: { cap: false, on: false, busy: false, err: '', note: '' }, conv: C.emptyConv(), dup: null, followUps: true, gate: null, gates: [],
+      needLogin: false, sendable: true, att: { items: [], refused: [], dropped: false }, ...over,
+    } as unknown as Snapshot;
+    return <Composer eng={eng} snap={snap} computer="box" draft={draft} setDraft={setDraft} note={o.note ?? null} onDismissNote={() => {}} flash={false} inputRef={input} onTyping={() => {}} />;
+  };
+  const r = render(view(o.snap ?? {}));
+  /** The same box with the engine's next snapshot. */
+  const again = (over: Record<string, unknown>) => { r.rerender(view(over)); };
+  return { send, setDraft, again };
 }
 const sendBtn = () => screen.getByRole('button', { name: new RegExp('^' + kitStrings['agent.send']) }) as HTMLButtonElement;
 
@@ -120,6 +127,25 @@ describe('Send while an earlier message is in flight', () => {
     expect(screen.getByRole('textbox')).toHaveAccessibleDescription(strings['ask.skipQuestion']);
     fireEvent.click(sendBtn());
     expect(send).toHaveBeenCalledWith(draft, false);
+  });
+  it('a question that arrives while the person writes holds the first send back and says so; the second press sends', () => {
+    const real = GATE_SEND.now;
+    let now = 1000;
+    GATE_SEND.now = () => now;
+    try {
+      const conv = C.addTurn(C.emptyConv('s1'), { turnId: 't1', user: '1', now: 1000 });
+      const gate = { id: 'g1', generation: 1, kind: 'question' };
+      const { send, setDraft, again } = mount('next', { snap: { conv } });
+      again({ conv, gate, skipQuestion: 'next_step', gates: [{ gate, decidable: true }] });
+      fireEvent.click(sendBtn());
+      expect(send).not.toHaveBeenCalled();
+      expect(setDraft).not.toHaveBeenCalled();
+      expect(screen.getByText(kitStrings['agent.heldQuestion'])).toBeTruthy();
+      now += GATE_SEND.ms;
+      fireEvent.click(sendBtn());
+      expect(send).toHaveBeenCalledWith('next', false);
+      expect(screen.queryByText(kitStrings['agent.heldQuestion'])).toBeNull();
+    } finally { GATE_SEND.now = real; }
   });
   it('a question that cannot be answered here keeps the waiting note', () => {
     let conv = C.addTurn(C.emptyConv('s1'), { turnId: null, user: '1', now: 1000 });

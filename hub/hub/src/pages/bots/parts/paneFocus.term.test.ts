@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { activeStrictGlobals } from '../../../term/env/strict-globals';
-import { detailsPanel, detailsToggle, focusLost, holdsFocus, keyboardHeld, moreTrigger, onDocumentFocus, openerNow, overlayOpen } from './paneFocus';
+import { detailsPanel, detailsToggle, focusLost, focusSearchNear, holdsFocus, keyboardHeld, moreTrigger, onDocumentFocus, openerNow, overlayOpen } from './paneFocus';
 
 test('in the terminal the pane never takes the keyboard and touches no document', () => {
   // Strict globals (test-preload) trap any read of document or window: running these calls clean is the proof.
@@ -16,6 +16,8 @@ test('in the terminal the pane never takes the keyboard and touches no document'
   expect(detailsToggle(el)).toBeNull();
   const stop = onDocumentFocus(() => {}, () => {});
   expect(() => stop()).not.toThrow();
+  // Tasks' Show all tasks hands the keyboard to the search on the web; here the terminal's focus system keeps it.
+  expect(() => focusSearchNear('bot-work')).not.toThrow();
   // and nothing here read a browser global (the ledger is process-wide: only this test's reads count)
   expect((activeStrictGlobals()?.ledger() ?? []).slice(seen).map((r) => r.name)).toEqual([]);
 });

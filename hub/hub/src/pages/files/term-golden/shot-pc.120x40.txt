@@ -16,7 +16,7 @@ On atlas ▾             │  │     Open, edit and save    │ │     Nothing
  Logs                  │  │                            │ │     small files.           │ │     CLI.                   │█
  Tunnels               │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
  Notes                 │  ┌────────────────────────────┐                                                              █
- AI                    │  │ ( ) Do it from your code   │
+ AI    Waiting for you │  │ ( ) Do it from your code   │
  VMs                   │  │     Mount atlas's files    │
                        │  │     from JavaScript or     │
                        │  │     TypeScript with the    │
@@ -30,11 +30,11 @@ Account                │
  Keys and tokens       │  How to install
  API                   │  (•) macOS or Linux  ( ) Windows  ( ) npm  ( ) No install
  Notifications      26 │  Paste the first line into a terminal, then sign in.
- Account               │  Install the Hoody CLI and sign in                                                 ⧉ Copy all
+ Account               │  Install the Hoody CLI and sign in                                                 [Copy all]
                        │  1. Install
- + Rent servers        │   curl -fsSL https://install.hoody.com | sh                                           ⧉ copy
+ + Rent servers        │   curl -fsSL https://install.hoody.com | sh                                           [copy]
  Guide                 │  2. Sign in
- Support             2 │   hoody login --web                                                                   ⧉ copy
+ Support             2 │   hoody login --web                                                                   [copy]
                        │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

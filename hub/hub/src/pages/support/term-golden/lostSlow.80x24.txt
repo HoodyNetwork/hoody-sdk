@@ -1,21 +1,21 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Support                                                          + New ticket
  Ask us about anything in Hoody. We answer here, in writing.
- / Search subjects      Filters ▾        7 tickets  [↻ Refresh]  View options ▾
-   Subject                               Last message  Status
- ▌•• Computer will not start after r…      9 days ago  ! Waiting for you
-     Invoice shows the wrong country       9 days ago  ◷ Waiting for support
-   • Refund for the October charge         9 days ago  · Closed
-     How do I add a domain?                9 days ago  · Closed
-     Old question about bots               9 days ago  · Closed for good
-     <b>bold</b> **subject**               9 days ago  ◷ Waiting for support
-     A ticket with many messages           9 days ago  ◷ Waiting for support
+ / Search subjects      Filters ▾
+ 7 tickets  [Mark all read (2)]  [↻ Refresh]  View options ▾
+    Subject                              Last message  Status
+ ▌• Computer will not start after re…      9 days ago  ! Waiting for you
+    Invoice shows the wrong country        9 days ago  ◷ Waiting for support
+  • Refund for the October charge          9 days ago  · Closed
+    How do I add a domain?                 9 days ago  · Closed
+    Old question about bots                9 days ago  · Closed for good
+    <b>bold</b> **subject**                9 days ago  ◷ Waiting for support
+    A ticket with many messages            9 days ago  ◷ Waiting for support
 
  Questions
  ▸ What should I never put in a ticket?
  ▸ Why does my message look plain?
  ▸ Why is there a limit on tickets?
-
 
 
 

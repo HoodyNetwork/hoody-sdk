@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
  Plus · $10.00 / month
  ──────────────────────────────────────────────────────────────────────────────
-                                                                              █
-   Your purchase                                                 Charged now  █
-   Plus                                                          $10.00       █
+   You buy                                                                    █
+   Plus                                                                       █
    You’re adding a separate server.                                           █
                                                                               █
+ Where should your server be?                                                 █
+ The location can't be changed later.                                         █
+ (•) Automatic                                                                █
+     Right now that is Frankfurt, Germany. The location is set when you       █
+     confirm.                                                                 █
+ ( ) DE Frankfurt, Germany                                                    █
+ ( ) FI Helsinki, Finland                                                     █
+ ( ) SG Singapore                                                             █
+ ( ) US New York, United States (unavailable)                             Full█
                                                                               █
- Location                                                                     █
- │ Automatic (best available) ▾                                               █
- Right now that is Frankfurt, Germany. The location is set when you confirm.  █
-                                                                              █
- Charged now                                                            $10.00█
- Wallet balance                                                         $42.50█
-                                                                              █
- ▸ What you get                                                               █
-                                                                              █
- Renews on Dec 11, 2026 at $10.00 a month from your wallet.                   █
- If a renewal isn't paid, the server is stopped and kept 7 days, then         █
- permanently deleted.
+   You pay now                                                        $10.00
+   Plus in Frankfurt, Germany (Automatic)
+   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
 
+   Wallet balance now                                                 $42.50
  ──────────────────────────────────────────────────────────────────────────────
- Tick the box to agree to the terms first.         [Cancel]   Confirm purchase
+ Tick the box to agree to the terms first.      [Cancel]   Buy Plus for $10.00

@@ -2,39 +2,39 @@
  Home                  │  ‹ Programs  Esc
  Computers             │  api  ● Running                                                          [+ Launch an app] [⋯]
  Files                 │
- Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Email               3 │  Kind                                                                            Your program█
- Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Board                 │  Restarts                                                        Starts again after a failure█
- Demo                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Vault                 │                                                                                              █
-                       │  Startup                         [□ off] Start with the computer                             █
-On atlas ▾             │                                                                                              █
-▌Programs              │                                                                                              █
- Schedules             │  ── Ports ──────────────────────────────────────────────────────────────────  Start a port  ─█
- Scripts               │  2 of 4 ports running                                                                        █
- Logs                  │  8000 ✓ Running                                                                           [⋯]█
- Tunnels               │  8001 ✓ Running                                                                           [⋯]█
- Notes                 │    Aliases  api-two                                                                          █
- AI                    │  8002 · Stopped                                                                           [⋯]█
- VMs                   │    Not running yet                                                                           █
-                       │  8003 · Not started                                                                       [⋯]█
-                       │    Not running yet                                                                           █
-                       │    Aliases  api-four                                                                         █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█
-Account                │  Limits what this program can reach: files, network and resources.                           █
- Plans & Billing       │                                                                                              █
- Referrals             │  Saved policy                                                                                █
- Keys and tokens       │  No outgoing TCP connections                                                                 █
- API                   │                                                                                              █
- Notifications      26 │  Used at next start                                                     Policy b1b2c3d4e5f6 ⧉█
- Account               │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  Inbound firewall now                                                        No inbound rules
- + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │  Running program  Not reported. The computer does not say whether the running program is the
- Support             2 │                   sandboxed one: a policy applies when the program starts.
+ Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
+ Email               3 │  Kind      Your program
+ Domains               │  Restarts  Starts again after a failure
+ Board                 │
+ Demo                  │  Startup                                      [□ off] Start with the computer
+ Vault                 │
+                       │
+On atlas ▾             │  ── Ports ───────────────────────────────────────────────────────────────────  Start a port  ─
+▌Programs              │  2 of 4 ports running
+ Schedules             │  8000 ✓ Running                                                                            [⋯]
+ Scripts               │  8001 ✓ Running                                                                            [⋯]
+ Logs                  │    Aliases  api-two
+ Tunnels               │  8002 · Stopped                                                                            [⋯]
+ Notes                 │    Not running yet
+ AI    Waiting for you │  8003 · Not started                                                                        [⋯]
+ VMs                   │    Not running yet
+                       │    Aliases  api-four
+                       │
+                       │
+                       │  ── Sandbox ───────────────────────────────────────────────────────────────── [Edit sandbox] ─
+                       │  Limits what this program can reach: files, network and resources.
+                       │
+Account                │  Saved policy
+ Plans & Billing       │  No outgoing TCP connections
+ Referrals             │
+ Keys and tokens       │  Used at next start    Policy b1b2c3d4e5f6 [copy]
+ API                   │  Inbound firewall now  No inbound rules
+ Notifications      26 │  Running program       Not reported. The computer does not say whether the running program is
+ Account               │                        the sandboxed one: a policy applies when the program starts.
+                       │
+ + Rent servers        │  ▸ Technical details
+ Guide                 │
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -200,7 +200,7 @@ describe('a held buy is proved only by a row made with its choices', () => {
 });
 
 describe('a renewal quote priced from another expiry', () => {
-  it('the drawer takes that expiry, and Renew sends it', async () => {
+  it('the drawer takes that expiry and says that it moved, and Renew sends it', async () => {
     const bodies: Record<string, unknown>[] = [];
     const quote = {
       name: 'brook-lane.dev', action: 'renew', years: 1, total_cents: 1699, renewal_charge_cents: 1699, currency: 'USD',
@@ -211,6 +211,9 @@ describe('a renewal quote priced from another expiry', () => {
       reply(routes.quote, () => ok(quote)),
       reply(routes.renew, (req: FixtureRequest) => {
         bodies.push(req.body as Record<string, unknown>);
+        // Renewed elsewhere once more, just as this one is refused: the price read after it is of the year after.
+        quote.base_expires_at = '2029-03-01T00:00:00.000Z';
+        quote.new_expires_at = '2030-03-01T00:00:00.000Z';
         return refused(400, 'INSUFFICIENT_BALANCE');
       }),
     ];
@@ -218,10 +221,15 @@ describe('a renewal quote priced from another expiry', () => {
     const dialog = await screen.findByRole('dialog', { name: say('renew.title', { name: 'brook-lane.dev' }) }, { timeout: 20000 });
     const go = await within(dialog).findByRole('button', { name: say('renew.cta', { price: '$16.99' }) }, { timeout: 20000 });
     await waitFor(() => expect(isOff(go)).toBe(false));
+    // Renewed somewhere else meanwhile: the same button now buys the year after, so the panel says the date moved first.
+    expect(within(dialog).getByText(strings['refusal.DOMAIN_EXPIRY_CHANGED'])).toBeVisible();
     const user = userEvent.setup();
     await user.click(go);
     await waitFor(() => expect(bodies.length).toBe(1));
     expect(bodies[0]).toMatchObject({ expected_expires_at: '2028-03-01T00:00:00.000Z' });
+    // The wallet's refusal was about the year before: it gives way, and the moved date is said before Renew is on again.
+    await waitFor(() => expect(within(dialog).queryByText(strings['refusal.INSUFFICIENT_BALANCE'])).toBeNull(), { timeout: 20000 });
+    expect(await within(dialog).findByText(strings['refusal.DOMAIN_EXPIRY_CHANGED'], undefined, { timeout: 20000 })).toBeVisible();
   });
 });
 

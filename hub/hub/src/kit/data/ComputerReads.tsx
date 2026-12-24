@@ -11,11 +11,11 @@ function ReadLine({ context, previous, words, actions, main, wait, live, announc
     <div className={main ? s.notice : s.row} data-computer-reads={main ? '' : undefined}>
       {announce && <span className={SR_ONLY} role="status">{announce}</span>}
       <div className={s.words}>
-        <span role={live ? 'status' : undefined}>{context && <strong>{context}</strong>}{words}</span>
+        <span role={live ? 'status' : undefined}>{context && <><strong>{context}</strong>{' '}</>}{words}</span>
         {wait && <span className={s.wait}>{wait}</span>}
         {previous && <div>{previous}</div>}
       </div>
-      {actions && <div className={s.actions}>{actions}</div>}
+      {actions && <div className={s.actions} data-act-slot="">{actions}</div>}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // A list/detail page in side mode: a row list grouped by connected device session, where selecting a row opens a
 // flat inspector beside it. States precede the list: no computer, computer stopped, overview unreadable, program
 // not installed, program stopped, read failed, or not allowed. Stale refresh warnings sit once in the page banner.
-import { hostEnv, portAddress, useAgentScopeFacts, useCan } from '@core';
+import { handleOfSel, hostEnv, portAddress, useAgentScopeFacts, useCan } from '@core';
 import {
   AddressText,
   AgentHint,
@@ -15,6 +15,7 @@ import {
   EmptyState,
   FaqLink,
   Icon,
+  LinkedComputerPage,
   ListDetailPage,
   MarkCell,
   Stack,
@@ -29,6 +30,7 @@ import {
   useDataView,
   useDrawerParam,
   useGo,
+  useLinkedComputer,
   usePageLink,
   useSearchParam,
   useStrings,
@@ -60,7 +62,14 @@ const clockFmt = byLocale((l) => new Intl.DateTimeFormat(l, { hour: '2-digit', m
 /** Format a timestamp as localized hours and minutes. */
 export const clock = (ms: number): string => clockFmt().format(new Date(ms));
 
+/** A link that names its computer (`?computer=`) shows that one first: Disconnect acts on the computer shown. */
 export default function TunnelsPage() {
+  const t = useStrings(strings);
+  const link = useLinkedComputer();
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title') }} /> : <Tunnels />;
+}
+
+function Tunnels() {
   const t = useStrings(strings);
   const { items, byId } = pageFaq(t);
   const go = useGo();
@@ -259,11 +268,12 @@ export default function TunnelsPage() {
   }
   if (!c.running) {
     const stoppedNotes = heldBands(disc.held, false);
-    if (!stoppedNotes.length) return <ComputerRequired state="stopped" name={c.name} header={baseHeader} body={t('st.computerStopped', { name: c.name })} />;
+    if (!stoppedNotes.length) return <ComputerRequired state="stopped" lifecycle={c.lifecycle} name={c.name} header={baseHeader} body={t('st.computerStopped', { name: c.name })} />;
     // Held disconnects stand above the stopped state, full width, as on every other state (never inside its text).
     return (
       <ComputerRequired
         state="stopped"
+        lifecycle={c.lifecycle}
         name={c.name}
         header={baseHeader}
         top={<Stack gap={3}>{stoppedNotes}</Stack>}
@@ -277,7 +287,7 @@ export default function TunnelsPage() {
   const accessPath = handle ? computersLinks.ports(handle) : computersLinks.list;
   const openAccess = computersLink ? () => follow(computersLink, accessPath, go) : undefined;
   const links = {
-    board: boardLink && handle ? (port: number) => follow(boardLink, portViewPath({ handle, protocol: 'http', port }), go) : undefined,
+    board: boardLink && handle ? (port: number) => follow(boardLink, portViewPath({ handle: handleOfSel(handle), protocol: 'http', port }), go) : undefined,
     visits: logsLink && handle ? () => follow(logsLink, logsLinks.computer(handle), go) : undefined,
     alias: computersLink && handle ? (port: number) => follow(computersLink, computersLinks.alias(handle, port), go) : undefined,
     access: openAccess,

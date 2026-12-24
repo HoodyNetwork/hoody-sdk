@@ -1,5 +1,5 @@
 // The session detail's controls: Board in the detail's header; Computer visits, Make an alias, a
-// rule and Disconnect session in its menu; Access settings and Keys as the web-address section's actions. Each is pressed
+// rule and Disconnect session in its menu; Access settings and Keys on the address part's line about access. Each is pressed
 // here and goes where it went before (the same links the row menu and the old buttons used), and each shows only where
 // it applies.
 import { afterEach, describe, expect, it } from 'vitest';
@@ -10,7 +10,9 @@ import strings from './strings.en.json';
 
 /** The fixture computer the page shows (atlas, id …00a1): every destination names exactly it. */
 const HANDLE = 'atlas.00a1';
-/** A content area of `px` (the shell's #hub-main): below 600 px a section head folds its secondaries into its ⋯ menu. */
+/** The same computer as a link to another page names it (core computerSel); the Board's address keeps the short handle. */
+const SEL = 'atlas.0000000000a1';
+/** A content area of `px` (the shell's #hub-main): below 600 px a section's head would fold its secondaries into a menu; a line's buttons never do. */
 function contentWidth(px: number) {
   const main = document.createElement('main');
   main.id = 'hub-main';
@@ -39,7 +41,7 @@ async function open(pick: (text: string) => boolean, title: string): Promise<{ r
 }
 const openWeb = () => open((x) => /\b3000\b/.test(x) && x.includes(strings['kind.expose']), `${strings['kind.expose']} :3000`);
 /** The web-address section (its own heading's section). */
-const webSection = () => screen.getByRole('heading', { name: strings['kind.expose'] }).closest('section') as HTMLElement;
+const webSection = () => screen.getByRole('heading', { name: strings['col.address'] }).closest('section') as HTMLElement;
 /** The open menu's rows in order: a menu item's name, or '-' for a rule. */
 async function menuRows(head: HTMLElement): Promise<string[]> {
   await userEvent.click(within(head).getByRole('button', { name: /more/i }));
@@ -84,7 +86,7 @@ describe('tunnels detail: its controls', () => {
     await menuRows(head);
     await userEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${strings['action.visits']}`) }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/logs'));
-    expect(search(router).computer).toBe(HANDLE);
+    expect(search(router).computer).toBe(SEL);
   });
 
   it('Make an alias opens the alias form for this port', async () => {
@@ -92,7 +94,7 @@ describe('tunnels detail: its controls', () => {
     await menuRows(head);
     await userEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${strings['action.alias']}`) }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
-    expect(search(router).sel).toBe(HANDLE);
+    expect(search(router).sel).toBe(SEL);
     expect(String(search(router).alias)).toBe('3000');
   });
 
@@ -100,7 +102,7 @@ describe('tunnels detail: its controls', () => {
     const { router } = await openWeb();
     await userEvent.click(within(webSection()).getByRole('button', { name: strings['access.settings'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
-    expect(search(router).sel).toBe(HANDLE);
+    expect(search(router).sel).toBe(SEL);
     expect(search(router).tab).toBe('ports');
   });
 
@@ -110,24 +112,22 @@ describe('tunnels detail: its controls', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/keys'));
   });
 
-  it('at phone width the section has no primary, so Access settings stays a labelled button and Keys folds into its menu', async () => {
+  it('at phone width both stay buttons with words on the line "Who can open it", none in a menu', async () => {
     contentWidth(390);
     const first = await openWeb();
     const web = webSection();
-    expect(within(web).queryByRole('button', { name: strings['access.keys'] })).toBeNull();
+    expect(within(web).queryByRole('button', { name: /more/i })).toBeNull();
+    expect(within(web).getByRole('button', { name: strings['access.keys'] })).toBeInTheDocument();
     await userEvent.click(within(web).getByRole('button', { name: strings['access.settings'] }));
     await waitFor(() => expect(first.router.state.location.pathname).toBe('/computers'));
-    expect(search(first.router).sel).toBe(HANDLE);
+    expect(search(first.router).sel).toBe(SEL);
     expect(search(first.router).tab).toBe('ports');
   });
 
-  it('at phone width Keys is in the web-address section\'s menu and opens Keys', async () => {
+  it('at phone width Keys opens Keys with one press', async () => {
     contentWidth(390);
     const { router } = await openWeb();
-    const web = webSection();
-    expect(within(web).queryByRole('button', { name: strings['access.keys'] })).toBeNull();
-    await userEvent.click(within(web).getByRole('button', { name: /more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['access.keys']}`) }));
+    await userEvent.click(within(webSection()).getByRole('button', { name: strings['access.keys'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/keys'));
   });
 

@@ -8,7 +8,7 @@
  To                                                                           █
  Recipients are fixed on a reply.                                             █
  help@acme.example.test                                                       █
-                                                                              ▀
+                                                                              █
  Why this address?
 
  Subject (read only)

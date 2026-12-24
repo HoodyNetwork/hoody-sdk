@@ -1,5 +1,4 @@
-// Web words the terminal drew as they are on the Computers page and its tabs: the current-computer question ("This
-// browser keeps the choice"), the access check ("Reload the page"), the colour tip ("Click to change"), the desktop
+// Web words the terminal drew as they are on the Computers page and its tabs: the access check ("Reload the page"), the colour tip ("Click to change"), the desktop
 // list ("the ones this tab knows"), the earlier create ("This browser still keeps..."), the free-server check's phone
 // step ("open it here and scan the code": the check is a hand-off here), the zip backup ("to your
 // browser", "Your browser shows the progress"), the access drawer ("While this tab is open"), the firewall and upload
@@ -15,7 +14,6 @@ const BROWSER_WORDS = /\b(browsers?|tap|taps|tapping|click|clicks|clicking)\b|ne
 const CROSS_RUN_WORDS = /\bthis device\b|another Hub|earlier visit/i;
 
 const KEYS: ReadonlyArray<readonly [table: string, key: string]> = [
-  ['pages/computers/strings.en.json', 'current.ask.body'],
   ['pages/computers/strings.en.json', 'access.unchecked.body'],
   ['pages/computers/strings.en.json', 'colour.tip'],
   ['pages/computers/strings.en.json', 'desktop.listDown'],

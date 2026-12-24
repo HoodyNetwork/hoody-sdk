@@ -3,8 +3,7 @@
 //   - With a redraw between Tab and Enter: closing the suggestions (a tip layer) gives the engine focus back only to an
 //     input the page did not take it from (Overlay.ts useEntry). The page took it here (the focus moved on to Cancel), so
 //     the dialog does not read Enter as typed in a field.
-//   - In one read (no redraw, the terminal burst class): today the suggestions' list, a tip that sees keys first, takes
-//     the Enter and picks Alpha.
+//   - In one read (no redraw): the todo below.
 // Shape: Dialog "Pick one" > Combobox "Pick" (Alpha, Charlie), "a" typed to open the list.
 import { expect, test } from 'bun:test';
 import { useState } from 'react';

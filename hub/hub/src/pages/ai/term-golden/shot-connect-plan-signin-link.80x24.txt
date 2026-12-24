@@ -16,7 +16,7 @@
      sign-in page, sign in, then paste the code Claude gives you; Open outside█
      the Hub shows the terminal. This page sees when you are signed in.       █
      ▸ Sign-in link                                                           █
-      Open sign-in page  ⧉ Copy link                                          █
+      Open sign-in page  [Copy link]                                          █
      Paste the code                                                           ▀
      ┃
      [Send code]

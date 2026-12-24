@@ -7,14 +7,15 @@ import conv from '@kit/agent/Conversation.strings.en.json';
 
 const BOT = (x = '') => `/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief${x}`;
 
-type Step = { click: string } | { waitFor: string } | { fill: [string, string] } | { press: string };
+// `allow`: a click on a choice that allows something, which counts only once the button has stood for 500 ms (kit useStandingPress).
+type Step = { click: string } | { allow: string } | { waitFor: string } | { fill: [string, string] } | { press: string };
 const APPROVE: Step[] = [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Approve"]' }, { waitFor: 'text=Approve group' }];
 const PLACES: Array<[string, string, string | undefined, Step[]]> = [
-  ['gate recovery', BOT(), 'gateRecovery', [{ click: `role=button[name="${conv['agent.allowOnce']}"]` }, { waitFor: 'role=button[name="Check again"]' }]],
+  ['gate recovery', BOT(), 'gateRecovery', [{ allow: `role=button[name="${conv['agent.allowOnce']}"]` }, { waitFor: 'role=button[name="Check again"]' }]],
   ['add a person', BOT('&tab=apps&app=ch-tg'), 'idle', [{ click: 'role=button[name="People"]' }, { click: 'role=button[name="Add a person"]' }, { waitFor: 'text=Add person' }]],
   // A group that asks to join (channelGroupAsks): its Approve is the row's inline action (a muted group's sits in Row actions).
   ['approve a group', BOT('&tab=apps&app=ch-tg'), 'channelGroupAsks', APPROVE],
-  ['chat settings', BOT('&tab=apps&app=ch-tg'), 'idle', [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Chat settings"] >> nth=0' }, { waitFor: 'text=Message formatting' }]],
+  ['chat settings', BOT('&tab=apps&app=ch-tg'), 'idle', [{ click: 'role=button[name="Chats"]' }, { click: 'role=dialog >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/^Chat settings/]' }, { waitFor: 'text=Message formatting' }]],
   ['new key, discard ask', BOT('&tab=link&drawer=key'), 'idle', [{ fill: ['role=textbox >> nth=0', 'x'] }, { press: 'Escape' }, { waitFor: 'role=button[name="Keep editing"]' }]],
   ['programs toolbar', '/programs', undefined, [{ waitFor: '[role=tablist]' }]],
   ['bot settings footer', BOT('&settings=workers'), 'workersRouting', [{ waitFor: 'role=button[name="Cancel"]' }]],
@@ -27,6 +28,11 @@ async function open(page: Page, path: string, state: string | undefined, steps: 
   await gotoHub(page, path, state ? { state } : {});
   for (const s of steps) {
     if ('click' in s) await page.locator(s.click).first().click();
+    else if ('allow' in s) {
+      await page.locator(s.allow).first().waitFor({ timeout: 15_000 });
+      await page.waitForTimeout(1000);
+      await page.locator(s.allow).first().click();
+    }
     else if ('waitFor' in s) await page.locator(s.waitFor).first().waitFor({ timeout: 15_000 });
     else if ('fill' in s) await page.locator(s.fill[0]).first().fill(s.fill[1]);
     else await page.keyboard.press(s.press);
@@ -238,7 +244,7 @@ test.describe('a short label on a coarse pointer', () => {
   const PLAIN = ':not([class*="Button-module__iconOnly"]):not([data-glyph]):not([class*="Button-module__toolbar"]):not([class*="Button-module__bubble"])';
 
   test('a small text button whose label is one letter is still a 44 px target', async ({ page }) => {
-    await open(page, BOT(), 'gateRecovery', [{ click: `role=button[name="${conv['agent.allowOnce']}"]` }, { waitFor: 'role=button[name="Check again"]' }]);
+    await open(page, BOT(), 'gateRecovery', [{ allow: `role=button[name="${conv['agent.allowOnce']}"]` }, { waitFor: 'role=button[name="Check again"]' }]);
     const w = await okWidth(page, `[class*="Button-module__sm"]${PLAIN}`);
     expect(w, 'a drawn small button with only its label').toBeGreaterThan(0);
     expect(w).toBeGreaterThanOrEqual(43.5);

@@ -1,5 +1,5 @@
 {
-  "run.menu": "Esegui…",
+  "run.button": "Esegui",
   "run.title": "Esegui {{name}}",
   "run.subtitle": "Su {{computer}}. L'esecuzione apre una nuova chat e il costo dipende dalle chiamate al modello.",
   "run.problem": "Compila {{name}}.",
@@ -9,7 +9,9 @@
   "run.out.sending": "Avvio di {{name}}…",
   "run.out.started": "{{name}} è partito in una nuova chat. Le eventuali domande restano in attesa lì. Se nessuno tiene aperta la chat o questa pagina, l'esecuzione può fermarsi circa 5 minuti dopo l'inizio dell'attesa.",
   "run.out.picked": "Hai indicato questa esecuzione come quella che hai avviato.",
-  "run.open": "Apri la chat",
+  "run.close": "Chiudi",
+  "run.open": "Apri chat",
+  "run.openRun": "Apri l'esecuzione",
   "run.out.spendCap": "Un limite di spesa ha bloccato l'esecuzione prima dell'avvio oppure non è stato possibile leggere il file dei limiti di spesa dell'agente. Nessun avvio e nessuna spesa.",
   "run.out.notFound": "{{name}} non è più su {{computer}}. Nessun avvio.",
   "run.out.busy": "L'agente era occupato e non ha avviato l'esecuzione. Nessun avvio. Puoi riprovare.",

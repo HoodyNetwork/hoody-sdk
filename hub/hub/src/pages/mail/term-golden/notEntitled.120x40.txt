@@ -6,35 +6,35 @@
 ▌Email               3 │     Forwarding          │ i Sending isn't part of your plan.                                 █
  Domains               │     Webhooks            │                                                                    █
  Board                 │     Senders             │ ── Storage ────────────────────────────────────────────────────────█
- Demo                  │  ▌  Usage               │ Account storage                                         up to 10 GB█
- Vault                 │                         │ ───────────────────────────────────────────────────────────────────█
-                       │   Inboxes               │ Fast-reading space                      500 MB of 500 MB ███████████
-On atlas ▾             │   Aada@hoody.email2     │ ───────────────────────────────────────────────────────────────────█
- Programs              │   Awork@ada.hoody.ema…  │                                                                    █
- Schedules             │   Oorders@hoodymail.t…  │                                                                    █
- Scripts               │                         │ Storage per mailbox                                                █
- Logs                  │                         │ ada@hoody.email                           174 MB of 2 GB █░░░░░░░░░█
- Tunnels               │                         │ ───────────────────────────────────────────────────────────────────█
- Notes                 │                         │ work@ada.hoody.email                       61 MB of 2 GB █░░░░░░░░░█
- AI                    │                         │ ───────────────────────────────────────────────────────────────────▀
- VMs                   │                         │ orders@hoodymail.test                     174 MB of 2 GB █░░░░░░░░░
-                       │                         │ ───────────────────────────────────────────────────────────────────
-                       │                         │
-                       │                         │ Recent mail kept ready to open. Being full is normal. The account
-                       │                         │ total is shown in All realms.
-                       │                         │ [Show all realms]
-                       │                         │
-Account                │                         │ ── Addresses ──────────────────────────────────────────────────────
- Plans & Billing       │                         │ Mailboxes                                        3 of 10 ███░░░░░░░
- Referrals             │                         │ ───────────────────────────────────────────────────────────────────
- Keys and tokens       │                         │ Names on Hoody domains                            1 of 3 ████░░░░░░
- API                   │                         │ ───────────────────────────────────────────────────────────────────
- Notifications      26 │                         │ Aliases                                                     Custom
- Account               │                         │                                                 4 of 100 █░░░░░░░░░
-                       │                         │ ───────────────────────────────────────────────────────────────────
- + Rent servers        │                         │ Throwaways                                     61 of 300 ██░░░░░░░░
- Guide                 │                         │ ───────────────────────────────────────────────────────────────────
- Support             2 │                         │ Throwaways today                                2 of 100 █░░░░░░░░░
-                       │                         │ ───────────────────────────────────────────────────────────────────
-hub.example.test       │                         │ Custom domains                                    2 of 5 ████░░░░░░
+ Demo                  │  ▌  Usage               │ Account storage     up to 10 GB                                    █
+ Vault                 │                         │ Fast-reading space                      500 MB of 500 MB ███████████
+                       │   Inboxes               │                                                                    █
+On atlas ▾             │   A ada@hoody.email  2  │                                                                    █
+ Programs              │   A work@ada.hoody.… 1  │ Storage per mailbox                                                █
+ Schedules             │   O orders@hoodymail.…  │ ada@hoody.email                           174 MB of 2 GB █░░░░░░░░░█
+ Scripts               │                         │ work@ada.hoody.email                       61 MB of 2 GB █░░░░░░░░░█
+ Logs                  │                         │ orders@hoodymail.test                     174 MB of 2 GB █░░░░░░░░░█
+ Tunnels               │                         │                                                                    █
+ Notes                 │                         │ Recent mail kept ready to open. Being full is normal. The account  █
+ AI    Waiting for you │                         │ total is shown in All realms.                                      █
+ VMs                   │                         │ [Show all realms]                                                  █
+                       │                         │                                                                    █
+                       │                         │ ── Addresses ──────────────────────────────────────────────────────█
+                       │                         │ Mailboxes                                        3 of 10 ███░░░░░░░█
+                       │                         │ Names on Hoody domains                            1 of 3 ████░░░░░░█
+                       │                         │ Aliases                                                     Custom █
+                       │                         │                                                 4 of 100 █░░░░░░░░░█
+Account                │                         │ Throwaways                                     61 of 300 ██░░░░░░░░▀
+ Plans & Billing       │                         │ Throwaways today                                2 of 100 █░░░░░░░░░
+ Referrals             │                         │ Custom domains                                    2 of 5 ████░░░░░░
+ Keys and tokens       │                         │
+ API                   │                         │ ── Automation ─────────────────────────────────────────────────────
+ Notifications      26 │                         │ Webhooks                                         2 of 20 █░░░░░░░░░
+ Account               │                         │ Webhook calls today                         37 of 10,000 █░░░░░░░░░
+                       │                         │ AI filter runs today                          5 of 1,000 █░░░░░░░░░
+ + Rent servers        │                         │
+ Guide                 │                         │ The AI filter uses your AI credit.
+ Support             2 │                         │
+                       │                         │ ── Forwarding ─────────────────────────────────────────────────────
+hub.example.test       │                         │ Forwarding addresses                              2 of 3 ███████░░░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -18,7 +18,8 @@ import type { ConvStop, SessionViewProps, TurnMenu } from './SessionView';
 import { Box, Text } from '@term/prim';
 import { Pressable, Scroll, mergeRefs, useFocusable, useKeys, useSem, focusInk, type Key, type BoxRenderable, type ScrollBoxRenderable } from '@term/kit';
 import { Button, LinkButton } from '../controls/Button';
-import { TextButton } from '../controls/Link';
+import { Disclosure } from '../controls/Disclosure';
+import { Link, TextButton } from '../controls/Link';
 import { formatDateTime } from '../format';
 import { HeldBand } from '../states/HeldBand';
 import { Band } from '../states/Band';
@@ -26,16 +27,19 @@ import { Skeleton } from '../states/States';
 import { useStrings } from '../strings';
 import { DecidedLine, GateCard } from './GateCard';
 import { NeedsBar } from './NeedsBar';
-import { GateBringContext } from './gateBring';
+import { GateAskedContext, GateBringContext, type GateBring } from './gateBring';
 import { estimateRows, windowOf } from './sessionWindow';
-import { Prose, ReplyBox, ReplyFooter } from './Reply';
+import { MessageCopy, Prose, ReplyBox, ReplyFooter } from './Reply';
 import { ResultRow } from './ResultRow';
 import { RetryDialog } from './RetryDialog';
 import { ReviewStrip } from './ReviewStrip';
 import { StepTrail } from './StepTrail';
 import { SummaryNote } from './SummaryNote';
 import { Author, SentText, useAgentName } from './SentMessage';
-import { gateIdOf, isActive, type ActiveSource, type ConversationSource, type ConvBlock, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { sentCopy } from './SentMessage.pure';
+import { gateIdOf, isActive, limitKeyOf, type ActiveSource, type ConversationSource, type ConvBlock, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { useApprovalHold } from './useApprovalHold';
+import { useGateArm } from './useGateArm';
 import { turnPhase, type TurnPhase } from './turnPhase';
 import { useWhy } from './why';
 import strings from './SessionView.strings.en.json';
@@ -116,7 +120,10 @@ function Block({ b, turnMenu, row, onReview, onSwitchModel, upgradeHref }: { b: 
           <Box dir="row" shrink={0}>
             <Box border={['left']} borderColour="blueText" width={1} shrink={0} />
             <Box dir="column" grow={1} shrink={1} padX={1}>
-              <Author who="you" at={b.at} fallbackTime={b.area === 'recent' ? t('sv.earlier') : undefined} />
+              <Box dir="row" gap={1} shrink={0}>
+                <Author who="you" at={b.at} fallbackTime={b.area === 'recent' ? t('sv.earlier') : undefined} />
+                <MessageCopy text={sentCopy(b.text, b.files?.map((f) => f.name))} at="line" />
+              </Box>
               <SentText text={b.text} />
               {b.files && b.files.length > 0 ? (
                 <Text colour="muted">{t('sv.attSent') + ': ' + b.files.map((f) => (f.kind === 'image' ? '▣ ' : '▤ ') + f.name + (f.meta ? ` (${f.meta})` : '')).join(', ')}</Text>
@@ -139,7 +146,17 @@ function Block({ b, turnMenu, row, onReview, onSwitchModel, upgradeHref }: { b: 
       return (
         <ReplyBox>
           {b.underReview ? <Text colour="muted">{UNDER_REVIEW_MARK + t('sv.underReview')}</Text> : null}
-          <Prose text={b.text} caret={b.streaming} unfinished={b.unfinished} marks />
+          {/* An answer that is only the agent's own error code: the sentence that explains it and where to go, the code folded
+              under them, as on the web. Copy and the turn's actions keep the original. */}
+          {b.explanation && !b.streaming ? (
+            <>
+              <Text>{b.explanation.text}</Text>
+              {b.explanation.link ? <Box dir="row" shrink={0}><Link href={b.explanation.link.href} variant="inline">{b.explanation.link.label}</Link></Box> : null}
+              <Disclosure heading={false} title={t('sv.original')}>
+                <Prose text={b.text} marks />
+              </Disclosure>
+            </>
+          ) : <Prose text={b.text} caret={b.streaming} unfinished={b.unfinished} marks />}
           {b.cut ? <Text colour="muted">{b.cut}</Text> : null}
           {b.final && !b.streaming && !b.unfinished ? <ResultRow text={b.text} files={b.files} onReview={onReview} /> : null}
           {b.final && !b.streaming && !b.unfinished ? <ReplyFooter text={b.text} cost={b.cost} at={b.at} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn, version: row?.source.snapshot().historyVersion, reply: b.text }) : undefined} /> : null}
@@ -171,7 +188,8 @@ function Block({ b, turnMenu, row, onReview, onSwitchModel, upgradeHref }: { b: 
       const go = b.link;
       if (!recheck && !go) return line;
       return (
-        <Box dir="column" shrink={0}>
+        // The sentence and its button on one row where they fit, else the button under it.
+        <Box dir="row" gapX={2} wrap shrink={0}>
           {line}
           <Box dir="row" shrink={0}>
             {recheck
@@ -195,6 +213,7 @@ const PHASE_WORD = {
 export const workWord: typeof Web.workWord = (phase) => {
   if (phase.k !== 'working') return PHASE_WORD[phase.k];
   if (phase.doing === 'compacting') return 'sv.work.compacting';
+  if (phase.on) return 'sv.work.thinking';
   if (phase.step) return 'sv.work.step';
   if (phase.writing) return 'sv.work.writing';
   if (phase.doing === 'thinking') return 'sv.work.thinking';
@@ -204,18 +223,20 @@ export const workWord: typeof Web.workWord = (phase) => {
 /** The host's Stop: held while its press is unresolved. */
 function StopButton({ stop }: { stop: ConvStop }): ReactElement {
   const t = useStrings(strings);
-  return <Button variant="secondary" size="sm" busy={stop.busy} onPress={stop.onPress}>{'■ ' + t('sv.work.stop')}</Button>;
+  return <Button variant="secondary" size="sm" busy={stop.busy} onPress={stop.onPress} aria-label={t('sv.work.stopName')}>{t('sv.work.stop')}</Button>;
 }
 
 /** The working row, pinned under the transcript: what the newest turn is doing, its running step, and the host's Stop when given. */
 function WorkRow({ phase, stop }: { phase: Exclude<TurnPhase, { k: 'idle' }>; stop?: ConvStop | null }): ReactElement {
   const t = useStrings(strings);
   const step = phase.k === 'working' ? phase.step : undefined;
-  const words = t(workWord(phase));
+  // The host's own words (a workflow by its name) give way to Stop: the step beside them first, then their own end ("…").
+  const on = phase.k === 'working' ? phase.on : undefined;
+  const words = on ?? t(workWord(phase));
   return (
     <Box dir="row" gap={1} shrink={0} padX={1}>
-      <Box shrink={0} sem={{ role: 'status' }}><Text colour="blueText">{words}</Text></Box>
-      <Box grow={1} shrink={1}>{step ? <Text colour="muted" truncate>{step.verb + (step.summary ? ' ' + step.summary : '')}</Text> : phase.k === 'catching_up' ? <Text colour="muted">{t('sv.work.catchingUpWhy')}</Text> : phase.k === 'working' && phase.doing === 'compacting' ? <Text colour="muted">{t('sv.work.compactingWhy')}</Text> : null}</Box>
+      <Box shrink={on ? 1 : 0} sem={{ role: 'status', ...(on ? { name: on } : {}) }}><Text colour="blueText" truncate={!!on}>{words}</Text></Box>
+      <Box grow={1} shrink={on ? 100 : 1}>{step ? <Text colour="muted" truncate>{step.verb + (step.summary ? ' ' + step.summary : '')}</Text> : phase.k === 'catching_up' ? <Text colour="muted">{t('sv.work.catchingUpWhy')}</Text> : phase.k === 'working' && phase.doing === 'compacting' ? <Text colour="muted">{t('sv.work.compactingWhy')}</Text> : null}</Box>
       {stop ? <Box shrink={0}><StopButton stop={stop} /></Box> : null}
     </Box>
   );
@@ -232,7 +253,7 @@ const READ_MAX: Partial<Record<SessionViewProps['size'], number>> = { xl: 100, x
 const READ_DEFAULT = 95;
 
 /** Terminal SessionView — render saved history, current work and outstanding decisions. */
-export const SessionView: typeof Web.SessionView = ({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref }: SessionViewProps) => {
+export const SessionView: typeof Web.SessionView = ({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref, limitOffer }: SessionViewProps) => {
   const t = useStrings(strings);
   const tj = useStrings(jumpStrings);
   const tt = useStrings(termStrings);
@@ -252,6 +273,9 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
   const [gatesH, setGatesH] = useState<number | null>(null);
   const gateNodes = useRef(new Map<string, BoxRenderable>());
   const bring = useContext(GateBringContext);
+  // Either Show (Activity's, the waiting bar's) also gives the card the keyboard (GateAskedContext).
+  const [shown, setShown] = useState<GateBring>({ id: null, n: 0 });
+  const askedFor = (id: string): number => (bring.id === id ? bring.n : 0) + (shown.id === id ? shown.n : 0);
   const [, bump] = useState(0);
   const [behind, setBehind] = useState(false);
   const atEnd = useCallback((): boolean => {
@@ -359,9 +383,9 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
     const b = gateBox.current;
     const g = gateNode.current;
     if (b && g && !g.isDestroyed) b.scrollChildIntoView(g, { align: 'nearest' });
+    if (waiting[0]) { const id = gateIdOf(waiting[0]); setShown((v) => ({ id, n: v.n + 1 })); }
   };
-  // Activity's Show (through the frame): that gate's card into view. (Focus on its first control waits for a prim call that
-  // focuses within a node; until then Tab reaches the card's Deny first.)
+  // Activity's Show (through the frame): that gate's card into view.
   useEffect(() => {
     if (bring.n === 0 || !bring.id) return;
     const b = gateBox.current, g = gateNodes.current.get(bring.id);
@@ -379,16 +403,25 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
   const active = isActive(source);
   const needsBar = waiting.length > 0 && (waiting.length > 1 || !cardSeen);
   // The host hands a Stop only while a turn can be stopped: with it the row is never away, whatever else the snapshot says.
-  const phaseRead = turnPhase(snap, { stopping: !!stop?.busy && !stop.unknown });
+  // The source's own word counts beside the host's press: a Stop pressed in another view of this chat, or one whose answer is late.
+  const stopping = (!!stop?.busy && !stop.unknown) || snap.activity?.phase === 'stopping';
+  const phaseRead = turnPhase(snap, { stopping });
   const phase: TurnPhase = phaseRead.k === 'idle' && stop ? { k: 'working' } : phaseRead;
   const nothing = snap.blocks.length === 0 && snap.gates.length === 0;
   const reading = nothing && snap.facts.state === 'loading';
   const row: RowCtx = { source, onTakeBack, takeBackFiles };
+  // A request that goes moves the next card to its place, under a click meant for the first.
+  const armed = useGateArm(snap.gates.map(gateIdOf).join(' '), { arrivals: false });
+  const holdOf = useApprovalHold(source);
   const gateCard = (g: GateEntry) => {
     const action = g.gate.kind === 'confirm' ? 'decide' : 'answer';
-    const cap = source.can(action);
-    const unavailable = cap.ok ? undefined : why(cap);
-    const may = (a: 'decide' | 'answer' | 'check') => active && source.can(a).ok;
+    // For this very card, as on the web: another card's state never speaks for it.
+    const cap = source.can(action, g.ref);
+    // While the turn that asks is being stopped its card takes no answer; a Stop that failed or has no answer gives it back.
+    // A helper's request outlives the turn: the Stop is not its own.
+    const ending = stopping && !g.helper;
+    const unavailable = !cap.ok ? why(cap) : ending ? t('sv.work.stopping') : undefined;
+    const may = (a: 'decide' | 'answer' | 'check') => active && source.can(a, g.ref).ok;
     const checkCap = source.can('check');
     // The attempt Stop tracking frees: the one there when the card is drawn (engine tok); the card asks first.
     const dismissTok = active ? (source as ActiveSource).canDismiss(g.ref) : false;
@@ -404,9 +437,11 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
         held={g.held}
         helper={g.helper ? { name: g.helperName ?? '' } : false}
         unavailable={unavailable}
+        hold={holdOf(cap)}
+        canStop={!!stop}
         typing={typing}
-        onDecide={(choice, reason) => { if (may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
-        onAnswer={(a) => { if (may(action)) void (source as ActiveSource).answer(g.ref, a); }}
+        onDecide={(choice, reason) => { if (!ending && armed() && may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
+        onAnswer={(a) => { if (!ending && armed() && may(action)) void (source as ActiveSource).answer(g.ref, a); }}
         onDecline={snap.facts.skipQuestion && action === 'answer' && snap.gates.length === 1 && !g.helper && may('answer') && source.can('followUp').ok
           ? (text) => (source as ActiveSource).send({ text, decline: g.ref })
           : undefined}
@@ -420,6 +455,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
 
   // The transcript: spacers outside the window (one per run), blocks inside it.
   const items: ReactNode[] = [];
+  const limitKey = limitKeyOf(blocks);
   let gap = 0, gapKey = '';
   const flushGap = () => { if (gap > 0) items.push(<Box key={'gap:' + gapKey} height={gap} shrink={0} />); gap = 0; };
   blocks.forEach((b, i) => {
@@ -436,6 +472,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
       >
         {agentLeads(blocks, i) ? <Author who="agent" name={agentName(snap.meta)} fallbackTime={b.area === 'recent' && blocks[i - 1]?.operation !== b.operation ? t('sv.earlier') : undefined} /> : null}
         <Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} />
+        {b.key === limitKey ? limitOffer : null}
       </Box>,
     );
   });
@@ -467,7 +504,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
             <Box dir="column" shrink={0} width="100%" maxWidth={cap} alignSelf="center" onSize={(_w: number, h: number) => { setGatesH((o) => (o === h ? o : h)); }}>
               {snap.gates.map((g, gi) => (
                 <Box key={gateIdOf(g)} dir="column" shrink={0} pad={{ bottom: gi < snap.gates.length - 1 ? 1 : 0 }} boxRef={(n: BoxRenderable | null) => { const id = gateIdOf(g); if (n) gateNodes.current.set(id, n); else gateNodes.current.delete(id); if (g === waiting[0]) gateNode.current = n; }}>
-                  {gateCard(g)}
+                  <GateAskedContext.Provider value={askedFor(gateIdOf(g))}>{gateCard(g)}</GateAskedContext.Provider>
                 </Box>
               ))}
             </Box>
@@ -476,10 +513,9 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
       ) : null}
       {needsBar ? (
         // One drawing of the needs row: the kit NeedsBar (its terminal sibling), as the web SessionView draws it.
-        <NeedsBar gates={waiting} onShow={showGate} />
+        <NeedsBar gates={waiting} onShow={showGate} end={stop ? <StopButton stop={stop} /> : undefined} />
       ) : null}
-      {/* One pinned row speaks at a time, as on the web: the needs row (the host's Stop then sits alone under it), else the working row. */}
-      {stop && needsBar ? <Box dir="row" shrink={0} padX={1} justify="end"><StopButton stop={stop} /></Box> : null}
+      {/* One pinned row speaks at a time, as on the web: the needs row, which then carries the host's Stop, else the working row. */}
       {!needsBar && phase.k !== 'idle' && (phase.k !== 'waiting' || !!stop) ? <WorkRow phase={phase} stop={stop} /> : null}
       {behind ? (
         <Box dir="row" gap={1} shrink={0} padX={1}>

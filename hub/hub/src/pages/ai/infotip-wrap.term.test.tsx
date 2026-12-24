@@ -19,12 +19,12 @@ test('AI agents at 80x24: the Where tip of a Hoody-owned agent wraps inside its 
   expect(focused()?.name).toBe('Agents');
   await s.keys.press('enter');
   await s.settle();
-  for (let i = 0; i < 40 && focused()?.name !== 'About Where: Product-owned'; i++) await s.keys.press('tab');
-  expect(focused()?.name).toBe('About Where: Product-owned');
+  for (let i = 0; i < 40 && focused()?.name !== 'About Where: Built in, locked'; i++) await s.keys.press('tab');
+  expect(focused()?.name).toBe('About Where: Built in, locked');
   await new Promise((r) => setTimeout(r, 100));
   await s.settle();
   const lines = s.frame.split('\n');
-  const top = lines.findIndex((l) => l.includes('About Where: Product-owned'));
+  const top = lines.findIndex((l) => l.includes('About Where: Built in, locked'));
   expect(top).toBeGreaterThanOrEqual(0);
   // The box from its top edge to its bottom edge, in the tip's columns.
   const left = lines[top]!.indexOf('┌');

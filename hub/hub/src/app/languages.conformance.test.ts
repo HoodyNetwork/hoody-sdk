@@ -112,7 +112,7 @@ const PREVIEW: Readonly<Record<string, RegExp>> = {
 const EN_UNFINISHED = /\bbeta\b|early access/i;
 const EN_PREVIEW = /\bpreview|\bdemo\b|\bsample\b|\btrial\b/i;
 const PRODUCT = /\bHoody\b|\bHub\b/;
-const HOST = /\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|icu|dev|app|ai|sh|cloud|network|xyz|co)\b/gi;
+const HOST = /\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|dev|app|ai|sh|cloud|network|xyz|co)\b/gi;
 
 describe('the check itself refuses what it should (scripts/lang-check.ts)', () => {
   const problems = (en: Table, its: Table, tag: string): string[] => tableProblems(en, its, tag);
@@ -221,6 +221,23 @@ describe('what a translation may not add', () => {
         for (const host of value.match(HOST) ?? []) if (!source.includes(host.toLowerCase())) bad.push(`${file}: ${key} names ${host}`);
       }
     }
+    expect(bad).toEqual([]);
+  });
+
+  it('the name of a real folder on the computer stays as it is: translated, nobody finds the folder', () => {
+    // Written with its capital inside a sentence it is the folder's name; "Shared folder" as a label is ordinary words.
+    const FOLDER = /(?<=[a-z] )Shared(?= folder\b)/;
+    const named = new Set<string>();
+    const bad: string[] = [];
+    for (const { file, its, en, tag } of tables()) {
+      for (const [key, value] of Object.entries(its)) {
+        if (typeof value !== 'string' || !FOLDER.test(englishText(en, key) ?? '')) continue;
+        named.add(`${englishOf(file, tag)} ${key}`);
+        if (!value.includes('Shared')) bad.push(`${file}: ${key} translates the folder name Shared`);
+      }
+    }
+    // The check sees one: the question before an app shares that folder.
+    expect([...named]).toContain('pages/apps/strings.en.json share.body');
     expect(bad).toEqual([]);
   });
 });

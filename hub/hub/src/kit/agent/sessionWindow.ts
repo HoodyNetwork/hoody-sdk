@@ -11,7 +11,8 @@ export function estimateRows(b: ConvBlock, width: number): number {
     case 'user': return 2 + wrapped(b.text) + (b.note ? 1 : 0) + 1;
     case 'steps':
     case 'summary': return 2;
-    case 'reply': return wrapped(b.text) + Math.ceil(b.text.split('\n\n').length / 2) + (b.final ? 2 : 0) + 1;
+    // An explained error code is folded: the sentence, its link and the closed fold stand for it.
+    case 'reply': return (b.explanation && !b.streaming ? wrapped(b.explanation.text) + (b.explanation.link ? 2 : 1) : wrapped(b.text)) + Math.ceil(b.text.split('\n\n').length / 2) + (b.final ? 2 : 0) + 1;
     case 'decided':
     case 'line': return 2;
     // The review strip: its line and its facts, the Stop or the findings row under them.

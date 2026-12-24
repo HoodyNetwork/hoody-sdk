@@ -1,11 +1,11 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  New script
  ✓1 What it does  ✓2 Where it answers  ▌3 Build it   4 Check it
   5 Make it live
  ──────────────────────────────────────────────────────────────────────────────
  ▸ Your script so far                                                         █
  ── Build it ─────────────────────────────────────────────────────────────────█
- THE BUILD                                                                    █
+ The build                                                                    █
  Your script is written.                                                      █
  Counts the past week's new sign-ups and sends you the total.                 █
  ▸ See the code                                                               █

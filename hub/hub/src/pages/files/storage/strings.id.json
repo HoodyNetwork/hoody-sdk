@@ -195,6 +195,8 @@
   "pu.files.inexact": "Nama file ini berisi karakter yang tidak dapat ditampilkan secara persis di halaman ini.",
   "pu.files.tooBig": "Terlalu besar untuk diunduh di sini.",
   "pu.files.failed": "Unduhan tidak selesai. Tidak ada yang tersimpan.",
+  "pu.files.terminal": "Hub di terminal tidak dapat menyimpan file. Sebagai gantinya, jalankan perintah ini: file disimpan di folder tempat Anda menjalankannya dan menggantikan file dengan nama yang sama di sana.",
+  "pu.files.command": "Perintah unduh",
   "pu.files.error": "File gagal dibaca.",
   "pu.files.partial": "Daftar gagal dibaca seluruhnya, jadi beberapa file mungkin tidak muncul.",
   "pu.files.empty": "Tidak ada file yang tertahan.",

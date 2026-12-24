@@ -5,7 +5,7 @@ import { CoreQueryProvider, queryClient } from '@core';
 import { boot, calls, onFetch, settle } from '@core/test/env';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FINISHED_PAGE, registerTargets, useFinishedDelegates } from './data';
+import { FINISHED_PAGE, registerTargets, useDelegates, useFinishedDelegates } from './data';
 
 const KEY = 'c1~global~chief';
 const OTHER = 'c1~global~scout';
@@ -108,5 +108,91 @@ describe('the finished tasks over the agent\'s pages', () => {
     expect(result.current.rows.map((d) => d.sessionId).slice(0, 2)).toEqual(['t40', 't39']);
     // Its own first two pages, not the older pages asked for on the other Bot.
     expect(result.current.rows).toHaveLength(2 * FINISHED_PAGE);
+  });
+});
+
+/** Closed pages as the agent answers them, each changed by `page` (the page asked for, its limit): what a test makes wrong. */
+function servePages(count: number, page: (p: number, limit: number) => { items: unknown[]; meta: Record<string, unknown> }) {
+  onFetch((c) => {
+    const u = new URL(c.url);
+    if (!/\/bots\/[^/]+\/delegates$/.test(u.pathname)) return { status: 200, body: { data: {} } };
+    const p = Number(u.searchParams.get('page') ?? '1');
+    const limit = Number(u.searchParams.get('limit') ?? '50');
+    if (limit === 1) return { status: 200, body: { items: [], meta: { total: count, page: 1, limit: 1 } } };
+    return { status: 200, body: page(p, limit) };
+  });
+}
+const closedRow = (id: string) => ({ session_id: id, title: id, state: 'closed' });
+
+describe('a finished page is evidence only when whole and its own', () => {
+  it('more rows than its total says: no answer (an error), never complete', async () => {
+    servePages(1, (page, limit) => ({ items: [closedRow('a'), closedRow('b')], meta: { total: 1, page, limit } }));
+    const { result } = renderHook(() => useFinishedDelegates(KEY, true), { wrapper: CoreQueryProvider });
+    await act(flush);
+    expect(result.current.error).toBe(true);
+    expect(result.current.complete).toBe(false);
+  });
+
+  it('a row that is not a task (no session): no answer, never complete', async () => {
+    servePages(1, (page, limit) => ({ items: [null], meta: { total: 1, page, limit } }));
+    const { result } = renderHook(() => useFinishedDelegates(KEY, true), { wrapper: CoreQueryProvider });
+    await act(flush);
+    expect(result.current.error).toBe(true);
+    expect(result.current.complete).toBe(false);
+  });
+
+  it('another page than the one asked for: no answer', async () => {
+    servePages(5, (_page, limit) => ({ items: [closedRow('a'), closedRow('b'), closedRow('c'), closedRow('d'), closedRow('e')], meta: { total: 5, page: 7, limit } }));
+    const { result } = renderHook(() => useFinishedDelegates(KEY, true), { wrapper: CoreQueryProvider });
+    await act(flush);
+    expect(result.current.error).toBe(true);
+  });
+
+  it('pages whose total moved past the count (a new finish between the reads) are not complete, though the rows match the count', async () => {
+    // The count said 20; the pages, read after a new finish, say 21: page 2 is whole for 21 (rows 11 to 20), page 1 holds 1 to 10.
+    servePages(20, (page, limit) => ({ items: Array.from({ length: limit }, (_, i) => closedRow(`t${(page - 1) * limit + i + 1}`)), meta: { total: 21, page, limit } }));
+    const { result } = renderHook(() => useFinishedDelegates(KEY, true), { wrapper: CoreQueryProvider });
+    await act(flush);
+    expect(result.current.count).toBe(20);
+    expect(result.current.rows).toHaveLength(20);
+    expect(result.current.error).toBe(false);
+    expect(result.current.complete).toBe(false);
+  });
+
+  it('whole pages agreeing with the count are complete', async () => {
+    serve(12);
+    const { result } = renderHook(() => useFinishedDelegates(KEY, true), { wrapper: CoreQueryProvider });
+    await act(flush);
+    expect(result.current.rows).toHaveLength(12);
+    expect(result.current.complete).toBe(true);
+  });
+});
+
+describe('a Bot made again under the same address', () => {
+  it('reads its own tasks: the open and finished answers cached for the Bot before it are never its', async () => {
+    let open = ['old-task'];
+    let closed = ['old-done'];
+    onFetch((c) => {
+      const u = new URL(c.url);
+      if (!/\/bots\/[^/]+\/delegates$/.test(u.pathname)) return { status: 200, body: { data: {} } };
+      if (u.searchParams.get('state') === 'open') return { status: 200, body: { items: open.map((id) => ({ session_id: id, title: id, state: 'open' })), meta: { total: open.length } } };
+      const page = Number(u.searchParams.get('page') ?? '1');
+      const limit = Number(u.searchParams.get('limit') ?? '50');
+      return { status: 200, body: { items: closed.slice((page - 1) * limit, page * limit).map(closedRow), meta: { total: closed.length, page, limit } } };
+    });
+    const { result, rerender } = renderHook(({ uid }) => ({ open: useDelegates(KEY, uid), finished: useFinishedDelegates(KEY, true, uid) }), { wrapper: CoreQueryProvider, initialProps: { uid: 'u1' } });
+    await act(flush);
+    expect(result.current.open.delegates.map((d) => d.sessionId)).toEqual(['old-task']);
+    expect(result.current.finished.rows.map((d) => d.sessionId)).toEqual(['old-done']);
+    // The address now names another Bot (a new identity): before its own reads answer, nothing of the old one is shown.
+    open = ['new-task'];
+    closed = [];
+    rerender({ uid: 'u2' });
+    expect(result.current.open.delegates).toEqual([]);
+    expect(result.current.finished.rows).toEqual([]);
+    expect(result.current.finished.count).toBeUndefined();
+    await act(flush);
+    expect(result.current.open.delegates.map((d) => d.sessionId)).toEqual(['new-task']);
+    expect(result.current.finished.count).toBe(0);
   });
 });

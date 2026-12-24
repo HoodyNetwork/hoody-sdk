@@ -41,7 +41,8 @@ describe('Lowest first year', () => {
     ]))];
     await renderPage(page, { path: '/domains/new', rules });
     const mark = await screen.findByText(strings['price.lowestPopular']);
-    expect(mark.parentElement?.textContent).toContain('.ai');
+    // The mark is a tag, and its words stand in a span of their own: the card is what holds the tag.
+    expect(mark.closest('[data-hx-tag]')?.parentElement?.textContent).toContain('.ai');
     expect(screen.getByText('$10.00 first year')).toBeTruthy();
     expect(screen.getByText('Renews at $30.00 / yr')).toBeTruthy();
     expect(screen.getByText('2 years minimum')).toBeTruthy();

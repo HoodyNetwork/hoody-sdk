@@ -16,7 +16,7 @@ On atlas ▾             │       daring-puffin: The service is   Open computer
  Logs                  │
  Tunnels               │
  Notes                 │  · No Bot lists available
- AI                    │    The Hub couldn’t check any of the running computers for Bots.
+ AI    Waiting for you │    The Hub couldn’t check any of the running computers for Bots.
  VMs                   │
                        │
                        │  Questions

@@ -4,7 +4,7 @@
   "place": "Account di",
   "place.realm": "Quest'area",
   "place.global": "Globale",
-  "place.globalOff": "L'accesso condiviso non si estende a “Globale”.",
+  "place.globalOff": "Questa sessione non può accedere a “Globale”.",
   "place.globalOk": "“Globale” si applica alle cartelle fuori dalle aree.",
   "place.globalNote": "Account per le cartelle fuori dalle aree.",
   "place.inRealm": "quest'area",

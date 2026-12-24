@@ -1,7 +1,7 @@
 // Compose: the mailbox a new email starts on, the draft while a send runs, refusals that leave the draft editable,
 // shared mailboxes under their owner's plan and the forward's file names.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { reply } from '@core';
 import { MB_MAIN, MB_SHARED, tierItems, world } from './fixtures';
 import { actorLimitsApply, capAfterRead, capStillHit, heldEverywhere, heldFor, parseUsage, shownFileName, type DailyCapHit } from './logic';
@@ -41,8 +41,15 @@ describe('the mailbox a new email starts on', () => {
     expect(isOn(sendBtn(d))).toBe(false);
   });
   it('an account default that arrives late is the one used', async () => {
-    const d = await newEmail([reply(routes.account, { ...account(MB_SHARED), delayMs: 1500 }), ...world()]);
-    await waitFor(() => expect(within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!.textContent).toContain('orders@'), WAIT);
+    let open!: () => void;
+    const gate = new Promise<void>((r) => { open = r; });
+    const d = await newEmail([reply(routes.account, async () => { await gate; return account(MB_SHARED); }), ...world()]);
+    const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!.textContent;
+    // Before the account names it, another mailbox stands there.
+    await waitFor(() => expect(from()).toContain('@'), WAIT);
+    expect(from()).not.toContain('orders@');
+    await act(async () => { open(); await gate; });
+    await waitFor(() => expect(from()).toContain('orders@'), WAIT);
   });
 });
 

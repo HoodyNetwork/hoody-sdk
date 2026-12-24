@@ -40,7 +40,7 @@ export const secretHref = (href: string): boolean => {
 const SECRET_WORDS: ReadonlySet<string> = new Set(['token', 'key', 'apikey', 'code', 'sig', 'signature', 'secret', 'auth', 'authorization', 'pass', 'password', 'passwd', 'pwd', 'session', 'sid', 'jwt', 'otp', 'invite', 'ticket', 'credential', 'credentials']);
 /** A name written as one word that still ends in a credential's word (authtoken, clientsecret). */
 const SECRET_TAIL = /(token|secret|password|signature|apikey)$/;
-function secretName(name: string): boolean {
+export function secretName(name: string): boolean {
   const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   return words.some((w) => SECRET_WORDS.has(w) || SECRET_TAIL.test(w));
 }

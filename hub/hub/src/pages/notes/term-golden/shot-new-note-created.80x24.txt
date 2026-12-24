@@ -1,8 +1,7 @@
- ≡  ▐━┓ HOODY  Notes                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Notes  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notes  Esc
  Q4 plan                                           [⇗ Open outside the Hub] [⋯]
  atlas · Work · Changed now
-
   ┌──────────────────────────────────────────────────────────────────────────┐
   │ ⇗ A note is a page of the Notes program, which a terminal cannot draw.   │
   │ The button above opens the note itself.                                  │
@@ -11,6 +10,7 @@
   │ notes                                                                    │
   │ [c Copy link] [r QR code]                                                │
   └──────────────────────────────────────────────────────────────────────────┘
+
 
 
 

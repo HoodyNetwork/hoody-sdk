@@ -15,7 +15,7 @@ import { durationOf, isData, leadOf, outcomeOf, sourceHasVisitor, sourceOf, titl
 import type * as Web from './LogList';
 import { useIpLookup } from './useIpLookup';
 import { asTx, clockTime, dayLabel, formatDuration } from './words';
-import { Box, Text, useBoxSize, clipCells, padCells, widestCells } from '@term/prim';
+import { Box, Text, useBoxSize, clipCells, padCells, registerList, widestCells } from '@term/prim';
 import { useFocusable, type Focusable, type Key } from '../../../term/prim';
 import { useSem } from '../../../term/prim/semantics';
 import { ScrollThumb, useListWindow } from '../../../term/prim/ListWindow';
@@ -90,6 +90,10 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
       }
     },
   });
+  // Enter, for the `?` sheet while there is a row to open. Not j and k: they are among the page's own keys there already.
+  const rowsNow = useRef(0);
+  rowsNow.current = data.length;
+  useEffect(() => registerList({ node: () => focus.ref.current, keys: () => (rowsNow.current > 0 ? { open: true } : null) }), [focus.ref]);
 
   // The Visitor column exists only for the sources whose rows can carry an address; countries for the rows drawn now.
   const visitor = sourceHasVisitor(snap.v.source);

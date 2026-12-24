@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Skill Hub                                                                            [× Close]
+ Computers             │ Find skills others have published, read one, then install exactly what
+ Files                 │ you read.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ │ ! Skills are written by other people. Read one before you install it: it installs off and
+ Board                 │ │   not trusted.
+ Demo                  │ │   What on and trusted mean
+ Vault                 │
+                       │ │ / change                                  ×    Search
+On atlas ▾             │
+ Programs              │ Hub ▾  Publisher ▾                                        1 skill  [↻ Refresh]  View options ▾
+ Schedules             │
+ Scripts               │   Skill                                Published at ⓘ                     Installs ⓘ
+ Logs                  │   changelog                            atlas/skills                   1,200 installs    [Read]
+ Tunnels               │
+ Notes                 │
+▌AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Page shortcuts paused

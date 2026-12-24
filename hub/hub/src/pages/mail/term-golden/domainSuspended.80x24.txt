@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › ada.example.test
  ada.example.test  ✗ Paused                                  [⋯]  [↻ Check now]
  │ ! This domain is paused while Hoody support reviews it. Its Contact support
@@ -19,6 +19,6 @@
  Receives mail for names                                                      █
  without their own address.                                                   █
                                                                               █
- Accept any name on this domain  [□ off]
- Catch-all is off while this
+ Accept any name on this domain (catch-all)                           [□ off] █
+ Catch-all is off while this domain is paused.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

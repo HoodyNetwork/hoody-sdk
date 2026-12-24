@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ How to connect                                                                       [× Close]
 ▌Computers             │ Send traffic through atlas from a browser, an app or a script.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,7 +7,7 @@
  Domains               │ Proxy address                                                                                █
  Board                 │ Traffic sent here leaves from atlas's address, unless you set another exit.                  █
  Demo                  │                                                                                              █
- Vault                 │ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 ⧉ copy                          █
+ Vault                 │ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 [copy]                          █
                        │ Works like a password: anyone with it can use atlas's proxy.                                 █
 On atlas ▾             │ ▸ The values, one by one                                                                     █
  Programs              │   Type, server, port and sign-in, for an app or extension that asks for them.                █
@@ -15,26 +15,26 @@ On atlas ▾             │ ▸ The values, one by one                         
  Scripts               │  Use it in your browser   For scripts   Change the exit                                      █
  Logs                  │ ─────────────────────────━━━━━━━━━━━━━───────────────────────────────────────────────────────█
  Tunnels               │                                                                                              █
- Notes                 │ (•) curl  ( ) macOS and Linux  ( ) Windows  ( ) Node.js
- AI                    │
- VMs                   │
-                       │ curl through the proxy
-                       │ One request through the proxy. The second line asks a site which address it saw, so you can
-                       │ check the route.
+ Notes                 │ (•) curl  ( ) macOS and Linux  ( ) Windows  ( ) Node.js                                      █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │                                                                                              █
+                       │ curl through the proxy                                                                       █
+                       │ One request through the proxy. The second line asks a site which address it saw, so you can  █
+                       │ check the route.                                                                             ▀
                        │
-                       │ curl through the proxy                                                             ⧉ Copy all
+                       │ curl through the proxy                                                             [Copy all]
                        │ 1. Fetch a page
-Account                │  $ curl -x "https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443" https://    ⧉ copy
+Account                │  $ curl -x "https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443" https://    [copy]
  Plans & Billing       │  example.com/
  Referrals             │ 2. Show the address sites see
- Keys and tokens       │  $ curl -x "https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443" https://    ⧉ copy
+ Keys and tokens       │  $ curl -x "https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443" https://    [copy]
  API                   │  ip.hoody.com
  Notifications      26 │
  Account               │ ── Good to know ─────────────────────────────────────────────────────────────────────────────
                        │
  + Rent servers        │ What it is
- Guide                 │ It is an HTTP proxy reached
- Support             2 │ over an encrypted connection.
+ Guide                 │ It is an HTTP proxy reached over an encrypted connection. Secure sites pass through it
+ Support             2 │ encrypted end to end, and plain web pages are forwarded. Traffic leaves from atlas's own IP
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ To check a setup, open this site through the proxy.               [Close]  [Open ip.hoody.com]
  Page shortcuts paused

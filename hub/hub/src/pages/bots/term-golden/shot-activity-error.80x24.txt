@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Bots  Esc
- Chief  ● Idle                                         [Settings] [Details] [⋯]
- SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys  █
+ ━━━━━━━━━━───────────────────────────────────────────────────────────────────█
+                                                                              █
+ Archive                                                                      █
+                                                                              █
+                                                                              █
+      ✗ Couldn't read the conversation                                        █
+        No answer from the server. Check your connection, then try again.     █
+        [Try again]                                                           █
+        ▸ Details                                                             █
+                                                                              █
+                                                                              █
+                                                                              █
+ ! 1 task needs approval · 1 working                                          █
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Message the Bot                                                           │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ Enter send · Alt+Enter or Ctrl+J new line · PgUp scroll                      █
 
-  Messages   Tasks · 2   Chat apps · 2   Link and keys
- ━━━━━━━━━━────────────────────────────────────────────────────────────────────
-
-  Archive
-
-
-       ✗ Couldn't read the conversation
-         No answer from the server. Check your connection, then try again.
-         [Try again]
-         ▸ Details
-
-
-  ┌──────────────────────────────────────────────────────────────────────────┐
-  │ Message the Bot                                                          │
-  └──────────────────────────────────────────────────────────────────────────┘
-                                    Write a message first.  [⇗ Talk]  [Send ↵]
-
-
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Typing · Esc leaves the field · Ctrl+K commands

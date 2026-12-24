@@ -1,5 +1,9 @@
 {
-  "keys": "Enter: enviar · Alt+Enter o Ctrl+J: nueva línea · /: comandos · @: archivos · PgUp: desplazar",
+  "keys.send": "Enter: enviar",
+  "keys.newLine": "Alt+Enter o Ctrl+J: nueva línea",
+  "keys.commands": "/: comandos",
+  "keys.files": "@: archivos",
+  "keys.scroll": "PgUp: desplazar",
   "attach": "Adjuntar archivo",
   "pathLabel": "Ruta del archivo:",
   "remove": "Quitar",

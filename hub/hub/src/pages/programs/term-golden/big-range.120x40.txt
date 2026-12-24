@@ -16,7 +16,7 @@ On atlas ▾             │      ! worker                            ✗ Not wo
  Logs                  │        backup                            ● Finished                —                        ⋯█
  Tunnels               │        docs-preview                      ● Stopped                 —                        ⋯█
  Notes                 │        legacy-cron                       ● Turned off              —                        ⋯█
- AI                    │        report-builder                    ● Starts when used        —                        ⋯█
+ AI    Waiting for you │        report-builder                    ● Starts when used        —                        ⋯█
  VMs                   │        shards                            ● Stopped                 9000-9017                ⋯█
                        │        shards-wide                       ● Stopped                 9100-9139                ⋯█
                        │                                                                                              █

@@ -88,9 +88,10 @@ describe('fouc.js: Performance mode before the first paint', () => {
     // A missing or invalid hub_theme_v1 follows the device's scheme.
     // The digest covers the rest of fouc.js byte for byte;
     // a change to any other line of that file changes it (last: the look block, which draws a stored hub_look_v1
-    // only when it is in fouc.js's own `looks` list, held to shell/looks.ts by app/conformance.looks.test.ts; a look
-    // joining that list changes it too).
-    expect(createHash('sha256').update(rest).digest('hex')).toBe('0b2f1bd375cd539e41a14d3eed2994420f38db1555d7d6eda1d2f3b0dc551ba2');
+    // when it is in fouc.js's own `looks` list, held to shell/looks.ts by app/conformance.looks.test.ts, and the first
+    // of that list, the default, for anything but a stored hoody; a look joining that list changes it too). The reset lines (?hub-theme=default skips the saved look and accent;
+    // shell/reset.tx.test.tsx) are part of it.
+    expect(createHash('sha256').update(rest).digest('hex')).toBe('f88061cf84c47929776e7e38de2f05f14d64b8bd9354936e6df0610b4640f075');
   });
 });
 

@@ -6,6 +6,7 @@ import { useCan, useCore } from '@core';
 import { type ActionSpec, AnatomySection, Band, Facts, TextButton, useGo, useStrings, type Fact } from '@kit';
 import { useAccessScope, useMembers } from '../data';
 import { links } from '../links';
+import { handleOf } from '../logic';
 import pageStrings from '../strings.en.json';
 import type { Computer, Project } from '../types';
 import { projectRulesOf } from './access.logic';
@@ -59,7 +60,8 @@ export function PermissionsProject({ c, projects, onRealms }: { c: Computer; pro
       ),
     },
   ];
-  const open: ActionSpec | null = project ? { id: 'open-projects', label: t('perm.project.open'), icon: 'chevron-right' as const, onPress: () => go(links.projects) } : null;
+  // To this project's own row, the address Overview's project link opens too.
+  const open: ActionSpec | null = project ? { id: 'open-project', label: t('perm.project.open'), icon: 'chevron-right' as const, onPress: () => go(`${links.projects}?psel=${encodeURIComponent(handleOf(project))}`) } : null;
   return (
     <AnatomySection
       headingStyle="group"

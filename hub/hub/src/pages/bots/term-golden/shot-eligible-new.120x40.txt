@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]
  Home                  │ New Bot                                                                              [× Close]
  Computers             │ A Bot is an assistant on one of your computers.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -13,22 +13,22 @@ On this computer       │ Permissions and access
  Programs              │
  Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Scripts               │
- Logs                  │ Allow everything                [■ on ]
- Tunnels               │ Runs commands and edits files
- Notes                 │ without asking. Change later
- AI                    │ in Settings → Behaviour.
- VMs                   │
-                       │ Public link                     [□ off]
-                       │ Chat in the Hub. Add a link
-                       │ later under Link and keys.
+ Logs                  │ Allow everything                                                                      [■ on ]
+ Tunnels               │ This Bot’s tasks can run commands and change files without asking you. You can turn
+ Notes                 │ this off later in Settings → Behaviour.
+ AI                    │
+ VMs                   │ Public link                                                                           [□ off]
+                       │ Gives this Bot its own address ending in .hoody.bot, for people and apps you give a
+                       │ key.
                        │
                        │
                        │ Model
-Account                │ Hoody Free                                                                            [Change]
- Plans & Billing       │
- Referrals             │ ▸ More options  Give your Bot instructions
+                       │ Hoody Free ▂▄___                                                                [Change model]
+Account                │
+ Plans & Billing       │ Instructions (optional)
+ Referrals             │ │ For example: Keep answers short. Ask me before you spend money.
  Keys and tokens       │
- API                   │
+ API                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
  Notifications      26 │
  Account               │
                        │

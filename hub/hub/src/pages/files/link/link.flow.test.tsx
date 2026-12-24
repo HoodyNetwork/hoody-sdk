@@ -130,7 +130,7 @@ describe('Download from link: sending', () => {
     await userEvent.click(within(ended.closest('[role="status"]') as HTMLElement).getByRole('button', { name: ks['action.close'] }));
     await waitFor(() => expect(screen.queryByRole('button', { name: ls['notice.open'] })).toBeNull());
     await userEvent.click(screen.getByRole('tab', { name: xs['tab.transfers'] }));
-    await screen.findByText(fill(xs.quiet, p), {}, { timeout: 8000 });
+    await screen.findByText(xs['empty.body'], {}, { timeout: 8000 });
     expect(screen.queryByText('big file.iso → tmp')).toBeNull();
   });
 

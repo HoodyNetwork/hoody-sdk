@@ -138,7 +138,7 @@ export function OrderScreen({ id }: { id: string }) {
         ? refundBack ? t('order.band.renewRefused', { price: refundBack }) : t('order.band.renewRefusedNoAmount')
         : o.kind !== 'register' ? refundBack ? t('order.band.otherRefused', { price: refundBack }) : t('order.band.otherRefusedNoAmount')
           // The registry refused what was sent: said so, without blaming the name (the order does not say whether the name
-          // or the owner's details were refused); anything else (nothing reached it, an operator settled it) is neutral.
+          // or the owner's details were refused); anything else (nothing reached it, support settled it) is neutral.
           : o.failure === 'refused'
             ? refundBack ? t('order.band.registryRefused', { price: refundBack }) : t('order.band.registryRefusedNoAmount')
             : refundBack ? t('order.band.refused', { price: refundBack }) : t('order.band.refusedNoAmount')}

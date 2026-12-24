@@ -10,17 +10,20 @@
 // longer tracked; a create proved (answered or checked) opens its workflow.
 // The header says what a workflow is and how one runs (wf.desc), on the list and under All realms, and the
 // empty list says how to make one.
-import { createColumnHelper, DataTable, EmptyState, ListDetailPage, Tag, useDataView, useSearchParam, useStrings } from '@kit';
+import { createColumnHelper, DataTable, EmptyState, ListDetailPage, Tag, useDataView, useGo, useSearchParam, useStrings } from '@kit';
 import { isRealmOrGlobal, useCurrentComputer, useRealms } from '@core';
 import { useMemo, useState } from 'react';
 import { useAiRealm } from '../../aiRealm';
+import { links } from '../../links';
 import { refreshWorkflows, useWorkflowList } from './data';
 import { WorkflowDetail } from './Graph';
 import { HeldCreates, NewWorkflow } from './New';
 import newStrings from './New.strings.en.json';
 import type { Origin, Workflow } from './logic';
 import { AllRuns, RunsViewSwitch, type ChatHref } from './Runs';
+import { anyRunning } from './runs';
 import { useRunLeases, useRuns } from './runsData';
+import { useWaitingChats } from './waiting';
 import strings from './strings.en.json';
 
 const col = createColumnHelper<Workflow>();
@@ -59,10 +62,17 @@ function WorkflowsIn({ computer, realm, runsRealm, chatHref, listRead }: { compu
   const read = useWorkflowList(realm, listRead);
   // The New workflow drawer: closed (null), blank ({}), or on a copy of a listed workflow.
   const [creating, setCreating] = useState<{ copyOf?: string } | null>(null);
-  // The runs of every workflow, read once for the detail and for All runs; the running ones keep their chats open.
-  const runs = useRuns(runsRealm);
+  // The runs of every workflow, read once for the detail and for All runs; the running ones keep their chats open, and
+  // the ones whose chat waits for the person say so.
+  const listed = useRuns(runsRealm);
+  const runs = { ...listed, waiting: useWaitingChats(anyRunning(listed.list?.runs)) };
   const pins = useRunLeases(runs.list?.runs, undefined, runs.readAt, runs.list?.skipped ?? 0);
   const [mode] = useSearchParam('view');
+  // One head for both halves of the switch, so it moves nothing: small as soon as a workflow or a run is open in either.
+  const [openFlow] = useSearchParam('sel');
+  const [openRun] = useSearchParam('runsel');
+  const headSize = openFlow || openRun ? 'sm' as const : 'md' as const;
+  const go = useGo();
   const columns = useMemo(
     () => [
       col.accessor('name', {
@@ -94,18 +104,27 @@ function WorkflowsIn({ computer, realm, runsRealm, chatHref, listRead }: { compu
     error: read.error,
   });
   const open = view.activeId === undefined ? undefined : read.data?.find((w) => w.name === view.activeId);
-  if (mode === 'runs') return <AllRuns runs={runs} pins={pins} chatHref={chatHref} />;
-  const created = (name: string) => { setCreating(null); view.open(name); };
+  const drawer = (onCreated: (name: string) => void) => creating && (
+    <NewWorkflow computer={computer} realm={realm} listed={read.data} {...(creating.copyOf ? { copyOf: creating.copyOf } : {})} onClose={() => setCreating(null)} onCreated={(name) => { setCreating(null); onCreated(name); }} />
+  );
+  const make = { label: tn('new.button'), icon: 'plus' as const, onPress: () => setCreating({}) };
+  // The same head on both views, New workflow included (not where the list itself cannot be read: no realm to make one in).
+  if (mode === 'runs') return <><AllRuns runs={runs} pins={pins} headSize={headSize} chatHref={chatHref}{...(realm ? { flowsRealm: realm } : {})} {...(listRead ? { primary: make } : {})} />{drawer((name) => go(`${links.workflows}?sel=${encodeURIComponent(name)}`))}</>;
   return (
     <>
     <ListDetailPage
       mode="fill"
       storageKey="ai-workflows"
-      header={{ title: t('wf.title'), subtitle: t('wf.desc'), actions: <RunsViewSwitch />, primary: { label: tn('new.button'), icon: 'plus', onPress: () => setCreating({}) } }}
+      header={{
+        title: t('wf.title'), subtitle: t('wf.desc'), size: headSize, actions: <RunsViewSwitch />,
+        // One accent per screen: an open workflow's Run owns it, so New workflow stays, quiet.
+        primaryQuiet: view.activeId !== undefined,
+        primary: make,
+      }}
       toolbar={<HeldCreates computer={computer} realm={realm} onCreated={(name) => view.open(name)} />}
       list={
         <DataTable
-          railLayout={{ mark: 'reload' }}
+          railLayout={{ mark: 'scripts' }}
           label={t('wf.title')}
           columns={columns}
           view={view}
@@ -115,7 +134,7 @@ function WorkflowsIn({ computer, realm, runsRealm, chatHref, listRead }: { compu
           countLabel={(n) => t('wf.count', { count: n })}
           onRowAction={(w) => view.open(w.name)}
           storageKey="ai-workflows"
-          empty={<EmptyState icon="reload" title={t('wf.empty.title')} body={t('wf.empty.body')} />}
+          empty={<EmptyState icon="scripts" title={t('wf.empty.title')} body={t('wf.empty.body')} />}
         />
       }
       detail={
@@ -126,9 +145,7 @@ function WorkflowsIn({ computer, realm, runsRealm, chatHref, listRead }: { compu
         ) : null
       }
     />
-    {creating && (
-      <NewWorkflow computer={computer} realm={realm} listed={read.data} {...(creating.copyOf ? { copyOf: creating.copyOf } : {})} onClose={() => setCreating(null)} onCreated={created} />
-    )}
+    {drawer(view.open)}
     </>
   );
 }

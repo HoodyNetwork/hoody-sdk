@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
- btop  ✗ Error                                                + Launch an app █
-                                                                              █
- │ ! The app exited with code 1.                                  [Try again] █
-                                                                              █
- Opens in                                                             Terminal█
- ─────────────────────────────────────────────────────────────────────────────█
- Where                                                          Terminal 15008█
- ─────────────────────────────────────────────────────────────────────────────█
- Started                                                             yesterday█
- ─────────────────────────────────────────────────────────────────────────────█
- Source                                                              Installed█
- ─────────────────────────────────────────────────────────────────────────────█
- Handle                                                      f6a7…f6a7  ⧉ copy█
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
-                                                                       ⧉ copy █
-  $ /usr/bin/btop                                                             █
-                                                                              █
- ─────────────────────────────────────────────────────────────────────────────
+ btop  ✗ Error                                                 + Launch an app
+ │ ! The app exited with code 1.                                   [Try again]
 
- Remove from this list           [Remove]
+ Opens in  Terminal
+ Where     Terminal 15008
+ Started   yesterday
+ Source    Installed
+ Handle    f6a7…f6a7  [copy]
+
+                                                                        [copy]
+  $ /usr/bin/btop
+
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Remove from this list                                                [Remove]
+ Only this row goes. Nothing on the computer changes.
+
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

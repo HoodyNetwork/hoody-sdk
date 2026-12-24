@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
  ‹ 7   SSH keys   Emails   Elsewhere   This device   Questions
@@ -13,12 +13,12 @@
    ▸ Details
 
  ── Emails ───────────────────────────────────────────────────────────────────
- What Hoody also sends to your email address.                                 █
+ What Hoody also sends to your email address.                                 ▄
  ─────────────────────────────────────────────────────────────────────────────█
+                                                                              ▀
+ Support replies                                                      [■ on ]
+ Email me when support replies to one of my tickets. The email names
+ no ticket and shows none of its text.
 
- Support replies                 [■ on ]
- Email me when support replies
- to one of my tickets. The
- email names no ticket and
- shows none of its text.
+ Product updates                                                      [■ on ]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

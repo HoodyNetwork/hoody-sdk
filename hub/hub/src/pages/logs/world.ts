@@ -13,6 +13,9 @@ export interface World {
   retention?: { hours: number; maxRows: number; maxBytes: number };
   changes?: Record<string, unknown>[];
   account?: Record<string, unknown>[];
+  /** Account activity answers that they looked at only this many of the newest entries (metadata.total_capped and total_cap); null: at
+   *  all of them (total_capped false); absent: as an older API, no such field. */
+  accountCap?: number | null;
   helper?: Record<string, unknown>[];
   programs?: { id: string | number; name: string; port_range?: { start: number; end: number }; hoody_kit?: boolean }[];
   /** Program output by `<id>:<stdout|stderr>`. */
@@ -40,6 +43,8 @@ export interface World {
   helperExport?: string;
   /** The logs kit is an older one: its stats answer lacks the features the page needs. */
   oldKit?: boolean;
+  /** Stored rows one text search may look at before it ends early (fake-kit.ts); absent: every search is finished. */
+  searchRows?: number;
   /** A read that starts failing after n reads of it (an export that dies half way). */
   failAfter?: Record<string, number>;
 }
@@ -62,7 +67,7 @@ const slice = <T,>(list: readonly T[], from: number, n: number): T[] => list.sli
 
 /** The same seam over a fixture world (see the header). */
 export function fixtureApi(world: World): LogsApi {
-  const db = fakeLogsDb(world.kit, world.retention);
+  const db = fakeLogsDb(world.kit, world.retention, world.searchRows);
   const delay = world.delayMs ?? 120;
   let liveId = db.rows.length ? (db.rows[db.rows.length - 1] as FakeRow).id : 0;
   const LIVE0 = liveId;
@@ -111,7 +116,7 @@ export function fixtureApi(world: World): LogsApi {
     return read('account', o, () => {
       const rows = (world.account || []).filter((r) => !q.min_status || Number(r.status_code) >= Number(q.min_status));
       const n = Number(q.limit || 100);
-      return { data: slice(rows, (Number(q.page || 1) - 1) * n, n) };
+      return { data: slice(rows, (Number(q.page || 1) - 1) * n, n), ...(world.accountCap !== undefined ? { metadata: { total: rows.length, total_capped: world.accountCap !== null, ...(world.accountCap !== null ? { total_cap: world.accountCap } : {}) } } : {}) };
     });
   };
   const stream: CoreStream = (path, h) => {

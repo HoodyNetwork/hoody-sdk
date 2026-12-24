@@ -10,8 +10,8 @@ import sv from './SessionView.strings.en.json';
 
 type S = { fn(n: string): (...a: unknown[]) => void };
 /** The demo chat played to its end, with the source's decide reported to the spy `decide` (the choice only). */
-function demo(s: S): SessionViewProps {
-  const src = scriptedSource(DEMO_SCRIPT);
+function demo(s: S, script = DEMO_SCRIPT): SessionViewProps {
+  const src = scriptedSource(script);
   src.drain();
   const decide = src.decide.bind(src);
   src.decide = (ref, d) => { s.fn('decide')(d.choice); return decide(ref, d); };
@@ -24,11 +24,27 @@ export default scenarios('SessionView', SessionView, {
   unsupported: {},
   cases: [
     {
-      name: 'the message, the steps, the answer and the waiting approval are shown',
+      name: 'the message, the steps and the answer are shown',
+      props: (s) => demo(s, DEMO_SCRIPT.filter((x) => x.k !== 'gate')),
+      mount,
+      steps: [],
+      expect: { nodes: [{ target: { text: /restart the web one/ } }, { target: { role: 'button', name: /Looked at 3 files/ } }, { target: { text: /What runs on atlas/ } }, { target: { role: 'button', name: strings['agent.deny'] }, absent: true }] },
+    },
+    {
+      // (the card says what its wider choice covers, so in a terminal of 24 rows the message above the answer is scrolled away)
+      name: 'a waiting approval is shown with the answer above it',
       props: (s) => demo(s),
       mount,
       steps: [],
-      expect: { nodes: [{ target: { text: /restart the web one/ } }, { target: { text: /What runs on atlas/ } }, { target: { role: 'button', name: strings['agent.deny'] } }] },
+      expect: {
+        nodes: [
+          { target: { text: /What runs on atlas/ } },
+          { target: { text: /Allow for this session: every later command/ } },
+          { target: { role: 'button', name: strings['agent.allowOnce'] } },
+          { target: { role: 'button', name: strings['agent.allowSession'] } },
+          { target: { role: 'button', name: strings['agent.deny'] } },
+        ],
+      },
     },
     {
       name: 'Deny on the card decides deny',
@@ -65,7 +81,7 @@ export default scenarios('SessionView', SessionView, {
       expect: { calls: { onTakeBack: [['Restart the web service']] } },
     },
     {
-      name: 'Review on an answer that changed files asks the host',
+      name: 'Show edits on an answer that changed files asks the host',
       covers: ['onReview'],
       props: (s) => {
         const src = scriptedSource([{ k: 'user', text: 'Fix the page' }, { k: 'reply', text: 'Done.', files: 2 }]);
@@ -73,7 +89,7 @@ export default scenarios('SessionView', SessionView, {
         return { source: src, size: 'l', typing: true, onReview: s.fn('onReview') };
       },
       mount,
-      steps: [{ press: { role: 'button', name: /Review/ } }],
+      steps: [{ press: { role: 'button', name: /Show edits/ } }],
       expect: { calls: { onReview: 1 } },
     },
     {

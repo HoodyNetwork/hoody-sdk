@@ -1,5 +1,6 @@
 // Public hrefs of the computers page: the only file other pages may import from this folder.
-// A computer is addressed by its handle (name.last4), never by its full id.
+// A computer is addressed by core's computerSel (its name and the last twelve characters of its id), never by its full id. A link from
+// before has its handle (name.last4): it opens while one computer has it, and asks when two do.
 export const links = {
   list: '/computers',
   servers: '/computers/servers',

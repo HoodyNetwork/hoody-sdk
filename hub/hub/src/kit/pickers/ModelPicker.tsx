@@ -21,6 +21,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { PanelSummary } from '../states/PanelSummary';
 import { TextButton } from '../controls/Link';
 import { useStrings } from '../strings';
+import { SpeedBars } from '../widgets/SpeedBars';
 import { groupModels, type ModelChoice } from './modelPickerLogic';
 import { filterItems } from './pickerLogic';
 import { PickerPanel, type PickerItem } from './PickerPanel';
@@ -57,6 +58,9 @@ export interface ModelPickerProps {
   onSetup?: (model: ModelChoice) => void;
   /** Opens the place where a provider is set up (the action of the line under the list). */
   onProviders?: () => void;
+  /** Without onSetup: providers for this choice are set up on another computer than the one this page's setup reaches (the
+   *  chat's own, named here). A needs-setup model's reason then says to pick that computer first, never "the AI page" alone. */
+  setupElsewhere?: string;
   /** Rows shown before the list scrolls inside itself (default 5). */
   maxRows?: number;
   /** The last stop ("Connect another provider"). */
@@ -72,7 +76,7 @@ export interface ModelPickerProps {
 }
 
 /** Open model selection from a field. */
-export function ModelPicker({ label, showLabel, summary = true, models, value, current = value, onChange, defaultSpec, fusion, onSetup, onProviders, maxRows = MAX_ROWS, renderCreate, status, isDisabled, disabledReason, className }: ModelPickerProps) {
+export function ModelPicker({ label, showLabel, summary = true, models, value, current = value, onChange, defaultSpec, fusion, onSetup, onProviders, setupElsewhere, maxRows = MAX_ROWS, renderCreate, status, isDisabled, disabledReason, className }: ModelPickerProps) {
   const t = useStrings(strings);
   const [query, setQuery] = useState('');
   const { listed, setup, away, bySpec } = useMemo(() => {
@@ -101,12 +105,12 @@ export function ModelPicker({ label, showLabel, summary = true, models, value, c
           keywords: [m.providerLabel],
           description: needs && onSetup ? t('mp.setup', { provider: m.providerLabel }) : undefined,
           isDisabled: needs && !onSetup,
-          disabledReason: needs && !onSetup ? t('mp.setupNone', { provider: m.providerLabel }) : undefined,
+          disabledReason: needs && !onSetup ? (setupElsewhere ? t('mp.setupNoneOn', { provider: m.providerLabel, computer: setupElsewhere }) : t('mp.setupNone', { provider: m.providerLabel })) : undefined,
         });
       }
     }
     return { listed, setup, away, bySpec: map };
-  }, [models, value, current, defaultSpec, fusion, onSetup, t]);
+  }, [models, value, current, defaultSpec, fusion, onSetup, setupElsewhere, t]);
 
   // A search also finds models that need setup: the first few matches, after the ones that can be picked.
   const matches = useMemo(() => (query.trim() === '' ? [] : filterItems(setup, query)), [setup, query]);
@@ -156,6 +160,7 @@ export function ModelPicker({ label, showLabel, summary = true, models, value, c
           icon="hoody-ai"
           label={t('mp.current')}
           value={active.label}
+          beside={<SpeedBars spec={active.spec} />}
           meta={active.source === 'claude_code' ? undefined : { value: active.providerLabel }}
         />
       )}

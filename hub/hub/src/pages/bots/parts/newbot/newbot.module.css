@@ -14,6 +14,14 @@
 .mark {
   inline-size: var(--sp-10);
   flex: none;
+  border-radius: var(--r-0);
+}
+
+/* "Or use your own Claude, OpenAI or Google account": the words wrap on a phone (the kit's TextButton keeps one line). */
+.ownLink.ownLink {
+  min-inline-size: 0;
+  text-align: start;
+  white-space: normal;
 }
 
 .details {

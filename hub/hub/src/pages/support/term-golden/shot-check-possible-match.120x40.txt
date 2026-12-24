@@ -16,7 +16,7 @@ On atlas ▾             │  You · Nov 11, 2026, 9:00 AM
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

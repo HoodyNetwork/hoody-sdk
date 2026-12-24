@@ -1,8 +1,9 @@
 // Home widget "Notifications": the latest unread notices in 32 px rows (level dot, title, time; 44 px on a touch screen) and
-// Mark all read, whose answer is the kit's Outcome (an unknown one shows Check again, never a resend).
+// Mark all read, which asks first and whose answer is the kit's Outcome (an unknown one shows Check again, never a resend).
 // Empty and failing bodies are one line with one action; a held Mark all read keeps Check again under it.
 // A session the account's notices are not open to gets one line and no action.
 import {
+  Button,
   EmptyState,
   ErrorState,
   Link,
@@ -13,13 +14,16 @@ import {
   WidgetActions,
   WidgetList,
   WidgetRow,
+  compactFootprint,
   formatRelative,
+  useCardFootprint,
   useGo,
   useStrings,
 } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { type Severity, useAccountId, useMarkAllRead, useNotices, usePendingReadAll, useReadAllHolds } from './data';
 import { readAllShown } from './logic';
+import { AskReadAll } from './parts/AskReadAll';
 import { ForgetReadAll } from './parts/ForgetReadAll';
 import { links } from './links';
 import strings from './strings.en.json';
@@ -37,6 +41,8 @@ export default function NotificationsWidget() {
   const t = useStrings(strings);
   const go = useGo();
   const unread = useNotices('unread');
+  // A theme's xs footprint draws the compact form: the latest unread notice and Mark all read (same read).
+  const compact = compactFootprint(useCardFootprint());
   const markAll = useMarkAllRead();
   // The hold outlives this widget and any list read: core's, not this press's.
   const pending = usePendingReadAll();
@@ -44,7 +50,17 @@ export default function NotificationsWidget() {
   const [failed, setFailed] = useState(false);
   // A failure line belongs to the account it was shown for.
   const account = useAccountId().data?.id;
-  useEffect(() => setFailed(false), [account]);
+  // Mark all read asks before every press, Try again too (AskReadAll says why). The question goes with its button: another
+  // account, nothing unread, or a mark that may have gone through closes it.
+  const [ask, setAsk] = useState(false);
+  const askable = !pending && (unread.data?.rows.length ?? 0) > 0;
+  useEffect(() => {
+    if (!askable) setAsk(false);
+  }, [askable]);
+  useEffect(() => {
+    setFailed(false);
+    setAsk(false);
+  }, [account]);
   const shownFor = useRef(account);
   useEffect(() => {
     shownFor.current = account;
@@ -63,7 +79,7 @@ export default function NotificationsWidget() {
   const forget = pending ? <ForgetReadAll holds={holds} onForget={markAll.forget} overlayId="notifications-widget-forget-all" /> : null;
   const heldOnly = pending ? (
     <WidgetActions>
-      <OutcomeSlot outcome="pending" /* noDetails: an unknown outcome has no rejection to show */ detail={t('widget.markPending')} onCheck={() => markAll.readBack()} onRetry={() => void markAllRead()} wrap>
+      <OutcomeSlot outcome="pending" /* noDetails: an unknown outcome has no rejection to show */ detail={t('widget.markPending')} onCheck={() => markAll.readBack()} wrap>
         {null}
       </OutcomeSlot>
       {forget}
@@ -96,7 +112,7 @@ export default function NotificationsWidget() {
         size="compact"
         icon="bell"
         title={t('widget.empty')}
-        action={<TextButton onPress={() => go(links.archive)}>{t('archive')}</TextButton>}
+        action={<TextButton onPress={() => go(links.inbox)}>{t('widget.all')}</TextButton>}
       />
       <NotifyHint kind="bell" />
     </>
@@ -110,7 +126,7 @@ export default function NotificationsWidget() {
         empty
       ) : (
         <WidgetList label={t('title')}>
-          {rows.slice(0, SHOWN).map((n) => (
+          {rows.slice(0, compact ? 1 : SHOWN).map((n) => (
             <WidgetRow
               key={n.id}
               label={
@@ -130,13 +146,14 @@ export default function NotificationsWidget() {
           outcome={pending ? 'pending' : failed ? 'failed' : null}
           detail={pending ? t('widget.markPending') : failed ? t('widget.markFailed') : undefined}
           onCheck={() => markAll.readBack()}
-          onRetry={() => void markAllRead()}
+          onRetry={() => setAsk(true)}
           wrap
         >
-          <TextButton className={s.markAll} isDisabled={markAll.running} onPress={() => void markAllRead()}>
+          <Button size="sm" isDisabled={markAll.running} onPress={() => setAsk(true)}>
             {t('readAll')}
-          </TextButton>
+          </Button>
         </OutcomeSlot>
+        <AskReadAll isOpen={ask && askable} onClose={() => setAsk(false)} onYes={() => void markAllRead()} overlayId="notifications-widget-read-all" />
         {forget}
       </WidgetActions>
     </>

@@ -18,8 +18,12 @@ afterEach(() => cleanup());
 const pause = (ms: number) => new Promise((res) => setTimeout(res, ms));
 const midOf = (path: string) => path.split('/').at(-1)!;
 async function readerMenu(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  const replyBtn = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-  await user.click(within(replyBtn.closest('header')!).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+  await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+  // The pane's own header: the nearest one outside the conversation (each email has its own inside it).
+  const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
+  let head: Element | undefined;
+  for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
+  await user.click(within(head as HTMLElement).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
   await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT);
 }
 async function reportDialog(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {

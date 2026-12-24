@@ -10,8 +10,8 @@ import strings from './strings.en.json';
 const LANES = ['chat', 'decisions', 'search', 'speech', 'transcription'] as const;
 const laneName = (l: (typeof LANES)[number]) => strings[`aiu.lane.${l}`];
 /** The fixture's Plus server (n12) and its included AI, which must not be cut. */
-/** Each fixture server's AI usage action: an upgrade where a bigger plan exists, else Get more AI; none for the server
- * whose usage could not be read. */
+/** Each fixture server's AI usage action: an upgrade where a bigger plan exists, else See plans; none for the server whose
+ * usage could not be read. */
 const ACTIONS: Record<string, string | null> = {
   'Swift Otter': strings['up.button'], // the chip button reads Upgrade; its name carries the server
   'Calm Falcon': strings['up.button'],
@@ -156,10 +156,10 @@ test('dark theme at 1350: no text on the page is cut', async ({ page }) => {
   expect(await clipped(page)).toEqual([]);
 });
 
-// The bare-metal action (a server on the biggest plan: no bigger plan, no suggestion, the market open) reads Get more AI
-// with its arrow, is named for bare metal, and fits the table's action column and the card: nothing cut.
+// The bare-metal action (a server on the biggest plan: no bigger plan, no suggestion, the market open) reads See bare
+// metal with its arrow, its name also says it is for more AI, and it fits the table's action column and the card: nothing cut.
 for (const z of SIZES) {
-  test(`at ${z.w}px the bare-metal AI usage action reads Get more AI, is named for bare metal, nothing cut`, async ({ page }) => {
+  test(`at ${z.w}px the bare-metal AI usage action reads See bare metal, is named for more AI, nothing cut`, async ({ page }) => {
     await page.setViewportSize({ width: z.w, height: z.h });
     await gotoHub(page, '/billing?view=wallet', { state: 'usage-bare-next' });
     await ready(page);
@@ -168,9 +168,9 @@ for (const z of SIZES) {
     const rows = usage.locator(z.usage === 'table' ? 'tbody tr' : 'tbody [role="row"]');
     const row = rows.filter({ has: page.getByText('Winter Fox', { exact: true }) });
     await expect(row).toHaveCount(1);
-    const action = row.getByRole('button', { name: strings['aiu.bare'], exact: true });
+    const action = row.getByRole('button', { name: strings['aiu.bareNamed'], exact: true });
     await expect(action).toBeVisible();
-    await expect(action).toHaveText(strings['aiu.more']);
+    await expect(action).toHaveText(strings['aiu.bare']);
     // The other servers keep theirs.
     await expectActions(page, rows);
     expect(await clipped(page)).toEqual([]);

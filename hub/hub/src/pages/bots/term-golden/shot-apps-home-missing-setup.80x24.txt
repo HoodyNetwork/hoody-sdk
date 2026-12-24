@@ -4,21 +4,21 @@
                                                                               █
    Chat app sections                                                 Setup ▾  █
                                                                               █
- │▌Setup                                                                      █
- │ People                                                                     █
- │ Chats                                                                      █
- │ Settings                                                                   █
                                                                               █
    ┌───────────────────────────────────────────────────────────────────────┐  █
    │ GET IT WORKING                                            3 OF 4 DONE │  █
    │ It answers its chats, but its updates are not sent: it has no         │  █
    │ home chat.                                                            │  █
-   │ Next: Choose a home chat                                              │  ▀
-   │ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄┄┄ ━━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍╍ │
-   └───────────────────────────────────────────────────────────────────────┘
-
-    ✓  Connect the app                                               Running
-    ✓  Become its owner                                                  Ana
-    ░  Let it read groups                                Can't tell Optional
+   │ Next: Choose a home chat                                              │  █
+   │ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄┄┄ ━━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍╍ │  █
+   └───────────────────────────────────────────────────────────────────────┘  █
+                                                                              █
+    ✓  Connect the app                                               Running  █
+    ✓  Become its owner                                                  Ana  █
+    ░  Let it read groups                                Can't tell Optional  ▀
     ✓  Add it to a group                                    Optional 1 group
    ┌───────────────────────────────────────────────────────────────────────┐
+   │  Optional                                                             │
+   │ Choose a home chat                                                    │
+   │ Its updates and reports are not sent until it has a home chat.        │
+   │ ───────────────────────────────────────────────────────────────────── │

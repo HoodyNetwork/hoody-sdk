@@ -39,7 +39,7 @@
 //     (?computer=&path=) replaces pane A whole. Each pane's table keeps
 //     its own view keys under its letter (aq, asort, apage, asel, akind). Moving a pane drops its own view keys but
 //     its sort, and never touches the other pane.
-import { computerByHandle, computerHandle, computersByHandle, reachOf, type SourceError } from '@core';
+import { computerByHandle, computerHandle, computersByHandle, computerSel, namesOneComputer, reachOf, type SourceError } from '@core';
 import { execHint } from '../apps/links';
 
 /** The deepest path the page opens (blockedPath answers 'deep' past it); ro.routes.ts declares one route per depth up to it. */
@@ -224,8 +224,12 @@ export function problemOf(err: unknown, rules: Rules): Problem {
 // ── The URL ───────────────────────────────────────────────────────────────────────────
 
 /** `idBad`: the address names an id (acid/bcid) that is no id: the pane still browses by its handle, but proves no computer
- *  for a link's ask. */
-export interface PaneUrl { handle: string | undefined; path: string | null; id?: string; idBad?: true }
+ *  for a link's ask. `home`: the address names no folder yet but the computer's home (HOME_PATH); `path` is the top folder
+ *  until the pane has read which one that is (homeFolder.ts) and put it in the address. */
+export interface PaneUrl { handle: string | undefined; path: string | null; id?: string; idBad?: true; home?: true }
+/** The folder of a pane that was given a computer and no folder: its home folder. In the address only until it is known.
+ *  An address with no folder at all stays the top folder, as every address made before this did. */
+export const HOME_PATH = '~';
 const PATH_KEY: Record<PaneKey, string> = { a: 'ap', b: 'bp' };
 /** The view keys each pane's table keeps (kit useDataView with param = the pane letter), sort aside. */
 const VIEW_KEYS = ['q', 'page', 'sel', 'kind'] as const;
@@ -234,7 +238,8 @@ export function panesOf(search: Readonly<Record<string, string>>): Record<PaneKe
   const one = (k: PaneKey): PaneUrl => {
     const raw = search[ID_KEY[k]];
     const id = idOk(raw) ? raw : undefined;
-    return { handle: search[k] || undefined, path: cleanPath(search[PATH_KEY[k]]), ...(id ? { id } : raw !== undefined ? { idBad: true as const } : {}) };
+    const home = search[PATH_KEY[k]] === HOME_PATH;
+    return { handle: search[k] || undefined, path: home ? '/' : cleanPath(search[PATH_KEY[k]]), ...(home ? { home: true as const } : {}), ...(id ? { id } : raw !== undefined ? { idBad: true as const } : {}) };
   };
   return { a: one('a'), b: one('b') };
 }
@@ -258,7 +263,8 @@ const idOk = (v: string | null | undefined): v is string => !!v && /^[A-Za-z0-9_
 const nameOk = (v: string | undefined): v is string => !!v && v !== '.' && v !== '..' && !v.includes('/') && !v.includes('\0');
 
 /** `/files?computer=<handle>&path=<path>` (the computer page's link, and a chat's path link: `select=<name>` opens that
- *  row, `open=preview|here` asks the pane once, see PaneOpen) as pane A, or null when there is nothing to move. */
+ *  row, `open=preview|here` asks the pane once, see PaneOpen) as pane A, or null when there is nothing to move. A link that
+ *  names the computer alone opens its home folder; `path=/` is the top folder, and so is a row or an ask with no path. */
 export function startHref(search: Readonly<Record<string, string>>): string | null {
   const c = search.computer;
   if (!c) return null;
@@ -268,6 +274,7 @@ export function startHref(search: Readonly<Record<string, string>>): string | nu
   for (const [k, v] of Object.entries(search)) if (!drop.has(k)) out[k] = v;
   out.a = c;
   if (search.path && search.path !== '/') out.ap = search.path;
+  else if (!search.path && search.select === undefined && search.open === undefined) out.ap = HOME_PATH;
   if (idOk(search.cid)) out[ID_KEY.a] = search.cid;
   // A link that names an id the page can't read keeps no ask: its handle alone never stands in for the computer it meant.
   else if (search.cid !== undefined) return href(out);
@@ -326,6 +333,24 @@ export function handleShared(list: readonly { id: string; name: string }[], hand
  *  same handle), else the only one with its handle. */
 export function paneComputer<T extends { id: string; name: string }>(list: readonly T[], url: PaneUrl): T | undefined {
   return url.id ? list.find((x) => x.id === url.id) : findByHandle(list, url.handle);
+}
+
+/** paneComputer for a list that comes in pages: every part of the page that shows or acts on "the pane's computer" asks here, so
+ *  they agree. An older link's one match (a name and four characters) counts only once the list was read to its end, and while no
+ *  computer on an unreadable page matches too: a computer not read yet may be the one meant. */
+export function paneNamed<T extends { id: string; name: string }>(list: PagedList<T>, url: PaneUrl): T | undefined {
+  const one = paneComputer(list.rows ?? [], url);
+  if (!one || url.id || namesOneComputer(url.handle ?? '')) return one;
+  if (!readToEnd(list)) return undefined;
+  return computersByHandle(list.doubtful ?? [], url.handle).some((c) => c.id !== one.id) ? undefined : one;
+}
+interface PagedList<T> { readonly rows: readonly T[] | null; readonly complete: boolean; readonly unproven: boolean; readonly ended?: boolean; readonly doubtful?: readonly T[] }
+const readToEnd = (list: PagedList<unknown>): boolean => list.complete || list.unproven || list.ended === true;
+
+/** paneTarget for a computer given to a pane (the picker, the top bar's): while the list was not read to its end its handle alone would
+ *  open nothing (paneNamed), so the address names that one computer for certain (core computerSel). */
+export function paneGiven<T extends { id: string; name: string }>(list: PagedList<T>, c: T, path: string): { handle: string; path: string; id: string | null } {
+  return readToEnd(list) ? paneTarget(list.rows ?? [], c, path) : { handle: computerSel(c), path, id: null };
 }
 
 /** Where a pane goes to show computer `c`: its handle, and its id too when another listed computer shares that handle.

@@ -1,9 +1,9 @@
- ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │ The Free plan isn’t available for your account or region right now. Paid plans are available.
- Email                 │ [View shared plans] [Bare metal] [Add funds]
+ Email                 │ [View shared plans]  Bare metal  Add funds
  Domains               │ Adding funds tops up your wallet. Choose a server separately.
  Board                 │
  Demo                  │

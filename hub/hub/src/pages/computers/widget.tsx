@@ -1,9 +1,10 @@
 // Home widget "Your computer": the selected computer at a glance, with its five programs one click away.
 import { computerLifecycle, computersPage, hostEnv, reachOf, useChangesVersion } from '@core';
-import { ComputerReads, Button, EmptyState, ErrorState, Link, OutcomeBanner, PageLinkTo, Row, Skeleton, StatusPill, UnreachableState, usePageLink, useStrings, type OutcomeKind } from '@kit';
+import { ComputerReads, Button, EmptyState, ErrorState, Link, OutcomeBanner, PageLinkTo, Row, Skeleton, StatusPill, UnreachableState, compactFootprint, openOutside, useCardFootprint, usePageLink, useStrings, type IconName, type OutcomeKind } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
-import { subjectOf, useBotsHere, useCurrentComputerId, usePrograms } from './data';
-import { PROGRAM_ATTENTION, bucket, uptimeParts } from './logic';
+import { forgetCpuReads, subjectOf, useBotsHere, useCurrentComputerId, usePrograms } from './data';
+import { PROGRAMS, PROGRAM_ATTENTION, bucket, uptimeParts, type ProgramLink } from './logic';
+import { programUrl } from './urls';
 import strings from './strings.en.json';
 import { OwnServerLabel, StatePill } from './parts/Bits';
 import { computerKey, forgetComputer } from './parts/desktopSlots';
@@ -18,8 +19,13 @@ import { links as programsLinks } from '../programs/links';
 import type { Computer } from './types';
 import s from './parts/parts.module.css';
 
+const PROGRAM_ICON: Record<ProgramLink, IconName> = { terminal: 'terminal', screen: 'display', files: 'files', browser: 'browser' };
+
 export default function YourComputer() {
   const t = useStrings(strings);
+  // A theme's footprint (none in the default Hub): at xs or s the card draws its compact form, from the same reads.
+  const footprint = useCardFootprint();
+  const compact = compactFootprint(footprint, 's');
   // One read decides what Home says about the computer: the card reads core's computers list (the shell's own entry,
   // which Home's header, Ask line and stale band read too), never a second request of its own. A refresh that fails
   // keeps the rows read before, under Home's band, in every part of the page alike.
@@ -27,7 +33,7 @@ export default function YourComputer() {
   const computers = { ...page, data: page.data?.rows as Computer[] | undefined };
   // A computer the list shows not running: every claim the Desktop tab keeps about its desktops ends (as on Computers).
   useEffect(() => {
-    for (const x of (page.data?.rows as Computer[] | undefined) ?? []) if (bucket(x.status) !== 'running') forgetComputer(computerKey(x));
+    for (const x of (page.data?.rows as Computer[] | undefined) ?? []) if (bucket(x.status) !== 'running') { forgetComputer(computerKey(x)); forgetCpuReads(x.id); }
   }, [page.data]);
   const currentId = useCurrentComputerId();
   const c = computers.data?.find((x) => x.id === currentId);
@@ -78,52 +84,75 @@ export default function YourComputer() {
   const u = uptimeParts(longest);
   const upText = u.d ? t('prog.up.dh', { d: u.d, h: u.h }) : u.h ? t('prog.up.hm', { h: u.h, m: u.m }) : u.m ? t('prog.up.m', { m: u.m }) : '';
   const start = b === 'paused' ? 'resume' : 'start';
+  const startButton = b === 'stopped' || b === 'paused' ? (
+    <Button
+      size="sm"
+      variant="primary"
+      icon="play"
+      busy={sent.busy}
+      onPress={() => {
+        if (sent.busy || sent.outcome === 'pending' || held) return;
+        const id = c.id;
+        setSentAt({ id, busy: true });
+        void lifecycle
+          .run({ id, op: start })
+          .then((r) => asUnknown({ outcome: r.outcome as OutcomeKind, code: r.error?.code ?? undefined }).outcome)
+          .catch(() => 'pending' as OutcomeKind)
+          .then((outcome) => settle(id, outcome === 'done' ? null : { busy: false, outcome }));
+      }}
+    >
+      {t(`menu.${start}`)}
+    </Button>
+  ) : null;
+  // A held change, or the last press's outcome: shown in every form of the card (never hidden by a small footprint).
+  const banner = held ? (
+    <Held
+      kind="lifecycle"
+      name={c.name}
+      dismissOnly={held.op === 'restart'}
+      elsewhere={heldChange ? lifecycleElsewhere(heldChange, 'home') : undefined}
+      onCheck={async () => { await lifecycle.readBack().catch(() => false); }}
+      onDismiss={async () => {
+        if (await dismissShownLifecycle(c.id, heldChange?.hold, 'home')) settle(c.id, null);
+      }}
+    />
+  ) : sent.outcome ? <OutcomeBanner kind={sent.outcome} onCheck={() => { const id = c.id; void lifecycle.readBack().catch(() => false).then((ok) => ok && settle(id, null)); }} /> : null;
+
+  // The compact form (a theme's xs or s footprint) keeps the computer and its state, then its main action: Start (or
+  // Resume) when it is stopped, its programs when it runs (xs: Terminal alone; s: each program, one line). It leaves out
+  // the server and uptime facts, the launch strip and the foot. Without a footprint the card is drawn as it always was.
+  const launch: readonly ProgramLink[] = compact && running ? (footprint === 'xs' ? ['terminal'] : PROGRAMS) : [];
 
   return (
-    <div className={s.widget}>
+    <div className={s.widget} data-compact={compact ? footprint : undefined}>
       <Row wrap gap={2}>
         <strong>{c.name}</strong>
-        <StatePill status={c.status} />
+        <StatePill computer={c} />
         {/* FactSep draws nothing on the web (the row's gap and the facts' own shapes set them apart) and a middle dot
             in a terminal, where they are plain words in a row. */}
-        <FactSep /><OwnServerLabel computer={c} place={false} cityOnly withSize />
-        {running && upText ? <><FactSep /><span className={s.faint}>{t('widget.up', { for: upText })}</span></> : null}
-        {b === 'stopped' || b === 'paused' ? (
-          <Button
-            size="sm"
-            variant="primary"
-            icon="play"
-            busy={sent.busy}
-            onPress={() => {
-              if (sent.busy || sent.outcome === 'pending' || held) return;
-              const id = c.id;
-              setSentAt({ id, busy: true });
-              void lifecycle
-                .run({ id, op: start })
-                .then((r) => asUnknown({ outcome: r.outcome as OutcomeKind, code: r.error?.code ?? undefined }).outcome)
-                .catch(() => 'pending' as OutcomeKind)
-                .then((outcome) => settle(id, outcome === 'done' ? null : { busy: false, outcome }));
-            }}
-          >
-            {t(`menu.${start}`)}
-          </Button>
-        ) : null}
+        {compact ? null : <><FactSep /><OwnServerLabel computer={c} place={false} cityOnly withSize /></>}
+        {!compact && running && upText ? <><FactSep /><span className={s.faint}>{t('widget.up', { for: upText })}</span></> : null}
+        {startButton}
       </Row>
-      {held ? (
-        <Held
-          kind="lifecycle"
-          name={c.name}
-          dismissOnly={held.op === 'restart'}
-          elsewhere={heldChange ? lifecycleElsewhere(heldChange, 'home') : undefined}
-          onCheck={async () => { await lifecycle.readBack().catch(() => false); }}
-          onDismiss={async () => {
-            if (await dismissShownLifecycle(c.id, heldChange?.hold, 'home')) settle(c.id, null);
-          }}
-        />
-      ) : sent.outcome ? <OutcomeBanner kind={sent.outcome} onCheck={() => { const id = c.id; void lifecycle.readBack().catch(() => false).then((ok) => ok && settle(id, null)); }} /> : null}
-      {/* The five programs as one launch strip: joined cells over one darker actions band. */}
-      <ProgramStrip computer={c} running={running} />
-      <div className={s.widgetFoot}>
+      {banner}
+      {compact ? (
+        launch.length > 0 && (
+          <Row wrap gap={2}>
+            {launch.map((p) => {
+              const url = programUrl(c, p);
+              return (
+                <Button key={p} size="sm" variant="secondary" icon={PROGRAM_ICON[p]} isDisabled={!url} onPress={() => url && openOutside(url)}>
+                  {t(`program.${p}`)}
+                </Button>
+              );
+            })}
+          </Row>
+        )
+      ) : (
+        /* The five programs as one launch strip: joined cells over one darker actions band. */
+        <ProgramStrip computer={c} running={running} />
+      )}
+      {compact ? null : <div className={s.widgetFoot}>
         {running && programs.data ? (
           // The link is the words; the pill beside it is a status of its own, not part of the link's underline. With no
           // Programs page to link to, neither shows (the pill would stand alone, with nothing to open).
@@ -148,7 +177,7 @@ export default function YourComputer() {
         {bots !== undefined ? <PageLinkTo page="bots" href={botsLinks.list} variant="inline">{t('widget.bots', { count: bots })}</PageLinkTo> : null}
         {/* A terminal card's header already leads to Computers ("View all"): one link to it per card there. */}
         {hostEnv().browserPage === true ? <Link href={links.list}>{t('widget.all')}</Link> : null}
-      </div>
+      </div>}
     </div>
   );
 }

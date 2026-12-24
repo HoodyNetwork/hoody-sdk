@@ -12,29 +12,29 @@
 On atlas ▾             │  computer on it.
  Programs              │
  Schedules             │  Your servers
- Scripts               │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]
+ Scripts               │  / Search                                         3 servers  [Wallet & usage]  [↻ Refresh]
  Logs                  │
- Tunnels               │    Server                Chat           Quick decisions    Web search     Speech
- Notes                 │    Vivid Hawk             30% ███░░░░░…  10% █░░░░░░░░░      0% ░░░░░░░░… Not on this
-▌AI                    │                                                                           server
- VMs                   │    Bright Lynx           100% ████████…  80% ████████░░ !   50% █████░░░…   0% ░░░░░░░░…
+ Tunnels               │    Server            Chat             Quick decisions  Web search       Speech
+ Notes                 │    Vivid Hawk         30% ███░░░░░     10% █░░░░░░░      0% ░░░░░░░░    Not on this
+▌AI    Waiting for you │                                                                         server
+ VMs                   │    Bright Lynx       100% ████████ ✗   80% ███████░ !   50% ████░░░░      0% ░░░░░░░░
                        │    Swift Otter
-                       │    Can't read it now.
-                       │    Try again
-                       │                                                                                           ▄
-                       │  AI credit                                                                                █
-                       │  $4.20 credit left                                                                        █
-Account                │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.                █
- Plans & Billing       │  See server plans                                                                         █
- Referrals             │                                                                                           █
- Keys and tokens       │                                                                                           █
- API                   │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
- Notifications      26 │  What each model has cost, as this computer recorded it.
- Account               │  (•) 7 days  ( ) 30 days  ( ) All time
+                       │    Can't read it
+                       │    now.                                                                                   █
+                       │    Try again                                                                              █
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                           █
+Account                │  AI credit                                  $4.20 credit left          [See server plans] █
+ Plans & Billing       │  Paid AI uses your AI credit. Adding funds                                                █
+ Referrals             │  tops up your wallet separately.                                                          █
+ Keys and tokens       │                                                                                           ▀
+ API                   │
+ Notifications      26 │
+ Account               │  ── Spending ─────────────────────────────────────────────────────────────────────────────
+                       │  What each model has cost, as this computer recorded it.
+ + Rent servers        │  (•) 7 days  ( ) 30 days  ( ) All time
+ Guide                 │
+ Support             2 │  / Search                                                            5 models  [↻ Refresh]
                        │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
- + Rent servers        │
- Guide                 │  / Search                                                            5 models  [↻ Refresh]
- Support             2 │
-                       │      Model                Provider             Calls      Success          Recorded cost
-hub.example.test       │      Hoody Free           Hoody AI               412          99%       No cost recorded
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -32,8 +32,8 @@ async function until(ok: (frame: string) => boolean): Promise<string> {
 }
 const BARE_METAL = billing['view.servers'];
 const PLANS = billing['view.plans'];
-/** The open listing's own block (servers/parts/DetailSections.term.tsx): its order and first payment. */
-const ORDER = /Your order .*Total first payment/;
+/** The open listing's own block (servers/parts/DetailSections.term.tsx): its terms and the first payment. */
+const ORDER = /Choose a rental period .*Total first payment/;
 /** The payment actions a kept checkout or Add funds key would draw (billing/money-handoff.term.test.tsx CASES). */
 const PAY = /Confirm and pay|Continue to payment/;
 

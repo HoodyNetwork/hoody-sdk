@@ -62,7 +62,7 @@ describe('notifications inbox', () => {
   });
 
   it('shows the caught-up state', async () => {
-    await renderPage(page, { state: 'caught-up' });
+    await renderPage(page, { state: 'caught-up', path: '/notifications?box=unread' });
     expect(await screen.findByText(strings.noneUnread)).toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe('notifications inbox', () => {
     expect((await screen.findAllByText(/312/)).length).toBeGreaterThan(0);
   });
 
-  it('shows the archive', async () => {
+  it('an old link to the Archive shows the read notices', async () => {
     await renderPage(page, { path: '/notifications?box=archive' });
     expect((await screen.findAllByRole('row', { name: /Payment received/ })).length).toBeGreaterThan(0);
   });

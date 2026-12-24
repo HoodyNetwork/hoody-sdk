@@ -1,10 +1,7 @@
- ≡  ▐━┓ HOODY  Notifications               ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Inbox 11   Notices   Get notified
- ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Notifications  !            ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notifications  Esc
  Hoody SDK and CLI 1.0.2
  From Hoody 22 minutes ago Read
-
  Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command and the
  Hub in one package.
 
@@ -15,6 +12,9 @@
  Update with your package manager, then read what changed.
 
   Release notes
+
+
+
 
 
 

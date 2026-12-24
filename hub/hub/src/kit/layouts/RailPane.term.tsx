@@ -18,6 +18,7 @@ import { useGoTerm } from '../../term/app/nav';
 import { ICON_GLYPHS, iconText } from '../icons.glyphs';
 import { Icon } from '../icons';
 import { EmptyRail } from '../states/emptyScope';
+import { arrangedVariant, keepSlot } from './annotate';
 import { ListPaneContext, type ListPane } from './pane';
 import { SectionMenuItem, SectionMenuList } from './SectionMenu';
 import { focusInk } from '@term/kit';
@@ -47,7 +48,14 @@ export const RailFrame: typeof Web.RailFrame = ({ width, single, children }) => 
 };
 
 /** Terminal RailPane — arrange a collapsible rail beside its active pane. */
-export const RailPane: typeof Web.RailPane = ({ label, head, nav, children, foot, handle, strip, navAt }) => {
+export const RailPane: typeof Web.RailPane = ({ label, head: givenHead, nav: givenNav, children: givenChildren, foot: givenFoot, handle, strip, navAt: givenNavAt, arrangement, blocks }) => {
+  // A theme's arrangement picks where the nav sits and leaves slots out, as on the web (annotate.ts).
+  const themed = arrangedVariant(arrangement, ['nav-top', 'nav-bottom'] as const);
+  const navAt = themed === 'nav-bottom' ? 'bottom' : themed === 'nav-top' ? 'top' : givenNavAt;
+  const head = keepSlot(givenHead, 'head', arrangement, blocks);
+  const nav = keepSlot(givenNav, 'nav', arrangement, blocks);
+  const children = keepSlot(givenChildren, 'children', arrangement, blocks);
+  const foot = keepSlot(givenFoot, 'foot', arrangement, blocks);
   const low = navAt === 'bottom' && !strip;
   const cols = useContext(RailCols);
   const rows = useRegionRows();

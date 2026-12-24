@@ -25,6 +25,8 @@ import { type CheckFn, Outcome, useCheck, usePendingToast } from '../forms/Outco
 import { CardScopeReset } from '../layouts/CardEdge';
 import { FaqLink, type FaqItem } from '../layouts/Faq';
 import { useStrings } from '../strings';
+import { useDirtyAsk } from './Dialog.shared';
+import { NavGuard } from './Drawer.shared';
 import { OverlayClosedNotice, useCloseOnContextEnd, useFocusReturn, useOverlayStack, useScrollReach } from './shared';
 import strings from './strings.en.json';
 import { PanelTabs } from '../layouts/PanelFrame';
@@ -101,6 +103,10 @@ export interface DialogProps {
   hideCancel?: boolean;
   /** `false`: Esc and the scrim do nothing; only the buttons close it. */
   isDismissable?: boolean;
+  /** The dialog holds text the person typed: every close (Cancel, the x, Esc, the scrim), browser Back and leaving the
+   *  page ask first, in the footer, with the side panel's question (Drawer `dirty`). While it is sending there is no
+   *  question: Back and leaving are refused with the reason, as the panel does. A pending outcome never asks. Pass it only while something typed would be lost. */
+  dirty?: boolean;
   /** The action is in flight: buttons and dismissal wait. */
   busy?: boolean;
   /** The last outcome (core). `done` closes the dialog; `pending` locks the primary. */
@@ -206,6 +212,7 @@ export function Dialog({
   cancelLabel,
   hideCancel,
   isDismissable = true,
+  dirty = false,
   busy = false,
   outcome,
   toastOnLeave = true,
@@ -267,7 +274,28 @@ export function Dialog({
     if (!open) setCloseAsked(true);
     onOpenChange(open);
   };
-  useCloseOnContextEnd(isOpen, () => requestOpen(false));
+  // `dirty`: the person's own closes ask first; a context end closes with no question.
+  const unsaved = useDirtyAsk({ isOpen, dirty: dirty && outcome?.kind !== 'pending', busy, close: () => requestOpen(false) });
+  // What held focus before the question (the field on Esc and on Back, the x when it was pressed), for Keep editing: the
+  // side panel's rule (Drawer beforeAsk).
+  const beforeAsk = useRef<Element | null>(null);
+  const noteFocus = () => {
+    if (!unsaved.asking) beforeAsk.current = document.activeElement;
+  };
+  const askClose = () => {
+    noteFocus();
+    unsaved.request();
+  };
+  const keepEditing = () => {
+    unsaved.keep();
+    const back = beforeAsk.current;
+    // Cancel is out of the page while the question shows: then the rescue below finds the field.
+    if (back instanceof HTMLElement && back.isConnected && panel.current?.contains(back)) back.focus();
+  };
+  useCloseOnContextEnd(isOpen, () => {
+    unsaved.withdraw();
+    requestOpen(false);
+  });
   const [checkBusy, check] = useCheck(onCheck, checking);
   // The leave watch outlives the open dialog by one render, so it sees the outcome of the update that
   // closed it (a page may close the dialog in the same update its Check again proved the change). A page
@@ -376,7 +404,7 @@ export function Dialog({
   }, [isOpen, guarded]);
 
   const locked = outcome?.kind === 'pending';
-  const canPrimary = primaryLabel !== undefined && !locked && !primaryDisabled && !busy;
+  const canPrimary = primaryLabel !== undefined && !locked && !primaryDisabled && !busy && !unsaved.asking;
   const press = () => {
     if (canPrimary) onPrimary?.();
   };
@@ -423,10 +451,11 @@ export function Dialog({
   return (
     <>
     {(isOpen || watching) && <LeaveWatch outcome={toastOnLeave ? watched : undefined} onCheck={watchedCheck} />}
-    <ModalOverlay ref={viewport} isOpen={isOpen} onOpenChange={requestOpen} isDismissable={dismissable} isKeyboardDismissDisabled={!dismissable} className={cx(s.scrim, size === 'xl' && s.scrimXl, centered && s.centered)} UNSTABLE_portalContainer={portalContainer}>
+    {unsaved.guarded && <NavGuard onBlock={(proceed, reset) => { noteFocus(); unsaved.onNavBlock(proceed, reset); }} />}
+    <ModalOverlay ref={viewport} isOpen={isOpen} onOpenChange={(open) => (open ? requestOpen(true) : askClose())} isDismissable={dismissable} isKeyboardDismissDisabled={!dismissable} className={cx(s.scrim, size === 'xl' && s.scrimXl, centered && s.centered)} UNSTABLE_portalContainer={portalContainer}>
       <Modal className={cx(s.modal, size === 'lg' && s.lg, size === 'xl' && s.xl, className)}>
         <OverlayClosedNotice />
-        <AriaDialog className={s.dialog} role={role} data-hub-overlay={overlayId} aria-label={title} aria-describedby={[meta ? metaId : '', body ? bodyId : '', describedBy ?? ''].filter(Boolean).join(' ') || undefined} aria-busy={busy || undefined}>
+        <AriaDialog className={s.dialog} role={role} data-acts="" data-hub-overlay={overlayId} aria-label={title} aria-describedby={[meta ? metaId : '', body ? bodyId : '', describedBy ?? ''].filter(Boolean).join(' ') || undefined} aria-busy={busy || undefined}>
           <CardScopeReset>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Enter-to-confirm for the fields inside */}
             <div ref={panel} className={s.form} onKeyDown={onKeyDown}>
@@ -459,7 +488,7 @@ export function Dialog({
                     {...(dismissable ? { shortcut: 'Esc' } : {})}
                     className={s.close}
                     isDisabled={busy || checkBusy}
-                    onPress={() => requestOpen(false)}
+                    onPress={askClose}
                     data-dialog-close=""
                   />
                 )}
@@ -477,7 +506,7 @@ export function Dialog({
                 {...(scrollReach ? { tabIndex: 0 } : {})}
               >
                 {body && (
-                  <div id={bodyId} className={cx(s.body, tone === 'danger' && s.bodyMarked, tone === 'danger' && s.impact, bodyClassName)}>
+                  <div id={bodyId} className={cx(s.body, tone === 'danger' && s.impact, bodyClassName)}>
                     {body}
                   </div>
                 )}
@@ -487,7 +516,7 @@ export function Dialog({
                   </div>
                 )}
                 {children && (
-                  <div className={s.extra} data-dialog-body="">
+                  <div className={s.extra} data-dialog-body="" data-parts="">
                     {children}
                   </div>
                 )}
@@ -520,30 +549,55 @@ export function Dialog({
                 )}
               </div>
               <p className={s.escHint} role="status">
-                {escHint ? (checkBusy ? t('checkingHint') : busy ? t('busyHint') : maybe ? t('pendingHint') : '') : ''}
+                {unsaved.leaveRefused ? t('busyLeave') : escHint ? (checkBusy ? t('checkingHint') : busy ? t('busyHint') : maybe ? t('pendingHint') : '') : ''}
               </p>
-              <div className={cx(s.buttons, footRow.row, actionsClassName)} data-more-below={moreBelow ? '' : undefined}>
-                {footer}
-                {primaryLabel !== undefined && !locked && !busy && primaryDisabled && primaryDisabledReason && (
-                  <span className={s.reason} id={reasonId}>{primaryDisabledReason}</span>
-                )}
-                {!hideCancel && (
-                  <Button chip={false} variant="secondary" isDisabled={busy || checkBusy} onPress={() => requestOpen(false)} data-dialog-cancel="">
-                    {cancelLabel ?? t('cancel')}
-                  </Button>
-                )}
-                {primaryLabel !== undefined && (
-                  <Button {...primaryLook} icon={primaryIcon} busy={busy} isDisabled={locked || primaryDisabled} disabledReason={locked ? undefined : primaryDisabledReason} disabledReasonId={reasonId} onPress={press} data-dialog-primary="">
-                    {primaryLabel}
-                  </Button>
-                )}
-              </div>
+              {unsaved.asking ? (
+                <DiscardAsk key={unsaved.pulse} onKeep={keepEditing} onDiscard={unsaved.discard} />
+              ) : (
+                <div className={cx(s.buttons, footRow.row, actionsClassName)} data-more-below={moreBelow ? '' : undefined}>
+                  {footer}
+                  {primaryLabel !== undefined && !locked && !busy && primaryDisabled && primaryDisabledReason && (
+                    <span className={s.reason} id={reasonId}>{primaryDisabledReason}</span>
+                  )}
+                  {!hideCancel && (
+                    <Button chip={false} variant="secondary" isDisabled={busy || checkBusy} onPress={askClose} data-dialog-cancel="">
+                      {cancelLabel ?? t('cancel')}
+                    </Button>
+                  )}
+                  {primaryLabel !== undefined && (
+                    <Button {...primaryLook} icon={primaryIcon} busy={busy} isDisabled={locked || primaryDisabled} disabledReason={locked ? undefined : primaryDisabledReason} disabledReasonId={reasonId} onPress={press} data-dialog-primary="">
+                      {primaryLabel}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </CardScopeReset>
         </AriaDialog>
       </Modal>
     </ModalOverlay>
     </>
+  );
+}
+
+/** The question a `dirty` dialog asks before it closes, in place of the footer's buttons: the side panel's words and
+ *  order. Keep editing takes focus, so Enter never discards by accident. */
+function DiscardAsk({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
+  const t = useStrings(strings);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.querySelector('button')?.focus();
+  }, []);
+  return (
+    <div ref={ref} className={cx(s.buttons, s.ask, footRow.row)} role="alert" data-dialog-ask="">
+      <span className={s.askText}>{t('discardAsk')}</span>
+      <Button variant="secondary" onPress={onKeep}>
+        {t('keepEditing')}
+      </Button>
+      <Button tone="danger" onPress={onDiscard}>
+        {t('discard')}
+      </Button>
+    </div>
   );
 }
 
@@ -578,6 +632,8 @@ export interface ConfirmDialogProps {
   tone?: 'default' | 'danger';
   /** Run the action. The dialog stays open while it runs and closes when the outcome is `done`. */
   onConfirm: () => void;
+  /** See DialogProps.dirty (a confirm with a note field). */
+  dirty?: boolean;
   /** The action is in flight. */
   busy?: boolean;
   /** The last outcome of the action (from core). `pending` locks the confirm button. */

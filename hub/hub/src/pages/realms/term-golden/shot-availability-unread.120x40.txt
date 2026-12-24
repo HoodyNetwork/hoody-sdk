@@ -14,7 +14,7 @@ On this computer       │  · No computers yet
  Schedules             │    [Get a computer]
  Scripts               │
  Logs                  │  We couldn’t check Free plan availability.
- Tunnels               │  [View shared plans] [Bare metal] [Add funds]
+ Tunnels               │  [View shared plans]  Bare metal  Add funds
  Notes                 │  Adding funds tops up your wallet. Choose a server separately.
  AI                    │  Try again
  VMs                   │

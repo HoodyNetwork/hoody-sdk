@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Connect agents and tools                                 [Use with your agent]
  Choose a tool to see how to connect it to Hoody.
   Connect   Endpoints
@@ -9,12 +9,12 @@
 
   3  Ask your agent
 
-                                                                       ⧉ copy
-      Using the Hoody skill, list my Hoody computers and their status.        ▄
+                                                                       [copy]
+      Using the Hoody skill, list my Hoody computers and their status.
                                                                               █
                                                                               █
  ── API reference ────────────────────────────────────────────────────────────█
- [Browse all 1402 endpoints →]                                                ▀
+ [Browse all 1537 endpoints →]                                                █
 
  Ways to connect  Keys and tokens  Documentation ⇗  SDK on GitHub ⇗
 

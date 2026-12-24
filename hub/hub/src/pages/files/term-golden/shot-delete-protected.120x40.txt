@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
@@ -16,7 +16,7 @@ On atlas ▾             │ │ It is deleted from atlas.                      
  Logs                  │ │ • This is part of the computer's system. Deleting it can stop the  │3 AM  File             ⋯
  Tunnels               │ │ computer from working.                                             │3 AM  Text document    ⋯
  Notes                 │ │ • There is no trash: this can't be undone.                         │3 AM  PDF              ⋯
- AI                    │ │ Type hosts-link to confirm                                         │
+ AI    Waiting for you │ │ Type hosts-link to confirm                                         │
  VMs                   │ │ ┃                                                                  │
                        │ │                                                                    │
                        │ │                                                 [Cancel]  [Delete] │

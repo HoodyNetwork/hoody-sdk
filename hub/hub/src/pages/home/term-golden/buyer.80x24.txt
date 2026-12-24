@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
- · Choose a server
-   Your account is ready.
-   The Free plan isn’t available for your account or region right now. Paid
-   plans are available.
-   Choose a shared plan to get started, or rent a whole server with bare
-   metal.
-    View shared plans  [Bare metal] [Add funds]
-   Adding funds tops up your wallet. Choose a server separately.
- Read the 2-minute Guide
+ ── Get your own computers and Bots ───────────────────────────────────────────
+ The Free plan isn’t available for your account or region right now. Take a
+ shared plan, or rent a whole machine.
 
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses
 
-
-
-
-
-
-
-
-
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌────────────────────────────────────┐
+ ┃ Shared plan                 · Plus ┃  │ Bare metal      · Instant delivery │
+ ┃ Your own Computers+Bots on a       ┃  │ A whole machine for you alone.     │
+ ┃ shared machine.                    ┃  │ From $29.90 / month                │
+ ┃ From $10 / month                   ┃  │ For 30 days, paid from your wallet │
+ ┃ Paid monthly from your wallet      ┃  │ [Rent a whole machine]             │
+ ┃  Get a shared plan                 ┃  │ Cores                            4 │
+ ┃ vCPU cores                       3 ┃  │ Memory                       32 GB │
+ ┃ Memory                        6 GB ┃  │ Disk                 2x 480 GB SSD │
+ ┃ Disk                         75 GB ┃  │ Location            CA Beauharnois │
+ ┃ Computers                 Up to 12 ┃  │                                    │
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └────────────────────────────────────┘
+ Read the Guide
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

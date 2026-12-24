@@ -283,7 +283,7 @@
   "acc.p.secretCloseGo": "Tutup",
   "perm.project.title": "Proyek",
   "perm.project.lede": "Proyek menentukan siapa yang dapat mengelola {{name}}: menyalakan dan mematikannya, membuka filenya, serta mengubah aturan ini.",
-  "perm.project.open": "Buka Proyek",
+  "perm.project.open": "Buka proyek",
   "perm.project.name": "Proyek",
   "perm.project.owner": "Pemilik",
   "perm.project.owner.you": "Anda",

@@ -23,6 +23,7 @@
 // | 17 | Money (plan purchase, upgrade) through core's own claim: refused for the store before anything is sent; no entry in memory or on disk, no hold shown; read-only, writable and no store | 'money: a plan purchase or upgrade leaves nothing behind' |
 // | 18 | Row 7 on the shared key-mint route: without the secret screen the Keys page's mint (its key is shown once) is refused unsent; the boot mint's own call (its bound record) is sent; with the screen the Keys mint is sent | 'row 7: the key mint needs the secret screen; only the boot mint\'s own call passes without it' |
 // | 19 | A held boot-token mint is never in the sign-out warning or the wipe's confirm (core keeps its record through the forget); pages and the producer still see it; the mount's end takes the rule back | 'a held boot-token mint is never offered to the sign-out or the wipe as a change to forget' |
+// | 20 | A picked file (core sendFile, the Files upload) is read whole and leaves once as its bytes; every refusal before it left, an abort, and a session or mount that ended while it was read are not_sent with nothing sent; an answer lost after it left stays unknown | 'a picked file: …' |
 import { afterEach, beforeAll, beforeEach, expect, setDefaultTimeout, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -50,16 +51,19 @@ import { Entries } from '../../ask/journal/entries';
 import { Leases } from '../../ask/journal/testing';
 import { Records } from '../../ask/journal/records';
 import { resetStoresForTests } from '../../ask/journal/storage';
-import type { Entry } from '../../ask/journal/types';
+import type { Entry, Op } from '../../ask/journal/types';
+import { Journal, SendToken } from '../../ask/journal';
 import { directChange, liveGateInstalled } from '../../core/live-gate';
 import { aliases, aliasOf, displayName, readRealmAliases, reloadRealmAliases, shortId, vaultKeyPutRoute } from '../../core/realm';
 import { defineRoute, type CallInput, type Route } from '../../core/routes';
 import { clearAuthTokens } from '../../core/session';
 import { transport } from '../../core/transport';
+import { sendFile, type FileUploadInput, type FileUploadOutcome } from '../../core/upload';
 import { hubStoreDir, openHubStore, systemTryLock, type HubStore, type StoreIo, type TryLock } from '../../../scripts/term/build/hub-store';
 import { chunkLoadFailed, isChunkLoadError } from '../../shell/staleChunk';
 import { beginTermSession } from '../env/session';
 import { expectTraps } from '../env/strict-globals';
+import { readPicked } from '../jsx/filePick';
 import type { ClientCallControls, HoodyClient, WireAttempt } from '../host-types';
 import { liveBoot } from './boot.live';
 import { bootAliasOf, holdDirectChange, noteMintHold, resetDirectMemory, settleDirectChange, BOOT_LAND_MARGIN_MS } from './live-direct';
@@ -95,7 +99,7 @@ const billingDocumentChanges: Array<[Route, CallInput<unknown>]> = [
     { params: { id: 'i1' }, body: { expected_profile_version: 1 } }],
 ];
 
-interface Hit { leg: 'api' | 'computer'; method: string; url: string; headers: Record<string, string>; body: string | null; journal: string }
+interface Hit { leg: 'api' | 'computer'; method: string; url: string; headers: Record<string, string>; body: string | null; journal: string; bytes?: Uint8Array }
 interface Quirks { noAttempt?: boolean; otherUrl?: boolean; otherBody?: boolean; leakBearer?: boolean; cookie?: boolean }
 type Answer = { status?: number; body?: unknown; code?: string };
 
@@ -131,10 +135,11 @@ function fakeClient(places: { apiOrigin?: string; proxyDomain?: string } = {}) {
       for (const [k, v] of Object.entries((init.headers ?? {}) as Record<string, string>)) headers[k.toLowerCase()] = v;
       if (quirks.leakBearer) headers.authorization = `Bearer ${BEARER}`;
       const body = typeof init.body === 'string' ? init.body : null;
+      const bytes = init.body instanceof Uint8Array ? init.body : undefined;
       const method = String(init.method ?? 'GET');
-      const attempt: WireAttempt = { method, url, bodyDigest: body === null ? null : sha(body), headers: Object.entries(headers).map(([n, v]) => [n, sha(v)] as const), cookie: quirks.cookie === true };
+      const attempt: WireAttempt = { method, url, bodyDigest: bytes ? sha(bytes) : body === null ? null : sha(body), headers: Object.entries(headers).map(([n, v]) => [n, sha(v)] as const), cookie: quirks.cookie === true };
       if (!o || !o.beforeWire(quirks.noAttempt ? undefined : attempt)) return Promise.reject({ status: 0, notSent: true, stale: true });
-      hits.push({ leg: 'computer', method, url, headers, body, journal: journal() });
+      hits.push({ leg: 'computer', method, url, headers, body, journal: journal(), ...(bytes ? { bytes } : {}) });
       const a = answerOf(`${method} ${new URL(url).pathname}`);
       return Promise.resolve(new Response(JSON.stringify(a.body ?? {}), { status: a.status ?? 200, headers: { 'content-type': 'application/json', 'set-cookie': 'sid=fromcomputer' } }));
     },
@@ -741,12 +746,159 @@ test('the lease and the body', async () => {
   const n = computerHits(m).length;
   const statusMeta = { route: agentSignInRoutes.status, method: 'GET', path: '/hoody/auth/status', query: {}, body: null, target: T1 };
   expect(await refusedWith(transport().fetch(statusUrl, { method: 'GET', headers: lease }, statusMeta))).toBe('TERM_CREDENTIAL_CLASS');
-  // A body that is not text or bytes cannot be bound to its digest: refused before the policy is asked.
+  // A body that is not text or bytes cannot be bound to its digest: refused before the policy is asked. A Blob too, on
+  // any route but a file route (whose picked file is read into bytes first: 'a picked file').
   for (const body of [new Blob(['x']), new ReadableStream(), new URLSearchParams('a=1')]) {
     expect(await refusedWith(transport().fetch(statusUrl, { method: 'GET', headers: { Accept: 'application/json' }, body: body as never }, statusMeta))).toBe('TERM_ROUTE_UNDECLARED');
   }
   expect(await refusedWith(transport().fetch(statusUrl, { method: 'GET', headers: new Headers({ Accept: 'application/json' }) }, statusMeta))).toBe('TERM_CREDENTIAL_CLASS');
   expect(computerHits(m).length).toBe(n);
+});
+
+/** A picked file whose whole read (Blob.arrayBuffer, what the sender does) waits for `go`; the hash's stream does not.
+ *  `then`: what that read gives, when the file changed after it was hashed. */
+function slowFile(text: string, then = text): { file: Blob; reading: Promise<void>; go: (e?: Error) => void } {
+  let started!: () => void, go!: (e?: Error) => void;
+  const reading = new Promise<void>((r) => { started = r; });
+  const gate = new Promise<void>((ok, no) => { go = (e) => { if (e) no(e); else ok(); }; });
+  class Picked extends Blob {
+    override async arrayBuffer(): Promise<ArrayBuffer> { started(); await gate; return new TextEncoder().encode(then).buffer as ArrayBuffer; }
+  }
+  return { file: new Picked([text]), reading, go };
+}
+const filePut = defineRoute({ method: 'PUT', path: '/api/v1/files/*path', scope: 'kit', kit: 'files', index: 1, file: true, timeoutMs: 60_000 });
+const upload = (file: Blob, more: Partial<FileUploadInput> = {}): Promise<FileUploadOutcome> =>
+  sendFile(filePut, { params: { path: ['tmp', 'a.bin'] }, target: T1, file, create: true, beforeSend: () => {}, ...more });
+const puts = (m: Mounted): Hit[] => computerHits(m).filter((h) => h.method === 'PUT');
+/** The outcome, or 'WAITING' when it has not come after 5 s (a cut must settle at once, not when the read ends). */
+const soon = <T>(p: Promise<T>): Promise<T | 'WAITING'> => Promise.race([p, new Promise<'WAITING'>((r) => { setTimeout(() => r('WAITING'), 5000); })]);
+
+test('a picked file: sent once as its bytes', async () => {
+  const m = await mount();
+  m.f.answers['PUT /api/v1/files/tmp/a.bin'] = { status: 201, body: { ok: true } };
+  const raw = new Uint8Array(200_000).map((_, i) => (i * 7) & 255);
+  expect(await upload(new Blob([raw]))).toEqual({ outcome: 'done', status: 201, data: { ok: true }, sha256: sha(raw) });
+  expect(puts(m).length).toBe(1);
+  const hit = puts(m)[0]!;
+  expect(sha(hit.bytes!)).toBe(sha(raw));
+  expect(hit.headers).toMatchObject({ 'if-none-match': '*', 'x-expected-length': '200000', 'content-type': 'application/octet-stream' });
+  expect(hit.headers.authorization).toBeUndefined();
+  // An empty file is a file too.
+  expect(await upload(new Blob([]))).toMatchObject({ outcome: 'done', status: 201 });
+  expect(puts(m).length).toBe(2);
+  expect(puts(m)[1]!.bytes?.byteLength).toBe(0);
+  expect(m.bypasses).toEqual([]);
+});
+
+test('a picked file: refused before it left is not_sent, with its code', async () => {
+  const m = await mount();
+  // A computer the session does not list; a held boot token inside the file.
+  expect(await upload(new Blob(['abc']), { target: T2 })).toMatchObject({ outcome: 'not_sent', code: 'TERM_DESTINATION', sha256: sha('abc') });
+  m.boot.wire()!.policy.holdBootToken(BOOT);
+  expect(await upload(new Blob([`x${BOOT}y`]))).toMatchObject({ outcome: 'not_sent', code: 'TERM_CREDENTIAL_CLASS' });
+  m.boot.wire()!.policy.dropBootToken();
+  // The client's own wire check says no (another attempt than the admitted one).
+  m.f.quirks.noAttempt = true;
+  expect(await upload(new Blob(['abc']))).toMatchObject({ outcome: 'not_sent' });
+  m.f.quirks.noAttempt = false;
+  // The file cannot be read, or changed since it was hashed.
+  const gone = slowFile('abc');
+  gone.go(new Error('EIO'));
+  expect(await upload(gone.file)).toMatchObject({ outcome: 'not_sent', code: 'FILE_UNREADABLE' });
+  for (const now of ['ab', 'xyz']) {
+    const other = slowFile('abc', now);
+    other.go();
+    expect(await upload(other.file), now).toMatchObject({ outcome: 'not_sent', code: 'FILE_CHANGED', sha256: sha('abc') });
+  }
+  // The client fails before its wire check, with no marker of its own.
+  const real = m.f.client.fetch.bind(m.f.client);
+  (m.f.client as { fetch: HoodyClient['fetch'] }).fetch = () => Promise.reject(new Error('out of memory'));
+  expect(await upload(new Blob(['abc']))).toMatchObject({ outcome: 'not_sent', code: 'NOT_SENT' });
+  (m.f.client as { fetch: HoodyClient['fetch'] }).fetch = real;
+  expect(puts(m)).toEqual([]);
+  // Any other route takes no Blob, a change whose text body would be sent included.
+  m.f.answers['POST /wt/make'] = { body: {} };
+  await api(kitPost, { target: T1, body: { name: 'b' } });
+  const made = computerHits(m).at(-1)!;
+  const post = (body: unknown) => refusedWith(transport().fetch(made.url, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: body as never }, { route: kitPost, method: 'POST', path: '/wt/make', query: {}, body: { name: 'b' }, target: T1 }));
+  expect(await post(made.body)).toBe('SENT');
+  const n = computerHits(m).length;
+  expect(await post(new Blob([made.body!]))).toBe('TERM_ROUTE_UNDECLARED');
+  expect(computerHits(m).length).toBe(n);
+});
+
+test('a picked file: a second Hub that only reads sends nothing, and never reads the file', async () => {
+  const first = openStore();
+  const ro = await mount({ area: openStore() });
+  expect(ro.boot.wire()!.storeMode()).toBe('ro');
+  const p = slowFile('abc');
+  let read = 0, recorded = 0;
+  void p.reading.then(() => { read++; });
+  const stream = p.file.stream.bind(p.file);
+  p.file.stream = () => { read++; return stream(); }; // what the first SHA-256 reads
+  expect(await soon(upload(p.file, { beforeSend: () => { recorded++; } }))).toEqual({ outcome: 'not_sent', code: 'TERM_READ_ONLY', sha256: null });
+  expect([read, recorded]).toEqual([0, 0]);
+  expect(puts(ro)).toEqual([]);
+  first.close();
+});
+
+test('a picked file from the terminal\'s own path field: sent as it is on disk; one saved again after it was hashed is not sent', async () => {
+  const m = await mount();
+  m.f.answers['PUT /api/v1/files/tmp/a.bin'] = { status: 201, body: { ok: true } };
+  const at = path.join(home, 'picked.txt');
+  const pick = async (): Promise<File> => { fs.writeFileSync(at, 'abcdef'); const r = await readPicked(at, { multiple: false }); if (!r.ok) throw new Error(r.why); return r.files[0]!; };
+  expect(await upload(await pick())).toMatchObject({ outcome: 'done', status: 201, sha256: sha('abcdef') });
+  expect(Buffer.from(puts(m)[0]!.bytes!).toString()).toBe('abcdef');
+  // The same length, other bytes: Bun reads them without a word, Node refuses the read. Neither is sent.
+  const out = await upload(await pick(), { beforeSend: () => { fs.writeFileSync(at, 'ABCDEF'); } });
+  expect(out).toMatchObject({ outcome: 'not_sent', sha256: sha('abcdef') });
+  expect(['FILE_CHANGED', 'FILE_UNREADABLE']).toContain((out as { code: string }).code);
+  expect(puts(m).length).toBe(1);
+});
+
+test('a picked file: an answer lost after it left stays unknown', async () => {
+  const f = fakeClient();
+  const real = f.client.fetch.bind(f.client);
+  (f.client as { fetch: HoodyClient['fetch'] }).fetch = async (url, init, o) => { await real(url, init, o); throw Object.assign(new Error('socket hang up'), { status: 0 }); };
+  const m = await mount({ f });
+  expect(await upload(new Blob(['abc']))).toMatchObject({ outcome: 'unknown', why: 'network' });
+  expect(puts(m).length).toBe(1);
+});
+
+test('a picked file: aborted while it is read, nothing is sent', async () => {
+  const m = await mount();
+  const p = slowFile('abc');
+  const ac = new AbortController();
+  const out = upload(p.file, { signal: ac.signal });
+  expect(await soon(Promise.race([p.reading.then(() => 'READING'), out]))).toBe('READING');
+  ac.abort();
+  expect(await soon(out)).toMatchObject({ outcome: 'not_sent', code: 'aborted', sha256: sha('abc') });
+  p.go();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(puts(m)).toEqual([]);
+});
+
+test('a picked file: the session or the mount ended while it is read, nothing is sent', async () => {
+  const m = await mount();
+  const p = slowFile('abc');
+  const out = upload(p.file);
+  expect(await soon(Promise.race([p.reading.then(() => 'READING'), out]))).toBe('READING');
+  sessions.pop()!.end();
+  p.go();
+  expect(await soon(out)).toMatchObject({ outcome: 'not_sent', code: 'stale' });
+  expect(puts(m)).toEqual([]);
+  await m.boot.dispose('term-abort');
+  boots.pop();
+  const m2 = await mount({ f: m.f, area: m.area });
+  const q = slowFile('abc');
+  const out2 = upload(q.file);
+  expect(await soon(Promise.race([q.reading.then(() => 'READING'), out2]))).toBe('READING');
+  await m2.boot.dispose('term-abort');
+  boots.pop();
+  expect(await soon(out2)).toMatchObject({ outcome: 'not_sent', code: 'stale' });
+  q.go();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(puts(m2)).toEqual([]);
 });
 
 test('another change\'s record is never this send\'s', async () => {
@@ -1408,6 +1560,47 @@ test('write-ahead records: the chat record writers (a first-message claim, a fen
   expect(await records.claimFirst(H, 'global', 'ses_1', K1, null)).toBe('ok');
   expect(await records.turnKept(H, 'global', 'ses_1', K1, K2, 'turn_1')).not.toBeNull();
   expect(stored()).toMatchObject({ t: 'turn_1', ph: 'working' });
+});
+
+// The door writes an entry before any request leaves and reads it back; a field the store's check does not name refuses the write, and
+// with it every request of that kind. No approval and no question could be answered in a terminal while `turn`, `inc` and `explicit`
+// were missing there, and no settled request could be cleared while `results` was. So: the journal itself, not entries made by hand.
+test('write-ahead records: every kind of request the journal admits is kept, an answer to an approval or question included, and so is what became of it', async () => {
+  resetStoresForTests();
+  const m = await mount();
+  const acct = String(capture().account);
+  const H = 'ash.1a2b', K1 = 'hx-' + 'a'.repeat(32), ID = `${H}|global|ses_1`;
+  const rec = { p: 'p1', c: 'c1', r: 'global', s: 'ses_1', t: 'turn_1', k1: K1, k2: 'hx-' + 'b'.repeat(32), rc: 'custom', n: null, at: 7, i: null, q: 0, ph: 'working', l: 'en', h: H };
+  expect(partitioned('hub_ai_journal_v1', { scope: 'account' }).update(() => ({ set: { [ID]: rec } }), { keepOthers: true })).toBe('ok');
+  const j = new Journal();
+  const base = { acct, container: 'c1', h: H, r: 'global' };
+  const chat = { ...base, sid: 'ses_1', c: K1 };
+  const card = { gate: 'gate-0a1b2c-1', gen: 1, turn: 'turn-0a1b2c-1', inc: '0a1b2c' };
+  const ops: Array<[string, (key: string) => Op]> = [
+    ['create', (key) => ({ ...base, route: 'create', key })],
+    ['turn', (key) => ({ ...chat, route: 'turn', key, files: true })],
+    ['command', (key) => ({ ...chat, route: 'command', key, cmd: 'message' })],
+    ['command', (key) => ({ ...chat, ...card, route: 'command', key, cmd: 'message', explicit: true })],
+    ['command', (key) => ({ ...chat, route: 'command', key, cmd: 'stop' })],
+    ['confirm', (key) => ({ ...chat, ...card, route: 'confirm', key })],
+    ['answer', (key) => ({ ...chat, ...card, route: 'answer', key })],
+  ];
+  const kept = (): Record<string, Record<string, unknown>> => (JSON.parse(m.area!.journalGet('hub_ai_req_v1')!) as { a: Record<string, Record<string, Record<string, unknown>>> }).a[acct]!;
+  for (const [route, op] of ops) {
+    const key = j.mint(route as Parameters<Journal['mint']>[0])!;
+    const a = j.admit(op(key), new SendToken());
+    expect('kind' in a ? a : 'admitted', route).toBe('admitted');
+    expect(kept()[`${H}:${key}`], route).toMatchObject({ k: key });
+    if (route === 'confirm' || route === 'answer') expect(kept()[`${H}:${key}`], route).toMatchObject({ g: card.gate, gn: 1, turn: card.turn, inc: card.inc });
+  }
+  const records = new Records(() => [], () => new Set<string>(), () => []);
+  const e: Entry = { k: 'hx-' + 'c'.repeat(24), kind: 'decision', h: H, r: 'global', s: 'ses_1', c: K1, ct: 'c1', at: 8 };
+  for (const [i, state] of (['settled', 'superseded', 'dismissed', 'committed', 'refused', 'admitted'] as const).entries()) {
+    const k = `hx-${String(i).repeat(24)}`;
+    const row = { state, reason: 'hook', command: 'cmd_1', turn: 'turn_2', how: 'next_step' } as const;
+    expect(await records.remember(acct, { ...e, k }, row), state).toBe(true);
+    expect(partitioned('hub_ai_journal_v1', { scope: 'account' }).readTri(), state).toMatchObject({ s: 'ok', v: { [ID]: { results: { [k]: row } } } });
+  }
 });
 
 test('write-ahead records: a spoken message whose fate is unknown is kept, and leaves the disk when the account ends', async () => {

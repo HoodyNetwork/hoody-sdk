@@ -6,35 +6,35 @@
 ▌Email               3 │     Forwarding          │ ── Sharing ────────────────────────────────────────────────────────
  Domains               │     Webhooks            │
  Board                 │     Senders             │ Realms
- Demo                  │     Usage               │ ───────────────────────────────────────────────────────────────────
- Vault                 │                         │
-                       │   Inboxes               │ Personal                        [■ on ]
-On atlas ▾             │   Aada@hoody.email2     │
- Programs              │   Awork@ada.hoody.ema…  │ Acme client                     [□ off]
- Schedules             │   Oorders@hoodymail.t…  │
- Scripts               │                         │ Lab                             [□ off]
- Logs                  │                         │
- Tunnels               │                         │ Where this mailbox shows. With none ticked, it shows only when you
- Notes                 │                         │ use your whole account.
- AI                    │                         │
- VMs                   │                         │ Project                                       [› Manage people] [⋯]
-                       │                         │ Shared with                                         Acme storefront
-                       │                         │ ───────────────────────────────────────────────────────────────────
+ Demo                  │     Usage               │ Where this mailbox shows. With all of them off, it shows only under
+ Vault                 │                         │ All realms.
+                       │   Inboxes               │
+On atlas ▾             │   A ada@hoody.email  2  │ ───────────────────────────────────────────────────────────────────
+ Programs              │   A work@ada.hoody.… 1  │
+ Schedules             │   O orders@hoodymail.…  │ Personal                                                   [■ on ]
+ Scripts               │                         │
+ Logs                  │                         │ Acme client                                                [□ off]
+ Tunnels               │                         │
+ Notes                 │                         │ Lab                                                        [□ off]
+ AI    Waiting for you │                         │
+ VMs                   │                         │
+                       │                         │ Project                                       [› Manage people] [⋯]
+                       │                         │ Shared with  Acme storefront
                        │                         │
                        │                         │
                        │                         │ People with access
-                       │                         │ golden-gazelle                                       ● Full control█
-Account                │                         │ ───────────────────────────────────────────────────────────────────█
- Plans & Billing       │                         │ rapid-raven                                               ● Work on█
- Referrals             │                         │ ───────────────────────────────────────────────────────────────────█
- Keys and tokens       │                         │ proud-koala                                                   ● See█
- API                   │                         │ ───────────────────────────────────────────────────────────────────█
- Notifications      26 │                         │                                                                    █
- Account               │                         │                                                                    █
-                       │                         │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─▀
- + Rent servers        │                         │ Storage                                   █░░░░░░░░░ 174 MB of 2 GB
- Guide                 │                         │ ───────────────────────────────────────────────────────────────────
- Support             2 │                         │ Keep email for
-                       │                         │ │ No limit ▾
-hub.example.test       │                         │ Trash is emptied after
+                       │                         │ golden-gazelle  ● Full control                                     ▄
+Account                │                         │ rapid-raven     ● Work on                                          █
+ Plans & Billing       │                         │ proud-koala     ● See                                              █
+ Referrals             │                         │                                                                    █
+ Keys and tokens       │                         │                                                                    █
+ API                   │                         │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─█
+ Notifications      26 │                         │ Storage  █░░░░░░░░░ 174 MB of 2 GB                                 █
+ Account               │                         │ Keep email for                                                     █
+                       │                         │ │ No limit ▾                                                       █
+ + Rent servers        │                         │ Trash is emptied after                                             ▀
+ Guide                 │                         │ │ 30 days ▾
+ Support             2 │                         │
+                       │                         │ Exports
+hub.example.test       │                         │ Export of Oct 23, 2026, 5:00 AM ✓ Ready       [↓ Download] [Remove]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,6 +3,7 @@
 // kit/entries.closure.test.ts passes with it; its list there is the membership. Pages import it as '@kit/pure'.
 export { makeT } from './strings';
 export { hubDir, hubLocale } from './lang';
+export { cityAndCountry } from './purchase/placeWords';
 export { bytesToGb, bytesToMemoryGb, countryFlag, formatDate, formatDateTime, formatMemory, formatNumber, formatPercent, formatRelative, formatStorage, formatTime } from './format';
 export { matchesSearch } from './data/DataTableViewLogic';
 export { codeLangOfPath } from './data/codeLang';

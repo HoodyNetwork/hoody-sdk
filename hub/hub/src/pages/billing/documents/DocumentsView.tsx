@@ -7,11 +7,11 @@
 // revision reads.
 // A change whose answer was lost (a save, an invoice made, a replacement) stays on the view as a band: Check again only
 // reads, and only a read that proves it, or the warned Stop tracking of exactly that send, ends it.
-import { Button, ConfirmDialog, DataTable, Facts, HeldBand, RowNote, createColumnHelper, formatDate, useDataView, useDrawerParam, useSearch, useSearchParam, useStrings, type RowActionEntry } from '@kit';
+import { AnatomySection, Band as KitBand, Button, ConfirmDialog, DataTable, Facts, HeldBand, RowNote, createColumnHelper, formatDate, useDataView, useDrawerParam, useSearch, useSearchParam, useStrings, type RowActionEntry } from '@kit';
 import type { HeldRow } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import strings from '../strings.en.json';
-import { Band, Section } from '../parts/Bits';
+import { Band } from '../parts/Bits';
 import { dayOf, kindWord, statusWord, useDocColumns } from './columns';
 import { DocumentDrawer, buyerFacts } from './DocumentDrawer';
 import { ProfileDrawer, countryLabel } from './ProfileDrawer';
@@ -125,23 +125,21 @@ function ProfileSection({ t, profile, denied, off, stale, onEdit }: { t: T; prof
     if (r.outcome !== 'done' && r.outcome !== 'pending' && !r.cancelled) setFailed(refusalOf(r));
   };
   return (
-    <Section
+    <AnatomySection
       id="billing-details"
       title={t('doc.profile.title')}
       description={t('doc.profile.desc')}
       actions={
-        v ? (
-          <>
-            <Button size="sm" variant={p ? 'secondary' : 'primary'} icon={p ? 'pen' : 'plus'} isDisabled={off !== undefined} disabledReason={off} onPress={onEdit}>
-              {t(p ? 'doc.profile.edit' : 'doc.profile.add')}
-            </Button>
-            {p ? (
-              <Button size="sm" variant="ghost" tone="danger" isDisabled={clearOff !== undefined} disabledReason={clearOff} onPress={() => { setFailed(null); setMovedOpen(false); setClearing(seenOf(v)); }}>
-                {t('doc.profile.clear')}
-              </Button>
-            ) : null}
-          </>
-        ) : undefined
+        !v
+          ? undefined
+          : p
+            ? {
+                secondary: [
+                  { id: 'edit', label: t('doc.profile.edit'), icon: 'pen', opens: 'dialog', disabledReason: off, onPress: onEdit },
+                  { id: 'clear', label: t('doc.profile.clear'), tone: 'danger', opens: 'dialog', disabledReason: clearOff, onPress: () => { setFailed(null); setMovedOpen(false); setClearing(seenOf(v)); } },
+                ],
+              }
+            : { primary: { id: 'add', label: t('doc.profile.add'), icon: 'plus', opens: 'dialog', disabledReason: off, onPress: onEdit } }
       }
     >
       {profile.isPending ? (
@@ -185,7 +183,7 @@ function ProfileSection({ t, profile, denied, off, stale, onEdit }: { t: T; prof
           onConfirm={() => void clear(clearing)}
         />
       ) : null}
-    </Section>
+    </AnatomySection>
   );
 }
 
@@ -289,14 +287,23 @@ function DocumentsSection({ t, onOpenDoc }: { t: T; onOpenDoc: (id: string) => v
     },
   ];
   return (
-    <Section id="documents" title={t('doc.list.title')} description={t('doc.list.desc')}>
-      {dl ? (
-        <Band tone="warn" /* noDetails: a body that is not a PDF is no failed request; every other failure passes its error */ error={dl.code === 'NOT_A_PDF' ? undefined : dl.error} actions={<Button size="sm" variant="secondary" onPress={() => open(dl.id)}>{t('doc.open')}</Button>}>
-          {kitSpeaks(dl.code) && dl.code !== 'INSUFFICIENT_PERMISSIONS' && dl.code !== 'FORBIDDEN'
-            ? undefined
-            : t(dl.code === 'INVOICE_SUPERSEDED' ? 'doc.pdf.superseded' : dl.code === 'DOCUMENT_RENDER_UNAVAILABLE' ? 'doc.pdf.unavailable' : dl.code === 'INSUFFICIENT_PERMISSIONS' || dl.code === 'FORBIDDEN' ? 'doc.pdf.denied' : 'doc.pdf.failed')}
-        </Band>
-      ) : null}
+    <AnatomySection
+      id="documents"
+      title={t('doc.list.title')}
+      description={t('doc.list.desc')}
+      flush
+      // The table draws its own loading, empty and failed states.
+      state={{ kind: 'ready' }}
+      notices={
+        dl ? (
+          <KitBand tone="warn" /* noDetails: a body that is not a PDF is no failed request; every other failure passes its error */ error={dl.code === 'NOT_A_PDF' ? undefined : dl.error} actions={<Button size="sm" variant="secondary" onPress={() => open(dl.id)}>{t('doc.open')}</Button>}>
+            {kitSpeaks(dl.code) && dl.code !== 'INSUFFICIENT_PERMISSIONS' && dl.code !== 'FORBIDDEN'
+              ? undefined
+              : t(dl.code === 'INVOICE_SUPERSEDED' ? 'doc.pdf.superseded' : dl.code === 'DOCUMENT_RENDER_UNAVAILABLE' ? 'doc.pdf.unavailable' : dl.code === 'INSUFFICIENT_PERMISSIONS' || dl.code === 'FORBIDDEN' ? 'doc.pdf.denied' : 'doc.pdf.failed')}
+          </KitBand>
+        ) : undefined
+      }
+    >
       <DataTable<DocSummary>
         label={t('doc.list.title')}
         view={view}
@@ -312,7 +319,7 @@ function DocumentsSection({ t, onOpenDoc }: { t: T; onOpenDoc: (id: string) => v
         noMatch={t('doc.noMatch')}
         emptySpec={{ icon: 'file', title: t('doc.empty.title'), body: t('doc.empty.body') }}
       />
-    </Section>
+    </AnatomySection>
   );
 }
 
@@ -368,12 +375,20 @@ function PurchasesSection({ t, view, denied, loading, off, onOpenDoc }: { t: T; 
     { id: 'create', label: t('doc.gen.action'), inline: true, isDisabled: why(r) !== undefined, disabledReason: why(r), onAction: () => { setRefused(null); if (view) setAsking({ p: r, seen: seenOf(view) }); } },
   ];
   return (
-    <Section id="past-purchases" title={t('doc.buy.title')} description={t('doc.buy.desc')}>
-      {refused ? (
-        <Band tone="warn" /* noDetails: details that moved while the dialog asked carry no error; a refused send passes its own */ error={refused.error}>
-          {kitSpeaks(refused.code) ? undefined : t(refused.code === 'BILLING_PROFILE_CHANGED' || refused.code === 'BILLING_PROFILE_REQUIRED' ? 'doc.gen.changed' : refused.code === 'INVOICE_NOT_ELIGIBLE' ? 'doc.gen.notEligible' : 'doc.gen.failed')}
-        </Band>
-      ) : null}
+    <AnatomySection
+      id="past-purchases"
+      title={t('doc.buy.title')}
+      description={t('doc.buy.desc')}
+      flush
+      state={{ kind: 'ready' }}
+      notices={
+        refused ? (
+          <KitBand tone="warn" /* noDetails: details that moved while the dialog asked carry no error; a refused send passes its own */ error={refused.error}>
+            {kitSpeaks(refused.code) ? undefined : t(refused.code === 'BILLING_PROFILE_CHANGED' || refused.code === 'BILLING_PROFILE_REQUIRED' ? 'doc.gen.changed' : refused.code === 'INVOICE_NOT_ELIGIBLE' ? 'doc.gen.notEligible' : 'doc.gen.failed')}
+          </KitBand>
+        ) : undefined
+      }
+    >
       <DataTable<Purchase>
         label={t('doc.buy.title')}
         view={table}
@@ -411,6 +426,6 @@ function PurchasesSection({ t, view, denied, loading, off, onOpenDoc }: { t: T; 
           />
         </ConfirmDialog>
       ) : null}
-    </Section>
+    </AnatomySection>
   );
 }

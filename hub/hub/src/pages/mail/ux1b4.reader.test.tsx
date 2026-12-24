@@ -30,10 +30,16 @@ const pause = (ms: number) => new Promise((res) => setTimeout(res, ms));
 // The open email's header, found by its Reply button, or by its subject: the person's own mail (from one of their
 // addresses) has no Reply once their addresses are read.
 async function readerMenu(user: ReturnType<typeof userEvent.setup>, subject?: string): Promise<void> {
-  const inHeader = subject !== undefined
-    ? await screen.findByRole('heading', { name: subject }, WAIT)
-    : await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-  await user.click(within(inHeader.closest('header')!).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+  if (subject !== undefined) await screen.findByRole('heading', { name: subject }, WAIT);
+  // The pane's own header: the nearest one outside the conversation (each email has its own inside it). Its menu shows
+  // once the open email is read.
+  const more = await waitFor(async () => {
+    const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
+    let head: Element | undefined;
+    for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
+    return within(head as HTMLElement).getAllByRole('button', { name: /more|actions|⋯/i })[0]!;
+  }, WAIT);
+  await user.click(more);
 }
 async function footerButton(name: string): Promise<HTMLElement> {
   return (await screen.findAllByRole('button', { name }, WAIT)).at(-1)!;
@@ -93,11 +99,13 @@ describe('a conversation\'s Move to Inbox', () => {
     return r;
   }
   const toInbox = (q: { body?: unknown }) => (q.body as { folder?: string } | undefined)?.folder === 'inbox';
+  /** The way out's button, which counts the two emails it takes. */
+  const toInboxBoth = strings['reader.toInboxMany_other'].replace('{{count}}', '2');
 
   it('the write limit stops it: no more writes, the rest counts as not moved, try again in a minute', async () => {
     let tries = 0;
     await archived([reply(routes.messageSet, () => answers.refused(429, 'RATE_LIMITED'), { when: (q) => toInbox(q) && ++tries > 0 })]);
-    await userEvent.click(await footerButton(strings['reader.toInbox']));
+    await userEvent.click(await footerButton(toInboxBoth));
     await waitFor(() => expect(log.toasts.some((x) => x.body !== undefined)).toBe(true), WAIT);
     const toast = log.toasts.find((x) => x.body !== undefined)!;
     expect(toast.title).toBe(strings['bulk.partial_other'].replace('{{count}}', '2').replace('{{total}}', '2'));
@@ -109,7 +117,7 @@ describe('a conversation\'s Move to Inbox', () => {
   it('an answer that never came after one email moved: no count toasted beside its own toast', async () => {
     let n = 0;
     await archived([reply(routes.messageSet, () => answers.pending5xx(), { when: (q) => toInbox(q) && ++n === 2 })]);
-    await userEvent.click(await footerButton(strings['reader.toInbox']));
+    await userEvent.click(await footerButton(toInboxBoth));
     await waitFor(() => expect(n).toBe(2), WAIT);
     await pause(400);
     expect((await msg(MB_MAIN, 'm0002'))?.folder).toBe('inbox');

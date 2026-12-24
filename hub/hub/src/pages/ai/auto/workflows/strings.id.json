@@ -48,7 +48,7 @@
   "wf.answerTogether": "{{list}} secara bersamaan",
   "wf.originTip.yours": "Disimpan di komputer ini oleh Anda atau agen.",
   "wf.originTip.project": "Berasal dari file .hoody di folder.",
-  "wf.originTip.system": "Disertakan bersama agen. Anda dapat menyembunyikannya, tetapi tidak dapat menghapusnya.",
+  "wf.originTip.system": "Bawaan agen. Anda dapat menyembunyikannya, tetapi tidak dapat menghapusnya.",
   "wf.originTip.customized": "Alur kerja bawaan yang Anda ubah. Reset mengembalikan versi bawaan.",
   "wf.hidden": "Tersembunyi",
   "wf.hiddenTip": "Agen tidak dapat melihat alur kerja ini. Anda masih dapat melihatnya.",

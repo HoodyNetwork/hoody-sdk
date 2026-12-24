@@ -1,0 +1,11 @@
+{
+  "output": "Keluaran",
+  "step": "Keluaran {{step}}",
+  "empty": "Kosong",
+  "none": "Tidak ada keluaran yang disimpan untuk eksekusi ini.",
+  "cut": "Hanya sebagian keluaran ini yang disimpan.",
+  "left": "Keluaran langkah ini tidak disimpan.",
+  "took": "Berlangsung {{time}}",
+  "needs": "Perlu tindakan Anda",
+  "needsTip": "Obrolannya menunggu jawaban Anda. Buka obrolan untuk menjawab."
+}

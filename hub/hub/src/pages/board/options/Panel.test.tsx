@@ -441,6 +441,35 @@ describe('display options of the catalogue', () => {
     expect(within(dialog()).queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
+  it.each([[false], [true]])('a display saved with printing: %j opens like any other: no notice, no Save, no Printing row', async (printing) => {
+    const saved = { readonly: true, printing };
+    const t = parseProgramTile({ project: 'p1a2b3', computer: 'c0ffee', program: 'display', session: 1, params: saved });
+    expect(t?.params).toEqual({ readonly: true });
+    expect(t?.dropped).toBeUndefined();
+    render(<Host program="display" params={saved} dropped={t?.dropped} onSave={() => undefined} />);
+    expect(within(dialog()).queryByText('Some saved options no longer apply and will be removed when you save.')).toBeNull();
+    expect(within(dialog()).queryByRole('button', { name: 'Save' })).toBeNull();
+    await open('Sharing');
+    expect(row('file_transfer')).not.toBeNull();
+    expect(row('printing')).toBeNull();
+  });
+
+  // Only the display's own printing goes without a word: another lost option, and printing on another program, do not.
+  it.each([
+    ['display', { readonly: true, printing: false, record: true }, { readonly: true }, ['record']],
+    ['terminal', { fontSize: 22, printing: false }, { fontSize: 22 }, ['printing']],
+  ] as const)('a %s saved with %j still says that saved options no longer apply', (program, saved, kept, dropped) => {
+    const t = parseProgramTile({ project: 'p1a2b3', computer: 'c0ffee', program, session: 1, params: saved });
+    expect(t?.params).toEqual(kept);
+    expect(t?.dropped).toEqual(dropped);
+    // from the load's note alone, and from the saved options themselves
+    for (const p of [{ params: t?.params, dropped: t?.dropped }, { params: saved }]) {
+      const { unmount } = render(<Host program={program} {...p} onSave={() => undefined} />);
+      expect(within(dialog()).getByText('Some saved options no longer apply and will be removed when you save.')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('no recording, retry or removed row is drawn in any section', async () => {
     render(<Host program="display" params={{ clipboard_poll: false }} onSave={() => undefined} />);
     await open('Advanced');

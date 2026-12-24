@@ -149,9 +149,16 @@ describe("share rights", () => {
     const full = leaves(templates.find((t) => t.name === "full_access")?.permissions);
     for (const o of [...SHARE_BASE, ...OFFERED]) expect(full, o).toContain(o);
     for (const o of SHARE_OFFER) for (const n of o.needs) expect([...SHARE_BASE, ...OFFERED], `${o.right} needs ${n}`).toContain(n);
-    for (const p of full)
+    // The sample answer does not have the newest right yet.
+    for (const p of [...full, "resources.addresses"])
       expect(SHARE_BASE.includes(p) || OFFERED.includes(p) || neverReason(p) !== null, `${p} is placed nowhere`).toBe(true);
     expect(new Set(OFFERED).size).toBe(OFFERED.length);
+  });
+
+  it("the right for addresses has a name in every language, so its path never shows", () => {
+    const files = Object.entries(import.meta.glob<Record<string, string>>("./strings.*.json", { eager: true, import: "default" }));
+    expect(files).toHaveLength(12);
+    for (const [file, words] of files) expect(words["right.resources.addresses"], file).toBeTruthy();
   });
 
   it("a right dropped from the catalogue after ticking is absent from the effective set and the body", () => {

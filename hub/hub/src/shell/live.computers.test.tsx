@@ -23,6 +23,8 @@ function Probe() {
       <p data-testid="place">{d.computers[0]?.location}</p>
       <p data-testid="selected">{d.computers.find((c) => c.id === d.computerId)?.location}</p>
       <p data-testid="count">{d.computers.length}</p>
+      <p data-testid="stands">{d.computers.map((c) => c.lifecycle).join(' ')}</p>
+      <p data-testid="states">{d.computers.map((c) => c.state).join(' ')}</p>
       <button onClick={() => d.retryComputers?.()}>retry</button>
     </div>
   );
@@ -48,6 +50,28 @@ describe('LiveShellData: is the computer list known', () => {
     bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [{ ...rows[0], server, server_name: server.name }] } }))] });
     mount();
     await waitFor(() => expect(screen.getByTestId('place').textContent).toBe('Denver · Bright Lynx'));
+  });
+
+  // The pages that need a running computer read this: "stopped" there says "Start it", which an expired one never can.
+  it('each row says how it stands: one being made is starting, one whose server ended is expired, not stopped', async () => {
+    // All three in the shown realm: a row of another realm is not listed.
+    const { realm_ids } = rows[0]!;
+    bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [
+      { ...rows[0], status: 'creating' }, { ...rows[1], realm_ids, status: 'stopped', server_expired: true }, { ...rows[2], realm_ids, status: 'stopped', server_expired: false },
+    ] } }))] });
+    mount();
+    await waitFor(() => expect(screen.getByTestId('stands').textContent).toBe('starting expired stopped'));
+  });
+
+  // The top bar, its menu and the phone's sheet draw this (kit ComputerStatePill). Without it they could only say
+  // running or stopped, from `running`.
+  it('each row carries the state every computer row shows: running, a server that ended, a status that says nothing clear', async () => {
+    const { realm_ids } = rows[0]!;
+    bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [
+      { ...rows[0], status: 'running' }, { ...rows[1], realm_ids, status: 'stopped', server_expired: true }, { ...rows[2], realm_ids, status: 'a-new-word' },
+    ] } }))] });
+    mount();
+    await waitFor(() => expect(screen.getByTestId('states').textContent).toBe('running expired unknown'));
   });
 
   it('switchers suppress the paid host when an older API sends no display field', async () => {

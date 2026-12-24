@@ -29,7 +29,7 @@ const say = (key: keyof typeof strings, vars: Record<string, string | number> = 
 const named = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 const lastButton = (scope: HTMLElement, name: string | RegExp) => within(scope).getAllByRole('button', { name }).at(-1)!;
 const AGREE = named(strings['buy.agree']);
-const BUY = 'Buy for $18.99';
+const BUY = /^Buy \S+ for \$18\.99$/;
 const NAME = 'ada-studio.com';
 const SEEN = '2026-12-09T10:00:00.000Z';
 
@@ -68,7 +68,7 @@ function seq(route: Parameters<typeof reply>[0], ...turns: (FixtureAnswer | (() 
 const openCheckout = async (rules: unknown[] = [], state?: string) => {
   const r = await renderPage(page, { path: `/domains/new?quote=${NAME}`, rules: rules as never, ...(state ? { state } : {}) });
   const dialog = await screen.findByRole('dialog', { name: `Buy ${NAME}` }, { timeout: 20000 });
-  await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+  await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
   return { r, dialog };
 };
 const sendAgain = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) => {
@@ -302,13 +302,13 @@ describe('a made purchase or renewal reads the prices kept for a minute again', 
     ];
     const r = await renderPage(page, { path: '/domains/new?quote=other-name.com', rules: rules as never });
     const other = await screen.findByRole('dialog', { name: 'Buy other-name.com' }, { timeout: 20000 });
-    await within(other).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(other).findByText('You pay now', undefined, { timeout: 20000 });
     // Find opens a link's name only when it mounts: through the list, then the link of the name bought.
     await r.router.navigate({ href: '/domains' } as never);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Buy other-name.com' })).toBeNull());
     await r.router.navigate({ href: `/domains/new?quote=${NAME}` } as never);
     const dialog = await screen.findByRole('dialog', { name: `Buy ${NAME}` }, { timeout: 20000 });
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     const user = userEvent.setup();
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
     await user.click(lastButton(dialog, BUY));
@@ -316,7 +316,7 @@ describe('a made purchase or renewal reads the prices kept for a minute again', 
     const before = quotes.filter((n) => n === 'other-name.com').length;
     await r.router.navigate({ href: '/domains/new?quote=other-name.com' } as never);
     const again = await screen.findByRole('dialog', { name: 'Buy other-name.com' }, { timeout: 20000 });
-    await within(again).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(again).findByText('You pay now', undefined, { timeout: 20000 });
     await waitFor(() => expect(quotes.filter((n) => n === 'other-name.com').length).toBeGreaterThan(before), { timeout: 10000 });
   }, 60000);
 
@@ -362,7 +362,9 @@ describe('a price whose read again failed is not sent', () => {
     await user.click(lastButton(dialog, BUY));
     await waitFor(() => expect(quotes).toBeGreaterThan(1));
     expect(await within(dialog).findByText(strings['buy.priceFailed'], undefined, { timeout: 10000 })).toBeTruthy();
-    await waitFor(() => expect(isOff(lastButton(dialog, BUY))).toBe(true));
+    // No price is known, so the button names none.
+    await waitFor(() => expect(isOff(lastButton(dialog, strings['buy.ctaNoPrice']))).toBe(true));
+    expect(within(dialog).queryByRole('button', { name: BUY })).toBeNull();
   });
 });
 

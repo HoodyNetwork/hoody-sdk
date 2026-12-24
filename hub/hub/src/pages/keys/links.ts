@@ -2,6 +2,8 @@
 export const links = {
   list: "/keys",
   ssh: "/keys/ssh",
+  /** The SSH key of one computer (core computerSel): the tab shows that computer first, whatever the top bar shows. */
+  sshOf: (sel: string) => `/keys/ssh?computer=${encodeURIComponent(sel)}`,
   shared: "/keys/shared",
   item: (handle: string) => `/keys?sel=${encodeURIComponent(handle)}`,
   /** The list searched for a key's name (a notice names a token by its name only): the person picks the key there. */

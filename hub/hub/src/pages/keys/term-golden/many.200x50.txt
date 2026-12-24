@@ -16,7 +16,7 @@ On atlas ▾             │    Name ↑                                        
  Logs                  │      Full · Agent sign-in · Can make keys
  Tunnels               │    S sdk-readonly                                                                        All realms                  Nov 20, 2026             ● Active                       ⋯
  Notes                 │      Read only
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │  Questions
                        │  ▸ Can I see a key's secret again?

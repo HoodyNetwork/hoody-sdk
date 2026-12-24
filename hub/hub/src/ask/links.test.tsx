@@ -3,27 +3,31 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { RouterProvider as Links } from 'react-aria-components';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from '../shell/context';
 import { PagesProvider } from '../shell/pageLinks';
 import { NoComputer, PickComputer } from './AskPanel';
-import { useToPage, type AskPage } from './links';
+import { openAskDock, useAskDock } from '@kit/ask';
+import { ToPageButton, useToPage, type AskPage } from './links';
 
 vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), useSetupState: () => ({ data: { kind: 'empty' } }) }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const shell = (o: Partial<ShellData> = {}): ShellData => ({ realms: [], realmId: 'r1', computers: [], ...o });
 
-async function mount(el: ReactElement, pages: PageManifest[] | null, data: ShellData = shell()) {
+async function mount(el: ReactElement, pages: PageManifest[] | null, data: ShellData = shell(), from = '/home') {
   const inner = <ShellDataProvider value={data}>{el}</ShellDataProvider>;
-  const Component = () => (pages ? <PagesProvider pages={pages}>{inner}</PagesProvider> : inner);
-  const router = createRouter({ routeTree: createRootRoute({ component: Component }), history: createMemoryHistory({ initialEntries: ['/home'] }) });
+  // A pressed link goes through the router, as app/pageRouter.tsx wires it.
+  const Component = (): ReactElement => <Links navigate={(href) => { void router.navigate({ href } as never); }}>{pages ? <PagesProvider pages={pages}>{inner}</PagesProvider> : inner}</Links>;
+  const router = createRouter({ routeTree: createRootRoute({ component: Component }), history: createMemoryHistory({ initialEntries: [from] }) });
   await act(async () => {
     render(<RouterProvider router={router} />);
     await router.load();
   });
+  return router;
 }
 
 function To({ page, path }: { page: AskPage; path: string }) {
@@ -48,6 +52,64 @@ describe('Ask links to other pages', () => {
   it('a path outside the page goes to the page itself', async () => {
     await mount(<To page="guide" path="/elsewhere#x" />, [pg('guide')]);
     expect(screen.getByRole('link', { name: 'Go there' }).getAttribute('href')).toBe('/guide');
+  });
+});
+
+describe('a page button inside the dock (ToPageButton)', () => {
+  const Dock = () => <><p data-testid="dock">{useAskDock().isOpen ? 'open' : 'closed'}</p><ToPageButton page="ai" path="/ai/rules" label="Open Hooks" /></>;
+  const dock = () => screen.getByTestId('dock').textContent;
+  const press = async () => {
+    act(() => { openAskDock(); });
+    const router = await mount(<Dock />, [pg('ai')]);
+    expect(dock()).toBe('open');
+    await act(async () => { fireEvent.click(screen.getByRole('link', { name: 'Open Hooks' })); });
+    return router;
+  };
+  const phone = () => {
+    const plain = window.matchMedia;
+    vi.stubGlobal('matchMedia', vi.fn((q: string) => ({ ...plain(q), addEventListener: () => {}, removeEventListener: () => {}, matches: q === '(width < 768px)' })));
+  };
+  /** A page with unsaved work under the dock: `answer(true)` keeps the person there, `answer(false)` lets them go. */
+  const pressHeld = async () => {
+    act(() => { openAskDock(); });
+    const router = await mount(<Dock />, [pg('ai')]);
+    let answer: (stay: boolean) => void = () => undefined;
+    router.history.block({ blockerFn: () => new Promise<boolean>((res) => { answer = res; }) });
+    await act(async () => { fireEvent.click(screen.getByRole('link', { name: 'Open Hooks' })); });
+    return { router, answer: (stay: boolean) => act(async () => { answer(stay); }) };
+  };
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('on a phone, where the dock covers the page, it closes with the page change: the page it opens shows', async () => {
+    phone();
+    const router = await press();
+    expect(router.history.location.pathname).toBe('/ai/rules');
+    expect(dock()).toBe('closed');
+  });
+  it('on a phone, over a page that asks before it is left: open until the answer, and still open when the person stays', async () => {
+    phone();
+    const { router, answer } = await pressHeld();
+    expect(dock()).toBe('open');
+    await answer(true);
+    expect(router.history.location.pathname).toBe('/home');
+    expect(dock()).toBe('open');
+  });
+  it('on a phone, over a page that asks before it is left: closed once the person goes on', async () => {
+    phone();
+    const { router, answer } = await pressHeld();
+    await answer(false);
+    await vi.waitFor(() => expect(router.history.location.pathname).toBe('/ai/rules'));
+    expect(dock()).toBe('closed');
+  });
+  it('on a phone, when the page behind the dock is already the one it opens: it closes at once', async () => {
+    phone();
+    act(() => { openAskDock(); });
+    await mount(<Dock />, [pg('ai')], shell(), '/ai/rules');
+    await act(async () => { fireEvent.click(screen.getByRole('link', { name: 'Open Hooks' })); });
+    expect(dock()).toBe('closed');
+  });
+  it('beside the page it stays open', async () => {
+    await press();
+    expect(dock()).toBe('open');
   });
 });
 

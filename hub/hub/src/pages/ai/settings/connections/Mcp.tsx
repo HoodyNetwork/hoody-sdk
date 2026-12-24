@@ -7,9 +7,9 @@
 // from every layer: any of them changing closes the confirm, and nothing is sent. A lost answer is "may have gone through" with Check again (reads only) and
 // Stop tracking, never a resend. env and header VALUES are never shown: the agent sends names only. An import
 // (McpImport.tsx) is previewed first and sent as previewed, checked like any change.
-import { useCurrentComputer, type Target } from '@core';
+import { onBump, useCurrentComputer, type Target } from '@core';
 import {
-  ActionBar, Band, Button, Checkbox, CodeBlock, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, Facts, OutcomeBanner,
+  ActionBar, Band, Button, Checkbox, CodeBlock, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, Facts, LeaveGuard, OutcomeBanner,
   RadioGroup, Row, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusPill, TextField, useDataView, useStopQuestion, useStrings, useWipeOn, Widget, type RowActionEntry,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -243,11 +243,15 @@ export function keptAfterWipe(k: Kept): Kept | null {
   return k.draft && holdsValues(k.draft) ? { ...k, draft: withoutValues(k.draft) } : k;
 }
 
+/** What the form held when Next opened its confirm: a cancelled confirm opens the form on it again. */
+interface Back { draft: Draft; scope: McpScope }
+
 // Every dialog keeps the layer hashes as the person saw them when it opened (what its change is checked against).
 type Dlg =
-  | { kind: 'add'; layers: Layers; start: Kept | null }
-  | { kind: 'edit'; row: McpServer; layers: Layers; start: Kept | null }
-  | { kind: 'confirm'; draft: Draft; orig: McpServer | null; scope: McpScope; layers: Layers }
+  | { kind: 'add'; layers: Layers; start: Kept | null; back?: Back }
+  | { kind: 'edit'; row: McpServer; layers: Layers; start: Kept | null; back?: Back }
+  // `start`: the form's, so a cancelled confirm goes back to the same form.
+  | { kind: 'confirm'; draft: Draft; orig: McpServer | null; scope: McpScope; layers: Layers; start: Kept | null }
   | { kind: 'on'; row: McpServer; layers: Layers }
   | { kind: 'remove'; row: McpServer; layers: Layers }
   | { kind: 'compare'; kept: Kept }
@@ -257,6 +261,14 @@ type Dlg =
   // An import's confirm keeps the layers and the effective entries of the previewed names, as the person saw them when it opened.
   | { kind: 'importConfirm'; r: ImportReview; layers: Layers; seen: Seen[] }
   | null;
+
+/** Where a cancelled confirm goes: back to its form, or its paste, with everything typed; any other dialog closes. */
+function backFrom(c: Dlg): Dlg {
+  if (c?.kind === 'importConfirm') return { kind: 'import', start: { doc: c.r.doc, scope: c.r.scope, replace: c.r.replace } };
+  if (c?.kind !== 'confirm') return null;
+  const form = { layers: c.layers, start: c.start, back: { draft: c.draft, scope: c.scope } };
+  return c.orig ? { kind: 'edit', row: c.orig, ...form } : { kind: 'add', ...form };
+}
 
 interface ListingProps {
   computer: string;
@@ -295,14 +307,21 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
   useWipeOn(() => {
     wipes.current += 1;
     if (dlg?.kind === 'importConfirm') setDlg(null);
+    if (dlg?.kind === 'import' && dlg.start) setDlg({ kind: 'import', start: null });
     if (dlg?.kind === 'confirm' && holdsValues(dlg.draft)) setDlg(null);
-    if ((dlg?.kind === 'add' || dlg?.kind === 'edit') && dlg.start?.draft && holdsValues(dlg.start.draft)) setDlg({ ...dlg, start: { ...dlg.start, draft: withoutValues(dlg.start.draft) } });
+    else if (dlg?.kind === 'confirm' && dlg.start) setDlg({ ...dlg, start: keptAfterWipe(dlg.start) });
+    if (dlg?.kind === 'add' || dlg?.kind === 'edit') {
+      const back = dlg.back ? { back: { ...dlg.back, draft: withoutValues(dlg.back.draft) } } : {};
+      if ((dlg.start?.draft && holdsValues(dlg.start.draft)) || (dlg.back && holdsValues(dlg.back.draft))) setDlg({ ...dlg, start: dlg.start && keptAfterWipe(dlg.start), ...back });
+    }
     if (dlg?.kind === 'compare' && dlg.kept.draft && holdsValues(dlg.kept.draft)) setDlg({ kind: 'compare', kept: { ...dlg.kept, draft: withoutValues(dlg.kept.draft) } });
     if (kept?.imp) {
       setKept(null);
       setRes(null);
     } else if (kept?.draft && holdsValues(kept.draft)) setKept({ ...kept, draft: withoutValues(kept.draft) });
   });
+  // The context ended: every dialog goes, a confirm too (its own close alone would go back to its form).
+  useEffect(() => onBump((reason) => { if (reason !== 'late') setDlg(null); }), []);
   const hashOf = (scope: McpScope | null): string | null => (scope && list ? list.files[scope]?.hash ?? null : null);
   const [busyReconnect, setBusyReconnect] = useState(false);
   // A confirm is bound to the entry as the person reviewed it: when a newer list is incomplete,
@@ -513,21 +532,29 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
           t={t}
           orig={dlg.kind === 'edit' ? dlg.row : null}
           start={dlg.start?.draft ?? null}
-          startScope={dlg.start?.scope ?? null}
+          startScope={dlg.back?.scope ?? dlg.start?.scope ?? null}
+          back={dlg.back?.draft ?? null}
           now={dlg.start ? (dlg.kind === 'edit' ? nowOf(dlg.row.name) : null) : null}
           taken={list ? [...list.servers.map((s) => s.name), ...list.unreadable.filter((n): n is string => n !== null)] : []}
           paused={list === null}
           addScopes={addScopes}
           folderPlace={folderPlace}
           onClose={() => setDlg(null)}
-          onNext={(draft, scope) => setDlg({ kind: 'confirm', draft, orig: dlg.kind === 'edit' ? dlg.row : null, scope, layers: dlg.layers })}
+          onNext={(draft, scope) => setDlg({ kind: 'confirm', draft, orig: dlg.kind === 'edit' ? dlg.row : null, scope, layers: dlg.layers, start: dlg.start })}
         />
       )}
+      {/* Back, or a link, over a confirm that stands on something typed goes back to the form (or the paste) as its Cancel
+          does, never past it: the form then asks. */}
+      <LeaveGuard
+        active={dlg?.kind === 'importConfirm' || (dlg?.kind === 'confirm' && typedIn(dlg.draft) !== typedIn(startOf(dlg.start?.draft, dlg.orig)))}
+        onBlock={(_leave, stay) => { stay(); setDlg(backFrom); }}
+      />
       {/* A confirm is not shown while a replaced session's list is read: it stays open in state and the new list judges it. */}
       {dlg?.kind === 'confirm' && list && (
         <ConfirmEffect
           isOpen
-          onOpenChange={(o) => { if (!o) setDlg(null); }}
+          // Cancel goes back to the form with everything typed, never past it.
+          onOpenChange={(o) => { if (!o) setDlg(backFrom); }}
           title={dlg.orig ? t('save.title.edit', { name: dlg.orig.name }) : t('save.title.add', { name: dlg.draft.name })}
           effects={saveEffects(dlg.draft, dlg.orig, dlg.scope, computer, folderPlace, t)}
           note={t('save.note')}
@@ -575,7 +602,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
       {dlg?.kind === 'importConfirm' && list && (
         <ConfirmEffect
           isOpen
-          onOpenChange={(o) => { if (!o) setDlg(null); }}
+          onOpenChange={(o) => { if (!o) setDlg(backFrom); }}
           title={t('imp.confirm.title', { count: dlg.r.preview.servers.length })}
           effects={importEffects(dlg.r, computer, scopeText(dlg.r.scope, t, !folderPlace), t)}
           confirmLabel={t('imp.confirm')}
@@ -698,6 +725,8 @@ interface DialogProps {
   /** A draft kept after a conflict, to start from, and the layer it was for. */
   start: Draft | null;
   startScope: McpScope | null;
+  /** The draft a cancelled confirm goes back with. */
+  back: Draft | null;
   /** The entry as the latest list shows it (Compare). */
   now: McpServer | null;
   taken: readonly string[];
@@ -709,13 +738,38 @@ interface DialogProps {
   onNext: (draft: Draft, scope: McpScope) => void;
 }
 
-function ServerDialog({ computer, t, orig, start, startScope, now, taken, paused, addScopes, folderPlace, onClose, onNext }: DialogProps) {
-  const [d, setD] = useState<Draft>(() => start ?? (orig ? draftOf(orig) : emptyDraft()));
+/** Each added value has its own number, so one replaced under the same name counts as a change without its text being read,
+ *  compared or kept: the map holds the row itself, weakly. */
+const entries = new WeakMap<CredRow, number>();
+let lastEntry = 0;
+const entryOf = (row: CredRow): number => {
+  const had = entries.get(row);
+  if (had !== undefined) return had;
+  entries.set(row, ++lastEntry);
+  return lastEntry;
+};
+/** What a draft holds in words (never a typed value): the fields whose text a close would lose. A saved value marked for
+ *  removal is one press, not typed text. */
+const typedIn = (d: Draft): string => {
+  const names = (rows: readonly CredRow[]) => rows.filter((c) => c.kind === 'set').map((c) => [c.name, entryOf(c)]);
+  return JSON.stringify([d.name, d.command, d.args, d.url, d.toolNames, names(d.env), names(d.headers)]);
+};
+/** What the form opens on: a draft kept after a conflict, the saved server, or nothing. */
+const startOf = (start: Draft | null | undefined, orig: McpServer | null): Draft => start ?? (orig ? draftOf(orig) : emptyDraft());
+
+function ServerDialog({ computer, t, orig, start, startScope, back, now, taken, paused, addScopes, folderPlace, onClose, onNext }: DialogProps) {
+  const [d, setD] = useState<Draft>(() => back ?? startOf(start, orig));
+  // The words the form opened on. A draft kept after a conflict stays with the page (Compare opens it again); one a confirm
+  // came back with is held here only, so it counts as typed.
+  const [opened] = useState(() => typedIn(startOf(start, orig)));
   // A reopened draft keeps the layer it was for (Compare never changes it), before the entry's own.
   const [scope, setScope] = useState<McpScope>(startScope ?? orig?.scope ?? addScopes[0] ?? 'user');
   const [touched, setTouched] = useState(false);
   const [newName, setNewName] = useState('');
   const [newValue, setNewValue] = useState('');
+  // A name or value still in its field, not added: Next waits for it (it would be left out of the change without a word).
+  const unadded = newName.trim() !== '' || newValue !== '';
+  const [asked, setAsked] = useState(false);
   // A wipe (page hide, lock, the context ending) drops every typed value: the one being typed and those already staged.
   useWipeOn(() => {
     setNewValue('');
@@ -750,11 +804,13 @@ function ServerDialog({ computer, t, orig, start, startScope, now, taken, paused
       title={orig ? t('dlg.editTitle', { name: orig.name }) : t('dlg.addTitle')}
       size="lg"
       primaryLabel={t('dlg.next')}
+      dirty={typedIn(d) !== opened || newName !== '' || newValue !== ''}
       primaryDisabled={(touched && (problem !== null || toolsP !== null)) || paused}
       onPrimary={() => {
         if (paused) return;
         setTouched(true);
-        if (problem !== null || toolsP !== null) return;
+        setAsked(unadded);
+        if (problem !== null || toolsP !== null || unadded) return;
         onNext(d, scope);
       }}
     >
@@ -813,6 +869,7 @@ function ServerDialog({ computer, t, orig, start, startScope, now, taken, paused
             <TextField label={t('dlg.newValue')} value={newValue} type="password" autoComplete="off" onChange={setNewValue} />
             <Button size="sm" variant="secondary" onPress={addCred} isDisabled={newName.trim() === ''}>{t('dlg.addValue')}</Button>
           </Row>
+          {asked && unadded && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{t('problem.unadded')}</Band>}
           {clearsAny(cleared) && (
             <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{[t('dlg.repoint'), ...clearedLines(cleared, t)].join(' ')}</Band>
           )}

@@ -26,6 +26,7 @@ const ROWS: Row[] = [
 function Mail({ dialog = false, pageTakesEsc = false }: { dialog?: boolean; pageTakesEsc?: boolean }) {
   const [sel, setSel] = useState<Set<string>>(() => new Set());
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a stand-in for a page that takes Escape itself
     <div onKeyDown={(e) => { if (pageTakesEsc && e.key === 'Escape') e.preventDefault(); }}>
       <output data-testid="sel">{[...sel].sort().join(',')}</output>
       <input aria-label="Search mail" />

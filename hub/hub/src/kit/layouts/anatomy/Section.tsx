@@ -126,6 +126,7 @@ export function AnatomySection({ id, title, count, description, promise, info, a
       id={id}
       aria-labelledby={titleId}
       className={cx(inDrawer ? lay.drawerSection : lay.panel, tone === 'danger' && lay.panelDanger, s.section)}
+      data-acts=""
       data-hub-section=""
       data-hub-state={state?.kind ?? 'ready'}
     >
@@ -137,7 +138,8 @@ export function AnatomySection({ id, title, count, description, promise, info, a
           </div>
         )}
         {!bareHead && (
-        <header className={cx(inDrawer ? lay.drawerHead : lay.panelHead, headingStyle === 'feature' && s.featureHead, headingStyle === 'group' && s.groupBand, headless && s.headless)}>
+        // In a panel (a side panel, a settings drawer) sections are parts of one surface: see .partHead.
+        <header className={cx(inDrawer ? lay.drawerHead : lay.panelHead, inDrawer && !headingStyle && s.partHead, headingStyle === 'feature' && s.featureHead, headingStyle === 'group' && s.groupBand, headless && s.headless)}>
           <div className={lay.panelTitles}>
             <div className={s.titleLine}>
               <Heading id={titleId}>{title}</Heading>
@@ -155,7 +157,7 @@ export function AnatomySection({ id, title, count, description, promise, info, a
           {actions && <ActionBar label={title} {...actions} primary={primary} withoutPrimary={moved} />}
         </header>
         )}
-        <div className={cx(inDrawer ? lay.drawerBody : lay.panelBody, flush && lay.flush, s.body)} data-flush={flush ? '' : undefined}>
+        <div className={cx(inDrawer ? lay.drawerBody : lay.panelBody, flush && lay.flush, s.body)} data-parts="" data-flush={flush ? '' : undefined}>
           {notices && <div className={s.notices}>{notices}</div>}
           {promise && <p className={cx(s.promise, flush && s.inset)}>{promise}</p>}
           <HeadingLevel>
@@ -172,19 +174,36 @@ export function AnatomySection({ id, title, count, description, promise, info, a
   );
 }
 
-/** A flat block inside a Section: a title, one description, and body leaves; it never nests another SubSection. */
+/**
+ * A flat block inside a Section: a title, one description, and body leaves; it never nests another SubSection.
+ *
+ * How a card names its parts, on every page alike:
+ * - The first part has no band. Where the card's title already names it, it has no title either: its lines stand right
+ *   under the card's title. Where a panel begins with a titled part, the kit draws that title plain.
+ * - Every further part is a SubSection: its title on the grey band, then its lines (a SettingGroup: name with its help,
+ *   state, action). A form's groups are named the same way (FormSection).
+ * - A part with one line takes no title: it is one more line of the part before.
+ */
 export function SubSection({ id, title, description, headingStyle, descriptionStyle, actions, state, empty, children }: SubSectionProps) {
   const titleId = useId();
   if (import.meta.env.DEV && state?.kind === 'empty' && !empty) throw new Error(`SubSection "${title}": state "empty" needs an \`empty\` spec`);
+  // The part's band: title and description on one grey strip as wide as the surface, its lines below. The eyebrow look
+  // stands over a ticket and keeps no band.
+  const band = headingStyle !== 'eyebrow';
+  const inBand = band && descriptionStyle !== 'tag';
   return (
-    <section ref={markElement} id={id} aria-labelledby={titleId} className={s.sub} data-hub-section="sub" data-hub-state={state?.kind ?? 'ready'}>
-      <header className={headingStyle === 'eyebrow' ? `${s.subHead} ${s.eyebrowHead}` : s.subHead}>
-        <div className={s.titleLine}>
-          <Heading id={titleId}>{title}</Heading>
+    <section ref={markElement} id={id} aria-labelledby={titleId} className={cx(s.sub, band && s.part)} data-hub-section="sub" data-place={id} data-hub-state={state?.kind ?? 'ready'}>
+      <header className={cx(s.subHead, band ? s.partBand : s.eyebrowHead)}>
+        {/* Only a title with its sentence asks for the panel's width; a title alone keeps its buttons beside it on a phone. */}
+        <div className={cx(inBand && !!description && lay.panelTitles)}>
+          <div className={s.titleLine}>
+            <Heading id={titleId}>{title}</Heading>
+          </div>
+          {description && inBand && <p className={lay.panelDesc}>{description}</p>}
         </div>
         {actions && <ActionBar label={title} size="sm" {...actions} />}
       </header>
-      {description && <p className={descriptionStyle === 'tag' ? `${lay.panelDesc} ${s.tagDesc}` : lay.panelDesc}>{description}</p>}
+      {description && !inBand && <p className={descriptionStyle === 'tag' ? `${lay.panelDesc} ${s.tagDesc}` : lay.panelDesc}>{description}</p>}
       <HeadingLevel>
         <StateBody state={state} empty={empty} primary={undefined}>
           {children}

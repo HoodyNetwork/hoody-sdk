@@ -11,12 +11,12 @@
                        │  · No reservations yet
 On atlas ▾             │    When you reserve a server, its delivery status
  Programs              │    and receipt will appear here.
- Schedules             │    [Browse servers]
+ Schedules             │    [Rent a server]
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

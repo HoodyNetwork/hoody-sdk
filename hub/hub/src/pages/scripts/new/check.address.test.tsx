@@ -4,7 +4,7 @@
 // row says what the public link will be. The facts are label and value rows that read from the start (not the spec
 // sheet's end-aligned values), each value whole.
 import { act, fireEvent, render, screen, within } from '@app/testing';
-import { computerHandle, computerHref } from '@core';
+import { computerHref, computerSel } from '@core';
 import { describe, expect, it, vi } from 'vitest';
 import strings from '../strings.en.json';
 import { StepCheck, type StepCheckProps } from './StepCheck';
@@ -46,11 +46,11 @@ describe('Check it: where it answers, in full', () => {
     expect(factOf(strings['flow.rail.at']).textContent).toBe('/notes');
   });
 
-  it('the computer\'s name is a link to its page in the Hub, by its handle (never the id)', () => {
+  it('the computer\'s name is a link to its page in the Hub, by its name and the end of its id (never the whole id)', () => {
     render(<StepCheck {...props({})} />);
     const a = within(factOf(strings['flow.rail.on'])).getByRole('link', { name: 'atlas' });
     const href = a.getAttribute('href') ?? '';
-    expect(href.endsWith(computerHref(computerHandle({ id: COMPUTER, name: 'atlas' })))).toBe(true);
+    expect(href.endsWith(computerHref(computerSel({ id: COMPUTER, name: 'atlas' })))).toBe(true);
     expect(href).not.toContain(COMPUTER);
   });
 

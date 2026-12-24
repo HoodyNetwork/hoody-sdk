@@ -12,10 +12,10 @@
 import {
   alive,
   capture,
-  computerDisplayState,
+  computerShownState,
   containerRowOf,
   type ContainerRowView,
-  type ComputerDisplayState,
+  type ComputerShownState,
   defineMutation,
   defineQuery,
   heldChanges,
@@ -187,7 +187,7 @@ export function useTemplates() {
 }
 
 /** One computer of a realm, as the Share drawer lists it. */
-export type ShareComputer = ContainerRowView & { readonly status: ComputerDisplayState };
+export type ShareComputer = ContainerRowView & { readonly status: ComputerShownState };
 /** The rows one page of the realm's list holds; a full page means the list may go on. */
 export const SHARE_COMPUTERS_PAGE = 100;
 const realmComputersQ = defineQuery<
@@ -208,7 +208,7 @@ const realmComputersQ = defineQuery<
       const c = (x ?? {}) as Record<string, unknown>;
       const str = (v: unknown) => (typeof v === "string" ? v : "");
       const id = str(c.id);
-      const status = computerDisplayState(c.status);
+      const status = computerShownState(c);
       if (!id || seen.has(id) || status === "gone") continue;
       const computer = containerRowOf({
         ...c,

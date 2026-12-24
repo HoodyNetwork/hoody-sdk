@@ -8,33 +8,33 @@
  Board                 │  Each browser or device signed in to your account. End one you do not
  Demo                  │  recognise.
  Vault                 │
-                       │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
+                       │  This device's address ⓘ                    PT 203.0.113.7 · Lisbon [copy] (i)
 On atlas ▾             │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
  Programs              │
- Schedules             │    Device                         Signed in with     Last seen ↓  IP / country
- Scripts               │   •Chrome on macOS  This device   Password           19 days ago  203.0.113.24 · SG
- Logs                  │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯
- Tunnels               │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯▄
- Notes                 │    build-server  Hoody CLI        Device sign-in     19 days ago  203.0.113.90 · SG      ⋯█
- AI                    │    Edge on Windows                GitHub             19 days ago  198.51.100.130 · GB    ⋯█
- VMs                   │    Chrome on Android              Password           19 days ago  192.0.2.12 · IN        ⋯█
-                       │    Chrome on macOS                Password           19 days ago  203.0.113.24 · SG      ⋯█
-                       │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯█
-                       │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯
-                       │    Script (Node.js)  Hoody SDK    Password           19 days ago  203.0.113.90 · SG      ⋯
-                       │    Edge on Windows                GitHub             20 days ago  198.51.100.130 · GB    ⋯
-                       │    Unknown device                 Password           20 days ago  192.0.2.12 · IN        ⋯
-Account                │
- Plans & Billing       │
- Referrals             │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
+ Schedules             │     Device               Signed in with    Last seen ↓ IP / country          Keys made
+ Scripts               │   • Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2
+ Logs                  │      This device
+ Tunnels               │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯█
+ Notes                 │     Safari on iPhone     Google            19 days ago 192.0.2.88 · US               0   ⋯█
+ AI    Waiting for you │     build-server         Device sign-in    19 days ago 203.0.113.90 · SG            14   ⋯█
+ VMs                   │      Hoody CLI                                                                            █
+                       │     Edge on Windows      GitHub            19 days ago 198.51.100.130 · GB           1   ⋯█
+                       │     Chrome on Android    Password          19 days ago 192.0.2.12 · IN               0   ⋯█
+                       │     Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2   ⋯
+                       │     Firefox on Linux     Password and code 19 days ago 198.51.100.7 · DE             0   ⋯
+                       │     Safari on iPhone     Google            19 days ago 192.0.2.88 · US               0   ⋯
+                       │     Script (Node.js)     Password          19 days ago 203.0.113.90 · SG             3   ⋯
+Account                │      Hoody SDK
+ Plans & Billing       │     Edge on Windows      GitHub            20 days ago 198.51.100.130 · GB           1   ⋯
+ Referrals             │     Unknown device       Password          20 days ago 192.0.2.12 · IN               0   ⋯
  Keys and tokens       │
- API                   │  Days signed in                  │ 90
- Notifications      26 │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time
-▌Account               │  in from this device.            the agent's sign-in is renewed.
+ API                   │
+ Notifications      26 │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
+▌Account               │
+                       │  Days signed in                             │ 90
+ + Rent servers        │  How long an agent stays signed in from     A whole number from 1 to 365. It applies the
+ Guide                 │  this device.                               next time the agent's sign-in is renewed.
+ Support             2 │
                        │
- + Rent servers        │
- Guide                 │  ── Security history ─────────────────────────────────────────────────────────────────────
- Support             2 │  Sign-ins over the last 180 days, newest first.
-                       │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
-hub.example.test       │
+hub.example.test       │  ── Security history ─────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

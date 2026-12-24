@@ -15,7 +15,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a test harness mounting the billing page in the app's router, not page code
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -264,6 +264,19 @@ const dialog = (): Promise<HTMLElement> => screen.findByRole('dialog', {}, WAIT)
 const phase = (): string | null => document.querySelector('[data-phase]')?.getAttribute('data-phase') ?? null;
 const unknownBand = (): HTMLElement | null => document.querySelector('[data-band="unknown"]');
 const checkIn = (el: HTMLElement): HTMLElement => within(el).getByRole('button', { name: /^check again$/i });
+
+/** A plan purchase without an answer is looked up first: no resend is offered until one Check again settled nothing, and
+ *  that check only reads. Every other kind offers its resend at once. */
+async function lookedUpFirst(kind: Kind, d: HTMLElement): Promise<void> {
+  if (kind !== 'buy') return;
+  await waitFor(() => expect(isOff(checkIn(d))).toBe(false), WAIT);
+  await act(flush);
+  expect(within(d).queryByRole('button', { name: strings['co.resend'] })).toBeNull();
+  expect(within(d).queryByRole('button', { name: strings['col.action'] })).toBeNull();
+  await userEvent.click(checkIn(d));
+  await within(d).findByRole('button', { name: strings['co.resend'] }, WAIT);
+  expect(writesIn(calls)).toEqual([]);
+}
 
 /** A drawer check settled on unknown: the hold, its key, the drawer's words and the page's band all stay. */
 async function stillUnknown(kind: Kind, ids: unknown[]): Promise<void> {
@@ -541,6 +554,7 @@ describe.each(['buy', 'pay', 'upgrade', 'reserve'] as const)('%s resend: one wri
     await open(`/billing?${AT[kind]}`);
     const d = await dialog();
     await waitFor(() => expect(phase()).toBe('unknown'), WAIT);
+    await lookedUpFirst(kind, d);
     await resendThrough(d, ceiling(lost), RESEND_ANSWER[kind]);
     await expectOneResend(lost);
   }, T);
@@ -551,9 +565,104 @@ describe.each(['buy', 'pay', 'upgrade', 'reserve'] as const)('%s resend: one wri
     await open(`/billing?${AT[kind]}`);
     const d = await dialog();
     await within(d).findByText(kind === 'reserve' ? strings['mkt.goneHeldBody'] : strings['held.unknownBody'], {}, WAIT);
+    await lookedUpFirst(kind, d);
     // A reservation's amount is its kept MarketPending.ceiling, the same number as the body's max.
     await resendThrough(d, ceiling(lost), RESEND_ANSWER[kind]);
     await expectOneResend(lost);
+  }, T);
+});
+
+// The whole purchase as a person makes it: Buy pressed by Enter in the open checkout, Enter twice more at once, and again
+// after the answer, after no answer, and after Check again. Every request leaves through the spy, so what is counted is
+// what the server would get: exactly one purchase, until the person asks for the same request again, which carries the
+// same key and body (the server charges a key once).
+describe('buy, sent from the page with Enter', () => {
+  const enter = (times: number) => userEvent.keyboard('{Enter}'.repeat(times));
+  /** Enter still down: the browser's repeats of it, each to whatever has the focus by then, and then let go. */
+  async function held(): Promise<void> {
+    for (let i = 0; i < 15; i++) {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Enter', code: 'Enter', repeat: true });
+      await act(settle);
+    }
+    fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Enter', code: 'Enter' });
+    await act(flush);
+  }
+  /** Enter down and up three times on the same button in one moment: nothing is drawn between them, so only the
+   *  checkout's own memory of the first press can stop the others. */
+  const atOnce = (el: HTMLElement) => act(() => {
+    for (let i = 0; i < 3; i++) {
+      fireEvent.keyDown(el, { key: 'Enter', code: 'Enter' });
+      fireEvent.keyUp(el, { key: 'Enter', code: 'Enter' });
+    }
+  });
+  /** Buy pressed, and Enter twice more before anything is drawn; then twice more on what is drawn. */
+  async function buy(): Promise<HTMLElement> {
+    await open(`/billing?${AT.buy}`);
+    const d = await dialog();
+    await userEvent.click(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT));
+    const go = await within(d).findByRole('button', { name: 'Buy Plus for $9.00' }, WAIT);
+    await waitFor(() => expect(isOff(go)).toBe(false), WAIT);
+    expect(writesIn(calls)).toEqual([]);
+    go.focus();
+    atOnce(go);
+    await enter(2);
+    return d;
+  }
+  /** The one purchase sent: its ceiling is the price on the button. */
+  const theOne = (): Sent => {
+    const sent = writesIn(calls);
+    expect(sent).toEqual([{ method: 'POST', route: RESEND_ROUTE.buy, key: expect.any(String) as string, body: expect.objectContaining({ max_charge_cents: 900 }) as unknown }]);
+    return sent[0] as Sent;
+  };
+
+  it('answered: one request, however often Enter comes before and after the answer', async () => {
+    answerOneWrite = RESEND_ANSWER.buy;
+    await buy();
+    await waitFor(() => expect(phase()).toBe('done'), WAIT);
+    theOne();
+    await held();
+    await enter(2);
+    await act(flush);
+    theOne();
+  }, T);
+
+  it('the answer never comes: one request while it is out, and Enter does nothing', async () => {
+    answerOneWrite = (c) => ({ ...RESEND_ANSWER.buy(c), delayMs: 3_600_000 });
+    await buy();
+    await waitFor(() => expect(writesIn(calls)).toHaveLength(1), WAIT);
+    await held();
+    await enter(2);
+    await act(flush);
+    expect(phase()).toBe('posting');
+    theOne();
+  }, T);
+
+  it('the answer was lost: one request, also after Check again; "Send the same request again" carries the same key and body', async () => {
+    const d = await buy();
+    await waitFor(() => expect(phase()).toBe('unknown'), WAIT);
+    const lost = theOne();
+    await held();
+    await enter(2);
+    await act(flush);
+    expect(theOne()).toEqual(lost);
+    // Check again by Enter, and Enter twice more at once: only reads.
+    await waitFor(() => expect(isOff(checkIn(d))).toBe(false), WAIT);
+    checkIn(d).focus();
+    await enter(3);
+    await within(d).findByRole('button', { name: strings['co.resend'] }, WAIT);
+    await held();
+    await enter(2);
+    await act(flush);
+    expect(theOne()).toEqual(lost);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    // Asked for, and confirmed: the same request once more, nothing new in it.
+    calls.length = 0;
+    await waitFor(() => expect(isOff(checkIn(d))).toBe(false), WAIT);
+    await resendThrough(d, '$9.00', RESEND_ANSWER.buy);
+    await enter(2);
+    await waitFor(() => expect(stored('buy')).toEqual([]), WAIT);
+    await act(flush);
+    expect(writesIn(calls)).toEqual([{ method: 'POST', route: RESEND_ROUTE.buy, key: lost.key, body: lost.body }]);
   }, T);
 });
 
@@ -696,6 +805,7 @@ describe.each(['buy', 'pay', 'upgrade'] as const)('%s resend answered 409: still
     await open(`/billing?${AT[kind]}`);
     const d = await dialog();
     await within(d).findByText(strings['held.unknownBody'], {}, WAIT);
+    await lookedUpFirst(kind, d);
     await resendThrough(d, fmt((lost.body as { max_charge_cents: number }).max_charge_cents), () => ({ status: 409, body: { error: RESEND_409[kind] } }));
     await waitFor(() => expect(writesIn(calls)).toHaveLength(1), WAIT);
     await act(flush);
@@ -741,6 +851,7 @@ describe.each([
     await open(`/billing?${AT[kind]}`);
     const d = await dialog();
     await waitFor(() => expect(phase()).toBe('unknown'), WAIT);
+    await lookedUpFirst(kind, d);
     await confirmAfter(d, () => mutateKept(kind, how));
     expect(writesIn(calls)).toEqual([]);
   }, T);
@@ -751,6 +862,7 @@ describe.each([
     await open(`/billing?${AT[kind]}`);
     const d = await dialog();
     await within(d).findByText(kind === 'reserve' ? strings['mkt.goneHeldBody'] : strings['held.unknownBody'], {}, WAIT);
+    await lookedUpFirst(kind, d);
     await confirmAfter(d, () => mutateKept(kind, how));
     expect(writesIn(calls)).toEqual([]);
   }, T);

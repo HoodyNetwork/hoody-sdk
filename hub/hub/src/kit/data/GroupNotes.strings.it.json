@@ -52,7 +52,7 @@
   "read.group.access_one": "{{count}} computer non permette all'Hub di leggerlo.",
   "read.group.access_many": "{{count}} computer non permettono all'Hub di leggerli.",
   "read.group.access_other": "{{count}} computer non permettono all'Hub di leggerli.",
-  "read.permission": "Questo link condiviso non ha il permesso necessario. Chiedi l'accesso al proprietario.",
+  "read.permission": "La chiave di accesso di questa sessione non lo consente. Chiedi l'accesso a chi ti ha dato la chiave. Se la chiave è tua, accedi invece con il tuo account.",
   "read.group.permission_one": "{{count}} computer richiede un permesso diverso.",
   "read.group.permission_many": "{{count}} computer richiedono un permesso diverso.",
   "read.group.permission_other": "{{count}} computer richiedono un permesso diverso.",

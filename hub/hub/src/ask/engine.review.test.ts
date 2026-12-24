@@ -360,7 +360,7 @@ describe('where a finished requested review shows', () => {
   });
 });
 
-describe('after the wave-1 review', () => {
+describe('a fix turn that starts with no echo, and every report seen', () => {
   type Raw = { emit(sid: string, turnId: string | undefined, type: string, data: Record<string, unknown>): void };
   const fixSent = { ...reqDone, status: 'findings_open', reason: undefined, counts: { ...zero, open: 1 }, fix_sent: true, effects_may_have_occurred: true,
     findings: [{ id: 'F1.1', round: 1, severity: 'high', status: 'open' }] };
@@ -432,7 +432,7 @@ describe("the fix turn a requested review's report names", () => {
   });
 });
 
-describe('after the wave-2 review (engine)', () => {
+describe('the opener of a fix turn, late frames and dormant sessions', () => {
   type Raw = { emit(sid: string, turnId: string | undefined, type: string, data: Record<string, unknown>): void };
   const sentFix = { ...reqDone, status: 'findings_open', reason: undefined, counts: { ...zero, open: 1 }, fix_sent: true, effects_may_have_occurred: true,
     findings: [{ id: 'F1.1', round: 1, severity: 'high', status: 'open' }] };
@@ -509,7 +509,7 @@ describe('after the wave-2 review (engine)', () => {
   });
 });
 
-describe('after the wave-3 review (engine)', () => {
+describe('a report read back, an old dormant check, and a filtered response that ends the turn', () => {
   type Raw = { emit(sid: string, turnId: string | undefined, type: string, data: Record<string, unknown>): void };
   const sentFix = { ...reqDone, status: 'findings_open', reason: undefined, counts: { ...zero, open: 1 }, fix_sent: true, effects_may_have_occurred: true,
     findings: [{ id: 'F1.1', round: 1, severity: 'high', status: 'open' }] };
@@ -565,7 +565,7 @@ describe('after the wave-3 review (engine)', () => {
   });
 });
 
-describe('after the wave-4 review (engine)', () => {
+describe('a correction missed after the receipt', () => {
   type Raw = { emit(sid: string, turnId: string | undefined, type: string, data: Record<string, unknown>): void };
   it("frames after the receipt: the review's start is kept, so a missed correction hides the reviewed answer and not the follow-up's", async () => {
     const t = await setup([[{ k: 'text', text: 'ORIGINAL.' }]]);

@@ -103,7 +103,10 @@ describe('the AI filter with no model chosen', () => {
   it('keeps its rules box off with the switches around it: one group, all of it waiting for the model', async () => {
     await renderPage(page, { path: '/mail/addresses/7b0000000000000000000001?section=filter' });
     expect(isOff(await screen.findByRole('switch', { name: new RegExp(strings['aifilter.in']) }, WAIT))).toBe(true);
-    expect(screen.getAllByText(strings['aifilter.pickFirst']).length).toBeGreaterThan(0);
+    // Said once, under Model. Each switch keeps its own help.
+    expect(screen.getAllByText(strings['aifilter.pickFirst'])).toHaveLength(1);
+    expect(screen.getAllByText(strings['aifilter.inHelp']).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(strings['aifilter.strictHelp']).length).toBeGreaterThan(0);
     expect(isOff(screen.getByRole('textbox', { name: new RegExp(strings['aifilter.rulesIn']) }))).toBe(true);
     cleanup();
   });
@@ -212,7 +215,7 @@ describe('a domain that is not verified yet', () => {
     await renderPage(page, { path: '/mail/domains/d00000000000000000000002' });
     const pick = await screen.findByRole('button', { name: new RegExp(strings['domain.catchAllTarget']) }, WAIT);
     expect(isOff(pick)).toBe(true);
-    const flip = screen.getByRole('switch', { name: new RegExp(strings['domain.catchAll']) });
+    const flip = screen.getByRole('switch', { name: (n) => n.includes(strings['domain.catchAll']) });
     expect(pick.compareDocumentPosition(flip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();
   });
@@ -419,11 +422,19 @@ describe('the reader byline on a narrow pane', () => {
 });
 
 describe('the reader header', () => {
-  it('holds one button beside the subject, Reply; Reply all and Forward sit in the footer and in More actions', async () => {
+  it('holds no answer: the quiet Reply sits on the open email\'s byline; Reply all and Forward sit after the conversation and in More actions', async () => {
     // m0001 also went to a colleague: Reply all reaches someone Reply does not, so it is offered.
     await renderPage(page, { path: '/mail?sel=7b0000000000000000000001%2Ft0001', rules: world({ ccFirst: true }) });
     const reply = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-    const header = reply.closest('header')!;
+    // The quiet Reply is the open email's own, beside who sent it, never in the header.
+    expect(reply.closest('[role="listitem"][aria-current="true"]')).not.toBeNull();
+    // The pane's own header: the nearest one outside the conversation (each email has its own inside it).
+    const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
+    let head: Element | undefined;
+    for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
+    const header = head as HTMLElement;
+    expect(header).toBeTruthy();
+    expect(within(header).queryByRole('button', { name: strings['reader.reply'] })).toBeNull();
     expect(within(header).queryByRole('button', { name: strings['reader.replyAll'] })).toBeNull();
     expect(within(header).queryByRole('button', { name: strings['reader.forward'] })).toBeNull();
     expect(screen.getByRole('button', { name: strings['reader.replyAll'] })).toBeInTheDocument();

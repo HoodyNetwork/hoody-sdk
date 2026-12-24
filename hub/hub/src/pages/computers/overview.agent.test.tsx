@@ -46,6 +46,14 @@ describe('computers: the Overview Agent tile', () => {
     expect(chosen).toEqual([atlas.id]);
   }, 30000);
 
+  it('on the current computer it opens New chat and chooses nothing', async () => {
+    const r = await renderPage(page, { path: PATH });
+    await terminalGroup();
+    await userEvent.click(screen.getByRole('button', { name: AGENT }));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/ai/new'));
+    expect(chosen).toEqual([]);
+  }, 30000);
+
   it('no Agent tile while this load does not serve the AI page', async () => {
     hidden.add('ai');
     await renderPage(page, { path: PATH });

@@ -3,37 +3,37 @@
  Computers             │  ping-api  ✓ Worked                                                                        [⋯]
  Files                 │  Web request
  Bots                  │
- Email               3 │  Schedule                                                                      Every 5 minutes
- Domains               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  Web request                                                               GET api.example.com
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │
-                       │  Status                          [■ on ]
-On atlas ▾             │
- Programs              │
-▌Schedules             │  Next run
- Scripts               │  Times are in UTC.
- Logs                  │
- Tunnels               │  in 3 minutes                                                                            09:03
- Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │
- VMs                   │
-                       │  History
-                       │  Times are in UTC.
+ Email               3 │  Schedule     Every 5 minutes
+ Domains               │  Web request  GET api.example.com
+ Board                 │  Next run     in 3 minutes · 09:03
+ Demo                  │
+ Vault                 │  Status                                       [■ on ]
                        │
-                       │      Started                       Result                                              Took
-                       │      Today 05:00                   ✓ Worked                                             4 s
-                       │      Yesterday 05:00               ✓ Worked                                             7 s
-Account                │      Oct 21 05:00                  ✓ Worked                                             5 s
+On atlas ▾             │
+ Programs              │  History
+▌Schedules             │  Times are in UTC.
+ Scripts               │
+ Logs                  │      Started                       Result                                              Took
+ Tunnels               │      Today 05:00                   ✓ Worked                                             4 s
+ Notes                 │      Yesterday 05:00               ✓ Worked                                             7 s
+ AI    Waiting for you │      Oct 21 05:00                  ✓ Worked                                             5 s
+ VMs                   │
+                       │
+                       │  Advanced
+                       │  The saved request, with the secrets we recognise hidden.
+                       │
+                       │  Cron expression  0 */5 * * * * [copy]
+                       │                   Every 5 minutes
+Account                │  [Show the request]
  Plans & Billing       │
  Referrals             │
- Keys and tokens       │  Advanced
- API                   │  The saved request, with the secrets we recognise hidden.
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
- Account               │  Cron expression                                                          0 */5 * * * * ⧉ copy
-                       │                                                                                Every 5 minutes
- + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │  [Show the request]
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
  Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                         [Edit]

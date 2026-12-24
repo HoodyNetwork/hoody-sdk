@@ -4,37 +4,37 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
- Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
  Vault                 │  ─────━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │  │ At a glance                                                                              │█
- Programs              │  │ [View access rules ›]                                                                    │█
- Schedules             │  │ ✓Who can open Access rules apply                                                         │█
- Scripts               │  │ Ports 2 web · 1 other 2 system ports not shown                                           │█
- Logs                  │  │ Aliases 1                                                                                │█
- Tunnels               │  │ The access rule of atlas decides who can open its web addresses and aliases, the same    │█
- Notes                 │  │ for every port. Ports that are not web have no address.                                  │█
- AI                    │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- VMs                   │                                                                                              █
-                       │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
+                       │  ── At a glance ───────────────────────────────────────────────────── [View access rules ›] ─█
+On atlas ▾             │    ✓ Who can open  Access rules apply                                                        █
+ Programs              │      Ports         2 web · 1 other · 2 system ports not shown                                █
+ Schedules             │      Aliases       1                                                                         █
+ Scripts               │                                                                                              █
+ Logs                  │    The access rule of atlas decides who can open its web addresses and aliases, the same for █
+ Tunnels               │    every port. Ports that are not web have no address.                                       █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
                        │  Every port a program listens on; only web ports get an address on the                       █
                        │  internet.                                                                                   █
                        │        3000 node                                                       ● Web   [Create alias]█
-                       │        https://••••  ⧉ copy · Aliases  shop                                                  █
+                       │        https://••••  [copy] · Aliases  shop                                                  █
                        │                                                                                              █
-Account                │        5432 postgres                                                   ● Other               █
- Plans & Billing       │        No web address                                                                        █
- Referrals             │                                                                                              █
- Keys and tokens       │        8080 caddy                                                      ● Web   [Create alias]█
- API                   │        https://••••  ⧉ copy                                                                  █
+                       │        5432 postgres                                                   ● Other               █
+Account                │        No web address                                                                        █
+ Plans & Billing       │                                                                                              █
+ Referrals             │        8080 caddy                                                      ● Web   [Create alias]█
+ Keys and tokens       │        https://••••  [copy]                                                                  █
+ API                   │                                                                                              █
  Notifications      26 │                                                                                              █
  Account               │                                                                                              █
-                       │                                                                                              █
- + Rent servers        │  ── Aliases ────────────────────────────────────────────────────────────────  Create alias  ─█
- Guide                 │  Short addresses that point to a web port, under the same access rule as                     █
- Support             2 │  the computer.                                                                               █
-                       │        shop                                                Port 3000  [Use your own domain] ⋯
-hub.example.test       │        https://shop.example.test  ⧉ copy
+                       │  ── Aliases ────────────────────────────────────────────────────────────────  Create alias  ─█
+ + Rent servers        │  Short addresses that point to a web port, under the same access rule as                     █
+ Guide                 │  the computer.                                                                               █
+ Support             2 │        shop                                                Port 3000  [Use your own domain] ⋯█
+                       │        https://shop.example.test  [copy]                                                     █
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

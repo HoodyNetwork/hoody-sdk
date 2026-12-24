@@ -336,7 +336,7 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
   const live = confirm ? heldDeploy(confirm) : false;
   const shownChanges = showAllChanges ? view.changes : view.changes.slice(0, CHANGES_SHOWN);
   return (
-    <section className={s.section} aria-label={t('build.titlePlain')}>
+    <section className={s.section} aria-label={t('build.titlePlain')} data-acts="">
       <div className={s.head}>
         <Button variant="ghost" size="sm" icon={open ? 'chevron-down' : 'chevron-right'} aria-expanded={open} onPress={() => setOpen((o) => !o)}>
           {t('build.title', { count: view.lines.length })}
@@ -384,7 +384,7 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
                         })}
                       />
                       {!showAllChanges && view.changes.length > CHANGES_SHOWN && (
-                        <div>
+                        <div data-act-slot="">
                           <TextButton onPress={() => setShowAllChanges(true)}>
                             {t('build.showAllChanges', { count: view.changes.length })}
                           </TextButton>

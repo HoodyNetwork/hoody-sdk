@@ -297,10 +297,11 @@ describe('referrals sections', () => {
     const people = section('referral-people');
     const tips: [HTMLElement, string, string][] = [
       [section('referral-main'), `About ${strings['link.main']}`, strings['link.mainNote']],
-      [people, `About ${strings['counts.signedUp']}`, strings['tip.signedUp']],
       [people, `About ${strings['counts.paying']}`, strings['tip.paying']],
-      [people, `About ${strings['counts.active']}`, strings['tip.active']],
     ];
+    // Signed up and Active say all of it in their line, so Paying is the only count with a tip.
+    expect(within(people).getAllByRole('button', { name: /^About / })).toHaveLength(1);
+    expect(within(people).getByText('earned you credit this month or last month')).toBeInTheDocument();
     for (const [where, name, text] of tips) {
       expect(screen.queryByText(text)).toBeNull();
       await userEvent.click(within(where).getByRole('button', { name }));

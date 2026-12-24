@@ -3,10 +3,12 @@
 // puts a core stream behind it (hubStream). The predicate, the read paths and the error classes
 // stay in rules.ts. live.test.ts runs it against a fake stream and a manual clock.
 import { utf8Bytes } from '@core/pure';
-import { LIMITS, basePairs, defaultClock, isId, isNat, kitPath, norm, outcome, problem } from './rules';
+import { LIMITS, basePairs, defaultClock, isId, isNat, kitPath, norm, outcome, problem, unfinished, unfinishedAt } from './rules';
 import type { Clock, Predicate, Row } from './rules';
 
 const RETRY_DELAYS = [1000, 3000, 9000];
+/** Reads one catch-up may take while its search ends early (each counts against the computer's log reads). */
+const CATCH_UP_READS = 3;
 const IDLE_MS = 10 * 60000;
 const BATCH_BYTES = 4 * 1024 * 1024;
 const ENTRY_BYTES = 512 * 1024;
@@ -117,7 +119,8 @@ export interface Live {
 
 /**
  * A live tail: a catch-up read (afterId = the largest id seen, limit 1000, P), then the stream from
- * there; rows are deduplicated by id (the stream ascends) and pass `norm` before `rows`. Over-bound
+ * there; rows are deduplicated by id (the stream ascends) and pass `norm` before `rows`. A catch-up whose
+ * search ended early (rules.ts unfinishedAt) reads on, or gives a gap. Over-bound
  * frames and `event: gap` give a gap. Every reopen (a close or error, `event: reset`, an over-bound
  * initial batch) waits 1, 3, 9 s from one budget, then pauses; only rows that move the cursor refill
  * it. A 401/403 is private. Stops on stop(), a lost ticket, a hidden page when a reopen is due, or
@@ -138,7 +141,9 @@ export function createLive(o: LiveOptions): Live {
 
   const lost = () => stopped || (typeof o.lost === 'function' && o.lost() === true);
 
-  function take(list: unknown[]) {
+  /** `chosen`: the server applied the whole filter to these rows (a list read). It may have left out or shortened what
+   *  the filter looks at (details over the size limit, a cut address), so they are not checked again. */
+  function take(list: unknown[], chosen = false) {
     const out: Row[] = [];
     const from = dbId;
     let hole = false;
@@ -147,7 +152,7 @@ export function createLive(o: LiveOptions): Live {
     rows.filter((e) => isId(e.id)).sort((a, b) => (a.id as number) - (b.id as number)).forEach((e) => {
       if ((e.id as number) <= dbId) return;
       dbId = e.id as number;
-      if (matches(P, e)) out.push(norm(e));
+      if (chosen || matches(P, e)) out.push(norm(e));
     });
     if (dbId > from) tries = 0;
     if (hole) o.event('gap'); // a stub without an id cannot be placed
@@ -166,16 +171,30 @@ export function createLive(o: LiveOptions): Live {
     if (opening) return opening;
     if (s) return Promise.resolve();
     const my = ++gen;
-    const path = dbId ? kitPath(P, { afterId: dbId }, LIMITS.kitMaxRows) : null;
-    const up = path ? o.get(path) : Promise.resolve(null);
-    const p: Promise<void> = up.then((r) => {
+    let cut = false;
+    /** The catch-up. A search that ended early is asked on from where it stopped, CATCH_UP_READS reads at most; what is
+     *  then still not searched is shown as a gap. True when the last page was full. */
+    const catchUp = async (): Promise<boolean> => {
+      for (let n = 1; ; n++) {
+        const from = dbId;
+        const path = from ? kitPath(P, { afterId: from }, LIMITS.kitMaxRows) : null;
+        const r = path ? await o.get(path) : null;
+        if (lost()) return false;
+        const list = r && Array.isArray(r.entries) ? r.entries : [];
+        take(list, true);
+        if (list.length >= LIMITS.kitMaxRows) return true;
+        if (!unfinished(r)) return false;
+        const at = unfinishedAt(r);
+        if (at === null || at <= from || n >= CATCH_UP_READS) { cut = true; return false; }
+        dbId = Math.max(dbId, at);
+      }
+    };
+    const p: Promise<void> = catchUp().then((tail) => {
       if (opening === p) opening = null;
       if (lost()) return;
-      const list = r && Array.isArray(r.entries) ? r.entries : [];
-      const tail = list.length >= LIMITS.kitMaxRows;
-      take(list);
-      if (tail) { o.event('overflow'); o.event('gap'); }
-      const sp = streamPath(P, tail ? 0 : dbId);
+      if (tail) o.event('overflow');
+      if (tail || cut) o.event('gap');
+      const sp = streamPath(P, tail || cut ? 0 : dbId);
       if (sp === null) { closed({ code: 'source_invalid', notSent: true }); return; }
       s = o.stream(sp, {
         frame: (f) => { if (my === gen) frame(f); },

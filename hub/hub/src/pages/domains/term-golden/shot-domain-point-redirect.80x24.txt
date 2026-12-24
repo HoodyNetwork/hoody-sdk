@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › ada.dev
  ada.dev  ● Active
  Auto-renews Nov 25, 2026
   Overview   DNS   Point at a computer   Orders   Transfer
  ─────────────────━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
  ── Points to ──────────────────────────────────────────── [× Stop pointing] ─█
- Computer                                                              atlas ›█
- ─────────────────────────────────────────────────────────────────────────────█
- Web address                                     https://www.ada.dev ⇗  ⧉ copy█
- ─────────────────────────────────────────────────────────────────────────────█
- Port                                                                     3000█
- ─────────────────────────────────────────────────────────────────────────────█
- State                                                                ● Active█
- ─────────────────────────────────────────────────────────────────────────────█
- The domain itself                                Sends ada.dev to www.ada.dev█
- ─────────────────────────────────────────────────────────────────────────────█
+ Computer           atlas ›                                                   █
+ Web address        https://www.ada.dev ⇗  [copy]                             █
+ Port               3000                                                      █
+ State              ● Active                                                  █
+ The domain itself  Sends ada.dev to www.ada.dev                              █
  ── Change where it points ───────────────────────────────────────────────────█
  Connect www.ada.dev to a program on one of your computers.                   █
- Computer
- │ ● atlas ▾
+ Computer                                                                     █
+ │ ● atlas ▾                                                                  █
+                                                                              █
+ Port                                                                         █
+ │ [−] 3000                                                                [+]█
+ .dev uses HTTPS only.                                                        █
+                                                                              █
+ [x] Also send ada.dev to www.ada.dev                                         █
 
- Port
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -83,7 +83,7 @@ describe('Get a computer: structure', () => {
       expect(el.closest('[data-setting-group="field"]')).not.toBeNull();
     }
     expect(name).toHaveAccessibleDescription(strings['create.suggestedName']);
-    expect(within(row(project) as HTMLElement).getByText(strings['create.accessHelp'])).toBeInTheDocument();
+    expect(within(row(project) as HTMLElement).getByText(strings['create.projectHelp'])).toBeInTheDocument();
     // New project is the Project row's own button, not a link between fields.
     expect(row(within(d).getByRole('button', { name: strings['create.newProject'] }))).toBe(row(project));
     // The swatches offered fit one line; the colour picked at random is one of them.
@@ -111,20 +111,24 @@ describe('Get a computer: structure', () => {
     expect(plate(d)).toHaveTextContent(strings['program.terminal']);
     expect(plate(d)).toHaveTextContent(strings['create.inc.dev']);
     expect(plate(d)).toHaveTextContent(strings['create.ai']);
-    // Ready and starting by itself, the plate has no second line.
-    expect(within(plate(d)).queryByText(strings['create.sum.stays'])).toBeNull();
+    // With the Hoody Kit, the plate has no second line.
+    expect(within(plate(d)).queryByText(strings['create.inc.bare'])).toBeNull();
     expect(plate(d).querySelector('[data-verdict-mark]')).toBeNull();
   }, 40000);
 
-  it('the plate follows More options: software switched off leaves it, and a computer that will not start says so', async () => {
+  // A new computer always starts; Autostart only decides whether it starts again after its server restarts. So with it
+  // off nothing may say that the computer stays stopped, and the switch says what it does.
+  it('the plate follows More options: software switched off leaves it, and Autostart off never promises a stopped computer', async () => {
     const d = await open();
     await userEvent.click(more(d));
     await userEvent.click(within(d).getByRole('switch', { name: strings['create.ai'] }));
     await userEvent.click(within(plate(d)).getByRole('button', { name: strings['create.sum.comes'] }));
     expect(within(plate(d)).queryByText(strings['create.ai'])).toBeNull();
     expect(within(plate(d)).getByText(strings['create.inc.dev'])).toBeInTheDocument();
-    await userEvent.click(within(d).getByRole('switch', { name: strings['create.autostart'] }));
-    expect(within(plate(d)).getByText(strings['create.sum.stays'])).toBeInTheDocument();
+    const autostart = within(d).getByRole('switch', { name: strings['create.autostart'] });
+    expect(autostart).toHaveAccessibleDescription(/starts right away.*after its server restarts/);
+    await userEvent.click(autostart);
+    expect(plate(d)).not.toHaveTextContent(/stopped|until you start/);
     expect(more(d)).toHaveTextContent('2 options changed');
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
     await vi.waitFor(() => expect(rec.calls).toHaveLength(1));
@@ -153,7 +157,6 @@ describe('Get a computer: structure', () => {
     const hasTerminal = within(plate(d)).queryByText(strings['program.terminal']) !== null;
     const hasDev = within(plate(d)).queryByText(strings['create.inc.dev']) !== null;
     const hasAi = within(plate(d)).queryByText(strings['create.ai']) !== null;
-    const stays = within(plate(d)).queryByText(strings['create.sum.stays']) !== null;
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
     await vi.waitFor(() => expect(rec.calls).toHaveLength(1));
     const body = rec.calls[0]!.body;
@@ -170,8 +173,9 @@ describe('Get a computer: structure', () => {
     expect(hasTerminal).toBe(hoody);
     expect(hasDev).toBe(dev);
     expect(hasAi).toBe(ai);
-    // The start: "stays stopped" exactly when the body turns autostart off.
-    expect(stays).toBe(body.autostart === false);
+    // The start: the body carries the switch, and the plate never says that the computer stays stopped.
+    expect(body.autostart === false).toBe(off.includes('create.autostart'));
+    expect(plateText).not.toMatch(/stopped|until you start/);
   }, 60000);
 
   it('a single project is shown and is the one sent', async () => {

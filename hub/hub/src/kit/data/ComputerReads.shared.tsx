@@ -106,6 +106,7 @@ export function ReadList({ failures, words, Line }: ComputerReadsProps &{ Line: 
     const words = r.name ? t('groupNotes.named', { name: r.name, note: message }) : message;
     return (
       <Line key={r.id} main={!many} live={!many} wait={r.seconds ? t('read.wait', { seconds: r.seconds }) : undefined} context={r.context} previous={r.previous != null && <>{t('read.previous')} <When at={r.previous} /></>} words={words} actions={<>
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- only a terminal page sets it (STATE_FIRST_FOCUS), when this state is all it shows */}
         {action && <TextButton literal aria-label={label(action.label)} busy={action.busy} isDisabled={action.disabled} autoFocus={action.autoFocus} onPress={action.onPress}>{action.label}</TextButton>}
         {r.retry && <TextButton aria-label={label(t('read.retry'))} busy={busy(r)} isDisabled={r.seconds > 0} onPress={() => retry([r])}>{t('read.retry')}</TextButton>}
         {r.info && <ErrorDetails error={r.info} mode="button" />}

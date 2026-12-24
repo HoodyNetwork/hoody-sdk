@@ -4,6 +4,7 @@ import { Box, FocusRoot, Text } from '../../term/prim';
 import { ContextLine, Facts, StatStrip, StatTile, StatusPill, Tag, factControls } from './Display';
 import { InfoTip } from '../overlays/InfoTip';
 import { Button } from '../controls/Button';
+import kitStrings from '../strings.en.json';
 
 const facts = [
   { label: 'Runs', value: 'Every 5 minutes' },
@@ -33,13 +34,33 @@ test('Facts: one column when a plain value with its copy mark does not fit half 
   ];
   const t = await drawTest(<FocusRoot><Facts items={items} /></FocusRoot>, { width: 78, height: 8 });
   const lines = (await t.settle()).split('\n');
-  expect(lines[0]).toMatch(/^Time\s+2026-11-11T08:46:57\.000Z\s+\S+ copy\s*$/);
+  expect(lines[0]).toMatch(/^Time\s+2026-11-11T08:46:57\.000Z\s+\[copy\]\s*$/);
   expect(lines[1]).toMatch(/^Method\s+GET\s*$/);
   t.renderer.destroy();
   // Short values at the same width keep their two columns.
   const two = await drawTest(<FocusRoot><Facts items={items.slice(1)} /></FocusRoot>, { width: 78, height: 8 });
   expect((await two.settle()).split('\n')[0]).toMatch(/^Method\s+GET\s+Program\s+files/);
   two.renderer.destroy();
+});
+
+test('Facts: the copy button counts with its own word: a longer one (German "kopieren") takes the row, no value splits', async () => {
+  const items = [
+    { label: 'Region', value: 'ap-southeast-1-sg-01', copy: 'ap-southeast-1-sg-01' },
+    { label: 'Method', value: 'GET' },
+  ];
+  const words = kitStrings as Record<string, string>;
+  const english = words['action.copy']!;
+  try {
+    for (const [word, first] of [[english, /^Region\s+ap-southeast-1-sg-01\s+\[copy\]\s+Method\s+GET/], ['Kopieren', /^Region\s+ap-southeast-1-sg-01\s+\[kopieren\]\s*$/]] as const) {
+      words['action.copy'] = word;
+      const t = await drawTest(<FocusRoot><Facts items={items} /></FocusRoot>, { width: 78, height: 5 });
+      const frame = await t.settle();
+      t.renderer.destroy();
+      expect(frame.split('\n')[0], frame).toMatch(first);
+    }
+  } finally {
+    words['action.copy'] = english;
+  }
 });
 
 test('Facts: one column when narrow; a full id shows masked only', async () => {

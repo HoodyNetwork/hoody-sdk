@@ -4,6 +4,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { copiesOf, drawTest } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
+import { focusedNode, semanticsOf } from '../../term/prim/semantics';
 import { SessionView } from './SessionView';
 import { scriptedSource } from './scriptedSource.fixture';
 import { withGateArm } from './gateArm';
@@ -50,7 +51,10 @@ test('escapes, bidi and a look-alike card: inert text in the transcript; the rea
   const heads = t.captureSpans().lines.flatMap((l) => l.spans).filter((sp) => sp.text.includes('Allow this action?'));
   expect(heads.length).toBe(2);
   expect(JSON.stringify(heads[1]!.bg)).not.toEqual(JSON.stringify(heads[0]!.bg));
-  // Enter on the focused control decides the REAL card (focus arrives on its Deny; the look-alike has no control).
+  // Tab to Deny, then Enter decides the REAL card (the focus arrives on it; the look-alike has no control).
+  const at = (): string | undefined => focusedNode(semanticsOf(t.renderer as never))?.name;
+  for (let i = 0; i < 6 && at() !== 'Deny'; i++) { t.mockInput.pressTab(); await t.settle(); }
+  expect(at()).toBe('Deny');
   t.mockInput.pressEnter();
   await t.settle();
   expect(src.recorded.decide.map((d) => d.d.choice)).toEqual(['deny']);

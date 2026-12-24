@@ -148,15 +148,23 @@ export function fromTerm(l: Pick<Listing, 'terms'>): Term | null {
 
 export const buyable = (l: Pick<Listing, 'terms'>): boolean => l.terms.length > 0;
 
-/** The cheapest 30-day rental among the listings that can be bought (the setup fee is not the month's price). */
-export function bareFromCents(listings: readonly Pick<Listing, 'terms'>[]): number | null {
-  let best: number | null = null;
-  for (const l of listings) {
-    for (const t of l.terms) {
-      if (t.days === 30 && t.priceCents !== null && t.priceCents > 0 && (best === null || t.priceCents < best)) best = t.priceCents;
+/** The listing with the cheapest 30-day rental, and that term; null when none can be rented for 30 days at a price. At
+ *  the same price the smaller first payment wins, then the machine in stock before a pre-order. */
+export function cheapestMonth<L extends Pick<Listing, 'terms'> & Partial<Pick<Listing, 'kind'>>>(listings: readonly L[]): { listing: L; term: Term & { priceCents: number } } | null {
+  let best: { listing: L; term: Term & { priceCents: number } } | null = null;
+  for (const listing of listings) {
+    for (const t of listing.terms) {
+      if (t.days !== 30 || t.priceCents === null || t.priceCents <= 0) continue;
+      const by = best === null ? -1 : t.priceCents - best.term.priceCents || t.totalCents - best.term.totalCents || Number(listing.kind === 'offer') - Number(best.listing.kind === 'offer');
+      if (by < 0) best = { listing, term: { ...t, priceCents: t.priceCents } };
     }
   }
   return best;
+}
+
+/** The cheapest 30-day rental among the listings that can be bought (the setup fee is not the month's price). */
+export function bareFromCents(listings: readonly (Pick<Listing, 'terms'> & Partial<Pick<Listing, 'kind'>>)[]): number | null {
+  return cheapestMonth(listings)?.term.priceCents ?? null;
 }
 
 /** The price a listing is ordered by: the "From" price its card shows, its cheapest first payment (as the price filter

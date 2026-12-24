@@ -32,6 +32,7 @@ import { ActionMenu, type MenuAction } from '../overlays/Menu';
 import { useStrings } from '../strings';
 import { AttachChip, AttachList } from './AttachChips';
 import { useDisplayShot, type ComposerScreenshot } from './DisplayShot';
+import { useGateSend } from './gateSend';
 export type { ComposerScreenshot } from './DisplayShot';
 import { SlashMenu, slashRowId } from './SlashMenu';
 import { mentionAt, mentionInsert, mentionMatches, mentionSplit, type ComposerMention } from './mention';
@@ -97,9 +98,15 @@ export interface ComposerProps {
   canSend: boolean;
   /** Enter, ⌘↵ or Send. The host sends and clears the draft. */
   onSend: () => void;
+  /** The approval or question that waits and that a send would decline (null: a send declines nothing). One that arrives while the
+   *  person is in the box, or while text stands in it, holds the first Enter or Send back (gateSend.ts). */
+  gateId?: string | null;
+  /** A send was held back for that one: the host says what waits and what sending does, in place of its standing note. */
+  onGateHeld?: (gateId: string) => void;
   /** Why Send cannot take the draft now, as the button's label; empty when it can. */
   sendWhy?: string;
-  /** Send is a quiet (secondary) button: a gate is waiting, or nothing can be sent. */
+  /** Send is a quiet (secondary) button: a gate is waiting, or nothing can be sent. One that cannot be pressed is always drawn
+   *  quiet, so it has one look whatever the reason. */
   sendQuiet?: boolean;
   /** Additional context for the current draft. */
   notes: readonly ComposerNote[];
@@ -117,6 +124,10 @@ export interface ComposerProps {
   sendMenu?: readonly MenuAction[] | null;
   /** Stop beside Send while a turn runs. */
   stop?: { busy: boolean; onPress: () => void } | null;
+  /** Terminal only (the web ignores it): the rows of the key line under the box stay, empty, when the focus leaves it, so the box
+   *  does not move. For a chat beside a list: Tab goes by drawn row, and a box that moves sends it round between the two. The value
+   *  names the chat: another chat's box starts without them. */
+  keepPlace?: string;
   /** The approval switch; `shown` null = the mode is not known. */
   auto?: { shown: boolean | null; busy: boolean; onChange: (v: boolean) => void } | null;
   /** The host's own controls after the add button (New chat: the model chip and the Options chip). */
@@ -164,6 +175,17 @@ export interface ComposerProps {
 /** The longest a "/" draft waits for the host's command list before it sends as typed. */
 export const SLASH_HOLD_MS = 4000;
 
+/** Sets the draft's height to its text's. The box around the composer keeps its height while the text is measured: with the draft at
+ *  one row for that moment, the thread above would be taller and the browser would cut its scroll up, a line for each line of the
+ *  draft. Never the composer's own box: on a phone the `plate` one is a grid whose rows stretch the draft to fill it. */
+function fitToText(el: HTMLTextAreaElement) {
+  const around = el.parentElement?.parentElement;
+  if (around) around.style.minHeight = `${around.offsetHeight}px`;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight}px`;
+  if (around) around.style.minHeight = '';
+}
+
 /** Collect a message and its attachments and expose the available send actions. */
 export function Composer(p: ComposerProps) {
   const t = useStrings(strings);
@@ -184,6 +206,7 @@ export function Composer(p: ComposerProps) {
       clearTimeout(timer);
     };
   }, [inputRef]);
+  const maySend = useGateSend({ gateId: p.gateId, onHeld: p.onGateHeld, writing: () => document.activeElement === inputRef.current || draft !== '' || p.attachments.length > 0 || p.notes.some((x) => x.sends !== undefined) });
   const noteId = useId();
   const idOf = (key: string) => `${noteId}-${key}`;
   const describedBy = p.notes.filter((x) => x.describes).map((x) => idOf(x.key)).join(' ') || undefined;
@@ -227,9 +250,9 @@ export function Composer(p: ComposerProps) {
     const name = declined.current;
     if (name === null || composerPlain(draft) !== name) return;
     declined.current = null;
-    if (p.canSend) p.onSend();
-    else p.setDraft(name + ' ');
-  }, [draft, p]);
+    if (!p.canSend) p.setDraft(name + ' ');
+    else if (maySend()) p.onSend();
+  }, [draft, p, maySend]);
   const onDraft = (v: string) => {
     // a paste that is not one command being typed ("/compact now") never arms it: the draft is not empty when it is later edited
     if (p.slash && composerPlain(draft) === '' && slashQuery(composerPlain(v)) !== null) { setSlashOn(true); setSlashAt(0); p.slash.open?.(); }
@@ -319,22 +342,21 @@ export function Composer(p: ComposerProps) {
   const listHold = waitList && !holdOver;
   const openList = p.slash?.open;
   useEffect(() => { if (slashDraft) openList?.(); }, [slashDraft, openList]);
-  const send = () => {
+  const send = (repeat = false) => {
     const host = hostCmd;
     if (host && host.cmd.run?.(host.args) !== false) { p.setDraft(''); setSlashOn(false); inputRef.current?.focus({ preventScroll: true }); return; }
     if (listHold) return;
-    if (p.canSend) { p.onSend(); inputRef.current?.focus({ preventScroll: true }); }
+    if (p.canSend) { if (maySend(repeat)) p.onSend(); inputRef.current?.focus({ preventScroll: true }); }
   };
-  // The other ways to send the draft (the Send menu, a note's Send it now) wait by the same rule as Send.
+  // The other ways to send (the Send menu, a note's Send it now) wait by the same rules as Send.
   const holdWhy = t('agent.slashHold');
-  const sendMenu = !p.sendMenu || !listHold ? p.sendMenu
-    : p.sendMenu.map((i) => ({ ...i, isDisabled: true, disabledReason: holdWhy, onAction: () => {} }));
+  const sendMenu = p.sendMenu?.map((i) => (listHold ? { ...i, isDisabled: true, disabledReason: holdWhy, onAction: () => {} } : { ...i, onAction: () => { if (maySend()) i.onAction(); } }));
   const sendsOf = (x: ComposerNote) => x.sends && (
     <TextButton
       literal
       isDisabled={!!x.sends.isDisabled || listHold}
       disabledReason={listHold ? holdWhy : undefined}
-      onPress={() => { if (!listHold && !x.sends?.isDisabled) x.sends?.onPress(); }}
+      onPress={() => { if (!listHold && !x.sends?.isDisabled && maySend()) x.sends?.onPress(); }}
     >{x.sends.label}</TextButton>
   );
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
@@ -401,15 +423,13 @@ export function Composer(p: ComposerProps) {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
     if (e.shiftKey && !(e.metaKey || e.ctrlKey)) return;
     e.preventDefault();
-    send();
+    send(e.repeat);
   };
   // Grows with its text, 1-8 rows (the CSS caps it at 40 % of the dock). Measured again when the box changes width: a box first laid
   // out narrow (a frame still settling, a phone layout switching in) would otherwise keep the height its text had at that width.
   useLayoutEffect(() => {
     const el = inputRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    if (el) fitToText(el);
   }, [draft, inputRef]);
   useEffect(() => {
     const el = inputRef.current;
@@ -419,8 +439,7 @@ export function Composer(p: ComposerProps) {
       const w = entries[entries.length - 1]?.contentRect.width ?? 0;
       if (w === width) return;
       width = w;
-      el.style.height = 'auto';
-      el.style.height = `${el.scrollHeight}px`;
+      fitToText(el);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -451,15 +470,16 @@ export function Composer(p: ComposerProps) {
     rowFocus.current = !!rowRef.current?.contains(document.activeElement);
   }, [live, inputRef]);
   const counter = n >= Math.floor(p.max * COUNTER_SHARE) && <span className={cx(s.counter, over && s.bad)}>{t('agent.counter', { n: formatNumber(n), max: formatNumber(p.max) })}</span>;
+  const sendOff = (!p.canSend && !hostCmd) || listHold;
   const sendProps = {
     icon: 'arrow-up',
-    variant: p.sendQuiet ? 'secondary' : 'primary',
+    variant: p.sendQuiet || sendOff ? 'secondary' : 'primary',
     // The reason the button waits is its description (reachable while it is disabled), never its name.
     label: t('agent.send'),
     description: (listHold ? t('agent.slashHold') : p.sendWhy) || undefined,
     shortcut: p.sendWhy || listHold ? undefined : t('agent.sendKey'),
-    isDisabled: (!p.canSend && !hostCmd) || listHold,
-    onPress: send,
+    isDisabled: sendOff,
+    onPress: () => send(),
   } as const;
   const noteOf = (x: ComposerNote) => {
     const cls = cx(s.composerNote, x.warn && s.warnText, (x.busy || x.consequence) && s.composerNoteLead, x.attached && s.noteAttached);

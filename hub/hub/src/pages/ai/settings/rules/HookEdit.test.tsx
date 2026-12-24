@@ -16,6 +16,7 @@ import { PlaceBar, PlaceProvider } from './Place';
 import { createSettingsSessions, setSettingsSessionsForTests, type SessionApi, type SettingsSessions } from './Session';
 import strings from './Hooks.strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
+import overlayWords from '@kit/overlays/strings.en.json';
 import askStrings from './HookAsk.strings.en.json';
 import es from './HookEdit.strings.en.json';
 
@@ -312,6 +313,25 @@ describe('hook editor: replacing a hook: add the new one, then remove the old on
     expect(writes()).toHaveLength(1);
     expect(screen.getByText('2. Remove the old hook: not started')).toBeInTheDocument();
     expect(screen.queryByText(HELD_ADD)).toBeNull();
+  });
+  it('step 1 refused keeps what was typed: Cancel asks first, and Back to the form shows it filled, to send again', async () => {
+    let first = true;
+    over.upsert = () => { if (first) { first = false; return { status: 400, body: { error: 'x', code: 'bad_request' } }; } return undefined; };
+    await show();
+    const dlg = await edit('Guard shell');
+    await replace(dlg, './guard2.sh');
+    await press(dlg, overlayWords.cancel);
+    // The refused step's own notices are alerts too: the question is one more, and the only one that asks.
+    expect(within(dlg).getByText(overlayWords.discardAsk).closest('[role="alert"]')).not.toBeNull();
+    await press(dlg, overlayWords.keepEditing);
+    expect(within(dlg).queryByText(overlayWords.discardAsk)).toBeNull();
+    await press(dlg, es.backToForm);
+    expect(box(dlg, 'field.command').value).toBe('./guard2.sh');
+    await press(dlg, es['save.replace']);
+    expect(await screen.findByText(es['ran.replaced'])).toBeInTheDocument();
+    // Done: nothing is left to lose, so Close closes.
+    await press(dlg, es.close);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
   it('step 1 whose nonce could not be minted sends nothing at all', async () => {
     over.begin = () => ({ status: 503, body: { error: 'x', code: 'unavailable' } });

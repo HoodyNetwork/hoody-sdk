@@ -15,7 +15,7 @@ const tasks: Delegate[] = [
   { sessionId: 's-1', title: 'Read deploy log', state: 'working', computerId: 'c1', model: 'm', waitingOn: null, startedAt: '2026-11-14T10:00:00Z' },
   { sessionId: 's-2', title: 'Check dependencies', state: 'working', computerId: 'c1', model: 'm', waitingOn: null, startedAt: '2026-11-14T11:00:00Z' },
 ];
-const finished: FinishedList & { open: boolean } = { count: 0, rows: [], loading: false, error: false, canMore: false, more: () => {}, retry: () => {}, open: false };
+const finished: FinishedList & { open: boolean } = { count: 0, rows: [], loading: false, error: false, canMore: false, more: () => {}, retry: () => {}, refresh: () => {}, complete: false, settled: true, readAt: 0, open: false };
 
 type Stop = Change<void, { sessionId: string; close: boolean }>;
 

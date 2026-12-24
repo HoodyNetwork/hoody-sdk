@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseNoticeList, READ_ALL_LOCK, READ_LOCK, routes, useMarkRead } from './data';
 import { doneAckSends, lostAckSends, resetAbuseFixtures, resetFixtureServer, setListDown } from './fixtures';
 import kitStrings from '@kit/strings.en.json';
-import { inboxTestkit } from './inbox.testkit';
+import { inboxTestkit, pressMarkAll, sayYesToAll } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -75,6 +75,7 @@ describe('a list answer that is not a whole list proves nothing', () => {
   it('Check again on {} or a list without its count keeps Mark all read held; a whole empty box frees it', async () => {
     await widget('ack-pending-unreadable');
     await userEvent.click(await screen.findByRole('button', { name: strings.readAll }, T));
+    await sayYesToAll();
     expect(await screen.findByText(strings['widget.markPending'])).toBeInTheDocument();
     setListDown(false);
     for (const body of [{}, { data: [] }]) {
@@ -118,6 +119,7 @@ describe('the Home widget while its list does not load', () => {
   it('a held Mark all read keeps Check again and Stop tracking beside the failed read', async () => {
     await widget('ack-pending-unreadable');
     await userEvent.click(await screen.findByRole('button', { name: strings.readAll }, T));
+    await sayYesToAll();
     expect(await screen.findByText(strings['widget.markPending'])).toBeInTheDocument();
     // The list read fails from now on and its answer is gone (a reload of the widget, as after a page load).
     await act(async () => {
@@ -133,7 +135,7 @@ describe('the Home widget while its list does not load', () => {
 
 describe('the Inbox count', () => {
   it('a read row kept in the box and left out by the search is not subtracted from the match', async () => {
-    await renderPage(page, { path: `/notifications?sel=${ID0}` });
+    await renderPage(page, { path: `/notifications?box=unread&sel=${ID0}` });
     await waitFor(() => expect(doneAckSends()).toEqual([ID0]), T);
     await userEvent.type(await screen.findByRole('searchbox', undefined, T), 'Payment received for borealis');
     const table = await screen.findByRole('table', {}, T);
@@ -145,7 +147,7 @@ describe('the Inbox count', () => {
   });
 
   it('a capped box: a read row kept in it is not counted as unread', async () => {
-    await renderPage(page, { state: 'capped', path: `/notifications?sel=${ID0}` });
+    await renderPage(page, { state: 'capped', path: `/notifications?box=unread&sel=${ID0}` });
     await waitFor(() => expect(doneAckSends()).toEqual([ID0]), T);
     // 26 unread were listed; one is read now and kept in the list: 25 of the 311 still unread.
     expect(await screen.findByText(/25 of 311 unread/, undefined, T)).toBeInTheDocument();
@@ -221,7 +223,7 @@ describe('Inbox actions belong to the account shown when they started (A, B, the
   it("Mark all read's answer after A, B, A shows nothing", async () => {
     await renderPage(page, { state: 'many', rules: slowMarks });
     w.slow = true;
-    await userEvent.click(await screen.findByRole('button', { name: strings.readAll }, T));
+    await pressMarkAll();
     away();
     await act(async () => void (await new Promise((r) => setTimeout(r, 2200))));
     expect(screen.queryByText(strings['ack.allFailed'])).toBeNull();
@@ -230,7 +232,7 @@ describe('Inbox actions belong to the account shown when they started (A, B, the
   it('control: without a switch the same refusal shows', async () => {
     await renderPage(page, { state: 'many', rules: slowMarks });
     w.slow = true;
-    await userEvent.click(await screen.findByRole('button', { name: strings.readAll }, T));
+    await pressMarkAll();
     expect(await screen.findByText(strings['ack.allFailed'], undefined, T)).toBeInTheDocument();
   });
 });

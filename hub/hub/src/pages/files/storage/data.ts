@@ -7,7 +7,7 @@
 // and read back through that list (logic.ts deliverProved, stopProved); a discard is proved only by its own answer.
 // The source id is 'computers', a stable sender name, not a folder: every held change records its sender as
 // 's:<source id>:<key>', so a new id would make holds already sent another page's (no Dismiss here) for good.
-import { coreSource, download, save, subjectOf, targetOf, type HeldChange, type SourceTable, type Subject } from '@core';
+import { coreSource, download, hostEnv, save, subjectOf, targetOf, type HeldChange, type SourceTable, type Subject } from '@core';
 import { backendsOf, connectProved, deliverProved, diskOf, heldFilesOf, heldOf, mountProved, mountsOf, removeProved, stopProved, unmountProved, type Backend, type Held, type HeldFile, type HeldFiles, type Listed, type Mount } from './logic';
 import type { ProviderId } from './providers';
 import { storageRoutes } from './routes';
@@ -178,8 +178,10 @@ export function useHeldFiles(c: Who, item: string, cursor: string, enabled: bool
   return source.useQuery<HeldFiles, HeldFilesParams>('heldFiles', { ...subjectOf(c), item, cursor }, { enabled: enabled && placed(c) && !!item });
 }
 /** Downloads one held file (its bytes as the cache held them) and saves it under its own name. A read: nothing is
- *  changed. 'big' when it is over HELD_FILE_MAX (nothing is fetched), 'failed' when it did not come whole. */
-export async function downloadHeld(c: Who, item: string, f: HeldFile): Promise<'saved' | 'big' | 'failed'> {
+ *  changed. 'terminal' where the Hub is no web page and so can save no file, 'big' when it is over HELD_FILE_MAX (nothing
+ *  is fetched for either), 'failed' when it did not come whole. */
+export async function downloadHeld(c: Who, item: string, f: HeldFile): Promise<'saved' | 'terminal' | 'big' | 'failed'> {
+  if (hostEnv().browserPage !== true) return 'terminal';
   if (f.size > HELD_FILE_MAX) return 'big';
   try {
     const got = await download(storageRoutes.heldFile, { target: targetOf(subjectOf(c)), params: { id: item }, query: { path_b64: f.key }, maxBytes: HELD_FILE_MAX });

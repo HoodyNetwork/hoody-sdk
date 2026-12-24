@@ -1,6 +1,7 @@
 // Computer tab columns, launcher rows and access settings.
 import { Icon, Stack, type IconName } from '@kit';
 import type { ReactNode } from 'react';
+import { RowAddress } from './RowAddress';
 import s from './TabA.module.css';
 
 /** A tab's content: its plate, then its groups, one gap between them. */
@@ -11,6 +12,21 @@ export function TabColumn({ children, gap = 4 }: { children: ReactNode; gap?: 2 
 /** Groups side by side on a wide tab: each child is one column. */
 export function TabCols({ children }: { children: ReactNode }) {
   return <div className={s.cols}>{children}</div>;
+}
+
+/** One block that keeps the card's inset in a flush section body (a command between two lists of rows). */
+export function Padded({ children }: { children: ReactNode }) {
+  return <div className={s.padded}>{children}</div>;
+}
+
+/** Two equal parts of a flush section body, a seam between them: side by side on a wide tab, else one below the other. */
+export function Halves({ children }: { children: ReactNode }) {
+  return <div className={s.halves}>{children}</div>;
+}
+
+/** One part of Halves, holding a SubSection: its title band runs to the part's edges. */
+export function Half({ children }: { children: ReactNode }) {
+  return <div className={s.half}>{children}</div>;
 }
 
 /** A list of rows, edge to edge in a flush section body; `across={2}` runs two columns on a wide tab. */
@@ -24,10 +40,13 @@ export function Rows({ label, across = 1, children }: { label: string; across?: 
 
 /** One row: a lead mark, the name and one quiet line as a single press target, then frameless actions. The press target
  *  is a button; its accessible name is the name followed by the quiet line. */
-export function PressRow({ icon, name, meta, title, isDisabled, onPress, actions }: {
+export function PressRow({ icon, name, meta, address, title, isDisabled, onPress, actions }: {
   icon: IconName;
   name: string;
   meta: ReactNode;
+  /** The address the row opens (kit AddressText, which masks it), after `meta` on the same line: it gives way first when
+   *  the row is narrow. */
+  address?: ReactNode;
   /** A sentence about what the row opens. */
   title?: string;
   isDisabled?: boolean;
@@ -42,7 +61,14 @@ export function PressRow({ icon, name, meta, title, isDisabled, onPress, actions
         </span>
         <span className={s.rowText}>
           <strong className={s.rowName}>{name}</strong>
-          <span className={s.rowMeta}>{meta}</span>
+          {address === undefined ? (
+            <span className={s.rowMeta}>{meta}</span>
+          ) : (
+            <span className={s.rowMeta} data-one-line="">
+              <span className={s.keep}>{meta}</span>
+              <RowAddress>{address}</RowAddress>
+            </span>
+          )}
         </span>
       </button>
       {actions}

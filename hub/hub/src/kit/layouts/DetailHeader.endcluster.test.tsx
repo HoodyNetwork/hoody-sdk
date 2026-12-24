@@ -28,13 +28,16 @@ describe('DetailHeader end cluster', () => {
     expect(names(end)).toEqual(['Run', 'More actions', 'Close details']);
   });
 
-  it('the menu and pane controls share the ghost IconButton style', () => {
+  it('the menu is the framed ⋯ of every head, the pane control a frameless icon button of the same size', () => {
     inPane('fill', <DetailHeader title="atlas" menu={menu} />);
     const more = screen.getByRole('button', { name: /More actions/ });
     const ctl = screen.getByRole('button', { name: /Hide list/ });
-    expect(more.className).toMatch(/\bghost\b/);
+    expect(more).toHaveAttribute('data-more');
+    expect(more.className).toMatch(/\bmore\b/);
+    expect(ctl.className).toMatch(/\bghost\b/);
     expect(ctl.className).not.toMatch(/\bmore\b/);
-    expect(looks(more)).toBe(looks(ctl));
+    // The frame (more) is their one difference.
+    expect(looks(more).replace(/ more$/, '')).toBe(looks(ctl));
   });
 
   it('CSS: one gap for the whole cluster (the end group sits one action gap from the page buttons), no margin of the pane control', () => {

@@ -16,7 +16,7 @@ On atlas ▾             │    Health check                                ● 
  Logs                  │    Old report                                  ● Turned off         /old-report              ⋯
  Tunnels               │    Turned off while we move to the digest.
  Notes                 │    Order status                                ✗ Failing            /orders/:id              ⋯
- AI                    │    Look up one order by its id.                Last run failed
+ AI    Waiting for you │    Look up one order by its id.                Last run failed
  VMs                   │    Stripe webhook                              ● Working            /webhooks/stripe         ⋯
                        │    Receives payment events.                    Last run succeeded
                        │    Weather lookup                              ● Working            /weather                 ⋯

@@ -14,6 +14,15 @@ export function takesText(el: EventTarget | null): boolean {
   return !!host && host.getAttribute('contenteditable')?.toLowerCase() !== 'false';
 }
 
+/** Whether the person has the keyboard somewhere an arriving card must leave it: a field that takes text, anywhere (a page's
+ *  field while the card is in the Ask dock, a search beside the chat), a program, or a Board tile the card is not in. */
+export function keyboardInUse(card: HTMLElement): boolean {
+  const on = document.activeElement;
+  if (takesText(on) || on instanceof HTMLIFrameElement) return true;
+  const frame = on?.closest('[data-hub-keys="frame"]');
+  return !!frame && !frame.contains(card);
+}
+
 /** Whether the window itself has lost focus (another app, tab or window): a blur then is not the person leaving the field,
  *  since the browser gives focus back to the same element on return. jsdom always reports focus. */
 export function windowLeft(): boolean {

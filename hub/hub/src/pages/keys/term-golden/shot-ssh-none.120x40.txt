@@ -10,22 +10,22 @@
  Vault                 │
                        │  ────────────────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │
- Programs              │  Computer                        atlas
+ Programs              │  Computer                                     atlas
  Schedules             │
- Scripts               │  Current key                     No SSH key on atlas yet.                        Set SSH key
+ Scripts               │  Current key                                  No SSH key on atlas yet.          Set SSH key
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
- VMs                   │  Questions
-                       │  ▸ Can I see a key's secret again?
+ AI    Waiting for you │  Questions
+ VMs                   │  ▸ Can I see a key's secret again?
                        │  ▸ What is an API key for?
                        │  ▸ Which realms does a key work in?
                        │  ▸ What can a key do, and what does Full mean?
                        │  ▸ When does a key stop working, and can I limit where it works from?
                        │  ▸ How does the SSH key work?
-Account                │  ▸ What does sharing a realm give someone?
- Plans & Billing       │  ▸ What do I send to the person I share with?
+                       │  ▸ What does sharing a realm give someone?
+Account                │  ▸ What do I send to the person I share with?
+ Plans & Billing       │
  Referrals             │
 ▌Keys and tokens       │
  API                   │

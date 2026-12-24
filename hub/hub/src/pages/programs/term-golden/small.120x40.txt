@@ -16,7 +16,7 @@ On atlas ▾             │        docs-preview                            ● 
  Logs                  │  ▸ What is a program, and what are Running programs and Apps?
  Tunnels               │  ▸ What are the system programs, and is it safe to stop one?
  Notes                 │  ▸ What is the difference between Keep it and Run once?
- AI                    │  ▸ When does a start count as done, and what happens when a program stops?
+ AI    Waiting for you │  ▸ When does a start count as done, and what happens when a program stops?
  VMs                   │  ▸ What does a sandbox limit, and what do the starting points do?
                        │  ▸ What do the network choices and allowed ranges do?
                        │  ▸ When do new sandbox limits take effect, and what does removing them do?

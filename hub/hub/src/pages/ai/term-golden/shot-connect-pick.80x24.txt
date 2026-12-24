@@ -1,19 +1,18 @@
  Connect an account                                                   [× Close]
  Pick a provider. Your key stays on this computer.
  ──────────────────────────────────────────────────────────────────────────────
- Use your account                                                             █
+ Use your own account                                                         █
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
- │ ( ) Claude account                 │ │ ( ) ChatGPT account                │█
- │     via Claude Code on atlas       │ │     ChatGPT sign-in                │█
- │     Not set up on this computer    │ │     Signed out                     │█
+ │ ( ) Claude account                 │ │ ( ) OpenAI account                 │█
+ │     Not set up yet                 │ │     Sign in with ChatGPT           │█
+ │     via Claude Code                │ │     OpenAI models                  │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
-                                                                              █
- [Sign in with ChatGPT]                                                       █
+ Answers run on your own plan, not on Hoody AI credit.                        █
                                                                               █
  Connected                                                                    █
                                                                               █
-  H   Hoody AI                                                         [View]
-  2 models · Included with Hoody
+  H   Hoody AI                                                         [View] █
+  2 models · Included with Hoody                                              ▀
 
 
   O   OpenAI                                                         [Set up]
@@ -21,3 +20,5 @@
 
 
  Suggested
+
+  A   Anthropic                                                      [Set up]

@@ -1,10 +1,10 @@
  ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Bots  Esc
- Computers             │  Chief  ● Idle                                                                 [Settings] [⋯]█
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps                       █
+ Computers             │  Chief  ! 1 task needs approval · 1 working                                    [Settings] [⋯]█
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys                                       █
- Domains               │  ───────────────────────────────────────━━━━━━━━━━━━━━━──────────────────────────────────────█
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys                 █
+ Domains               │  ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────█
  Board                 │                                                                                              █
  Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
  Vault                 │                                                                                              █
@@ -16,7 +16,7 @@ On atlas ▾             │      This link has no address yet. It gets one once
  Logs                  │      1 Turn the link on        2 Create a key for each           3 Share the address for     █
  Tunnels               │        ✓ Done                    person or program                 their tool                █
  Notes                 │                                  ✓ 1 active key                    Address unavailable       █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
                        │      Keys      ██░░░░░░░░ 3 of 20                                                            █
                        │      Visitors  On: anyone with a key can use this Bot                                        █
@@ -25,11 +25,11 @@ On atlas ▾             │      This link has no address yet. It gets one once
                        │                                                                                              █
                        │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
 Account                │    Each key can be paused or revoked separately.                                             █
- Plans & Billing       │      …                                                                                    ⋯  █
+ Plans & Billing       │      website widget   Active Only chat  1 allowed IP  Never expires  Used by the shop wi… ⋯  █
  Referrals             │                                                                                              █
- Keys and tokens       │      …                                                                                    ⋯  █
+ Keys and tokens       │      ci checks   Paused Full access  Any IP  Never expires                                ⋯  █
  API                   │                                                                                              █
- Notifications      26 │      …                                                                                    ⋯  ▀
+ Notifications      26 │      old demo   Expired Full access  Any IP  Expired  21 days ago                         ⋯  ▀
  Account               │
                        │
  + Rent servers        │

@@ -31,5 +31,6 @@
   "cards.recipeBody": "スクリプトが1時間ごとにページを確認し、変更があれば通知します。",
   "cards.open": "開く",
   "cards.docs": "ドキュメント",
-  "cards.try": "試す"
+  "cards.try": "試す",
+  "rows.label": "移動先"
 }

@@ -54,6 +54,14 @@ const list = scenarios('SectionMenuList', loose(SectionMenuList), {
       steps: [{ press: { role: 'button', name: 'Profile' } }],
       expect: { calls: { onClick: 1 } },
     },
+    {
+      name: 'hidden (a narrow section menu that is closed): it draws no item',
+      props: { hidden: true },
+      mount: (C, p, s) => h(C, p as never, h(SectionMenuItem, { onClick: s.fn('onClick') } as never, 'Profile')),
+      covers: ['children'],
+      steps: [],
+      expect: { nodes: [{ target: { role: 'button', name: 'Profile' }, absent: true }] },
+    },
   ],
 });
 

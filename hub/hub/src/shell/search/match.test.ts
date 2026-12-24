@@ -32,6 +32,8 @@ describe('match', () => {
     expect(find([E('setting', 'Log output')], 'log out')).toEqual(['Log output']);
     // Joined forms reach a row's section and its help words too.
     for (const q of ['signin', 'login', 'log in', 'sign in']) expect(find([E('setting', 'Days signed in', { under: 'Agent sign-in' })], q), q).toEqual(['Days signed in']);
+    // "Signed in" is the same thing as "sign in", with nothing else on the entry to help (Account › Signed in with an access key).
+    for (const q of ['sign in', 'signin', 'login', 'log in', 'signed in']) expect(find([E('section', 'Signed in with an access key')], q), q).toEqual(['Signed in with an access key']);
     // The short word of a query that joins counts only whole: "sign in" is not "sign" plus anything starting with "in".
     expect(find([E('faq', 'What does sharing give?', { body: 'sign someone into invite' })], 'sign in')).toEqual([]);
   });

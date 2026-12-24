@@ -64,35 +64,32 @@ describe('New Bot: the link switch while the link address is not read', () => {
 });
 
 describe('New Bot: instructions the agent would refuse', () => {
-  const open = async (d: HTMLElement) => {
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['newBot.more']) }));
-    return within(d).getByRole('textbox', { name: strings['behaviour.instructions'] });
-  };
+  // A plain field of the form: nothing is opened first.
+  const field = (d: HTMLElement) => within(d).getByRole('textbox', { name: strings['newbot.instructions'] });
+
+  it('the field stands in the form with an example in it and what can be changed later under it', async () => {
+    const { d } = await mount(undefined);
+    expect(field(d)).toHaveAttribute('placeholder', strings['newBot.instructionsHelp']);
+    expect(field(d)).toHaveAccessibleDescription(strings['newBot.moreGuard']);
+  });
 
   it('4000 characters are fine', async () => {
     const { d, createButton } = await mount(undefined);
-    fireEvent.change(await open(d), { target: { value: 'a'.repeat(4000) } });
+    fireEvent.change(field(d), { target: { value: 'a'.repeat(4000) } });
     expect(createButton()).not.toBeDisabled();
     expect(within(d).queryByText(strings['newBot.instr.too_long'])).toBeNull();
   });
 
   it('4001 characters: the field says so and Create waits', async () => {
     const { d, createButton } = await mount(undefined);
-    fireEvent.change(await open(d), { target: { value: 'a'.repeat(4001) } });
+    fireEvent.change(field(d), { target: { value: 'a'.repeat(4001) } });
     expect(createButton()).toBeDisabled();
-    expect(within(d).getByText(strings['newBot.instr.too_long'])).toBeVisible();
-  });
-
-  it('the fold stays open while its field holds Create off', async () => {
-    const { d } = await mount(undefined);
-    fireEvent.change(await open(d), { target: { value: 'a'.repeat(4001) } });
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['newBot.more']) }));
     expect(within(d).getByText(strings['newBot.instr.too_long'])).toBeVisible();
   });
 
   it('an invisible character is named at the field', async () => {
     const { d, createButton } = await mount(undefined);
-    fireEvent.change(await open(d), { target: { value: 'Reply‍briefly' } });
+    fireEvent.change(field(d), { target: { value: 'Reply‍briefly' } });
     expect(createButton()).toBeDisabled();
     expect(within(d).getByText(strings['newBot.instr.invisible'])).toBeVisible();
   });

@@ -232,7 +232,9 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
               antigravity: googleOffered ? membershipState(m.antigravity) : undefined,
               onSetup: (id) => setUp(id === 'claude' ? ANTHROPIC : 'google'),
               chatgpt: rowOf('openai')?.custom ? undefined : {
-                api, device, onSignIn: () => setStep({ s: 'gpt' }), onManage: () => setUp('openai'),
+                // Nothing is said about the agent before its version is read. An agent without the ChatGPT sign-in gets the API key.
+                api, device: m.loads.version === 'loading' ? 'checking' : device,
+                onSignIn: () => (device ? setStep({ s: 'gpt' }) : setUp('openai')), onManage: () => setUp('openai'),
               },
             }}
             evidence={evidence ?? UNREAD}

@@ -11,12 +11,12 @@
                        │  │                                           │  │ [Claim bonus] GitHub account: @octocat    │█
 On this computer       │  │                                           │  │ One bonus per Hoody account and per       │█
  Programs              │  │   ✗ Couldn't read your balances.          │  │ GitHub account.                           │█
- Schedules             │  │     No answer from the server. Check      │  └───────────────────────────────────────────┘█
- Scripts               │  │     your connection, then try again.      │                                               █
- Logs                  │  │     [Try again]                           │                                               █
- Tunnels               │  │     ▸ Details                             │                                               █
- Notes                 │  │   Review AI usage Reservation history     │                                               █
- AI                    │  └───────────────────────────────────────────┘                                               █
+ Schedules             │  │     No answer from the server. Check      │  │                                           │█
+ Scripts               │  │     your connection, then try again.      │  │                                           │█
+ Logs                  │  │     [Try again]                           │  │                                           │█
+ Tunnels               │  │     ▸ Details                             │  │                                           │█
+ Notes                 │  │   Review AI usage Your reservations       │  │                                           │█
+ AI    Waiting for you │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │  Your servers                                                                                █

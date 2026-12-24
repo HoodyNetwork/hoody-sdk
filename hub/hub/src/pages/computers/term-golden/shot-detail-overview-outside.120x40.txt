@@ -3,38 +3,38 @@
 ▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │  ‹ Computers  Esc
- Email               3 │  borealis  ● Running                                      [Open terminal ⇗] [Make current] [⋯]
- Domains               │  DE Bright Lynx · Frankfurt · Acme storefront · █  Acme client
+ Email               3 │  borealis  ● Running                           [Open terminal ⇗] [Switch to this computer] [⋯]
+ Domains               │  DE Bright Lynx · Frankfurt · Acme storefront · █  Acme client · Created last month
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │  │ Status and usage                                                                         │█
- Programs              │  │ [□ off] Show usage                                                                       │█
- Schedules             │  │ ✓State Running                                                                           │█
- Scripts               │  │ CPU 2 vCPU                                                                               │█
- Logs                  │  │ Memory 4 GB                                                                              │█
- Tunnels               │  │ Disk 80 GB                                                                               │█
- Notes                 │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
- AI                    │  │ SSH address  borealis.ssh.cloud.example  ⧉ copy                                          │█
- VMs                   │  │ CPU and memory are shared with the other computers on Bright Lynx; none is reserved for  │█
-                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │▀
-                       │  │ limit.                                                                                   │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+                       │  ── Open on borealis ────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │    Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files ⇗ [⋯]   Browser ⇗ [⋯]                              █
+ Programs              │    Agent: New conversation ›   Website: Set up ›   SSH: Add a key ›                          █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█
+ Tunnels               │    CPU          2 vCPU                                                                       █
+ Notes                 │    Memory       4 GB                                                                         █
+ AI    Waiting for you │    Disk         80 GB                                                                        █
+ VMs                   │    SSH address  borealis.ssh.cloud.example [copy] [Add SSH key]                              █
+                       │                                                                                              █
+                       │    Turn on Show usage to read CPU, memory and disk.                                          █
+                       │    CPU and memory are shared with the other computers on Bright Lynx; none is reserved for   ▀
+                       │    this one. Disk space comes from the same server, and a computer can have its own disk
+                       │    limit.
                        │
-                       │  ── Open on borealis ────────────────────────────────────────────────────────────────────────
-                       │          Terminal                                       Desktop
-Account                │          Outside the Hub ⇗                              Outside the Hub ⇗
- Plans & Billing       │            ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]
- Referrals             │          Files                                          Browser
- Keys and tokens       │          Outside the Hub ⇗                              Outside the Hub ⇗
- API                   │               ⧉ copy [QR] [Put Files on Board]            ⧉ copy [QR] [Put Browser on Board]
- Notifications      26 │          Agent                                          Website
- Account               │          New conversation ›                             Set up ›
-                       │          SSH
- + Rent servers        │          Add a key ›
- Guide                 │
- Support             2 │
-                       │  ── On borealis ──────────────────────────────  ── Access ───────────────────────────────────
-hub.example.test       │  Opening Schedules, Board, and SSH keys makes   [Access of borealis: Has access rules]
+Account                │
+ Plans & Billing       │  ── On borealis ──────────────────────────────  ── Access ───────────────────────────────────
+ Referrals             │  Opening Schedules, Board, and SSH keys makes   [Access of borealis: Has access rules]
+ Keys and tokens       │  borealis your current computer.                Who can open its programs
+ API                   │   Programs                                      Access rules apply
+ Notifications      26 │   1 of 3 running ›                              Permissions
+ Account               │   Addresses                                      SSH key                       Add on Connect
+                       │   None of your own yet ›                         Not set
+ + Rent servers        │  borealis in the Hub
+ Guide                 │   Files   Schedules   Logs   Bots   Board
+ Support             2 │   SSH keys                                      ── Where it runs ────────────────────────────
+                       │                                                 Server          DE Bright Lynx [copy]
+hub.example.test       │                                                 Kind            Shared hardware
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

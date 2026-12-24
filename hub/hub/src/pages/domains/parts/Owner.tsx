@@ -14,7 +14,7 @@
 // never says what public WHOIS shows: only that the choice is saved, and that with it off the contact details may be
 // shown. Turning it off sends a security email. A change whose answer was lost is held (Check again reads the domain).
 import {
-  Band, Button, Checkbox, ChoiceCards, CountryFlag, Drawer, EmptyState, Facts, Form, FormSection, HeldBand, PageLinkTo, SecretInput, Select, Stack, StatusPill, SubSection, Switch,
+  Band, Button, ChoiceCards, CountryFlag, Drawer, EmptyState, Facts, Form, FormSection, HeldBand, PageLinkTo, SecretInput, Select, Stack, StatusPill, SubSection, Switch,
   TextField, hubLocale, useDrawerParam, useStrings, useWipeOn, type Tone,
 } from '@kit';
 import { sendProved } from '@core';
@@ -26,7 +26,8 @@ import {
   addressChanges, addressFields, contactProblems, registrantShows, tldFor, type ContactField, type ContactFields, type Domain, type RegistrantAnswer, type RegistrantChange, type Verification, type WhoisPrivacy,
 } from '../logic';
 import strings from '../strings.en.json';
-import { RefusalBand, VERIFY_TONE, formatDay, heldFor, ofDomain, useRefusal, verifyBand, type T } from './common';
+import { AgreementBox } from './agreement';
+import { RefusalBand, VERIFY_TONE, formatDay, heldFor, ofDomain, useAcceptance, useRefusal, verifyBand, type T } from './common';
 import { PhoneField } from './ContactForm';
 
 /** Owner-email states in which the address is where the confirmation went (else it is the address on record). */
@@ -181,7 +182,6 @@ function OwnerChangeDrawer({ d, write, onClose, onAddress, onConfirming }: {
   const askPassword = me.data?.hasPassword !== false;
   const [pick, setPick] = useState<string | null>(null);
   const [optOut, setOptOut] = useState(false);
-  const [agreed, setAgreed] = useState(false);
   const [password, setPassword] = useState('');
   const [notYet, setNotYet] = useState(false);
   const [lockKept, setLockKept] = useState(false);
@@ -190,6 +190,10 @@ function OwnerChangeDrawer({ d, write, onClose, onAddress, onConfirming }: {
   useWipeOn(wipe);
   const saved = (contacts.data ?? []).filter((c) => c.details !== null);
   const chosen = pick ?? saved[0]?.id ?? null;
+  // The owner's read names the agreement's address. That read failed: the sentence in words alone, as where none is named.
+  const reg = useRegistrant(d.name);
+  const agreementUrl = reg.data ? (reg.data.agreementUrl ?? null) : reg.error ? null : undefined;
+  const { agreed, can: canAgree, accept } = useAcceptance({ owner: chosen === null ? null : `${chosen}@${saved.find((c) => c.id === chosen)?.updatedAt ?? ''}`, url: agreementUrl, settled: true, kept: write.running });
   const off = notYet ? t('owner.off.notYet')
     : chosen === null ? t('owner.off.contact')
       : !agreed ? t('owner.off.agree')
@@ -275,7 +279,7 @@ function OwnerChangeDrawer({ d, write, onClose, onAddress, onConfirming }: {
               {askPassword ? (
                 <SecretInput kind="current-password" label={t('code.password')} reveal={false} value={password} onChange={setPassword} />
               ) : null}
-              <Checkbox isSelected={agreed} onChange={setAgreed} label={t('owner.agree')} />
+              <AgreementBox who="owner" url={agreementUrl} isSelected={agreed} onChange={accept} isDisabled={!canAgree} />
             </FormSection>
           </Stack>
         </Form>

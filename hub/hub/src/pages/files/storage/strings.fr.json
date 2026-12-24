@@ -195,6 +195,8 @@
   "pu.files.inexact": "Son nom contient des caractères que cette page ne peut pas afficher exactement.",
   "pu.files.tooBig": "Trop volumineux pour être téléchargé ici.",
   "pu.files.failed": "Le téléchargement n’a pas abouti. Rien n’a été enregistré.",
+  "pu.files.terminal": "Le Hub dans le terminal ne peut pas enregistrer de fichiers. Exécutez plutôt cette commande : elle enregistre le fichier dans le dossier où vous l’exécutez et y remplace tout fichier du même nom.",
+  "pu.files.command": "Commande de téléchargement",
   "pu.files.error": "Impossible de lire les fichiers.",
   "pu.files.partial": "La liste n’a pas pu être lue en entier. Certains fichiers peuvent manquer.",
   "pu.files.empty": "Aucun fichier conservé.",

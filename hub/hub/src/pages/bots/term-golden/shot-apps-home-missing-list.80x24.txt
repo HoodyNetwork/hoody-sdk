@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
- Chief  ● Waiting for you                                         [■ Stop] [⋯]█
- SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps        █
-                                                                              █
-  ┌─ ! Needs you ───────────────────────────────────────────────────────────┐ █
-  │  Allow this action?  Use a tool                                         │ █
-  │                                                                         │ █
-  │ Run a command that changes files in the shop repository: npm install && │ █
-  │ npm run build                                                           │ █
-  │ Applies to this call only.                                              │ █
-  │ [Deny n]  [Allow once y]  Add a reason                                  │ █
-  └─────────────────────────────────────────────────────────────────────────┘ █
-                                                                              █
-  Messages   Tasks · 2   Chat apps · 2   Link and keys                        █
- ───────────────────────━━━━━━━━━━━━━━━───────────────────────────────────────█
-                                                                              █
-  ── Chat apps ─────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─ █
-  3 apps · 2 waiting for you · 4 people · 3 chats                             █
-    App               State        Needs you                                  █
-    Support chat      ● Running    No home chat        [Choose a home chat] ⋯ █
-    Team workspace    ● No owner   No owner yet                [Owner code] ⋯ █
-    Community server  ● Paused     Nothing                         [Manage] ⋯
+ Chief  ● Waiting for you                                          [■ Stop] [⋯]
+ SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+ ┌─ ! Needs you ──────────────────────────────────────────────────────────────┐
+ │  Allow this action?  Use a tool                                            │
+ │                                                                            │
+ │ Run a command that changes files in the shop repository: npm install &&    │
+ │ npm run build                                                              │
+ │ Applies to this call only.                                                 │
+ │ [Deny n]  [Allow once y]  Add a reason                                     │
+ └────────────────────────────────────────────────────────────────────────────┘
+
+  Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ ───────────────────────━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━──────────────────
+
+ ── Chat apps ────────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─
+ 3 apps · 2 waiting for you · 4 people · 3 chats
+   App                  State        Needs you
+   Support chat         ● Running    No home chat        [Choose a home chat] ⋯
+   Team workspace       ● No owner   No owner yet                [Owner code] ⋯
+   Community server     ● Paused     Nothing                         [Manage] ⋯
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

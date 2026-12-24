@@ -6,19 +6,19 @@
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals      █
                                                                               █
-                                                                              █
- ◷ Loading…
- ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ ◷ Loading…                                                                   █
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             █
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   ▀
  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │               Bare metal                                                  │
- │               Your own physical server                                    │
- │               A whole machine for you alone, fully run by Hoody. Nothing  │
- │               on it is shared with another customer.                      │
- │               ◷ Instant delivery                                          │
- │               @ 100 mailboxes · 2,000 emails a day                        │
+ Bare metal                               From $29.90/mo  [Browse machines →]
+   ▸ Your own physical server  Instant delivery
+
+  Free · $0/mo @ 3 mailboxes @hoody.email · 5 emails a day         About Free
+
+ Without a server: 1 mailbox @hoody.email · receive only
+
+ Included with every plan
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

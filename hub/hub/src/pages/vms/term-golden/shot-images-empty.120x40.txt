@@ -16,7 +16,7 @@ On atlas ▾             │    when you create the VM.
  Logs                  │
  Tunnels               │  Questions
  Notes                 │  ▸ What is a VM?
- AI                    │  ▸ Why can't my computer run VMs?
+ AI    Waiting for you │  ▸ Why can't my computer run VMs?
 ▌VMs                   │  ▸ How do I see a VM's screen?
                        │  ▸ How do I install Windows?
                        │  ▸ How do I reach a website that runs in a VM?

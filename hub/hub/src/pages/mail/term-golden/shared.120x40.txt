@@ -9,32 +9,32 @@
  Demo                  │     Usage               │ The name people see next to your address.                          █
  Vault                 │                         │ Signature                                                          █
                        │   Inboxes               │ │ Ada                                                              █
-On atlas ▾             │   Aada@hoody.email2     │   Sent from Hoody                                                  █
- Programs              │   Awork@ada.hoody.ema…  │                                                                    █
- Schedules             │   Oorders@hoodymail.t…  │                                                                    ▀
+On atlas ▾             │   A ada@hoody.email  2  │   Sent from Hoody                                                  █
+ Programs              │   A work@ada.hoody.… 1  │                                                                    █
+ Schedules             │   O orders@hoodymail.…  │                                                                    █
  Scripts               │                         │ ───────────────────────────────────────────────────────────────────
  Logs                  │                         │
- Tunnels               │                         │ Plus addressing                 [■ on ]
- Notes                 │                         │ Add +anything before the @
- AI                    │                         │ (you+shop@…) and the email
- VMs                   │                         │ still reaches you, tagged so
-                       │                         │ you can filter it.
-                       │                         │
+ Tunnels               │                         │ Plus addressing                                            [■ on ]
+ Notes                 │                         │ Add +anything before the @ (you+shop@…) and the email
+ AI    Waiting for you │                         │ still reaches you, tagged so you can filter it.
+ VMs                   │                         │
                        │                         │
                        │                         │
                        │                         │ ── AI filter ──────────────────────────────────────────────────────
-                       │                         │ Uses your AI credit.
-Account                │                         │ Model
- Plans & Billing       │                         │ │ Choose a model ▾
- Referrals             │                         │ Pick a model first.
- Keys and tokens       │                         │ ───────────────────────────────────────────────────────────────────
- API                   │                         │
- Notifications      26 │                         │ Check new email                 [□ off]
- Account               │                         │ Pick a model first.
-                       │                         │
- + Rent servers        │                         │ Rules for new email (unavailable)
- Guide                 │                         │ │
+                       │                         │ AI checks email by your rules. Uses AI credit.
+                       │                         │ Model
+                       │                         │ │ Choose a model ▾
+Account                │                         │ Pick a model first.
+ Plans & Billing       │                         │ ───────────────────────────────────────────────────────────────────
+ Referrals             │                         │
+ Keys and tokens       │                         │ Check new email                                            [□ off]
+ API                   │                         │ Apply the rules below when mail arrives.
+ Notifications      26 │                         │
+ Account               │                         │ Rules for new email (unavailable)
+                       │                         │ │
+ + Rent servers        │                         │
+ Guide                 │                         │
  Support             2 │                         │
-                       │                         │
-hub.example.test       │                         │
+                       │                         │ Use plain words: keep, hold or mark as spam.
+hub.example.test       │                         │ ───────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

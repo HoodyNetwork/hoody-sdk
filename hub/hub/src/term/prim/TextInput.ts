@@ -4,7 +4,7 @@ import { el } from './otui';
 import { useFocusChange, useFocusable, type Focusable, type KeyHandler } from './focus';
 import { colour, fill } from './tokens';
 import { mergeRefs, useSem, type Sem } from './semantics';
-import { enginePaste, type PasteEvent } from './FieldInput';
+import { enginePaste, NOT_EDITING, type PasteEvent } from './FieldInput';
 
 /** The engine's input, as this file uses it (its paste). */
 type EngineEditor = { insertText(text: string): void; isDestroyed: boolean };
@@ -32,7 +32,7 @@ export function TextInput(p: TextInputProps): ReactElement {
   // The engine input, for its paste.
   const node = useRef<EngineEditor | null>(null);
   // Printable keys and editing keys are the input's own; Tab still moves the focus (FocusRoot sees it first).
-  const f = useFocusable({ editor: true, disabled: p.disabled, auto: p.autoFocus ? 'explicit' : undefined, onKey: (k) => p.onKey?.(k) === true || k.name !== 'escape' });
+  const f = useFocusable({ editor: true, disabled: p.disabled, auto: p.autoFocus ? 'explicit' : undefined, onKey: (k) => p.onKey?.(k) === true || !NOT_EDITING.has(k.name) });
   if (p.handle) p.handle.current = f;
   useFocusChange(f.focused, p.onFocusChange);
   const semRef = useSem(p.sem, { role: 'textbox', disabled: p.disabled, focus: f, value: p.value });

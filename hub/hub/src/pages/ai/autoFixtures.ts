@@ -12,6 +12,7 @@ import { todoRoutes } from './auto/todos/data';
 import { workflowRoutes } from './auto/workflows/data';
 import { WF_HIDDEN_CAP } from './auto/workflows/logic';
 import { actionRoutes as runActionRoutes } from './auto/workflows/runActions';
+import { runStartRoutes } from './auto/workflows/runApi';
 import { runRoutes } from './auto/workflows/runsData';
 import { agentCreateRoute, agentNameValid } from './agents/create';
 import { toolsRoutes } from './agents/toolsApi';
@@ -56,10 +57,10 @@ export function loopSeed(many = false) {
 
 const CHATS: Record<string, string> = { sess_ci: 'Keep main green', sess_deps: 'Dependency updates', sess_docs: 'Docs pass' };
 
-/** `fail`: the loops listing answers a server error (the list's error view). */
-export function loopRules(o: { many?: boolean; fail?: boolean } = {}): FixtureRule[] {
+/** `fail`: the loops listing answers a server error (the list's error view); 'refused': the agent answers and refuses it. */
+export function loopRules(o: { many?: boolean; fail?: boolean | 'refused' } = {}): FixtureRule[] {
   return [
-    reply(loopRoutes.loops, () => (o.fail ? answers.refused(503, 'server_error') : answers.ok({ items: loopSeed(o.many) }))),
+    reply(loopRoutes.loops, () => (o.fail === 'refused' ? answers.refused(403, 'forbidden') : o.fail ? answers.refused(503, 'server_error') : answers.ok({ items: loopSeed(o.many) }))),
     // Only the loops' own chats (`sess_…`): the AI pane's chats (`s-…`, fixtures.chats.ts) answer with their whole row, model included.
     reply(agent.agentRoutes.session, (r) => {
       const id = lastPart(r);
@@ -184,23 +185,29 @@ export function runSeed(): Record<string, unknown>[] {
   ];
 }
 
+/** What a finished run left (getWorkflowRun): its output and the outputs its workflow names. */
+const RUN_LEFT: Record<string, Record<string, unknown>> = {
+  'run-review': { output: 'The change is ready: 4 files read, 12 tests passed.', outputs: { verdict: 'approve' } },
+};
 /** A run's steps (getWorkflowRun): the seed's own rows, the steps they finished. */
 const RUN_STEPS: Record<string, Record<string, unknown>[]> = {
   'run-fix': [
     { step_id: 'plan', success: true, duration_ms: 41_000, input_tokens: 5120, output_tokens: 830 },
-    { step_id: 'check', success: false, duration_ms: 2_300, error: 'check exited with status 1' },
+    { step_id: 'check', success: false, duration_ms: 2_300, error: 'check exited with status 1', output: 'src/cart.ts:41 total is not a number\n1 error\n' },
   ],
-  'run-review': [{ step_id: 'plan', success: true, duration_ms: 20_000, input_tokens: 2048, output_tokens: 310 }, { step_id: 'check', success: true, duration_ms: 900 }],
+  'run-review': [{ step_id: 'plan', success: true, duration_ms: 20_000, input_tokens: 2048, output_tokens: 310, output: 'Read 4 changed files and looked for missing tests.' }, { step_id: 'check', success: true, duration_ms: 900, output: '12 passed\n', output_truncated: true }],
   'run-release': [],
 };
 
 export function runRules(): FixtureRule[] {
   return [
     reply(runRoutes.list, () => answers.ok({ items: runSeed(), meta: { total: runSeed().length } })),
+    // A start answers with its chat only: the agent names the run later, in the list.
+    reply(runStartRoutes.start, answers.ok({ session_id: 's-today', run_id: null })),
     reply(runActionRoutes.get, (r) => {
       const id = lastPart(r);
       const row = runSeed().find((x) => x.run_id === id);
-      return row ? answers.ok({ run: { ...row, steps: RUN_STEPS[id] ?? [] } }) : answers.refused(404, 'not_found');
+      return row ? answers.ok({ run: { ...row, ...RUN_LEFT[id], steps: RUN_STEPS[id] ?? [] } }) : answers.refused(404, 'not_found');
     }),
   ];
 }

@@ -9,26 +9,26 @@
  Demo                  │     Usage               │ Change your subdomain from the All realms view: its mailboxes can be
  Vault                 │                         │ in any realm.
                        │   Inboxes               │ Subdomain
-On atlas ▾             │   Aada@hoody.email2     │ ada.hoody.email                                               ⧉ copy
- Programs              │   Awork@ada.hoody.ema…  │ ────────────────────────────────────────────────────────────────────
- Schedules             │   Oorders@hoodymail.t…  │
- Scripts               │                         │ Accept any name                 [□ off]
- Logs                  │                         │ Only addresses you create on
- Tunnels               │                         │ this subdomain receive email.
- Notes                 │                         │ Turn this on to receive every
- AI                    │                         │ name.
+On atlas ▾             │   A ada@hoody.email  2  │ ada.hoody.email                                               [copy]
+ Programs              │   A work@ada.hoody.… 1  │ ────────────────────────────────────────────────────────────────────
+ Schedules             │   O orders@hoodymail.…  │
+ Scripts               │                         │ Accept any name (catch-all)                                 [□ off]
+ Logs                  │                         │ Only addresses you create on this subdomain receive email.
+ Tunnels               │                         │ Turn this on to receive every name.
+ Notes                 │                         │
+ AI    Waiting for you │                         │ Default mailbox                 │ ada@hoody.email ▾
  VMs                   │                         │
-                       │                         │ Default mailbox                 │ ada@hoody.email ▾
-                       │                         │
                        │                         │
                        │                         │ ── Mailboxes, aliases and throwaways ───────────────────────────────
                        │                         │ / Search             Filters ▾
                        │                         │ 3 addresses  [↻ Refresh]  View options ▾
-Account                │                         │
- Plans & Billing       │                         │   Address                            Kind ↑        State
- Referrals             │                         │ ▌ ada@hoody.email                     Mailbox      ● Active        ⋯
- Keys and tokens       │                         │   orders@hoodymail.test               Mailbox      ● Active        ⋯
- API                   │                         │   work@ada.hoody.email                Mailbox      ● Active        ⋯
+                       │                         │
+                       │                         │   Address                            Kind ↑        State
+Account                │                         │ ▌ ada@hoody.email                     Mailbox      ● Active        ⋯
+ Plans & Billing       │                         │   orders@hoodymail.test               Mailbox      ● Active        ⋯
+ Referrals             │                         │   work@ada.hoody.email                Mailbox      ● Active        ⋯
+ Keys and tokens       │                         │
+ API                   │                         │
  Notifications      26 │                         │
  Account               │                         │
                        │                         │

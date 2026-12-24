@@ -4,32 +4,32 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
- Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Vault                 │  ────────────────────────────────────────────────────────────────────────━━━━━━━━━────────────
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-On atlas ▾             │  │ Connected storage 2 connected From SFTP server, Amazon S3 or compatible                   │
- Programs              │  │ Open as folders 1 open At /mnt/hoody/box                                                  │
- Schedules             │  │ !Waiting to upload 2 files, 2 KB Deliver, download or discard below                       │
- Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Logs                  │
- Tunnels               │  ── Waiting to upload ────────────────────────────────────────────────────────────────────────
- Notes                 │  Files written to a storage folder that have not reached the storage yet,
- AI                    │  to deliver, download or discard.
- VMs                   │    ↑ Backups box                                                            ● Held [Deliver] ⋯
-                       │      2 files, 2 KB · Waiting since Oct 26, 2026 · the folder closed before it was confirmed
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
+ Vault                 │  ──────────────────────────────────────────────────────────────────────────━━━━━━━━━──────────
+                       │    Connected storage  2 connected · From SFTP server, Amazon S3 or compatible
+On atlas ▾             │    Open as folders    1 open · At /mnt/hoody/box
+ Programs              │  ! Waiting to upload  2 files, 2 KB · Deliver, download or discard below
+ Schedules             │
+ Scripts               │
+ Logs                  │  ── Waiting to upload ────────────────────────────────────────────────────────────────────────
+ Tunnels               │  Files written to a storage folder that have not reached the storage yet,
+ Notes                 │  to deliver, download or discard.
+ AI    Waiting for you │    ↑ Backups box                                                            ● Held [Deliver] ⋯
+ VMs                   │      2 files, 2 KB · Waiting since Oct 26, 2026 · the folder closed before it was confirmed
                        │
                        │
                        │
                        │  ── Connected storage ──────────────────────────────────────────────────────  + Add storage  ─
                        │  Connect storage you have elsewhere, then open it as a folder on this
-Account                │  computer.
- Plans & Billing       │     deploy on SFTP server                                        ● Open                      ⋯
- Referrals             │     Backups box at /mnt/hoody/box · Files waiting
- Keys and tokens       │
- API                   │     Amazon S3 or compatible                                      ● Not open [Open as folder] ⋯
- Notifications      26 │     Open it as a folder to use its files on this computer
+                       │  computer.
+Account                │     deploy on SFTP server                                        ● Open                      ⋯
+ Plans & Billing       │     Backups box at /mnt/hoody/box · Files waiting
+ Referrals             │
+ Keys and tokens       │     Amazon S3 or compatible                                      ● Not open [Open as folder] ⋯
+ API                   │     Open it as a folder to use its files on this computer
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │

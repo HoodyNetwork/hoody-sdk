@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -10,31 +10,31 @@
  Vault                 │ │ The helpers it starts     │   ┌─────────────────────────────────────────────────────────┐  █
                        │ │ Helpers                   │   │                                                         │  █
 On atlas ▾             │ │ Guardrails and limits     │   │         Current                                         │  █
- Programs              │ │                           │   │         Hoody Free                                      │  █
+ Programs              │ │                           │   │         Hoody Free ▂▄___                                │  █
  Schedules             │ │                           │   │                                                         │  █
  Scripts               │ │ Advanced                  │   └─────────────────────────────────────────────────────────┘  █
  Logs                  │                             │                                                                █
  Tunnels               │                             │   │ ▸ Do the Bot's helpers use this      [Helpers' models ›]   █
  Notes                 │                             │   │   model?                                                   █
- AI                    │                             │                                                                █
+ AI    Waiting for you │                             │                                                                █
  VMs                   │                             │   Checking models…                                             █
                        │                             │                                                                █
                        │                             │   │ / Search models and providers                              █
                        │                             │                                                                █
                        │                             │    ( ) Agent's default                                         █
                        │                             │        Uses the agent's configured model, also when that cha…  █
-                       │                             │    (•) Hoody Free Current · Recommended · Checking             █
+                       │                             │    (•) Hoody Free ▂▄___ Current · Recommended · Checking       █
 Account                │                             │                                                                █
- Plans & Billing       │                             │   ◷ Loading…                                                   █
- Referrals             │                             │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                        █
- Keys and tokens       │                             │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                 █
- API                   │                             │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                    █
- Notifications      26 │                             │                                                                █
- Account               │                             │   Use your account                                             █
-                       │                             │   ┌───────────────────────────┐ ┌───────────────────────────┐  █
- + Rent servers        │                             │   │ ( ) Claude account        │ │ ( ) Google account        │  █
- Guide                 │                             │   │     via Claude Code on    │ │     via Antigravity on    │  █
- Support             2 │                             │   │     atlas                 │ │     atlas                 │  █
-                       │                             │   │     Ready                 │ │     Ready                 │
-hub.example.test       │                             │   └───────────────────────────┘ └───────────────────────────┘
+ Plans & Billing       │                             │   Use your own account                                         █
+ Referrals             │                             │   ┌───────────────────────────┐ ┌───────────────────────────┐  █
+ Keys and tokens       │                             │   │ ( ) Claude account        │ │ ( ) OpenAI account        │  █
+ API                   │                             │   │     Ready                 │ │     Sign in with ChatGPT  │  █
+ Notifications      26 │                             │   │     via Claude Code       │ │     OpenAI models         │  █
+ Account               │                             │   └───────────────────────────┘ └───────────────────────────┘  █
+                       │                             │   ┌───────────────────────────┐
+ + Rent servers        │                             │   │ ( ) Google account        │
+ Guide                 │                             │   │     Ready                 │
+ Support             2 │                             │   │     via Antigravity       │
+                       │                             │   └───────────────────────────┘
+hub.example.test       │                             │   Answers run on your own plan, not on Hoody AI credit.
  Page shortcuts paused

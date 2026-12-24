@@ -1,14 +1,14 @@
- ≡  ▐━┓ HOODY  Notifications               ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Inbox 11   Notices   Get notified
- ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Notifications  !            ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notifications  Esc
  Computer failed  ✗ Error
  Computers 14 minutes ago Read
-
  ember on fra-7 entered FAILED state (host reported error). Try restarting it
  from Computers in the Hub.
 
   Open Computers
+
+
+
 
 
 

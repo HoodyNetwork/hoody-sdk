@@ -86,6 +86,7 @@ describe('the page\'s Stop', () => {
     const stops: number[] = [];
     const none = () => undefined;
     const eng = {
+      slot: { computer: 'c0a71500000000000000a1b2' },
       getSnapshot: () => s,
       subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
       activation: () => ({ journal: true, ref: { computer: 'c', realm: REF.realm, sid: 'S', target: {} }, strict: false }),

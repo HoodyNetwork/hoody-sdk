@@ -195,6 +195,8 @@
   "pu.files.inexact": "Adında bu sayfanın olduğu gibi gösteremediği karakterler var.",
   "pu.files.tooBig": "Buradan indirilemeyecek kadar büyük.",
   "pu.files.failed": "İndirme tamamlanmadı. Hiçbir şey kaydedilmedi.",
+  "pu.files.terminal": "Terminaldeki Hub dosya kaydedemez. Bunun yerine şu komutu çalıştırın: Dosyayı, komutu çalıştırdığınız klasöre kaydeder ve orada aynı adlı bir dosya varsa onun yerine geçirir.",
+  "pu.files.command": "İndirme komutu",
   "pu.files.error": "Dosyalar okunamadı.",
   "pu.files.partial": "Listenin tamamı okunamadı. Bazı dosyalar görünmeyebilir.",
   "pu.files.empty": "Bekleyen dosya yok.",

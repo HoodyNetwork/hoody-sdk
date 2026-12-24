@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Notes                                                     [Use with your agent]   + New note
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
@@ -16,7 +16,7 @@ On atlas ▾             │      │ On atlas · Work. Everyone who opens Notes
  Logs                  │      │ │ Q4 plan                                                │
  Tunnels               │  ▾ bo│                                                          │
 ▌Notes                 │      │ ◷ This may have gone through                             │          40 minutes ago    ⋯
- AI                    │      │ Not confirmed yet. It may still arrive, or it may not    │             5 hours ago    ⋯
+ AI    Waiting for you │      │ Not confirmed yet. It may still arrive, or it may not    │             5 hours ago    ⋯
  VMs                   │      │ have gone through. Keep the Hub open until it is         │              3 days ago    ⋯
                        │      │ confirmed. Once the Hub is closed it can no longer check │                            ⋯
                        │      │ this note, so it could be created twice.                 │

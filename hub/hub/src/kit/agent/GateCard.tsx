@@ -1,12 +1,14 @@
 // GateCard.tsx: the one place that needs the person. An approval or a question arrives as an inline
-// card with the accent bar; Allow once is the only accent while it is open (key Y on the focused card, N for
-// Deny). A decision stays pending until the agent answers; a lost answer replaces the buttons with "may have
+// card with the accent bar; Allow once is the only accent while it is open (key Y, or N for Deny, while one of those two buttons
+// has the keyboard; the card takes the keyboard itself, never onto a button: focusCard.ts). A decision stays pending until the agent answers; a lost answer replaces the buttons with "may have
 // gone through · Check again" and nothing can be decided again meanwhile; once the gate no longer waits and no evidence
-// says what happened, it says the answer was lost and offers only Check again or Dismiss. A helper's
-// approval is answered here and says who asked; it covers one call only. A gate the Hub cannot answer (approver lease,
-// policy changed, a host without helper approvals) sends the person to the Agent. Decided cards fold to one muted line.
+// says what happened, it says the answer was lost and offers only Check again or Dismiss. A helper's card is answered here
+// like the main agent's and says who asked. In a Strict chat whose approvals this page does not hold, the card says so and offers
+// to take them (`hold`). A View request, which only the program that started the chat can answer, has no buttons and says that.
+// Decided cards fold to one muted line.
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { GateAllowAll } from './gateAllowAll';
+import { GateComputer } from './gateComputer';
 import { Button, IconButton } from '../controls/Button';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStopQuestion } from '../states/stopQuestion';
@@ -20,11 +22,13 @@ import { Icon } from '../icons';
 import { useContainerNarrow } from '../media';
 import { useStrings } from '../strings';
 import { asLine, clean, gateInput, scrubSecrets, type InputPart, type WfName } from './code';
-import { focusCard } from './focusCard';
+import { focusCard, swallowTyping } from './focusCard';
 import type { SendOutcome } from './source';
+import type { ApprovalHold } from './useApprovalHold';
 import { useDecline } from './useDecline';
+import { useStandingPress } from './useStandingPress';
 import { ELSE, questionChoices } from './questionChoices';
-import { windowLeft } from './takesText';
+import { keyboardInUse, windowLeft } from './takesText';
 import { FoldedCode, Prose } from './Reply';
 import strings from './Conversation.strings.en.json';
 import modeStrings from './ApprovalMode.strings.en.json';
@@ -59,6 +63,8 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 
 /** "Allow everything in this chat…" on the card: the host's context (gateAllowAll.ts, shared with the terminal build). */
 export { GateAllowAll } from './gateAllowAll';
+/** The computer the card acts on, named in its heading: the host's context (gateComputer.ts, shared with the terminal build). */
+export { GateComputer } from './gateComputer';
 
 /** The agent's risk classes that have words. `unknown` is the agent having no class: it shows no chip. Any other
  *  text is shown as the agent wrote it. */
@@ -149,12 +155,9 @@ function Lost({ question, sent, onCheck, checkUnavailable, onDismiss, t }: { que
   );
 }
 
-function InAgent({ t }: { t: T }) {
-  return (
-    <p className={s.cardUnknown}>
-      <span>{t('agent.continueInAgent')}</span>
-    </p>
-  );
+/** No answer from here at all: who can give it, and what the person still can do (stop the reply, only where a Stop is drawn). */
+function OnlyStarter({ canStop, t }: { canStop?: boolean; t: T }) {
+  return <p className={s.cardUnknown}>{t(canStop ? 'agent.onlyStarter' : 'agent.onlyStarterNoStop')}</p>;
 }
 
 export interface CardProps {
@@ -166,9 +169,8 @@ export interface CardProps {
   unknown: boolean;
   /** Reported by the agent before its answerable identity: shown, not answerable yet. */
   addressing?: boolean;
-  /** A helper's gate. `{ name }`: answered here, for this one call only, saying who asked ('' when unnamed). `true`: a host
-   *  that cannot answer helpers at all; the card says so. */
-  helper?: boolean | { name: string };
+  /** A helper's gate, answered here like the main agent's: `name` says who asked, or what it was asked to do ('' when unknown). */
+  helper?: false | { name: string };
   /** With `unknown`: the gate no longer waits and no evidence settled the decision: the answer was lost. */
   gone?: boolean;
   /** The decision this page sent, for the lost-answer words. */
@@ -177,6 +179,11 @@ export interface CardProps {
   held?: 'claiming' | 'full' | null;
   /** The words for why this source cannot decide (read-only, a missing lease): the buttons wait and the line says why. */
   unavailable?: string;
+  /** With `unavailable`, in a Strict chat whose approvals this page does not hold: these words in its place, and the way to get them
+   *  (useApprovalHold). */
+  hold?: ApprovalHold;
+  /** The host draws a Stop for this turn beside the card: only then the card says the reply can be stopped instead. */
+  canStop?: boolean;
   /** The host's words for why this call asks (the Bots page: a check-in rule asks): an approval's line beside what a decision
    *  covers. Absent: no such line. */
   why?: string;
@@ -210,17 +217,26 @@ export function GateCard(p: CardProps) {
   const narrow = useContainerNarrow(600, ref);
   const first = useRef(true);
   useEffect(() => {
-    // Arrival: focus moves to the card's first enabled control (the shared rule, not a code block's Copy) unless the person is
-    // typing. While the window is in the background it moves to the card itself, where no key decides: the browser gives
-    // focus back there on return, and the first key typed then must not answer the gate.
+    // Arrival: focus moves to the card (the shared rule: its answer field, else the card itself, never a button) unless the
+    // person is typing. While the window is in the background it is always the card itself: the browser gives focus back
+    // there on return.
     if (!first.current) return;
     first.current = false;
-    if (p.typing || !ref.current) return;
-    focusCard(ref.current, windowLeft() ? 'card' : 'control');
+    if (p.typing || !ref.current || keyboardInUse(ref.current)) return;
+    focusCard(ref.current, windowLeft() ? 'card' : 'field');
   }, [p.typing]);
   const kt = useStrings(kitStrings);
-  const blocked = p.gate.blocked === 'policy' || p.gate.invalid || p.helper === true;
+  const blocked = p.gate.blocked === 'policy' || p.gate.invalid;
   const busy = p.pending || p.unknown;
+  const idle = !p.addressing && !p.held && !busy && !blocked;
+  const hold = p.unavailable && idle ? p.hold : undefined;
+  // Take over goes once the page holds the approvals: the keyboard it had stays on this card, never on a choice.
+  const holding = !!hold;
+  const held = useRef(false);
+  useEffect(() => {
+    if (held.current && !holding && ref.current && (document.activeElement === null || document.activeElement === document.body)) focusCard(ref.current, 'card');
+    held.current = holding;
+  }, [holding]);
   // Stop tracking is a warned question, bound to the attempt the card was drawn for (dismissAttempt).
   const stop = useStopQuestion(p.dismissAttempt, !!p.onDismiss);
   const dismiss = p.onDismiss;
@@ -230,12 +246,19 @@ export function GateCard(p: CardProps) {
   const q = p.addressing || p.held ? { ...asked, pending: true } : asked;
   return (
     <>
-    <section ref={ref} className={s.card} aria-label={p.gate.kind === 'confirm' ? t('agent.needsApproval') : t('agent.needsAnswer')} data-ask-gate>
+    {/* Letters typed while the card itself has the keyboard do nothing. */}
+    {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+    <section ref={ref} className={s.card} aria-label={p.gate.kind === 'confirm' ? t('agent.needsApproval') : t('agent.needsAnswer')} data-ask-gate onKeyDown={swallowTyping}>
       <span className={s.needsYou}>{t(p.helper ? 'agent.helperGate' : 'agent.needsYou')}</span>
       {p.gate.kind === 'confirm' ? <Approval {...q} blocked={!!blocked} narrow={narrow} t={t} /> : <Question {...q} blocked={!!blocked} t={t} />}
       {p.addressing && !blocked && <p className={s.cardUnknown}>{t('agent.gateAddressing')}</p>}
       {!p.addressing && p.held === 'full' && !blocked && <p className={s.cardUnknown}>{t('agent.gateHeldFull')}</p>}
-      {p.unavailable && !p.addressing && !p.held && !busy && !blocked && <p className={s.cardUnknown}>{p.unavailable}</p>}
+      {hold ? (
+        <div className={`${s.recovery} ${s.holdRow}`} role="status">
+          <span>{hold.text}</span>
+          {hold.take && <Button size="sm" variant="secondary" busy={hold.take.busy} onPress={hold.take.onPress}>{hold.take.label}</Button>}
+        </div>
+      ) : p.unavailable && idle && <p className={s.cardUnknown}>{p.unavailable}</p>}
     </section>
     <ConfirmDialog
       isOpen={stop.open}
@@ -249,14 +272,14 @@ export function GateCard(p: CardProps) {
   );
 }
 
-/** Who asked, for a helper's gate the Hub answers. */
+/** Who asked, for a helper's gate. */
 function AskedBy({ helper, t }: { helper: CardProps['helper']; t: T }) {
-  if (!helper || helper === true) return null;
+  if (!helper) return null;
   const name = clean(scrubSecrets(helper.name), 80).text.trim();
   return <p className={s.cardUnknown}>{name ? t('agent.helperAsked', { name }) : t('agent.helperAskedAnon')}</p>;
 }
 
-function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, why, onDecide, onCheck, checkUnavailable, onDismiss, blocked, narrow, t }: CardProps & { blocked: boolean; narrow: boolean; t: T }) {
+function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, why, onDecide, onCheck, checkUnavailable, onDismiss, canStop, blocked, narrow, t }: CardProps & { blocked: boolean; narrow: boolean; t: T }) {
   const [reasonOpen, setReasonOpen] = useState(false);
   const [reason, setReason] = useState('');
   // The choice this card sent: while it is on its way that button is the busy one (it keeps focus), the others wait disabled.
@@ -266,7 +289,11 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, why
   const tool = gate.tool ?? '';
   // `ts`: a translation call the literal ratchet reads, so a label made only of its keys needs no `literal`.
   const ts = useStrings(modeStrings);
-  const allowAll = useContext(GateAllowAll);
+  const offer = useContext(GateAllowAll);
+  const allowAll = typeof offer === 'function' ? offer : offer?.onPress ?? null;
+  const hostOffer = offer !== null && typeof offer === 'object';
+  const allowAllLabel = hostOffer ? offer.label : ts('am.card.all');
+  const on = useContext(GateComputer);
   const act = actionKey(tool);
   // The tool's own name, for a tool the card has no words for, and in what "for this session" covers (the agent keeps that
   // rule by tool name; by tool and action for the exec_ tools).
@@ -292,24 +319,28 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, why
   const [seenSig, setSeenSig] = useState<string | null>(null);
   const allowShut = blind || (marked && seenSig !== sig);
   const busy = pending || unknown || !!unavailable;
-  // A helper's approval covers its one call, whatever the gate offers.
-  const session = gate.offerSession && !helper;
+  // Only where this approval offers it, a helper's too: the agent then allows it in the whole chat, as the line beside it says.
+  const session = gate.offerSession;
   const rootRef = useRef<HTMLDivElement>(null);
+  // The buttons marked data-allows take a pointer only once they have stood still for a moment; Deny and the keys always do.
+  useStandingPress(rootRef);
   // Add a reason removes the button that had focus: the new field takes it, so the keyboard does not fall back to the page.
   useEffect(() => { if (reasonOpen) rootRef.current?.querySelector('textarea')?.focus({ preventScroll: true }); }, [reasonOpen]);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (busy || blocked || e.defaultPrevented || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
     // Y and N are bare keys: a browser or app shortcut (Ctrl, Alt, Meta), a held key and an IME composition never decide.
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+    // Only on the two buttons that name them: never on Copy, a link, the tick or Add a reason, which are no choice.
+    if (!(e.target as Element).closest('[aria-keyshortcuts="Y"], [aria-keyshortcuts="N"]')) return;
     if (e.key === 'y' || e.key === 'Y') { e.preventDefault(); if (!allowShut) decide('once'); }
     else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); decide('deny'); }
   };
   return (
-    // The card's own keys (Y, N) while focus is inside it.
+    // The card's own keys (Y, N) while focus is on Allow once or Deny.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div ref={rootRef} onKeyDown={onKey}>
       <div className={s.cardHead}>
-        <h3 className={s.cardTitle}>{t('agent.allowTitle')}</h3>
+        <h3 className={s.cardTitle}>{on ? t('agent.allowTitleOn', { computer: on }) : t('agent.allowTitle')}</h3>
         <span className={s.cardAct}>{t(act)}</span>
         {act === 'agent.act.tool' && toolName && <span className={s.cardAct} translate="no">{toolName}</span>}
         {riskWords && <Tag tone="warn">{riskWords}</Tag>}
@@ -325,19 +356,22 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, why
           </ul>
         )}
         {why && !unknown && <p className={s.scope}>{why}</p>}
-        {!helper && !blocked && !unknown && <p className={s.scope}>{t(session ? 'agent.coversSession' : 'agent.coversCall')}</p>}
+        {/* Beside a wider choice that is the host's own (a Bot's Allow everything), the line names Allow once and Deny as the
+            call-only ones, as beside Allow for session; the chat-wide one keeps the AI page's line as it was. */}
+        {!blocked && !unknown && <p className={s.scope}>{t(session || (hostOffer && !helper) ? 'agent.coversSession' : 'agent.coversCall')}</p>}
       </div>
       {/* A lost answer stays in front: a gate this Hub cannot decide now still owes the person what happened to the earlier decision. */}
-      {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
+      {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <OnlyStarter canStop={canStop} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         <>
           {marked && !blind && <Checkbox label={t(onlyLong ? 'agent.longSeen' : 'agent.asWrittenSeen')} isSelected={seenSig === sig} onChange={(v) => setSeenSig(v ? sig : null)} isDisabled={busy} />}
           <div className={`${s.cardActions} ${s.approvalActions}`}>
-            <Button variant="primary" shortcut={narrow ? undefined : 'Y'} aria-keyshortcuts="Y" busy={busyOn('once')} isDisabled={busy || allowShut} onPress={() => decide('once')}>{t('agent.allowOnce')}</Button>
+            <Button variant="primary" shortcut={narrow ? undefined : 'Y'} aria-keyshortcuts="Y" data-allows="" busy={busyOn('once')} isDisabled={busy || allowShut} onPress={() => decide('once')}>{t('agent.allowOnce')}</Button>
             {session && <div className={s.sessionAction}>
               <p className={s.scope}>
                 {tool === 'bash' ? ts('am.card.session.bash') : ts(tool.startsWith('exec_') ? 'am.card.session.action' : 'am.card.session.tool', { tool: toolName })}
+                {helper ? ` ${t('agent.helperSession')}` : null}
               </p>
-              <Button variant="secondary" busy={busyOn('session')} isDisabled={busy || allowShut} onPress={() => decide('session')}>{t('agent.allowSession')}</Button>
+              <Button variant="secondary" data-allows="" busy={busyOn('session')} isDisabled={busy || allowShut} onPress={() => decide('session')}>{t('agent.allowSession')}</Button>
             </div>}
             <div className={s.denyGroup}>
               <Button variant="secondary" shortcut={narrow ? undefined : 'N'} aria-keyshortcuts="N" busy={busyOn('deny')} isDisabled={busy} onPress={() => decide('deny')}>{t('agent.deny')}</Button>
@@ -345,9 +379,9 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, why
                 ? <TextField label={t('agent.reason')} multiline rows={2} maxLength={500} value={reason} onChange={setReason} isDisabled={busy} />
                 : <TextButton isDisabled={busy} onPress={() => setReasonOpen(true)}>{t('agent.addReason')}</TextButton>}
             </div>
-            {/* The widest choice only asks: the host's confirm names what it covers, and that confirm sends. It waits for the
-                "I read this text" tick as Allow once does, since it would allow this very call. */}
-            {allowAll && !helper && <TextButton className={s.allowAll} isDisabled={busy || allowShut} onPress={allowAll}>{ts('am.card.all')}</TextButton>}
+            {/* The widest choice only asks: the host's confirm or its setting names what it covers, and only that sends. It
+                waits for the "I read this text" tick as Allow once does, since it would allow this very call. */}
+            {allowAll && !helper && <TextButton className={s.allowAll} data-allows="" isDisabled={busy || allowShut} onPress={allowAll}>{allowAllLabel}</TextButton>}
           </div>
         </>
       )}
@@ -357,7 +391,7 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, why
 
 // A radio's value names the choice without ever equalling another (questionChoices.ts). The picks and typed texts are Maps
 // keyed by question id: a question id is any string, `constructor` included, and a plain object would answer it from its prototype.
-function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, canStop, blocked, t }: CardProps & { blocked: boolean; t: T }) {
   const kt = useStrings(kitStrings);
   const attempt = useDecline(unknown);
   const { comment, setComment } = attempt;
@@ -415,7 +449,7 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer,
         {declining && <TextField label={t('agent.comment')} multiline rows={2} maxLength={500} value={comment} onChange={setComment} isDisabled={busy || blocked} inputRef={commentRef} />}
       </div>
       {(declineRefused || attempt.outcome === 'refused') && !unknown && !pending && <p role="status" className={s.cardUnknown}>{t('agent.declineRefused')}</p>}
-      {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
+      {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <OnlyStarter canStop={canStop} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         !inlineSend && <div className={s.cardActions}>
           {onDecline && <Button chip={false} isDisabled={busy} onPress={attempt.toggle}>{kt(declining ? 'action.back' : 'action.cancel')}</Button>}
           {declining ? <Button variant="primary" busy={pending || attempt.outcome === 'sending'} isDisabled={busy} onPress={decline}>{t('agent.decline')}</Button>

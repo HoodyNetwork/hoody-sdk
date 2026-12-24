@@ -16,7 +16,7 @@ On atlas ▾             │    If Hoody needs to tell you about one of your ser
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

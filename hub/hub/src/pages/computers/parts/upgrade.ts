@@ -1,10 +1,10 @@
 // When a server's room can grow: a free slice always (a paid plan
 // exists for it), a paid shared slice only near or at its limit,
 // a whole machine never (nothing bigger is sold for it). The kit UpgradeLink still decides who may see it.
-import { upgradeProminence, type UpgradeAvailable, type UpgradeProminence } from '@kit';
+import { UPGRADE_NEAR_PCT, upgradeProminence, type UpgradeAvailable, type UpgradeProminence } from '@kit';
 import type { LaneReading } from '@core';
-import { serverFull, serverKey } from '../logic';
-import type { Computer, Server } from '../types';
+import { serverFull, serverKey, usageReadings, type UsageId } from '../logic';
+import type { Computer, Server, Usage } from '../types';
 
 export interface Upgrade {
   available: UpgradeAvailable;
@@ -21,6 +21,35 @@ export function roomUpgrade(r: { free: boolean; kind?: Server['kind']; cap: Serv
   const pcts = [r.cap && r.cap.max > 0 ? (r.cap.used / r.cap.max) * 100 : null, ...more].filter(finite);
   const prominence = upgradeProminence(pcts.length ? Math.max(...pcts) : null, full);
   return { available: r.free || prominence !== 'quiet' ? 'plan' : 'none', prominence };
+}
+
+/** A computer's CPU is read at one moment, and one short peak is no reason for a bigger plan: its CPU offers the upgrade
+ *  only after this many reads in a row at or above the limit. One read below it, or without a figure, starts again. */
+export const CPU_UPGRADE_READS = 3;
+/** High reads closer together than this are one moment: only the first counts (Reload pressed a few times). */
+export const CPU_READ_GAP_MS = 8000;
+/** High reads further apart than this do not add up: an old peak and one of now are not a CPU that stayed high. Long
+ *  enough for slow reads of a busy server. A count that already reached the limit stays until a lower read. */
+export const CPU_READ_MAX_GAP_MS = 180_000;
+/** How long the Overview waits before it reads a high CPU again by itself; longer than the gap, so that read counts. */
+export const CPU_REREAD_MS = 10_000;
+
+/** The high reads in a row (`n`) and when the last one was counted. */
+export interface CpuHigh { n: number; at: number }
+
+/** The count after a read at `now` that found `cpu`. `average` is the use since the computer started: when that is at the
+ *  limit too, the CPU was busy all along and one read is enough. */
+export function cpuHighReads(before: CpuHigh | undefined, cpu: number | null, average: number | null, now: number): CpuHigh {
+  if (cpu === null || cpu < UPGRADE_NEAR_PCT) return { n: 0, at: now };
+  if (average !== null && average >= UPGRADE_NEAR_PCT) return { n: CPU_UPGRADE_READS, at: now };
+  if (before?.n && Math.abs(now - before.at) < CPU_READ_GAP_MS) return before;
+  const stale = before !== undefined && before.n < CPU_UPGRADE_READS && Math.abs(now - before.at) > CPU_READ_MAX_GAP_MS;
+  return { n: (stale ? 0 : before?.n ?? 0) + 1, at: now };
+}
+
+/** The readings of a usage sample as the upgrade rules take them: the shown ones, the CPU only once it stayed high. */
+export function upgradeReadings(u: Usage): { id: UsageId; v: number | null }[] {
+  return usageReadings(u).map((r) => ({ id: r.id, v: r.id === 'cpu' && (u.cpuHighReads ?? 0) < CPU_UPGRADE_READS ? null : r.v }));
 }
 
 /** The AI upgrade of a server card: only near or full (a lane at 75 % or more), never quiet. */

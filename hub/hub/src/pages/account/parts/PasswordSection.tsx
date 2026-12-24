@@ -1,9 +1,10 @@
-// Password: one setting row and its action. The change itself is a drawer. When a change may have gone through, the
-// action opens the drawer's read-back. An account with no password (a GitHub or Google sign-up, for one) cannot change
+// Password: one setting row (its state, its action). On the web it is a line of the Security card (view.tsx puts it in the
+// card's SettingGroup), in the terminal a section of its own. The change itself is a drawer. When a change may have gone
+// through, the action opens the drawer's read-back. An account with no password (a GitHub or Google sign-up, for one) cannot change
 // one: its row offers the mail whose link sets the first password and says where to look once Hoody took the request.
 // Only a profile that says so counts: one that omits it (an older API) or failed to load keeps Change password.
 import { hostEnv } from '@core';
-import { Button, SettingGroup, SettingRow, Skeleton, Spinner, StatusPill, useStrings } from '@kit';
+import { Button, SettingRow, Spinner, StatusPill, useStrings } from '@kit';
 import { useChangePassword, useProfile } from '../data';
 import strings from '../strings.en.json';
 import { useOpLock } from './locks';
@@ -20,13 +21,10 @@ export function PasswordSection({ onOpen }: { onOpen: () => void }) {
   const profile = useProfile();
   const me = profile.data;
   const mail = useMailAsk('reset');
-  // Nothing here can be pressed before the profile answered (which of the two rows the account gets). On the web a
-  // skeleton holds the row's place without unmounting this section; the terminal keeps its inline spinner row.
+  // Nothing here can be pressed before the profile answered (which of the two rows the account gets).
   if (!held && profile.isPending) {
-    return web ? (
-      <Skeleton variant="rows" rows={1} />
-    ) : (
-      <SettingRow label={t('pw.title')}>
+    return (
+      <SettingRow label={t('pw.title')} data-place="password">
         <Spinner />
       </SettingRow>
     );
@@ -37,54 +35,40 @@ export function PasswordSection({ onOpen }: { onOpen: () => void }) {
         <StatusPill tone="ok">{t('mail.pillSent')}</StatusPill>
       ) : mail.unsure ? (
         <StatusPill tone="warn">{t('mail.pillUnsure')}</StatusPill>
+      ) : web ? (
+        <StatusPill tone="neutral">{t('pw.stateNone')}</StatusPill>
       ) : null;
-    const noPasswordAction = mail.canSend ? (
-      <Button busy={mail.busy} onPress={() => mail.send(me.email)}>
-        {t('pw.set')}
-      </Button>
-    ) : undefined;
-    if (web) {
-      return (
-        <SettingGroup>
-          <SettingRow
-            label={t('pw.noneStatus')}
-            // The row's one sentence: why there is no password, then (once asked) where to look for the link.
-            help={mail.sentTo !== null ? t('mail.sentReset', { email: mail.sentTo }) : mail.unsure ? t('mail.unsure') : t('pw.noneHelp')}
-            outcome={mail.refused ? { kind: 'failed' } : undefined}
-            // noDetails: the ask answers with a typed outcome only (too many asks, a fault); there is no rejection to show.
-            detail={mail.refused ?? undefined}
-            actions={noPasswordAction}
-          >
-            {statusPill}
-          </SettingRow>
-        </SettingGroup>
-      );
-    }
     return (
       <SettingRow
         label={t('pw.row')}
+        data-place="password"
+        // The row's one sentence: why there is no password, then (once asked) where to look for the link.
         help={mail.sentTo !== null ? t('mail.sentReset', { email: mail.sentTo }) : mail.unsure ? t('mail.unsure') : t('pw.noneHelp')}
         outcome={mail.refused ? { kind: 'failed' } : undefined}
         // noDetails: the ask answers with a typed outcome only (too many asks, a fault); there is no rejection to show.
         detail={mail.refused ?? undefined}
-        actions={noPasswordAction}
+        actions={
+          mail.canSend ? (
+            <Button busy={mail.busy} onPress={() => mail.send(me.email)}>
+              {t('pw.set')}
+            </Button>
+          ) : undefined
+        }
       >
         {statusPill}
       </SettingRow>
     );
   }
-  const hasPassword = !held && !profile.error && me?.hasPassword === true;
-  const action = held ? <Button onPress={onOpen}>{t('check.again')}</Button> : <Button onPress={onOpen}>{t('pw.change')}</Button>;
-  if (web) {
-    return (
-      <SettingGroup>
-        {hasPassword ? (
-          <SettingRow label={t('pw.setStatus')} help={t('pw.rowHelp')} actions={action} />
-        ) : (
-          <SettingRow label={t('pw.row')} help={t('pw.rowHelp')} actions={action} />
-        )}
-      </SettingGroup>
-    );
-  }
-  return <SettingRow label={t('pw.row')} help={t('pw.rowHelp')} actions={action} />;
+  // "Set" only where the profile says so: a held change or a failed read shows no state.
+  const hasPassword = web && !held && !profile.error && me?.hasPassword === true;
+  return (
+    <SettingRow
+      label={t('pw.row')}
+      data-place="password"
+      help={t('pw.rowHelp')}
+      actions={<Button onPress={onOpen}>{t(held ? 'check.again' : 'pw.change')}</Button>}
+    >
+      {hasPassword ? <StatusPill tone="ok">{t('state.set')}</StatusPill> : null}
+    </SettingRow>
+  );
 }

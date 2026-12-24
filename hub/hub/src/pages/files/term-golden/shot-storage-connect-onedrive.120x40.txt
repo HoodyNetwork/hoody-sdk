@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add storage                                                                          [× Close]
  Computers             │ Keys, passwords and tokens you enter go only to this computer's files
 ▌Files                 │ program, once, and are kept there in a private file. The Hub never keeps
@@ -16,13 +16,13 @@ On atlas ▾             │ This storage can be opened as a plain folder only. 
  Logs                  │ OneDrive also needs its drive, so its token comes from an rclone config.                     █
  Tunnels               │                                                                                              █
  Notes                 │ ON YOUR OWN COMPUTER ────────────────────────────────────────────────────────────────────────█
- AI                    │ 01  Install rclone                                                                           █
+ AI    Waiting for you │ 01  Install rclone                                                                           █
  VMs                   │ 02  Run rclone config and add a OneDrive remote                                              █
                        │ 03  Show the remote with rclone config show                                                  █
                        │     Copy its token, drive_id and drive_type into the fields below.                           █
                        │ 04  Remove that remote with rclone config delete                                             █
                        │     So the token isn't left on your computer.                                                █
-                       │                                                                                       ⧉ copy █
+                       │                                                                                       [copy] █
                        │  rclone config                                                                               █
 Account                │  rclone config show                                                                          █
  Plans & Billing       │  rclone config delete                                                                        █

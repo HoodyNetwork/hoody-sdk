@@ -1,0 +1,28 @@
+{
+ "FULL.bytes": 10339,
+ "SIMPLE.bytes": 3080,
+ "budget.overCap.bytes": 26039,
+ "budget.largestFitting.bytes": 24284,
+ "structuralMax.bytes": 217392,
+ "structuralMax.readStored": "text:too-big",
+ "prompt": {
+  "schemaDefs": {
+   "bytes": 24278,
+   "defs": 21
+  },
+  "schemaInline": {
+   "bytes": 70339
+  },
+  "compact": {
+   "bytes": 22858,
+   "defs": 21
+  },
+  "namedDefs": 21,
+  "blocks": 60
+ },
+ "prompt.blocks.count": 60,
+ "catalogueVersions": [
+  "2"
+ ],
+ "accountGroup.index": 2
+}

@@ -65,5 +65,19 @@
   "provided.reason.paused": "Dijeda",
   "provided.reason.retired": "Tidak lagi ditawarkan",
   "provided.reason.unavailable": "Tidak tersedia di sini",
-  "provided.reason.other": "Tidak tersedia"
+  "provided.reason.other": "Tidak tersedia",
+  "tip.pending_proof": "Hoody belum menemukan catatan DNS yang membuktikan bahwa domain ini milik Anda.",
+  "tip.verified": "Kepemilikan sudah terverifikasi, tetapi penyiapan email belum selesai.",
+  "tip.active": "Hoody sudah menemukan semua catatan DNS yang diperlukan email di domain ini.",
+  "tip.failing": "Pemeriksaan terakhir catatan DNS gagal, jadi email mungkin berhenti masuk.",
+  "tip.review": "Dukungan Hoody sedang meninjau domain ini. Untuk saat ini tidak ada yang perlu Anda lakukan.",
+  "tip.lost": "Orang lain telah membuktikan kepemilikan domain ini, jadi alamat-alamatnya dihentikan.",
+  "tip.suspended": "Dukungan Hoody menjeda domain ini. Untuk saat ini alamat-alamatnya tidak dapat menerima atau mengirim email.",
+  "tip.other": "Hub tidak mengenali status domain ini saat ini.",
+  "reduced.proveTitle": "Memverifikasi domain Anda",
+  "reduced.title": "Detail penyiapan domain",
+  "reduced.prove": "Anda membuktikan {{domain}} milik Anda dengan menambahkan catatan DNS. Langkah dan catatannya terlihat dengan sesi masuk untuk seluruh akun Anda, bukan satu ranah.",
+  "reduced.where": "Sesi masuk ini mencakup satu ranah. Langkah penyiapan dan catatan DNS domain ini terlihat dengan sesi masuk untuk seluruh akun Anda.",
+  "reduced.proveAll": "Anda membuktikan {{domain}} milik Anda dengan menambahkan catatan DNS. Langkah dan catatannya terlihat di tampilan Semua ranah.",
+  "reduced.whereAll": "Tampilan ini menunjukkan satu ranah. Langkah penyiapan dan catatan DNS domain ini terlihat di tampilan Semua ranah."
 }

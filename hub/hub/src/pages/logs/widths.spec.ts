@@ -25,8 +25,9 @@ for (const width of [360, 390, 1100]) {
       await gotoHub(page, '/logs?src=everything');
       // The bar is named Logs (a group; the list region shares the name, so the role is part of the match).
       const bar = page.locator(`#hub-main [role="group"][aria-label="${strings.title}"], #hub-main [role="toolbar"][aria-label="${strings.title}"]`);
-      await expect(bar.getByRole('searchbox')).toBeVisible();
-      const m = await bar.evaluate((el) => {
+      // The search is a field, or its button where the line has no room for the field.
+      await expect(bar.getByRole('searchbox').or(bar.getByRole('button', { name: strings['act.search'], exact: true }))).toBeVisible();
+      const m = await bar.evaluate((el, searchName) => {
         // The bar's own controls (not the segments inside the source group, not a hidden native select).
         const ctl = [...el.querySelectorAll('button, input[type="search"], [role="radiogroup"], [role="switch"]')].filter((e) => (e as HTMLElement).offsetParent !== null && !e.parentElement?.closest('[role="radiogroup"]'));
         // What the eye sees: a switch's input is visually hidden, so it is measured by its visible label.
@@ -44,11 +45,11 @@ for (const width of [360, 390, 1100]) {
             row.bottom = Math.max(row.bottom, r.bottom);
           } else rows.push({ top: r.top, bottom: r.bottom, members: [e] });
         }
-        const search = el.querySelector('input[type="search"]')!;
+        const search = el.querySelector('input[type="search"]') ?? el.querySelector(`button[aria-label="${searchName}"]`)!;
         const searchRow = rows.find((l) => l.members.includes(search));
         const mates = (searchRow?.members ?? []).filter((e) => e !== search && !search.contains(e) && !e.contains(search)).length;
         return { lines: rows.length, mates, over: el.scrollWidth - el.clientWidth, seg: el.querySelector(`[role="radiogroup"]`) !== null };
-      });
+      }, strings['act.search']);
       expect(m.over, 'the bar never overflows').toBeLessThanOrEqual(0);
       if (width >= 1100) {
         expect(m.mates, 'the search shares its line with other controls').toBeGreaterThan(0);
@@ -68,6 +69,65 @@ for (const width of [360, 390, 1100]) {
     });
   });
 }
+
+// A long computer name gives way ("…") before the bar takes a second line, and the search field comes back at the width
+// where it left. The fixture computers have short names, so the text is set long in place.
+const LONG_NAME = 'customer-portal-production-europe-1';
+
+async function longNamed(page: Page, width = 1440) {
+  await page.setViewportSize({ width, height: 900 });
+  await gotoHub(page, '/logs?src=everything');
+  const bar = page.locator(`#hub-main [role="group"][aria-label="${strings.title}"], #hub-main [role="toolbar"][aria-label="${strings.title}"]`);
+  const pick = bar.getByRole('button', { name: new RegExp(`^atlas .*${strings['f.computer']}$`) });
+  await expect(pick).toBeVisible();
+  await pick.evaluate((el, long) => {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue === 'atlas') n.nodeValue = long;
+  }, LONG_NAME);
+  return { bar, pick: bar.getByRole('button', { name: new RegExp(`^${LONG_NAME}`) }) };
+}
+/** Two frames: the bar measures itself in a ResizeObserver turn and draws again. */
+const still = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r())))));
+
+test('at 1440px a long computer name is cut and the bar keeps one line', async ({ hubPage: page }) => {
+  const { bar, pick } = await longNamed(page);
+  await page.setViewportSize({ width: 1439, height: 900 });
+  await still(page);
+  const name = await pick.getByText(LONG_NAME, { exact: true }).evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth, width: el.clientWidth }));
+  expect(name.cut, 'the name gives way').toBe(true);
+  expect(name.width, 'some of the name stays').toBeGreaterThanOrEqual(24);
+  const at = await pick.boundingBox();
+  const more = await bar.getByRole('button', { name: strings['act.barMore'], exact: true }).boundingBox();
+  expect(Math.abs(at!.y + at!.height / 2 - (more!.y + more!.height / 2)), 'the computer and the bar\'s last control stand on one line').toBeLessThanOrEqual(4);
+});
+
+// Under 1024 px the top bar may not name the realm, so the button draws it beside the name.
+test('at 768px a long computer name and its realm stay clear of the arrow', async ({ hubPage: page }) => {
+  const { pick } = await longNamed(page, 768);
+  await still(page);
+  const m = await pick.evaluate((el) => {
+    const at = (n: string) => el.querySelector(`[class*="${n}"]`)!.getBoundingClientRect();
+    return { name: at('__name').width, square: at('__realmSquare').right, realm: at('__realmName'), caret: at('__caret').left };
+  });
+  expect(m.name, 'some of the name stays').toBeGreaterThanOrEqual(24);
+  expect(m.realm.width, 'some of the realm stays').toBeGreaterThan(0);
+  expect(Math.max(m.square, m.realm.right), 'the realm ends before the arrow').toBeLessThanOrEqual(m.caret);
+});
+
+test('with a long computer name the search field comes back at the width where it left', async ({ hubPage: page }) => {
+  const { bar } = await longNamed(page, 1800); // wide enough for the field
+  const field = bar.getByRole('searchbox');
+  await expect(field).toBeVisible();
+  let width = 1800;
+  while (width > 900 && (await field.count()) > 0) {
+    width -= 20;
+    await page.setViewportSize({ width, height: 900 });
+    await still(page);
+  }
+  expect(await field.count(), 'the field became a button on the way').toBe(0);
+  await page.setViewportSize({ width: width + 20, height: 900 });
+  await expect(field, `${width + 20}px held the field on the way down`).toBeVisible();
+});
 
 // On a coarse pointer the problem strip renders a compact ItemList whose rows never overlap and keep frameless ⋯ triggers.
 for (const width of [360, 390]) {

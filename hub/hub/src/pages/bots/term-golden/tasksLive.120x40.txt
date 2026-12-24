@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Waiting for you                                                         [■ Stop] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │    ┌─ ! Needs you ─────────────────────────────────────────────────────────────────────────┐
+ Domains               │    │  Allow this action?  Use a tool                                                       │
+ Board                 │    │                                                                                       │
+ Demo                  │    │ Run a command that changes files in the shop repository: npm install && npm run build │
+ Vault                 │    │ Applies to this call only.                                                            │
+                       │    │ [Deny n]  [Allow once y]  Add a reason                                                │
+On atlas ▾             │    └───────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │
+ Schedules             │   Messages   Tasks · 3   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Scripts               │  ───────────━━━━━━━━━━━───────────────────────────────────────────────────────────────────────
+ Logs                  │
+ Tunnels               │    ── Open tasks ───────────────────────────────────────────────────────────────────────────
+ Notes                 │    Open a task to see its progress and review requests.
+ AI    Waiting for you │    Need you     1                                Total open   3
+ VMs                   │    In progress  1
+                       │
+                       │
+                       │
+                       │    / Search tasks                                                       3 tasks  [↻ Refresh]
+                       │
+                       │        Task                            Computer   State            Started ↓
+Account                │    ▾ Waiting for you · 1
+ Plans & Billing       │        ◷ Deploy the staging site · Wa… atlas      ! Needs approval 19 days ago   [Message] ⋯
+ Referrals             │
+ Keys and tokens       │    ▾ Other open tasks · 2
+ API                   │          Fix the failing checkout tes… cinder     ● Working        19 days ago   [Message] ⋯
+ Notifications      26 │          Plan the backup job · Last r… atlas      ● Idle           19 days ago   [Message] ⋯
+ Account               │
+                       │
+ + Rent servers        │    Show finished tasks (1)
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

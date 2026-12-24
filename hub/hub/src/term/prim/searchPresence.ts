@@ -1,23 +1,27 @@
 // searchPresence: whether the screen holds a search field `/` can reach. The kit's SearchField (kit/forms/fields.term)
-// reports each mounted field; the `?` sheet and the other key lists (shell/shortcuts.term.ts) leave the `/` row out
-// while there is none, so the sheet never offers a key that only answers "This page has no search field".
+// and a data table's toolbar field report each mounted field; the `?` sheet and the other key lists
+// (shell/shortcuts.term.ts) leave the `/` row out while none is drawn, so the sheet never offers a key that only answers
+// "This page has no search field".
 import { useSyncExternalStore } from 'react';
+import { unseen } from './listPresence';
 
-let mounted = 0;
+const fields = new Set<{ node: () => unknown }>();
 const listeners = new Set<() => void>();
 const emit = (): void => { for (const l of [...listeners]) l(); };
 const subscribe = (l: () => void): (() => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
-const present = (): boolean => mounted > 0;
+/** Not a field in a hidden box (the list a detail covers on a narrow page): `/` does not reach it. */
+const present = (): boolean => [...fields].some((f) => !unseen(f.node()));
 
-/** A search field is on screen from now until the returned function runs (an effect's cleanup). */
-export function searchFieldMounted(): () => void {
-  mounted++;
+/** A search field, drawn in `node`, is mounted from now until the returned function runs (an effect's cleanup). */
+export function searchFieldMounted(node: () => unknown): () => void {
+  const f = { node };
+  fields.add(f);
   emit();
-  let done = false;
-  return () => { if (done) return; done = true; mounted--; emit(); };
+  return () => { if (fields.delete(f)) emit(); };
 }
 
-/** True while at least one search field is mounted. */
+/** True while at least one search field is drawn (one hidden or shown again since is seen at the caller's next render: the
+ *  `?` sheet's opening). */
 export function useSearchFieldPresent(): boolean { return useSyncExternalStore(subscribe, present, present); }
 
 // The search `/` reaches: every mounted search field (the kit SearchField and a data table's own toolbar field) registers

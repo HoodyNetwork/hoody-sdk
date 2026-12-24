@@ -9,6 +9,7 @@ import { StripMore, useStripEdges } from '../controls/Tabs';
 import { Icon, type IconName } from '../icons';
 import { useGo } from '../nav';
 import { EmptyRail } from '../states/emptyScope';
+import { arrangedVariant, keepSlot, type ArrangedSlots } from './annotate';
 import { ListPaneContext, type ListPane } from './pane';
 import { SectionMenuItem, SectionMenuList } from './SectionMenu';
 import s from './RailPane.module.css';
@@ -56,10 +57,24 @@ export interface RailPaneProps {
   /** Where the nav sits beside the page: under the head (default) or at the bottom, just above the foot, so the list
    *  under the head is the pane's main column (the AI page: chats first, its other sections below). A strip keeps it on top. */
   navAt?: 'top' | 'bottom';
+  /** A theme's arrangement of the rail (annotate.ts): its variant (`nav-top` / `nav-bottom`) is the `navAt`, and with
+   *  `blocks` a slot prop whose block it leaves out is not drawn. Absent or null: every prop as given. */
+  arrangement?: ArrangedSlots | null;
+  /** The block each slot prop carries (`head`, `nav`, `children`, `foot`), by the prop's name. */
+  blocks?: Readonly<Partial<Record<'head' | 'nav' | 'children' | 'foot', string>>>;
 }
 
+const RAIL_NAV_AT = { 'nav-top': 'top', 'nav-bottom': 'bottom' } as const;
+
 /** Arrange a collapsible rail beside its active pane. */
-export function RailPane({ label, head, nav, children, foot, handle, strip, navAt = 'top' }: RailPaneProps) {
+export function RailPane({ label, head: givenHead, nav: givenNav, children: givenChildren, foot: givenFoot, handle, strip, navAt: givenNavAt = 'top', arrangement, blocks }: RailPaneProps) {
+  // A theme's arrangement picks where the nav sits and leaves slots out (annotate.ts); the strip is the page's (by width).
+  const themed = arrangedVariant(arrangement, ['nav-top', 'nav-bottom'] as const);
+  const navAt = themed ? RAIL_NAV_AT[themed] : givenNavAt;
+  const head = keepSlot(givenHead, 'head', arrangement, blocks);
+  const nav = keepSlot(givenNav, 'nav', arrangement, blocks);
+  const children = keepSlot(givenChildren, 'children', arrangement, blocks);
+  const foot = keepSlot(givenFoot, 'foot', arrangement, blocks);
   const low = navAt === 'bottom' && !strip;
   return (
     <nav className={cx(s.rail, strip && s.strip)} aria-label={label}>

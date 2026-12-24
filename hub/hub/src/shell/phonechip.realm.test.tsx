@@ -15,7 +15,7 @@ vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<Record<st
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: { [id]: id }, status: 'ready', nav: { group: 'main', order: 0 } }) as unknown as PageManifest;
 const REALM = '6b00000000000000000000c3';
 const ONE = '6a00000000000000000000a1';
-const runningName = `box-one ${strings['top.computerTipRunning']}`;
+const runningName = 'box-one Running';
 const base: ShellData = {
   realms: [{ id: REALM, name: 'Lab', color: 'blue' }],
   realmId: REALM,

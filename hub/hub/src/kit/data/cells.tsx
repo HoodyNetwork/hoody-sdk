@@ -2,10 +2,12 @@
 // progress in bytes, and an outcome the Hub cannot tell with its Check again. A cell holds text-slot parts only (Meter,
 // StatusPill), so Check again is the row's inline RowAction (checkAgainAction), never a button inside the cell.
 import { Children, type ReactNode } from 'react';
-import { InfoTip } from '../overlays/InfoTip';
+import { SR_ONLY } from '../controls/SrOnly';
+import { InfoTip, type InfoTipProps } from '../overlays/InfoTip';
 import { useStrings } from '../strings';
 import { Meter } from '../widgets/Widgets';
 import { StatusPill } from './Display';
+import { useCellPlace } from './cellPlace';
 import { pctOf, progressWords, type Progress } from './cells.pure';
 import strings from './cells.strings.en.json';
 import s from './cells.module.css';
@@ -38,9 +40,9 @@ export interface CellLinesProps {
   children: ReactNode;
   /** What the cell's value means when its words are not the whole meaning (a plan's Disk value: its disk speed): the
    *  first line becomes an InfoTip term (its words are the trigger, dotted underline), as Tag's and StatusPill's `tip`.
-   *  `text` is the InfoTip's one or two sentences; `subject` is what it explains (the row's label, "Disk"). Write the
+   *  `text` is the InfoTip's (sentences or rows); `subject` is what it explains (the row's label, "Disk"). Write the
    *  first line as words: the terminal draws a first line that is not words with the icon form after it. */
-  tip?: { text: string; subject: string };
+  tip?: Pick<InfoTipProps, 'text' | 'subject'>;
 }
 
 /** Stacks a name and its sub-lines. Each part wraps in a wrapping column and otherwise cuts with its own ellipsis.
@@ -89,15 +91,35 @@ export interface MarkCellProps {
   /** The text's weight in a list of read and unread items: 'strong' (unread: semibold, full ink), 'quiet' (read:
    *  regular weight, muted ink). Absent: the cell's own type. */
   weight?: 'strong' | 'quiet';
+  /** The cell's complete words where its table column's header says part of them (a price under "From · 30 days"
+   *  draws "$29.90"; its words are "$29.90 for 30 days"). In a table column a screen reader hears these instead of
+   *  what is drawn; a list row or card, where no header is drawn above the cell, draws them instead of `children`. */
+  full?: string;
+  /** With `full`: quieter words before the text in a table column, in the small muted type: what the header does not
+   *  say for this row ("7 days ·" before a price whose term is not the one the header names). */
+  lead?: string;
 }
 
 /** A cell whose text may carry a leading mark: the mark sits in a fixed gutter (one icon wide) on every row, so names
  *  line up down the column with or without it. */
-export function MarkCell({ mark, children, after, gutter = true, weight }: MarkCellProps) {
+export function MarkCell({ mark, children, after, gutter = true, weight, full, lead }: MarkCellProps) {
+  const place = useCellPlace();
+  const text =
+    full === undefined ? children : place === 'table' ? (
+      <>
+        <span aria-hidden="true">
+          {lead ? <><span className={s.markedLead}>{lead}</span>{' '}</> : null}
+          {children}
+        </span>
+        <span className={`${SR_ONLY} ${s.markedHeard}`}>{full}</span>
+      </>
+    ) : (
+      full
+    );
   return (
     <span className={weight === 'strong' ? `${s.marked} ${s.markedStrong}` : weight === 'quiet' ? `${s.marked} ${s.markedQuiet}` : s.marked}>
       {gutter || mark ? <span className={s.mark}>{mark || null}</span> : null}
-      <span className={s.markedText} data-weight={weight}>{children}</span>
+      <span className={s.markedText} data-weight={weight}>{text}</span>
       {after ? <span className={s.markedAfter}>{after}</span> : null}
     </span>
   );

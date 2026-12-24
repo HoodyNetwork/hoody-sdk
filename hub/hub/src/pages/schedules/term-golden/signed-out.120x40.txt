@@ -16,12 +16,12 @@ On atlas ▾             │  │
  Logs                  │  At least 13 schedules  [↻ Refresh]  View options ▾
  Tunnels               │
  Notes                 │    Next run ↑            Name                                     Last result          On
- AI                    │  ▌ in 3 minutes            ping-api   Web request                 ✓ Worked       [■ on ]     ⋯
+ AI    Waiting for you │  ▌ in 3 minutes            ping-api   Web request                 ✓ Worked       [■ on ]     ⋯
  VMs                   │    in 4 minutes          ! queue-drain   Script                   ✗ Failed              −    ⋯
                        │    in 8 minutes          ! sync-photos   Command                  ✗ Failed       [■ on ]     ⋯
                        │    in 9 hours              Nightly backup   Command               ✓ Worked       [■ on ]     ⋯
                        │    in 13 hours             nightly-digest   Script                ✓ Worked              −    ⋯
-                       │    in 15 hours             morning-check   Agent timer            · In chat      [■ on ]     ⋯
+                       │    in 15 hours             morning-check   Agent timer            · Ran          [■ on ]     ⋯
                        │    in 20 hours           ! POST hooks.example.org   Web request   ✗ Failed       [■ on ]     ⋯
                        │    in 3 days               rotate-logs   Command                  ✓ Worked       [■ on ]     ⋯
 Account                │    in 9 days               cleanup-tmp   Command                  · Not run yet  [■ on ]     ⋯

@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                        ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │         New realm
+ Home                  │  New realm
  Computers             │  A separate space in your account, with its own computers, keys and
  Files                 │  settings.
  Bots                  │

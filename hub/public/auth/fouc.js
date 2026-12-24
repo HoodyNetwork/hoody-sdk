@@ -26,19 +26,28 @@
   // The new Hub's Look (device preferences, localStorage only, never a cookie): data-hx-theme light|dark
   // (hub_theme_v1 light|dark|system; missing or anything else is system, the default: the device's
   // prefers-color-scheme) and data-hx-hl, the accent set (hub_hl_v1; yellow, the
-  // default, sets no attribute) and data-hx-look, the look picked under Style (hub_look_v1; hoody, the
-  // default, sets no attribute; only a look on offer is drawn, below). Set here so the first paint
+  // default, sets no attribute) and data-hx-look, the look picked under Style (hub_look_v1; nothing saved, or
+  // anything that is no look on offer, is studio, the default; hoody sets no attribute). Set here so the first paint
   // already has them; the Hub then follows a change of the device's scheme while the choice is system
   // (hub/src/shell/prefs.ts).
   var ht = null, hl = null, lk = null;
   try { ht = localStorage.getItem('hub_theme_v1'); hl = localStorage.getItem('hub_hl_v1'); lk = localStorage.getItem('hub_look_v1'); } catch (e) {}
+  // A reset to the default Hub (a hub-theme=default field, any one of them when the key repeats, in the query before '#'
+  // or in the hash route's own query; the Hub's shell/resetLoad.ts reads the same fields the same way and takes them out
+  // of the address): the first paint is the default look, not the saved one, so no personal look flashes. The saved look and
+  // accent are skipped, not cleared; the light/dark choice is the device's and stays. The route ends at its own anchor
+  // (#/billing?view=plans#plans): the anchor's text is never read.
+  var route = location.hash.slice(1).split('#')[0], hashAt = route.indexOf('?');
+  var reset = p.getAll('hub-theme').indexOf('default') >= 0
+    || (hashAt >= 0 && new URLSearchParams(route.slice(hashAt + 1)).getAll('hub-theme').indexOf('default') >= 0);
+  if (reset) { hl = null; lk = null; }
   if (ht !== 'light' && ht !== 'dark') ht = (typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   d.setAttribute('data-hx-theme', ht);
   if (/^(mint|sky|coral|lilac|chalk)$/.test(hl || '')) d.setAttribute('data-hx-hl', hl);
-  // The looks a built Hub offers, the default left out (OFFERED of hub/src/shell/looks.ts: a look joins with its
-  // stylesheet; one held back while it is redone, HELD_LOOKS, is not drawn here either).
-  var looks = ['console', 'paper', 'aurora', 'swiss', 'studio'];
-  if (lk && looks.indexOf(lk) >= 0) d.setAttribute('data-hx-look', lk);
+  // The looks a built Hub offers that have a stylesheet, the default first (OFFERED of hub/src/shell/looks.ts: a look
+  // joins with its stylesheet; one held back while it is redone, HELD_LOOKS, is not drawn here either). hoody has none.
+  var looks = ['studio', 'console', 'paper', 'aurora', 'swiss'];
+  if (lk !== 'hoody') d.setAttribute('data-hx-look', lk && looks.indexOf(lk) >= 0 ? lk : looks[0]);
 
   // Performance mode (hub/src/kit/perf.ts): hub_perf_v1 "1" sets data-hx-perf="on" before the first paint.
   // ?perf=1 / ?perf=0 (exactly) on any address stores or clears it first, then leaves the address (only that param;

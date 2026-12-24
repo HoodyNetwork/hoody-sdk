@@ -2,17 +2,26 @@
 // facts drawn as rows (Overview's Access, "On <computer>"). Own file so the terminal draws them as rows of its own
 // (TabRows.term.tsx): a fact row's grid lends its cells to the row (display: contents), which cells cannot place.
 import { Icon, type IconName } from '@kit';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import s from './TabA.module.css';
 
-/** A row that is read, not pressed: the mark, the name, one quiet line under it, and its actions at the end. */
-export function Row({ icon, name, meta, actions }: { icon: IconName; name: ReactNode; meta?: ReactNode; actions?: ReactNode }) {
+/** A row's lead mark: the glyph on its small plate. */
+export function Mark({ icon }: { icon: IconName }) {
   return (
-    <li className={s.row}>
+    <span className={s.mark} aria-hidden="true">
+      <Icon name={icon} />
+    </span>
+  );
+}
+
+/** A row that is read, not pressed: the mark, the name, one quiet line under it, and its actions at the end.
+ *  `metaWhole`: the quiet line is short and must never be cut (Connect's masked address of a running program): in a
+ *  narrow row the actions move to a line of their own before the lead gets narrower than the line (TabA.module.css). */
+export function Row({ icon, name, meta, actions, metaWhole }: { icon: IconName; name: ReactNode; meta?: ReactNode; actions?: ReactNode; metaWhole?: boolean }) {
+  return (
+    <li className={s.row} {...(metaWhole ? { 'data-meta-whole': '' } : {})}>
       <span className={s.rowLead}>
-        <span className={s.mark} aria-hidden="true">
-          <Icon name={icon} />
-        </span>
+        <Mark icon={icon} />
         <span className={s.rowText}>
           <strong className={s.rowName}>{name}</strong>
           {meta ? <span className={s.rowMeta}>{meta}</span> : null}
@@ -33,8 +42,9 @@ export function FactRows({ label, children }: { label: string; children: ReactNo
   );
 }
 
-/** Keep one labelled value beside its leading mark and action. */
-export function FactRow({ lead, name, end, children }: { lead: ReactNode; name: string; end?: ReactNode; children?: ReactNode }) {
+/** Keep one labelled value beside its leading mark and action. `links`: the value is several links, each with its own mark,
+ *  so they stand further apart than a mark from its word. */
+export function FactRow({ lead, name, end, links, children }: { lead: ReactNode; name: string; end?: ReactNode; links?: boolean; children?: ReactNode }) {
   return (
     <div className={s.factRow} {...(children == null ? { 'data-single': '' } : {})}>
       <dt className={s.factName}>
@@ -42,17 +52,18 @@ export function FactRow({ lead, name, end, children }: { lead: ReactNode; name: 
         {name}
       </dt>
       <dd className={s.factBody}>
-        {children != null ? <span className={s.factWords}>{children}</span> : null}
+        {children != null ? <span className={s.factWords} {...(links ? { 'data-links': '' } : {})}>{children}</span> : null}
         {end ? <span className={s.factEnd}>{end}</span> : null}
       </dd>
     </div>
   );
 }
 
-/** A row's frameless actions, named as a group. */
-export function RowActions({ label, children }: { label: string; children: ReactNode }) {
+/** A row's frameless actions, named as a group. `at`: the group itself, where a surface one of them opens is placed (the
+ *  terminal opens its own dialog and takes no place). */
+export function RowActions({ label, at, children }: { label: string; at?: RefObject<HTMLDivElement | null>; children: ReactNode }) {
   return (
-    <div className={s.rowActions} role="group" aria-label={label}>
+    <div ref={at} className={s.rowActions} role="group" aria-label={label}>
       {children}
     </div>
   );

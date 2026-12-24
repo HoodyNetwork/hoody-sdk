@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Share Personal                                                                       [× Close]
  Computers             │ Step 1 of 2 · Choose access
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,16 +7,16 @@
  Domains               │ Computers they can reach                                                                     █
  Board                 │ 3 computers in this realm now                                                                █
  Demo                  │                                                                                              █
- Vault                 │  █ atlas                    SG Singapore · Swift Otter · Home base                  ● Running█
-                       │    cedar                    SG Singapore · Swift Otter · Home base                  ● Stopped█
-On atlas ▾             │  █ fjord                     US Ashburn · Vivid Hawk · Home base                     ● Paused█
+ Vault                 │ █ atlas                                      SG Singapore · Swift Otter · Home base ● Running█
+                       │ C cedar                                      SG Singapore · Swift Otter · Home base ● Stopped█
+On atlas ▾             │ █ fjord                                      US Ashburn · Vivid Hawk · Home base    ● Paused █
  Programs              │                                                                                              █
  Schedules             │ Any computer added to this realm later is included too.                                      █
  Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
  Logs                  │ What they can do                                                                             █
  Tunnels               │                                                                                              █
  Notes                 │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐ █
- AI                    │ │ (•) See only               │ │ ( ) Start and stop         │ │ ( ) Work on computers      │ █
+ AI    Waiting for you │ │ (•) See only               │ │ ( ) Start and stop         │ │ ( ) Work on computers      │ █
  VMs                   │ │     View computers and     │ │     Start, stop and        │ │     Run commands and       │ █
                        │ │     projects.              │ │     restart computers.     │ │     change settings.       │ █
                        │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘ █

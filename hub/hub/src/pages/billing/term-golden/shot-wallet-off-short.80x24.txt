@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing                                      Wallet $0.01   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -8,17 +8,17 @@
  │    Available balance               │  │                                   │█
  │   $0.01                            │  │   Swift Otter                     │█
  │                                    │  │ S Monthly · runs until Nov 13,    │█
- │                                    │  │   2026, then stops                │█
- │   Use your balance for servers     │  │                                   │
- │   and renewals.                    │  │ Manage servers and renewals       │
- │   Review AI usage                  │  └───────────────────────────────────┘
- │                                    │
- │   Reservation history              │
- └────────────────────────────────────┘
+ │                                    │  │   2026, then stops                │▀
+ │   Pays for servers and domains.    │  │                                   │
+ │   Bonus and Referral credit        │  │ Manage servers and renewals       │
+ │   normally pay for servers only.   │  │                                   │
+ │   Review AI usage                  │  │                                   │
+ │                                    │  │                                   │
+ │   Your reservations                │  │                                   │
+ └────────────────────────────────────┘  └───────────────────────────────────┘
 
 
  Your servers
- Turning on plan auto-renew is free. At renewal we use referral credit, then
- your wallet balance. If it’s off or funds run short, the server stops.
- What happens when auto-renew is off
+ Auto-renew is free to turn on. With it on, a plan renews from your wallet,
+ never your card. If it is off or the balance is too low, the server stops on
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

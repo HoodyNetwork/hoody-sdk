@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  [Back to chats] Plan the backup job                                      · Idle [⋯] [Details]
  Computers             │  atlas · Personal  /home/ada
  Files    ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -16,7 +16,7 @@ On atlas ▾│   [ ] Weekly plan                                    atlas      
  Logs     │   [ ] Reading list                                   atlas                 7 hours ago           │
  Tunnels  │                                                                                                  │
  Notes    │ Showing 5 of 10  Show more                                                                       │
-▌AI       │                                                                                                  │
+▌AI    Wai│                                                                                                  │
  VMs      │ The notes of 1 running computer couldn't be read. Try again                                      │
           │                                                                                                  │
           │                                                                               [Cancel]   Attach  │
@@ -24,17 +24,17 @@ On atlas ▾│   [ ] Weekly plan                                    atlas      
                        │  ✦ Agent on atlas
                        │  ▸ 3 steps ✗ Failed
                        │
-Account                │  [response failed: context_overflow]
- Plans & Billing       │
- Referrals             │  ⧉ Copy [⋯]
- Keys and tokens       │
+Account                │  This conversation got too long for the model. Start a new one, or pick a model that can hold
+ Plans & Billing       │  more.
+ Referrals             │
+ Keys and tokens       │  Open AI models
  API                   │
- Notifications      26 │
+ Notifications      26 │  ▸ Original message
  Account               │
-                       │
+                       │  [Copy] [⋯]
  + Rent servers        │
  Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Support             2 │  │ Message your agent                                                                        │
+ Support             2 │  │ Message your agent on atlas…                                                              │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-hub.example.test       │  [+]  [/ Commands]  [Ask when needed]                                            [Send ↵]  [▾]
+hub.example.test       │  [+]  [/ Commands]  [Ask when needed] [Review off]                               [Send ↵]  [▾]
  Typing · page shortcuts paused

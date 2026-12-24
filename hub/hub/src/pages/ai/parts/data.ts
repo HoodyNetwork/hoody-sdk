@@ -95,8 +95,9 @@ export interface ChatsFeed {
   live: boolean;
 }
 
-export function useChats(at: ChatsAt, o: { feed?: ChatsFeed } = {}): ChatsRead {
-  const visible = useVisible();
+/** `off`: reads nothing (the AI layout while the top bar shows no computer: `at` then names none, and its rows are not shown). */
+export function useChats(at: ChatsAt, o: { feed?: ChatsFeed; off?: boolean } = {}): ChatsRead {
+  const visible = useVisible() && !o.off;
   const online = useOnline();
   // A clock that ticks with the state reads, so day groups and the 30-minute window follow time.
   const now = useNow(true, STATE_MS);

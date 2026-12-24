@@ -11,7 +11,7 @@
 // The Hub never claims a definite "No chats". No row shows one neutral line ("No chats shown")
 // and Refresh; with rows, one generic notice ("Some chats may not be shown") and Refresh whenever coverage.logic
 // coverage() does not prove the list complete. Load more stays on the list.
-import { computerHandle } from '@core';
+import { computerSel } from '@core';
 import { links as computerLinks } from '../../computers/links';
 import { followPageLink, usePageLink, Band, Button, ComputerReads, DataTable, EmptyState, GroupNotes, Icon, SegmentedControl, Tag, TextButton, agentSignedOut, formatRelative, useDataView, useGo, useListPane, useStrings, type DataViewOptions, type ComputerReadFailure, type GroupNote, type TableGroup, type Translate, type ViewFilter } from '@kit';
 import { AgentSignIn, useAgentSignIn, type AgentSignInState, type SignInComp } from '@app/AgentSignIn';
@@ -30,6 +30,9 @@ import { pageFaq } from '../faq';
 import aiStrings from '../strings.en.json';
 import strings from './Pane.strings.en.json';
 import { listShows, useRowChat } from './RowChat';
+import { chatChanged, onChatChanged } from './chatChanged';
+import { useOpenChatComputer } from './chatComputer';
+import { useOpenRowKept } from './openRowKept';
 import s from './Pane.module.css';
 
 const col = createColumnHelper<ChatRow>();
@@ -45,6 +48,9 @@ export interface ChatListProps {
   computerName: string;
   /** The open chat's row key (`realm/sid`), drawn selected. */
   openKey?: string;
+  /** The open chat's computer handle (its link's): All computers draws its row selected on that computer, whatever the top
+   *  bar shows; This computer draws none for a chat on another computer. */
+  openComputer?: string;
   /** One folder's chats only (the folder page): the folder filter is pinned and not offered. The agent cannot
    *  filter by folder, so the loaded pages are filtered here and no "of N" total is shown. */
   folder?: string;
@@ -278,8 +284,18 @@ function SignedOut({ comp, state, secondary }: { comp: SignInComp; state: AgentS
   );
 }
 
-function HereList({ at, chats, handle, openKey, folder, note: extra, scope, setScope, signIn }: ChatListProps & Scoped & SignInHeld) {
+/** The open chat's computer id as the open chat itself has it (chatComputer: the layout's one lookup): a row is marked open only
+ *  on that computer, never by its handle alone, and stays marked as long as the chat stays open on it. undefined: no computer
+ *  named (the top bar's, as before); null: not found, or refused (two computers share the handle). */
+function useOpenComputerId(openComputer: string | undefined): string | null | undefined {
+  const own = useOpenChatComputer();
+  if (openComputer === undefined) return undefined;
+  return own.k === 'found' ? own.at.id : null;
+}
+
+function HereList({ at, chats, handle, computerName, openKey, openComputer, folder, note: extra, scope, setScope, signIn }: ChatListProps & Scoped & SignInHeld) {
   const t = useStrings(strings);
+  const openId = useOpenComputerId(openComputer);
   const go = useGo();
   const columns = useChatColumns(t);
 
@@ -305,11 +321,14 @@ function HereList({ at, chats, handle, openKey, folder, note: extra, scope, setS
   const rowChat = useRowChat({
     faqItem: byId.settle,
     faqLabel: tp('settle.link'),
-    // No handle yet (the computer's name is not known): no actions, since a chat link and its identity need one.
-    where: () => (handle ? { target: at.target, handle, scope: at.realm } : null),
-    onRenamed: (_name, chat) => { if (listShows(at.realm, at.target.container.id, chat)) chats.refetch(); },
-    onClosed: (chat) => { if (listShows(at.realm, at.target.container.id, chat)) chats.refetch(); },
-    onDeleted: (chat) => { if (listShows(at.realm, at.target.container.id, chat)) chats.refetch(); },
+    // No handle yet (the computer's name is not known): no actions, since a chat link and its identity need one. The computer's
+    // name goes along: Delete's confirm names the computer it deletes on, as under All computers. It is this list's own
+    // computer (`at`'s, named by whoever drew the list: the pane its top bar's, a folder page its folder's), never the top bar's.
+    where: () => (handle ? { target: at.target, handle, scope: at.realm, ...(computerName ? { name: computerName } : {}) } : null),
+    // The open chat's own row read (chatChanged) hears it too: its header never keeps an old title.
+    onRenamed: (_name, chat) => { if (listShows(at.realm, at.target.container.id, chat)) chats.refetch(); chatChanged(chat); },
+    onClosed: (chat) => { if (listShows(at.realm, at.target.container.id, chat)) chats.refetch(); chatChanged(chat); },
+    onDeleted: (chat) => { if (listShows(at.realm, at.target.container.id, chat)) chats.refetch(); chatChanged(chat); },
   });
   const view = useDataView<ChatRow>({
     rows: signedOut ? NO_ROWS : rows,
@@ -341,6 +360,9 @@ function HereList({ at, chats, handle, openKey, folder, note: extra, scope, setS
   // and stand under the list; the folder page's Show more chats needs no wait.
   const partial = useGapShown(!coverage(chats.sources), settled(chats.sources), `${at.target.container.id}|${at.realm}|${folder ?? ''}`);
   const note = partial || folderMore ? <PartialNote t={t} refresh={chats.refetch} more={folderMore} needs={needs} needsShow={needsShow} /> : undefined;
+  const line = !!note && !!rows && rows.length > 0;
+  const activeId = openKey && (openId === undefined || openId === at.target.container.id) ? openKey : undefined;
+  useOpenRowKept(activeId ?? '', line);
   const toAll = setScope ? <TextButton onPress={() => setScope('all')}>{t('scope.toAll')}</TextButton> : undefined;
 
   return (
@@ -356,10 +378,10 @@ function HereList({ at, chats, handle, openKey, folder, note: extra, scope, setS
       noMatch={t('list.noMatch')}
       countLabel={(n) => t('list.count', { count: n })}
       onRowAction={(r) => {
-        const href = chatLink({ computer: handle, realm: r.realm, sid: r.sid });
+        const href = chatLink({ computer: handle, realm: r.realm, sid: r.sid, id: at.target.container.id });
         if (href) go(href);
       }}
-      activeId={openKey}
+      activeId={activeId}
       onRetry={chats.refetch}
       onRefresh={chats.refetch}
       {...(extra ? { toolbarNote: extra } : {})}
@@ -370,13 +392,13 @@ function HereList({ at, chats, handle, openKey, folder, note: extra, scope, setS
       loadingMore={chats.loadingMore}
     />
     {/* Under the rows only: an empty list says it itself (NoneShown, with its own Refresh). */}
-    {rows && rows.length > 0 ? note : null}
+    {line ? note : null}
     {rowChat.dialogs}
     </>
   );
 }
 
-function AllList({ at, openKey, note: extra, scope, setScope }: ChatListProps & Required<Scoped>) {
+function AllList({ at, openKey, openComputer, note: extra, scope, setScope }: ChatListProps & Required<Scoped>) {
   const t = useStrings(strings);
   const go = useGo();
   const columns = useChatColumns(t);
@@ -400,7 +422,7 @@ function AllList({ at, openKey, note: extra, scope, setScope }: ChatListProps & 
         id: c.id, name: c.name, reason: gap.why,
         action: computerPage && gap.why !== 'starting' ? {
           label: t('group.openComputer'),
-          onPress: () => computerPage.kind === 'hub' ? go(computerLinks.item(computerHandle(c))) : followPageLink(computerPage, go),
+          onPress: () => computerPage.kind === 'hub' ? go(computerLinks.item(computerSel(c))) : followPageLink(computerPage, go),
         } : undefined,
       });
     } else return true;
@@ -422,15 +444,22 @@ function AllList({ at, openKey, note: extra, scope, setScope }: ChatListProps & 
   const rowChat = useRowChat({
     faqItem: byId.settle,
     faqLabel: tp('settle.link'),
+    // The row's computer's name goes along: under one list of several computers, Delete's confirm names the one it deletes on.
     where: (r) => {
       const target = r.computer ? all.targetOf(r.computer) : null;
-      return target && r.handle ? { target, handle: r.handle, scope: at.realm } : null;
+      const name = r.computer ? all.followed?.find((f) => f.id === r.computer)?.name ?? '' : '';
+      return target && r.handle ? { target, handle: r.handle, scope: at.realm, ...(name ? { name } : {}) } : null;
     },
-    // Only the originating computer's read is refreshed, and only when this list shows that chat's realm.
-    onRenamed: (_name, chat: ChatId) => { if (listShows(at.realm, chat.target, chat)) all.refetchOf(chat.target); },
-    onClosed: (chat: ChatId) => { if (listShows(at.realm, chat.target, chat)) all.refetchOf(chat.target); },
-    onDeleted: (chat: ChatId) => { if (listShows(at.realm, chat.target, chat)) all.refetchOf(chat.target); },
+    // Told as the open chat's own are (chatChanged): this list's listener below reads the originating computer's part again
+    // (only when it shows that chat's realm), and the open chat's own row read hears it too.
+    onRenamed: (_name, chat: ChatId) => { chatChanged(chat); },
+    onClosed: (chat: ChatId) => { chatChanged(chat); },
+    onDeleted: (chat: ChatId) => { chatChanged(chat); },
   });
+  // A rename, close or delete of any chat (the open chat's menu, or a row's here) reloads that computer's part.
+  const refetchOf = useRef(all.refetchOf);
+  refetchOf.current = all.refetchOf;
+  useEffect(() => onChatChanged((chat) => { if (listShows(at.realm, chat.target, chat)) refetchOf.current(chat.target); }), [at.realm]);
   const view = useDataView<ChatRow>({
     rows: all.rows,
     columns,
@@ -441,9 +470,16 @@ function AllList({ at, openKey, note: extra, scope, setScope }: ChatListProps & 
     error: all.error ?? undefined,
     context: `all|${at.realm}`,
   });
+  // The open chat's row, on ITS computer as the open chat finds it (chatComputer); without one named, the top bar's (as before).
+  // A computer not found, or a handle two computers share, marks no row (the open chat refuses it too).
   const current = at.target.container.id;
+  const openId = useOpenComputerId(openComputer);
+  const openRow = openKey && openId ? all.rows?.find((r) => r.key === `${openId}|${openKey}`) : undefined;
   // The list's own line: only what names no computer (the computer list itself); each computer's gap is in its group.
   const gap = useGapShown(!all.listComplete, all.listSettled, `all|${at.realm}`);
+  const line = gap && !!all.rows && all.rows.length > 0;
+  const activeId = openRow ? openRow.key : openKey && openComputer === undefined ? `${current}|${openKey}` : undefined;
+  useOpenRowKept(activeId ?? '', line);
   const here = <TextButton onPress={() => setScope('here')}>{t('scope.toHere')}</TextButton>;
   return (
     <>
@@ -461,10 +497,10 @@ function AllList({ at, openKey, note: extra, scope, setScope }: ChatListProps & 
         groupBy={(r) => r.computer}
         groups={groups}
         onRowAction={(r) => {
-          const href = r.handle ? chatLink({ computer: r.handle, realm: r.realm, sid: r.sid }) : '';
+          const href = r.handle ? chatLink({ computer: r.handle, realm: r.realm, sid: r.sid, ...(r.computer ? { id: r.computer } : {}) }) : '';
           if (href) go(href);
         }}
-        activeId={openKey ? `${current}|${openKey}` : undefined}
+        activeId={activeId}
         onRetry={all.refetch}
         onRefresh={all.refetch}
         {...(extra ? { toolbarNote: extra } : {})}
@@ -475,7 +511,7 @@ function AllList({ at, openKey, note: extra, scope, setScope }: ChatListProps & 
         loadingMore={all.loadingMore}
       />
       {/* Under the list, once every read has answered. */}
-      {gap && all.rows && all.rows.length > 0 ? <PartialNote t={t} refresh={all.refetch} /> : null}
+      {line ? <PartialNote t={t} refresh={all.refetch} /> : null}
       {rowChat.dialogs}
     </>
   );

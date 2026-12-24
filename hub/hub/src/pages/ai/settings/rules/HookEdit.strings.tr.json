@@ -38,6 +38,7 @@
   "save.update": "Değişiklikleri kaydet",
   "save.replace": "Hook'u değiştir",
   "save.need": "Bu hook için gereken bir alan boş veya hatalı. Önce yukarıdaki alanları kontrol edin.",
+  "backToForm": "Forma dön",
   "close": "Kapat",
   "test": "Test et…",
   "test.title": "Bu komut şimdi çalıştırılsın mı?",

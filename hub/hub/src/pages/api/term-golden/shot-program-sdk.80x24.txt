@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Connect agents and tools    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Connect agents and too…  !  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Connect agents and tools  Esc
  GET /api/v1/browser/start               (•) Placeholders  ( ) Current computer
  Create or retrieve browser instance
+ ── How to call it ────────────────────────────────────────────────────────────
+ ( ) cURL  (•) JavaScript  ( ) Python (requests)  ( ) CLI  ( ) URL
+  JavaScript example                                                    [copy]
+  import { HoodyClient } from 'hoody-sdk';
 
- ── How to call it ───────────────────────────────────────────────────────────█
- ( ) cURL  (•) JavaScript  ( ) Python (requests)  ( ) CLI  ( ) URL            █
-  JavaScript example                                                   ⧉ copy █
-  import { HoodyClient } from 'hoody-sdk';                                    █
-                                                                              █
-  const hoody = new HoodyClient({ baseURL: 'https://api.hoody.com' });        █
-  const box = await hoody.withComputer({ id: '<computer-id>', project_id:     █
-  '<project-id>', server_name: '<server>' });                                 █
-  console.log(await box.browser.instances.start());                           █
- ── About this endpoint ──────────────────────────────────────────────────────█
- Operation ID                                    browser_startInstance  ⧉ copy█
- ─────────────────────────────────────────────────────────────────────────────█
- Service                                                               Browser█
- ─────────────────────────────────────────────────────────────────────────────█
- Docs                https://docs.hoody.com/api/browser/instance-management/ ⇗█
- ─────────────────────────────────────────────────────────────────────────────█
-
+  const hoody = new HoodyClient({ baseURL: 'https://api.hoody.com' });
+  const box = await hoody.withComputer({ id: '<computer-id>', project_id:
+  '<project-id>', server_name: '<server>' });
+  console.log(await box.browser.instances.start());
+ ── About this endpoint ───────────────────────────────────────────────────────
+ Operation ID   browser_startInstance  [copy]
+ Service        Browser
+ Docs           https://docs.hoody.com/api/browser/instance-management/ ⇗
  Authorisation  A program on your computer. Its proxy permissions decide
+                access; never send it your token.
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

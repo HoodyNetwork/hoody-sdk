@@ -15,6 +15,7 @@ export default scenarios('Disclosure', Disclosure, {
   ignored: {
     id: 'the root anchor id: the terminal has no in-page anchors (a FAQ landing focuses triggerRef)',
     heading: 'read: a row fold draws its title plain instead of bold; look only (the terminal trigger is never a heading)',
+    centred: 'look only: a one-line row fold sits in the middle of its 44 px press on a touch screen; the terminal trigger has no press height',
   },
   unsupported: {},
   cases: [

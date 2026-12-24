@@ -12,9 +12,11 @@
 //     per project.
 //   - The read goes through defineQuery's fetch (core's query client, no React provider needed), so a part drawn alone
 //     in a test or the terminal still renders; nothing is read without an account.
-import { useEffect, useState } from 'react';
+//   - useOthersProject() answers the other question, for a control that only a project's owner can use: see there.
+import { useCallback, useEffect, useState } from 'react';
 import { projectReadRoute } from './agent-signin';
 import { defineQuery, useCore } from './query';
+import { probeRoute } from './realm';
 
 const projectRead = defineQuery(projectReadRoute, { input: (pid: string) => ({ params: { pid } }) });
 
@@ -24,6 +26,32 @@ export function projectOwnerOf(raw: unknown, pid: string): string {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return '';
   const r = d as { id?: unknown; user_id?: unknown };
   return r.id === pid && typeof r.user_id === 'string' ? r.user_id : '';
+}
+
+/** The projects this account can open, shared ones too, by their owner. A row without one is left out. */
+export function projectOwnersOf(raw: unknown): ReadonlyMap<string, string> {
+  const rows = (raw as { data?: { projects?: unknown } | null } | null)?.data?.projects;
+  const out = new Map<string, string>();
+  for (const r of Array.isArray(rows) ? (rows as unknown[]) : []) {
+    const { id, user_id } = (r && typeof r === 'object' ? r : {}) as { id?: unknown; user_id?: unknown };
+    if (typeof id === 'string' && typeof user_id === 'string' && user_id !== '') out.set(id, user_id);
+  }
+  return out;
+}
+const projectList = defineQuery(probeRoute, { input: () => ({ query: { page: 1, limit: 100 } }), select: projectOwnersOf, staleTime: 60_000 });
+
+/** Whether a project is known to be another account's, from one read of the open realm's projects (none while `enabled` is
+ *  false). Unknown is never true: a failed read or a project past the first hundred must not take from an owner what is
+ *  theirs, and the API decides. `reading`: the answer is still out. Unlike useOwnProject, this only takes offers away. */
+export function useOthersProject(enabled = true): { readonly isOthers: (pid: string) => boolean; readonly reading: boolean } {
+  const { account } = useCore();
+  const q = projectList.use(undefined, { enabled });
+  const owners = enabled ? q.data : undefined;
+  const isOthers = useCallback((pid: string) => {
+    const owner = owners?.get(pid);
+    return Boolean(account) && owner !== undefined && owner !== account;
+  }, [owners, account]);
+  return { isOthers, reading: enabled && q.isPending };
 }
 
 /** Owners read this load, by `<account>|<gen>|<pid>`: the owner's id ('' for a failed or unreadable read), or the read

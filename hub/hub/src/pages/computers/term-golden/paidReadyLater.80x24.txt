@@ -12,7 +12,7 @@
  ▸ What does a new computer come with?
  ▸ What are realms and projects?
  ▸ What does First project mean?
- ▸ How do People and Access rules work together?
+ ▸ How do I let somebody else use a computer?
  ▸ What can I do in a project shared with me?
  ▸ Why is a project marked “Not in this realm”?
  ▸ Who can open my computer's programs?

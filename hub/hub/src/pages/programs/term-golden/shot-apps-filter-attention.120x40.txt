@@ -16,7 +16,7 @@ On atlas ▾             │      Installed
  Logs                  │      Registry
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

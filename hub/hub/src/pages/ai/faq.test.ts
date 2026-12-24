@@ -68,7 +68,9 @@ describe('ai pageFaq', () => {
     expect(byId.skillTrust.a).toMatch(/Its commands run only after you trust it/);
     // loops: the rest of the old subtitle.
     expect(byId.autoKinds.a).toMatch(/is lost if the agent restarts/);
-    expect(byId.autoKinds.a).toMatch(/use Schedules or a TODO/);
+    // A TODO is run once, so it is no advice for something that repeats; and a workflow is said to be what it is.
+    expect(byId.autoKinds.a).toMatch(/must keep happening, use Schedules\./);
+    expect(byId.autoKinds.a).toMatch(/A workflow is a saved plan of steps an agent runs\./);
     // rules: the second sentence of the section description.
     expect(byId.rulesHooks.a).toMatch(/judged by the safety checker before a tool call runs; guidance and playbooks are advice the agent reads/);
   });

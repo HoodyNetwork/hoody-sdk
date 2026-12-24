@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { setAskForFixtures } from '@kit/ask';
 import { resetActionHolds } from './data';
-import { needsItems, observesOnboarding, survivorAfter, tileTarget, tilesFor, trySteps, welcomeVisible } from './logic';
+import { needsItems, observesOnboarding, survivorAfter, tileTarget, tilesFor, welcomeVisible } from './logic';
 import page from './page';
+import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 import './testWaits';
 
@@ -133,9 +134,6 @@ describe('cross-page actions', () => {
 
   it('leave out what needs a computer when the realm has none', () => {
     expect(tilesFor({ hasComputer: false }).map((t) => t.id)).toEqual(['keys', 'vault', 'computer']);
-    expect(trySteps({ hasComputer: false })).toEqual(['bot']);
-    // Ask the agent is not a Try next row (it fills the Ask strip, not a place to go).
-    expect(trySteps({ hasComputer: true })).toEqual(['open', 'bot']);
   });
 
   it('name a classic Computers view as the page: the Welcome, the empty realm and the chooser', async () => {
@@ -154,15 +152,13 @@ describe('cross-page actions', () => {
     expect(screen.queryByRole('link', { name: 'orion' })).toBeNull();
   });
 
-  it('name the first steps suggestions as pages on classic views, with no promise of the place', async () => {
+  it('name the Start here step as the page on classic views, with no promise of the place', async () => {
     links.classic.add('computers');
     links.classic.add('bots');
-    // A known open milestone (no API key yet) earns the First steps card.
-    await renderPage(page, { state: 'newAccount' });
-    await screen.findByText(strings['steps.try']);
+    await renderPage(page, { state: 'newAccount', realm: 'all' });
+    await screen.findByRole('list', { name: start.title });
     expect(screen.queryByRole('link', { name: /Open atlas/ })).toBeNull();
     expect(screen.getByRole('link', { name: strings['intro.openPage'] }).getAttribute('href')).toBe('/auth/computers.html');
-    expect(screen.queryByRole('link', { name: new RegExp(strings['steps.try.bot']) })).toBeNull();
   });
 
   it('draw the Start something tiles as their pages when only classic views exist, and drop unserved ones', async () => {
@@ -170,7 +166,6 @@ describe('cross-page actions', () => {
     links.hidden.add('board');
     await renderPage(page, { state: 'many' });
     await screen.findByText(strings['actions.title']);
-    // The tile (and, while the key read is pending, the first steps suggestion) are both named as the page.
     const botLinks = screen.getAllByRole('link', { name: new RegExp(`^${strings['actions.bot.page']}`) });
     expect(botLinks.map((a) => a.getAttribute('href'))).toEqual(botLinks.map(() => '/auth/bots.html'));
     expect(screen.queryByRole('link', { name: new RegExp(strings['actions.bot']) })).toBeNull();
@@ -178,16 +173,10 @@ describe('cross-page actions', () => {
     expect(screen.getByRole('link', { name: new RegExp(strings['actions.script']) })).toBeInTheDocument();
   });
 
-  it('open the New key form from the API key step, or name a classic Keys view as the page', async () => {
-    const a = await renderPage(page, { state: 'newAccount' });
-    const make = await screen.findByRole('link', { name: strings['steps.key'] });
-    expect(make.getAttribute('href')).toBe('#/keys?new=1');
-    a.unmount();
+  it('name a classic Keys view as the page on its tile', async () => {
     links.classic.add('keys');
     await renderPage(page, { state: 'newAccount' });
-    // The step's action (once the key fact is read) and the Start something tile both name the page.
-    await waitFor(() => expect(screen.getAllByRole('link', { name: strings['actions.keys.page'] })).toHaveLength(2));
-    expect(screen.getAllByRole('link', { name: strings['actions.keys.page'] }).map((l) => l.getAttribute('href'))).toEqual(['/auth/keys.html', '/auth/keys.html']);
-    expect(screen.queryByRole('link', { name: strings['steps.key'] })).toBeNull();
+    const tile = await screen.findByRole('link', { name: strings['actions.keys.page'] });
+    expect(tile.getAttribute('href')).toBe('/auth/keys.html');
   });
 });

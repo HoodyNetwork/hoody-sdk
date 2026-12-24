@@ -52,7 +52,7 @@
   "group.yesterday": "昨日",
   "group.week": "過去7日間",
   "group.older": "それ以前",
-  "group.needsCover": "エージェントのウェブゲートウェイが管理するチャットが対象です。Hubやほかのウェブクライアントで開いたチャットが表示されます。ターミナルアプリだけで実行中のチャットは表示されません。",
+  "group.needsCover": "エージェントのウェブゲートウェイが管理するチャットが対象です。Hubやほかのウェブクライアントで開いたチャットが表示されます。",
   "group.needsMore": "ほかにも対応待ち・",
   "group.needsMoreShow": "対応待ちをもっと見る",
   "group.needsUnknown": "対応待ちのチャットを確認できませんでした・",

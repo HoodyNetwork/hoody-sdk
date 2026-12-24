@@ -15,6 +15,7 @@
   "coinHint": "Bitcoin, Ethereum, 스테이블코인 등",
   "continueCard": "카드 결제가 확인되면 전액이 지갑에 반영돼요.",
   "cardOptions": "카드 결제 페이지에서 카드나 Alipay를 선택해요.",
+  "walletNote": "Apple Pay와 Google Pay 사용 가능 여부는 기기에 따라 달라요.",
   "coinOptions": "암호화폐 결제 페이지에서 코인과 네트워크를 선택해요.",
   "openingCard": "카드 결제 페이지 여는 중…",
   "openingCrypto": "암호화폐 결제 페이지 여는 중…",

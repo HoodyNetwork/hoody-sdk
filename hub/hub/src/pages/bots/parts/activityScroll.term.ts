@@ -7,8 +7,13 @@
 // so a place read there (rowTopIn) would be the layout before. The card measure's visible part (visibleOf, the scroll's
 // viewport) keeps its simple form. The chat box's focus is no search here: the tab holds the box's own input (chatBox.ts), on both.
 import type * as Web from './activityScroll';
+import { toEnd as pureToEnd } from './activityScroll.pure';
 
-export { FOLLOW_LINE, SHOW_GAP, atEnd, noteSeen, toEnd } from './activityScroll.pure';
+export { cardSeen, FOLLOW_LINE, SHOW_GAP, atEnd, noteHeard, noteSeen, onEnd } from './activityScroll.pure';
+
+/** The web's toEnd also takes the log's column, to reveal a byline its sticky tabs would split; the terminal keeps the
+ *  plain end of the pure rule (the same function it always used) and never reads the column. */
+export const toEnd: typeof Web.toEnd = pureToEnd;
 
 const ROW_PX = 16;
 
@@ -56,7 +61,13 @@ export const visibleOf: typeof Web.visibleOf = (col) => {
   const b = boxOf(scrollerOf(col));
   return b ? { top: b.viewport.y * ROW_PX, bottom: (b.viewport.y + b.viewport.height) * ROW_PX } : null;
 };
+/** The bar's one row is not counted here: the terminal's measure stays as it was. */
+export const barRoomOf: typeof Web.barRoomOf = () => 0;
 export const rowTopIn: typeof Web.rowTopIn = () => undefined;
+/** The log's head keeps its place at the thread's start here: a terminal has no room to give a row over the text. */
+export const moveHead: typeof Web.moveHead = () => undefined;
+export const headOver: typeof Web.headOver = () => 0;
+export const readingAt: typeof Web.readingAt = () => null;
 /**
  * The engine scroll box keeps the row's node where it is on screen through each layout (its own anchor) until released.
  * The release lets go once the layout in progress is done, so rows drawn above the row in the same frame are anchored.
@@ -79,6 +90,11 @@ export const bringTopIntoView: typeof Web.bringTopIntoView = () => false;
 /** The terminal keeps the one scroll (its CSS has no @supports branch): nothing to size. */
 export const fitThread: typeof Web.fitThread = () => undefined;
 export const isScrollOf: typeof Web.isScrollOf = (e, sc) => e.target === sc;
+/** A terminal's scroll moves only by the reader's keys or by the log itself (no browser clamp or anchoring): every move up
+ *  is the reader's, as before. */
+export const READER_INPUT_MS: typeof Web.READER_INPUT_MS = 1000;
+export const hearReaderInput: typeof Web.hearReaderInput = () => () => undefined;
+export const readerMovedRecently: typeof Web.readerMovedRecently = () => true;
 
 /**
  * Hearing, from the engine's own callbacks (no timer: an idle page does nothing). Each scroll box the log is found in

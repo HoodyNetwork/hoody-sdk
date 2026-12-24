@@ -49,32 +49,33 @@ describe('GateCard: Allow for this session (offer_session_allow)', () => {
 });
 
 describe('GateCard: a helper\'s approval', () => {
-  it('is answered here and says who asked and that it covers this one call', () => {
-    const p = props({ helper: { name: 'reviewer' }, gate: { ...confirm, offerSession: true } });
-    render(<GateCard {...p} />);
-    expect(screen.getByText('Asked by helper "reviewer". Approving applies to this one call only.')).toBeTruthy();
-    expect(btn(strings['agent.allowSession'])).toBeNull(); // one call only, whatever the gate offers
+  it('is answered here and says who asked; allowed for the session only when this approval offers it', () => {
+    const p = props({ helper: { name: 'reviewer' } });
+    const { unmount } = render(<GateCard {...p} />);
+    expect(screen.getByText('Asked by a helper: reviewer')).toBeTruthy();
+    expect(btn(strings['agent.allowSession'])).toBeNull();
     fireEvent.click(btn(new RegExp(strings['agent.allowOnce']))!);
     expect(p.onDecide).toHaveBeenCalledWith('once');
-    expect(screen.queryByText(strings['agent.continueInAgent'])).toBeNull();
+    unmount();
+    const q = props({ helper: { name: 'reviewer' }, gate: { ...confirm, offerSession: true } });
+    render(<GateCard {...q} />);
+    // It counts for the whole chat, not for this helper alone: said before the press.
+    expect(screen.getByText((x) => x.includes('in this chat runs without asking') && x.includes(strings['agent.helperSession']))).toBeTruthy();
+    fireEvent.click(btn(strings['agent.allowSession'])!);
+    expect(q.onDecide).toHaveBeenCalledWith('session');
   });
   it('an unnamed helper still says a helper asked; its name is cleaned', () => {
     const { rerender } = render(<GateCard {...props({ helper: { name: '' } })} />);
     expect(screen.getByText(strings['agent.helperAskedAnon'])).toBeTruthy();
     rerender(<GateCard {...props({ helper: { name: 'rev\u001b[31mie\u0007wer' } })} />);
-    expect(screen.getByText('Asked by helper "reviewer". Approving applies to this one call only.')).toBeTruthy();
+    expect(screen.getByText('Asked by a helper: reviewer')).toBeTruthy();
   });
-  it('a source that cannot answer helpers keeps the buttons off and says why', () => {
-    const p = props({ helper: { name: 'reviewer' }, unavailable: 'A helper\'s approval is answered in the Agent app.' });
+  it('a source that cannot decide now keeps the buttons off and says why', () => {
+    const p = props({ helper: { name: 'reviewer' }, unavailable: 'The agent is not answering.' });
     render(<GateCard {...p} />);
     fireEvent.click(btn(new RegExp(strings['agent.allowOnce']))!);
     expect(p.onDecide).not.toHaveBeenCalled();
-    expect(screen.getByText('A helper\'s approval is answered in the Agent app.')).toBeTruthy();
-  });
-  it('helper=true (a host that cannot answer helpers at all) still sends the person to the Agent', () => {
-    render(<GateCard {...props({ helper: true })} />);
-    expect(screen.getByText(strings['agent.continueInAgent'])).toBeTruthy();
-    expect(btn(new RegExp(strings['agent.allowOnce']))).toBeNull();
+    expect(screen.getByText('The agent is not answering.')).toBeTruthy();
   });
 });
 
@@ -109,14 +110,15 @@ describe('GateCard: a decision whose gate vanished without evidence stays unknow
   it.each<[string, Partial<CardProps>]>([
     ['policy-blocked approval', { gate: { ...confirm, blocked: 'policy' }, sent: 'once' }],
     ['invalid approval', { gate: { ...confirm, invalid: true }, sent: 'once' }],
-    ['host without helper approvals', { helper: true, sent: 'once' }],
+    ['helper\'s approval', { helper: { name: 'reviewer' }, sent: 'once' }],
     ['policy-blocked question', { gate: { ...question, blocked: 'policy' } }],
   ])('%s: a vanished decision still shows the lost-answer words with Check again and Stop tracking', (_n, o) => {
     const onDismiss = vi.fn();
     const p = props({ unknown: true, gone: true, onDismiss, ...o });
     render(<GateCard {...p} />);
     expect(screen.getByText(/^We lost/)).toBeTruthy();
-    expect(screen.queryByText(strings['agent.continueInAgent'])).toBeNull();
+    expect(screen.queryByText(strings['agent.onlyStarter'])).toBeNull();
+    expect(screen.queryByText(strings['agent.onlyStarterNoStop'])).toBeNull();
     fireEvent.click(btn(strings['agent.checkAgain'])!);
     fireEvent.click(btn(strings['agent.dismissDecision'])!);
     stopYes();
@@ -206,7 +208,7 @@ describe('SessionView: every gate card can be found by its identity', () => {
   });
   it('a helper gate is drawn as an answerable helper card with its name', () => {
     render(<SessionView source={readSource(snap([gate('a', { helper: true, helperName: 'reviewer' })]))} size="l" typing />);
-    expect(screen.getByText('Asked by helper "reviewer". Approving applies to this one call only.')).toBeTruthy();
+    expect(screen.getByText('Asked by a helper: reviewer')).toBeTruthy();
   });
   it('a vanished decision is drawn with the lost-answer words', () => {
     render(<SessionView source={readSource(snap([gate('a', { decision: 'unknown', gone: true, sent: 'once' })]))} size="l" typing />);

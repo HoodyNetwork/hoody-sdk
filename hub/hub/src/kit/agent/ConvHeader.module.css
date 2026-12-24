@@ -52,6 +52,50 @@
 .meta li > svg { vertical-align: text-bottom; margin-inline-end: var(--sp-1); }
 .folder { font-family: var(--font-mono); }
 
+/* Where it runs: the computer chip (a neutral kit Tag: a label, never a control), then the realm. The name is the strongest
+   word of the row; the icon and the state dot never shrink, the name is cut last (after the realm). */
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  max-inline-size: 100%;
+}
+
+.chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: var(--sp-2);
+  color: var(--hx-ink);
+  font: var(--t-small);
+  font-weight: var(--fw-medium);
+}
+
+.chip > svg { flex: none; color: var(--hx-muted); }
+.chipName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.realm { flex: 0 2 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The computer's state (not the chat's): running, stopped, on its way up, or needing attention. Always round. */
+.dot {
+  flex: none;
+  inline-size: var(--gap-dot);
+  block-size: var(--gap-dot);
+  border-radius: var(--r-live);
+  background: var(--hx-muted-fill);
+}
+.dot[data-state='running'] { background: var(--hx-ok); }
+.dot[data-state='starting'] { background: var(--hx-warn-fill); }
+.dot[data-state='attention'] { background: var(--hx-danger-fill); }
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* The model chip: the ghost chip New chat's composer uses, at the meta row's height. When the row is short (a phone, a long
    model name) the model's name is cut first (Button `shrink`: an ellipsis, the touch floor kept), so where it runs stays. */
 .model {
@@ -95,6 +139,7 @@
 
 .head[data-size='xs'] .text { display: contents; }
 .head[data-size='xs'] .back { grid-area: 1 / 1; margin-inline-end: var(--sp-3); }
+
 /* Two short lines fit beside the touch controls without making the row taller. */
 .head[data-size='xs'] .title {
   grid-area: 1 / 2;

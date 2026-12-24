@@ -16,7 +16,7 @@ On atlas ▾             │      Access link                        Personal   
  Logs                  │    R Robin                              Personal   Nov 14, 2026       ● Active      [⋯]
  Tunnels               │      Start and stop · Created yesterday
  Notes                 │    S Sam                                Personal   Nov 12, 2026       ● Paused      [⋯]
- AI                    │      Start and stop · Created yesterday
+ AI    Waiting for you │      Start and stop · Created yesterday
  VMs                   │
                        │  Questions
                        │  ▸ Can I see a key's secret again?

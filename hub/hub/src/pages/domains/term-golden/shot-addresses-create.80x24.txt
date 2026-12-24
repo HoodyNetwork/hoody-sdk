@@ -1,0 +1,24 @@
+ Get a free address                                                   [× Close]
+ Anyone with the address can open it.
+ ──────────────────────────────────────────────────────────────────────────────
+ Computer
+ ┃ ● atlas ▾
+
+ What it opens
+ │ Another app, by port ▾
+
+ Port the app listens on
+ │ ____________________________________________________________________________
+
+ [ ] The app serves HTTPS itself
+
+ Name
+ │ amber-falcon-river-42                                          [Random name]
+ amber-falcon-river-42.link.example is free.
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Say what it opens.                                  [Cancel]   Create address

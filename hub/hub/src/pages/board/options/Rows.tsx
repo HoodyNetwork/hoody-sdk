@@ -401,7 +401,9 @@ function QualityControl({ c }: { c: RowCtx }) {
         onChange={choose}
         options={(['sharp', 'smooth', 'low', 'custom'] as const).map((id) => ({ value: id, label: c.t('quality.' + id), description: c.t(`quality.${id}.desc`) }))}
       />
-      <TextButton onPress={() => choose('custom')}>{c.t('quality.fineTune')}</TextButton>
+      <div data-act-slot="">
+        <TextButton onPress={() => choose('custom')}>{c.t('quality.fineTune')}</TextButton>
+      </div>
       {q === 'custom' && (
         <div className={s.fine}>
         <SettingGroup variant="field" label={c.t('quality.fineTune')}>

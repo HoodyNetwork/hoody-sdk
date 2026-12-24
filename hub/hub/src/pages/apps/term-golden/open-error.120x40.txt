@@ -16,7 +16,7 @@ On atlas ▾             │    No answer from the server. Check your connection
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

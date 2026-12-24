@@ -1,14 +1,17 @@
 // The drawers behind the Link and keys tab: Give it a link, New key / Edit key, Limits and
 // websites, and Re-point. Each says its outcome in words and never resends an unknown send.
-import { Band, Button, ChoiceCards, ComputerMark, ConfirmDialog, DateField, EmptyState, FormSection, OutcomeBanner, RowNote, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, Drawer, Why, flagged, useStrings } from '@kit';
+import { Band, Button, ChoiceCards, ComputerLetter, useComputerChoice, useComputerStateWord, ConfirmDialog, DateField, EmptyState, FormSection, OutcomeBanner, RowNote, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, Drawer, Why, flagged, useStrings } from '@kit';
 import { parseAllowlist } from '@core';
 import { useEffect, useRef, useState } from 'react';
-import { heldAttempt, holderNoteTooLong, keyNotesTooLong, type BotLink, type BotView, type Change, type Computer, type EditKeyFields, type KeyFields, type LinkKey, type LinkOffer, type MintResult } from '../data';
+import { heldAttempt, holderNoteTooLong, keyNotesTooLong, type BotLink, type BotView, type Change, type Computer, type EditKeyFields, type KeyAccess, type KeyAccessCap, type KeyFields, type LinkKey, type LinkOffer, type MintResult } from '../data';
 import { LIMITS, MINT_LOCKED, expiryFromDate, followFields, followLimits, freeKeyName, keyNameOk, keyNameTaken, labelProblem, limitProblem, parseBotKey, previewUrl, sameLimit, settleField, settleLimit, type FieldsDraft, type LimitName } from '../logic';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
+import accessWords from './link/Access.strings.en.json';
+import { KeyAccessField, MadeAccess } from './link/KeyAccess';
 import words from './link/Link.strings.en.json';
 import { DrawerFooter, dialogOutcome } from './Bits';
+import { botComputerChoice } from './computerRow';
 import { IpField } from './IpField';
 import { KeyShare, issueKey } from './KeyShare';
 import s from './pane.module.css';
@@ -117,16 +120,18 @@ export function GiveLinkDrawer({
 const sameList = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
 
 /** The key form's fields, as text. */
-type KeyField = 'name' | 'ips' | 'expiry' | 'notes' | 'holder';
-const KEY_FIELDS: ReadonlyArray<{ name: KeyField; label: 'keyForm.name' | 'ip.label' | 'keyForm.expires' | 'keyForm.notes' | 'keyForm.holderNote' }> = [
+type KeyField = 'name' | 'access' | 'ips' | 'expiry' | 'notes' | 'holder';
+/** `label` null: the field's name is in the words of what a key can do (link/Access.strings). */
+const KEY_FIELDS: ReadonlyArray<{ name: KeyField; label: 'keyForm.name' | 'ip.label' | 'keyForm.expires' | 'keyForm.notes' | 'keyForm.holderNote' | null }> = [
   { name: 'name', label: 'keyForm.name' },
+  { name: 'access', label: null },
   { name: 'ips', label: 'ip.label' },
   { name: 'expiry', label: 'keyForm.expires' },
   { name: 'notes', label: 'keyForm.notes' },
   { name: 'holder', label: 'keyForm.holderNote' },
 ];
-/** A key as the form shows it (the expiry as its day). */
-const keyFormOf = (k: LinkKey): Record<KeyField, string> => ({ name: k.name, ips: k.allowlist.join('\n'), expiry: k.expiresAt ? k.expiresAt.slice(0, 10) : '', notes: k.notes ?? '', holder: k.holderNote ?? '' });
+/** A key as the form shows it (the expiry as its day; its right as '' when the answer does not say it). */
+const keyFormOf = (k: LinkKey): Record<KeyField, string> => ({ name: k.name, access: k.access ?? '', ips: k.allowlist.join('\n'), expiry: k.expiresAt ? k.expiresAt.slice(0, 10) : '', notes: k.notes ?? '', holder: k.holderNote ?? '' });
 /** Two texts of a key field that say the same: the address list as a set when both read whole (a text holding an
  *  address that does not read, one half typed, equals only itself), the rest as typed. */
 const sameKeyField = (name: KeyField, a: string, b: string): boolean => {
@@ -149,6 +154,8 @@ export function KeyDrawer({
   url,
   taken = [],
   keyIds,
+  rights = false,
+  accessCap,
 }: {
   open: boolean;
   onClose: () => void;
@@ -169,11 +176,16 @@ export function KeyDrawer({
   /** The ids of the link's keys when its key list is read: a mint carries them, so a lost answer can be proved by a new
    *  key the press did not see (parts/proofs.ts mintKey). */
   keyIds?: readonly string[];
+  /** The API knows what a key can do (BotLink.keyAccess): the form asks for it and sends it. Off, it does neither. */
+  rights?: boolean;
+  /** Whether this Bot's computer takes a key that can only chat. */
+  accessCap?: KeyAccessCap;
   mint: Change<MintResult, KeyFields & { knownKeyIds?: readonly string[] }>;
   edit: Change<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: EditKeyFields }>;
 }) {
   const t = useStrings(strings);
   const w = useStrings(words);
+  const a = useStrings(accessWords);
   // The link this opening is bound to: the first link it sees while open (a deep link may open before the link is read:
   // it stays unbound until then), null while closed or unbound. A later link change is what the binding detects.
   const [openedOn, setOpenedOn] = useState<string | null>(null);
@@ -185,6 +197,13 @@ export function KeyDrawer({
   const [name, setName] = useState('default');
   // The name the form opened on: a new key's is the first free one (New Bot already made "default").
   const [startName, setStartName] = useState('default');
+  // What the key can do: a new one can only chat until the person picks otherwise. '' = the key's answer does not say it.
+  const [access, setAccess] = useState<string>('chat');
+  // The right a new key's form opened on: full access where the computer's agent is known to refuse a key that can only chat.
+  // Settled once per new key (`settled`): neither an answer that comes later nor a link that goes away and returns, which
+  // seeds the form again, ever changes a new key's choice under the person's hands.
+  const [startAccess, setStartAccess] = useState<KeyAccess>('chat');
+  const settled = useRef(false);
   const [ips, setIps] = useState('');
   const [expiry, setExpiry] = useState('');
   const [notes, setNotes] = useState('');
@@ -194,6 +213,8 @@ export function KeyDrawer({
   const madeLost = mint.proved === true;
   // Opened for a key: an edit, whether or not that key is in hand. Only a drawer opened for no key makes one.
   const forKey = editId !== undefined || editing !== null;
+  // Closed, or shown for a key (also one that is not in hand): the next new key starts afresh. Runs before the seeding below.
+  useEffect(() => { if (!open || forKey) settled.current = false; }, [open, forKey]);
   const lost = replaced ? 'replaced' : editId !== undefined && !editing ? (known ? 'gone' : 'unread') : null;
   // A New key before this opening is bound to a link that is read (a deep link opened first): nothing to send it to.
   const unbound = !forKey && (openedOn === null || openedOn === '' || (linkId ?? '') !== openedOn);
@@ -203,10 +224,11 @@ export function KeyDrawer({
   const [theirs, setTheirs] = useState<Partial<Record<KeyField, string>>>({});
   const editingNow = useRef(editing);
   editingNow.current = editing;
-  const formNow = useRef({ cur: { name, ips, expiry, notes, holder }, base, theirs });
-  formNow.current = { cur: { name, ips, expiry, notes, holder }, base, theirs };
-  const put = (v: Record<KeyField, string>): void => {
+  const formNow = useRef({ cur: { name, access, ips, expiry, notes, holder }, base, theirs });
+  formNow.current = { cur: { name, access, ips, expiry, notes, holder }, base, theirs };
+  const put = (v: Record<KeyField, string>, keepAccess = false): void => {
     setName(v.name);
+    if (!keepAccess) setAccess(v.access);
     setIps(v.ips);
     setExpiry(v.expiry);
     setNotes(v.notes);
@@ -220,8 +242,12 @@ export function KeyDrawer({
     if (seedFor === null) return;
     const k = editingNow.current;
     const start = k?.name ?? freeKeyName(taken);
-    put(k ? keyFormOf(k) : { name: start, ips: '', expiry: '', notes: '', holder: '' });
+    const startRight: KeyAccess = accessCap === false ? 'full' : 'chat';
+    const keep = !k && settled.current;
+    put(k ? keyFormOf(k) : { name: start, access: startRight, ips: '', expiry: '', notes: '', holder: '' }, keep);
     setStartName(start);
+    if (!keep) setStartAccess(startRight);
+    settled.current = !k;
     setBase(k ? { id: k.id, vals: keyFormOf(k) } : null);
     setTheirs({});
     mint.reset();
@@ -244,7 +270,7 @@ export function KeyDrawer({
   }, [freshKey]);
   const settleKey = (field: KeyField, pick: 'mine' | 'theirs'): void => {
     if (!base) return;
-    const m: FieldsDraft<KeyField> = settleField({ cur: { name, ips, expiry, notes, holder }, base: base.vals, theirs }, field, pick);
+    const m: FieldsDraft<KeyField> = settleField({ cur: { name, access, ips, expiry, notes, holder }, base: base.vals, theirs }, field, pick);
     put(m.cur);
     setTheirs(m.theirs);
     setBase({ id: base.id, vals: m.base });
@@ -265,6 +291,13 @@ export function KeyDrawer({
   // Made, but the answer carried no secret: the key exists and its one-time credential is lost (rotate it for one).
   const noSecret = !forKey && mint.outcome === 'done' && !mint.data?.secret;
   const act = forKey ? edit : mint;
+  // The right as the form may show and send it: only where the API knows rights, and for an edit only when the key's own was read.
+  // Once shown it stays for this opening, also if a later read no longer says that the API knows it: a picked right is then sent
+  // and refused, never dropped in silence (an older API would make a key with full access).
+  const [offered, setOffered] = useState(false);
+  useEffect(() => { setOffered((was) => open && (was || rights)); }, [open, rights]);
+  const right: KeyAccess | undefined = (rights || offered) && (access === 'chat' || access === 'full') ? access : undefined;
+  const rightEdited = right !== undefined && right !== (editing ? editing.access : startAccess);
   const close = () => {
     mint.reset();
     edit.reset();
@@ -277,7 +310,7 @@ export function KeyDrawer({
       size="md"
       title={secret ? t('secret.title', { name }) : forKey ? t('keyForm.editTitle') : t('keyForm.newTitle')}
       subtitle={secret ? w('reveal') : t('keyForm.desc')}
-      dirty={!lost && (Boolean(secret) || name !== startName || ips !== (editing?.allowlist.join('\n') ?? '') || expiryTouched || notes !== (editing?.notes ?? '') || holder !== (editing?.holderNote ?? ''))}
+      dirty={!lost && (Boolean(secret) || name !== startName || rightEdited || ips !== (editing?.allowlist.join('\n') ?? '') || expiryTouched || notes !== (editing?.notes ?? '') || holder !== (editing?.holderNote ?? ''))}
       discardText={secret ? t('secret.closeAsk') : undefined}
       discardLabel={secret ? t('secret.closeNow') : undefined}
       footer={
@@ -303,6 +336,7 @@ export function KeyDrawer({
                 // list another person restricted, a note) must never overwrite the newer value.
                 const fields: EditKeyFields = {
                   ...(name !== editing.name ? { name } : {}),
+                  ...(rightEdited ? { access: right } : {}),
                   ...(!sameList(parsed.entries, editing.allowlist) ? { allowlist: parsed.entries } : {}),
                   ...(expiryTouched ? { expiresAt: exp ?? null } : {}),
                   ...(notes !== (editing.notes ?? '') ? { notes } : {}),
@@ -311,7 +345,7 @@ export function KeyDrawer({
                 if (Object.keys(fields).length === 0) return close();
                 void edit.run({ keyId: editing.id, action: 'edit', fields }).then((r) => r.outcome === 'done' && close());
               } else if (!forKey) {
-                const fields: KeyFields = { name, allowlist: parsed.entries, expiresAt: exp ?? null, notes, ...(holder !== '' ? { holderNote: holder.trim() } : {}) };
+                const fields: KeyFields = { name, ...(right ? { access: right } : {}), allowlist: parsed.entries, expiresAt: exp ?? null, notes, ...(holder !== '' ? { holderNote: holder.trim() } : {}) };
                 void mint.run({ ...fields, ...(keyIds ? { knownKeyIds: keyIds } : {}) });
               }
             }}
@@ -329,6 +363,7 @@ export function KeyDrawer({
       {secret ? (
         <Stack gap={4}>
           <SecretField label={t('keyForm.keyLabel')} value={secret.secret} description={t('secret.note')} onWipe={() => mint.reset()} />
+          <MadeAccess access={secret.key.access} cap={accessCap} />
           <KeyShare key={issueKey(secret)} secret={secret.secret} url={url} />
         </Stack>
       ) : (
@@ -349,12 +384,13 @@ export function KeyDrawer({
                     </>
                   }
                 >
-                  {t('keyForm.conflict', { name: t(f.label) })}
+                  {t('keyForm.conflict', { name: f.label === null ? a('title') : t(f.label) })}
                 </Band>
               ))}
               <FormSection>
                 <TextField label={t('keyForm.name')} description={t('keyForm.nameHelp')} value={name} onChange={setName} errorMessage={nameBad ? t('keyForm.nameBad') : nameTaken ? t('keyForm.nameTaken') : undefined} />
               </FormSection>
+              {right && <KeyAccessField value={right} was={editing?.access} cap={accessCap} onChange={setAccess} locked={act.running} />}
               <FormSection title={t('keyForm.sec.access')} description={t('keyForm.sec.accessHelp')}>
                 <IpField value={ips} onChange={setIps} locked={act.running} />
                 <DateField label={t('keyForm.expires')} description={t(editing ? 'keyForm.expiresHelp' : 'keyForm.expiresHelpNew')} value={expiry} onChange={setExpiry} errorMessage={exp === undefined ? t('keyForm.expiresBad') : expiryPast ? t('keyForm.expiresPast') : undefined} />
@@ -602,6 +638,8 @@ export function RepointDrawer({
   repoint: Change<BotLink, { computerId: string }>;
 }) {
   const t = useStrings(strings);
+  const choice = useComputerChoice();
+  const stateWord = useComputerStateWord();
   const currentId = parseBotKey(bot.key)?.computerId ?? '';
   const running = computers.filter((c) => c.state === 'running' && c.listState !== 'other_realm');
   const [picked, setTarget] = useState<string | undefined>(undefined);
@@ -644,11 +682,12 @@ export function RepointDrawer({
             onChange={setTarget}
             options={running.map((c) => {
               const isCurrent = c.id === currentId;
+              const row = botComputerChoice(choice, c);
               return {
                 value: c.id,
-                name: flagged(c.flag, c.name),
-                flag: c.color ? <ComputerMark color={c.color} /> : undefined,
-                line: c.city ? `${c.city} · ${t('repoint.running')}` : t('repoint.running'),
+                name: c.name,
+                flag: <ComputerLetter name={c.name} color={c.color} />,
+                line: [row.place && flagged(c.flag, row.place), row.shown && stateWord(row.shown)].filter(Boolean).join(' · '),
                 cue: isCurrent ? t('repoint.current') : undefined,
                 isDisabled: isCurrent,
                 detail: (

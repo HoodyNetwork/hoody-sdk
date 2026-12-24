@@ -16,7 +16,7 @@ On atlas ▾             │  status.hoody.com.example.org/incidents).
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

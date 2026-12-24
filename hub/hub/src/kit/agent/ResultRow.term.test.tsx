@@ -1,6 +1,6 @@
 // ResultRow in the terminal, by the web's rules (ResultRow.tsx, ResultRow.test.tsx): under a finished reply, what the turn
 // made. A site only from the reply's own link to a running web port of yours: "Site atlas · port 3000", Open (handed outside
-// the Hub: the host's browser) and ⋯ with Copy address and Put on Board; "N files changed" with Review only where the chat has
+// the Hub: the host's browser) and ⋯ with Copy address and Put on Board; "N files changed" with Show edits only where the chat has
 // Details. Nothing is guessed. The address holds the computer's ids: it is never drawn. The terminal conversation draws
 // the site too, and "N files changed" with the right plural for one.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -63,6 +63,20 @@ describe('ResultRow', () => {
     expect(boardAdds).toEqual(['atlas · port 3000']);
   }, 60_000);
 
+  test('a link with a sign-in value, no browser here: Open copies the whole address; the value is drawn nowhere', async () => {
+    const copied: string[] = [];
+    s = beginTermSession({ copy: (x) => { copied.push(x); } });
+    const url = `${port(3000)}/app?token=demo&page=2`;
+    const f = await draw(<LinkHost value={hostOf()}><ResultRow text={`Running at [preview](${url}) now.`} /></LinkHost>);
+    expect(f).toContain(SITE);
+    const after = await press('button', 'Open atlas · port 3000');
+    expect(copied).toEqual([url]);
+    const bodies = toastQueue().visibleToasts.map((x) => String(x.content.body ?? ''));
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toContain('/app?token=…&page=2');
+    for (const text of [f, after, ...bodies]) expect(text).not.toContain('demo');
+  }, 60_000);
+
   test('no site is guessed: no link, a stopped computer, another site, or no host', async () => {
     for (const [text, host] of [
       ['All done, nothing to open.', hostOf()],
@@ -78,16 +92,16 @@ describe('ResultRow', () => {
     }
   }, 60_000);
 
-  test('the files count, and Review only where the chat has Details', async () => {
+  test('the files count, and Show edits only where the chat has Details', async () => {
     let reviews = 0;
     const three = await draw(<ResultRow text="Done." files={3} onReview={() => { reviews++; }} />);
     expect(three).toContain('3 files changed');
-    await press('button', 'Review the 3 changed files in Details');
+    await press('button', 'Show edits in Details: 3 files changed');
     expect(reviews).toBe(1);
     t!.renderer.destroy();
     const one = await draw(<ResultRow text="Done." files={1} />);
     expect(one).toContain('1 file changed');
-    expect(queryAllByRole(sem(), 'button', { name: /Review/ })).toHaveLength(0);
+    expect(queryAllByRole(sem(), 'button', { name: /Show edits/ })).toHaveLength(0);
   }, 60_000);
 });
 

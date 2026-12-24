@@ -16,7 +16,7 @@ On atlas ▾             │       quick-stork: No reply. Check   Open computer 
  Logs                  │       your connection and that the                                                            █
  Tunnels               │       computer is on.                                                                         █
  Notes                 │       bold-weasel: No reply. Check   Open computer  Try again  Details                        █
- AI                    │       your connection and that the                                                            █
+ AI    Waiting for you │       your connection and that the                                                            █
  VMs                   │       computer is on.                                                                         █
                        │       eager-cobra: No reply. Check   Open computer  Try again  Details                        █
                        │       your connection and that the                                                            █

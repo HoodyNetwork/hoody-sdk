@@ -40,8 +40,18 @@ describe('account: the sessions link', () => {
     const id = new URLSearchParams(query).get('section');
     expect(id).not.toBeNull();
     await renderPage(page, { path: links.sessions });
-    await screen.findByRole('list', { name: strings['sum.railTitle'] }, SLOW);
+    await screen.findByRole('button', { name: strings['sum.review'] }, SLOW);
     expect(document.querySelector(`[data-section="${id}"]`)).not.toBeNull();
+  });
+
+  it('a link to a section that is now a line of the Security card opens that card', async () => {
+    for (const id of ['password', 'two-step', 'passcode']) {
+      const { unmount } = await renderPage(page, { path: `/account?section=${id}` });
+      await screen.findByRole('button', { name: strings['sum.review'] }, SLOW);
+      expect(document.querySelector(`[data-section="security"] [data-place="${id}"]`), id).not.toBeNull();
+      expect(document.querySelector('[data-nav="security"]'), id).toHaveAttribute('aria-current', 'true');
+      unmount();
+    }
   });
 });
 
@@ -50,10 +60,9 @@ describe('account: the Security summary after a read that failed on a later try'
     world.failed = true;
     await renderPage(page);
     const list = await screen.findByRole('list', { name: strings['sum.railTitle'] }, SLOW);
-    expect(within(list).queryByText(strings['sum.emailOk'])).toBeNull();
-    for (const text of [strings['sum.emailUnknown'], strings['sum.sessionsUnknown']]) {
-      const row = within(list).getByText(text).closest('li') as HTMLElement;
-      expect(within(row).getByRole('button', { name: strings['sum.tryAgain'] })).toBeInTheDocument();
-    }
+    const email = within(list).getByText(strings['sum.emailUnknown']).closest('li') as HTMLElement;
+    const signIns = screen.getByText(strings['sum.sessionsUnknown']).closest('[data-sg-row]') as HTMLElement;
+    for (const row of [email, signIns]) expect(within(row).getByRole('button', { name: strings['sum.tryAgain'] })).toBeInTheDocument();
+    expect(signIns).not.toHaveTextContent(/\d/);
   });
 });

@@ -1,10 +1,36 @@
 // Playwright: the bots page's flows on fixtures (run by hub:check --page bots).
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, gotoHub, test } from '@app/e2e';
 import strings from './strings.en.json';
 import K from '@kit/agent/Conversation.strings.en.json';
 
 const CHIEF = '?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
+const SCOUT = '?sel=c-cinder~a1b2c3d4e5f60718293a4b5c~scout';
+
+const counted = (text: string, count: number) => text.replace('{{count}}', String(count));
+
+/** A queued Bot's status as its row draws it, shown whole. A card and a list row draw the short words ("2 queued"; a list row
+ *  adds the full ones for screen readers only), the table's own column the full ones ("2 messages waiting", "120 waiting"). */
+const expectQueuedWhole = async (row: Locator, count: number, at: string) => {
+  const table = count < 100 ? strings['status.queuedN_other'] : strings['status.queuedShort'];
+  const short = row.locator('[data-rail-status-word]');
+  const word = (await short.count()) ? short : row.getByText(new RegExp(`^(?:${counted(strings['status.queuedRail'], count)}|${counted(table, count)})$`));
+  await expect(word).toBeVisible();
+  if (await short.count()) await expect(short).toHaveText(counted(strings['status.queuedRail'], count));
+  // Cut = the words reach past the box of an element around them that hides what does not fit.
+  const cut = await word.evaluate((e) => {
+    const words = document.createRange();
+    words.selectNodeContents(e);
+    const w = words.getBoundingClientRect();
+    for (let a: Element | null = e; a && a.tagName !== 'TABLE'; a = a.parentElement) {
+      if (getComputedStyle(a).overflowX === 'visible') continue;
+      const box = a.getBoundingClientRect();
+      if (w.right > box.right + 0.5 || w.left < box.left - 0.5) return true;
+    }
+    return false;
+  });
+  expect(cut, `the status of ${count} messages cut ${at}`).toBe(false);
+};
 
 // The list opens on cards; the column checks below are List's (the dense table). The choice is remembered per browser
 // storage, which each lent page starts without, so pick it after every first open.
@@ -47,9 +73,10 @@ test('search narrows the table', async ({ hubPage: page }) => {
   await expect(table.getByText(strings['notice.more'])).toHaveCount(0);
 });
 
-test('Settings opens at a section, saves a model on choice, and Back closes it', async ({ hubPage: page }) => {
-  await gotoHub(page, `/bots${CHIEF}`);
-  await page.getByRole('button', { name: strings['bot.settings'] }).click();
+test('Settings opens at its first section, Model, and Back closes it', async ({ hubPage: page }) => {
+  // An idle Bot: its header keeps the Settings button (a Bot with something to answer or stop has it in its menu).
+  await gotoHub(page, `/bots${SCOUT}`);
+  await page.getByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page).toHaveURL(/settings=model/);
   await page.goBack();
@@ -68,8 +95,7 @@ test('Cancel in a dirty New Bot drawer asks to discard, and Keep editing keeps t
   await gotoHub(page, '/bots');
   await page.getByRole('button', { name: strings['action.new'] }).first().click(); // reason: the toolbar button and the empty-state button share the name
   const drawer = page.getByRole('dialog', { name: strings['newBot.title'] });
-  await drawer.getByRole('button', { name: new RegExp(strings['newBot.more']) }).click();
-  const box = drawer.getByRole('textbox', { name: strings['behaviour.instructions'] });
+  const box = drawer.getByRole('textbox', { name: strings['newbot.instructions'] });
   await box.fill('Answer in French');
   await drawer.getByRole('button', { name: 'Cancel' }).click();
   await expect(drawer.getByText('Discard changes?')).toBeVisible();
@@ -168,39 +194,32 @@ test('@reload chip, sort and page survive a reload, the search does not', async 
   });
 });
 
-test('the status column shows "2 messages waiting" whole at 700, 900 and 1100 wide, and Realm still shows from 900', async ({ hubPage: page }) => {
-  const label = strings['status.queuedN_other'].replace('{{count}}', '2');
+test('the list shows the status of a Bot with 2 messages waiting whole at 700, 900 and 1100 wide, and Realm still shows from 900', async ({ hubPage: page }) => {
   for (const width of [700, 900, 1100]) {
     await page.setViewportSize({ width, height: 900 });
     await gotoHub(page, '/bots');
     await asList(page);
-    const cell = page.getByRole('table', { name: strings.title }).getByRole('cell', { name: label });
-    await expect(cell).toBeVisible();
-    // Clipped = the cell or anything in it holds more than it shows.
-    const clipped = await cell.evaluate((td) => [td, ...td.querySelectorAll('*')].some((e) => e.scrollWidth > e.clientWidth + 1));
-    expect(clipped, `status cut at ${width}px`).toBe(false);
+    // Whatever the row draws, its words keep the full status.
+    const row = page.getByRole('table', { name: strings.title }).getByRole('row', { name: new RegExp(`Digest.*${counted(strings['status.queuedN_other'], 2)}`) });
+    await expect(row).toBeVisible();
+    await expectQueuedWhole(row, 2, `at ${width}px`);
     if (width >= 900) await expect(page.getByRole('columnheader', { name: strings['col.realm'] })).toBeVisible(); // the wider status takes its room from Computer, not Realm
   }
 });
 
-test('a queue of 3 or 4 digits shows whole in the status column at 390, 900 and 1100 wide, its short form the whole text (809)', async ({ hubPage: page }) => {
+test('a queue of 3 or 4 digits shows whole on the phone cards and in the list at 900 and 1100 wide, never in the long form', async ({ hubPage: page }) => {
   for (const width of [390, 900, 1100]) {
     await page.setViewportSize({ width, height: 900 });
     await gotoHub(page, '/bots', { state: 'manyQueued' });
     await asList(page);
-    for (const count of [120, 4321]) {
-      const full = strings['status.queuedN_other'].replace('{{count}}', String(count));
-      const short = strings['status.queuedShort'].replace('{{count}}', String(count));
-      // At 390 the row is one card cell (name, status, computer, realm); wider, the status has its own cell, named by the short form alone.
-      const cell = page.getByRole('table', { name: strings.title }).getByRole('cell', { name: short, exact: width > 390 });
-      await expect(cell).toBeVisible();
-      // The short form is the whole text, on screen and for a screen reader alike: no hidden full copy, no native title.
-      await expect(cell).not.toHaveAccessibleName(new RegExp(`\\b${full}\\b`));
-      await expect(cell.getByText(short, { exact: true })).toBeVisible();
-      await expect(cell.locator('[title*="waiting"]')).toHaveCount(0);
-      // Clipped = the cell or anything shown in it holds more than it shows (a 1px screen-reader text is not shown).
-      const clipped = await cell.evaluate((td) => [td, ...td.querySelectorAll('*')].some((e) => e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1));
-      expect(clipped, `${count} cut at ${width}px`).toBe(false);
+    for (const [name, count] of [['Digest', 120], ['Notes', 4321]] as const) {
+      // A row's words start with its Bot's name, on a card, in a list row and in the table.
+      const row = page.getByRole('table', { name: strings.title }).getByRole('row', { name: new RegExp(`^${name}\\b.*\\b${count}\\b`) });
+      await expect(row).toBeVisible();
+      // From 100 on the status is the short form everywhere: the long one is neither drawn nor read out, nor a native title.
+      await expect(row).not.toHaveAccessibleName(new RegExp(`\\b${counted(strings['status.queuedN_other'], count)}\\b`));
+      await expect(row.locator('[title*="waiting"]')).toHaveCount(0);
+      await expectQueuedWhole(row, count, `at ${width}px`);
     }
   }
   // The Bot's own page reads the same words as the list (one rule for the column and the pane's header pill).
@@ -222,7 +241,8 @@ test('every status pill, its dot included, ends inside the status cell padding a
     await gotoHub(page, '/bots', { state: 'manyQueued' });
     await asList(page);
     const table = page.getByRole('table', { name: strings.title });
-    await expect(table.getByRole('cell', { name: longest, exact: true })).toBeVisible();
+    // The cell's words begin with the status; what the Bot is doing may follow for screen readers.
+    await expect(table.getByRole('cell', { name: new RegExp(`^${longest}`) })).toBeVisible();
     // Every Bot row's pill in the Status column (never a dot of another cell). A computer's group row is one cell across
     // the table, not a Bot. The first page, then Harbor alone (Locked: a pill without a dot, past the first page).
     const measure = () => table.evaluate((t, name) => {
@@ -238,9 +258,9 @@ test('every status pill, its dot included, ends inside the status cell padding a
     const pills = await measure();
     expect(pills.length).toBeGreaterThan(0);
     expect(pills.filter((x) => !x.text)).toEqual([]);
-    expect(pills.map((x) => x.text)).toContain(longest);
+    expect(pills.filter((x) => x.text?.includes(longest))).toHaveLength(1);
     await page.getByRole('searchbox').fill('Harbor');
-    await expect(table.getByRole('cell', { name: strings['status.locked'], exact: true })).toBeVisible();
+    await expect(table.getByRole('cell', { name: new RegExp(`^${strings['status.locked']}`) })).toBeVisible();
     pills.push(...(await measure()));
     expect(pills.map((x) => x.text)).toContain(strings['status.locked']);
     expect(pills.filter((x) => !x.inside), `status pills past the padding at ${width}px`).toEqual([]);

@@ -203,5 +203,7 @@
   "wait.hours_other": "{{count}}時間",
   "field.help": "{{counter}}・{{hint}}",
   "count_other": "チケット{{count}}件",
-  "countMore_other": "{{count}}件読み込み済み、さらに読み込めます"
+  "countMore_other": "{{count}}件読み込み済み、さらに読み込めます",
+  "markAll.failed": "一部のチケットを既読にできませんでした",
+  "markAll.every": "すべてのチケットを既読にする"
 }

@@ -9,7 +9,7 @@
 // the view does not draw. The probes read while the palette is open, the empty field too: its Commands and Recent are
 // filtered as well, where the web filters typed results only. While a reader loads, fails or answers null, nothing of
 // its page is left out.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hidesTail, type PageManifest, type SearchHide } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
 import { lockNow, lockSettings } from '@core/shell';
@@ -75,6 +75,13 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
   const tt = useStrings(strings);
   const edit = useLineEdit();
   const [active, setActive] = useState(0);
+  // Keys that wait for the list of the text typed last (onKey below), the text of the list drawn last, and whether a row has
+  // been run since that draw.
+  const held = useRef<HubKey[]>([]);
+  const listOf = useRef('');
+  const ran = useRef(false);
+  const [, setDraws] = useState(0);
+  const redraw = () => setDraws((n) => n + 1);
   const [deep, setDeep] = useState<readonly DeepEntry[]>([]);
   // Each open starts on an empty field.
   useEffect(() => { if (!open) { edit.set(''); setActive(0); } }, [open]);
@@ -193,7 +200,11 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
     const item = items[i];
     if (!item) return;
     const e = all.get(item.id.startsWith(RECENT) ? item.id.slice(RECENT.length) : item.id);
-    if (!e) return;
+    if (!e || ran.current) return;
+    // Once: a second Enter that comes before the palette is gone runs nothing.
+    ran.current = true;
+    held.current = [];
+    redraw();
     // A page's named thing (an Email mailbox, a named Board) is never kept: its reader is read only while text is typed,
     // so on the empty field it could not be listed, yet it would hold one of Recent's slots.
     if (!e.id.startsWith(ITEM)) recents.ids = [e.id, ...recents.ids.filter((x) => x !== e.id)].slice(0, RECENT_MAX);
@@ -205,15 +216,32 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
     go(e.to);
   };
 
-  const onKey = (k: HubKey) => {
-    if (k.key === 'Escape') { onClose(); return; }
-    // Ctrl+K again closes it: the palette key toggles, as on the web (shell/AppShell.tsx).
-    if (k.ctrlKey && !k.altKey && !k.metaKey && k.code === 'KeyK') { onClose(); return; }
+  const press = (k: HubKey) => {
     if (k.key === 'Enter') { runAt(at); return; }
     const moved = listMove(k, at, items);
     if (moved !== null) { setActive(moved); return; }
     edit.onKey(k);
   };
+  const onKey = (k: HubKey) => {
+    if (k.key === 'Escape') { onClose(); return; }
+    // Ctrl+K again closes it: the palette key toggles, as on the web (shell/AppShell.tsx).
+    if (k.ctrlKey && !k.altKey && !k.metaKey && k.code === 'KeyK') { onClose(); return; }
+    // The text typed last is not drawn yet, so `items` is still the list of the text before it: Enter would run a row nobody
+    // asked for. Such a key, and every key after it, waits for the list of that text.
+    if (held.current.length > 0 || (edit.now() !== edit.value && (k.key === 'Enter' || listMove(k, at, items) !== null))) { held.current.push(k); return; }
+    press(k);
+  };
+  // The waiting keys, one for each draw, in the order they came. A closed palette forgets them.
+  useEffect(() => {
+    ran.current = false;
+    const fresh = listOf.current !== typed;
+    listOf.current = typed;
+    if (!open) { held.current = []; return; }
+    if (held.current.length === 0 || edit.now() !== edit.value) return;
+    // The first draw of a new text still has the row chosen in the list before it: from the next one on it is the first row.
+    if (!fresh) press(held.current.shift()!);
+    redraw();
+  });
 
   if (!open) return null;
   return (

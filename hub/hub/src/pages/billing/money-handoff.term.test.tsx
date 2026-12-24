@@ -16,10 +16,10 @@ afterEach(() => { s?.close(); s = null; setLiveGate(null); });
 const GATE: LiveGate = { direct: () => Promise.reject(Object.assign(new Error('not sent'), { kind: 'not_sent', notSent: true })) };
 
 const REASON = 'Payments and plan changes are made in the web Hub. The terminal sends none: nothing was sent and nothing was charged.';
-const PAY_ACTIONS = /Confirm purchase|Confirm and pay|Confirm payment|Upgrade and pay|Continue to payment/;
+const PAY_ACTIONS = /Buy Plus|Confirm and pay|Confirm payment|Upgrade and pay|Continue to payment/;
 
 const CASES = [
-  { what: 'buy a plan', target: 'view=plans', path: '/billing?checkout=buy&plan=fam-plus', action: 'Confirm purchase' },
+  { what: 'buy a plan', target: 'view=plans', path: '/billing?checkout=buy&plan=fam-plus', action: 'Buy Plus for' },
   { what: 'rent', target: 'view=servers', path: '/billing?checkout=rent&item=mkt_sin_m&days=30', action: 'Confirm and pay' },
   { what: 'reserve', target: 'view=servers', path: '/billing?checkout=reserve&item=mkt_sin_m&days=30', action: 'Confirm and pay' },
   { what: 'add funds', target: 'sheet=funds', path: '/billing?sheet=funds', action: 'Continue to payment' },
@@ -33,13 +33,16 @@ function boxRows(frame: string): string[] {
   return frame.split('\n').map((r) => /│ ([^│]*) │[\s█░▀▄]*$/.exec(r)?.[1]?.trim() ?? '').filter((r) => r !== '');
 }
 
+/** The drawer's foot, under its last rule: buying a plan hands off there, with no box of its own. */
+const footRows = (frame: string): string[] => frame.slice(frame.lastIndexOf('───')).split('\n').slice(1).map((r) => r.replace(/^[^│]*│ /, '').trim());
+
 for (const c of CASES) {
   test(`live terminal, ${c.what}: the web Hub's address and no payment action`, async () => {
     setLiveGate(GATE);
     s = await renderPage({ page: 'billing', path: c.path, fx: null, cols: 120, rows: 40 });
     const raw = await s.settle();
     const frame = flat(raw);
-    const box = boxRows(raw);
+    const box = c.what === 'buy a plan' ? footRows(raw) : boxRows(raw);
     expect(box.join(' ')).toContain(REASON);
     expect(box.join('')).toContain('https://hub.example.test/auth/home#/billing?' + c.target);
     expect(frame).toContain('[c Copy link]');

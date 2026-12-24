@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add a firewall rule                                                                  [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │                                                                                              █
@@ -16,25 +16,25 @@ On atlas ▾             │ ─────────────────
  Logs                  │ │ TCP ▾                                                                                      █
  Tunnels               │                                                                                              █
  Notes                 │ Ports                                                                                        █
- AI                    │ │ ___________________________________________________________________________________________█
- VMs                   │ One port (443), a range (8000-8100) or a list (80,443). This blocks direct connections to    █
-                       │ port 22. SSH from Hoody keeps working: it does not pass through this firewall.               █
-                       │ This blocks 20 ports that the Hub's own programs use. You will be asked to type the          █
-                       │ computer's name.                                                                             █
+ AI    Waiting for you │ │ ___________________________________________________________________________________________█
+ VMs                   │ One port (443), a range (8000-8100) or a list (80,443).                                      █
                        │                                                                                              █
                        │ From addresses                                                                               █
                        │ │ 203.0.113.7, 198.51.100.0/24                                                               █
-Account                │ IPv4 addresses or ranges (203.0.113.5, 10.0.0.0/8), separated by commas. Empty means         █
- Plans & Billing       │ anywhere.                                                                                    █
- Referrals             │ [Add my IP]                                                                                  █
+                       │ IPv4 addresses or ranges (203.0.113.5, 10.0.0.0/8), separated by commas. Empty means         █
+                       │ anywhere.                                                                                    █
+                       │ [Add my IP]                                                                                  █
+Account                │                                                                                              █
+ Plans & Billing       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Referrals             │ Name and state                                                                               █
  Keys and tokens       │                                                                                              █
- API                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Notifications      26 │ Name and state                                                                               █
- Account               │                                                                                              ▀
-                       │ Description
- + Rent servers        │ │ ___________________________________________________________________________________________
- Guide                 │
- Support             2 │ [■ on ] On
+ API                   │ Description                                                                                  █
+ Notifications      26 │ │ ___________________________________________________________________________________________█
+ Account               │                                                                                              █
+                       │ [■ on ] On                                                                                   █
+ + Rent servers        │                                                                                              █
+ Guide                 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Support             2 │ │ WHAT THIS RULE DOES                                                                       │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                            [Cancel]  Add rule
  Page shortcuts paused

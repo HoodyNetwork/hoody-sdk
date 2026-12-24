@@ -1,6 +1,7 @@
 // ProviderSetup in the terminal: "Open the sign-in page" hands the address on through the kit's openOutside (the host
 // opens it, or it is copied and shown). It called window.open, which ended the Hub with TERM_GLOBAL.
 import type { providers } from '@core';
+import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -13,8 +14,9 @@ import { closeToast, toastQueue } from '../states/Toast.store';
 let t: TestTerm | null = null;
 // The step binds its attempt to the signed-in context: the fixture session gives it one (no network).
 beforeEach(() => { startFixtureMode(); });
-// An "Open …" press with no host browser leaves the address toast, which stays until dismissed: none for the next file.
-afterEach(() => { t?.renderer.destroy(); t = null; for (const x of [...toastQueue().visibleToasts]) closeToast(x.key); });
+// An "Open …" press with no host browser leaves the address toast, which stays until dismissed: none for the next file, which
+// finds nobody signed in either.
+afterEach(() => { t?.renderer.destroy(); t = null; for (const x of [...toastQueue().visibleToasts]) closeToast(x.key); resetCore(); });
 
 type Settled = providers.Settled<unknown>;
 const ok = (body: unknown): Settled => ({ ok: true, body });

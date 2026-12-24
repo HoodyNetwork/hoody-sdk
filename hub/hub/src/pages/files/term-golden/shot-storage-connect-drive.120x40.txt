@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add storage                                                                          [× Close]
  Computers             │ Keys, passwords and tokens you enter go only to this computer's files
 ▌Files                 │ program, once, and are kept there in a private file. The Hub never keeps
@@ -16,8 +16,8 @@ On atlas ▾             │                                                    
  Logs                  │ ON YOUR OWN COMPUTER ────────────────────────────────────────────────────────────────────────█
  Tunnels               │ 01  Install rclone                                                                           █
  Notes                 │ 02  Run the command below and sign in on the page it opens                                   █
- AI                    │ 03  Paste everything it prints into Token                                                    █
- VMs                   │                                                                                       ⧉ copy █
+ AI    Waiting for you │ 03  Paste everything it prints into Token                                                    █
+ VMs                   │                                                                                       [copy] █
                        │  rclone authorize "drive"                                                                    █
                        │ Token * (required)                                                                           █
                        │ │ Type or paste                                              [Show what you typed]           █

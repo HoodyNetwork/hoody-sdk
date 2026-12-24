@@ -1,5 +1,9 @@
-/* SegmentedControl. A neutral track holds an inset selected thumb, sized as one field. */
+/* SegmentedControl. A neutral track holds an inset selected thumb, sized as one field. The thumb's corner is the
+   track's less the inset (its frame and padding), so the two curves run together in every look (tokens.css corner
+   roles): square in the default look, whose 2 px track corner is smaller than the inset. */
 .track {
+  --segment-inner-r: max(0px, var(--r-2) - var(--bw) - var(--tog-pad));
+
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
@@ -47,7 +51,7 @@
   min-width: 0;
   padding-inline: var(--seg-pad-inline); /* a rail (DataTable) tightens it */
   border: var(--bw) solid transparent;
-  border-radius: var(--r-0);
+  border-radius: var(--segment-inner-r);
   background: transparent;
   color: var(--hx-tog-text);
   font: inherit;
@@ -98,6 +102,7 @@
     inset-block: var(--tog-pad);
     inset-inline: calc(-1 * var(--bw));
     z-index: var(--z-thumb);
+    border-radius: var(--segment-inner-r);
     border: var(--bw) solid var(--hx-tog-on-line);
     background: var(--hx-tog-thumb);
     box-shadow: var(--sh-tog);
@@ -129,16 +134,22 @@
   opacity: var(--ctl-off-opacity);
 }
 
+/* It clips its overflow (one ellipsis), so its line is taller than the option's 1: room for the tails of g, p and y. */
 .label {
   overflow: hidden;
+  padding-block: var(--label-pad);
+  line-height: var(--lh-tight);
   text-overflow: ellipsis;
+  text-box: var(--label-box);
 }
 
 /* A count reads as part of its option's label (one text style): the option's colour in every state, its font. */
 .count {
+  padding-block: var(--label-pad);
   color: inherit;
   font: inherit;
   font-variant-numeric: tabular-nums;
+  text-box: var(--label-box);
 }
 
 /* fit="content": the track keeps its content's width at the start of its box and never squeezes a label; the box
@@ -224,7 +235,22 @@
 .folder .segment {
   margin-block: 0;
   height: 100%;
+  border-radius: var(--segment-inner-r);
   line-height: var(--lh-box-body);
+}
+
+/* A folder's options reach the track's edges. Between options a corner is the thumb's, as in every other variant
+   (square in the default look), so a chosen option is never square inside a round track; the first and the last take the
+   track's own corner at its ends, so their fill and frame never paint past it. By the neighbouring OPTION, not the next
+   element: a disabled option with a reason renders its hidden reason beside it. */
+.folder .segment:not(.segment ~ .segment) {
+  border-start-start-radius: var(--r-2);
+  border-end-start-radius: var(--r-2);
+}
+
+.folder .segment:not(:has(~ .segment)) {
+  border-start-end-radius: var(--r-2);
+  border-end-end-radius: var(--r-2);
 }
 
 /* A presentation switch shares the toolbar's control line. Its press ends at the tray edge. */
@@ -303,7 +329,7 @@
   /* The label clips its overflow (one ellipsis) in a 1-line-high box, so the line needs room inside it: `--sp-1` above
      and below keeps the text centred and the line drawn. */
   .track:not(.folder, .underline) .segment[data-selected] .label {
-    padding-block: var(--sp-1);
+    padding-block: calc(var(--sp-1) + var(--label-pad));
     text-decoration: underline var(--bw);
     text-underline-offset: 3px;
   }
@@ -457,7 +483,7 @@
   }
 
   .underline .segment[data-selected] .label {
-    padding-block: 0;
+    padding-block: var(--label-pad);
   }
 
   /* A disabled tab (soft or hard) in the system's disabled colour, as every other kit control in forced colours. */

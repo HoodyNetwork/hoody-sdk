@@ -1,9 +1,10 @@
 import { selectFaq } from './faq.pure';
+import { arrangedVariant, keepSlot, orderItems, slotOrder, type ArrangedSlots } from './annotate';
 // Page layouts besides list/detail: TablePage, DetailPage (header, sticky
 // tabs, facts rail), SettingsPage (section rail, setting rows, sticky save bar), DashboardPage
 // (widget tracks) and WizardPage (stepper, body, summary, footer). Each page picks one; pages
 // never write a media query (the container queries live here, keyed on the content class).
-import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link as AriaLink } from 'react-aria-components';
 import { computerColor } from '@core';
 import { StripMore, Tabs, useStripEdges } from '../controls/Tabs';
@@ -18,6 +19,7 @@ import { Skeleton, type SkeletonProps } from '../states/States';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { CardEdge, CardScope, useCardCut } from './CardEdge';
+import { type CardFootprint, WidgetFootprint } from './footprint';
 import { InfoTip } from '../overlays/InfoTip';
 import { ActionBar } from './anatomy/ActionBar';
 import { useFocusFollow } from './anatomy/focusFollow';
@@ -69,7 +71,7 @@ const toneClass = (tone: CardTone | undefined) => (tone === 'danger' ? s.panelDa
 export function Panel({ title, description, actions, flush, tone = 'default', notice, className, children }: PanelProps) {
   const cut = useCardCut();
   return (
-    <section {...cut} className={cx(s.panel, toneClass(tone), className)}>
+    <section {...cut} className={cx(s.panel, toneClass(tone), className)} data-acts="">
       <CardEdge />
       <CardScope>
       {(title || actions) && (
@@ -81,7 +83,7 @@ export function Panel({ title, description, actions, flush, tone = 'default', no
           {actions && <div className={s.panelActions}>{actions}</div>}
         </header>
       )}
-      <div className={cx(s.panelBody, flush && s.flush)} data-flush={flush ? '' : undefined}>{children}</div>
+      <div className={cx(s.panelBody, flush && s.flush)} data-parts="" data-flush={flush ? '' : undefined}>{children}</div>
       {notice && <div className={cx(s.panelNotice, flush && s.panelNoticeFlush)}>{notice}</div>}
       </CardScope>
     </section>
@@ -184,12 +186,21 @@ export interface TablePageProps<K extends string = string> {
   /** The page's questions: the last region after the table. The page then scrolls as one document, so
    * the table grows with its rows instead of scrolling inside a box cut at the viewport. */
   faq?: FaqSpec;
+  /** A theme's arrangement of this screen (annotate.ts): with `blocks`, a slot prop whose block it leaves out is not
+   *  drawn. Absent or null: every prop as given. */
+  arrangement?: ArrangedSlots | null;
+  /** The block each slot prop carries (`notice`, `stats`, `children`, `faq`), by the prop's name. */
+  blocks?: Readonly<Partial<Record<'notice' | 'stats' | 'children' | 'faq', string>>>;
   /** Extra class for the component root. */
   className?: string;
 }
 
 /** Place a table and its controls beneath a page header. */
-export function TablePage<K extends string = string>({ header, views, notice, stats, children, faq, className }: TablePageProps<K>) {
+export function TablePage<K extends string = string>({ header, views, notice: givenNotice, stats: givenStats, children: givenChildren, faq: givenFaq, arrangement, blocks, className }: TablePageProps<K>) {
+  const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
+  const stats = keepSlot(givenStats, 'stats', arrangement, blocks);
+  const children = keepSlot(givenChildren, 'children', arrangement, blocks);
+  const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
   return (
     <div className={cx(s.page, s.fill, faq && s.fillFaq, className)}>
       <PageHeader {...header} tabsFollow={header.tabsFollow ?? views !== undefined} />
@@ -212,6 +223,9 @@ export interface DetailTab {
   /** Something on this tab needs a look: a warn icon on the tab, and this sentence as its tip and description (TabItem). */
   warn?: string;
   content: ReactNode;
+  /** The block of a theme's arrangement this tab is (DetailPage `arrangement`: ordered and filtered by its `tabs`
+   *  slot). Without one the tab keeps its place. */
+  block?: string;
 }
 
 interface DetailPageBase<K extends string = string> {
@@ -223,6 +237,8 @@ interface DetailPageBase<K extends string = string> {
    * so a pane draws none of them. The ⋯ is DetailPage's own `menu` prop (both branches draw it), so `header.menu` is
    * refused too. */
   header: Omit<PageHeaderProps, 'context' | 'menu'> & { context?: never; menu?: never };
+  /** The title is a sentence (an email's subject): in a pane it takes the lines it needs, as DetailHeader's. */
+  titleWraps?: boolean;
   /** The page's view switch: under the header and above the banner in both branches, at the same place as
    * a ListDetailPage's, so the bar keeps its y when a switch changes the layout. */
   views?: PageViews<K>;
@@ -259,6 +275,12 @@ interface DetailPageBase<K extends string = string> {
   state?: SectionState;
   /** Required when the state can be empty. */
   empty?: EmptySpec;
+  /** A theme's arrangement of this detail (annotate.ts): the tabs follow its `tabs` slot by their `block` (a tab
+   *  without one keeps its place), and with `blocks` a slot prop whose block it leaves out is not drawn. Absent or
+   *  null: as given. */
+  arrangement?: ArrangedSlots | null;
+  /** The block each slot prop carries (`banner`, `notice`, `aside`, `footer`, `faq`, `children`), by the prop's name. */
+  blocks?: Readonly<Partial<Record<'banner' | 'notice' | 'aside' | 'footer' | 'faq' | 'children', string>>>;
   className?: string;
 }
 
@@ -315,7 +337,16 @@ function useDetailScrollInsets(inPane: boolean, hasFooter: boolean, hasTabs: boo
 
 /** One object. As a full page it has a PageHeader; inside a ListDetail pane it draws the 64 px
  * DetailHeader with the pane control (Hide list / ×) instead. */
-export function DetailPage<K extends string = string>({ header, views, banner, notice, tabs, tabParam = 'tab', aside, asideLabel, menu, menuLabel, footer, accent, faq: questions, onSelectQuestions, state, empty, children, className }: DetailPageProps<K>) {
+export function DetailPage<K extends string = string>({ header, titleWraps, views, banner: givenBanner, notice: givenNotice, tabs: givenTabs, tabParam = 'tab', aside: givenAside, asideLabel, menu, menuLabel, footer: givenFooter, accent, faq: givenQuestions, onSelectQuestions, state, empty, children: givenChildren, arrangement, blocks, className }: DetailPageProps<K>) {
+  const banner = keepSlot(givenBanner, 'banner', arrangement, blocks);
+  const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
+  const aside = keepSlot(givenAside, 'aside', arrangement, blocks);
+  const footer = keepSlot(givenFooter, 'footer', arrangement, blocks);
+  const questions = keepSlot(givenQuestions, 'faq', arrangement, blocks);
+  const children = keepSlot(givenChildren, 'children', arrangement, blocks);
+  // Keyed on the tab order, not the arrangement object (a page may hand a new one on every render).
+  const tabOrder = slotOrder(arrangement, 'tabs');
+  const tabs = useMemo(() => orderItems(givenTabs, tabOrder), [givenTabs, tabOrder]);
   const faq = selectFaq(questions, onSelectQuestions);
   const pane = useDetailPane();
   const page = useDetailScrollInsets(Boolean(pane), Boolean(footer), Boolean(tabs));
@@ -342,6 +373,7 @@ export function DetailPage<K extends string = string>({ header, views, banner, n
       <div ref={page} className={cx(s.inPane, className)}>
         <DetailHeader
           title={header.title}
+          titleWraps={titleWraps}
           leading={header.leading}
           status={header.meta}
           meta={header.subtitle}
@@ -364,14 +396,14 @@ export function DetailPage<K extends string = string>({ header, views, banner, n
         {views && <ViewStrip views={views} className={cx(s.noticeStack, s.paneNotice)} />}
         {banner && <div className={cx(s.noticeStack, s.paneNotice)}>{banner}</div>}
         {notice && <div className={cx(s.noticeStack, s.paneNotice)}>{notice}</div>}
-        <div className={cx(s.paneBody, tabs && s.paneBodyTabs)}>{content}</div>
-        {footer && <div className={cx(s.detailFooter, s.paneFooter)} data-hub-sticky-foot="">{footer}</div>}
+        <div className={cx(s.paneBody, tabs && s.paneBodyTabs)} data-parts="" data-acts="">{content}</div>
+        {footer && <div className={cx(s.detailFooter, s.paneFooter)} data-hub-sticky-foot="" data-acts="">{footer}</div>}
       </div>
     );
   }
   return (
     <div ref={page} className={cx(s.page, s.capped, className)}>
-      <PageHeader {...header} tabsFollow={header.tabsFollow ?? (views !== undefined || (tabs !== undefined && !banner && !notice))} menu={menu && menu.length > 0 ? <ActionMenu plain items={menu} label={menuLabel} /> : undefined} />
+      <PageHeader {...header} tabsFollow={header.tabsFollow ?? (views !== undefined || (tabs !== undefined && !banner && !notice))} menu={menu && menu.length > 0 ? <ActionMenu items={menu} label={menuLabel} /> : undefined} />
       {views && <ViewStrip views={views} className={s.noticeStack} />}
       {banner && <div className={s.noticeStack}>{banner}</div>}
       {notice && <div className={s.noticeStack}>{notice}</div>}
@@ -397,6 +429,12 @@ export interface SettingsSection extends Pick<SectionProps, 'count' | 'info' | '
   wide?: boolean;
   /** Left out of the page and its rail (a section this reader has no use for, such as an owner's own settings). */
   hidden?: boolean;
+  /** Ids of the places inside this card: a part (a SubSection with that `id`) or a line that was a section of its own.
+   *  `?section=<id>` opens this card, at the part where there is one, so an older link still arrives. */
+  also?: readonly string[];
+  /** The block of a theme's arrangement this section is (SettingsPage `arrangement`: ordered and filtered by its
+   *  `sections` slot; a section without one keeps its place). */
+  block?: string;
 }
 
 export interface SettingsPageProps<K extends string = string> {
@@ -425,6 +463,12 @@ export interface SettingsPageProps<K extends string = string> {
    * columns of navigation.
    */
   nav?: 'rail' | 'strip';
+  /** A theme's arrangement of this screen (annotate.ts): the sections follow its `sections` slot by their `block`, its
+   *  variant (`rail` / `strip`) is the `nav`, and with `blocks` a slot prop whose block it leaves out is not drawn.
+   *  Absent or null: every prop as given. */
+  arrangement?: ArrangedSlots | null;
+  /** The block each slot prop carries (`notice`, `summary`, `footer`, `faq`), by the prop's name. */
+  blocks?: Readonly<Partial<Record<'notice' | 'summary' | 'footer' | 'faq', string>>>;
   /** Extra class for the component root. */
   className?: string;
 }
@@ -504,6 +548,7 @@ function SettingsSectionCard({ x, wide, cut }: { x: SettingsSection; wide: true 
       }}
       onFocus={follow.onFocus}
       onBlur={follow.onBlur}
+      data-acts=""
       data-section={x.id}
       data-wide={wide}
       data-hub-state={x.state?.kind}
@@ -530,7 +575,7 @@ function SettingsSectionCard({ x, wide, cut }: { x: SettingsSection; wide: true 
           {x.description && <p className={s.panelDesc}>{x.description}</p>}
         </div>
       )}
-      <div className={s.settingsSectionBody}>
+      <div className={s.settingsSectionBody} data-parts="" data-table-edges="">
         <CardScope>
           {slots ? (
             <>
@@ -550,13 +595,24 @@ function SettingsSectionCard({ x, wide, cut }: { x: SettingsSection; wide: true 
   );
   }
 
+const SETTINGS_NAVS = ['rail', 'strip'] as const;
+
 /** Organise settings sections and their navigation. */
-export function SettingsPage<K extends string = string>({ header, views, notice, sections: given, summary, footer, faq, sectionParam = 'section', nav: navMode = 'rail', className }: SettingsPageProps<K>) {
-  const sections = useMemo(() => given.filter((x) => !x.hidden), [given]);
+export function SettingsPage<K extends string = string>({ header, views, notice: givenNotice, sections: given, summary: givenSummary, footer: givenFooter, faq: givenFaq, sectionParam = 'section', nav: givenNav = 'rail', arrangement, blocks, className }: SettingsPageProps<K>) {
+  // A theme's arrangement orders and leaves out sections, picks the nav and leaves slots out (annotate.ts).
+  const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
+  const summary = keepSlot(givenSummary, 'summary', arrangement, blocks);
+  const footer = keepSlot(givenFooter, 'footer', arrangement, blocks);
+  const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
+  const navMode = arrangedVariant(arrangement, SETTINGS_NAVS) ?? givenNav;
+  const order = slotOrder(arrangement, 'sections');
+  const sections = useMemo(() => (orderItems(given, order) ?? given).filter((x) => !x.hidden), [given, order]);
   const t = useStrings(kitStrings);
   const cut = useCardCut();
   const body = useRef<HTMLDivElement>(null);
-  const [current, setCurrent] = useSearchParam(sectionParam);
+  const [at, setCurrent] = useSearchParam(sectionParam);
+  // The section the link names, or the one that holds the place it names (`also`).
+  const current = sections.find((x) => at !== undefined && x.id !== at && x.also?.includes(at))?.id ?? at;
   const [spy, setSpy] = useState<string | undefined>(undefined);
   // The rail's entries: the sections, then the FAQ (a section of the page like the others for the jump and the spy).
   const entries = useMemo<readonly { id: string; title: string }[]>(
@@ -659,17 +715,22 @@ export function SettingsPage<K extends string = string>({ header, views, notice,
   // landing counts as done only once its target is found.
   const handled = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!current) {
+    if (!at || !current) {
       handled.current = undefined;
       gliding = null;
       return;
     }
-    if (handled.current === current) return;
+    if (handled.current === at) return;
     const host = body.current;
-    const target = host?.querySelector<HTMLElement>(`[data-section="${CSS.escape(current)}"]`);
-    if (!host || !target) return;
-    handled.current = current;
-    const land = () => scrollToSection(target, false);
+    const card = host?.querySelector<HTMLElement>(`[data-section="${CSS.escape(current)}"]`);
+    // A part of the card has a title to land on; a line of it is seen with the card's own title.
+    const part = card?.querySelector<HTMLElement>(`[data-hub-section="sub"][data-place="${CSS.escape(at)}"]`);
+    if (!host || !card) return;
+    handled.current = at;
+    const land = () => {
+      if (part && at !== current) scrollToSection(part, false);
+      else scrollToSection(card, false);
+    };
     land();
     setSpy(current);
     // Sections above the target that finish loading after the landing grow and push it down, and so does a notice or
@@ -702,7 +763,7 @@ export function SettingsPage<K extends string = string>({ header, views, notice,
       if (!moved) handled.current = undefined;
     };
     // ids: a section that appears (or goes) re-runs the landing until its target is found.
-  }, [current, ids]);
+  }, [at, current, ids]);
   const rail = entries.length > 1;
   // Wide split: only beside a summary rail; without one every section has the column.
   const firstWide = summary === undefined ? -1 : sections.findIndex((x) => x.wide);
@@ -778,10 +839,17 @@ export { SettingRow } from '../forms/SettingRow';
 // ── DashboardPage ───────────────────────────────────────────────────────────────────
 
 export interface DashboardPageProps {
-  /** Content above the main region. */
-  header: PageHeaderProps;
+  /** Content above the main region. Left out (a theme that leaves the header block out), the page starts with what follows. */
+  header?: PageHeaderProps;
   /** Context to show alongside the main content. */
   notice?: ReactNode;
+  /** The page's leading blocks, full width between the notices and the cards, in the order given (Home: its state
+   *  blocks, the chooser, the held setup, Needs you, Welcome: a theme's `lead` slot). Not grid items, so the row
+   *  fill and the card order never touch them. */
+  lead?: ReactNode;
+  /** At most this many tracks (a theme's `columns`): the grid keeps its own count where that is fewer (4/3/2/1 by the
+   *  content width), and every card's span is clamped to what is drawn. Unset: the grid's own count, as always. */
+  columns?: 1 | 2 | 3 | 4;
   /** Widgets (kit Widget) in reading order; dense packing fills the gaps. */
   children: ReactNode;
   /** The page's questions: full width after the widgets. */
@@ -803,9 +871,28 @@ export interface DashboardPageProps {
   cardMin?: number;
 }
 
+/** The grid's items as the grid places them: a child drawn display: contents (Home's card group, which holds its keyboard
+ *  handler) is no item; its own children are, at any depth. Also those groups, to watch them. */
+function gridItems(grid: HTMLElement): { items: HTMLElement[]; groups: HTMLElement[] } {
+  const items: HTMLElement[] = [];
+  const groups: HTMLElement[] = [];
+  const walk = (el: Element) => {
+    for (const c of el.children) {
+      if (!(c instanceof HTMLElement)) continue;
+      if (getComputedStyle(c).display === 'contents') {
+        groups.push(c);
+        walk(c);
+      } else items.push(c);
+    }
+  };
+  walk(grid);
+  return { items, groups };
+}
+
 /** The last row fills: the last widget of every incomplete row widens to the
  * row's end, so the grid never shows a hole. Re-run on resize and when widgets change. */
-function useFillRows(ref: RefObject<HTMLDivElement | null>): void {
+function useFillRows(ref: RefObject<HTMLDivElement | null>, columns?: number): void {
+  // `columns` changes the tracks without resizing the grid (no ResizeObserver call), so the fill runs again for it.
   useLayoutEffect(() => {
     const grid = ref.current;
     if (!grid || typeof ResizeObserver === 'undefined') return;
@@ -813,18 +900,24 @@ function useFillRows(ref: RefObject<HTMLDivElement | null>): void {
     // A change while a pass is fresh (the same frame) is not dropped: one more pass runs on the next frame.
     let again = false;
     let frame = 0;
+    const mo = new MutationObserver(() => apply());
     const apply = () => {
       if (busy) {
         again = true;
         return;
       }
       busy = true;
-      const items = [...grid.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
-      for (const el of items) {
-        if (el.dataset.hubFill) {
-          el.style.removeProperty('grid-column');
-          delete el.dataset.hubFill;
-        }
+      // Footprint mode (a theme sized a card: footprint.ts): the cards may sit in a display: contents group (Home's), so
+      // the rows are read through it, and each group is watched (observed again each pass: one may come later). Without
+      // a footprint only the grid's own children count, as always: every other dashboard and the default Home unchanged.
+      const footprinted = grid.querySelector('[data-footprint]') !== null;
+      const { items, groups } = footprinted ? gridItems(grid) : { items: [...grid.children].filter((el): el is HTMLElement => el instanceof HTMLElement), groups: [] };
+      for (const g of groups) mo.observe(g, { childList: true });
+      // Every fill an earlier pass set is cleared, at any depth: one set inside a group while a card had a footprint
+      // must not outlive footprint mode (this pass may no longer look inside the group).
+      for (const el of grid.querySelectorAll<HTMLElement>('[data-hub-fill]')) {
+        el.style.removeProperty('grid-column');
+        delete el.dataset.hubFill;
       }
       const cs = getComputedStyle(grid);
       const tracks = cs.gridTemplateColumns.split(' ').filter(Boolean).length;
@@ -857,25 +950,30 @@ function useFillRows(ref: RefObject<HTMLDivElement | null>): void {
     apply();
     const ro = new ResizeObserver(apply);
     ro.observe(grid);
-    const mo = new MutationObserver(apply);
     mo.observe(grid, { childList: true });
+    // A footprint set, changed or dropped on a card already drawn (an attribute only, no child added or removed) also
+    // calls for a pass. Its own observer: subtree child changes anywhere in the grid do not.
+    const fpo = new MutationObserver(() => apply());
+    fpo.observe(grid, { subtree: true, attributes: true, attributeFilter: ['data-footprint'] });
     return () => {
       ro.disconnect();
       mo.disconnect();
+      fpo.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [ref]);
+  }, [ref, columns]);
 }
 
 /** Arrange summary widgets beneath a page header. */
-export function DashboardPage({ header, notice, children, faq, className, flow = 'dense', centered = false }: DashboardPageProps) {
+export function DashboardPage({ header, notice, lead, columns, children, faq, className, flow = 'dense', centered = false }: DashboardPageProps) {
   const grid = useRef<HTMLDivElement>(null);
-  useFillRows(grid);
+  useFillRows(grid, columns);
   return (
     <div className={cx(s.page, s.capped, centered && s.centered, className)}>
-      <PageHeader size="lg" {...header} />
+      {header && <PageHeader size="lg" {...header} />}
       {notice && <div className={s.noticeStack}>{notice}</div>}
-      <div className={cx(s.dashGrid, flow === 'ordered' && s.dashOrdered)} data-flow={flow} ref={grid}>
+      {lead && <div className={s.dashLead}>{lead}</div>}
+      <div className={cx(s.dashGrid, flow === 'ordered' && s.dashOrdered, columns !== undefined && columns < 4 && s[`cols${columns}`])} data-flow={flow} data-columns={columns} ref={grid}>
         {children}
       </div>
       {faq && <Faq faq={faq} titleLevel={2} className={s.faq} />}
@@ -897,27 +995,37 @@ export interface WidgetProps extends PanelProps {
   /** The body is as high as its content however much that is: no cap, so nothing scrolls inside the card. For the one
    * card a page is about (a setup panel), never for a card in a row of cards. */
   tall?: boolean;
+  /** The one card a page starts with: its title a step larger than the other cards', its description (a few words, "1 of 3
+   * done") at the end of the title's line. */
+  lead?: boolean;
   /** Cards that end level beside each other: the same head and body height, the body ending level with no line of its own. 'rows' scrolls whole rows (--card-level-row) and snaps to them; 'fill' gives its content the body. On a phone the body takes its content's height. */
   level?: 'rows' | 'fill';
+  /** A theme's fixed footprint (footprint.ts): span by size class clamped to the tracks, a fixed scrolling body. Unset
+   * (and no WidgetFootprint above), the card is drawn exactly as without it. */
+  footprint?: CardFootprint;
 }
 
 /** Group a dashboard reading with its actions. */
-export function Widget({ size = 'm', className, viewAll, menu, actions, title, description, flush, tone, notice, fit, tall, level, children }: WidgetProps) {
+export function Widget({ size = 'm', className, viewAll, menu, actions, title, description, flush, tone, notice, fit, tall, lead, level, footprint, children }: WidgetProps) {
   const t = useStrings(kitStrings);
   const cut = useCardCut();
+  const fromTheme = useContext(WidgetFootprint);
+  const fp = footprint ?? fromTheme;
   const hasHead = title !== undefined || actions !== undefined || viewAll !== undefined || (menu !== undefined && menu.length > 0);
   const link = viewAll && (
     <AriaLink href={viewAll.href} className={cx(s.viewAll, viewAll.end && s.viewAllEnd)}>
-      {viewAll.label ?? t('widget.viewAll')}
+      <span className={s.viewAllWords}>{viewAll.label ?? t('widget.viewAll')}</span>
       <Icon name="chevron-right" size="sm" />
     </AriaLink>
   );
   return (
-    <section {...cut} className={cx(s.panel, s.widget, s[`w_${size}`], fit && s.widgetFitCard, level && s.widgetLevel, toneClass(tone), className)}>
+    <section {...cut} className={cx(s.panel, s.widget, s[`w_${size}`], fit && s.widgetFitCard, level && s.widgetLevel, toneClass(tone), className)} data-acts="" data-footprint={fp}>
       <CardEdge />
+      {/* What the card is drawn at is what its contents read (useCardFootprint): the prop when given. No element. */}
+      <WidgetFootprint.Provider value={fp}>
       <CardScope>
       {hasHead && (
-        <header className={cx(s.panelHead, s.widgetHead)}>
+        <header className={cx(s.panelHead, s.widgetHead, lead && s.widgetLead)}>
           <div className={s.panelTitles}>
             {title && <h2 className={cx(s.panelTitle, s.widgetTitle)}>{title}</h2>}
             {description && <p className={s.panelDesc}>{description}</p>}
@@ -926,15 +1034,16 @@ export function Widget({ size = 'm', className, viewAll, menu, actions, title, d
           {viewAll && !viewAll.end && link}
           {menu && menu.length > 0 && (
             <span className={s.widgetMenu}>
-              <ActionMenu plain items={menu} size="sm" />
+              <ActionMenu items={menu} size="sm" />
             </span>
           )}
           {viewAll?.end && link}
         </header>
       )}
-      <div className={cx(s.panelBody, s.widgetBody, flush && s.flush, fit && s.widgetFit, tall && s.widgetTall, level === 'rows' && s.levelRows, level === 'fill' && s.levelFill)} data-flush={flush ? '' : undefined}>{children}</div>
+      <div className={cx(s.panelBody, s.widgetBody, flush && s.flush, fit && s.widgetFit, tall && s.widgetTall, level === 'rows' && s.levelRows, level === 'fill' && s.levelFill)} data-parts="" data-flush={flush ? '' : undefined}>{children}</div>
       {notice && <div className={cx(s.panelNotice, flush && s.panelNoticeFlush)}>{notice}</div>}
       </CardScope>
+      </WidgetFootprint.Provider>
     </section>
   );
 }
@@ -977,6 +1086,12 @@ export interface WizardPageProps {
   aside?: ReactNode;
   /** flow only: the aside's accessible name, and its Disclosure title below 840. */
   asideTitle?: string;
+  /** A theme's arrangement of this screen (annotate.ts): its variant (`stepped` / `flow`) is the `variant`, and with
+   *  `blocks` a slot prop whose block it leaves out is not drawn. Absent or null: every prop as given. */
+  arrangement?: ArrangedSlots | null;
+  /** The block each slot prop carries (`notice`, `summary`, `children`, `faq`, `footNote`, `footer`, `aside`), by the
+   *  prop's name. */
+  blocks?: Readonly<Partial<Record<'notice' | 'summary' | 'children' | 'faq' | 'footNote' | 'footer' | 'aside', string>>>;
 }
 
 export interface TileProps {
@@ -1119,8 +1234,21 @@ function StepStrip({ steps, current, onStep }: { steps: readonly WizardStep[]; c
   );
 }
 
+/** A theme's Wizard variant -> WizardPage `variant` (catalogue TEMPLATES.wizard). */
+const WIZARD_VARIANTS = { stepped: 'default', flow: 'flow' } as const;
+
 /** Organise a sequence of steps with persistent navigation. */
-export function WizardPage({ header, steps, current, onStep, notice, summary, children, faq, footNote, footer, className, variant = 'default', aside, asideTitle }: WizardPageProps) {
+export function WizardPage({ header, steps, current, onStep, notice: givenNotice, summary: givenSummary, children: givenChildren, faq: givenFaq, footNote: givenFootNote, footer: givenFooter, className, variant: givenVariant = 'default', aside: givenAside, asideTitle, arrangement, blocks }: WizardPageProps) {
+  // A theme's arrangement picks the variant and leaves slots out (annotate.ts); the steps are the page's.
+  const themed = arrangedVariant(arrangement, ['stepped', 'flow'] as const);
+  const variant = themed ? WIZARD_VARIANTS[themed] : givenVariant;
+  const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
+  const summary = keepSlot(givenSummary, 'summary', arrangement, blocks);
+  const children = keepSlot(givenChildren, 'children', arrangement, blocks);
+  const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
+  const footNote = keepSlot(givenFootNote, 'footNote', arrangement, blocks);
+  const footer = keepSlot(givenFooter, 'footer', arrangement, blocks);
+  const aside = keepSlot(givenAside, 'aside', arrangement, blocks);
   const t = useStrings(kitStrings);
   const cut = useCardCut();
   const step = steps[current];

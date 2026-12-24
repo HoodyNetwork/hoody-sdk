@@ -41,7 +41,8 @@ import { SIZE_NAME } from '../kit/theme/rules';
 
 const SRC = join(import.meta.dirname, '..');
 const read = (p: string) => readFileSync(join(SRC, p), 'utf8');
-const { LOOK_NAMES: NAMED, LOOKS } = Looks;
+// The look a new visitor gets (DEFAULT_LOOK) and the base look every other one is laid over (BASE_LOOK, here DEFAULT).
+const { LOOK_NAMES: NAMED, LOOKS, BASE_LOOK, DEFAULT_LOOK } = Looks;
 /** The looks held back while they are redone (shell/looks.ts HELD_LOOKS): read so a list without it is none held. */
 const HELD_LOOKS: readonly string[] = (Looks as { HELD_LOOKS?: readonly string[] }).HELD_LOOKS ?? [];
 
@@ -203,9 +204,18 @@ export function themeProblems(name: string, css: string): string[] {
 describe('the looks are named the same everywhere', () => {
   const offered = LOOKS.filter((l) => l !== DEFAULT);
 
-  it('the default is the first look, offered and named, with no stylesheet', () => {
-    expect(LOOKS[0]).toBe(DEFAULT);
-    expect(NAMED[0]).toBe(DEFAULT);
+  it('the default (Studio) is the first look, offered and named, with its stylesheet', () => {
+    expect(DEFAULT_LOOK).toBe('studio');
+    expect(LOOKS[0]).toBe(DEFAULT_LOOK);
+    expect(NAMED[0]).toBe(DEFAULT_LOOK);
+    expect(THEME_FILES.has(DEFAULT_LOOK)).toBe(true);
+  });
+
+  it('the base look (tokens.css alone) is offered and named, with no stylesheet', () => {
+    expect(BASE_LOOK).toBe(DEFAULT);
+    expect(LOOKS).toContain(DEFAULT);
+    expect(NAMED).toContain(DEFAULT);
+    expect(HELD_LOOKS).not.toContain(DEFAULT);
     expect(THEME_FILES.has(DEFAULT)).toBe(false);
   });
 
@@ -233,10 +243,10 @@ describe('the looks are named the same everywhere', () => {
   it('Fresh is held back while it is redone: a shipped look (its stylesheet kept), never the default', () => {
     expect(HELD_LOOKS).toContain('fresh');
     for (const l of HELD_LOOKS) expect(LOOKS, l).toContain(l);
-    expect(HELD_LOOKS).not.toContain(DEFAULT);
+    expect(HELD_LOOKS).not.toContain(DEFAULT_LOOK);
   });
 
-  it('fouc.js draws exactly the looks a built Hub offers but the default, from hub_look_v1, before the first paint', () => {
+  it('fouc.js draws exactly the looks a built Hub offers but the base look, the default first, from hub_look_v1, before the first paint', () => {
     const fouc = readFileSync(join(SRC, '..', '..', 'public', 'auth', 'fouc.js'), 'utf8');
     const list = /^ {2}var looks = (\[[^\]\n]*\]);$/m.exec(fouc);
     expect(list, 'the list of looks in fouc.js').not.toBeNull();
@@ -245,7 +255,9 @@ describe('the looks are named the same everywhere', () => {
     const drawn: string[] = JSON.parse(list![1]!.replace(/'/g, '"'));
     expect(drawn).not.toContain('fresh');
     expect(drawn).toEqual(offered.filter((l) => !HELD_LOOKS.includes(l)));
-    expect(fouc).toContain("  if (lk && looks.indexOf(lk) >= 0) d.setAttribute('data-hx-look', lk);");
+    // The first of the list is what nothing saved, or anything it cannot draw, gives; only a saved base look draws none.
+    expect(drawn[0]).toBe(DEFAULT_LOOK);
+    expect(fouc).toContain(`  if (lk !== '${DEFAULT}') d.setAttribute('data-hx-look', lk && looks.indexOf(lk) >= 0 ? lk : looks[0]);`);
     expect(fouc).toContain("lk = localStorage.getItem('hub_look_v1')");
     for (const l of offered) expect(NAMED, l).toContain(l);
   });

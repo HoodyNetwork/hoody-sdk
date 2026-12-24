@@ -154,7 +154,8 @@ describe('computers zero state', () => {
   it('control: an invite wall stays the invite wall', async () => {
     mock.creating = false;
     await renderPage(page, { state: 'empty', realm: 'all' });
-    expect(await screen.findByText(strings['zero.invite.title'], {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByLabelText(strings['zero.invite.label'], {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByText(PREPARING)).toBeNull();
   });
 });
 

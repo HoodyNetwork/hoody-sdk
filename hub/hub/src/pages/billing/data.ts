@@ -918,7 +918,8 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
   // Mirror an unknown outcome to the page; drop it on any definite end.
   useEffect(() => {
     if (!target) return;
-    if (state.phase === 'unknown' || (state.phase === 'checking' && state.keyKept)) unknownStore.put({ key, target, title });
+    // A server payment is kept without a name, as core keeps it.
+    if (state.phase === 'unknown' || (state.phase === 'checking' && state.keyKept)) unknownStore.put({ key, target, title: target.kind === 'pay' ? '' : title });
     else if (state.phase === 'done' || state.phase === 'already' || state.phase === 'failed' || (state.phase === 'review' && !state.keyKept))
       unknownStore.drop(key);
     // target is stable per key
@@ -1743,6 +1744,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
     generalCents: money.generalCents,
     referralCents: money.referralCents,
     spendableCents: money.spendableCents,
+    balanceRead: balance.dataUpdatedAt,
     server: target?.server ?? '',
     placeName: target?.region ? (target.regionName ?? null) : null,
     region: kind === 'buy' ? (att?.snapshot().region ?? null) : null,
@@ -1798,7 +1800,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
     }
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rawQuote, money.generalCents, money.referralCents, money.spendableCents, att, pm, kind, requote, target?.item, target?.subId, target?.region, target?.regionName, target?.termMonths, env.subTermMonths, env.subRenewTermMonths, days]);
+  }, [rawQuote, money.generalCents, money.referralCents, money.spendableCents, balance.dataUpdatedAt, att, pm, kind, requote, target?.item, target?.subId, target?.region, target?.regionName, target?.termMonths, env.subTermMonths, env.subRenewTermMonths, days]);
   // What a second rent may be sent at, read when it is asked for (a kept api's rentAgain sees the latest render).
   const rowEnded = row.ended;
   const priceRef = useRef({ ended: rowEnded, quote, pm, att });

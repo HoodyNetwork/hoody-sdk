@@ -9,14 +9,14 @@
  Demo                  │  / Search                   State ▾                          1 VM  [↻ Refresh]  View options ▾
  Vault                 │
                        │    Name                    State ↑                     Memory        CPUs            Disk
-On atlas ▾             │      cache                 ● Starting                    1 GB           1           20 GB    ⋯
+On atlas ▾             │    cache                   ● Starting                    1 GB           1           20 GB    ⋯
  Programs              │
  Schedules             │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Scripts               │  VMs need a bare-metal server, with KVM on for the computer.
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Tunnels               │
- Notes                 │  Run VMs on this computer        [■ on ]
- AI                    │  KVM is on for this computer.
+ Notes                 │  Run VMs on this computer                                                             [■ on ]
+ AI    Waiting for you │  KVM is on for this computer.
 ▌VMs                   │
                        │
                        │  Room for VMs

@@ -1,4 +1,4 @@
-// The sandbox form's fields (presets, files, network, advanced network, resources): one component the Sandbox editor
+// The sandbox form's fields (presets, files, network, advanced network, resources, Docker): one component the Sandbox editor
 // and the New program drawer both render, so the fields, words and checks are never forked. The caller owns
 // the form, its checks and what a change clears; this only draws and reports. Each part is a titled section:
 // the presets are setting rows, the advanced network part is its own section (never a disclosure inside one), and the
@@ -192,6 +192,11 @@ export function SandboxFields({ form, known, used, busy, set, errOf, onPreset, l
           errorMessage={errOf('tmpSize')}
           {...held}
         />
+      </SubSection>
+
+      <SubSection title={t('sb.ed.docker')}>
+        <Switch label={t('sb.ed.keepDocker')} description={t('sb.ed.keepDocker.d')} isSelected={form.keepDocker} onChange={set('keepDocker')} {...held} />
+        {form.keepDocker && <Band tone="warn" /* noDetails: what the switch above means; nothing failed */>{t('sb.ed.keepDocker.on')}</Band>}
       </SubSection>
     </>
   );

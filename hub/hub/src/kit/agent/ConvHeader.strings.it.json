@@ -14,5 +14,9 @@
   "head.change": "Cambia",
   "head.model": "Modello: {{name}}. Cambia il modello o il livello di ragionamento.",
   "head.model.unnamed": "Hoody AI",
-  "head.meta": "Dove è in esecuzione questa chat"
+  "head.meta": "Dove è in esecuzione questa chat",
+  "head.computerState.running": ", in esecuzione",
+  "head.computerState.stopped": ", fermo",
+  "head.computerState.starting": ", in avvio",
+  "head.computerState.attention": ", richiede attenzione"
 }

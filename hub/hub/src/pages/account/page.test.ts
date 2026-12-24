@@ -36,7 +36,7 @@ describe('account page', () => {
 
   it('says two-step sign-in is on with the backup codes left', async () => {
     await renderPage(page);
-    expect(await screen.findByText('Backup codes left: 8')).toBeInTheDocument();
+    expect(await screen.findByText('8 left')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['2fa.turnOff'] })).toBeInTheDocument();
   });
 
@@ -44,7 +44,7 @@ describe('account page', () => {
     await renderPage(page, { state: 'twofa-off' });
     const section = (await screen.findAllByRole('button', { name: strings['2fa.turnOn'] }))[0];
     expect(section).toBeDefined();
-    expect(screen.queryByText('Backup codes left: 8')).not.toBeInTheDocument();
+    expect(screen.queryByText('8 left')).not.toBeInTheDocument();
   });
 
   it('never guesses "off" when the status could not be read', async () => {
@@ -440,7 +440,7 @@ describe('account page', () => {
 
   it('Check again in the 2FA section releases every waiting two-step lock, and leaves the password lock', async () => {
     await renderPage(page);
-    await screen.findByText('Backup codes left: 8');
+    await screen.findByText('8 left');
     act(() => {
       locks.sent('codes');
       locks.settle('codes', true);
@@ -451,8 +451,9 @@ describe('account page', () => {
       locks.sent('password');
       locks.settle('password', true);
     });
-    const section = screen.getByText(strings['2fa.title'], { selector: 'h2, h3' }).closest('section') as HTMLElement;
-    await userEvent.click(await within(section).findByRole('button', { name: strings['check.again'] }));
+    // The first thing two-step sign-in draws in the Security card: its banner while a change waits.
+    const banner = document.querySelector('[data-place="two-step"]') as HTMLElement;
+    await userEvent.click(await within(banner).findByRole('button', { name: strings['check.again'] }));
     await waitFor(() => expect(['gate', locks.get('gate'), 'codes', locks.get('codes')]).toEqual(['gate', undefined, 'codes', undefined]));
     expect(locks.get('password')).toBe('pending');
   });
@@ -528,12 +529,12 @@ describe('account page', () => {
   it('every pending two-step change has Check again in the section, with the drawer closed', async () => {
     for (const op of ['codes', 'off', 'setup'] as const) {
       const { unmount } = await renderPage(page);
-      await screen.findByText('Backup codes left: 8');
+      await screen.findByText('8 left');
       act(() => {
         locks.settle(op, true, locks.sent(op));
       });
-      const section = (await screen.findByText(strings['2fa.title'], { selector: 'h2, h3' })).closest('section') as HTMLElement;
-      expect(within(section).getByRole('button', { name: strings['check.again'] })).toBeInTheDocument();
+      const banner = document.querySelector('[data-place="two-step"]') as HTMLElement;
+      expect(within(banner).getByRole('button', { name: strings['check.again'] })).toBeInTheDocument();
       unmount();
     }
   });
@@ -570,13 +571,14 @@ describe('account page', () => {
     act(() => {
       locks.settle('off', true, locks.sent('off'));
     });
-    const section = screen.getByText(strings['2fa.title'], { selector: 'h2, h3' }).closest('section') as HTMLElement;
-    expect(await within(section).findByRole('button', { name: strings['check.again'] })).toBeInTheDocument();
+    const banner = document.querySelector('[data-place="two-step"]') as HTMLElement;
+    expect(await within(banner).findByRole('button', { name: strings['check.again'] })).toBeInTheDocument();
+    expect(screen.getByText(strings['2fa.unreadLine'])).toBeInTheDocument();
   });
 
   it('a gate switch pressed while its lock is held sends nothing and shows no failure', async () => {
     await renderPage(page);
-    await screen.findByText('Backup codes left: 8');
+    await screen.findByText('8 left');
     act(() => {
       locks.sent('gate');
     });

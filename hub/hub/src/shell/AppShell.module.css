@@ -3,36 +3,16 @@
 .shell {
   display: grid;
 
-  /* The dock sits below the top bar: the bar spans the dock column too. The soft-launch band's row (notice) is the first,
-     across every column; without a band it has no height. */
-  grid-template-areas:
-    "notice notice notice"
-    "side top top"
-    "side line line"
-    "side main dock";
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) 0;
-
-  /* The switch line's row (auto) has no height while no switch shows; while one does, it moves the page down
-     rather than covering it. */
-  grid-template-rows: auto var(--topbar-h) auto minmax(0, 1fr);
+  /* The grid itself (areas, columns, rows) is the ShellGrid renderer's (grid/shellGrid.ts), set on this element from the
+     shell document at the controller's tier and state: FULL's is notice across / side top / side line / side main dock,
+     columns sidebar | 1fr | dock (the dock only while Ask is open, pushing, out of focus), rows auto | topbar | auto |
+     1fr (the switch line's row has no height while no switch shows; while one does, it moves the page down rather than
+     covering it). Each region below names its grid-area by its region id. */
   height: 100dvh;
 
   /* clip, not hidden: a script scroll (scrollIntoView) must never scroll the grid and push the top bar away. */
   overflow: clip;
   background: var(--hx-bg);
-}
-
-.rail {
-  grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr) 0;
-}
-
-/* >= 1280: the dock pushes the content (the content container shrinks). */
-.dock_push {
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--dock-cur);
-}
-
-.rail.dock_push {
-  grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr) var(--dock-cur);
 }
 
 .sidebar {
@@ -105,10 +85,70 @@
   padding-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));
   scroll-padding-block-start: var(--detail-scroll-head, 0);
   scroll-padding-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room) + var(--detail-scroll-foot, 0px));
+
+  /* The look's picture behind the page (tokens.css --page-wallpaper: none unless the look sets one): whole layers, so the
+     look says their size, their repeat and whether they scroll with the page. They take no room: nothing on the page
+     moves with them or without them. The page's ground (.shell) shows until the picture has loaded. */
+  background: var(--page-wallpaper);
 }
 
 .main:focus-visible {
   outline: none;
+}
+
+/* A page that asks for the clear picture (kit/page.ts `wallpaper`): the look's thinner veil. */
+.clear {
+  isolation: isolate;
+  background: var(--page-wallpaper-clear);
+}
+
+/* The light under the mouse on that picture (BandLight.tsx, bandLight.ts): behind everything on the page, over the
+   picture. The box has no height and draws nothing, but loads the lit picture before the first band needs it; each layer
+   in it is the whole lit picture, cut to one band along x + y. Light only: nothing moves and nothing takes room. */
+.bandLight {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: var(--z-thumb);
+  block-size: 0;
+  background: var(--page-light);
+  pointer-events: none;
+}
+
+.band {
+  --edge: calc(1px * var(--from) / 1.4142);
+  --end: calc(1px * var(--to) / 1.4142);
+  --cut: linear-gradient(135deg, transparent var(--edge), var(--hx-ink) var(--edge), var(--hx-ink) var(--end), transparent var(--end));
+
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: calc(1px * var(--light-h, 0));
+  background: inherit;
+  -webkit-mask: var(--cut);
+  mask: var(--cut);
+  opacity: 0;
+  transition: opacity calc(5 * var(--dur-2)) var(--ease-out);
+}
+
+.bandOn {
+  opacity: 1;
+  transition-duration: var(--dur-3);
+}
+
+@media (forced-colors: active), (prefers-reduced-data: reduce), print {
+  .bandLight {
+    display: none;
+  }
+}
+
+/* No picture for a person who saves data (preload.ts saveData), in forced colours, or on paper. */
+.plain {
+  background: none;
+}
+
+@media (forced-colors: active), (prefers-reduced-data: reduce), print {
+  .main {
+    background: none;
+  }
 }
 
 /* The notice row's box: it never draws itself (notices.tsx NoticeRow is the grid item). */
@@ -225,21 +265,44 @@
   transform: none;
 }
 
+/* The bare page (shellBoundary.tsx): what draws when even FULL's shell failed. The page and the Reset button only, in
+   plain flow: no grid, no chrome, nothing a theme sets. */
+.bare {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--hx-bg);
+}
+
+.bareMain {
+  flex: 1;
+  overflow: auto;
+}
+
+/* The Reset link (reloads with ?hub-theme=default), in its own boundary: plain, always visible. */
+.reset {
+  align-self: flex-start;
+  margin: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+}
+
+/* The Reset link while a theme preview draws: outside the grid, in the block-end/inline-START corner, over the page.
+   The corner is the Reset's own: an editor's bar (the designer's Keep/Discard bar, top layer) keeps to the inline end,
+   so nothing it opens covers Reset. */
+.previewReset {
+  position: fixed;
+  inset-block-end: var(--sp-3);
+  inset-inline-start: var(--sp-3);
+  z-index: var(--z-toast);
+  display: flex;
+  background: var(--hx-bg);
+}
+
 /* Phone (< 768): top bar + content; sidebar = More drawer; bottom bar; dock = full sheet. */
 @media (width < 768px) {
-  .shell,
-  .rail,
-  .dock_push,
-  .dock_overlay,
-  .dock_sheet {
-    grid-template-areas:
-      "notice"
-      "top"
-      "line"
-      "main";
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   :root {
     --shell-main-pad-end: calc(var(--bottom-nav-h) + var(--safe-bottom));
   }
@@ -309,26 +372,46 @@
   scrollbar-gutter: auto;
 }
 
-/* Focus mode (useChromeHidden): only the content shows. The chrome stays mounted, just not drawn. */
-.focus,
-.focus.rail,
-.focus.dock_push,
-.focus.dock_overlay,
-.focus.dock_sheet {
-  grid-template-areas: "main";
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+/* Printed on paper narrower than a tablet from a wider window: Firefox prints a copy in which no script runs, so the
+   window's inline grid would keep an empty sidebar column. The phone's rows, over the inline style. */
+@media print and (width < 768px) {
+  .shell:not(.focus) {
+    grid-template-areas:
+      "notice"
+      "top"
+      "line"
+      "main" !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  /* These rows do not name the wider window's sidebar and AI panel: drawn, each would get a row and a column of its own
+     and take that room from the page. The phone's tab bar, which that window never showed, would lie over the text. */
+  .shell:not([data-hub-tier='phone']) .sidebar,
+  .shell:not([data-hub-tier='phone']) .dock,
+  .shell:not([data-hub-tier='phone']) .bottom {
+    display: none;
+  }
 }
 
-/* Focus mode keeps the notice row only while it holds an incident nobody may close (notices.tsx NoticeRow): then it is
-   the row above the page. */
-.focus:has(> .notice > [data-hub-notice-pinned]) {
-  grid-template-areas:
-    "notice"
-    "main";
-  grid-template-rows: auto minmax(0, 1fr);
+/* The other way round, a phone's window printed on wide paper: the sidebar is drawn there, so its column comes back. */
+@media print and (width >= 768px) {
+  .shell[data-hub-tier='phone']:not(.focus) {
+    grid-template-areas:
+      "notice notice"
+      "side top"
+      "side line"
+      "side main" !important;
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr) !important;
+  }
+
+  .shell.rail[data-hub-tier='phone']:not(.focus) {
+    grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr) !important;
+  }
 }
 
+/* Focus mode (useChromeHidden): only the content shows. The chrome stays mounted, just not drawn. Its grid (main alone;
+   notice over main while an incident nobody may close shows, the controller's pinned flag) is the renderer's
+   focus and focusPinned states. */
 .focus .notice > [data-hub-notice-row]:not([data-hub-notice-pinned]) {
   display: none;
 }

@@ -23,9 +23,9 @@ On this computer       │  HOW HOODY FITS TOGETHER
                        │
                        │  4. Bots
                        │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
-                       │     API. They can ask you before risky steps.
+                       │     API. They can ask you before some steps.
 Account                │
- Plans & Billing       │  Read the 2-minute Guide
+ Plans & Billing       │  Read the Guide
  Referrals             │
  Keys and tokens       │
  API                   │

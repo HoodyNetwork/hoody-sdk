@@ -151,13 +151,14 @@ function stepsOf(children: ReactNode): ReactElement<Web.TrackStepProps>[] {
 }
 
 /** Terminal Track — show the state and sequence of a multi-step task. */
-export const Track: typeof Web.Track = ({ label, open, onOpen, onClose, defaultOpen, flat = false, level = 3, children }) => {
+export const Track: typeof Web.Track = ({ label, open, onOpen, onClose, defaultOpen, across = false, flat = across, level = 3, children }) => {
   const steps = stepsOf(children);
   const [own, setOwn] = useState<string | null>(() => (defaultOpen !== undefined ? defaultOpen : firstNowStep(steps.map((c) => c.props))));
   const [moved, setMoved] = useState<string | null>(null);
   const [size, onSize] = useBoxSize();
   const narrow = size !== null && size.width < NARROW_BELOW;
-  const current = open !== undefined ? open : own;
+  // Side by side on the web; here under each other, every step shown and none framed.
+  const current = across ? null : open !== undefined ? open : own;
   // A focus request lives for the one render that follows the press (the web's rule): the step it opened takes the
   // focus in that render's effects; a request the page declined is dropped.
   useEffect(() => {

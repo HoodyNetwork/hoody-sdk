@@ -16,7 +16,7 @@ On atlas ▾             │    Nothing matches in the last hour. Try a wider ti
 ▌Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

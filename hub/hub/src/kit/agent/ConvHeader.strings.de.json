@@ -14,5 +14,9 @@
   "head.change": "Ändern",
   "head.model": "Modell: {{name}}. Modell oder Denkaufwand ändern",
   "head.model.unnamed": "Hoody AI",
-  "head.meta": "Wo dieser Chat läuft"
+  "head.meta": "Wo dieser Chat läuft",
+  "head.computerState.running": ", läuft",
+  "head.computerState.stopped": ", gestoppt",
+  "head.computerState.starting": ", startet",
+  "head.computerState.attention": ", braucht Aufmerksamkeit"
 }

@@ -10,7 +10,8 @@ afterEach(() => { s?.close(); s = null; });
 
 // Tall frames: Home holds every card the pages give it (page widgets) above this one, so at 80x24 or 120x40 the card is
 // far below the first screen. What is checked is the card's own lines, at each width.
-for (const [cols, rows] of [[80, 220], [120, 160]] as const) {
+// "[" opens the list of pages where the sidebar has no room (under 100 columns) and folds the sidebar elsewhere.
+for (const [cols, rows, bracket] of [[80, 220, 'Open the list of pages'], [120, 160, 'Expand or collapse the sidebar']] as const) {
   test(`${cols}x${rows}: every shortcut label starts on one column`, async () => {
     s = await renderPage({ page: 'home', cols, rows });
     const frame = await s.settle();
@@ -33,10 +34,11 @@ for (const [cols, rows] of [[80, 220], [120, 160]] as const) {
       return x;
     };
     const first = at('Search or jump to anything');
-    for (const label of ['Show this list', 'Expand or collapse the sidebar', 'Customize this page']) expect(at(label)).toBe(first);
+    for (const label of ['Show this list', bracket, 'Customize this page']) expect(at(label)).toBe(first);
     // The bracket key stands alone, and no key wears a control's brackets.
-    expect(card.find((l) => l.includes('Expand or'))).toMatch(/(?:^|[│┃║\s]) \[ +Expand or/);
-    expect(card.find((l) => l.includes('Search or'))).toMatch(/(?:^|[│┃║\s]) Ctrl\+K +Search or/);
+    const bracketRow = card.find((l) => l.includes(bracket.split(' ').slice(0, 2).join(' '))) ?? '';
+    expect(bracketRow.slice(0, first).trimEnd()).toMatch(/(?:^|[│┃║\s])\[$/);
+    expect(card.find((l) => l.includes('Search or'))).toMatch(/(?:^|[│┃║\s])Ctrl\+K +Search or/);
     expect(card.join('\n')).not.toContain('All shortcuts');
     expect(s.failures).toEqual([]);
   }, 180_000);

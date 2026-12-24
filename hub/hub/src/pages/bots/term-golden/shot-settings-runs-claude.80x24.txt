@@ -4,21 +4,21 @@
                                                                               █
    Settings sections                                                 Model ▾  █
                                                                               █
- │                                                                            █
- │                                                                            █
- │ The Bot itself                                                             █
- │▌Model
- │ Behaviour
- │ Voice
- │
- │
- │ The helpers it starts
- │ Helpers
- │ Guardrails and limits
- │
- │
- │ Advanced
+                                                                              █
+   ── Model ────────────────────────────────────────────────────────────────  █
+   Choose a model or use an account on this computer. Account changes apply   █
+   when the conversation restarts.                                            █
+   ┌───────────────────────────────────────────────────────────────────────┐
+   │                                                                       │
+   │         Current                                                       │
+   │         Claude account                                                │
+   │                                                                       │
+   └───────────────────────────────────────────────────────────────────────┘
 
-   ── Model ────────────────────────────────────────────────────────────────
-   Choose a model or use an account on this computer. Account changes apply
-   when the conversation restarts.
+   │ ▸ Do the Bot's helpers use this model?             [Helpers' models ›]
+
+   Ready to use                                               Showing 5 of 5
+
+   │ / Search models and providers
+
+    ( ) Agent's default

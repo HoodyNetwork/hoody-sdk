@@ -7,7 +7,7 @@
  Domains               │  ───────────━━━━━━━━──────────────────────────────────────────────────────────────────────────
  Board                 │  ── Screen ⓘ ──────────────────────────────────────────────────────── [Ctrl+Alt+Del] [Enter] ─
  Demo                  │
- Vault                 │  Screen address                  https://••••  ⧉ copy
+ Vault                 │  Screen address                               https://••••  [copy]
                        │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
 On atlas ▾             │  │ ⇗ A VM's screen is a picture, and a terminal cannot draw it.                              │
  Programs              │  │ Open the screen on the web: (on your Hub's web address)                                   │
@@ -16,7 +16,7 @@ On atlas ▾             │  │ ⇗ A VM's screen is a picture, and a terminal
  Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
 ▌VMs                   │
                        │
                        │

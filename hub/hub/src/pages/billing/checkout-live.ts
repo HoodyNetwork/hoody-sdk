@@ -22,6 +22,8 @@ export interface QuoteEnv {
   referralCents: number;
   /** What the purchase can spend: general + Referral credit; null while general is unknown. */
   spendableCents: number | null;
+  /** The time of that wallet read. */
+  balanceRead?: number;
   /** The server an upgrade changes, for its warnings. */
   server: string;
   /** Buy a plan: the chosen location's name, when one is chosen (a "no room" quote is then about that location). */
@@ -73,6 +75,8 @@ export function attemptQuote(kind: CheckoutKind, q: commerce.AttemptQuote, env: 
   if (bt) {
     const until = day(bt.paidThrough);
     if (until && bt.termMonths > 1) notes.push({ k: 'buy.paidUntilEff', v: { date: until, eff: cents(bt.effectiveCentsPerMonth) } });
+    // Paid monthly: the answer's own end of the month is the day it renews, at the monthly price.
+    if (until && bt.termMonths === 1) notes.push({ k: 'co.renewsFromWallet', v: { date: until, price: cents(bt.chargeCents) } });
     if (bt.termMonths > 1) notes.push(termSentence('buy.thenTerm', bt.termMonths, BUY_THEN, { charge: cents(bt.chargeCents) }));
   }
   // An upgrade keeps the period paid; its renewal goes on at its term, or monthly when the new plan does not sell it.
@@ -112,6 +116,7 @@ export function attemptQuote(kind: CheckoutKind, q: commerce.AttemptQuote, env: 
     chargeCents: charge,
     lines: [first, ...saving, { label: 'buy.chargeNow', cents: charge, strong: true }, ...walletLine(env)],
     balanceCents: env.spendableCents,
+    ...(env.balanceRead ? { balanceRead: env.balanceRead } : {}),
     notes,
     blocked: termOther
       ? { k: 'term.mismatch', v: { count: echoed } }

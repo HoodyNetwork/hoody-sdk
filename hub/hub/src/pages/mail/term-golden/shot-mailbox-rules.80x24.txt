@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Addresses › ada@hoody.email
  ada@hoody.email
  ‹ 2   Auto-reply   Sharing   Storage and data   PGP keys   Mail rules
@@ -18,7 +18,7 @@
  After delivery ✓ Active
    https://hooks.example.test/mail · All mailboxes, all realms
 
- Forwarding rules                                                             ▄
+ Forwarding rules                                                             █
  ada@hoody.email ✓ Active                                                     █
    Keep a copy · 1 forwarding address                                         █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

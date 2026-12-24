@@ -15,6 +15,7 @@
   background: var(--hx-table-head-bg);
   padding: var(--sp-3) var(--sp-4);
   border-inline-start: var(--section-bar-w) solid var(--hx-panel-line);
+  border-radius: var(--r-card); /* a supporting plate's corner, never cut (tokens.css corner roles) */
 }
 
 .note > svg {
@@ -96,6 +97,17 @@
 .value {
   font: var(--t-stat);
   letter-spacing: var(--tracking-title);
+}
+
+.valueLine {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.valueLine > .value {
+  min-inline-size: 0;
 }
 
 .figure {

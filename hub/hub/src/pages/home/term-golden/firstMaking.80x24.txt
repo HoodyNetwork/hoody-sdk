@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
  Good morning, Ada                              [i What is Hoody?]  [Customize]
  ■ Personal · i atlas (Starting) · SG Swift Otter
 
@@ -16,9 +16,9 @@
  Browser ⇗
 
  Starting…
- ── First steps ───────────────── [⋯] ─ ── Start something ───────────────────
- █████░░░░░ 1 of 2
-   You have a computer           ✓ Done New Bot             Open the Board
- · Make an API key                      Assistants that     Programs,
-                                        work on your        terminals and
+ ── Start something ─────────────────── ── Bots ───────────────── View all › ─
+                                          Chief · atlas               [Review]
+ New Bot             Open the Board       ◆ Waiting for you
+ Assistants that     Programs,            Support · atlas            ✓ Working
+ work on your        terminals and        Digest · atlas  i 2 messages waiting
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

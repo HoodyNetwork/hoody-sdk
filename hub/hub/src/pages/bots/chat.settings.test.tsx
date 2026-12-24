@@ -154,7 +154,7 @@ describe('the Bot-wide settings', () => {
     const dlg = within(await screen.findByRole('dialog', { name: strings['set.bot.title'] }));
     expect(dlg.getByRole('textbox', { name: new RegExp(strings['set.n.max_channels']) })).toHaveValue('4');
     const hide = dlg.getByText(strings['set.n.hide_secrets']).closest('[data-sg-row]') as HTMLElement;
-    expect(within(hide).getByText(strings['set.readOnly'])).toBeInTheDocument();
+    expect(within(hide).getByText(strings['set.readOnlyCli'])).toBeInTheDocument();
     expect(dlg.queryByText(strings['set.n.dm_policy'])).toBeNull();
     const primary = dlg.getByRole('button', { name: strings['set.save'] });
     expect(primary).toBeDisabled();
@@ -195,7 +195,7 @@ describe('what the form shows', () => {
     await openAll();
     expect(screen.getByRole('group', { name: strings['set.g.Format'] })).toBeInTheDocument();
     const hide = screen.getByText(strings['set.n.hide_secrets']).closest('[data-sg-row]') as HTMLElement;
-    expect(within(hide).getByText(strings['set.readOnly'])).toBeInTheDocument();
+    expect(within(hide).getByText(strings['set.readOnlyCli'])).toBeInTheDocument();
     expect(within(hide).queryByRole('switch')).toBeNull();
     const mention = screen.getByText(strings['set.n.mention_only']).closest('[data-sg-row]') as HTMLElement;
     // The note is the row's help: the switch is described by it, and the app it names carries its mark.

@@ -13,6 +13,7 @@ import strings from './agentSignIn.strings.en.json';
 const w = vi.hoisted(() => ({
   calls: [] as string[],
   ready: true,
+  answer: { kind: 'signedIn' } as unknown,
   setComp: (_: SignInComp) => {},
 }));
 
@@ -24,7 +25,7 @@ vi.mock('@core', async (orig) => {
     capture: () => ({ account: 'acct1', target: target(), gen: 1 }),
     useCore: () => ({ target: target(), account: 'acct1' }),
     signInOffered: () => true,
-    signInAgent: async () => { w.calls.push('signIn'); return { kind: 'signedIn' }; },
+    signInAgent: async () => { w.calls.push('signIn'); return w.answer; },
     checkAgentLogin: async () => { w.calls.push('check'); return 'ready'; },
     watchComputer: () => () => {},
   };
@@ -41,7 +42,7 @@ function Harness() {
   return <AgentSignIn comp={comp} state={st} place="own" need="Its schedules can't be shown." />;
 }
 
-beforeEach(() => { w.calls = []; w.ready = true; });
+beforeEach(() => { w.calls = []; w.ready = true; w.answer = { kind: 'signedIn' }; });
 
 it('keeps writer consent and blocks retry until the writer is ready', async () => {
   function Writer() {
@@ -66,6 +67,16 @@ it('keeps writer consent and blocks retry until the writer is ready', async () =
 });
 
 describe('the own-button sign-in (no send)', () => {
+  it('a refusal about the key says that much: the agent also refuses a key that was made (core/agent-signin.test: token_rejected), so never "couldn\'t make"', async () => {
+    w.answer = { kind: 'refused', reason: 'key' };
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('button', { name: strings['signin.press'] }));
+    const box = screen.getByTestId('agent-signin');
+    await waitFor(() => expect(box).toHaveTextContent("The agent wasn't signed in. Something went wrong with its sign-in key."));
+    expect(box).not.toHaveTextContent(/couldn't make/);
+    expect(screen.getByRole('button', { name: strings['signin.retry'] })).toBeEnabled();
+  });
+
   it('signed in once the page shows it; a later signed-out page takes it back to Check again, never a second sign-in', async () => {
     render(<Harness />);
     expect(screen.getByText("Its schedules can't be shown.")).toBeInTheDocument();

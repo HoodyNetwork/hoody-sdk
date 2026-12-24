@@ -110,6 +110,11 @@
     min-inline-size: calc(var(--touch-min) - 2 * var(--btn-pad));
   }
 
+  /* A small button that is only its word at the end of a line (Stop): the floor counts its own, smaller padding. */
+  :where(.button.sm[data-bare-words]:not(.iconOnly) > .label) {
+    min-inline-size: calc(var(--touch-min) - 2 * var(--sp-2) - 2 * var(--bw));
+  }
+
   :where(.button.toolbar:not(.iconOnly) > .label) {
     min-inline-size: calc(var(--touch-min) - 2 * var(--sp-3));
   }
@@ -131,7 +136,9 @@
 
 .label {
   overflow: hidden;
+  padding-block: var(--label-pad);
   text-overflow: ellipsis;
+  text-box: var(--label-box);
 }
 
 /* shrink: the label is data that may be cut. The button has no minimum and is at most its parent, so the label ends in
@@ -231,12 +238,12 @@
 }
 
 .ghost:is([data-hovered], [data-pressed]) {
-  --plate-line: transparent;
-  --plate: var(--hx-hover);
+  --plate-line: var(--words-line-hover, transparent);
+  --plate: var(--words-plate-hover, var(--hx-hover));
 }
 
 .ghost[data-pressed] {
-  --plate: var(--hx-press);
+  --plate: var(--words-plate-press, var(--hx-press));
 }
 
 .iconOnly.more {
@@ -248,11 +255,47 @@
 /* --ghost-text: a place's own ink for its ghost buttons, at rest, hovered and pressed alike (the top bar). */
 .ghost {
   color: var(--ghost-text, var(--hx-btn-text));
-  --plate: transparent;
-  --plate-line: transparent;
+  --plate: var(--words-plate, transparent);
+  --plate-line: var(--words-line, transparent);
 }
 
-/* The accent plate keeps the exact one-line diagonal and pure square uncut corners so the chamfer never fights curves. */
+/* Bare words are not a button. On a card, a panel, a dialog, a notice or a tip (the surface marks itself data-acts) a
+   borderless button with words is drawn as the secondary plate, whatever its page asked for. Four stay bare: a toolbar's
+   and a strip's (they have their own frame), a title that opens its own part (a chevron before the words,
+   aria-expanded), and a button inside a field or a line that is itself the frame (data-bare-words on it or around it).
+   Zero specificity but for .ghost, so a page's own rule still wins. */
+.ghost:where([data-acts] *):where([data-words]:not(.toolbar, .inStrip, .iconStart[aria-expanded], [data-bare-words], [data-bare-words] *)) {
+  --words-plate: var(--hx-btn-plate);
+  --words-line: var(--hx-btn-line);
+  --words-plate-hover: var(--hx-btn-plate-hover);
+  --words-line-hover: var(--hx-btn-line-hover);
+  --words-plate-press: var(--hx-btn-plate-press);
+  --words-out: 0;
+
+  box-shadow: var(--sh-control);
+}
+
+/* A borderless button that starts (or ends) a line of its own shows only its words, so the words, not the unseen padding,
+   sit on the edge of the text above it. The place that knows it is a line sets --words-start / --words-end to 1 on the
+   button (a setting row's actions, a line of a Stack); hovered, the plate reaches past the edge by its padding. A framed
+   one (above) stands on the edge with its frame (--words-out). Zero specificity: a page's own margin still wins. */
+:where([data-variant='ghost'][data-words]) {
+  --words-pad: var(--btn-pad);
+
+  margin-inline: calc(-1 * var(--words-start, 0) * var(--words-out, 1) * var(--words-pad)) calc(-1 * var(--words-end, 0) * var(--words-out, 1) * var(--words-pad));
+}
+
+:where(.ghost.sm) {
+  --words-pad: var(--sp-2);
+}
+
+:where(.ghost.xs) {
+  --words-pad: var(--sp-1);
+}
+
+/* The accent plate keeps the exact one-line diagonal. Its other corners are the accent action's (--r-action: square in
+   the default look, the control radius in a rounded one); the cut's corner, the bottom end, stays square, so the slant
+   replaces the curve there and the chamfer never fights one. */
 .primary {
   --plate: var(--hx-acc);
   --plate-line: var(--hx-btn-primary-line);
@@ -260,7 +303,8 @@
   --plate-cut-soft: 0px;
 
   color: var(--hx-acc-ink);
-  border-radius: var(--r-0);
+  border-radius: var(--r-action);
+  border-end-end-radius: 0;
   font-weight: var(--fw-bold);
 }
 
@@ -399,6 +443,26 @@
   color: var(--ghost-text, var(--hx-ink));
 }
 
+/* An icon button that is itself the action of a setting row (Copy beside an account id) stands in the column of the framed
+   buttons: it takes the three-dot's plate, so its frame, not its small glyph, ends on their edge. */
+.iconOnly.ghost:not(.more, .toolbar, .inStrip):where([data-sg-actions] > *) {
+  --plate: var(--hx-btn-plate);
+  --plate-line: var(--hx-field-line);
+  --plate-cut: var(--btn-cut-sm);
+
+  color: var(--hx-ink);
+}
+
+.iconOnly.ghost:not(.more, .toolbar, .inStrip):where([data-sg-actions] > *)[data-hovered] {
+  --plate: var(--hx-btn-plate-hover);
+  --plate-line: var(--hx-btn-line-hover);
+}
+
+.iconOnly.ghost:not(.more, .toolbar, .inStrip):where([data-sg-actions] > *)[data-pressed] {
+  --plate: var(--hx-btn-plate-press);
+  --plate-line: var(--hx-btn-line-hover);
+}
+
 /* A three-dot (more actions) button: the small plate, whatever size it was asked for; a toolbar's keeps the toolbar's. */
 .iconOnly.more:not(.toolbar, .inStrip) {
   --plate-h: var(--group-control-h, var(--btn-h-sm));
@@ -513,6 +577,11 @@
 
   .button.bubble {
     border: var(--bw) solid ButtonText;
+  }
+
+  /* No plate, so no cut: the accent action's cut corner takes its other corners' radius again. */
+  .primary {
+    border-end-end-radius: var(--r-action);
   }
 
   .button[data-focus-visible] {

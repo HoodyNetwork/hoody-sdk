@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Board                 │    /var   │ 7,275
+ Demo                  │    /root  │ 3,260
+ Vault                 │    /home  │ 2,736
+                       │    /opt   │ 2,228
+On atlas ▾             │    /etc   │ 1,561
+ Programs              │
+ Schedules             │    Want me to break /usr down further, or look for the largest files?
+ Scripts               │
+ Logs                  │                                                          Sam ·  Telegram 19 days ago [Copy]
+ Tunnels               │                       Yes, the 20 largest files please. And check whether anything in
+ Notes                 │                       /home/user is world-writable.
+ AI    Waiting for you │
+ VMs                   │    Chief 19 days ago [Copy]
+                       │    Starting both now on atlas. The size scan needs one more approval, below.
+                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
+                       │    │  Allow this action?  Use a tool                                                      │
+                       │    │                                                                                      │
+                       │    │ Run a command on atlas: sudo find / -xdev -type f -size +100M -printf "%s %p\n" |    │  █
+                       │    │ sort -rn | head -20                                                                  │  █
+Account                │    │ Applies to this call only.                                                           │  █
+ Plans & Billing       │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
+ Referrals             │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Keys and tokens       │                                                                                              █
+ API                   │    ◷ Waiting for you                                                                 [Stop]  █
+ Notifications      26 │    ! 1 task needs approval · 1 working                                                       █
+ Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
+                       │    │ Message the Bot                                                                      │  █
+ + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Support             2 │    Sending a message declines the Bot's approval request.                                    █
+                       │                                                                                              █
+hub.example.test       │                                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

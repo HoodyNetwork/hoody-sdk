@@ -67,7 +67,13 @@ describe('why bare metal', () => {
     expect(await screen.findByRole('link', { name: billing['aiu.allowanceMore'] })).toHaveAttribute('href', expect.stringContaining('faq-aiAllowance'));
     await userEvent.keyboard('{Escape}');
     await userEvent.click(await screen.findByRole('button', { name: rentalEmail }, WAIT));
-    expect(await screen.findByText(emailTip(limits, bt))).toBeVisible();
+    // The page's own list of benefits has terms too: only the open tip's.
+    const tip = within(await screen.findByRole('dialog'));
+    for (const r of emailTip(limits, bt)) {
+      const label = tip.getByText(r.label, { selector: 'dt' });
+      expect(label).toBeVisible();
+      expect(label.nextElementSibling?.textContent).toBe(`${r.value}${r.note ?? ''}`);
+    }
     expect(screen.getByRole('link', { name: billing['plans.emailUsage'] })).toHaveAttribute('href', expect.stringMatching(/\/mail\/usage$/));
   }, SLOW);
 
@@ -86,7 +92,7 @@ describe('why bare metal', () => {
     });
     expect(within(intro()).getByText(strings['show.aiShared'])).toBeVisible();
     expect(within(intro()).queryByText(/× the Free AI allowance/)).toBeNull();
-    await within(intro()).findByText('28 mailboxes · 765 emails a day · 1 own domain');
+    await within(intro()).findByText('28 mailboxes @hoody.email · 765 emails a day · 1 own domain');
   }, SLOW);
 
   for (const state of ['plans-pending', 'plans-read-error', 'plans-email-pending', 'plans-email-error']) {

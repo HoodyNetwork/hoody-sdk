@@ -74,7 +74,7 @@ for (const width of [1440, 1100, 768, 390]) {
 test('a purchase needs the consent box, then shows its answer', async ({ page }) => {
   await gotoHub(page, '/billing?checkout=buy&plan=fam-plus');
   const dialog = page.getByRole('dialog');
-  const confirm = dialog.getByRole('button', { name: strings['buy.confirm'] });
+  const confirm = dialog.getByRole('button', { name: /^Buy Plus/ });
   await expect(confirm).toBeDisabled();
   // The consent sentence holds the Terms and Privacy links: press its box (the label's start), not the text. A filter's
   // `has` locator is matched inside each label, so it starts from the page, never from the dialog.
@@ -89,7 +89,7 @@ test('the drawer cannot be closed while the charge is in flight', async ({ page 
   });
   const dialog = page.getByRole('dialog');
   await dialog.locator('label').filter({ has: page.getByRole('checkbox') }).click({ position: { x: 8, y: 8 } });
-  await dialog.getByRole('button', { name: strings['buy.confirm'] }).click();
+  await dialog.getByRole('button', { name: /^Buy Plus/ }).click();
   await expect(dialog.getByText(strings['mkt.posting'])).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();

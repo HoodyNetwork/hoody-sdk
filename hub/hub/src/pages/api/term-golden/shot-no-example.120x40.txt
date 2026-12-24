@@ -4,19 +4,19 @@
  Files                 │  Create directory
  Bots                  │
  Email               3 │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
- Domains               │  Operation ID                                                    files_createDirectory  ⧉ copy
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  Service                                                                                 Files
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Docs                                          https://docs.hoody.com/api/files/directories/ ⇗
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  Operation ID    files_createDirectory  [copy]
+ Board                 │  Service         Files
+ Demo                  │  Docs            https://docs.hoody.com/api/files/directories/ ⇗
+ Vault                 │  Authorisation   A program on your computer. Its proxy permissions decide access; never send
+                       │                  it your token.
+On atlas ▾             │  How to call it  No example for this request's shape: see the docs.
  Programs              │
- Schedules             │  Authorisation  A program on your computer. Its proxy permissions decide access; never send it
- Scripts               │                 your token.
- Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Tunnels               │  How to call it                             No example for this request's shape: see the docs.
- Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

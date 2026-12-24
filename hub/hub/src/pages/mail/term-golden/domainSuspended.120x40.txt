@@ -9,23 +9,23 @@
  Demo                  │     Usage               │  ✓  Prove it's yours                                           Found
  Vault                 │                         │  ✓  Sign email                                               2 found
                        │   Inboxes               │  ✓  Receive email                                            2 found
-On atlas ▾             │   Aada@hoody.email2     │
- Programs              │   Awork@ada.hoody.ema…  │ Help with these records
- Schedules             │   Oorders@hoodymail.t…  │ ▸ Can I remove the records later?
+On atlas ▾             │   A ada@hoody.email  2  │
+ Programs              │   A work@ada.hoody.… 1  │ Help with these records
+ Schedules             │   O orders@hoodymail.…  │ ▸ Can I remove the records later?
  Scripts               │                         │
  Logs                  │                         │ Catch-all
  Tunnels               │                         │ Email to a name on this domain that has no address of its own goes
  Notes                 │                         │ to one mailbox you choose.
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │ ────────────────────────────────────────────────────────────────────
                        │                         │
                        │                         │ Deliver to                      │ ada@hoody.email ▾
                        │                         │ Receives mail for names
                        │                         │ without their own address.
                        │                         │
-                       │                         │ Accept any name on this domain  [□ off]
-Account                │                         │ Catch-all is off while this
- Plans & Billing       │                         │ domain is paused.
+                       │                         │ Accept any name on this domain (catch-all)                  [□ off]
+Account                │                         │ Catch-all is off while this domain is paused.
+ Plans & Billing       │                         │
  Referrals             │                         │
  Keys and tokens       │                         │
  API                   │                         │

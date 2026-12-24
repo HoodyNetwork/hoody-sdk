@@ -132,7 +132,7 @@ const DEFAULT_REGISTRY = {
   consumerRoots: ['pages/', 'shell/', 'ask/', 'kit/gallery/'],
   // The shell look owners: the app frame owns its look through tokens, so ui.pageLook skips them. A stem
   // names `<stem>.tsx` and `<stem>.module.css`; an entry ending in '/' names a folder. The kit's renderers.ts, when present, holds the list.
-  lookOwners: ['shell/AppShell', 'shell/TopBar', 'shell/TopBarParts', 'shell/Sidebar', 'shell/BottomNav', 'shell/LockScreen', 'shell/AskDock', 'shell/ShortcutsSheet', 'shell/notices'],
+  lookOwners: ['shell/AppShell', 'shell/regions', 'shell/shellBoundary', 'shell/TopBar', 'shell/TopBarParts', 'shell/Sidebar', 'shell/BottomNav', 'shell/LockScreen', 'shell/AskDock', 'shell/ShortcutsSheet', 'shell/notices'],
   pageRoots: ['pages/'],
   // Components that ARE the legacy API (defining module + name). Resolved through barrels, so any import path finds them.
   legacy: [
@@ -157,11 +157,17 @@ const DEFAULT_REGISTRY = {
   actionComponents: ['Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'FileButton'],
   // Table S. slot type per kit component and prop. An unregistered JSX-valued prop on a kit component is a hit.
   slots: {
-    DataTable: { empty: 'empty', bulkActions: 'actions', rowActions: 'actions', toolbarEnd: 'actions', toolbarNote: 'text', renderExpanded: 'body', cardRender: 'body', cell: 'text' },
+    DataTable: { empty: 'empty', bulkActions: 'actions', rowActions: 'actions', toolbarEnd: 'actions', markAll: 'mark-all', toolbarNote: 'text', renderExpanded: 'body', cardRender: 'body', cell: 'text' },
+    // A message list's row (kit/data/MessageRows.tsx): its title, the short words after it, its second line and its time.
+    MessageRowBody: { title: 'text', marks: 'text', line: 'text', when: 'text' },
+    // Its second line in the narrow list: the part that is never cut (a sender's address, a ticket's status).
+    MessageLineFit: { keeps: 'text' },
     SettingRow: { label: 'text', help: 'text', actions: 'actions', children: 'field' },
     SettingSwitch: { label: 'text', help: 'text', actions: 'actions' }, // a SettingRow whose control is the kit Switch
     // lead: a label pill in the icon's place; end: controls before the close (the shell's announcement bars).
     Band: { children: 'text', actions: 'actions', attach: 'attached', lead: 'text', end: 'actions' },
+    // end: the controls at the end of a chat's activity line (Stop, Open Tasks).
+    ActivityLine: { end: 'actions' },
     OutcomeBanner: { children: 'text', actions: 'actions' },
     EmptyState: { body: 'text', action: 'actions', secondary: 'actions', hint: 'text' },
     IntroPanel: { actions: 'intro-actions', hide: 'actions' },
@@ -169,7 +175,8 @@ const DEFAULT_REGISTRY = {
     PageHeader: { actions: 'actions' },
     FirstUseState: { body: 'text', action: 'actions', learn: 'text', hint: 'text' },
     NoAccessState: { body: 'text', action: 'actions' },
-    SessionView: { empty: 'empty' },
+    // limitOffer: the way on under a turn that met its model's limit.
+    SessionView: { empty: 'empty', limitOffer: 'limit-offer' },
     DetailPage: { notice: 'notices' },
     // A table page's band above the table (kit/layouts/Layouts.tsx TablePage `notice`): page-level notices; its `stats` is the
     // summary strip over the table (a StatStrip).
@@ -183,7 +190,7 @@ const DEFAULT_REGISTRY = {
     WizardFooter: { primary: 'actions', secondary: 'actions' },
     // A ticket's stub (CutFrame footer): its action, or a Row holding the action and its tip.
     CutFrame: { footer: 'ticket-footer' },
-    ConversationView: { activityExtra: 'text', actions: 'actions', empty: 'empty', top: 'notices', pane: 'surface', composer: 'surface', session: 'surface', usage: 'surface' },
+    ConversationView: { activityExtra: 'text', actions: 'actions', empty: 'empty', top: 'notices', pane: 'surface', composer: 'surface', session: 'surface', usage: 'surface', limitOffer: 'limit-offer' },
     Sheet: { info: 'body' },
     // Track's step and Verdict: inline-text tags, result, why and next; body slot and facts.
     TrackStep: { tags: 'inline-text', result: 'inline-text', why: 'inline-text' },
@@ -200,13 +207,15 @@ const DEFAULT_REGISTRY = {
     'intro-actions': ['Button', 'LinkButton', 'Handoff'],
     text: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames'],
     actions: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton'],
+    // DataTable's `markAll`: the one button of a message list with unread rows.
+    'mark-all': ['MarkAllRead'],
     field: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton'],
     // a Band's `attach`: the field it warns about, or a kit list whose rows it is about (PickerPanel, SettingGroup: both point
     // their aria-describedby at the Band's sentence). Its own type so the `field` slots (a SettingRow's control) never take a list
     attached: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton', 'PickerPanel', 'SettingGroup', 'AddressListField', 'FileButton'],
     // StepList and Why: a step's how and its one closed explanation sit in a section's body.
     // Track and Verdict: a guided setup's steps and the panel's top plate.
-    body: ['SubSection', 'ItemList', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome'],
+    body: ['SubSection', 'ItemList', 'ComputerRows', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome'],
     notices: ['Band', 'OutcomeBanner', 'Outcome', 'HeldBand', 'PauseBand'],
     summary: ['Section', 'SubSection', 'Facts', 'StatStrip', 'ItemList', 'ProblemList', 'Link', 'Disclosure', 'Band', 'OutcomeBanner', 'Outcome'],
     // the flow aside draws no frame: one AnatomySection may be its card
@@ -214,6 +223,8 @@ const DEFAULT_REGISTRY = {
     surface: ['Rail', 'Composer', 'SessionView', 'Usage', 'Surface', 'SplitLayout', 'ChatPane', 'Pane'],
     empty: ['EmptyState', 'FirstUseState', 'NoAccessState'],
     'wizard-footer': ['WizardFooter'],
+    // a chat's way on when its model's limit is reached: the kit's one offer (kit/agent/ForkMenu.tsx)
+    'limit-offer': ['ContinueOnHoody'],
     // a ticket's stub (CutFrame footer): one action, or a Row holding the action and its InfoTip
     'ticket-footer': ['CopyButton', 'Button', 'Row'],
     // what that Row holds (ROW_SLOT): the action and its InfoTip
@@ -330,7 +341,10 @@ const DEFAULT_REGISTRY = {
     // `words` (the page's own sentence for a reason, exemptWords) are measured where the notice shows; a failure's `context`
     // and `name` are its label and the computer's name, its action labels. GroupNotes (a list's notes about its computers) is
     // NOT exempt: each note's `text` is read (noteLists)
-    exempt: ['Band', 'OutcomeBanner', 'Outcome', 'HeldBand', 'PauseBand', 'ComputerReads', 'ErrorState', 'ErrorDetails', 'DataTable', 'ItemList', 'ProblemList', 'Facts', 'StatStrip', 'Heading', 'PageHeader', 'Tabs', 'FaqLink', 'Faq', 'SectionMenuItem', 'ReviewReports'],
+    // PurchaseDone: the answer of a purchase that went through (kit/purchase/Purchase.tsx), drawn where the kit's OutcomeBanner
+    // says refused or may have gone through: what was charged, until when, and where the thing is. As with OutcomeBanner, the
+    // page's own words in it (title, lines, place) are not measured
+    exempt: ['Band', 'OutcomeBanner', 'Outcome', 'PurchaseDone', 'HeldBand', 'PauseBand', 'ComputerReads', 'ErrorState', 'ErrorDetails', 'DataTable', 'ItemList', 'ProblemList', 'Facts', 'StatStrip', 'Heading', 'PageHeader', 'Tabs', 'FaqLink', 'Faq', 'SectionMenuItem', 'ReviewReports'],
     // an exempt kit component -> its props that hold the page's own sentences, a record of exclusive ones keyed by reason (one
     // shows at a time, so the longest counts in the region the component shows in). Read like any text through a const, a prop,
     // an argument, a condition or a local function's returns; the first object literal on that path is the record, a spread
@@ -360,10 +374,15 @@ const DEFAULT_REGISTRY = {
     // functions (`keyOf`, `textOf`: an item's key and its type-ahead name; `renderCard`: one PickCard per item, whose content the
     // slot table checks as pick-card), and FilterChips' `filters` (each chip's label and its options' labels: labels, the
     // same words a DataTable's filter chips carry; an option's `description` is text, ownLabelText below)
+    // A page template's `arrangement` (a theme's arrangement of the screen) and `blocks` (the block id each slot prop carries)
+    // are ids and data, never words (kit/layouts/annotate.ts); the slot props themselves stay measured as before.
     ownLabels: {
-      DetailPage: ['views'],
-      ListDetailPage: ['views'],
-      TablePage: ['views'],
+      DetailPage: ['views', 'arrangement', 'blocks'],
+      ListDetailPage: ['views', 'arrangement', 'blocks'],
+      TablePage: ['views', 'arrangement', 'blocks'],
+      SettingsPage: ['arrangement', 'blocks'],
+      WizardPage: ['arrangement', 'blocks'],
+      RailPane: ['arrangement', 'blocks'],
       CodeEditor: ['problems'],
       SettingRow: ['detail'],
       SettingSwitch: ['detail'],
@@ -378,10 +397,16 @@ const DEFAULT_REGISTRY = {
       // Button's disabledReason is (exempt with the Button)
       Dialog: ['primaryDisabledReason'],
       // the address of the computer's Agent app the conversation's links open (kit/agent/ConversationView.tsx): a URL, never words
-      ConversationView: ['agentUrl'],
+      // `limitOffer`, there and on SessionView: the kit's one ContinueOnHoody, a Band in the kit's own words, which the slot table
+      // checks as limit-offer (as a CardGrid's renderCard is checked as pick-card)
+      ConversationView: ['agentUrl', 'limitOffer'],
+      SessionView: ['limitOffer'],
+      // whether a Composer's Send steps back to the quiet look (kit/agent/Composer.tsx `sendQuiet`, a boolean): a flag, never words
+      Composer: ['sendQuiet'],
       // the attempt a gate card's Stop tracking question belongs to (kit/agent/GateCard.tsx `dismissAttempt`: the held sends'
-      // identity, compared, never shown): data, never words
-      GateCard: ['dismissAttempt'],
+      // identity, compared, never shown): data, never words. Its `unavailable` says why the card's choices wait (the browser is
+      // offline), beside them: a state line, as a FormFooter's `reason` is
+      GateCard: ['dismissAttempt', 'unavailable'],
       ConfirmDialog: ['confirmDisabledReason'],
       // an EnvRows' row words (kit/forms/EnvRows.tsx `labels`): each row's field and remove-button names, the two placeholders and
       // the add button's word, labels by kind (its `description` stays text)
@@ -393,6 +418,11 @@ const DEFAULT_REGISTRY = {
       // The model chooser draws catalogue data and uses the supplied rules to judge picks.
       ModelChooser: ['catalogue', 'computer', 'rules', 'choice'],
       FileChooser: ['reads', 'computers', 'computersStatus', 'places', 'accept', 'limits', 'start', 'problem', 'current', 'recents'],
+      // computers as every list and picker shows them (kit/data/ComputerRow.tsx, kit/pickers/ComputerPicker.tsx): their names, places
+      // and states are data, as a FileChooser's `computers` are, and a pill's state is a key whose word is the kit's own string
+      ComputerPicker: ['computers'],
+      ComputerRows: ['computers'],
+      ComputerStatePill: ['state'],
       Why: ['question'], // the disclosure's label
       CardGrid: ['keyOf', 'textOf', 'renderCard'],
       FilterChips: ['filters'],
@@ -463,7 +493,7 @@ const DEFAULT_REGISTRY = {
     // conditional spread (`...(cond ? [a] : [b])`) are alternatives: the longer one is what shows
     menus: { DetailPage: ['menu'], DetailHeader: ['menu'] },
     menuText: ['description', 'disabledReason', 'note'],
-    labelPattern: '^(title|label|name|placeholder|alt|tooltip|href|to|id|key|ref|className|style|icon|value|defaultValue|variant|tone|size|kind|type|mode|header|accent|status|stats|badge|chart|toolbar|actions|action|primary|secondary|pendingSecondary|notice|meta|selected|selectedKey|shortcut|outcome|known|columns|rows|items|options|tabs|steps|sections|emptyState|errorMessage|error|errorText|emptyText|doneText|cancel|placement|legend|code|realm|consequences|sendWhy|list|readOnly|disabled|expanded|maxValue|minValue|returnFocus|closeFocus)$|^(aria-|data-|on[A-Z]|(is|has|can|should)[A-Z])|(Label|Title|Name|Id|Key|Param|Class|Href|Icon|Ref)$',
+    labelPattern: '^(title|label|name|placeholder|alt|tooltip|href|to|id|key|ref|className|style|icon|value|defaultValue|variant|tone|size|kind|type|mode|header|accent|status|stats|badge|chart|toolbar|actions|action|primary|secondary|pendingSecondary|notice|meta|selected|selectedKey|shortcut|outcome|known|columns|rows|items|options|tabs|steps|sections|emptyState|errorMessage|error|errorText|emptyText|doneText|cancel|placement|legend|code|realm|consequences|sendWhy|list|readOnly|disabled|expanded|maxValue|minValue|returnFocus|closeFocus|dirty|lifecycle)$|^(aria-|data-|on[A-Z]|(is|has|can|should)[A-Z])|(Label|Title|Name|Id|Key|Param|Class|Href|Icon|Ref)$',
   },
 };
 
@@ -554,8 +584,11 @@ const isTermFile = (name) => /\.term\.(test\.)?(tsx?|[cm]?jsx?)$/.test(name);
 
 function readTree(srcDir) {
   const out = {};
+  // In name order, as Node lists a folder. Bun lists it as the disk does, in another order in every copy of the tree, and a
+  // component that only an unread chain renders counts in the file the scan meets first: the counts would differ.
+  const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   const walk = (dir, rel) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort(byName)) {
       if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
       // Terminal siblings (X.term.tsx, X.web.term.ts, their tests) are not web anatomy: they have their own gates (the
       // terminal prim contract, scripts/term/contract.ts and graph.ts).
@@ -1125,6 +1158,9 @@ const ownAttr = (ex, op, name) => op.attributes.properties.some((a) => attrName(
  * walk stops and the file fails closed: one layout.slot hit, "too deep to check" (scan, at the end of the file). The budget is set from the
  * walk counts measured on the current pages. */
 const JSX_WALK_BUDGET = 20000;
+/** Array methods whose result holds entries of the receiver as they are (a subset, an order, a copy): a template list prop
+ *  written as `[ ... ].filter(f)` still has its entries measured (explainPass, listProps). */
+const KEEPS_ENTRIES = new Set(['filter', 'slice', 'concat', 'sort', 'toSorted', 'reverse', 'toReversed']);
 /** Nesting bound of one jsxContents walk (conditions, calls, maps); past it the file fails closed like the budget. */
 const JSX_DEPTH = 32;
 let jsxBudget = { left: Infinity, at: null, cut: null };
@@ -1326,9 +1362,10 @@ function isStringish(e) {
  * AddressRow (the DetailHeader slots), 'inline-text' the text list less AddressRow, ErrorDetails and IpInfo (the overlay and
  * banner sentences), 'card-text' a PickCard's lines: text pieces that draw no control,
  * 'card-tag' a PickCard's end: its words ("Opens Programs") or a StatusPill, never a pressable part,
- * 'field-affix' a TextField's prefix or suffix: words ("https://", a unit) or a compact control; all in
+ * 'field-affix' a TextField's prefix or suffix: words ("https://", a unit) or a compact control,
+ * 'foot-reason' why a Drawer's primary waits: 'inline-text' or the ReasonLine that leads to what is missing; all in
  * kit/layouts/anatomy/slots.ts. */
-const TEXT_SLOT_TYPES = ['text', 'cell', 'field', 'attached', 'header-text', 'inline-text', 'card-text', 'card-tag', 'field-affix'];
+const TEXT_SLOT_TYPES = ['text', 'cell', 'field', 'attached', 'header-text', 'inline-text', 'card-text', 'card-tag', 'field-affix', 'foot-reason'];
 
 /** Named character references that render as whitespace; any other named reference (&amp;, &copy;) is visible text. */
 const WHITESPACE_ENTITIES = new Set(['nbsp', 'ensp', 'emsp', 'emsp13', 'emsp14', 'numsp', 'puncsp', 'thinsp', 'hairsp', 'ThinSpace', 'VeryThinSpace', 'ZeroWidthSpace', 'NonBreakingSpace', 'MediumSpace', 'Tab', 'NewLine']);
@@ -5230,8 +5267,26 @@ function scanUncached(files, opts = {}) {
               const list = objectList(ex, 0);
               if (!list) {
                 gap(tgtm, el, `the ${an} list cannot be read`, env.file);
+                // A call given the list (an ordering helper: `tabs={inOrder(arr, 'tabs', [ ... ])}`, `[ ... ].filter(f)`): what it
+                // returns is not proven (the gap above stays), but the entries written into it are still measured, so wrapping a
+                // list in a call never hides the text its entries draw (it once dropped a page's 18 hits for one gap).
+                for (const given of calledWithLists(ex)) readEntries(given);
                 return;
               }
+              readEntries(list);
+              return;
+            }
+            /** the lists of entries a call is given: its arguments, and the receiver of an array method that keeps entries as they
+             *  are (filter, slice, ...; never map, whose entries are new) */
+            function calledWithLists(e) {
+              const u = unparen(e);
+              if (!u || !ts.isCallExpression(u)) return [];
+              const from = [...u.arguments];
+              const callee = u.expression;
+              if (ts.isPropertyAccessExpression(callee) && KEEPS_ENTRIES.has(callee.name.text)) from.push(callee.expression);
+              return from.map((a) => (ts.isSpreadElement(a) ? null : objectList(a, 0))).filter(Boolean);
+            }
+            function readEntries(list) {
               for (const bad of list.bad) gap(tgtm, bad, `a ${an} entry the rule cannot read`, env.file);
               for (const o of list.items) {
                 const tgt = an === 'sections' ? newAcc(env.file, o, undefined, env) : tgtm;

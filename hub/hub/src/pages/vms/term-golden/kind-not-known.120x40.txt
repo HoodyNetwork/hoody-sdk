@@ -9,16 +9,16 @@
  Demo                  │  / Search                   State ▾                       17 VMs  [↻ Refresh]  View options ▾█
  Vault                 │                                                                                              █
                        │    Name                   State ↑                     Memory        CPUs            Disk     █
-On atlas ▾             │      batch                ✗ Failed                     32 GB           8           20 GB    ⋯█
- Programs              │      import-1             ✗ Not created                    —           —               —    ⋯█
- Schedules             │      ghost                ● Needs repair                2 GB           2           20 GB     █
- Scripts               │      build                ● Creating                       —           —               —     █
- Logs                  │      cache                ● Starting                    1 GB           1           20 GB    ⋯█
- Tunnels               │      old-api              ● Stopping                    2 GB           2           20 GB    ⋯█
- Notes                 │      web-1                ● Running                     2 GB           2           20 GB    ⋯█
- AI                    │      stuck                ! Not answering               1 GB           1           20 GB    ⋯█
-▌VMs                   │      db-1                 ● Paused                      4 GB           4          100 GB    ⋯█
-                       │      win11                ● Stopped                     4 GB           2           64 GB    ⋯█
+On atlas ▾             │    batch                  ✗ Failed                     32 GB           8           20 GB    ⋯█
+ Programs              │    import-1               ✗ Not created                    —           —               —    ⋯█
+ Schedules             │    ghost                  ● Needs repair                2 GB           2           20 GB     █
+ Scripts               │    build                  ● Creating                       —           —               —     █
+ Logs                  │    cache                  ● Starting                    1 GB           1           20 GB    ⋯█
+ Tunnels               │    old-api                ● Stopping                    2 GB           2           20 GB    ⋯█
+ Notes                 │    web-1                  ● Running                     2 GB           2           20 GB    ⋯█
+ AI    Waiting for you │    stuck                  ! Not answering               1 GB           1           20 GB    ⋯█
+▌VMs                   │    db-1                   ● Paused                      4 GB           4          100 GB    ⋯█
+                       │    win11                  ● Stopped                     4 GB           2           64 GB    ⋯█
                        │                                                                                              █
                        │  1–10 of 17 ‹ ›                                                                              █
                        │                                                                                              █
@@ -26,9 +26,9 @@ On atlas ▾             │      batch                ✗ Failed               
                        │  VMs need a bare-metal server, with KVM on for the computer.                                 █
 Account                │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Plans & Billing       │                                                                                              █
- Referrals             │  Run VMs on this computer        On                                             [Check again]█
- Keys and tokens       │  Could not check what kind of                                                                █
- API                   │  server this computer is on.                                                                 █
+ Referrals             │  Run VMs on this computer                     On                               [Check again] █
+ Keys and tokens       │  Could not check what kind of server this                                                    █
+ API                   │  computer is on.                                                                             █
  Notifications      26 │                                                                                              ▀
  Account               │
                        │  Room for VMs

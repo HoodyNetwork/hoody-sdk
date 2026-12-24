@@ -103,6 +103,9 @@
   "hidden_other": "Hay {{count}} elementos que no se pueden mostrar aquí.",
   "empty.title": "Esta carpeta está vacía.",
   "empty.hidden": "No se puede mostrar ningún elemento de esta carpeta.",
+  "empty.home": "La carpeta personal está vacía.",
+  "empty.homeStart": "Para empezar, sube archivos o crea una carpeta. Las carpetas del sistema están en la carpeta raíz.",
+  "empty.homeRead": "Aún no hay nada guardado aquí. Las carpetas del sistema están en la carpeta raíz.",
   "action.open": "Abrir",
   "action.up": "Ir a la carpeta superior",
   "action.parent": "Ir a la carpeta superior",
@@ -205,7 +208,7 @@
   "preview.notText": "Este archivo no es de texto, así que aquí no se puede mostrar una vista previa. Descárgalo para verlo.",
   "preview.gone": "Este archivo ya no está.",
   "preview.failed": "No se pudo cargar la vista previa",
-  "preview.failedBody": "La computadora no la envió completa.",
+  "preview.refused": "La configuración de acceso de esta computadora o los permisos del propio archivo no dejan entrar al Hub.",
   "preview.actionOff": "{{action}} no está disponible: {{why}}",
   "preview.viewEditOff": "{{view}} y {{edit}} no están disponibles: {{why}}",
   "preview.ways": "Más formas de abrirlo",
@@ -272,5 +275,6 @@
   "faq.storageUploadWait.a": "Se guardan en esta computadora hasta que llegan al almacenamiento. Los archivos cuya subida se detuvo quedan en Pendientes de subir, en la pestaña Almacenamiento, hasta que los envíes, descargues o descartes. Enviar transfiere cada archivo completo al almacenamiento y sustituye la copia que hay allí, aunque esa copia haya cambiado desde entonces. Los archivos incompletos se quedan en la computadora. Si cierras una carpeta de almacenamiento o quitas el almacenamiento, los archivos que aún no se han subido se conservan en esta computadora.",
   "faq.limits.q": "¿Cuánto puedo subir, copiar o descargar de una vez?",
   "faq.limits.a": "Puedes subir hasta 5000 archivos y 50 GiB de una vez, con un máximo de 10 GiB por archivo. Puedes copiar o mover hasta 100 elementos al otro panel por operación. Al copiar, hasta 5 de esos elementos pueden ser carpetas. Una descarga desde un enlace admite hasta 100 GiB y 12 horas. Cada búsqueda revisa hasta 50 000 elementos. Las carpetas a más de 8 niveles de profundidad aún no se pueden abrir aquí.",
+  "faq.limits.a.terminal": "Puedes subir hasta 5000 archivos y 50 GiB de una vez, con un máximo de 1 GiB por archivo desde una terminal. Puedes copiar o mover hasta 100 elementos al otro panel por operación. Al copiar, hasta 5 de esos elementos pueden ser carpetas. Una descarga desde un enlace admite hasta 100 GiB y 12 horas. Cada búsqueda revisa hasta 50 000 elementos. Las carpetas a más de 8 niveles de profundidad aún no se pueden abrir aquí.",
   "bar.notListed": "Esta carpeta no figura en la lista, así que no se le puede agregar nada desde aquí."
 }

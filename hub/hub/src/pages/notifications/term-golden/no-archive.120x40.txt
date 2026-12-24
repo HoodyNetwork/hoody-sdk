@@ -1,11 +1,11 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications                                                                   Mark all read
+ Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
  Files                 │   Inbox 2   Notices   Get notified
  Bots                  │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
  Domains               │  / Search                   Filters ▾
- Board                 │  2 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ Board                 │  2 notices  [Show oldest first]  [Mark all read (2)]  [↻ Refresh]  View options ▾
  Demo                  │
  Vault                 │  ▌• Computer failed                                          14 minutes ago [Open Computers] ⋯
                        │     ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try restarting it from
@@ -16,7 +16,7 @@ On atlas ▾             │     Computers in the Hub.
  Logs                  │     running.
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

@@ -11,13 +11,13 @@
                        │  / win11                    State ▾                   1 of 17 VMs  [↻ Refresh]  View options ▾
 On atlas ▾             │
  Programs              │    Name                    State ↑                     Memory        CPUs            Disk
- Schedules             │  ▌   win11                 ● Stopped                     4 GB           2           64 GB    ⋯
+ Schedules             │  ▌ win11                   ● Stopped                     4 GB           2           64 GB    ⋯
  Scripts               │
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Tunnels               │  VMs need a bare-metal server, with KVM on for the computer.
  Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │
-▌VMs                   │  Run VMs on this computer        [■ on ]
+ AI    Waiting for you │
+▌VMs                   │  Run VMs on this computer                                                             [■ on ]
                        │  KVM is on for this computer.
                        │
                        │

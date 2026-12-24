@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  │ Usage ▾
  Usage
  Daily counts start again at Oct 24, 2026, 12:00 AM.
  ── Sending today ────────────────────────────────────────────────────────────█
  Emails sent today                                        12 of 100 ██░░░░░░░░█
- ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
-                                                                              ▀
- Sent today per mailbox
- ada@hoody.email                                           4 of 250 █░░░░░░░░░
- ─────────────────────────────────────────────────────────────────────────────
- work@ada.hoody.email                                      4 of 250 █░░░░░░░░░
- ─────────────────────────────────────────────────────────────────────────────
+                                                                              █
+ Sent today per mailbox                                                       █
+ ada@hoody.email                                           4 of 250 █░░░░░░░░░█
+ work@ada.hoody.email                                      4 of 250 █░░░░░░░░░█
  orders@hoodymail.test                                     4 of 250 █░░░░░░░░░
- ─────────────────────────────────────────────────────────────────────────────
 
  Your daily limit grows to 500 as long as your mail isn't bounced or reported
  as spam.
  ── Storage ──────────────────────────────────────────────────────────────────
- Account storage                                                   up to 10 GB
- ─────────────────────────────────────────────────────────────────────────────
+ Account storage     up to 10 GB
  Fast-reading space                                500 MB of 500 MB ██████████
+
+
+ Storage per mailbox
+ ada@hoody.email                                     174 MB of 2 GB █░░░░░░░░░
+ work@ada.hoody.email                                    ● Almost at the limit
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

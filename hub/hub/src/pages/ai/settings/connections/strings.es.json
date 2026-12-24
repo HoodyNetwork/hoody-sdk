@@ -4,7 +4,7 @@
   "place": "Cuentas de",
   "place.realm": "Este reino",
   "place.global": "Global",
-  "place.globalOff": "El acceso compartido no abarca Global.",
+  "place.globalOff": "Esta sesión no puede acceder a Global.",
   "place.globalOk": "Global se usa para carpetas fuera de un reino.",
   "place.globalNote": "Cuentas para carpetas fuera de un reino.",
   "place.inRealm": "este reino",

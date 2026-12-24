@@ -1,5 +1,6 @@
 // `@term/prim`: the page-facing barrel src/term/prim/page.ts. The alias is exact (no
-// `@term/prim/<x>`); the barrel holds layout and text primitives only; no page reaches prim by relative path. The lint
+// `@term/prim/<x>`); the barrel holds layout and text primitives, and `registerList` (what a page's own list answers, for
+// the `?` sheet), and nothing else; no page reaches prim by relative path. The lint
 // half (allowed only in a page's .term files, deep paths and relative paths refused) is in
 // src/app/conformance.pageboundaries.test.ts (vitest: ESLint's plugins read DOM globals the term fence traps).
 import { expect, test } from 'bun:test';
@@ -16,9 +17,9 @@ test('the alias is exact: @term/prim resolves to page.ts, @term/prim/<x> does no
   for (const spec of ['@term/prim/Box', '@term/prim/page', '@term/prim/focus']) expect([spec, r.resolve(spec, from).kind]).not.toEqual([spec, 'file']);
 });
 
-test('page.ts exports layout and text primitives only (no engine, focus, semantics, overlay or table plumbing)', async () => {
+test('page.ts exports layout and text primitives and a list\'s report of its keys only (no engine, focus, semantics, overlay or table plumbing)', async () => {
   const names = Object.keys(await import('../../src/term/prim/page')).sort();
-  expect(names).toEqual(['Box', 'Br', 'FieldSwatch', 'OneLine', 'REALM_HEX', 'Spacer', 'Text', 'cellWidth', 'clipCells', 'dataColourAtTier', 'padCells', 'realmHex', 'useBoxSize', 'useInText', 'widestCells']);
+  expect(names).toEqual(['Box', 'Br', 'FieldSwatch', 'OneLine', 'REALM_HEX', 'Spacer', 'Text', 'cellWidth', 'clipCells', 'dataColourAtTier', 'padCells', 'realmHex', 'registerList', 'useBoxSize', 'useInText', 'widestCells']);
   const src = fs.readFileSync(path.join(HUB, 'src/term/prim/page.ts'), 'utf8');
   expect(src).not.toMatch(/from '\.\/(otui|focus|semantics|Overlay|engine|Table(Clip|Mark|Check)|ListWindow)'/);
 });

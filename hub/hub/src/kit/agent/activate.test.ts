@@ -67,15 +67,16 @@ describe('the activated source', () => {
     expect(h.ops.send).not.toHaveBeenCalled();
     expect(h.src.can('send')).toMatchObject({ ok: false, reason: 'prerequisites', missing: [p] });
   });
-  it('a Strict chat needs a HELD lease: notNeeded, missing and elsewhere all refuse', async () => {
+  it('a decision in a Strict chat needs a HELD lease: notNeeded, missing and elsewhere all refuse', async () => {
+    const g = gate();
+    const facts = { approval: 'always' as const, state: 'running' as const, turn: true, gate: 'confirm' as const };
     for (const approver of ['notNeeded', 'missing', 'elsewhere'] as const) {
-      const h = host({ facts: { approval: 'always' }, ready: { approver } });
-      const o = await h.src.send(SEND);
-      expect(o.k, approver).toBe('refused');
-      expect(h.ops.send, approver).not.toHaveBeenCalled();
+      const h = host({ facts, gates: [g], ready: { approver } });
+      expect((await h.src.decide(g.ref, { choice: 'once' })).k, approver).toBe('refused');
+      expect(h.ops.decide, approver).not.toHaveBeenCalled();
     }
-    const ok = host({ facts: { approval: 'always' }, ready: { approver: 'held' } });
-    expect(await ok.src.send(SEND)).toEqual({ k: 'done' });
+    const ok = host({ facts, gates: [g], ready: { approver: 'held' } });
+    expect(await ok.src.decide(g.ref, { choice: 'once' })).toEqual({ k: 'done' });
   });
   it('stop, decide, answer and check are refused the same way, and called when allowed', async () => {
     const g = gate();
@@ -96,11 +97,12 @@ describe('the activated source', () => {
     expect(q.ops.answer).toHaveBeenCalledWith(g.ref, 'a');
   });
   it('is checked again when the action is taken: a lease that lapsed after the button was drawn refuses', async () => {
-    const h = host({ facts: { approval: 'always' }, ready: { approver: 'held' } });
-    expect(h.src.can('send').ok).toBe(true);
+    const g = gate();
+    const h = host({ facts: { approval: 'always', state: 'running', turn: true, gate: 'confirm' }, gates: [g], ready: { approver: 'held' } });
+    expect(h.src.can('decide', g.ref).ok).toBe(true);
     h.setReady({ approver: 'elsewhere' });
-    expect(await h.src.send(SEND)).toMatchObject({ k: 'refused', code: 'approver_elsewhere' });
-    expect(h.ops.send).not.toHaveBeenCalled();
+    expect(await h.src.decide(g.ref, { choice: 'once' })).toMatchObject({ k: 'refused', code: 'approver_elsewhere' });
+    expect(h.ops.decide).not.toHaveBeenCalled();
   });
   it('a message while a turn runs goes through the follow-up rule; images need their own rule', async () => {
     const run = host({ facts: { state: 'running', turn: true } });
@@ -238,10 +240,11 @@ describe('the approver fact comes from the lease state', () => {
     expect(approverFactOf(true, { phase: 'elsewhere' })).toBe('elsewhere');
     for (const phase of ['none', 'expired', 'acquiring', 'failing', 'gone'] as const) expect(approverFactOf(true, { phase })).toBe('missing');
   });
-  it('end to end: a Strict chat sends only with a held lease', async () => {
-    for (const [phase, sends] of [['held', true], ['elsewhere', false], ['expired', false], ['acquiring', false]] as const) {
-      const h = host({ facts: { approval: 'always' }, ready: { approver: approverFactOf(true, { phase }) } });
-      expect((await h.src.send(SEND)).k, phase).toBe(sends ? 'done' : 'refused');
+  it('end to end: a Strict chat decides only with a held lease', async () => {
+    const g = gate();
+    for (const [phase, decides] of [['held', true], ['elsewhere', false], ['expired', false], ['acquiring', false]] as const) {
+      const h = host({ facts: { approval: 'always', state: 'running', turn: true, gate: 'confirm' }, gates: [g], ready: { approver: approverFactOf(true, { phase }) } });
+      expect((await h.src.decide(g.ref, { choice: 'once' })).k, phase).toBe(decides ? 'done' : 'refused');
     }
   });
 });

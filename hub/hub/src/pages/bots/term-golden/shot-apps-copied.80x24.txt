@@ -1,0 +1,24 @@
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+   Chat app sections                                                 Setup ▾  █
+                                                                              █
+                                                                              █
+   ! This computer is a copy, so this chat app is paused      [Turn on here]  █
+     here. Turn it off on the original computer first, then                   █
+     turn it on here.                                                         █
+                                                                              █
+   ┌───────────────────────────────────────────────────────────────────────┐  █
+   │ GET IT WORKING                                            4 OF 5 DONE │  ▀
+   │ It is paused: it belongs to the original computer.                    │
+   │ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━━━━ ━━━━━━━━━━━━━ │
+   └───────────────────────────────────────────────────────────────────────┘
+
+    ✓  Connect the app                                                Paused
+    ✓  Become its owner                                                  Ana
+   ┌───────────────────────────────────────────────────────────────────────┐
+   │  Optional   Privacy on                                                │
+   │ Let it read groups                                                    │
+   │ In groups it sees only commands and replies.                          │
+   │                                                                       │

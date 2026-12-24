@@ -1,22 +1,22 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- Autostart                       [■ on ]
- Starts with its server: the
- computer starts by itself
-┌─ Access ─────────────────────────────┐
+
+ RAM disk                                                             [■ on ]
+ /ramdisk is fast storage in memory. A restart of its server empties
+ it.
+
+ Autostart                                                            [■ on ]
+┌─ Access ─────────────────────────────┐arts by itself whenever its
 │ Couldn't check                       │
-│ We couldn't check who can reach      │
-│ atlas just now. Open the page again  │
-│ to try again.                        │
-│ How access works                     │                                      █
-│ [View access rules]                  │                                      ▀
+│ We couldn't check who can reach      │                                      █
+│ atlas just now. Open the page again  │                              [□ off] █
+│ to try again.                        │machines. It changes only             █
+│ How access works                     │                                      ▀
+│ [View access rules]                  │
 │ [Learn more ⇗]                       │
 └──────────────────────────────────────┘──────────────────────────────────────
  [Access of atlas: Couldn't check] Who can open its programs       Permissions

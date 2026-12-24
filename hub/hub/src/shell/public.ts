@@ -10,6 +10,7 @@ export { usePageVisible, usePageLink, useServedPageLink, followPageLink, type Pa
 export { HeldFromLink, type HeldFromLinkProps } from './HeldFromLink';
 export { usePageShortcuts, type PageShortcut } from './pageShortcuts';
 export { ComputerRequired, type ComputerRequiredProps } from './ComputerRequired';
+export { LinkedComputerPage, PickLinked, useLinkedComputer, usePickRow } from './LinkedComputer';
 export { useChromeHidden, type ChromeHiddenOptions } from './chrome';
 export { useKeepPage, usePageShown } from './pageHost';
 export { openCommandPalette, openShortcutsSheet } from './shortcutsOpen';

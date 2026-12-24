@@ -6,27 +6,27 @@
  Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
 ▌Domains               │  ────────────────────────────────────────────────━━━━━━━━━━───────────────────────────────────
  Board                 │  ── Transfer · granite-labs.net ──────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  Transfer lock
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │  Transfer lock                   ● Managed by Hoody
- Schedules             │  Hoody keeps this domain locked
- Scripts               │  and unlocks it for you when
- Logs                  │  you move it away.
- Tunnels               │
+ Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │  Transfer lock                                ● Managed by Hoody
+On atlas ▾             │  Hoody keeps this domain locked and unlocks
+ Programs              │  it for you when you move it away.
+ Schedules             │
+ Scripts               │
+ Logs                  │  Move to another provider                                         [Request your transfer code]
+ Tunnels               │  Hoody charges nothing for leaving.
  Notes                 │
- AI                    │  Move to another provider                                         [Request your transfer code]
- VMs                   │  Hoody charges nothing for leaving.
-                       │
-                       │  Your last request               Couldn't be completed. You can ask again, or contact Support.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │   1  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ AI    Waiting for you │  Your last request  Couldn't be completed. You can ask again, or contact Support.
+ VMs                   │   1  ┌───────────────────────────────────────────────────────────────────────────────────────┐
                        │      │ Request the transfer code                                                             │
                        │      │ Request it above.                                                                     │
-Account                │      └───────────────────────────────────────────────────────────────────────────────────────┘
- Plans & Billing       │   2  Owner's email
- Referrals             │   3  Start the transfer at your new provider
+                       │      └───────────────────────────────────────────────────────────────────────────────────────┘
+                       │   2  Owner's email
+                       │   3  Start the transfer at your new provider
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │

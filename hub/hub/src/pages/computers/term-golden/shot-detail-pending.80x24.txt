@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
- cedar  ● Stopped                                  [▷ Start] [Make current] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
+ cedar  ● Stopped                       [▷ Start] [Switch to this computer] [⋯]
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 4 months ago
  ! A start, stop or restart of cedar may already [Check again]  [Stop tracking]
    have gone through. Check the state before
    trying again.
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐▀
- │ Status and usage                                                          │
- │ [□ off] Show usage                                                        │
- │ ·State Stopped                                                            │
- │ CPU 2 dedicated cores                                                     │
- │ Memory 4 GB                                                               │
- │ Disk 200 GB                                                               │
- │ Turn on Show usage to read CPU, memory and disk.                          │
- │ SSH address  cedar.ssh.cloud.example  ⧉ copy                              │
- │ CPU and memory are shared with the other computers on Swift Otter; none   │
- │ is reserved for this one. Disk space comes from the same server, and a    │
+ ── Open on cedar ────────────────────────────────────────────────────────────█
+   Terminal   Desktop   Files   Browser                                       █
+   Agent   Website   SSH: Connect ›
+
+ ── Status and usage ──────────────────────────────────── [□ off] Show usage ─
+   CPU          2 dedicated cores
+   Memory       4 GB
+   Disk         200 GB
+   SSH command  ssh cedar.ssh.cloud.example [copy]
+   SSH key      Set [Manage key]
+   Turn on Show usage to read CPU, memory and disk.
+   Your computers on this server share its cores, memory and disk.
+
+ ── On cedar ─────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

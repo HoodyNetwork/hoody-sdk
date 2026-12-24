@@ -1,24 +1,24 @@
  Bright Lynx                                                          [× Close]
  Denver · Shared hardware
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ THIS SE┌──────────────────────────────────────────────────────────┐       │█
- │ Room fo│ Rename server                                      Esc × │       │█
- └────────│ ──────────────────────────────────────────────────────── │───────┘█
-          │ Use up to 48 characters. Changing the name leaves      █ │        █
- ── About │ addresses and connections unchanged.                   █ │────────█
- [Rename] │                                                        █ │        █
- Technical│ ✗ This didn't go through                               █ │c ⧉ copy█
- ─────────│ You already use that name for another server. Choose a █ │────────
- Server ID│ different name.                                        █ │2…abbc ⧉
- ─────────│                                                        █ │────────
- Plan     │ Details                                                █ │    Paid
- ─────────│                                                        █ │────────
- Place    │ Current name                                Bright Lynx█ │S Denver
- ─────────│ ───────────────────────────────────────────────────────▀ │────────
- Kind     │                                                          │hardware
- ─────────│ Display name                                             │────────
- Allowed t│                                                          │      No
- ─────────│                                    [Cancel]   Save name  │────────
-          └──────────────────────────────────────────────────────────┘
- ── Plan limits ──────────────────────────────────────────────────────────────
+ This server                                                                  █
+ Room for ┌──────────────────────────────────────────────────────────┐        █
+          │ Rename server                                      Esc × │        █
+ ── Comput│ ──────────────────────────────────────────────────────── │────────█
+ █████████│ Use up to 48 characters. Changing the name leaves      █ │░ 1 of 8█
+ █ design │ addresses and connections unchanged.                   █ │        █
+          │                                                        █ │        █
+ ── About │ ✗ This didn't go through                               █ │────────█
+ [Rename] │ You already use that name for another server. Choose a █ │        █
+ Technical│ different name.                                        █ │c [copy]█
+ Server ID│                                                        █ │        ▀
+ Plan     │ Details                                                █ │
+ Place    │                                                        █ │
+ Kind     │ Current name  Bright Lynx                              █ │
+ Allowed t│                                                        █ │
+          │ Display name                                             │
+ ── Plan l│ │ Denver Lab                                             │────────
+ What the │ ↓ PgDn                                                   │
+ vCPU    6│                                    [Cancel]   Save name  │
+ Memory  1└──────────────────────────────────────────────────────────┘
+ Disk    80 GB

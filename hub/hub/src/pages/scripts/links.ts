@@ -1,5 +1,5 @@
 // Public hrefs of the scripts page: the only file other pages may import from this folder.
-import { EXEC_DEFAULT } from '@core';
+import { EXEC_DEFAULT, handleOfSel, namesOneComputer } from '@core';
 import { aliasesFor, excluded, execOf, friendlyName, fromHandoff, inFolder, isScript, itemId, routeWords } from './logic';
 import { describeFile } from './routePattern';
 
@@ -7,13 +7,14 @@ export const links = {
   list: '/scripts',
   new: '/scripts/new',
   item: (id: string) => `/scripts?sel=${encodeURIComponent(id)}`,
-  /** One script selected on the page: `handle` is its computer's (core computerHandle), `rootRel` its root-relative path;
+  /** One script selected on the page: `handle` is its computer's (core computerSel: the link then carries `computer=`, and the page shows
+   *  that computer first; a computerHandle selects on the computer shown), `rootRel` its root-relative path;
    *  a folder other than 1 adds ?exec=. null when it could not select a script: no handle, or a path the page does not list as a
    *  script (outside a folder, not .ts/.js, or under a reserved folder: the same filter as scriptRows). */
   script: (handle: string, rootRel: string): string | null => {
     const n = execOf(rootRel);
     if (!handle || n === null || inFolder(rootRel) === null || !isScript(rootRel) || excluded(rootRel)) return null;
-    return `/scripts?sel=${encodeURIComponent(itemId(handle, rootRel))}${n !== EXEC_DEFAULT ? `&exec=${n}` : ''}`;
+    return `/scripts?sel=${encodeURIComponent(itemId(handleOfSel(handle), rootRel))}${n !== EXEC_DEFAULT ? `&exec=${n}` : ''}${namesOneComputer(handle) ? `&computer=${encodeURIComponent(handle)}` : ''}`;
   },
 } as const;
 
@@ -32,6 +33,14 @@ export function routeName(rootRel: string): string | null {
 export function handoffName(script: string): string {
   const rootRel = fromHandoff(script);
   return (rootRel !== null ? routeName(rootRel) : null) ?? script;
+}
+
+/** The one path a script of folder 1 answers on (`default/1/api/hello.ts` → `/api/hello`), from its root-relative path; null for a
+ *  dynamic script (it has no one path), a file exec does not serve, or another folder. */
+export function staticPath(rootRel: string): string | null {
+  if (execOf(rootRel) !== EXEC_DEFAULT || !isScript(rootRel) || excluded(rootRel)) return null;
+  const info = describeFile(inFolder(rootRel));
+  return info?.kind === 'static' ? info.pattern : null;
 }
 
 /** How Exec picks among the scripts a path matches: a plain address first, then a parameter, then a catch-all. */

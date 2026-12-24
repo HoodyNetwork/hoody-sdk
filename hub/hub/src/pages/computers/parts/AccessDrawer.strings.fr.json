@@ -287,7 +287,7 @@
   "acc.p.secretCloseGo": "Fermer",
   "perm.project.title": "Projet",
   "perm.project.lede": "Le projet détermine qui peut gérer {{name}} : le démarrer, l’arrêter, ouvrir ses fichiers et modifier ces règles.",
-  "perm.project.open": "Projets",
+  "perm.project.open": "Ouvrir le projet",
   "perm.project.name": "Projet",
   "perm.project.owner": "Propriétaire",
   "perm.project.owner.you": "Vous",

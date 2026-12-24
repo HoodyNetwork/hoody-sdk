@@ -40,7 +40,7 @@
   "read.access": "Der Hub darf das nicht lesen. Bitte die Person, der der Computer gehört, um Zugriff.",
   "read.group.access_one": "{{count}} Computer erlaubt dem Hub keinen Lesezugriff.",
   "read.group.access_other": "{{count}} Computer erlauben dem Hub keinen Lesezugriff.",
-  "read.permission": "Diesem freigegebenen Link fehlt die Berechtigung. Bitte die Person, der der Link gehört, um Zugriff.",
+  "read.permission": "Der Zugriffsschlüssel dieser Anmeldung lässt das nicht zu. Bitte die Person, von der du den Schlüssel hast, um Zugriff. Wenn es dein eigener Schlüssel ist, melde dich stattdessen mit deinem Konto an.",
   "read.group.permission_one": "{{count}} Computer braucht eine andere Berechtigung.",
   "read.group.permission_other": "{{count}} Computer brauchen eine andere Berechtigung.",
   "read.paused": "Der Hoody-Dienst ist pausiert.",

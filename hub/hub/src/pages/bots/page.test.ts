@@ -327,14 +327,14 @@ describe('new Bot', () => {
     await renderPage(page, { state: 'zoneFromLink', path: '/bots?drawer=new' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
     await userEvent.click(within(dialog).getByRole('switch', { name: strings['newBot.link'] }));
-    expect(await within(dialog).findByText('https://quiet-amber-heron-bot.hoody.bot')).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['newbot.linkWill'].replace('{{address}}', 'quiet-amber-heron-bot.hoody.bot'))).toBeInTheDocument();
   });
 
   it('takes the domain from whatever link exists, not from one the page knows', async () => {
     await renderPage(page, { state: 'zoneOtherDomain', path: '/bots?drawer=new' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
     await userEvent.click(within(dialog).getByRole('switch', { name: strings['newBot.link'] }));
-    expect(await within(dialog).findByText('https://quiet-amber-heron-bot.pals.example.test')).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['newbot.linkWill'].replace('{{address}}', 'quiet-amber-heron-bot.pals.example.test'))).toBeInTheDocument();
   });
 
   it('says a refused model was refused, with where to pick another', async () => {

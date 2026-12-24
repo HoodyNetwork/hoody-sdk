@@ -2,7 +2,7 @@
 // is complete only when it fit one page (one read). A list read in several pages is never complete (offset pages read at different
 // moments can skip a computer while totals and counts match): it is unproven. A computer missing while pages load, after a failed
 // or unreadable page, past the cap, or from a list read in several pages is unknown, never gone.
-import { QueryClient, QueryClientProvider, dehydrate, hydrate } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, dehydrate, hydrate, onlineManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -64,6 +64,37 @@ describe('useComputersAll: every page; complete only for one page', () => {
     expect(q.result.current).toMatchObject({ more: true, complete: false, unproven: false });
     await waitFor(() => expect(q.result.current.unproven).toBe(true));
     expect(q.result.current).toMatchObject({ more: false, complete: false });
+  });
+
+  it('listed holds the computers of the answers that stand: not while a page is read again, nor after that failed', async () => {
+    let down = false;
+    listOf(40, { answer: () => (down ? { status: 500, body: { error: { code: 'SERVER_ERROR' } }, delayMs: 100 } : undefined) });
+    const q = all();
+    await waitFor(() => expect(q.result.current.complete).toBe(true));
+    expect(q.result.current.listed.size).toBe(40);
+    down = true;
+    act(() => q.result.current.retry());
+    await waitFor(() => expect(q.result.current.refreshing).toBe(true));
+    expect(q.result.current.listed.size).toBe(0);
+    await waitFor(() => expect(q.result.current).toMatchObject({ failed: true, refreshing: false }), { timeout: 15_000 });
+    expect(q.result.current.rows?.length, 'the rows still show').toBe(40);
+    expect(q.result.current.listed.size).toBe(0);
+  }, 20_000);
+
+  it('listed leaves out a later page while the first page is read again: the first may end the list before it', async () => {
+    let short = false;
+    const p1 = () => ({ body: { data: { computers: rowsOf(0, 100), pagination: { total: 100, page: 1, limit: 100, totalPages: 1 } } }, delayMs: 300 });
+    listOf(150, { answer: (page) => (short && page === 1 ? p1() : undefined) });
+    const q = all();
+    await waitFor(() => expect(q.result.current.unproven).toBe(true));
+    expect(q.result.current.listed.has(id(120))).toBe(true);
+    short = true;
+    act(() => { void queryClient.refetchQueries({ queryKey: computersPage.key(undefined, snapshot()), exact: true }); });
+    await waitFor(() => expect(q.result.current.refreshing).toBe(true));
+    expect(q.result.current.listed.size).toBe(0);
+    await waitFor(() => expect(q.result.current.complete).toBe(true));
+    expect(q.result.current.listed.size).toBe(100);
+    expect(q.result.current.listed.has(id(120))).toBe(false);
   });
 
   it('no pagination: a full page is followed by the next; a short page ends the list', async () => {
@@ -247,6 +278,48 @@ describe('useComputersAll: unreadable rows and refreshes', () => {
       expect(asked.sort()).toEqual([1, 2, 3]);
     });
   }
+
+  it('the computers beside an unreadable row are doubtful: never among the rows, gone once the page reads well', async () => {
+    let bad = true;
+    listOf(3, { answer: () => (bad ? { body: { data: { computers: [null, ...rowsOf(0, 3)] } } } : undefined) });
+    const q = all();
+    await waitFor(() => expect(q.result.current.failed).toBe(true));
+    expect(q.result.current.rows).toBeNull();
+    expect(q.result.current.doubtful.map((r) => r.id)).toEqual([id(0), id(1), id(2)]);
+    bad = false;
+    act(() => q.result.current.retry());
+    await waitFor(() => expect(q.result.current.complete).toBe(true));
+    expect(q.result.current.doubtful).toEqual([]);
+  });
+
+  it('refreshing is about the pages the list needs: a list that shrank to one page is settled while its old page 2 is still out', async () => {
+    let small = false;
+    listOf(0, { answer: (page) => {
+      const total = small ? 40 : 150, from = (page - 1) * 100;
+      return { body: { data: { computers: rowsOf(from, Math.max(0, Math.min(100, total - from))), pagination: { total, page, limit: 100, totalPages: Math.ceil(total / 100) } } }, ...(small && page === 2 ? { delayMs: 600_000 } : {}) };
+    } });
+    const q = all();
+    await waitFor(() => expect(q.result.current.unproven).toBe(true));
+    small = true;
+    act(() => q.result.current.retry());
+    await waitFor(() => expect(q.result.current.complete).toBe(true));
+    expect(queryClient.isFetching(), 'the old page 2 is still out').toBe(1);
+    expect(q.result.current.refreshing).toBe(false);
+  });
+
+  it('a refresh held back offline is refreshing and paused; it answers once back online', async () => {
+    listOf(40);
+    const q = all();
+    await waitFor(() => expect(q.result.current.complete).toBe(true));
+    expect(q.result.current).toMatchObject({ refreshing: false, paused: false });
+    onlineManager.setOnline(false);
+    try {
+      act(() => q.result.current.retry());
+      await waitFor(() => expect(q.result.current).toMatchObject({ refreshing: true, paused: true }));
+      act(() => { onlineManager.setOnline(true); });
+      await waitFor(() => expect(q.result.current).toMatchObject({ refreshing: false, paused: false, complete: true }));
+    } finally { onlineManager.setOnline(true); }
+  });
 
   it('a valid shorter list after a longer one replaces it (kept rows are only for unreadable answers)', async () => {
     let total = 250;

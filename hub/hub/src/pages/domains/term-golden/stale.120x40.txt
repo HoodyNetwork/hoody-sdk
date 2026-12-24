@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │    @ (the domain itself)    MX          10 mx1.example.net                  1 hour           ⋯
  Tunnels               │    @ (the domain itself)    MX          20 mx2.example.net                  1 hour           ⋯
  Notes                 │    @ (the domain itself)    TXT         v=spf1 include:example.net -all     1 hour           ⋯
- AI                    │    api                      A           192.0.2.10                          1 hour           ⋯
+ AI    Waiting for you │    api                      A           192.0.2.10                          1 hour           ⋯
  VMs                   │    api                      AAAA        2001:db8::10                        1 hour           ⋯
                        │    www                      CNAME       p-7f3c2a.example.net                1 hour           ⋯
                        │    Added by Point · locked

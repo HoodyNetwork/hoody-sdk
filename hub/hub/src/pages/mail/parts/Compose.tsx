@@ -6,12 +6,12 @@
 // One press sends once with its own key; an answer that never came is held: Check again reads the send by that key,
 // and Send again (same key) can never send twice. Files are staged on the mailbox they will go from: a change of
 // mailbox deletes them and says so beside Attach files (attach them again), and closing without sending deletes them.
-import { uploadApi } from '@core';
+import { hostEnv, uploadApi } from '@core';
 import {
   AddressListField, Band, Button, Disclosure, Drawer, Facts, FileButton, FormSection, InfoTip, ItemList, Outcome, PageLinkTo, Row, Select, Stack, SettingSwitch, TextField, formatBytes,
-  formatDateTime, isMailAddress, showErrorToast, showToast, useDrawerParam, useStrings, type ItemProps, type Translate,
+  formatDateTime, isMailAddress, showToast, useContainerNarrow, useDrawerParam, useSearchParam, useStrings, type ItemProps, type Translate,
 } from '@kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SEND_FAILED, source, useAllPages, useWrite, type ForwardVars, type ReplyVars, type SendVars, type WriteResult } from '../data';
 import {
   blockedKey, capScope, capStillHit, catchAllArrival, composeMailbox, encodedSize, forwardSubject, newKey, outsideHoody, plainAddress, replyRecipients, replySubject, sendingMode, sendUnknown, unsubscribeLocked, type Address, type AiFilter, type Domain, type FromVerdict, type MessageDetail, type Send,
@@ -56,26 +56,178 @@ const blockedWords = (t: Translate<typeof strings>, by: ReturnType<typeof blocke
   : by === 'policy' ? t('compose.blocked.policy')
   : t('compose.blocked.other');
 
-/** The compose drawer and the held-send bands. `onMail`: the mail screen, whose new=1 is Compose (other screens use new= for their own drawers). */
-export function ComposeHost({ onMail }: { onMail: boolean }) {
-  const [isNew, , closeNew] = useDrawerParam('new');
-  const [reply, , closeReply] = useDrawerParam('reply');
-  const [fwd, , closeFwd] = useDrawerParam('fwd');
+/** A reply or forward that went: what the reader shows as the conversation's last email until the conversation's own
+ *  read has it (the same send id). */
+export interface SentReply {
+  readonly mode: 'reply' | 'forward';
+  /** The email it answers (`<mailbox>/<message>`). */
+  readonly target: string;
+  readonly sendId: string | null;
+  readonly state: SendState | null;
+  readonly to: readonly string[];
+  readonly text: string;
+  /** How many files went with it. */
+  readonly files: number;
+  readonly at: number;
+}
+
+/** The page's three sends and the draft on screen, shared by the compose drawer and the reader's inline reply, so a
+ *  send that may have gone through keeps one band and one check wherever its draft was written. */
+interface ComposeWrites {
+  readonly send: SendWrite<SendVars>;
+  readonly rep: SendWrite<ReplyVars>;
+  readonly fw: SendWrite<ForwardVars>;
+  /** The draft on screen: a check of that draft is said by its form, any other by the page. */
+  readonly openDraft: { current: string | null };
+  /** Which form is on screen now (its mode), or null: the page's held band stands aside only for a form that shows. */
+  readonly shown: 'new' | 'reply' | 'forward' | null;
+  readonly setShown: (mode: 'new' | 'reply' | 'forward' | null) => void;
+  /** The conversation the reader shows (each email's `<mailbox>/<message>`) and the open one, or null while none is. */
+  readonly convo: ReaderConvo | null;
+  readonly setConvo: (c: ReaderConvo | null) => void;
+  /** The last reply or forward target written inline: once its email is no longer the open one, its form is closed. */
+  readonly lastInline: { current: string | null };
+  /** Replies and forwards that went from the reader, newest last, until the conversation's read has them. */
+  readonly sent: readonly SentReply[];
+  readonly addSent: (s: SentReply) => void;
+  /** The sends (Reader `sendMark`) the reader has brought into view once: never again, on any later visit. */
+  readonly revealed: Set<string>;
+  /** When the reader first saw each send (Reader `sendMark`) as sent: its "Sent" is said for a moment from then, once
+   *  per page visit, not again each time its card mounts. */
+  readonly wentSeen: Map<string, number>;
+}
+const ComposeWritesContext = createContext<ComposeWrites | null>(null);
+// A provider by name: the page's static checks follow its children as the page's own.
+const ComposeWritesProvider = ComposeWritesContext.Provider;
+
+/** The search values whose change leaves an inline form (another conversation, another email of it). */
+const INLINE_GUARD = ['sel', 'm'] as const;
+
+/** The reader's conversation, as ComposeHost needs it to place a reply. */
+export interface ReaderConvo {
+  readonly keys: ReadonlySet<string>;
+  readonly active: string;
+}
+
+/** Holds the page's sends for the compose drawer and the reader's inline reply (view.tsx wraps the whole page in it). */
+export function ComposeScope({ children }: { children: ReactNode }) {
   const send = useWrite<SendVars, SendAnswer | null>('send');
   const rep = useWrite<ReplyVars, SendAnswer | null>('reply');
   const fw = useWrite<ForwardVars, SendAnswer | null>('forward');
-  const mode = !onMail ? null : reply ? 'reply' : fwd ? 'forward' : isNew === '1' ? 'new' : null;
-  const close = () => (reply ? closeReply() : fwd ? closeFwd() : closeNew());
-  // The open drawer's draft: a check of that draft is said by the drawer, any other by the page.
   const openDraft = useRef<string | null>(null);
+  const lastInline = useRef<string | null>(null);
+  const revealed = useRef(new Set<string>()).current;
+  const wentSeen = useRef(new Map<string, number>()).current;
+  const [shown, setShown] = useState<'new' | 'reply' | 'forward' | null>(null);
+  const [convo, setConvo] = useState<ReaderConvo | null>(null);
+  const [sent, setSent] = useState<readonly SentReply[]>([]);
+  const value = useMemo<ComposeWrites>(() => ({
+    send, rep, fw, openDraft, shown, setShown, convo, setConvo, lastInline, sent, revealed, wentSeen,
+    // The page keeps the last few: a long session never piles them up.
+    addSent: (x: SentReply) => setSent((list) => [...list, x].slice(-20)),
+  }), [send, rep, fw, shown, convo, sent, revealed, wentSeen]);
+  return <ComposeWritesProvider value={value}>{children}</ComposeWritesProvider>;
+}
+
+/** The page's sends and the reader's sent replies (null outside ComposeScope). */
+export function useComposeWrites(): ComposeWrites | null {
+  return useContext(ComposeWritesContext);
+}
+
+/** Whether a reply or forward is written in the reader, under its conversation (a browser page with an email open on
+ *  the mail screen), rather than in the side drawer (no email open: a link to `?reply=` alone; the terminal). */
+export function replyInline(onMail: boolean, sel: string | undefined): boolean {
+  return onMail && sel !== undefined && hostEnv().browserPage === true;
+}
+
+/** The email a `?reply=` / `?fwd=` value answers, as `<mailbox>/<message>` (a Reply all adds `/all`). */
+export function answeredKey(target: string | undefined): string | null {
+  if (!target) return null;
+  const parts = target.split('/');
+  return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : null;
+}
+
+/** The compose drawer and the held-send bands. `onMail`: the mail screen, whose new=1 is Compose (other screens use new= for their own drawers). */
+export function ComposeHost({ onMail }: { onMail: boolean }) {
+  const w = useContext(ComposeWritesContext);
+  const [isNew, , closeNew] = useDrawerParam('new');
+  const [reply, , closeReply] = useDrawerParam('reply');
+  const [fwd, , closeFwd] = useDrawerParam('fwd');
+  const [sel] = useSearchParam('sel');
+  const mode = !onMail ? null : reply ? 'reply' : fwd ? 'forward' : isNew === '1' ? 'new' : null;
+  const key = answeredKey(reply ?? fwd);
+  const convo = w?.convo ?? null;
+  // A reply or forward to the email open in the reader is written there (InlineReply); while the conversation is still
+  // read it waits for it. A link to another email (not the open one) keeps the drawer, as does Compose.
+  const inline = (mode === 'reply' || mode === 'forward') && replyInline(onMail, sel) && (convo === null || key === convo.active);
+  // A form that was written inline and whose email is no longer the open one (another email or conversation picked,
+  // after its Discard question when it held something): closed, never reopened as a drawer.
+  const stale = (mode === 'reply' || mode === 'forward') && replyInline(onMail, sel) && convo !== null && key !== convo.active && w?.lastInline.current === (reply ?? fwd);
+  const close = () => (reply ? closeReply() : fwd ? closeFwd() : closeNew());
+  useEffect(() => {
+    if (stale) close();
+  }, [stale]); // eslint-disable-line react-hooks/exhaustive-deps -- once it goes stale
+  if (!w) return null;
+  const { send, rep, fw, openDraft } = w;
+  const drawer = inline || stale ? null : mode;
+  // The band stands aside while the form of its kind is on screen (the drawer's at once; the reader's once it shows).
+  const open = (m: 'new' | 'reply' | 'forward') => drawer === m || (drawer === null && w.shown === m);
   return (
     <>
-      <HeldSends write={send} open={mode === 'new'} openDraft={openDraft} />
-      <HeldSends write={rep} open={mode === 'reply'} openDraft={openDraft} />
-      <HeldSends write={fw} open={mode === 'forward'} openDraft={openDraft} />
-      {mode && <Compose key={`${mode}:${reply ?? fwd ?? ''}`} mode={mode} target={reply ?? fwd} writes={{ send, rep, fw }} onClose={close} openDraft={openDraft} />}
+      <HeldSends write={send} open={open('new')} openDraft={openDraft} />
+      <HeldSends write={rep} open={open('reply')} openDraft={openDraft} />
+      <HeldSends write={fw} open={open('forward')} openDraft={openDraft} />
+      {drawer && <Compose key={`${drawer}:${reply ?? fwd ?? ''}`} mode={drawer} target={reply ?? fwd} writes={{ send, rep, fw }} onClose={close} openDraft={openDraft} onShown={w.setShown} />}
     </>
   );
+}
+
+/** The reply or forward to the reader's open email `email` (`<mailbox>/<message>`), written under its conversation
+ *  (replyInline): the same form as the drawer's, drawn as a card at the end of the conversation. `onSent`: a reply went
+ *  (kept in the page's sent list, which the reader shows as the conversation's last email). */
+export function InlineReply({ email, shows, onSent, returnFocus }: {
+  email: string; shows: boolean; onSent?: (sent: SentReply) => void;
+  /** Where focus goes when the form closes and the button that opened it is gone (the reader's answers). */
+  returnFocus?: () => HTMLElement | undefined;
+}) {
+  const w = useContext(ComposeWritesContext);
+  const [reply, , closeReply] = useDrawerParam('reply');
+  const [fwd, , closeFwd] = useDrawerParam('fwd');
+  const [sel] = useSearchParam('sel');
+  const mode = reply ? 'reply' : fwd ? 'forward' : null;
+  const target = reply ?? fwd;
+  if (!w || mode === null || !replyInline(true, sel) || answeredKey(target) !== email) return null;
+  return (
+    <Compose
+      key={`${mode}:${target ?? ''}`}
+      inline
+      mode={mode}
+      target={target}
+      writes={{ send: w.send, rep: w.rep, fw: w.fw }}
+      onClose={reply ? closeReply : closeFwd}
+      {...(returnFocus ? { returnFocus } : {})}
+      openDraft={w.openDraft}
+      onShown={(shown) => {
+        w.setShown(shown);
+        if (shown) w.lastInline.current = target ?? null;
+      }}
+      // `shows`: the reader shows a sent reply as the conversation's last email (a conversation, not one email alone).
+      {...(shows ? {
+        onSent: (x: SentReply) => {
+          w.addSent(x);
+          onSent?.(x);
+        },
+      } : {})}
+    />
+  );
+}
+
+/** Whether the reader's open email has its reply or forward written under it now (InlineReply would draw it). */
+export function useInlineAnswer(email: string): boolean {
+  const [reply] = useDrawerParam('reply');
+  const [fwd] = useDrawerParam('fwd');
+  const [sel] = useSearchParam('sel');
+  return (reply !== undefined || fwd !== undefined) && replyInline(true, sel) && answeredKey(reply ?? fwd) === email;
 }
 
 type SendWrite<V> = ReturnType<typeof useWrite<V, SendAnswer | null>>;
@@ -103,13 +255,30 @@ function HeldSends({ write, open, openDraft }: { write: SendWrite<never>; open: 
   return open ? null : <HeldWrites write={write} text={t('held.send')} overlay="mail-send-held" />;
 }
 
-function Compose({ mode, target, writes, onClose, openDraft }: {
+/** `inline`: drawn as a card under the open conversation (InlineReply), else the side drawer. `onShown`: told when the
+ *  form shows and goes. `onSent`: a reply or forward went (with what it carried); inline, the reader shows it at once as
+ *  the conversation's last email, which says its state, so no toast says it again. `returnFocus`: the Drawer's, where
+ *  focus goes on close once the opener is gone. */
+function Compose({ mode, target, writes, onClose, openDraft, inline = false, onShown, onSent, returnFocus }: {
   mode: 'new' | 'reply' | 'forward'; target: string | undefined; onClose: () => void;
   writes: { send: SendWrite<SendVars>; rep: SendWrite<ReplyVars>; fw: SendWrite<ForwardVars> };
   openDraft: { current: string | null };
+  inline?: boolean;
+  onShown?: (mode: 'new' | 'reply' | 'forward' | null) => void;
+  onSent?: (sent: SentReply) => void;
+  returnFocus?: () => HTMLElement | undefined;
 }) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
+  // The text box: ten rows in the side panel; under a conversation five (four where the page is narrower than 480 px,
+  // the width the reader's column narrows at), so the form's Send and the email it answers stay near (the box still
+  // grows by hand).
+  const narrow = useContainerNarrow(480);
+  const textRows = inline ? (narrow ? 4 : 5) : 10;
+  useEffect(() => {
+    onShown?.(mode);
+    return () => onShown?.(null);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the form shows and goes
   const parts = (target ?? '').split('/');
   const srcRef = target ? { mb: parts[0] ?? '', mid: parts[1] ?? '' } : null;
   // A reply to all can turn into a reply to the sender alone, in place (the text stays), when the API's audience for it
@@ -350,6 +519,13 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
   const dropUploads = (list: readonly Upload[]) => {
     for (const u of list) void removeUpload.run({ mb: u.mb, upload: u.id });
   };
+  // A send that went closes the form once its words no longer hold the page (`closing`: not dirty from then on, so the
+  // leave guard is gone). Closed at once, a slow page could see the close's own step back come after the close's
+  // pass ran out, and ask Discard for an email that went.
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (closing) onClose();
+  }, [closing]); // eslint-disable-line react-hooks/exhaustive-deps -- once, after the form stopped holding the page
   const open = useRef(true);
   const mbNow = useRef(mb);
   mbNow.current = mb;
@@ -548,11 +724,18 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
       return;
     }
     sent.current = true;
-    showToast({
-      id: 'mail-sent', tone: state === 'held' ? 'warn' : 'ok',
-      title: t(wentText(state)) /* noDetails: the send was accepted; this says in which state */,
-    });
-    onClose();
+    // An inline reply in a known state is shown at once as the conversation's last email, which says that state: no
+    // toast says it again. A forward (often filed in a conversation of its own) and a state not known keep the toast.
+    const told = inline && mode === 'reply' && target !== undefined && onSent !== undefined && state !== null;
+    if (!told) {
+      showToast({
+        id: 'mail-sent', tone: state === 'held' ? 'warn' : 'ok',
+        title: t(wentText(state)) /* noDetails: the send was accepted; this says in which state */,
+      });
+    }
+    // What went (the audience as shown, the words as typed), for the reader's conversation.
+    if (told) onSent({ mode, target, sendId: at.id ?? null, state, to: toShown, text, files: uploads.length, at: Date.now() });
+    setClosing(true);
   };
   useEffect(() => {
     if (look && looked.data && looked.data.state !== 'submitting' && !sendUnknown(looked.data)) settle(looked.data.state, { ...look, id: looked.data.sendId });
@@ -738,21 +921,15 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
   // allowance is the plan's: the owner can turn the mailbox's outgoing filter off right here (the draft stays, and the
   // page is never left); anyone else is told who can.
   const aiQuota = goneKey === 'send.blocked.ai_filter_quota';
-  const filterQ = source.useQuery<AiFilter, string>('aiFilter', mb ?? '', { enabled: aiQuota && isOwner && Boolean(mb) });
-  // Only the two switches go (the API keeps every field left out): a model or rules changed elsewhere since the read stay.
-  const filterSet = useWrite<{ mb: string; enabledIn: boolean }>('aiFilterOutOff');
+  // Only the outgoing switch goes (the API keeps every field left out): the rest stays as it was set, here or elsewhere.
+  const filterSet = useWrite<{ mb: string }>('aiFilterOutOff');
+  // The read that proves a turn-off whose answer was lost. Every draft shows that turn-off (the held band below), so its own
+  // mailbox is read, whatever this draft goes from; with none unanswered, this draft's while the band offers to turn it off.
+  const filterMb = (filterSet.held[0]?.identity as { mb?: string } | null | undefined)?.mb ?? (aiQuota && isOwner ? mb : undefined);
+  source.useQuery<AiFilter, string>('aiFilter', filterMb ?? '', { enabled: Boolean(filterMb) });
   const outgoingOff = async () => {
     if (!mb) return;
-    // The incoming switch is the one field the API needs, and it is written back as read: always read it again right
-    // before the write (a cached read could undo a change made elsewhere since). A failed read writes nothing (what
-    // failed is that read's own error).
-    const again = await filterQ.refetch();
-    const f = again.status === 'success' ? again.data : undefined;
-    if (!f) {
-      showErrorToast(t('compose.filterOffFailed'), again.error, { retry: { label: t('list.moreAgain'), onAction: () => void outgoingOff() }, change: false });
-      return;
-    }
-    const r = await filterSet.run({ mb, enabledIn: f.enabledIn });
+    const r = await filterSet.run({ mb });
     if (!tell(t, t('compose.filterOffFailed'), r, () => filterSet.check())) return;
     // The block is behind the draft now: the band and the footer's answer go, and Send sends it again.
     setGone(null);
@@ -803,6 +980,10 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
       resizeKey="mail-compose"
       overlayId="mail-compose"
       size="md"
+      placement={inline ? 'inline' : 'side'}
+      // Inline, picking another email or conversation leaves the form: with words in it, Discard asks first.
+      {...(inline ? { guardParams: INLINE_GUARD } : {})}
+      {...(returnFocus ? { returnFocus } : {})}
       isOpen
       onOpenChange={(o) => (o ? undefined : onClose())}
       title={title}
@@ -812,7 +993,7 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
       // pending outcome already gives the reason, so the footer does not repeat it.
       reasonIcon="info"
       reason={said ? undefined : offWhy}
-      dirty={dirty && !w.running}
+      dirty={dirty && !w.running && !closing}
       busy={w.running}
       primary={
         <Button variant="primary" icon="send" busy={w.running} isDisabled={offWhy !== undefined} disabledReason={offWhy} onPress={() => void submit()}>
@@ -904,7 +1085,7 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
           <>
             {/* A forward sends the original email as an attached file under what is typed here: the box says so, so an
                 empty one never looks like the email was left out. */}
-            <TextField label={t('compose.note')} description={t('compose.noteHelp')} value={text} onChange={setText} isReadOnly={locked} multiline rows={10} placeholder={t('compose.start')} />
+            <TextField label={t('compose.note')} description={t('compose.noteHelp')} value={text} onChange={setText} isReadOnly={locked} multiline rows={textRows} placeholder={t('compose.start')} />
             {src.data ? <OriginalEmail m={src.data} forward /> : null}
             {/* A forward always carries the mailbox's signature (the forward call has no switch for it): shown as it
                 goes, read-only, as many lines as it has (up to four). */}
@@ -912,7 +1093,7 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
           </>
         ) : (
           <>
-            <TextField label={t('compose.body')} value={text} onChange={setText} isReadOnly={locked} multiline rows={10} placeholder={t('compose.start')} />
+            <TextField label={t('compose.body')} value={text} onChange={setText} isReadOnly={locked} multiline rows={textRows} placeholder={t('compose.start')} />
             {mode === 'reply' && src.data ? <OriginalEmail m={src.data} forward={false} /> : null}
             {files.length > 0 ? <ItemList label={t('attach.list')} items={files} /> : null}
             {/* A file that could not be attached: said joined under Attach files, never as the send failing. */}
@@ -965,8 +1146,9 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
  *  again without leaving the draft. A forward also says whether its files go along (inside the attached original). */
 function OriginalEmail({ m, forward }: { m: MessageDetail; forward: boolean }) {
   const t = useStrings(strings);
+  // Only a picture shown in the text is no file of its own: a document marked inline (as some mail apps send a PDF) is one.
   // Shown without bidi controls, which could reorder the names around them.
-  const names = m.attachmentList.filter((a) => !a.inline).map((a) => shownFileName(a.filename));
+  const names = m.attachmentList.filter((a) => !a.inline || !/^image\//i.test(a.contentType)).map((a) => shownFileName(a.filename));
   return (
     <Disclosure title={t('compose.original')} description={forward ? (names.length > 0 ? t('compose.originalFiles', { count: names.length }) : t('compose.originalNoFiles')) : undefined}>
       <Stack gap={3}>

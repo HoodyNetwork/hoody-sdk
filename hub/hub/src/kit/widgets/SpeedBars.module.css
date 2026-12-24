@@ -1,0 +1,48 @@
+/* SpeedBars: five bars, 14px high and 14px wide, filled from the reading start. The text's ink carries them, so they are
+   information in every look and never a warning. */
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--sp-px);
+  block-size: 14px;
+}
+
+.bars > span {
+  inline-size: 2px;
+  block-size: 100%;
+  background: currentcolor;
+  opacity: 0.24;
+}
+
+.bars > .on {
+  opacity: 1;
+}
+
+.bars > :nth-child(1) {
+  block-size: 4px;
+}
+
+.bars > :nth-child(2) {
+  block-size: 6px;
+}
+
+.bars > :nth-child(3) {
+  block-size: 9px;
+}
+
+.bars > :nth-child(4) {
+  block-size: 11px;
+}
+
+/* Forced colours drop the fill: the system's own text colours draw it. */
+@media (forced-colors: active) {
+  .bars > span {
+    background: GrayText;
+    opacity: 1;
+    forced-color-adjust: none;
+  }
+
+  .bars > .on {
+    background: CanvasText;
+  }
+}

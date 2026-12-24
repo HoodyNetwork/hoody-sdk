@@ -7,6 +7,8 @@
 }
 
 .choice {
+  --choice-pad-start: var(--sp-4);
+
   min-inline-size: 0;
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-2);
@@ -18,7 +20,10 @@
   background: var(--hx-raised);
 }
 
+/* The bar takes its extra width from the padding, so the words keep the edge of the cards above and below. */
 .choice[data-selected] {
+  --choice-pad-start: calc(var(--sp-4) + var(--bw) - var(--sp-1));
+
   border-color: var(--hx-frame);
   border-inline-start: var(--sp-1) solid var(--hx-selected-bar);
   background: var(--hx-raised);
@@ -36,7 +41,7 @@
   align-items: center;
   min-block-size: var(--touch-min);
   padding: var(--sp-3);
-  padding-inline-start: var(--sp-4);
+  padding-inline-start: var(--choice-pad-start);
   cursor: pointer;
 }
 
@@ -116,7 +121,7 @@
   gap: var(--sp-2);
   min-inline-size: 0;
   padding: var(--sp-3);
-  padding-inline-start: var(--sp-4);
+  padding-inline-start: var(--choice-pad-start);
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
@@ -131,6 +136,6 @@
   }
 
   .detail:not([data-wide]) {
-    padding-inline-start: calc(var(--sp-4) + var(--sp-8) + var(--sp-3));
+    padding-inline-start: calc(var(--choice-pad-start) + var(--sp-8) + var(--sp-3));
   }
 }

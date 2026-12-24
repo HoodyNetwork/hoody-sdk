@@ -1,12 +1,12 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Notifications
  Messages about your account: computers, rentals, sign-in and keys.
   Inbox 99+   Notices   Get notified
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  / Search               Filters ▾
- 26 of 312 unread · newest shown  [Show oldest first]  (•) Unread  ( ) Archive
- [↻ Refresh]  View options ▾
- ▾ Needs you · 10 Mark the whole Inbox read                                   █
+ 66 of 352 notices · newest shown  [Show oldest first]
+ [Mark the whole Inbox read (312)]  [↻ Refresh]  View options ▾
+ ▾ Needs you · 10                                                             █
  ▌•   Computer atlas stopped                    19 days ago [Open Computers] ⋯█
       ✗ Error  atlas stopped after running out of memory. Start it again from █
       Computers, or open the logs to see what happened.                       ░
@@ -20,5 +20,5 @@
       again from Computers, or open the logs to see what happened.            ░
   •   Server proud-koala rental ends in 3 days  20 days ago   [Open Billing] ⋯░
       ! Warning  Your rental of proud-koala ends on Oct 26. Extend it from    ░
- 1–25 of 26 ‹ ›
+ 1–25 of 66 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

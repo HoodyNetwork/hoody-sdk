@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › batch
  batch  ✗ Failed                                                    Start   [⋯]
  A VM inside atlas.
@@ -6,16 +6,16 @@
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  ── Overview ──────────────────────────────────────────────────────────────────
- Memory                           32 GB   Disk connection                VirtIO
- ──────────────────────────────────────   ─────────────────────────────────────
- CPUs                                 8   Screen                          Off ›
- ──────────────────────────────────────   ─────────────────────────────────────
- Disk                             20 GB   Open ports                        0 ›
- ──────────────────────────────────────   ─────────────────────────────────────
- Starts with                       UEFI   Starts with                        No
- ──────────────────────────────────────   computer
- TPM                                 No   ─────────────────────────────────────
- ──────────────────────────────────────
+ Memory                32 GB              Disk connection       VirtIO
+ CPUs                  8                  Screen                Off ›
+ Disk                  20 GB              Open ports            0 ›
+ Starts with           UEFI               Starts with computer  No
+ TPM                   No
+
+
+
+
+
 
 
 

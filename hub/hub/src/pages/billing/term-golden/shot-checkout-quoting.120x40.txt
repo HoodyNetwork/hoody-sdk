@@ -1,26 +1,26 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Plus · $10.00 / month
+ Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │ Checking the price…
- Domains               │ ◷ Loading…
- Board                 │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Demo                  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Vault                 │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                       │
-On atlas ▾             │ Location
- Programs              │ │ Automatic (best available) ▾
- Schedules             │ Hoody picks a location with room when you confirm.
- Scripts               │
- Logs                  │
- Tunnels               │
+ Email               3 │   You buy
+ Domains               │   Plus
+ Board                 │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Demo                  │
+ Vault                 │ Where should your server be?
+                       │ The location can't be changed later.
+On atlas ▾             │ (•) Automatic
+ Programs              │     Hoody picks a location with room when you confirm.
+ Schedules             │ ( ) DE Frankfurt, Germany
+ Scripts               │ ( ) FI Helsinki, Finland
+ Logs                  │ ( ) SG Singapore
+ Tunnels               │ ( ) US New York, United States (unavailable)                                              Full
  Notes                 │
- AI                    │
- VMs                   │
-                       │
-                       │
-                       │
+ AI    Waiting for you │ Checking the price…
+ VMs                   │ ◷ Loading…
+                       │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                        │
                        │
                        │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │                                                                   [Cancel]   Confirm purchase
+hub.example.test       │                                                                           [Cancel]   Buy Plus
  Page shortcuts paused

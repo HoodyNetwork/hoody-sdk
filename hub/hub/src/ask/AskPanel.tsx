@@ -4,11 +4,11 @@ import { FreePlanAvailability } from '@kit';
 // in memory per computer and clear on account changes and sign-out.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import {
-  ActionMenu, Band, Button, Row, Toolbar, ComputerMark, CountBadge, ContextLine, CutFrame, EmptyState, ErrorState, Icon, IconButton, ItemList, Meter, Spinner, StatusPill, MenuFooter, Popover, ReasonButton, Skeleton, TextButton,
+  ActionMenu, Band, Button, Row, Toolbar, ComputerLetter, useComputerStateWord, CountBadge, ContextLine, CutFrame, EmptyState, ErrorState, Icon, IconButton, ItemList, Meter, Spinner, StatusPill, MenuFooter, Popover, ReasonButton, Skeleton, TextButton,
   ChatLinkHost, usePageLink, type LinkTarget, cx, formatRelative, menuFooterClass, type ItemProps, type IconName, useAskDock, useGo, useNow, usePathname, useShellData, useStrings, type RealmColor, type Tone,
 } from '@kit';
 import { setAskFocus, type AskStartOutcome } from '@kit/ask';
-import { computerHandle, hostEnv, useCore, useCurrentComputer, type Target } from '@core';
+import { computerHandle, computerSel, hostEnv, useCore, useCurrentComputer, type Target } from '@core';
 import { links as aiLinks } from '../pages/ai/links';
 import { links as computersLinks } from '../pages/computers/links';
 import { links as guideLinks } from '../pages/guide/links';
@@ -17,7 +17,7 @@ import { clean, scrubSecrets } from './code';
 import { Column, NewConversation, duration } from './Column';
 import { DockSession, type DockSessionProps } from './DockSession';
 import { ForkBand } from './forkBand';
-import { useAskTurnMenu } from './turnMenu';
+import { useAskContinue, useAskTurnMenu } from './turnMenu';
 import { Composer, type ComposerProps } from './Composer';
 import { DockPictures } from './pictures';
 import * as C from './conv';
@@ -127,7 +127,7 @@ export function AskPanel({ boardAdd: boardAddOf }: AskPanelProps = {}) {
     <div ref={root} className={s.panel}>
       {eng ? (
         <ChatLinkHost value={{ chat: linkChat, realm: eng.slot.realm, openHub: go, boardAdd, ask }}>
-          <Conversation key={`${key}|${eng.slot.server ?? ""}`} askRef={askRef} eng={eng} target={target as Target} computer={name} computerHref={comp ? computersLinks.item(computerHandle(comp)) : ''} realmName={realm?.name ?? t('ask.thisRealm')} realmColor={realm?.color} server={comp?.location} phone={phone} onClose={dock.close} t={t} />
+          <Conversation key={`${key}|${eng.slot.server ?? ""}`} askRef={askRef} eng={eng} target={target as Target} computer={name} computerHref={comp ? computersLinks.item(computerSel(comp)) : ''} realmName={realm?.name ?? t('ask.thisRealm')} realmColor={realm?.color} server={comp?.location} phone={phone} onClose={dock.close} t={t} />
         </ChatLinkHost>
       ) : (
         <>
@@ -162,9 +162,10 @@ export function PickComputer() {
   const t = useStrings(strings);
   // The same list and the same choice as the top bar's computer switch (which phones hide while the dock is open).
   const shell = useShellData();
+  const word = useComputerStateWord();
   const set = shell.setComputer;
   if (!set || !shell.computers.length) return <ToPageButton page="computers" path={computersLinks.list} label={t('ask.openComputers')} />;
-  const items = shell.computers.map((c) => ({ id: c.id, label: c.location ? t('ask.pickRow', { computer: c.name, server: c.location }) : c.name, ...(c.color ? { picture: <ComputerMark color={c.color} /> } : {}), onAction: () => set(c.id) }));
+  const items = shell.computers.map((c) => ({ id: c.id, label: c.location ? t('ask.pickRow', { computer: c.name, server: c.location }) : c.name, picture: <ComputerLetter name={c.name} color={c.color} />, ...(c.state ? { description: word(c.state) } : {}), onAction: () => set(c.id) }));
   return <ActionMenu items={items} label={t('ask.pickComputer')} placement="bottom start" trigger={<Button variant="secondary" iconEnd="chevron-down">{t('ask.pickComputer')}</Button>} />;
 }
 
@@ -178,6 +179,7 @@ interface ConvProps {
 function Conversation({ eng, target, computer, computerHref, realmName, realmColor, server, phone, onClose, t, askRef }: ConvProps) {
   const snap = useSnapshot(eng);
   const turnMenu = useAskTurnMenu(eng, snap);
+  const onLimit = useAskContinue(eng, snap);
   const dock = useAskDock();
   const path = usePathname();
   const k = slotKey(eng.slot);
@@ -308,7 +310,7 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
         <div className={s.columnWrap}><div className={s.column}><Provisioning computer={computer} t={t} /></div></div>
       ) : (
         <ConvBody
-          snap={snap} eng={eng} conv={conv} host={{ computer, realm: realmName }} typing={typing} empty={empty} top={topAll} turnMenu={turnMenu} onTakeBack={takeBackText}
+          snap={snap} eng={eng} conv={conv} host={{ computer, realm: realmName }} typing={typing} empty={empty} top={topAll} turnMenu={turnMenu} {...(onLimit ? { onLimit } : {})} onTakeBack={takeBackText}
           column={<Column eng={eng} snap={snap} typing={typing} empty={empty} top={topAll} onEdit={onEdit} turnMenu={turnMenu} />}
         />
       )}
@@ -378,7 +380,7 @@ export function useOpenInAi(eng: AskEngine, conv: ConvRef | null, snap: Snapshot
   if (!chat) return null;
   return () => {
     const passed = { yes: false };
-    if (!openChat(chat, () => { passed.yes = true; })) return;
+    if (!openChat({ ...chat, id: eng.slot.computer }, () => { passed.yes = true; })) return;
     setMoving({ sid: chat.sid, from: path, passed, arrived: false });
   };
 }
@@ -404,11 +406,11 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   const [confirm, setConfirm] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
   // The target popover's links lead to a page: following one closes the popover (it would stay over the page it
-  // opened), and a dock drawn as a full-screen sheet (a phone; a narrow terminal) closes too, or the new page would
-  // stay hidden under it. A side pane stays open beside the page.
+  // opened), and a dock drawn as a full-screen sheet (a phone; a narrow terminal) closes too once the page changed, or the
+  // new page would stay hidden under it. A side pane stays open beside the page.
   const [targetOpen, setTargetOpen] = useState(false);
   const termSheet = useTermSheet();
-  const followed = () => { setTargetOpen(false); if (phone || termSheet) onClose(); };
+  const away = { variant: 'nav' as const, onFollow: () => setTargetOpen(false), ...(phone || termSheet ? { onArrived: onClose } : {}) };
   const toPage = useToPage();
   const running = !!snap && C.running(C.current(snap.conv));
   // A first message that may have gone through (its Check lives only in this conversation) is asked about like a running task: the person's own
@@ -457,10 +459,10 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
     >
       <dl className={s.targetFacts}>
         <dt>{t('ask.tRealm')}</dt><dd>{realmName}<span className={s.muted}>{t('ask.tRealmNote')}</span></dd>
-        {computer && <><dt>{t('ask.tComputer')}</dt><dd>{computer} · {t(`ask.state.${state as 'running'}`)}{server && <span className={s.muted}>{server}</span>}{computerHref && toPage('computers', computerHref, t('ask.openComputer'), { variant: 'nav', onFollow: followed })}</dd></>}
-        <dt>{t('ask.tAgent')}</dt><dd>{t('ask.tAgentValue')}{toPage('ai', aiLinks.agents, t('ask.openAgents'), { variant: 'nav', onFollow: followed })}</dd>
-        <dt>{t('ask.tModel')}</dt><dd>{t('ask.tModelValue')}{toPage('ai', aiLinks.list, t('ask.openModels'), { variant: 'nav', onFollow: followed })}</dd>
-        <dt>{t('ask.tOwn')}</dt><dd>{t('ask.tOwnValue')}{toPage('guide', guideLinks.section('connect'), t('ask.welcomeLink'), { variant: 'nav', onFollow: followed })}</dd>
+        {computer && <><dt>{t('ask.tComputer')}</dt><dd>{computer} · {t(`ask.state.${state as 'running'}`)}{server && <span className={s.muted}>{server}</span>}{computerHref && toPage('computers', computerHref, t('ask.openComputer'), away)}</dd></>}
+        <dt>{t('ask.tAgent')}</dt><dd>{t('ask.tAgentValue')}{toPage('ai', aiLinks.agents, t('ask.openAgents'), away)}</dd>
+        <dt>{t('ask.tModel')}</dt><dd>{t('ask.tModelValue')}{toPage('ai', aiLinks.list, t('ask.openModels'), away)}</dd>
+        <dt>{t('ask.tOwn')}</dt><dd>{t('ask.tOwnValue')}{toPage('guide', guideLinks.section('connect'), t('ask.welcomeLink'), away)}</dd>
       </dl>
     </Popover>
   );

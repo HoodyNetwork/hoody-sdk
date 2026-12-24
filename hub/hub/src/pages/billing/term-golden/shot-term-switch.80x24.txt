@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -15,10 +15,10 @@
  │   │ Billing term                                                       │  │
  │   │ │ Yearly ▾                                                         │  │
  │   │                                                                    │  │
- └───│                                         [Close]   Schedule switch  │──┘
-     └────────────────────────────────────────────────────────────────────┘
+ │   │                                         [Close]   Schedule switch  │  │
+ └───└────────────────────────────────────────────────────────────────────┘──┘
+
  ┌───────────────────────────────────────────────────────────────────────────┐
  │  GitHub bonus                                                             │
  │ Claim $10.00 in wallet credit.                                            │
- │ [Claim bonus] GitHub account: @octocat                                    │
  Page shortcuts paused

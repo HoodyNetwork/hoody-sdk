@@ -59,6 +59,7 @@
   "count_other": "{{count}} kayıt",
   "noMatch": "Bağlı öğelerde eşleşme yok",
   "access.line": "Bu bilgisayarın erişim ayarları engellemedikçe adresi bilen herkes adresi açabilir.",
+  "access.who": "Kim açabilir?",
   "access.settings": "Erişim ayarları",
   "access.keys": "Anahtarlar",
   "pull.line": "Bu bilgisayardaki programlar, cihazınızdaki hizmete bu özel adresten ulaşır.",

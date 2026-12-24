@@ -2,28 +2,28 @@
  Home                  │  Bots                                                                    [Use with your agent]
  Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
  Files                 │
-▌Bots                  │  !  atlas: This shared link can't use Bot links. Ask the     Open computer  Try again  Details
- Email               3 │     owner for “Bot links”.
- Domains               │
- Board                 │
- Demo                  │  · No Bot lists available
- Vault                 │    The Hub couldn’t check any of the running computers for Bots.
-                       │
-On atlas ▾             │
- Programs              │  Questions
- Schedules             │  ▸ What is a Bot, and where does it run?
- Scripts               │  ▸ What is the default Bot of a realm?
- Logs                  │  ▸ What is a link, and what do keys do?
- Tunnels               │  ▸ What do Other websites (CORS) and the call limits mean?
- Notes                 │  ▸ What does Allow everything do, and what does mixed mean?
- AI                    │  ▸ Who becomes the owner of a chat app, and how do others join?
- VMs                   │  ▸ What does the warning that privacy is on mean?
+▌Bots                  │  !  atlas: This sign-in can't use Bot links. Ask whoever     Open computer  Try again  Details
+ Email               3 │     gave you its access key for “Bot links”. If the key is
+ Domains               │     yours, leave the Hub, run hoody login with your
+ Board                 │     account, then run hoody hub again.
+ Demo                  │
+ Vault                 │
+                       │  · No Bot lists available
+On atlas ▾             │    The Hub couldn’t check any of the running computers for Bots.
+ Programs              │
+ Schedules             │
+ Scripts               │  Questions
+ Logs                  │  ▸ What is a Bot, and where does it run?
+ Tunnels               │  ▸ What is the default Bot of a realm?
+ Notes                 │  ▸ What is a link, and what do keys do?
+ AI    Waiting for you │  ▸ What do Other websites (CORS) and the call limits mean?
+ VMs                   │  ▸ What does Allow everything do, and what does mixed mean?
+                       │  ▸ Who becomes the owner of a chat app, and how do others join?
+                       │  ▸ What does the warning that privacy is on mean?
                        │  ▸ What does the Bot read in a group?
                        │  ▸ Which model answers me, and which do the Bot's helpers use?
                        │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
                        │  ▸ What is the file that Save as HTML makes?
-                       │
-                       │
 Account                │
  Plans & Billing       │
  Referrals             │

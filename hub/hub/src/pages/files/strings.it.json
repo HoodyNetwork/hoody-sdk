@@ -103,6 +103,9 @@
   "hidden_other": "Qui non si possono mostrare {{count}} elementi.",
   "empty.title": "Questa cartella è vuota.",
   "empty.hidden": "Nessun elemento qui può essere mostrato.",
+  "empty.home": "La cartella home è vuota.",
+  "empty.homeStart": "Per iniziare, carica dei file o crea una cartella. Le cartelle di sistema sono nella cartella principale.",
+  "empty.homeRead": "Qui non è ancora stato salvato nulla. Le cartelle di sistema sono nella cartella principale.",
   "action.open": "Apri",
   "action.up": "Cartella superiore",
   "action.parent": "Cartella superiore",
@@ -205,7 +208,7 @@
   "preview.notText": "Il file non è di testo, quindi qui non puoi vederne l'anteprima. Scaricalo per vederlo.",
   "preview.gone": "Questo file non esiste più.",
   "preview.failed": "Impossibile caricare l'anteprima",
-  "preview.failedBody": "Il computer non l'ha inviata per intero.",
+  "preview.refused": "Le impostazioni di accesso di questo computer o i permessi del file bloccano l'Hub.",
   "preview.actionOff": "{{action}} non disponibile ({{why}})",
   "preview.viewEditOff": "{{view}} e {{edit}} non sono disponibili: {{why}}",
   "preview.ways": "Altri modi per aprirlo",
@@ -272,5 +275,6 @@
   "faq.storageUploadWait.a": "I file restano su questo computer finché non raggiungono lo spazio di archiviazione. Se il caricamento si interrompe, i file restano nella sezione “In attesa di caricamento” della scheda “Archiviazione” finché non li invii, li scarichi o li scarti. Con “Invia” ogni file completo arriva allo spazio di archiviazione e sostituisce la copia presente, anche se nel frattempo è cambiata. I file incompleti restano qui. Se chiudi una cartella di archiviazione o rimuovi uno spazio, i file non ancora caricati restano su questo computer.",
   "faq.limits.q": "Quanto posso caricare, copiare o scaricare in una volta?",
   "faq.limits.a": "Puoi caricare fino a 5.000 file e 50 GiB alla volta, con un massimo di 10 GiB per file. Con un clic puoi copiare o spostare fino a 100 elementi nell'altro riquadro, con un massimo di 5 cartelle per la copia. Per un download da un link, il limite è di 100 GiB e 12 ore. Una ricerca esamina fino a 50.000 elementi. Qui non puoi ancora aprire cartelle a più di 8 livelli di profondità.",
+  "faq.limits.a.terminal": "Puoi caricare fino a 5.000 file e 50 GiB alla volta, con un massimo di 1 GiB per file da un terminale. Con un clic puoi copiare o spostare fino a 100 elementi nell'altro riquadro, con un massimo di 5 cartelle per la copia. Per un download da un link, il limite è di 100 GiB e 12 ore. Una ricerca esamina fino a 50.000 elementi. Qui non puoi ancora aprire cartelle a più di 8 livelli di profondità.",
   "bar.notListed": "Questa cartella non è nell'elenco, quindi da qui non puoi aggiungervi nulla."
 }

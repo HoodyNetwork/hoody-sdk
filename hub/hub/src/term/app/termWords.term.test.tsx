@@ -43,12 +43,15 @@ test('importing termWords changes no string table: only applyTermWords writes on
 test('only the terminal app applies it, and no web file reaches the terminal app', () => {
   const files = (readdirSync(SRC, { recursive: true, encoding: 'utf8' }) as string[]).filter((f) => /\.(tsx?|mts)$/.test(f));
   const terminal = (f: string) => f.startsWith('term/') || /\.term\.(tsx?|test\.tsx?)$/.test(f);
+  // Tests that apply the words in their own process: this one, and the one that draws the lock screen of the terminal
+  // app beside the web's, so it needs the words the app draws.
+  const TESTS = new Set(['term/app/termWords.term.test.tsx', 'term/shell/lock-screen-parity.term.test.tsx']);
   const applies: string[] = [];
   const reachesApp: string[] = [];
   for (const f of files) {
     const text = readFileSync(path.join(SRC, f), 'utf8');
-    // A call, not the definition; this file's own call is the test's.
-    if (/(?<!function\s+)\bapplyTermWords\s*\(/.test(text) && f !== 'term/app/termWords.term.test.tsx') applies.push(f);
+    // A call, not the definition.
+    if (/(?<!function\s+)\bapplyTermWords\s*\(/.test(text) && !TESTS.has(f)) applies.push(f);
     if (!terminal(f) && /from\s+['"][^'"]*term\/app\/(App|termWords)['"]|import\(\s*['"][^'"]*term\/app\/(App|termWords)/.test(text)) reachesApp.push(f);
   }
   expect(applies).toEqual(['term/app/App.tsx']);

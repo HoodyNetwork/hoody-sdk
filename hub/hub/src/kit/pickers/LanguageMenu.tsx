@@ -7,7 +7,7 @@
 import { useState, type ReactElement, type RefObject } from 'react';
 import { Button, type ButtonProps } from '../controls/Button';
 import { languageChangeSignsOut } from '../chooseLanguage';
-import { HUB_LANGUAGES, LANGUAGE_FLAGS, hubLanguage, hubLanguagesBuilt, languageName } from '../lang';
+import { HUB_LANGUAGES, LANGUAGE_FLAGS, hubLanguage, hubLanguagesBuilt, languageCode, languageName } from '../lang';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { ActionMenu } from '../overlays/Menu';
 import { useIsPhone } from '../overlays/shared';
@@ -35,7 +35,8 @@ export interface LanguageMenuProps {
   /** `false` where nobody is signed in (the one-file Hub's sign-in card): the menu does not ask before a change that,
    *  on a Hub opened as a file, signs out. */
   warnsSignOut?: boolean;
-  /** The menu's own trigger as a small button: the flag and the short code ("FR"), named "Language: Français". */
+  /** The menu's own trigger as a small button: the flag and the short code ("FR"), named "Language: FR Français"
+   *  (the code it shows is part of its name, so it can be called by what is read on it). */
   compact?: boolean;
 }
 
@@ -98,14 +99,14 @@ export function LanguageMenu({ available = hubLanguagesBuilt(), current = hubLan
   );
 }
 
-/** The menu's own trigger: the current language under its own name, named "Language: English". What the menu gives
- *  its trigger (the terminal menu hands it the opener as `onPress`) goes on to the button. */
+/** The menu's own trigger: the current language under its own name, named "Language: English"
+ *  (`compact`: "Language: EN English"). What the menu gives its trigger (the terminal menu hands it the opener as `onPress`) goes on to the button. */
 function LanguageButton({ current, compact, ...rest }: { current: string; compact: boolean; onPress?: ButtonProps['onPress'] }) {
   const t = useStrings(strings);
   const name = languageName(current);
   if (compact) {
     return (
-      <Button {...rest} variant="secondary" chip={false} literal aria-label={t('language.named', { name })} nameTooltip>
+      <Button {...rest} variant="secondary" chip={false} literal aria-label={t('language.named', { name: `${languageCode(current)} ${name}` })} nameTooltip>
         <LanguageMark tag={current} />
       </Button>
     );

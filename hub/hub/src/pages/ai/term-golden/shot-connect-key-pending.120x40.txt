@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect an account
  Files                 │ On atlas
@@ -16,7 +16,7 @@ On atlas ▾             │ again.
  Logs                  │ This may have gone through. Check again before trying a second       [Close]  Check again
  Tunnels               │ time.
  Notes                 │
-▌AI                    │
+▌AI    Waiting for you │
  VMs                   │
                        │
                        │

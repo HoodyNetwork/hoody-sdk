@@ -1,5 +1,9 @@
 {
-  "keys": "Enter kirim · Alt+Enter atau Ctrl+J baris baru · / perintah · @ file · PgUp gulir",
+  "keys.send": "Enter kirim",
+  "keys.newLine": "Alt+Enter atau Ctrl+J baris baru",
+  "keys.commands": "/ perintah",
+  "keys.files": "@ file",
+  "keys.scroll": "PgUp gulir",
   "attach": "Lampirkan file",
   "pathLabel": "Path file:",
   "remove": "Hapus",

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Get a free address                                                                   [× Close]
+ Computers             │ Anyone with the address can open it.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Computer
+▌Domains               │ │ ● atlas ▾
+ Board                 │
+ Demo                  │ What it opens
+ Vault                 │ │ Another app, by port ▾
+                       │
+On atlas ▾             │ Port the app listens on
+ Programs              │ ┃ 8501
+ Schedules             │ ✗ A built-in program of the computer uses this port, so an address can't open it. Run your app
+ Scripts               │   on another port, for example 3000.
+ Logs                  │
+ Tunnels               │ [ ] The app serves HTTPS itself
+ Notes                 │
+ AI    Waiting for you │ Name
+ VMs                   │ │ amber-falcon-river-42                                                          [Random name]
+                       │ amber-falcon-river-42.link.example is free.
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Use another port.                                                   [Cancel]   Create address
+ Typing · page shortcuts paused

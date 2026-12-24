@@ -9,17 +9,15 @@ import { links as billingLinks } from '../../billing/links';
 import { allowedOps, allows, bucket, projectName, secondsSince, serverLabel, upText, usageReadings, type Caps } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Program, Project, Realm, Server, Usage } from '../types';
-import { AccessLock, Flag, MoreRealms, RealmDot } from './Bits';
+import { AccessLock, Flag, MoreRealms, RealmDot, StatePill } from './Bits';
 import type { ComputerAction } from './menu';
 import type { OpState } from './ops';
-import { cardUpgrade } from './upgrade';
+import { cardUpgrade, upgradeReadings } from './upgrade';
 import { DefaultBadge } from './DefaultSwitch';
 import s from './ComputerCard.module.css';
 import { MachineMark } from './MachineMark';
 import { programUrl } from '../urls';
 import { serverNameOf, sizeBeyondLabel } from './serverShown';
-
-const TAG: Record<string, 'run' | 'fail' | 'info' | 'warn' | 'plain'> = { running: 'run', failed: 'fail', starting: 'info', attention: 'warn' };
 
 export interface ComputerCardProps {
   computer: Computer;
@@ -52,8 +50,8 @@ function storageParts(gb: number | null): { value: string; unit: string } {
   return at < 0 ? { value: text, unit: '' } : { value: text.slice(0, at), unit: text.slice(at + 1) };
 }
 
-/** Match each computer state to its kit tone. */
-const CARD_TONE: Record<'run' | 'fail' | 'info' | 'warn' | 'plain', Tone> = { run: 'ok', fail: 'danger', info: 'info', warn: 'warn', plain: 'neutral' };
+/** Match a change's outcome to its kit tone. */
+const CARD_TONE: Record<'fail' | 'info' | 'warn', Tone> = { fail: 'danger', info: 'info', warn: 'warn' };
 
 /** Open this computer’s terminal with the same checks as the action menu. */
 export function OpenTerminal({ computer, onAction }: Pick<ComputerCardProps, 'computer' | 'onAction'>) {
@@ -71,11 +69,12 @@ export function ComputerCard(p: ComputerCardProps) {
   const c = p.computer;
   const b = bucket(c.status);
   const proj = projectName(p.projects, c.project_id);
-  const tag = ((): { tone: 'run' | 'fail' | 'info' | 'warn' | 'plain'; word: string } => {
+  // A change of this computer that is on its way, or failed, is said in place of its state.
+  const tag = ((): { tone: 'fail' | 'info' | 'warn'; word: string } | null => {
     if (p.op?.kind === 'busy') return { tone: 'info', word: t(`op.busy.${p.op.op}`) };
     if (p.op?.kind === 'pending') return { tone: 'warn', word: t('op.pill.pending') };
     if (p.op?.kind === 'failed' || p.op?.kind === 'not_sent') return { tone: 'fail', word: t('op.pill.failed') };
-    return { tone: TAG[b] ?? 'plain', word: t(`state.${b}`) };
+    return null;
   })();
   const bad = b === 'failed';
   const held = p.op?.kind === 'busy' || p.op?.kind === 'pending';
@@ -89,12 +88,15 @@ export function ComputerCard(p: ComputerCardProps) {
   const first = ids[0] === undefined ? undefined : realmOf(ids[0]);
   // The server's own name (the card's server, by id), never the name of the machine a paid plan's server runs on.
   const where = { ...serverLabel(c), name: serverNameOf(c, p.server) };
+  // The place in words before the name, as every computer picker says it ("Singapore · Swift Otter"): a flag alone says
+  // nothing to a screen reader. A fallback label that names the place already is not given it twice.
+  const saysPlace = !!where.name && !!where.place && !where.name.split(' · ').includes(where.place);
   // As the list: the spec tiles add only what the server label has not said (an old API's fallback label can carry
   // the size), so a card never repeats it.
   const sz = sizeBeyondLabel(c, p.server).size;
   const ram = storageParts(sz.ramGb);
-  // Only near or full, from the card's own CPU and memory bars, on a server that can grow.
-  const meters = p.showUsage && p.usage ? usageReadings(p.usage).flatMap((r) => (r.id === 'cpu' || r.id === 'mem' ? [r.v] : [])) : [];
+  // Only near or full, from the card's own memory bar and a CPU that stayed high, on a server that can grow.
+  const meters = p.showUsage && p.usage ? upgradeReadings(p.usage).flatMap((r) => (r.id === 'cpu' || r.id === 'mem' ? [r.v] : [])) : [];
   const up = cardUpgrade(p.server, meters);
   const sample = p.showUsage && b === 'running' ? p.usage : undefined;
   const at = sample?.at ? Date.parse(sample.at) : NaN;
@@ -115,10 +117,8 @@ export function ComputerCard(p: ComputerCardProps) {
               </div>
             ) : null}
           </div>
-          <span className={s.state} data-tone={tag.tone}>
-            <StatusPill tone={CARD_TONE[tag.tone]} dot live={tag.tone === 'run'} wrap>
-              {tag.word}
-            </StatusPill>
+          <span className={s.state} data-tone={tag?.tone ?? (b === 'running' ? 'run' : bad ? 'fail' : 'plain')}>
+            {tag ? <StatusPill tone={CARD_TONE[tag.tone]} dot wrap>{tag.word}</StatusPill> : <StatePill computer={c} fullWidth />}
           </span>
         </div>
         <div className={s.body}>
@@ -142,7 +142,10 @@ export function ComputerCard(p: ComputerCardProps) {
               <div className={s.where} title={where.name ? t('card.server', { name: where.name }) : undefined}>
                 {where.place ? <SrOnly>{t('card.location')}</SrOnly> : null}
                 <Flag cc={where.cc}>
-                  <bdi>{where.name || where.place}</bdi>
+                  <span>
+                    {saysPlace ? <><bdi>{where.place}</bdi>{' · '}</> : null}
+                    <bdi>{where.name || where.place}</bdi>
+                  </span>
                 </Flag>
               </div>
             ) : null}

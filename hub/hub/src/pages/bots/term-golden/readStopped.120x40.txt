@@ -5,8 +5,8 @@
 ▌Bots                  │
  Email               3 │
  Domains               │  · Make your first Bot
- Board                 │    A Bot is an assistant on one of your computers. It can take on tasks and
- Demo                  │    ask before risky steps.
+ Board                 │    A Bot is an assistant that works on one of your computers. Tell it what
+ Demo                  │    you need in your own words.
  Vault                 │
                        │     + New Bot   How to connect  What a Bot can do
 On atlas ▾             │    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
@@ -16,7 +16,7 @@ On atlas ▾             │    Talk to it here, in Telegram, Slack or Discord, 
  Logs                  │
  Tunnels               │  Questions
  Notes                 │  ▸ What is a Bot, and where does it run?
- AI                    │  ▸ What is the default Bot of a realm?
+ AI    Waiting for you │  ▸ What is the default Bot of a realm?
  VMs                   │  ▸ What is a link, and what do keys do?
                        │  ▸ What do Other websites (CORS) and the call limits mean?
                        │  ▸ What does Allow everything do, and what does mixed mean?

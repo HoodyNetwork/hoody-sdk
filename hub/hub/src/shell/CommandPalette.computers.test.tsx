@@ -54,7 +54,7 @@ describe('CommandPalette: computers by name', () => {
     expect(screen.queryByText('No matching commands.')).toBeNull();
     await userEvent.keyboard('{Enter}');
     expect(navigate).toHaveBeenCalled();
-    expect(JSON.stringify(navigate.mock.calls[0]?.[0])).toContain('devbox-rp-d.1111');
+    expect(JSON.stringify(navigate.mock.calls[0]?.[0])).toContain('devbox-rp-d.aaaaaaaa1111');
   });
 
   it('the start of a name finds every computer it starts; the Computers page itself stays first for its own name', async () => {

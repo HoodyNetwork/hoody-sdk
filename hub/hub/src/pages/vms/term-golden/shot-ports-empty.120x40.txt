@@ -16,7 +16,7 @@ On atlas ▾             │    Open a port to let a service in.
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
 ▌VMs                   │
                        │
                        │

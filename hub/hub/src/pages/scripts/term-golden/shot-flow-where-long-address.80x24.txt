@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  New script
  ✓1 What it does  ▌2 Where it answers   3 Write it   4 Check it
   5 Make it live
@@ -10,7 +10,7 @@
  │ ● atlas ▾                                                                  █
  Address                                                                      █
  ┃ customers/with-a-very-long-name/invoices/and-receipts-for-the-year   ✓ Free█
- https://atlas-exec-1.cloud.example.test/orders/archive/2026/         ⧉ copy ⓘ▀
+ https://atlas-exec-1.cloud.example.test/orders/archive/2026/         [copy] ⓘ▀
  customers/with-a-very-long-name/invoices/and-receipts-for-the-year
  When it runs
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐

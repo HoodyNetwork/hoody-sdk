@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
@@ -11,14 +11,14 @@
  ─────────────────────────────────────────────────────────────────────────────▄
                                                                               █
  Claude Code on this computer                                                 ▀
- Signed in to Claude Code and
- verified
+ Signed in to Claude Code and verified
 
- Use Claude Code                 [Go back to my models]
+ Use Claude Code                                       [Go back to my models]
  New chats use Claude Code
 
  ─────────────────────────────────────────────────────────────────────────────
 
- Sign-in on other computers      [Copy sign-in…]
- Copy Claude Code's sign-in
+ Sign-in on other computers                                   [Copy sign-in…]
+ Copy Claude Code's sign-in from a computer where it works
+ to another computer of this realm.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

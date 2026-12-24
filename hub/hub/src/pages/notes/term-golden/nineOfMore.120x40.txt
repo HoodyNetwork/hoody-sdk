@@ -16,7 +16,7 @@ On atlas ▾             │  ▌   W Weekly plan                          Work 
  Logs                  │      T Trip ideas                           Personal                           4 days ago    ⋯
  Tunnels               │      B Backup schedule                      Projects                           9 days ago    ⋯
 ▌Notes                 │
- AI                    │  ▾ borealis · 4  Open Notes ⇗
+ AI    Waiting for you │  ▾ borealis · 4  Open Notes ⇗
  VMs                   │      S Staging release notes                Work                           40 minutes ago    ⋯
                        │      C Customer feedback                    Work                              5 hours ago    ⋯
                        │      L Launch timeline                      Projects                           3 days ago    ⋯

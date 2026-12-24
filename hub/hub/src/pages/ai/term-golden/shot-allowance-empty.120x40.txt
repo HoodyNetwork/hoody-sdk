@@ -13,17 +13,17 @@ On this computer       │  Your servers
  Programs              │  · No server allowance to show yet.
  Schedules             │    AI allowance is shown for each server you own.
  Scripts               │  [See server plans]
- Logs                  │
- Tunnels               │  AI credit
- Notes                 │  Credit unavailable
-▌AI                    │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.
- VMs                   │
+ Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │
+ Notes                 │  AI credit                                  Credit unavailable
+▌AI                    │  Paid AI uses your AI credit. Adding funds
+ VMs                   │  tops up your wallet separately.
                        │
-                       │  ── Spending ─────────────────────────────────────────────────────────────────────────────
-                       │  What each model has cost, as this computer recorded it.
-                       │  (•) 7 days  ( ) 30 days  ( ) All time
-                       │  Recorded total No cost recorded. Your provider's own bill is the final word. · Credit    █
-                       │  unavailable                                                                              █
+                       │
+                       │
+                       │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
+                       │  What each model has cost, as this computer recorded it.                                  █
+                       │  (•) 7 days  ( ) 30 days  ( ) All time                                                    █
 Account                │                                                                                           █
  Plans & Billing       │  · No AI calls recorded in this period.                                                   █
  Referrals             │                                                                                           █
@@ -31,7 +31,7 @@ Account                │                                                      
  API                   │  ── Advanced ─────────────────────────────────────────────────────────────────────────────█
  Notifications         │  ▸ Show advanced                                                                          █
  Account               │                                                                                           █
-                       │                                                                                           █
+                       │                                                                                           ▀
  + Rent servers        │
  Guide                 │  Questions
  Support               │  ▸ What changes when I pick a default model?

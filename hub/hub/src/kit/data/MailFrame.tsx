@@ -14,11 +14,12 @@
 // - The framed view (making the link, loading, loaded) takes the free height of the DetailPage it is in
 //   (`data-detail-fill`: the body grows down to the footer and gives the frame what the other parts leave), at least
 //   MIN_BLOCK, and the email scrolls inside the frame, on the paper token (`--hx-paper`, white in both themes, as the
-//   sender drew it for). A failed link, the text part and a text-only email keep their own height.
+//   sender drew it for). A failed link, the text part and a text-only email keep their own height. With `fit` (an
+//   email in a conversation) the frame takes no free height: it is as tall as its text suggests, capped, with Show more.
 // - The one-file Hub cannot frame the API's page (its frame sources are the computers' only), so there it shows the
 //   text part (links made clickable) and "Open formatted view in a new tab"; it mints nothing until that press.
 // - The terminal draws the text part and a hand-off (MailFrame.term.tsx).
-import { Fragment, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { isStandalone } from '@core';
 import { Button } from '../controls/Button';
 import { ExtLink, webAddress } from '../controls/Link';
@@ -27,8 +28,11 @@ import { StatusLine } from '../states/StatusLine';
 import { openOutside } from '../states/openOutside';
 import { showErrorToast } from '../states/Toast';
 import { useStrings } from '../strings';
+import { fitHeight } from './MailFrame.pure';
 import strings from './MailFrame.strings.en.json';
 import s from './MailFrame.module.css';
+
+export { fitHeight } from './MailFrame.pure';
 
 /** The frame's sandbox: popups (and their escape, so a link opens as a normal tab) and nothing else. */
 const MAIL_FRAME_SANDBOX = 'allow-popups allow-popups-to-escape-sandbox';
@@ -51,6 +55,14 @@ export interface MailFrameProps {
    *  link failed (its error is drawn in the frame; a failed new-tab link is a toast and never reported here). Only the
    *  framed view reports: the plain and text views have no phase. */
   onPhase?: (phase: MailFramePhase) => void;
+  /**
+   * Sized to the email rather than to the page (a conversation of several emails): the frame takes no free height
+   * (`data-detail-fill` is left out), and its height is guessed from `text` and the frame's width (the frame's own
+   * document is another origin and is never read), between FIT_MIN and a cap, with Show more / Show less (or Expand view
+   * for a short guess) under it. `remote`: the email has pictures (at least FIT_PICTURES tall). `clipped`: the formatted
+   * part was shortened (the cap at once).
+   */
+  fit?: { readonly remote?: boolean; readonly clipped?: boolean };
 }
 
 /** The framed view's phase (MailFrame `onPhase`). */
@@ -59,10 +71,34 @@ export type MailFramePhase = 'minting' | 'loading' | 'loaded' | 'failed';
 type Phase = { kind: 'minting' } | { kind: 'loading'; url: string } | { kind: 'loaded'; url: string } | { kind: 'failed'; error: unknown };
 
 /** Lay out the folder, message list and reading panes. */
-export function MailFrame({ mint, title, text, plain, onPhase }: MailFrameProps): ReactElement {
+export function MailFrame({ mint, title, text, plain, onPhase, fit }: MailFrameProps): ReactElement {
   const standalone = isStandalone();
   if (plain) return <PlainPart text={text} />;
-  return standalone ? <TextPart mint={mint} text={text} /> : <Framed mint={mint} title={title} onPhase={onPhase} />;
+  return standalone ? <TextPart mint={mint} text={text} /> : <Framed mint={mint} title={title} onPhase={onPhase} fit={fit} text={text} />;
+}
+
+/** MailFrame `fit`: the frame's height bounds in px, for a frame at least FIT_NARROW wide and for a narrower one (the
+ *  floors FIT_MIN and FIT_PICTURES and the guess itself, fitHeight, are in MailFrame.pure.ts). */
+const FIT_NARROW = 480;
+const FIT_CAP = { wide: 384, narrow: 320 } as const;
+const FIT_MORE = { wide: 640, narrow: 520 } as const;
+
+/** The width of `ref`'s box, followed as it changes (0 until measured; never measured when `on` is false). */
+function useBoxWidth(ref: { current: HTMLElement | null }, on: boolean): number {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    setWidth(el.getBoundingClientRect().width);
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w !== undefined) setWidth(w);
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [ref, on]);
+  return width;
 }
 
 /** "Open in a new tab": a fresh link each press; once it is ready, "Open it" opens it outside under that press. A
@@ -102,16 +138,26 @@ function useOpenTab(mint: () => Promise<string>) {
   return { open, opening, blocked, ready: ready !== null, openReady };
 }
 
-/** The new-tab control: the press that makes a link, then the press that opens it. */
-function OpenTabButton({ tab, labelKey }: { tab: ReturnType<typeof useOpenTab>; labelKey: 'openTab' | 'openFormatted' }): ReactElement {
+/** The new-tab control: the press that makes a link, then the press that opens it. `quiet`: a secondary "Open it" too
+ *  (a conversation, whose one accent is its Reply). */
+function OpenTabButton({ tab, labelKey, quiet = false }: { tab: ReturnType<typeof useOpenTab>; labelKey: 'openTab' | 'openFormatted'; quiet?: boolean }): ReactElement {
   const t = useStrings(strings);
   return tab.ready
-    ? <Button variant="primary" size="sm" icon="external" onPress={tab.openReady}>{t('openNow')}</Button>
+    ? <Button variant={quiet ? 'secondary' : 'primary'} size="sm" icon="external" onPress={tab.openReady}>{t('openNow')}</Button>
     : <Button variant="secondary" size="sm" icon="external" busy={tab.opening} onPress={tab.open}>{t(labelKey)}</Button>;
 }
 
-function Framed({ mint, title, onPhase }: { mint: () => Promise<string>; title: string; onPhase?: (phase: MailFramePhase) => void }): ReactElement {
+function Framed({ mint, title, onPhase, fit, text }: { mint: () => Promise<string>; title: string; onPhase?: (phase: MailFramePhase) => void; fit?: MailFrameProps['fit']; text?: string | undefined }): ReactElement {
   const t = useStrings(strings);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const width = useBoxWidth(rootRef, fit !== undefined);
+  const [more, setMore] = useState(false);
+  // The frame's own width: the root's less the paper's mat and edge (about 18 px); 640 until measured.
+  const frameWidth = width > 0 ? width - 18 : 640;
+  const size = frameWidth < FIT_NARROW ? 'narrow' : 'wide';
+  const guess = fit ? fitHeight(text, frameWidth, FIT_CAP[size], fit) : 0;
+  const capped = fit !== undefined && guess >= FIT_CAP[size];
+  const fitStyle = fit ? ({ '--mail-fit-h': `${more ? FIT_MORE[size] : guess}px` } as CSSProperties) : undefined;
   const mintRef = useRef(mint);
   mintRef.current = mint;
   const [attempt, setAttempt] = useState(0);
@@ -142,7 +188,7 @@ function Framed({ mint, title, onPhase }: { mint: () => Promise<string>; title: 
 
   if (phase.kind === 'failed') {
     return (
-      <div className={s.root} data-mail-frame="failed">
+      <div ref={rootRef} className={s.root} data-mail-frame="failed">
         <ErrorState size="sm" title={t('failed')} error={phase.error} onRetry={retry} />
       </div>
     );
@@ -155,17 +201,24 @@ function Framed({ mint, title, onPhase }: { mint: () => Promise<string>; title: 
   // place, so the pressed "Open in a new tab" is the same button that becomes "Open it" (focus stays), the status line
   // stays mounted (its change is announced) and the paper does not move.
   const quiet = !waiting;
+  // Fit: the height toggle leads the bar under the frame (Show more for a capped guess, Expand view for a short one).
+  const toggle = fit && quiet ? (
+    <Button variant="ghost" size="sm" icon={more ? 'chevron-up' : 'chevron-down'} aria-expanded={more} onPress={() => setMore((v) => !v)}>
+      {t(more ? 'showLess' : capped ? 'showMore' : 'expandView')}
+    </Button>
+  ) : null;
   const bar = (
     <div className={quiet ? s.barAfter : s.bar}>
       <div className={s.status}>
+        {toggle}
         <StatusLine>{waiting ? <span className={s.line}><Spinner />{slow ? t('slow') : t('loading')}</span> : tab.ready ? t('openReady') : tab.blocked ? t('blocked') : null}</StatusLine>
         {waiting && slow && <Button variant="ghost" size="sm" icon="reload" onPress={retry}>{t('tryAgain')}</Button>}
       </div>
-      <OpenTabButton tab={tab} labelKey="openTab" />
+      <OpenTabButton tab={tab} labelKey="openTab" quiet={fit !== undefined} />
     </div>
   );
   return (
-    <div className={s.root} data-mail-frame={phase.kind} data-detail-fill="">
+    <div ref={rootRef} className={fit ? `${s.root} ${s.fit}` : s.root} style={fitStyle} data-mail-frame={phase.kind} {...(fit ? {} : { 'data-detail-fill': '' })}>
       {!quiet && bar}
       <div className={waiting ? `${s.paper} ${s.paperWaiting}` : s.paper} aria-busy={waiting || undefined}>
         {url !== null && (

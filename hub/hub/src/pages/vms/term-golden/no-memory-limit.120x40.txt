@@ -9,20 +9,20 @@
  Demo                  │  / Search                   State ▾                        8 VMs  [↻ Refresh]  View options ▾█
  Vault                 │                                                                                              █
                        │    Name                   State ↑                     Memory        CPUs            Disk     █
-On atlas ▾             │      win11                ● Stopped                     4 GB           2           64 GB    ⋯█
- Programs              │      files-1              ● Stopped                     2 GB           2           20 GB    ⋯█
- Schedules             │      lab-01               ● Stopped                     1 GB           1           10 GB    ⋯█
- Scripts               │      lab-02               ● Stopped                     1 GB           1           10 GB    ⋯█
- Logs                  │      lab-03               ● Stopped                     1 GB           1           10 GB    ⋯█
- Tunnels               │      lab-04               ● Stopped                     1 GB           1           10 GB    ⋯█
- Notes                 │      lab-05               ● Stopped                     1 GB           1           10 GB    ⋯█
- AI                    │      lab-06               ● Stopped                     1 GB           1           10 GB    ⋯█
+On atlas ▾             │    win11                  ● Stopped                     4 GB           2           64 GB    ⋯█
+ Programs              │    files-1                ● Stopped                     2 GB           2           20 GB    ⋯█
+ Schedules             │    lab-01                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ Scripts               │    lab-02                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ Logs                  │    lab-03                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ Tunnels               │    lab-04                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ Notes                 │    lab-05                 ● Stopped                     1 GB           1           10 GB    ⋯█
+ AI    Waiting for you │    lab-06                 ● Stopped                     1 GB           1           10 GB    ⋯█
 ▌VMs                   │                                                                                              █
                        │  ── This computer ───────────────────────────────────────────────────────────────────────────█
                        │  VMs need a bare-metal server, with KVM on for the computer.                                 █
                        │  ────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-                       │  Run VMs on this computer        [■ on ]                                                     █
+                       │  Run VMs on this computer                                                            [■ on ] █
                        │  KVM is on for this computer.                                                                █
 Account                │                                                                                              █
  Plans & Billing       │                                                                                              █

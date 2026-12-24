@@ -35,6 +35,8 @@ export interface CheckoutQuote {
   lines: QuoteLine[];
   /** The wallet balance; null when it could not be read. */
   balanceCents: number | null;
+  /** Which read of the wallet the balance is from (the time of that read); absent where the page doesn't know. */
+  balanceRead?: number;
   /** One sentence under the lines: renews on…, hold rules…, pays the difference until…. */
   notes: Word[];
   /** Why this cannot be bought now (the limit, no room); the confirm stays off. */
@@ -99,6 +101,8 @@ export interface CheckoutState {
   consent: boolean;
   /** A line above the review: not sent, price changed, wallet short... */
   notice: Word | null;
+  /** The wallet read that a refusal for the wallet proved wrong (its balanceRead; 0 where unknown): see walletOutdated. */
+  oldBalance: number | null;
   /** The price moved to this total; the next confirm is a new intent. */
   requote: number | null;
   result: CheckoutResult | null;
@@ -123,6 +127,7 @@ export const initialCheckout: CheckoutState = {
   quote: null,
   consent: false,
   notice: null,
+  oldBalance: null,
   requote: null,
   result: null,
   failure: null,
@@ -181,6 +186,22 @@ export function shortfall(q: CheckoutQuote | null): number {
   return Math.max(0, q.chargeCents - q.balanceCents);
 }
 
+/** The balance held now is the one a refusal for the wallet proved wrong: no amount of it is said until a newer read (or
+ *  the refusal's own newer balance) takes its place. Whatever else changes meanwhile (the place, the term, the price). */
+export function walletOutdated(s: Pick<CheckoutState, 'quote' | 'oldBalance'>): boolean {
+  return s.quote !== null && s.oldBalance !== null && (s.quote.balanceRead ?? 0) === s.oldBalance;
+}
+
+/** "The wallet is too low" is over: a newer balance, or a lower price, and now it covers the purchase. The same amount
+ *  read again changes nothing: Hoody refused it, so why stays said (unless the review it stood on is gone, marketStale:
+ *  then a read that covers it counts, except the one proven wrong). */
+function coversNow(s: CheckoutState, q: CheckoutQuote): boolean {
+  if (s.notice?.k !== 'buy.noFundsPlain' || q.balanceCents === null) return false;
+  if (walletOutdated({ quote: q, oldBalance: s.oldBalance }) || shortfall(q) > 0) return false;
+  if (!s.quote) return true;
+  return q.balanceCents !== s.quote.balanceCents || q.chargeCents < s.quote.chargeCents;
+}
+
 export type ConfirmGate =
   | { ok: true }
   | {
@@ -198,6 +219,9 @@ export function confirmGate(s: CheckoutState): ConfirmGate {
   return { ok: true };
 }
 
+/** A purchase, whose footer says "Add $1.20 to your wallet first." and leads there. */
+const saysAddFirst = (kind?: CheckoutKind): boolean => kind === 'buy' || kind === 'rent' || kind === 'reserve';
+
 /**
  * The words a disabled Confirm shows in the footer: the first failing gate in confirmGate's order, a
  * suspension first. Nothing while the quote is still coming (the body shows its skeleton) or when Confirm can act. The
@@ -213,8 +237,11 @@ export function confirmReason(s: CheckoutState, banned: boolean, kind?: Checkout
     case 'balance':
       return { k: 'mkt.balanceUnavailable' };
     case 'short':
-      // The body's own short line words it by kind: a payment, an upgrade, else a purchase.
-      return { k: kind === 'pay' ? 'subs.payShort' : kind === 'upgrade' ? 'up.short' : 'buy.short', v: { amount: cents(shortfall(s.quote)) } };
+      // Counted from a balance proven wrong, the missing amount would be wrong too: no amount.
+      if (kind === 'buy' && walletOutdated(s)) return { k: 'buy.noFundsPlain' };
+      // By kind: a payment, an upgrade, else a purchase. A purchase's body has only the amount ("Short by $1.20"), so
+      // its reason is what to do about it.
+      return { k: kind === 'pay' ? 'subs.payShort' : kind === 'upgrade' ? 'up.short' : saysAddFirst(kind) ? 'buy.addFirst' : 'buy.short', v: { amount: cents(shortfall(s.quote)) } };
     case 'consent':
       return { k: 'consent' };
   }
@@ -245,11 +272,14 @@ const SAID_ABOVE: ReadonlySet<string> = new Set(['blocked', 'balance', 'short'])
  * only one of them would leave a disabled Confirm with no reason. Confirm is off on a suspension or a closed gate; on a
  * quoted review it is off exactly when the footer or the body says why, never both (the
  * no-repeat rule covers the footer line). A suspension and the consent box stay in the
- * footer: the review body does not say them.
+ * footer: the review body does not say them. The shortfall of a purchase (a plan, a rented or reserved server) does
+ * too: its footer says what to do (buy.addFirst), which the body's row does not. A plan's balance proven wrong names no
+ * amount: "too low" is said once, by the notice with its Add funds, or by the footer when that notice is gone.
  */
 export function confirmFooter(s: CheckoutState, banned: boolean, kind?: CheckoutKind): ConfirmFooter {
   const g = confirmGate(s);
-  const saidAbove = !banned && !g.ok && SAID_ABOVE.has(g.reason);
+  const tooLowAbove = kind === 'buy' && walletOutdated(s) && s.notice?.k === 'buy.noFundsPlain';
+  const saidAbove = !banned && !g.ok && SAID_ABOVE.has(g.reason) && !(g.reason === 'short' && saysAddFirst(kind) && !tooLowAbove);
   const disabled = banned || !g.ok;
   const why = disabled ? confirmReason(s, banned, kind) : null;
   return { disabled, reason: saidAbove ? null : why, saidAbove, why };
@@ -302,8 +332,10 @@ export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutSta
         ...s,
         phase: 'review',
         quote: e.quote,
+        // A newer balance is here: the older one never comes back.
+        oldBalance: walletOutdated({ quote: e.quote, oldBalance: s.oldBalance }) ? s.oldBalance : null,
         consent: s.consent && sameMoney(s.quote, e.quote),
-        notice: s.phase === 'review' || s.phase === 'quoting' ? s.notice : null,
+        notice: (s.phase === 'review' || s.phase === 'quoting') && !coversNow(s, e.quote) ? s.notice : null,
       };
     case 'quoteFailed':
       return s.phase === 'quoting' || s.phase === 'quote_error' ? { ...s, phase: 'quote_error', quoteError: e.info } : s;
@@ -355,11 +387,14 @@ export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutSta
     case 'refused': {
       if (s.phase !== 'posting') return s;
       // A definitive refusal: nothing was charged and the key is spent. Back to the review.
-      const quote = s.quote && e.fresh ? { ...s.quote, ...e.fresh } : s.quote;
+      // A newer balance that came with it is no longer the read it replaces.
+      const quote = s.quote && e.fresh ? { ...s.quote, ...e.fresh, ...(e.fresh.balanceCents != null ? { balanceRead: -1 } : {}) } : s.quote;
       return {
         ...s,
         phase: 'review',
         quote,
+        // (A balance an earlier refusal named is no read: the read before it stays the old one.)
+        oldBalance: e.word.k === 'buy.noFundsPlain' && s.quote?.balanceRead !== -1 ? (s.quote?.balanceRead ?? 0) : s.oldBalance,
         consent: false,
         // The requote band already says the price moved and to what: the same sentence again is noise.
         notice: e.requote != null && PRICE_WORDS.has(e.word.k) ? null : e.word,

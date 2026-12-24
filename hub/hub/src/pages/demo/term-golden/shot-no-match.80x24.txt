@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Demo                                    [⌘ Keyboard shortcuts ?]   + New item
  Search by name or owner. Open an item to edit its name. Failed items
  appear first by default.

@@ -167,6 +167,12 @@ const combo = scenarios('Combobox', Combobox, {
       expect: { calls: { onCommitText: [['delta']], onChange: 0 }, nodes: [{ target: CB, value: '' }] },
     },
     {
+      name: 'free entry: the page hears the text while it is typed, and that the box is empty again after Enter took it',
+      props: (s) => ({ label: 'Computer', options: OPTS, value: undefined, onChange: s.fn('onChange'), onCommitText: s.fn('onCommitText', () => true), onInputText: s.fn('onInputText') }),
+      steps: [{ type: [CB, 'de'] }, { key: 'enter' }],
+      expect: { calls: { onInputText: [['d'], ['de'], ['']], onCommitText: [['de']] } },
+    },
+    {
       name: 'free entry: an option highlighted with ↓ is still picked, not handed over as text',
       props: (s) => ({ label: 'Computer', options: OPTS, value: undefined, onChange: s.fn('onChange'), onCommitText: s.fn('onCommitText', () => true) }),
       steps: [{ type: [CB, 'char'] }, { key: 'down' }, { key: 'enter' }],
@@ -211,6 +217,12 @@ const ep = scenarios('EntityPicker', EntityPicker, {
       control: { value: 'value', onChange: 'onChange' },
       steps: [{ type: [CB, 'alp'] }, { key: 'down' }, { key: 'enter' }],
       expect: { calls: { onChange: [['a']] } },
+    },
+    {
+      name: 'the page hears each letter as it is typed, before anything is picked',
+      props: (s) => ({ label: 'Computer', options: OPTS, value: undefined, onChange: s.fn('onChange'), onInputText: s.fn('onInputText') }),
+      steps: [{ type: [CB, 'al'] }],
+      expect: { calls: { onInputText: [['a'], ['al']], onChange: 0 } },
     },
     {
       name: 'free entry: while the list cannot be read the field stays open for typing',

@@ -7,6 +7,7 @@ import type { AgentIO, AttachBody, StreamHandlers } from './data';
 import type { Clock } from './engine';
 import type { WireImage } from './attach';
 import data from './fake.scripts.json';
+import { ON_HOODY_CAP } from './fork';
 import * as L from './logic';
 
 type Rec = Record<string, unknown>;
@@ -25,9 +26,10 @@ export type Beat =
   | { k: 'fail'; code: string; retryAt?: string; diag?: { provider: string; http_status: number } }
   /** Parallel workflow lanes: every confirm parks at once; the turn goes on when all are decided. */
   | { k: 'lanes'; gates: { tool: string; params: Rec }[] }
-  /** A helper's approval (helper_id on its frames): it never holds the turn, can outlive it, and is answered from
-   *  the Agent; it resolves by itself after lifeMs. */
-  | { k: 'helper'; tool: string; params: Rec; lifeMs: number }
+  /** A helper's approval (helper_id on its frames), or its question when `question` is set: it never holds the turn and can
+   *  outlive it; it resolves by itself after lifeMs. Its frames name the step that started the helper (parent_tool_call_id): the
+   *  last tool step before this beat, when there is one. */
+  | { k: 'helper'; tool: string; params: Rec; lifeMs: number; question?: string; options?: string[]; offerSession?: boolean }
   | { k: 'hold' }
   /** The agent compacting the conversation: event.compaction_started (`compact`), then event.compacted (`compacted`). */
   | { k: 'compact' }
@@ -36,13 +38,15 @@ export type Beat =
   | { k: 'clear' }
   /** The turn's automatic review: event.auto_review for this turn (`data` without turn_id; the agent's own shape). A `done` one is
    *  also kept for the session's reports read. */
-  | { k: 'review'; data: Rec };
+  | { k: 'review'; data: Rec }
+  /** One event sent as it is given (`type` without its "event." head): a workflow's frames. Nothing of it is saved, as the agent does. */
+  | { k: 'event'; type: string; data: Rec };
 
 /** One seeded session (FakeOptions.seed). */
 export interface SeedSession { sid: string; turns: { text: string; script: Beat[] | ScriptName; pictures?: readonly SeedPicture[] }[] }
 /** A picture a seeded message was sent with, as the agent's transcript names it: with `id` (64 hex) one it serves, without one it cannot. */
 export interface SeedPicture { name: string; id?: string; media?: string; bytes?: number }
-type ScriptName = 'dashboard' | 'approval' | 'question' | 'followUp' | 'failed' | 'markdown' | 'lanes' | 'helper' | 'stepFacts' | 'attach' | 'hostile' | 'access';
+type ScriptName = 'dashboard' | 'approval' | 'question' | 'followUp' | 'failed' | 'markdown' | 'lanes' | 'helper' | 'helperAsks' | 'stepFacts' | 'attach' | 'hostile' | 'access';
 
 export interface FakeOptions {
   account: string;
@@ -95,6 +99,11 @@ export interface FakeOptions {
   busy?: boolean;
   /** The session's approval policy is "always" (Strict): a turn asking ?policy=auto_approve is 409 approval_policy_active. */
   strictApproval?: boolean;
+  /** Every approval says lease_required, and one sent without the approver lease's generation is 409 approver_lease_required (a Strict
+   *  chat that was ever given a lease). */
+  leaseRequired?: boolean;
+  /** Samples: another window holds every chat's approver lease (core's approverFixtures refuses an acquire). */
+  approvalsTaken?: boolean;
   /** GET approval names the session's mode, as the agent's flattened SessionApproval does (read by core/agent/approval.ts): `default` or `always`, with `locked: false`.
    *  Absent: the answer carries only `yolo` (an older reading, which the engine takes as a mode not known: Strict until read). */
   /** The mode the approval read answers. Default 'default', as the agent always names one; null answers none (an agent that names no mode). */
@@ -142,7 +151,7 @@ interface Ses { turns: Turn[]; msgs: Msg[]; bounds: number[]; yolo: boolean; run
 const DEFAULT_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'decline_gate_id'];
 
 // The scripted agent's own words are record data (what an agent would say), kept out of the code as JSON.
-export const scripts = data as unknown as Record<ScriptName, Beat[]> & { markdownEdges: Beat[][]; seed: SeedSession[] };
+export const scripts = data as unknown as Record<ScriptName, Beat[]> & { markdownEdges: Beat[][]; seed: SeedSession[]; flow: Record<'ask' | 'said' | 'found' | 'command', string> };
 
 export class FakeAgent implements AgentIO {
   private readonly o: FakeOptions;
@@ -156,6 +165,7 @@ export class FakeAgent implements AgentIO {
   private ss = new Map<string, Ses>();
   /** Whether this agent has the session (the fixture lease routes answer for the sessions a fake agent made, pages/ai/fixtures.ts). */
   knows(sid: string): boolean { return this.ss.has(sid); }
+  approvalsTaken(_sid: string): boolean { return this.o.approvalsTaken === true; }
   /** The pictures messages sent here carried, by session and the id the record gives each (the image route serves them). */
   private pics = new Map<string, { bytes: Uint8Array; media: string }>();
   picture(sid: string, id: string): { bytes: Uint8Array; media: string } | null { return this.pics.get(sid + '/' + id) ?? null; }
@@ -243,13 +253,15 @@ export class FakeAgent implements AgentIO {
   }
   /** Tests: the stream place of the last frame sent. */
   get lastSeq(): number { return this.seq; }
-  private parkGate(sid: string, tid: string | undefined, b: { k: 'confirm' | 'question'; tool?: string; params?: Rec; detail?: string; risk?: string; offerSession?: boolean; question?: string; options?: string[] }, resume: (ok: boolean) => void, helper?: string, lane = false): Gate {
+  private parkGate(sid: string, tid: string | undefined, b: { k: 'confirm' | 'question'; tool?: string; params?: Rec; detail?: string; risk?: string; offerSession?: boolean; question?: string; options?: string[] }, resume: (ok: boolean) => void, helper?: string, lane = false, call?: string): Gate {
     const dnum = ++this.n, gid = 'gate-' + dnum;
     const ref = { id: gid, generation: 1, type: b.k };
     const payload: Rec = b.k === 'confirm'
       ? { gate_id: dnum, tool_name: b.tool, params: b.params, detail: b.detail ?? '', risk: b.risk ?? '', offer_session_allow: b.offerSession === true }
       : { question_id: dnum, question: b.question, options: b.options };
     if (helper) payload.helper_id = helper;
+    if (helper && call) payload.parent_tool_call_id = call;
+    if (b.k === 'confirm' && this.o.leaseRequired) payload.lease_required = true;
     const g: Gate = { id: gid, generation: 1, dnum, kind: b.k, payload, resume, at: this.clock.now(), ...(helper ? { helper } : {}), ...(tid ? { turn: tid } : {}) };
     // A listener can read /state synchronously from inside the frame callback.
     const s = this.session(sid);
@@ -293,6 +305,7 @@ export class FakeAgent implements AgentIO {
       const b = beats.shift();
       if (!b) return this.endTurn(sid, t, 'completed', tid, flushText);
       if (b.k === 'hold') { s.holding = turnId; return; }
+      if (b.k === 'event') { flushText(); this.emit(sid, tid, 'event.' + b.type, b.data); return this.after(next); }
       if (b.k === 'compact') { flushText(); this.emit(sid, tid, 'event.compaction_started', { summarized_turns: s.bounds.length, kept_turns: 1, auto: false }); return this.after(next); }
       if (b.k === 'compacted') { this.emit(sid, tid, 'event.compacted', { from_tokens: 0, to_tokens: 0, summarized_turns: s.bounds.length, kept_turns: 1, auto: false }); return this.after(next); }
       if (b.k === 'clear') {
@@ -359,11 +372,13 @@ export class FakeAgent implements AgentIO {
       }
       if (b.k === 'helper') {
         const hid = 'helper-' + ++this.n;
-        const g: Gate = this.parkGate(sid, tid, { k: 'confirm', tool: b.tool, params: b.params }, () => { s.helpers = s.helpers.filter((x) => x !== g); }, hid);
+        const ask = b.question !== undefined ? { k: 'question' as const, question: b.question, options: b.options ?? [] } : { k: 'confirm' as const, tool: b.tool, params: b.params, offerSession: b.offerSession === true };
+        const call = assistant.blocks.filter((x) => x.kind === 'tool_use').at(-1)?.tool_id as string | undefined;
+        const g: Gate = this.parkGate(sid, tid, ask, () => { s.helpers = s.helpers.filter((x) => x !== g); }, hid, false, call);
         this.clock.set(() => {
           if (!s.helpers.includes(g)) return;
           s.helpers = s.helpers.filter((x) => x !== g);
-          this.emit(sid, g.turn && s.running === g.turn ? tid : undefined, 'event.gate_resolved', { kind: 'confirm', gate_id: g.dnum, helper_id: hid, outcome: 'answered', provenance: 'decision', decision: { approved: true, persist_dirs: false, session_scope: false, trust_computer: false } });
+          this.emit(sid, g.turn && s.running === g.turn ? tid : undefined, 'event.gate_resolved', g.kind === 'question' ? { kind: 'question', question_id: g.dnum, helper_id: hid, outcome: 'timeout', provenance: 'timeout' } : { kind: 'confirm', gate_id: g.dnum, helper_id: hid, outcome: 'answered', provenance: 'decision', decision: { approved: true, persist_dirs: false, session_scope: false, trust_computer: false } });
         }, b.lifeMs);
         return this.after(next);
       }
@@ -480,6 +495,8 @@ export class FakeAgent implements AgentIO {
     if (this.createFenced.has(key)) return this.no(409, 'create_key_retired', { details: { admitted: 'false' } });
     if (this.o.createLostBefore && !this.lost.before) { this.lost.before = true; return Promise.reject({ pending: true, kind: 'pending' }); }
     if (this.o.createRefuse && !this.lost.refuse) { this.lost.refuse = true; return this.no(this.o.createRefuse.status, this.o.createRefuse.code); }
+    // A fork onto a Hoody model: an agent that does not know it refuses the field before it reserves the key.
+    if ('fork' in body && (body as L.ForkBody).backend !== undefined && !(this.o.caps ?? DEFAULT_CAPS).includes(ON_HOODY_CAP)) return this.no(400, 'bad_request');
     let sid = this.createdByKey.get(key);
     let echo: Record<string, unknown> = {};
     if (!sid) {
@@ -810,6 +827,7 @@ export class FakeAgent implements AgentIO {
     return new Promise((res) => this.clock.set(() => res(this.stateBody(sid, s, wm, inc)), gap));
   }
   claudeCode(): Promise<boolean> { return Promise.resolve(this.o.claudeCode === true); }
+  delegated(): Promise<boolean> { return Promise.resolve(this.o.claudeCode === true); }
   private stateBody(sid: string, s: Ses, wm: number, inc: string): Rec {
     const t = s.running ? s.turns.find((x) => x.id === s.running) : null;
     const now = this.clock.now(), lag = this.o.refLagMs ?? 0;
@@ -831,8 +849,8 @@ export class FakeAgent implements AgentIO {
       if (refs.length) body.pending_lead_gate_refs = refs;
     }
     if (s.helpers.length) {
-      // The daemon's helper entries carry no question text or params (only identity and the helper).
-      body.pending_helper_gates = s.helpers.map((g) => ({ type: g.kind, gate_id: g.dnum, helper_id: g.helper }));
+      // The daemon's helper entries: what a person decides on, without the decision requirements (they go stale on a lease change).
+      body.pending_helper_gates = s.helpers.map((g) => ({ type: g.kind, ...g.payload, lease_required: undefined }));
       const refs = s.helpers.filter((g) => now - g.at >= lag).map((g) => ({ id: g.id, generation: g.generation, type: g.kind, helper_id: g.helper }));
       if (refs.length) body.pending_helper_gate_refs = refs;
     }
@@ -885,6 +903,7 @@ export class FakeAgent implements AgentIO {
     }
     if (g.kind !== 'confirm') return this.no(409, 'gate_type_mismatch');
     if (g.claimed) return this.no(409, 'gate_decision_pending');
+    if (this.o.leaseRequired && body.lease_generation === undefined) return this.no(409, 'approver_lease_required');
     if (this.o.rateLimitOnce && !this.lost.rate) { this.lost.rate = true; return this.no(429, 'rate_limited'); }
     const turn = s.running;
     // A decision applies only to the gate and turn it named: a stop (or anything else) that ended them first wins.
@@ -930,7 +949,7 @@ export class FakeAgent implements AgentIO {
       const tid = s.running ?? undefined;
       this.ended.set(g.id + '#' + g.generation, { kind: 'question', outcome: 'answered', answer: body.answer as unknown as string });
       g.resume(true, body.answer);
-      this.emit(sid, tid, 'event.gate_resolved', { kind: 'question', question_id: g.dnum, outcome: 'answered', provenance: 'decision' });
+      this.emit(sid, tid, 'event.gate_resolved', { kind: 'question', question_id: g.dnum, outcome: 'answered', provenance: 'decision', ...(g.helper ? { helper_id: g.helper } : {}) });
     };
     const lag = this.o.answerLagMs ?? 0;
     if (!lag) { apply(); return this.ok({ status: 'ok' }); }

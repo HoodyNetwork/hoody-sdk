@@ -3,15 +3,16 @@
 // the one shared rule (CardEdge.module.css) clips it to the outline and makes its CSS border transparent, which keeps
 // the layout, and CardEdge draws the line. The outline is CutFrame's (cutFramePath): the Computers cards and every
 // other card share one formula. A card inside a card stays square, and so does a card that holds a table.
-import { createContext, useContext, useRef, type ReactNode } from 'react';
+import { useContext, useRef, type ReactNode } from 'react';
 import { StripScopeReset } from '../controls/ButtonStrip';
 import { EmptyScopeReset } from '../states/emptyScope';
+import { InCard, KIT_CARD_CUT } from './cardScope';
 import { cutFramePath, useFrameCorner, useFrameSize } from './CutFrame';
 import { ListPaneContext, type ListPane } from './pane';
 import s from './CardEdge.module.css';
 
 /** The card corner's size in px (tokens.css --card-cut), where the page's style names none. */
-export const CARD_CUT = 16;
+export const CARD_CUT = KIT_CARD_CUT;
 
 /** A table frame's corner size in px (tokens.css --table-cut), where the page's style names none. */
 export const TABLE_CUT = 18;
@@ -31,8 +32,6 @@ export function cutRingPath(w: number, h: number, cut: number, c = 2, round = 0)
   const end = slant ? `V${h - cut - k}L${w - cut - k} ${h - c}` : `V${h - q}${a} ${w - q} ${h - c}`;
   return `M${c} ${q}${a} ${q} ${c}H${w - q}${a} ${w - c} ${q}${end}H${q}${a} ${c} ${h - q}Z`;
 }
-
-const InCard = createContext<boolean | 'panel-sections'>(false);
 
 /** A card or a settings drawer supplies the outer frame. A nested card or overlay starts its own scope. */
 export function CardScope({ children, panelSections }: { children: ReactNode; panelSections?: boolean }) {

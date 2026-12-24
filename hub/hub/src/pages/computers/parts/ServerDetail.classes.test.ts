@@ -1,6 +1,5 @@
-// ServerDetail draws its "Computers on this server" list with classes from parts.module.css; a class
-// it never defines would leave the list with browser bullets and indents. Vitest does not process CSS
-// modules (any class name reads as defined), so this reads the files: every class ServerDetail takes from its
+// ServerDetail takes classes from parts.module.css; a class it never defines would leave that part of the drawer in the
+// browser's own look. Vitest does not process CSS modules (any class name reads as defined), so this reads the files: every class ServerDetail takes from its
 // stylesheet must be defined there. Uses are read from the TypeScript syntax tree (`s.x` and `s['x']` only), so a
 // class named in a comment or a string is not a use; only selectors (text before a `{`, CSS comments stripped)
 // count as definitions.
@@ -41,7 +40,7 @@ describe('ServerDetail stylesheet classes', () => {
 
   it('every s.<class> it uses is defined in parts.module.css', () => {
     const used = classUses(src);
-    expect(used).toContain('plain');
+    expect(used.length).toBeGreaterThan(0);
     const defined = new Set([...selectors.matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1]));
     expect(used.filter((c) => !defined.has(c))).toEqual([]);
   });
@@ -49,13 +48,5 @@ describe('ServerDetail stylesheet classes', () => {
   it('a class named only in a comment or a string is not a use', () => {
     const probe = "const a = s.plain; // s.ghostA\nconst b = 's.ghostB'; /* s.ghostC */ const c = s['row'];";
     expect(classUses(probe).sort()).toEqual(['plain', 'row']);
-  });
-
-  it('the plain list has no bullets or indent and spaces its rows from the token scale', () => {
-    const rule = css.match(/\n\.plain\s*\{([^}]*)\}/)?.[1] ?? '';
-    expect(rule).toMatch(/list-style:\s*none/);
-    expect(rule).toMatch(/padding:\s*0/);
-    expect(rule).toMatch(/margin:\s*0/);
-    expect(rule).toMatch(/gap:\s*var\(--sp-\d\)/);
   });
 });

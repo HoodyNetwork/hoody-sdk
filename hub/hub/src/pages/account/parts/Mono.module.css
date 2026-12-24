@@ -5,3 +5,8 @@
   gap: var(--sp-2);
   min-width: 0;
 }
+
+/* A banner between the lines of the Security card: the same room above and below it as a line has. */
+.wide {
+  padding-block: var(--sp-3);
+}

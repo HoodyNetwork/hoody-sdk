@@ -160,6 +160,8 @@ export interface AgentIO {
   state(sid: string, realm: string): Promise<unknown>;
   /** /state gives delivery timing. The session summary identifies the delegated agent. */
   claudeCode(sid: string, realm: string): Promise<boolean>;
+  /** Whether the chat runs on another agent's plan (Claude Code or Antigravity), from the same summary. */
+  delegated(sid: string, realm: string): Promise<boolean>;
   replay(sid: string, realm: string): Promise<unknown>;
   transcript(sid: string, realm: string): Promise<unknown>;
   confirm(sid: string, body: L.ConfirmBody, realm: string, tickets?: readonly Ticket[]): Promise<unknown>;
@@ -292,6 +294,10 @@ export function liveIO(target: Target): AgentIO {
     claudeCode: async (id, realm) => {
       const body = await api(agent.agentRoutes.session, { ...base, ...realmOf(realm), params: sid(id) });
       return agent.liveOf(id, { ok: true, body })?.fixed.backend === 'claude_code';
+    },
+    delegated: async (id, realm) => {
+      const body = await api(agent.agentRoutes.session, { ...base, ...realmOf(realm), params: sid(id) });
+      return (agent.liveOf(id, { ok: true, body })?.fixed.backend ?? 'hoody') !== 'hoody';
     },
     state: (id, realm) => api(routes.state, { ...base, ...realmOf(realm), params: sid(id) }),
     replay: (id, realm) => api(routes.replay, { ...base, ...realmOf(realm), params: sid(id) }),

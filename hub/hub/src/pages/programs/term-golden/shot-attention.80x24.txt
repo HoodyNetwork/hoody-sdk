@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  worker  ✗ Not working                                     + Launch an app  [⋯]
-
  ✗ worker could not start. Its log usually says why.                      Logs█
                                                                               █
  ── At a glance ──────────────────────────────────────────────────────────────█
- Kind                                                             Your program█
- ─────────────────────────────────────────────────────────────────────────────█
- Restarts                                        Starts again whenever it ends█
- ─────────────────────────────────────────────────────────────────────────────█
- Last stop                                     Couldn't start · 15 minutes ago▀
- ─────────────────────────────────────────────────────────────────────────────
-
- Startup                         [■ on ] Start with the computer
-
- ── Sandbox ───────────────────────────────────────────────── [Edit sandbox] ─
+ Kind       Your program                                                      █
+ Restarts   Starts again whenever it ends                                     █
+ Last stop  Couldn't start · 15 minutes ago                                   █
+                                                                              █
+ Startup                             [■ on ] Start with the computer          █
+                                                                              █
+ ── Sandbox ───────────────────────────────────────────────── [Edit sandbox] ─█
  Limits what this program can reach: files, network and resources.
  ● The sandbox on the computer changed outside the Hub. Apply it again.
  ▸ Details
 
+
+ Saved policy
+ Files are read-only except /hoody/storage/apps/web/data
+ Ports named: 8000 (listening is not limited in this network mode)
  ──────────────────────────────────────────────────────────────────────────────
                                                                       [▷ Start]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

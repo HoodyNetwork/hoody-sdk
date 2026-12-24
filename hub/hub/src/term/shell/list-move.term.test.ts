@@ -1,5 +1,5 @@
-// listMove (layer.tsx), the shell lists' arrow keys, as on the live Hub. A page step that stops on the last pickable
-// row when the list ends in a disabled one (KD-M10) is STRUCTURAL-TODO "keys/pointer".
+// listMove (layer.tsx), the shell lists' arrow keys: full page steps, single steps over disabled rows, and the ends.
+// The todo cases: a page step in a list that ends in a disabled row.
 import { expect, test } from 'bun:test';
 import { listMove, type PickItem } from './layer';
 import { hubKey } from './hubKey';
@@ -10,8 +10,8 @@ const key = (name: string): ReturnType<typeof hubKey> =>
 const items = (n: number, off: readonly number[] = []): PickItem[] =>
   Array.from({ length: n }, (_, i) => ({ id: `r${i}`, label: `Row ${i}`, ...(off.includes(i) ? { disabled: true } : {}) }));
 
-test.todo('keys/pointer: PageDown with a disabled last row: the last pickable row, not where it started');
-test.todo('keys/pointer: PageUp with a disabled first row: the first pickable row');
+test.todo('PageDown with a disabled last row: the last pickable row, not where it started');
+test.todo('PageUp with a disabled first row: the first pickable row');
 
 test('a full page step, single steps over a disabled row, and no move past the ends', () => {
   const list = items(20, [3]);

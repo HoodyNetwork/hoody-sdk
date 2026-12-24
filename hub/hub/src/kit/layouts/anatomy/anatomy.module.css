@@ -24,12 +24,14 @@
 }
 
 /* Sections that follow each other outside a group are spaced as inside one. A parent that sets the gap itself (a
-   group below, a DetailPage's main column in Layouts.module.css) takes this margin back. */
+   group below, a DetailPage's main column in Layouts.module.css) takes this margin back; a page's own box that lays its
+   sections out with a gap of its own, or side by side, says so with data-section-gap. */
 .section + .section {
   margin-block-start: var(--gap-between-sections);
 }
 
-.group > .section + .section {
+.group > .section + .section,
+[data-section-gap] > .section + .section {
   margin-block-start: 0;
 }
 
@@ -114,6 +116,118 @@
   font: var(--t-group);
 }
 
+/* A part inside a card: its title stands on a grey band from edge to edge of the surface, so it reads as a step between
+   the card's title and the names of its lines, and the band parts it from the part before. The words keep the text edge;
+   the grey runs out by --part-bleed, the inline padding the surface publishes (a card, a pane, a drawer). */
+.part {
+  scroll-margin-block-start: var(--sp-4); /* a link that lands on the part leaves it the room a settings card has */
+}
+
+/* Only on a surface: a titled block on the page's own ground has no edges for a band to run to and keeps its plain title. */
+[data-parts] .partBand {
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--sp-2);
+}
+
+[data-parts] .partBand::before {
+  content: '';
+  display: var(--part-band, block);
+  position: absolute;
+  z-index: var(--z-thumb);
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--part-bleed, var(--sp-2)));
+  border-block: var(--bw) solid var(--hx-line);
+  background: var(--hx-sec-bg);
+  pointer-events: none;
+}
+
+/* The part a surface begins with stands right under the surface's own head (a card's title, a panel's name): its title
+   is plain, since there is no part before it to part it from, and a band there would leave an empty strip above. The
+   surface marks its content box with data-parts; "begins with" is a chain of first children from there, or from the
+   panel of an open tab, whose tab names what follows. */
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > .part:first-child > .partBand,
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > .part:first-child > .partBand,
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > :first-child > .part:first-child > .partBand,
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > :first-child > :first-child > .part:first-child > .partBand,
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > :first-child > :first-child > :first-child > .part:first-child > .partBand {
+  --part-band: none;
+
+  padding-block: 0;
+}
+
+/* A title in a line beside other things (a mark before it, a button after it) is no step between two parts. The box that
+   lays them side by side says so with data-beside. */
+[data-parts] [data-beside] > .part > .partBand {
+  --part-band: none;
+
+  padding-block: 0;
+}
+
+/* A notices box with nothing in it (a held-write band while idle) is not drawn: the part after it is still the one the
+   card begins with. */
+[data-parts]:not([data-flush]) > .notices:empty:first-child + .part {
+  margin-block-start: 0;
+}
+
+[data-parts]:not([data-flush]) > .notices:empty:first-child + .part > .partBand {
+  --part-band: none;
+
+  padding-block: 0;
+}
+
+/* Sections inside a panel (CardScope panelSections: a program's side panel) are its parts too, so they are named as
+   parts, never in the size of a card's or a page's title. A section after another stands on the band; the one the
+   panel begins with is plain. In a side panel (its body alone is both data-parts and data-acts; a drawer's is not) one
+   with another section after it is a part too, however deep the panel's own boxes hold it. A section that is the panel's
+   only one (a page of a settings drawer) keeps the larger title of Layouts.module.css .drawerHead: it names the whole
+   panel. */
+.section ~ .section > .partHead,
+[data-parts][data-acts] .section:has(~ .section) > .partHead,
+[data-parts] > .section:first-child > .partHead,
+[data-parts] > :first-child > .section:first-child > .partHead,
+[data-parts] > :first-child > :first-child > .section:first-child > .partHead {
+  & [data-hub-heading] {
+    font: var(--t-group);
+  }
+}
+
+.section ~ .section > .partHead {
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--sp-2);
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: var(--z-thumb);
+    inset-block: 0;
+    inset-inline: calc(-1 * var(--part-bleed, var(--sp-2)));
+    border-block: var(--bw) solid var(--hx-line);
+    background: var(--hx-sec-bg);
+    pointer-events: none;
+  }
+}
+
+/* Inside such a banded section a further step has no second band: a plain title under a rule. */
+.section ~ .section > .partHead ~ .body .partBand {
+  --part-band: none;
+
+  padding-block: 0;
+}
+
+.section ~ .section > .partHead ~ .body .sub + .part {
+  padding-block-start: var(--sp-5);
+  border-block-start: var(--bw) solid var(--pop-sep);
+}
+
+/* A bare list of plain lines in a part (nothing to open, pick or press: no hover ground to hold) stands on the part's
+   two edges, as the facts above and under it do. Where the surface pays no padding the lines keep their own. */
+.part [data-bare-lines] {
+  --dt-first-inset: max(0px, calc(var(--sp-4) - var(--part-bleed, 0px) * 1000));
+  --dt-actions-end: max(0px, calc(var(--sp-4) - var(--part-bleed, 0px) * 1000));
+}
+
 /* The description sits on the title: one line step under it, not a block away. */
 .sub > .subHead + p {
   margin-block-start: calc(var(--gap-line) - var(--gap-block));
@@ -126,6 +240,33 @@
   margin-block-start: max(0px, calc(var(--sp-5) - var(--form-gap, var(--gap-block))));
   padding-block-start: var(--sp-5);
   border-block-start: var(--bw) solid var(--pop-sep);
+}
+
+/* Between parts the larger step, and no second line: the band has its own. The same step after a surface's first lines
+   that stand without a title of their own. */
+[data-parts] :not(.sub) + .part,
+.sub + .part {
+  margin-block-start: max(0px, calc(var(--sp-6) - var(--form-gap, var(--gap-block))));
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+/* Where a table runs to the surface's edges (a settings card's body, data-table-edges, and a flush one), it stands right
+   between the band above it and the band of the next part: an empty strip there belongs to neither. One line at each
+   seam, the band's. The holder's gap is taken back by --form-gap, as above. A card's first part has a plain title, no
+   band (above), so its table keeps the gap and its own top line. */
+[data-table-edges] .sub + .part > .partBand + [data-table-frame],
+[data-flush] .part > .partBand + [data-table-frame] {
+  margin-block-start: calc(-1 * var(--gap-block));
+  border-block-start: 0;
+}
+
+:is([data-table-edges], [data-flush]) .sub:has(> [data-table-frame]:last-child) + .part {
+  margin-block-start: calc(-1 * var(--form-gap, var(--gap-block)));
+}
+
+:is([data-table-edges], [data-flush]) .sub:has(+ .part) > [data-table-frame]:last-child {
+  border-block-end: 0;
 }
 
 /* ActionBar: one group of actions, an action row (--gap-actions); it wraps rather than cutting a label. */
@@ -265,6 +406,11 @@
   padding-block: var(--gap-block);
 }
 
+/* A row of one line (a title, no facts under it) stands level with its actions, whose buttons are taller than its words. */
+.item:has(> .itemActions):has(> .itemMain > .itemTitleLine:only-child) {
+  align-items: center;
+}
+
 .item + .item {
   border-block-start: var(--bw) solid var(--hx-line);
 }
@@ -369,6 +515,18 @@
   translate: 0 -50%;
 }
 
+/* `statusBelow`: the title alone on its line, the status on the next. On touch the title's control is taller than its words
+   (below): the words sit in its middle, level with the chevron. */
+.itemTitleAlone > .itemOpen {
+  display: inline-flex;
+  align-items: center;
+}
+
+.itemStatusLine {
+  display: flex;
+  min-width: 0;
+}
+
 /* A row that only opens (no actions of its own, no nested rows) opens from anywhere on it: its title's control stretches
    its hit area over the whole row, and the chevron is centred on the row, clear of the meta line under the title. A
    status tip or a fact's link stays above the stretched area and keeps its own press. */
@@ -412,18 +570,32 @@
 }
 
 .itemMeta {
+  --meta-sep: var(--sp-5);
+
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-2);
+  gap: var(--sp-1) var(--meta-sep);
   margin: 0;
+  overflow-x: clip;
+  overflow-clip-margin: var(--sp-1); /* room for a link's focus ring, short of the dot */
   color: var(--hx-muted);
   font: var(--t-small);
 }
 
-/* The pieces of a line read as separate things, not one phrase: a middot between them (no spoken text). */
+/* The pieces of a line read as separate things, not one phrase: a middot between them (no spoken text). The dot stands in
+   the gap before its piece; a piece that starts a line hangs its dot before the line, where the line cuts it off, so no
+   line starts with a dot. overflow, not clip-path: that would lift the line over the row's stretched press area. */
+.itemMeta > span + span {
+  margin-inline-start: calc(-1 * var(--meta-sep));
+  padding-inline-start: var(--meta-sep);
+}
+
 .itemMeta > span + span::before {
   content: '·' / '';
-  margin-inline-end: var(--sp-2); /* the dot has the column gap on its start side and this on its end: 8 + dot + 8 */
+  display: inline-block;
+  inline-size: var(--meta-sep);
+  margin-inline-start: calc(-1 * var(--meta-sep));
+  text-align: center;
 }
 
 /* A row's actions: an action row (--gap-actions). */
@@ -470,6 +642,12 @@
 @media (pointer: coarse) {
   .itemOpen {
     min-height: var(--ctl-h);
+  }
+
+  /* A row that only opens is the target itself (above): with a line under its title it is tall enough already, so the
+     title keeps its own height and stands close to that line. */
+  .item:not(.itemParent, :has(> .itemActions)) > .itemMain:has(> .itemMeta) > .itemTitleLine > .itemOpen {
+    min-height: 0;
   }
 }
 

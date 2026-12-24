@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Notes                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Notes                                  ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Notes  Esc
  Computers             │  Weekly plan                                                      [⇗ Open outside the Hub] [⋯]
  Files                 │  atlas · Work · Changed 12 minutes ago        ┌──────────────────────────────────────────────┐
@@ -16,7 +16,7 @@ On atlas ▾             │   └───────────────�
  Logs                  │                                               └──────────────────────────────────────────────┘
  Tunnels               │
 ▌Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

@@ -2,19 +2,20 @@
    Colours come from the surrounding text so one chip reads on cards, dark tooltips and accent buttons. The text
    is never dimmed (axe color-contrast): it is exactly as readable as the text around it. */
 .kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
   box-sizing: border-box;
   min-width: var(--kbd-h);
   height: var(--kbd-h);
-  padding-inline: var(--sp-1);
+  padding: var(--label-pad) var(--sp-1);
   border: var(--bw) solid color-mix(in srgb, currentcolor 22%, transparent);
   border-radius: var(--r-1);
   background: color-mix(in srgb, currentcolor 7%, transparent);
   color: inherit;
   font: var(--fw-regular) 11px/1 var(--font-mono);
+  line-height: calc(var(--kbd-h) - 2 * var(--bw)); /* the key's inside, so its one line is centred in it */
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-box: var(--label-box);
   vertical-align: baseline;
   white-space: nowrap;
 }

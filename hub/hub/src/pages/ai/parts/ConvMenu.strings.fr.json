@@ -60,6 +60,7 @@
   "delete.title": "Supprimer ce chat ?",
   "delete.go": "Supprimer le chat",
   "delete.body": "Le chat et son historique sont définitivement supprimés. Tout ce qui s’y exécute s’arrête.",
+  "delete.bodyOn": "Le chat et son historique sur {{computer}} sont définitivement supprimés. Tout ce qui s’y exécute s’arrête.",
   "delete.live": "Ce chat est encore ouvert ailleurs. Fermez-le là-bas, puis cliquez à nouveau sur « Supprimer le chat ».",
   "delete.missing": "Ce chat est introuvable pour vous. Rien n’a été supprimé.",
   "delete.absent": "Ce chat n’est plus accessible pour vous. Il a peut-être été supprimé.",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "Désactivée pour ce chat.",
   "autoReview.src.agent.on": "Activée : l’agent du chat l’active.",
   "autoReview.src.agent.off": "Désactivée : l’agent du chat la désactive.",
-  "autoReview.src.default": "Désactivée : rien ne l’active.",
+  "autoReview.src.default": "Désactivée : activez-la ici pour ce chat.",
   "autoReview.dismiss": "Arrêter le suivi",
   "autoReview.dismissWarn": "N’arrêtez le suivi que si vous savez que la demande n’a pas abouti.",
   "reviewNow.title": "Relire maintenant",
@@ -118,5 +119,12 @@
   "review.err.other": "L’agent n’a pas accepté cette demande. Rien n’a changé.",
   "autoReview.src.settings.chatOn": "Désactivée sur cet ordinateur. Désactivez pour effacer l’activation propre à ce chat.",
   "review.err.changed": "Ces réglages ont été modifiés ailleurs depuis leur lecture. Rien n’a été modifié : vérifiez-les et enregistrez à nouveau.",
-  "review.appliesUnconfirmed": "S’applique maintenant ; l’enregistrement n’a pas été confirmé, un redémarrage peut l’annuler."
+  "review.appliesUnconfirmed": "S’applique maintenant ; l’enregistrement n’a pas été confirmé, un redémarrage peut l’annuler.",
+  "autoReview.nowUnsaved": "Enregistrez d’abord l’interrupteur ou remettez-le comme avant.",
+  "autoReview.nowWaits": "Attendez que la modification de l’interrupteur soit terminée.",
+  "chip.on": "Avec revue",
+  "chip.off": "Sans revue",
+  "chip.blocked": "Revue impossible",
+  "chip.unknown": "Revue",
+  "chip.name": "{{state}}\u00a0: revue automatique du travail de l’agent"
 }

@@ -1,19 +1,20 @@
-// ConvHeader: the conversation's header. The title; a meta line that always says where the chat runs (computer · realm, then the
-// folder; on a phone the agent is left to Details, and on the narrowest the folder too); the model chip (the chat's model, one
+// ConvHeader: the conversation's header. The title; a meta line that always says where the chat runs (the computer as a chip
+// with its state, · realm, then the folder; on a phone the agent is left to Details, and on the narrowest the folder too); the model chip (the chat's model, one
 // press to where model and thinking are switched); the capability line (what this chat can do, in the host's words); the status
 // pill when it says something; and the buttons: back to the list on a small frame, Details, and the host's own actions.
 // Nothing here is guessed: the model chip and the capability line are drawn only from what the host read. The context in use is
 // not drawn: no host reports it yet.
 // Needs-you is the accent everywhere; paused is warn.
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { providers } from '@core';
 import { Button, IconButton } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
 import { StatusPill, Tag, type Tone } from '../data/Display';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
+import { SpeedBars } from '../widgets/SpeedBars';
 import { clean, scrubSecrets } from './code';
-import type { ConvMeta } from './source';
+import { reachSaidByChip, type ConvMeta } from './source';
 import { isSmall, type SizeClass } from './useSizeClass';
 import strings from './ConvHeader.strings.en.json';
 import s from './ConvHeader.module.css';
@@ -70,12 +71,15 @@ export interface ConvHeaderProps {
 /** Keep the conversation identity and controls together. */
 export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, actions, capability, model, onModel }: ConvHeaderProps) {
   const t = useStrings(strings);
+  const speedId = useId();
   // Keys hidden first, then cleaned and bounded, as Details shows the same fields.
   const text = (x: string, max: number): string => clean(scrubSecrets(x), max).text;
   const modelName = model ? text(providers.modelNameOf(model.spec, model.catalogue, t('head.model.unnamed')), 80) : '';
   const shown = title && title.trim() ? text(title, 140) : t('head.untitled');
   const folder = meta?.folder ? text(meta.folder, 160) : '';
-  const place = meta ? `${text(meta.computer, 80)} · ${text(meta.realm, 80)}` : '';
+  const state = meta?.computerState;
+  // The realm beside the computer chip, after the same separator the line always had.
+  const realmPart = meta ? `· ${text(meta.realm, 80)}` : '';
   return (
     <header className={s.head} data-size={size}>
       {isSmall(size) && onBack && <IconButton icon="arrow-left" label={t('head.back')} onPress={onBack} className={s.back} />}
@@ -87,15 +91,30 @@ export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, 
           <div className={s.where}>
             {meta && (
               <ul className={s.meta} aria-label={t('head.meta')}>
-                <li translate="no"><Icon name="computer" size="sm" />{place}</li>
+                {/* The computer as a chip (a label: it does nothing on a press), its state as a dot and in words for a screen
+                    reader; the realm beside it. Every open chat draws it, on the top bar's computer or another. The spaces
+                    between the parts are text only (both boxes are flex rows, which draw none): the line still reads
+                    "atlas · Work", and the state is its own word. */}
+                <li className={s.place}>
+                  <Tag className={s.chip}>
+                    <Icon name="computer" size="sm" />
+                    <span className={s.chipName} translate="no">{text(meta.computer, 80)}</span>
+                    {state && <span className={s.dot} data-state={state} aria-hidden="true" />}
+                    {state && ' '}
+                    {state && <span className={s.srOnly}>{t(`head.computerState.${state}` as 'head.computerState.running')}</span>}
+                  </Tag>
+                  {' '}
+                  <span className={s.realm} translate="no">{realmPart}</span>
+                </li>
                 {folder && <li className={s.folder} translate="no"><Icon name="files" size="sm" />{folder}</li>}
                 {meta.agent && <li className={s.opt} translate="no">{meta.agentHref ? <Link href={meta.agentHref}>{text(meta.agent, 80)}</Link> : text(meta.agent, 80)}</li>}
                 {meta.model && !(model && onModel) && <li className={s.opt} translate="no">{text(meta.model, 80)}</li>}
               </ul>
             )}
             {model && onModel && (
-              <Button variant="ghost" size="xs" icon="hoody-ai" iconEnd="chevron-down" literal shrink className={s.model} onPress={onModel} aria-label={t('head.model', { name: modelName })}>
+              <Button variant="ghost" size="xs" icon="hoody-ai" iconEnd="chevron-down" literal shrink className={s.model} onPress={onModel} aria-label={t('head.model', { name: modelName })} aria-describedby={model.spec === providers.FREE ? speedId : undefined}>
                 {modelName}
+                <SpeedBars spec={model.spec} within wordsId={speedId} />
               </Button>
             )}
           </div>
@@ -109,7 +128,7 @@ export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, 
         )}
       </div>
       <div className={s.actions}>
-        {meta && pillShown(meta.status, size) && <StatusPill tone={TONE[meta.status]} dot={meta.status === 'running' || meta.status === 'needs'}>{t(`head.status.${meta.status}` as 'head.status.idle')}</StatusPill>}
+        {meta && pillShown(meta.status, size) && !reachSaidByChip(meta) && <StatusPill tone={TONE[meta.status]} dot={meta.status === 'running' || meta.status === 'needs'}>{t(`head.status.${meta.status}` as 'head.status.idle')}</StatusPill>}
         {actions}
         <IconButton data-details-toggle size="sm" icon="panel-right" label={detailsOpen ? t('head.detailsClose') : t('head.details')} pressed={detailsOpen} onPress={onDetails} />
       </div>

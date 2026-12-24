@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Use with your agent                                                                  [× Close]
  Computers             │ Hoody Agent, or any agent with the Hoody skill, can list, read and write
  Files                 │ the keys in your vault through the Hoody API, when its sign-in allows
@@ -15,8 +15,8 @@ On atlas ▾             │ (•) Hoody Agent
  Scripts               │     Connect once in Set up, then copy and paste.
  Logs                  │
  Tunnels               │ Acts on
- Notes                 │ Realm  ■ Personal f1f1…f1f1 ⧉                    Vault  this realm's vault
- AI                    │
+ Notes                 │ Realm  ■ Personal f1f1…f1f1 [copy]               Vault  this realm's vault
+ AI    Waiting for you │
  VMs                   │ Choose a task
                        │
                        │ Work with this vault

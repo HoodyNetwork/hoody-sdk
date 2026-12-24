@@ -1,0 +1,94 @@
+/* A computer as one row: letter, name (and where it runs), state at the end. The row sizes itself from its own width, so
+   it reads the same in a card, a section, a menu and a phone. */
+.letter {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle; /* beside a name in plain text (a table cell) */
+}
+
+/* The letter itself, in the monogram's own type and place. */
+.letter > [data-monogram]::before {
+  content: var(--computer-letter);
+}
+
+.corner {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--sp-half));
+  inset-inline-end: calc(-1 * var(--sp-half));
+  display: flex;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  min-block-size: max(calc(var(--sp-7) + var(--sp-1)), var(--touch-min));
+  color: var(--hx-ink);
+  text-align: start;
+}
+
+/* Two lines of text stay clear of the lines between the rows. */
+.row:has(.place) {
+  padding-block: var(--sp-1);
+}
+
+/* The name and, under it on the same edge, where the computer runs: beside the name every place would start elsewhere. */
+.words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-inline-size: 0;
+}
+
+/* The name's link is as tall as the row on a touch screen, so a thumb opens the computer. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: var(--touch-min);
+}
+
+.name {
+  min-inline-size: 0;
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* A long name that runs against the page (a Latin one in an Arabic Hub) keeps every line at its letter. */
+.row:dir(rtl) .name:dir(ltr),
+.row:dir(ltr) .name:dir(rtl) {
+  text-align: end;
+}
+
+.place {
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+/* Never narrower than its word: the name and the place wrap instead. */
+.state {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li + li {
+  border-block-start: var(--bw) solid var(--hx-line-2);
+}

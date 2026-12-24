@@ -30,7 +30,6 @@ export const allow: PageAllow = {
     'parts/ProjectDrawers.tsx': 1,
     'parts/RealmsLine.tsx': 3,
     'parts/ServerDetail.tsx overlay:computers-server-detail-drawer': 1,
-    'parts/ZeroState.tsx': 2,
   },
   'layout.cssGap': {
     'parts/parts.module.css': 9,
@@ -158,7 +157,6 @@ export const allow: PageAllow = {
     'parts/Run.tsx overlay:computers-run-confirm': 1,
     'parts/ServerDetail.commands.tsx overlay:computers-server-detail-drawer': 1, // slot-direct-fail-closed (until=slot-direct-platform): 0 -> 1, a value written directly in a slot that takes no text must be one the check can read
     'parts/ServersView.tsx': 7, // the paid plans table repeats the server table's place, specs, room and computers cells (+4), the same cells as its rows
-    'parts/ZeroState.tsx': 1,
     'parts/ZeroState.tsx overlay:computers-zero-state-held-dismiss': 1,
     'snapshots/ZipBackup.tsx': 2, // anatomy-wrapper-root-check (until=slot-wrapper-store): a page-local wrapper in a slot is judged by what it renders
   },
@@ -224,7 +222,6 @@ export const allow: PageAllow = {
   },
   'ui.computerList': {
     'parts/ComputersList.tsx': 1,
-    'parts/Drawers.tsx overlay:computers-import': 1,
   },
   'ui.kitClass': {
     'parts/DesktopFrame.tsx': 1, // an existing debt row of the desktop frame
@@ -243,7 +240,7 @@ export const allow: PageAllow = {
     'parts/ComputerCard.module.css': 32,
     'parts/Firewall.module.css': 2,
     'parts/Network.module.css': 21,
-    'parts/parts.module.css': 57, // includes the popover title and realm list of the shared MoreRealms
+    'parts/parts.module.css': 52, // includes the popover title and realm list of the shared MoreRealms
   },
   'ui.rawControl': {
     'parts/ProgramStrip.tsx': 1, // moved with the Home card's strip from widget.tsx: the same site, net zero

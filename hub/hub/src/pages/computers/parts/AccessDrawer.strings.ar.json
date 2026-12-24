@@ -293,7 +293,7 @@
   "acc.p.secretCloseGo": "إغلاق",
   "perm.project.title": "مشروع",
   "perm.project.lede": "يحدد المشروع من يمكنه إدارة {{name}}: تشغيله وإيقافه وفتح ملفاته وتغيير هذه القواعد.",
-  "perm.project.open": "افتح المشاريع",
+  "perm.project.open": "افتح المشروع",
   "perm.project.name": "مشروع",
   "perm.project.owner": "المالك",
   "perm.project.owner.you": "أنت",

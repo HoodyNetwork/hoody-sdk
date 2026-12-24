@@ -38,6 +38,7 @@
   "save.update": "Enregistrer",
   "save.replace": "Remplacer le hook",
   "save.need": "Un champ requis pour ce hook est vide ou incorrect. Vérifiez d’abord les champs ci-dessus.",
+  "backToForm": "Revenir au formulaire",
   "close": "Fermer",
   "test": "Tester…",
   "test.title": "Exécuter cette commande maintenant ?",

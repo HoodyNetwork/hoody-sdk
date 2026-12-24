@@ -16,7 +16,7 @@ On atlas ▾             │      Access link             Personal       Nov 14,
  Logs                  │    A Alex                    Personal       Nov 13, 2026       ● Active           [⋯]
  Tunnels               │      Created yesterday
  Notes                 │
- AI                    │  Questions
+ AI    Waiting for you │  Questions
  VMs                   │  ▸ Can I see a key's secret again?
                        │  ▸ What is an API key for?
                        │  ▸ Which realms does a key work in?

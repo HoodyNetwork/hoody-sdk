@@ -4,6 +4,7 @@
 // pickerFocus.web.ts. After every step the focus is where the web puts it
 // (the view's heading, the chip or button that opened it), on something drawn, never nowhere.
 import { providers } from '@core';
+import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { useMemo, useState } from 'react';
@@ -48,7 +49,8 @@ function Host() {
 let t: TestTerm | null = null;
 // The fixture session (no network): the chooser binds its setup step to the signed-in context.
 beforeEach(() => { keys = 0; startFixtureMode(); });
-afterEach(() => { t?.renderer.destroy(); t = null; });
+// Signed out again: one process runs every file, and the next one must not find this account.
+afterEach(() => { t?.renderer.destroy(); t = null; resetCore(); });
 
 const tree = () => semanticsOf(t!.renderer as unknown as SemRoot);
 const wait = async (until: (f: string) => boolean) => {

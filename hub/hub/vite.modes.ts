@@ -10,6 +10,20 @@ export function hubFixturesFor(command: 'serve' | 'build', mode: string): boolea
   return command === 'serve' || mode === 'fixtures' || mode === 'test';
 }
 
+/** __HUB_DESIGNER__ (the AI theme designer's entry and its Jump to section): off in every command and mode; turning it
+ *  on is this one line. Tests turn it on per suite (vi.stubGlobal), never through a mode. */
+export function hubDesignerFor(_command: 'serve' | 'build', _mode: string): boolean {
+  return false;
+}
+
+/** __HUB_READY_THEMES__ (the account's ready-made theme: the account menu's Theme rows, reading the account's theme at
+ *  boot and again on focus or reconnect, and drawing SIMPLE when the account holds it): on in every command and mode.
+ *  HUB_READY_THEMES=0 builds the Hub without it, whose shell and account menu equal a Hub that never
+ *  had ready-made themes (the parity proof). Tests turn it off per suite (vi.stubGlobal). */
+export function hubReadyThemesFor(_command: 'serve' | 'build', _mode: string, env: Record<string, string | undefined> = process.env): boolean {
+  return env.HUB_READY_THEMES !== '0';
+}
+
 export function coreBarrelFor(hub: string, fixtures: boolean): string {
   return path.join(hub, fixtures ? 'src/core/index.fixtures.ts' : 'src/core/index.ts');
 }

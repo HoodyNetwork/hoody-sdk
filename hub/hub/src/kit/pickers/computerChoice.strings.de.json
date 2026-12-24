@@ -1,6 +1,0 @@
-{
-  "state.running": "Läuft",
-  "state.stopped": "Gestoppt",
-  "state.starting": "Startet",
-  "state.attention": "Status unbekannt"
-}

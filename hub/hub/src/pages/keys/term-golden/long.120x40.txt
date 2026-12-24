@@ -16,7 +16,7 @@ On atlas ▾             │                                                    
  Logs                  │    B backup-3                              All realms      Dec 11, 2026     ● Active       ⋯██
  Tunnels               │      Full · Can make keys                                                                   ██
  Notes                 │    B backup-5                              All realms      No end date      ● Active       ⋯██
- AI                    │      Full · Can make keys                                                                   ██
+ AI    Waiting for you │      Full · Can make keys                                                                   ██
  VMs                   │    B backup-6                              All realms      No end date      ● Active       ⋯██
                        │      Full · Can make keys                                                                   ██
                        │    B backup-7                              All realms      Jan 8, 2027      ● Active       ⋯██

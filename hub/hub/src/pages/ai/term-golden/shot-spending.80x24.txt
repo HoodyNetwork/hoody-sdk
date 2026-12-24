@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
@@ -9,10 +9,10 @@
  ── Spending ─────────────────────────────────────────────────────────────────
  What each model has cost, as this computer recorded it.
  (•) 7 days  ( ) 30 days  ( ) All time
- Recorded total $4.93. Your provider's own bill is the final word. · $4.20
- credit left
 
  / Search                                                5 models  [↻ Refresh]
+ Recorded total $4.93. Your provider's own bill is the final word. · $4.20
+ credit left
      Model            Provider         Calls    Success        Recorded cost
      Hoody Free       Hoody AI           412        99%     No cost recorded
      GPT-5            OpenAI              63        97%                $4.82  ▄

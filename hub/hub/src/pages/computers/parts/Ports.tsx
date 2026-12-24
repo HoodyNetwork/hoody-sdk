@@ -14,9 +14,10 @@
 // A row: line 1 is the port with its program and, opposite, its kind; line 2 the address with its controls, the port's
 // aliases and Create alias. The same rows at every width (the kit's rail rows), so nothing drops when the pane narrows.
 import { aliasAtPort as toPort, useCan } from '@core';
-import { AddressField, AnatomySection, Band, Button, DataTable, EmptyState, FeaturePlate, Icon, IconMark, PropagatingNote, Row, RowNote, StatusPill, Tag, createColumnHelper, useFresh, useStrings, type IconName, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
+import { AddressField, AnatomySection, Band, Button, DataTable, EmptyState, FeaturePlate, Icon, IconMark, PropagatingNote, Row, RowNote, StatusPill, Tag, createColumnHelper, useFresh, usePageLink, useStrings, type IconName, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
 import { useMemo, useState } from 'react';
 import { useAliases, useRuntime } from '../data';
+import { featureValue } from '../features-logic';
 import { access as accessOf, aliasHost, bucket } from '../logic';
 import strings from '../strings.en.json';
 import type { Alias, Computer, Listener } from '../types';
@@ -55,6 +56,8 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
   const who = t(`access.word.${accessOf(c).state}`);
   const yours = runtime.data?.yours;
   const system = runtime.data?.system.length ?? 0;
+  // The agent comes with the Hoody Kit and is reached on the AI page: named only where both are there.
+  const agent = usePageLink('ai') !== null && featureValue(c, 'hoody_kit') === true;
 
   const aliasesByPort = useMemo(() => {
     const names = new Map<number, string[]>();
@@ -219,7 +222,7 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
             railLayout={{ standalone: true }}
             railTextWord
             countLabel={(n) => (system ? t('count.portsSystem', { ports: t('count.ports', { count: n }), system: t('ports.system', { count: system }) }) : t('count.ports', { count: n }))}
-            empty={<EmptyState icon="globe" size="sm" title={t('ports.empty')} body={t('ports.emptyBody')} />}
+            empty={<EmptyState icon="globe" size="sm" title={t('ports.empty')} body={t(agent ? 'ports.emptyBodyAgent' : 'ports.emptyBody')} />}
             // A Hoody kit program's port gets no alias (AliasDrawer refuses one too), and a token without the alias
             // right is offered none here, as the section's own button.
             actions={(l): RowActionEntry[] => (canAccess && l.kind === 'web' && !l.kit ? [{ id: 'alias', label: t('alias.make'), inline: true, opens: true, onAction: () => onOverlay('alias', { port: l.port }) }] : [])}

@@ -4,10 +4,10 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
  Board                 │
- Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Vault                 │  ────────────────────────────────────────────────────────────────────────━━━━━━━━━────────────
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
+ Vault                 │  ──────────────────────────────────────────────────────────────────────────━━━━━━━━━──────────
                        │  ── Connected storage ──────────────────────────────────────────────────────  + Add storage  ─
 On atlas ▾             │  Connect storage you have elsewhere, then open it as a folder on this
  Programs              │  computer.
@@ -16,7 +16,7 @@ On atlas ▾             │  Connect storage you have elsewhere, then open it a
  Logs                  │    Microsoft OneDrive, Box, MEGA and 98 more
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

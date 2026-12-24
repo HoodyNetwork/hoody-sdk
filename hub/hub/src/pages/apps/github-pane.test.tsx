@@ -11,7 +11,9 @@ import type * as AskIO from '@ask/io';
 import type { Target } from '@core';
 import type { ReactNode } from 'react';
 import type { PageManifest } from '@kit';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import approverStrings from '@kit/agent/Approver.strings.en.json';
+import { GATE_ARM } from '@kit/agent/gateArm';
 import { useState } from 'react';
 import type { scripted as Scripted } from './github/testing';
 import type * as LibraryModule from './github/library';
@@ -30,6 +32,18 @@ const S = vi.hoisted(() => ({
   libFail: false,
   // No computer at all: the shell has none current and the pane is given none.
   none: false,
+  // How this page stands with the chat's approvals (the kit's approver manager), and who listens.
+  phase: 'held' as string,
+  subs: new Set<() => void>(),
+}));
+vi.mock('@kit/agent/approver-live', () => ({
+  approvers: () => ({
+    open: () => ({ close: () => undefined, setStrict: () => undefined, mintTicket: () => null, decide: () => (S.phase === 'held' ? { ticket: {}, lease_generation: 7 } : null) }),
+    state: () => ({ phase: S.phase }),
+    takeOver: () => Promise.resolve({ phase: S.phase }),
+    subscribe: (fn: () => void) => { S.subs.add(fn); return () => { S.subs.delete(fn); }; },
+  }),
+  resetApproversForTests: () => undefined,
 }));
 vi.mock('./github/library', async (orig) => {
   const real = await orig<typeof LibraryModule>();
@@ -132,6 +146,7 @@ beforeEach(() => {
   S.askOff = false;
   S.libFail = false;
   S.none = false;
+  S.phase = 'held';
   // renderPage boots core on cleared storage; this tab's memory of holds goes too.
   resetAttempts();
 });
@@ -173,10 +188,12 @@ describe('a run', () => {
     await u.click(screen.getByRole('button', { name: fill('gh.start') }));
     await waitFor(() => expect(io.of('turn')).toHaveLength(1));
     expect(io.of('create')).toHaveLength(1);
-    // A gate only the Agent can decide says so and offers no link out of the Hub (and never the off Ask dock).
+    // A request nobody can answer from here (a View request) says so and offers no link out of the Hub (and never the off Ask dock).
     await waitFor(() => expect(io.open()).toBe(true));
-    act(() => io.frame('confirm_request', { gate_id: 5, tool_name: 'bash', params: { command: 'npm ci' }, detail: '', risk: '', offer_session_allow: false, lease_required: true }, { gate: { id: 'gate-5', generation: 1, type: 'confirm', lease_required: true } }));
-    expect(await screen.findByText(fill('gh.inAgent', { computer: 'devbox' }))).toBeTruthy();
+    act(() => io.frame('user_question', { question_id: 5, question: 'Which branch?', options: ['main'], category: 'frame_request', frame_request: { kind: 'form' } }, { gate: { id: 'gate-5', generation: 1, type: 'question' } }));
+    expect(await screen.findByText(fill('gh.cantAnswer'))).toBeTruthy();
+    expect(screen.queryByText('main')).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /answer/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
   });
 
@@ -450,15 +467,24 @@ describe('gates the card cannot decide, and batches', () => {
     expect(io.of('answer')[0]!.args[1]).toMatchObject({ gate_id: 'gate-7', answers: { stack: 'go', port: '8080' } });
   });
 
-  it('an approval that needs an approver lease is answered in the Agent: no Allow once or Deny here', async () => {
-    const { io } = await running();
+  it('an approval that needs the chat’s approvals waits for them: Take over while another window has them, then Allow once', async () => {
+    S.phase = 'elsewhere';
+    const { io, u } = await running();
     act(() => io.frame('confirm_request', { gate_id: 5, tool_name: 'bash', params: { command: 'npm ci' }, detail: '', risk: '', offer_session_allow: false, lease_required: true }, { gate: { id: 'gate-5', generation: 1, type: 'confirm', lease_required: true } }));
-    expect(await screen.findByText(fill('gh.inAgent', { computer: 'devbox' }))).toBeTruthy();
+    const take = await screen.findByRole('button', { name: approverStrings['approver.takeOver'] });
     expect(screen.queryByRole('button', { name: fill('gh.allowOnce') })).toBeNull();
     expect(screen.queryByRole('button', { name: fill('gh.deny') })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Agent app/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Put Agent on Board' })).toBeNull();
+    await u.click(take);
+    expect(await screen.findByText(approverStrings['approver.stillHeld'])).toBeTruthy();
+    act(() => { S.phase = 'held'; S.subs.forEach((f) => f()); });
+    const allow = await screen.findByRole('button', { name: fill('gh.allowOnce') });
+    // The button came where Take over stood: a press in its first moment counts for nothing.
+    fireEvent.click(allow);
     expect(io.of('confirm')).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, GATE_ARM.ms + 50));
+    fireEvent.click(allow);
+    await waitFor(() => expect(io.of('confirm')).toHaveLength(1));
+    expect(io.of('confirm')[0]!.args[1]).toMatchObject({ gate_id: 'gate-5', approved: true, lease_generation: 7 });
   });
 });
 

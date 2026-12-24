@@ -1,5 +1,5 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                               [Use with your agent]   Browse market
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Computers                               [Use with your agent]   Rent a server
  Your servers and subscriptions, and how many computers run on each.
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
@@ -10,8 +10,10 @@
    SG Singapore                                                               █
    16 dedicated cores · 64 GB RAM · 1 TB disk                                 █
    3 computers ›                                                              █
-   ● Active                                                                   █
-   Renews Dec 10, 2026                                                        █
+   ● Active
+   Renews Dec 10, 2026
+   AI USE
+   AI use can't be read for this server right now.
    V Vivid Hawk › · Free
    US Ashburn
    4 vCPU · 8 GB RAM · 160 GB disk
@@ -19,6 +21,4 @@
    Get more room
    ● Active
    Nothing to renew
-   B Bright Lynx · Medium · Paid plan
-   DE Frankfurt
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -15,6 +15,8 @@ import {
   EmptyState,
   Row,
   RowNote,
+  SettingGroup,
+  SettingRow,
   SubSection,
   TextButton,
   followPageLink,
@@ -33,7 +35,7 @@ import strings from './Allowance.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const col = createColumnHelper<AllowanceServer>();
-// The table and the credit row draw their own states (the table its loading, error and empty).
+// The table draws its own states (loading, error and empty).
 const READY: SectionState = { kind: 'ready' };
 
 /** One lane of one server: its percent and bar, or its words when there is nothing to draw. */
@@ -76,8 +78,8 @@ function CreditBalance() {
   const ai = useStrings(aiStrings);
   const balance = useCredit();
   const amount = creditAmount(balance.data);
-  return <RowNote>{balance.isPending ? t('credit.loading') : amount === null
-    ? ai('spend.creditUnknown') : ai('spend.creditLeft', { amount: '$' + amount.toFixed(2) })}</RowNote>;
+  return <>{balance.isPending ? t('credit.loading') : amount === null
+    ? ai('spend.creditUnknown') : ai('spend.creditLeft', { amount: '$' + amount.toFixed(2) })}</>;
 }
 
 export function AllowanceSection({ compact = false }: { compact?: boolean }) {
@@ -112,7 +114,8 @@ export function AllowanceSection({ compact = false }: { compact?: boolean }) {
         col.display({
           id: lane,
           header: t(`aiu.lane.${lane}`),
-          meta: { minWidth: lane === 'decisions' ? 144 : lane === 'transcription' ? 128 : 100, list: false },
+          // Room for "100%" and its whole bar, on the web and in the terminal (15 cells); a long title breaks instead.
+          meta: { minWidth: 116, headerWraps: true, list: false },
           cell: (c) => laneCell(t, c.row.original, lane),
         }),
       ),
@@ -175,17 +178,18 @@ export function AllowanceSection({ compact = false }: { compact?: boolean }) {
           </FreePlanAvailability>
         )}
       </SubSection>
-      <SubSection title={t('credit.title')} state={READY}>
-        <Row gap={2} wrap align="center">
+      {/* The account's own credit is one line, no part of its own. */}
+      <SettingGroup label={t('credit.title')}>
+        <SettingRow
+          label={t('credit.title')}
+          help={t('credit.separate')}
+          actions={!compact && wallet && read.data?.servers.length !== 0 ? (
+            <Button onPress={() => (wallet.kind === 'hub' ? go(billing.plans) : followPageLink(wallet, go))}>{t('empty.plans')}</Button>
+          ) : undefined}
+        >
           <CreditBalance />
-          <RowNote>{t('credit.separate')}</RowNote>
-          {!compact && wallet && read.data?.servers.length !== 0 && (
-            <TextButton onPress={() => (wallet.kind === 'hub' ? go(billing.plans) : followPageLink(wallet, go))}>
-              {t('empty.plans')}
-            </TextButton>
-          )}
-        </Row>
-      </SubSection>
+        </SettingRow>
+      </SettingGroup>
     </>
   );
 }

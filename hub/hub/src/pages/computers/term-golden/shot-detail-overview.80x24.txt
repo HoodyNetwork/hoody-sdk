@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Status and usage                                                          │▀
- │ [□ off] Show usage                                                        │
- │ ✓State Running                                                            │
- │ CPU 4 dedicated cores                                                     │
- │ Memory 8 GB                                                               │
- │ Disk 200 GB                                                               │
- │ Turn on Show usage to read CPU, memory and disk.                          │
- │ SSH address  atlas.ssh.cloud.example  ⧉ copy                              │
- │ CPU and memory are shared with the other computers on Swift Otter; none   │
- │ is reserved for this one. Disk space comes from the same server, and a    │
- │ computer can have its own disk limit.                                     │
- └───────────────────────────────────────────────────────────────────────────┘
+ ── Open on atlas ────────────────────────────────────────────────────────────█
+   Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files ⇗ [⋯]   Browser ⇗ [⋯]               █
+   Agent: New conversation ›   Website: Set up ›   SSH: Connect ›             █
+                                                                              ▀
+ ── Status and usage ──────────────────────────────────── [□ off] Show usage ─
+   CPU          4 dedicated cores
+   Memory       8 GB
+   Disk         200 GB
+   SSH command  ssh atlas.ssh.cloud.example [copy]
+   SSH key      Set [Manage key]
+   Turn on Show usage to read CPU, memory and disk.
+   Your computers on this server share its cores, memory and disk.
 
+ ── On atlas ─────────────────────────────────────────────────────────────────
+  Programs
+  1 of 3 running ›
+  Addresses
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

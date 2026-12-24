@@ -43,6 +43,7 @@ function fake(init: Partial<Snapshot> = {}, ahead: Partial<Record<string, (...a:
   const waiting = new Set<string>();
   const m = (name: string, dflt: (...a: any[]) => unknown = () => undefined) => (...a: unknown[]) => { (calls[name] ??= []).push(a); return (ahead[name] ?? dflt)(...a); };
   const eng = {
+    slot: { computer: 'c0a71500000000000000a1b2' },
     getSnapshot: () => s,
     subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
     activation: () => ({ journal: true, ref: { computer: 'c', realm: REF.realm, sid: 'S', target: {} }, strict: false }),
@@ -207,16 +208,18 @@ describe('decide', () => {
   });
 
   it('a second call on a card whose first claim still waits is answered for itself, never with the first call\'s outcome', async () => {
-    // A second card (not the lead, so the lead's held state does not refuse the call up front). The first call's claim waits for
-    // the cross-tab lock (the engine returns its request id); the second finds the card claiming and the engine takes nothing (no
-    // id). The first then lands and is applied: only the first is done.
+    // The first call's claim waits for the cross-tab lock (the engine returns its request id) and the page has not been told yet; the
+    // second reaches the engine, which takes nothing (no id). The first then lands and is applied: only the first is done. (A card
+    // already shown as claiming refuses the second call up front, whichever card it is.)
     const lead = card({ key: 'c0', gate: gate({ id: 'g0' }) });
     const two = (c1: CardView | null): Partial<Snapshot> => ({ gates: c1 ? [lead, c1] : [lead], gate: lead.gate });
     let n = 0;
-    const f: ReturnType<typeof fake> = fake(two(card()), { decide: () => { n++; if (n > 1) return null; f.waiting.add('r1'); f.put(two(card({ held: 'claiming' }))); return 'r1'; } });
+    const f: ReturnType<typeof fake> = fake(two(card()), { decide: () => { n++; if (n > 1) return null; f.waiting.add('r1'); return 'r1'; } });
     const src = open(f);
     const first = src.decide(ref, { choice: 'once' });
     const second = src.decide(ref, { choice: 'deny' });
+    f.put(two(card({ held: 'claiming' })));
+    expect(await src.decide(ref, { choice: 'deny' }), 'a third call, the card now shown as claiming').toMatchObject({ k: 'refused' });
     f.waiting.delete('r1'); f.att.set('c1', { rid: 'r1', status: 'sending' });
     f.put(two(card({ decision: 'sending' })));
     f.proofs.set('r1', 'applied'); f.att.delete('c1'); f.put(two(null));
@@ -580,6 +583,18 @@ describe('queued rows are unsettled work', () => {
     const src = open(f, { pending: () => [{ k: 'ku1', kind: 'message', h: REF.computer, r: REF.realm, s: 'S', c: 'c', ct: 'ct', at: 1 }] as any });
     expect(src.snapshot().facts.unsettledSends).toBe(1);
     expect(src.can('check')).toEqual({ ok: true });
+  });
+});
+
+describe('Continue on Hoody is offered only on an agent that names it', () => {
+  it('absent before the agent is read and on one without the name; there once it is named', () => {
+    const f = fake({ version: null }), src = open(f);
+    expect(src.continueOnHoody).toBeUndefined();
+    f.put({ version: { capabilities: [{ name: 'fork_session', supported: true, available: true }] } });
+    expect(src.continueOnHoody).toBeUndefined();
+    f.put({ version: { capabilities: [{ name: 'fork_backend_llm', supported: true, available: true }] } });
+    expect(src.continueOnHoody).toBeTypeOf('function');
+    src.release();
   });
 });
 

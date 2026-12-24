@@ -592,8 +592,8 @@ describe('before anything is sent', () => {
   it.each([
     [{ kind: 'refused', reason: 'cancelled' }, 'ask.signCancelled'],
     [{ kind: 'refused', reason: 'busy' }, 'ask.signBusy'],
-    [{ kind: 'refused', reason: 'notThisBox' }, 'ask.signFail'],
-    [{ kind: 'refused', reason: 'computerLogin' }, 'ask.signFail'],
+    [{ kind: 'refused', reason: 'notThisBox' }, 'ask.signNotOffered'],
+    [{ kind: 'refused', reason: 'computerLogin' }, 'ask.signNotOffered'],
     [{ kind: 'refused', reason: 'refused' }, 'ask.signFail'],
     [{ kind: 'notAllowed', reason: 'shared' }, 'ask.signShared'],
     [{ kind: 'notAllowed', reason: 'admin' }, 'ask.signAdmin'],
@@ -761,6 +761,73 @@ describe('before anything is sent', () => {
     await t.flush(100);
     expect(t.snap().band).toEqual({ k: 'starting' });
     await t.flush(12000);
+    expect(t.snap().band).toBeNull();
+    expect(t.snap().phase).toBe('ready');
+  });
+  // The stopped computer's own check of its agent is still out (it answers late, or not within the read budget) when Start is
+  // pressed: whatever the check says then never turns the Start's own word back into a plain "stopped".
+  const checkHeld = () => {
+    const held = { answer: () => {} };
+    const before = (a: FakeAgent) => { (a as any).health = () => new Promise((_, no) => { held.answer = () => no({ status: 0, code: null }); }); };
+    return { held, before };
+  };
+  it.each([['answers late', false], ['never answers (the read budget ends)', true]] as const)('a Start refused while the stopped computer\'s check is out, which then %s: the band still says it could not start', async (_, budget) => {
+    const { held, before } = checkHeld();
+    const t = await setup({ computerStatus: 'stopped' }, memStore(), slot, before);
+    expect(t.snap().band).toEqual({ k: 'stopped' });
+    (t.agent as any).start = () => Promise.reject({ status: 409, code: 'conflict' });
+    t.eng.startComputer();
+    await t.flush(100);
+    expect(t.snap().band).toEqual({ k: 'stopped', refused: true });
+    expect(t.snap().phase, 'the check is still out').toBe('checking');
+    if (budget) await t.flush(25_000); else { held.answer(); await t.flush(100); }
+    expect(t.snap().band).toEqual({ k: 'stopped', refused: true });
+    expect(t.snap().phase).toBe('ready');
+  });
+  it.each([['answers', false], ['runs out of its read budget', true]] as const)('the stopped computer\'s check %s while a Start is out, then the Start is refused: the engine settles ready, the band says it could not start', async (_, budget) => {
+    // The reverse order: the check ends first (it settles nothing while the Start runs), the refusal last; the refusal is the
+    // check's end too, never a phase left "checking" with no check out.
+    const { held, before } = checkHeld();
+    const t = await setup({ computerStatus: 'stopped' }, memStore(), slot, before);
+    let refuse: () => void = () => {};
+    (t.agent as any).start = () => new Promise((_, no) => { refuse = () => no({ status: 409, code: 'conflict' }); });
+    t.eng.startComputer();
+    await t.flush(100);
+    if (budget) await t.flush(25_000); else { held.answer(); await t.flush(100); }
+    expect(t.snap().band).toEqual({ k: 'stopped' });
+    expect(t.snap().starting).toBe(true);
+    refuse();
+    await t.flush(100);
+    expect(t.snap().band).toEqual({ k: 'stopped', refused: true });
+    expect(t.snap().phase).toBe('ready');
+    expect(t.snap().starting).toBe(false);
+  });
+  it('a Start that runs while the stopped computer\'s check is out: the late check leaves "starting", and the computer comes up ready', async () => {
+    const { held, before } = checkHeld();
+    const t = await setup({ computerStatus: 'stopped' }, memStore(), slot, before);
+    t.eng.startComputer();
+    await t.flush(100);
+    expect(t.snap().band).toEqual({ k: 'starting' });
+    held.answer();
+    await t.flush(100);
+    expect(t.snap().band).toEqual({ k: 'starting' });
+    // Up: the agent answers its new check (the old one, out still, settles nothing).
+    (t.agent as any).health = () => Promise.resolve({});
+    await t.flush(12000);
+    expect(t.snap().band).toBeNull();
+    expect(t.snap().phase).toBe('ready');
+  });
+  it('the computer came up before the stopped computer\'s first check answered: that check, late, settles nothing', async () => {
+    const { held, before } = checkHeld();
+    const t = await setup({ computerStatus: 'stopped' }, memStore(), slot, before);
+    t.eng.startComputer();
+    const late = held.answer;
+    (t.agent as any).health = () => Promise.resolve({});
+    await t.flush(12000);
+    expect(t.snap().band).toBeNull();
+    expect(t.snap().phase).toBe('ready');
+    late();
+    await t.flush(100);
     expect(t.snap().band).toBeNull();
     expect(t.snap().phase).toBe('ready');
   });

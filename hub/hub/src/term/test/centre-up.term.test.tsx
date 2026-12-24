@@ -75,15 +75,16 @@ test('logs spike band at 80x24: the mark sits on the first line of words, the bu
     expect(words).toBeGreaterThanOrEqual(0);
     expect(lines[words]).toMatch(/^\s*!\s+Problems jumped/);
     expect(lines[words]).toContain('[Around this moment]');
+    expect(lines[words + 1]).toContain('short span).');
     expect(lines[words + 1]).not.toContain('!');
   } finally {
     page.close();
   }
 }, 120_000);
 
-// The page's own case of the rule above: in a narrower pane the words do wrap to two lines beside the mark. 80 columns
-// is the least the shell draws its frame in (TooSmall.tsx); at 100 the sidebar shows and the pane is 75 columns.
-test('logs spike band at 100x24, beside the sidebar: the mark sits on the first line of words that wrap to two', async () => {
+// At 100 columns the sidebar shows and the pane is 75 columns, too narrow for the words' own line and the buttons: the
+// words keep one line with the mark on it, and the buttons go under them.
+test('logs spike band at 100x24, beside the sidebar: the mark and the words on one line, the buttons under them', async () => {
   const page = await renderPage({ page: 'logs', path: '/logs?live=1', cols: 100, rows: 24 });
   try {
     // The pane's part of each line (the sidebar is the first SIDEBAR_COLS columns).
@@ -91,8 +92,9 @@ test('logs spike band at 100x24, beside the sidebar: the mark sits on the first 
     expect(page.failures).toEqual([]);
     const words = lines.findIndex((l) => l.includes('Problems jumped'));
     expect(words).toBeGreaterThanOrEqual(0);
-    expect(lines[words]).toMatch(/^\s*!\s+Problems jumped/);
-    expect(lines[words + 1]).toContain('short span).');
+    expect(lines[words]).toMatch(/^\s*!\s+Problems jumped.*short span\)\./);
+    expect(lines[words]).not.toContain('[Around this moment]');
+    expect(lines[words + 1]).toContain('[Around this moment]');
     expect(lines[words + 1]).not.toContain('!');
   } finally {
     page.close();

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ New key                                                                              [× Close]
  Computers             │ Made in Personal
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ These keys of this name appeared since you sent it.
  Logs                  │   Made Aug 29, 2004
  Tunnels               │
  Notes                 │
- AI                    │ What to do now
+ AI    Waiting for you │ What to do now
  VMs                   │ If one of these is yours, its secret can't be shown again: delete it under API keys and make a
                        │ new key. Check again first if you are not sure.
                        │

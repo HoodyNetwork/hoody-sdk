@@ -120,9 +120,12 @@
   min-width: 0;
 }
 
+/* The frame has the account cards' corners: they stand between two groups. */
 .group {
   min-inline-size: 0;
+  overflow: clip;
   border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-2);
 }
 
 .groupHead {
@@ -239,6 +242,16 @@
   margin-inline-end: auto;
   min-inline-size: 0;
   font-weight: var(--fw-semibold);
+}
+
+/* The speed bars stand right after the name; the tags keep the row's end. */
+.optLabel.optBeside {
+  margin-inline-end: 0;
+}
+
+.optSpeed {
+  display: inline-flex;
+  margin-inline-end: auto;
 }
 
 .tag + .tag::before {
@@ -490,10 +503,29 @@
   }
 }
 
-/* Keep the heading and cards on the same inset. At 180px per card plus the gaps, the whole row fits. */
+/* "Use your own account" is a section of the list, not a field in it: its title is a group title, and it keeps more room to
+   the lists around it than they keep among themselves. At 180px per card plus the gaps, the whole row fits. */
 .accountGroup[role=radiogroup] {
   container-type: inline-size;
   gap: var(--sp-2);
+  padding-block: var(--sp-2);
+}
+
+.moreTitle {
+  padding-block-start: var(--sp-3);
+  color: var(--hx-ink);
+  font: var(--t-group);
+}
+
+.accountHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-half);
+}
+
+.accountHead > [data-field-label] {
+  color: var(--hx-ink);
+  font: var(--t-group);
 }
 
 .accountGrid {
@@ -513,10 +545,6 @@
   .accountGrid:has(> :nth-child(3):last-child) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
-
-.accountGrid .accountCard {
-  padding-inline: var(--sp-2);
 }
 
 .accountTitle {

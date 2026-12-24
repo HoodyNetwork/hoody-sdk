@@ -17,7 +17,7 @@ export function forkViews(eng: AskEngine): readonly ForkRowView[] | null {
   const sid = eng.record?.s ?? null;
   const rows = eng.forkRows();
   if (!rows || !sid) return rows ? [] : null;
-  return rows.filter((x) => x.parent === sid).map((x) => ({ k1: x.k1, parent: x.parent, turn: x.turn, bad: x.bad, hidden: x.hidden, mine: x.mine }));
+  return rows.filter((x) => x.parent === sid).map((x) => ({ k1: x.k1, parent: x.parent, turn: x.turn, ...(x.hoody ? { hoody: true as const } : {}), bad: x.bad, hidden: x.hidden, mine: x.mine }));
 }
 
 /** The AI tab's question about unconfirmed forks, for the band and the reply menu. */
@@ -38,7 +38,7 @@ export function ForkBand({ eng }: { eng: AskEngine }) {
       rows={rows}
       check={async (k1) => { try { return forkOutcome(await eng.checkFork(k1)); } finally { bump(); forkChanged(); } }}
       hide={async (k1) => { try { return await eng.hideFork(k1); } finally { bump(); forkChanged(); } }}
-      onOpened={(sid) => { const ref = eng.chatRefOf(sid); if (ref) open(ref); }}
+      onOpened={(sid) => { const ref = eng.chatRefOf(sid); if (ref) open({ ...ref, id: eng.slot.computer }); }}
       faqItem={faq}
     />
   );

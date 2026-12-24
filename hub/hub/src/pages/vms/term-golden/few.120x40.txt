@@ -9,15 +9,15 @@
  Demo                  │  / Search                   State ▾                         3 VMs  [↻ Refresh]  View options ▾
  Vault                 │
                        │    Name                    State ↑                     Memory        CPUs            Disk
-On atlas ▾             │      build                 ● Creating                       —           —               —
- Programs              │      web-1                 ● Running                     2 GB           2           20 GB    ⋯
- Schedules             │      win11                 ● Stopped                     4 GB           2           64 GB    ⋯
+On atlas ▾             │    build                   ● Creating                       —           —               —
+ Programs              │    web-1                   ● Running                     2 GB           2           20 GB    ⋯
+ Schedules             │    win11                   ● Stopped                     4 GB           2           64 GB    ⋯
  Scripts               │
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Tunnels               │  VMs need a bare-metal server, with KVM on for the computer.
  Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- AI                    │
-▌VMs                   │  Run VMs on this computer        [■ on ]
+ AI    Waiting for you │
+▌VMs                   │  Run VMs on this computer                                                             [■ on ]
                        │  KVM is on for this computer.
                        │
                        │

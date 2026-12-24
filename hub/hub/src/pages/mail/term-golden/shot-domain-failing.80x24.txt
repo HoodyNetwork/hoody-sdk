@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › ada.example.test
  ada.example.test  ● Check failing                           [⋯]   ↻ Check now
  ┌───────────────────────────────────────────────────────────────────────────┐█
@@ -7,7 +7,7 @@
  │ arriving until the records are back.                                      │█
  │ Next: fix step 3, Receive email.                                          │█
  │ ━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍ │█
- └───────────────────────────────────────────────────────────────────────────┘▀
+ └───────────────────────────────────────────────────────────────────────────┘█
   ✓  Prove it's yours                                                    Found
   ✓  Sign email                                                        2 found
   !  ┌───────────────────────────────────────────────────────────────────────┐
@@ -18,7 +18,7 @@
      │ record for this name.                                                 │
      │                                                                       │
      │ ● MX found                                                            │
-     │ Type                                                               MX │
-     │ ───────────────────────────────────────────────────────────────────── │
-     │ Priority                                                           10 │
+     │ Type      MX                                                          │
+     │ Priority  10                                                          │
+     │ Name                                                                  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

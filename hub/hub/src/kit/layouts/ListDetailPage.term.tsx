@@ -4,7 +4,7 @@
 //         inspector on the end side that follows the list's active row (ListPane.follow).
 //   Under BOTH_PANES_COLS of the page's own width it is one pane: the list, or the detail with "‹ <page>".
 // The selection lives in the URL. Esc in the detail: back to the row in fill mode while the list shows beside it,
-// else close; Esc in the list closes the detail. Opening a detail (fill, or one pane) moves the focus into it, onto its
+// else close; Esc in the list closes the detail; Esc in a text field leaves the field first. Opening a detail (fill, or one pane) moves the focus into it, onto its
 // Back line. The pane handle (PaneSeparator) resizes with ←/→, Home/End, Enter.
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type * as Web from './ListDetailPage';
@@ -16,6 +16,7 @@ import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { Box, PaneSize, Scroll, Text, useBoxSize, useFocusControl, useFocusable, useKeys, usePaneSize, useTerminalSize, type FocusId } from '../../term/prim';
 import { focusInk, type ScrollBoxRenderable } from '@term/kit';
+import { registerList } from '@term/prim';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { DetailStickCtx, useSticky } from '../../term/jsx/sticky';
 import { StateBody } from './anatomy/StateBody';
@@ -28,6 +29,7 @@ import { BOTH_PANES_COLS, DETAIL_MIN_COLS, LIST_MIN_COLS, SHORT_ROWS } from './t
 import { Inline, QuestionsLast, useFocusSem, PageBlock } from './termParts';
 import { PageBody, PageOutlet, useOutletClaim } from './termScroll';
 import { ViewStrip } from './views';
+import { keepSlot } from './annotate';
 
 export type { ListDetailPageProps, DetailHeaderProps, DetailFooterProps } from './ListDetailPage';
 
@@ -63,9 +65,15 @@ function BackLine({ label, onPress, focusOn, taken }: { label: string; onPress: 
 
 /** Terminal ListDetailPage — keep list selection and its detail pane together across pane sizes. */
 export const ListDetailPage = (<K extends string = string>({
-  header, mode = 'fill', toolbar, views, banner, list, state, empty, faq, detail, selected: selectedProp, closeDetail = false, onClose, onFollow,
-  selectionParam = 'sel', storageKey, inspectorWidth = 440, listWidth = 340, detailFooter, viewsBelongToList,
+  header, mode = 'fill', toolbar: givenToolbar, views, banner: givenBanner, list: givenList, state, empty, faq: givenFaq, detail, selected: selectedProp, closeDetail = false, onClose, onFollow,
+  selectionParam = 'sel', storageKey, inspectorWidth = 440, listWidth = 340, detailFooter: givenDetailFooter, viewsBelongToList, arrangement, blocks,
 }: Web.ListDetailPageProps<K>) => {
+  // A theme's arrangement leaves slots out as on the web (annotate.ts).
+  const toolbar = keepSlot(givenToolbar, 'toolbar', arrangement, blocks);
+  const banner = keepSlot(givenBanner, 'banner', arrangement, blocks);
+  const list = keepSlot(givenList, 'list', arrangement, blocks) ?? null;
+  const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
+  const detailFooter = keepSlot(givenDetailFooter, 'detailFooter', arrangement, blocks);
   const t = useStrings(kitStrings);
   const [selParam, setSel] = useSelection(selectionParam);
   const hasDetail = detail !== null && detail !== undefined;
@@ -119,15 +127,19 @@ export const ListDetailPage = (<K extends string = string>({
   const listShows = !hasDetail || (both && !listHidden);
   // The detail is the only pane (too narrow for both): it stands where the list was, under no page header.
   const detailAlone = hasDetail && !both;
-  // Esc: a detail open closes, and the focus goes back to the row that opened it (above).
+  const focusCtl = useFocusControl();
+  // Esc: a detail open closes, and the focus goes back to the row that opened it (above). In a text field the first Esc only
+  // leaves the field: one key must not take away what somebody is writing.
   useKeys((k) => {
     if (k.name !== 'escape' || !hasDetail) return false;
-    close();
+    if (!focusCtl.leaveField()) close();
     return true;
   });
+  // So the `?` sheet lists Esc while a detail is open, and only then: also where the detail is the only pane.
+  const root = useRef<BoxRenderable | null>(null);
+  useEffect(() => (hasDetail ? registerList({ node: () => root.current, keys: () => ({ close: true }) }) : undefined), [hasDetail]);
   // The web's useListPane restore: what had the focus when a detail opened (the row) gets it back when the detail
   // closes. Read while rendering the open, before the detail's own effects move the focus.
-  const focusCtl = useFocusControl();
   const openedFrom = useRef<FocusId | null>(null);
   const seenOpen = useRef(hasDetail);
   if (hasDetail && !seenOpen.current) openedFrom.current = focusCtl.current();
@@ -236,12 +248,14 @@ export const ListDetailPage = (<K extends string = string>({
     </DetailPaneContext.Provider>
   );
   return (
-    <Box dir="column" grow={1} padX={1} minHeight={0}>
+    <Box dir="column" grow={1} padX={1} minHeight={0} boxRef={root}>
       <Box dir="column" shrink={0} onSize={onTop}>
         {/* One pane showing the detail ("‹ <page>" leads back): the page's header is not drawn above it, nor views that
-            belong to the list (the web's one-pane rule, ListDetailPage.module.css), so the detail starts at the top. */}
+            belong to the list (the web's one-pane rule, ListDetailPage.module.css), so the detail starts at the top. In a
+            short terminal (SHORT_ROWS) no view strip stands above it: a page-level one took two of the rows the opened
+            item needs, and Esc or "‹ <page>" leads back to it. */}
         {header && !detailAlone && <PageHeader {...header} size={compact ? 'sm' : header.size} primaryAsFab={false} />}
-        {views && !(detailAlone && viewsBelongToList) && <PageBlock><ViewStrip views={views} /></PageBlock>}
+        {views && !(detailAlone && (viewsBelongToList || termRows < SHORT_ROWS)) && <PageBlock><ViewStrip views={views} /></PageBlock>}
         {banner}
       </Box>
       <Box dir="row" grow={1} minHeight={0} onSize={onSize}>
@@ -337,8 +351,10 @@ export const DetailHeader: typeof Web.DetailHeader = ({ title, status, meta, act
   const stick = useContext(DetailStickCtx);
   const self = useRef<BoxRenderable | null>(null);
   useSticky(self, stick?.on ? { top: 0 } : undefined);
+  // One blank row under the header, none in a short terminal (SHORT_ROWS), as under a page's header.
+  const tall = useTerminalSize().height >= SHORT_ROWS;
   return (
-    <Box boxRef={self} dir="column" shrink={0} pad={{ bottom: 1 }}
+    <Box boxRef={self} dir="column" shrink={0} pad={tall ? { bottom: 1 } : undefined}
       {...(stick ? { onSize: (_w: number, h: number) => stick.setHead(h) } : {})} {...(stick?.on ? { bg: 'bg' as const } : {})}>
       <Box dir="row" wrap gapX={2} justify="between">
         <Box dir="row" gap={2} shrink={1} boxRef={ref}>

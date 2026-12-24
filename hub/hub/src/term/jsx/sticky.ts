@@ -31,6 +31,8 @@ export function stickyOffset(spec: StickySpec, natural: Span, viewport: Span, co
 /** The engine node, as far as this module reads it. */
 interface StickNode {
   isDestroyed?: boolean;
+  x: number;
+  width: number;
   screenY: number;
   height: number;
   translateY: number;
@@ -97,6 +99,25 @@ export function stickyPadding(scroll: unknown, except?: unknown): { top: number;
     if (s.bottom !== undefined) pad.bottom = Math.max(pad.bottom, s.bottom + n.height);
   }
   return pad;
+}
+
+/** Rows the sticky boxes standing over `anchor` cover once the page is scrolled to it (the web's scroll-margin of a
+ *  jumped-to heading). Only the boxes that will be there: one that begins before the anchor, whose parent still holds it
+ *  at the anchor (a sticky box leaves with its parent), and that shares columns with it (a rail beside the text, 15 rows
+ *  tall, covers none of the text). */
+export function stickyAbove(scroll: unknown, anchor: unknown): number {
+  const a = anchor as StickNode;
+  let rows = 0;
+  for (const [n, s] of live) {
+    const parent = n.parent;
+    if (s.top === undefined || n.isDestroyed || !parent || scrollBoxOf(n) !== scroll) continue;
+    if (n.screenY - n.translateY >= a.screenY || parent.screenY + parent.height <= a.screenY) continue;
+    if (n.x + n.width <= a.x || a.x + a.width <= n.x) continue;
+    let inside = false;
+    for (let p = a.parent ?? null; p; p = p.parent ?? null) if (p === n) { inside = true; break; }
+    if (!inside) rows = Math.max(rows, s.top + n.height);
+  }
+  return rows;
 }
 
 /** The scroll position that shows rows [top, top + height) of the content clear of the covered edges, moving as little

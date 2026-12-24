@@ -2,7 +2,7 @@
 // rows of a read that failed since, or from a first page that is not the whole list (more pages), is unknown, never gone,
 // "doesn't match a computer here" or "nothing was added". A computer the rows do list stays what its row says.
 import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
-import { fixtureWorld } from '@core';
+import { answers, containersRoute, fixtureWorld, reply, type FixtureRule } from '@core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog } from './embed/catalog';
 import catalog from './embed/catalog.ui.json';
@@ -22,6 +22,8 @@ const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const handle = `atlas.${atlas.id.slice(-4)}`;
 const others = fixtureWorld.computers.filter((c) => c.name !== 'atlas');
 const FAILED = 'The computers could not be read.';
+// The further pages of a longer list, which the Board reads when page 1 lacks a tile's computer: it is on none of them.
+const later: FixtureRule = reply(containersRoute, answers.ok({ data: { computers: [], pagination: { totalPages: 2 } } }), { when: (r) => Number(r.query.page ?? 1) > 1 });
 
 beforeEach(() => {
   resetBoardsForTests();
@@ -84,8 +86,8 @@ describe('program view: rows that are not a proven whole list', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
-  it('a first page of a longer list that lacks the computer: not called missing', async () => {
-    const r = await renderPage(page, { state: 'flaky', path: `/board/open/${handle}/terminal-1` });
+  it('a longer list that lacks the computer on every page: not called missing', async () => {
+    const r = await renderPage(page, { state: 'flaky', rules: [later], path: `/board/open/${handle}/terminal-1` });
     await screen.findByRole('heading', { name: /terminal-1/ });
     act(() => { for (const q of listQueries(r)) put(r, q.queryKey, { data: { computers: others, pagination: { totalPages: 2 } } }); });
     expect(await screen.findByText(t('view.listPartial'))).toBeInTheDocument();
@@ -103,16 +105,27 @@ describe('program view: rows that are not a proven whole list', () => {
 describe('Board: an Add link whose computer is not in rows that are not a proven whole list', () => {
   const link = `/board?add=terminal-3&cid=${atlas.id}`;
 
-  async function addWith(data: unknown, failedSince = false) {
-    const r = await renderPage(page, { state: 'flaky', path: '/board' });
+  async function addWith(data: unknown) {
+    const r = await renderPage(page, { state: 'flaky', rules: [later], path: '/board' });
     await waitFor(() => expect(listQueries(r).length).toBeGreaterThan(0));
     act(() => { for (const q of listQueries(r)) put(r, q.queryKey, data); });
-    if (failedSince) {
-      setListDown(true);
+    await act(() => r.router.navigate({ href: link } as never));
+    return r;
+  }
+  // A longer list whose first page never held the computer, with a part of it that fails: the first page read again (`first`), or
+  // the further one. A computer the Board did list before stays listed while the list can't be read to its end (core
+  // useComputersAll), so these two start on a list without it instead of having it taken out later.
+  async function addWhileDown(part: 'first' | 'further') {
+    let down = part === 'further';
+    const mine = (r: { query: Readonly<Record<string, string>> }) => (Number(r.query.page ?? 1) > 1) === (part === 'further');
+    const list = reply(containersRoute, (r) => (down && mine(r) ? answers.refused(500, 'SERVER_ERROR') : answers.ok({ data: { computers: Number(r.query.page ?? 1) > 1 ? [] : others, pagination: { totalPages: 2 } } })), { when: (r) => r.query.include_expired !== 'true' });
+    const r = await renderPage(page, { state: 'flaky', rules: [list], path: '/board' });
+    await waitFor(() => expect(listQueries(r).length).toBeGreaterThan(0));
+    if (part === 'first') {
+      down = true;
       await act(async () => { await r.queryClient.refetchQueries(); });
     }
     await act(() => r.router.navigate({ href: link } as never));
-    return r;
   }
 
   it('a first page of a longer list: the notice says it could not be told, never "nothing was added"', async () => {
@@ -122,10 +135,16 @@ describe('Board: an Add link whose computer is not in rows that are not a proven
   });
 
   it('a first page of a longer list whose read then failed: the notice says the list could not be read (it waits for a read), not "could not be told"', async () => {
-    await addWith({ data: { computers: others, pagination: { totalPages: 2 } } }, true);
-    await waitFor(() => expect(toasts.length).toBeGreaterThan(0));
+    await addWhileDown('first');
+    await waitFor(() => expect(toasts.length).toBeGreaterThan(0), { timeout: 12_000 });
     expect(toasts.map((x) => x.title)).toEqual([S['add.listFailed_one']]);
   });
+
+  it('a further page that cannot be read: the link waits and says so with a Try again, never "not found"', async () => {
+    await addWhileDown('further');
+    await waitFor(() => expect(toasts.length).toBeGreaterThan(0), { timeout: 12_000 });
+    expect(toasts.map((x) => x.title)).toEqual([S['add.listFailed_one']]);
+  }, 30_000);
 
   it('a whole list without it: "does not match a computer here, so nothing was added"', async () => {
     await addWith({ data: { computers: others, pagination: { totalPages: 1 } } });
@@ -152,7 +171,7 @@ describe('Board: Add a program on a first page that is not the whole list', () =
 
 describe('Board: a tile whose computer is missing from rows that are not a proven whole list', () => {
   const put1 = async (data: unknown, failedSince = false) => {
-    const r = await renderPage(page, { state: 'flaky', path: `/board?add=terminal-3&cid=${atlas.id}` });
+    const r = await renderPage(page, { state: 'flaky', rules: [later], path: `/board?add=terminal-3&cid=${atlas.id}` });
     await screen.findByTitle('terminal-3 on atlas');
     act(() => { for (const q of listQueries(r)) put(r, q.queryKey, data); });
     if (failedSince) {

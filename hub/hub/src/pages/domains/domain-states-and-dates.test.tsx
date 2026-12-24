@@ -415,7 +415,11 @@ describe('checkout with a catalogue read before the ending was offered', () => {
     const user = userEvent.setup();
     await user.click(await within(dialog).findByText(/I accept the domain registration agreement/, undefined, { timeout: 20000 }));
     await waitFor(() => expect(within(dialog).getAllByText(strings['buy.off.noPrice']).length).toBeGreaterThan(0), { timeout: 20000 });
-    expect(isOff(lastButton(dialog, /^Buy for/))).toBe(true);
+    // One answer about the price: not known, on the button and by the agreement too, with a way to read it again.
+    expect(isOff(lastButton(dialog, strings['buy.ctaNoPrice']))).toBe(true);
+    expect(within(dialog).getByText(strings['buy.priceFailed'])).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: strings.tryAgain })).toBeTruthy();
+    expect(dialog.textContent).not.toMatch(/\$\d/);
   });
 });
 
@@ -466,9 +470,12 @@ describe('an account whose domain purchases are blocked', () => {
     await renderPage(page, { state: 'byRequest', path: '/domains/new?quote=ada-studio.com', rules: [reply(routes.register, blocked)] });
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
     const user = userEvent.setup();
-    await user.click(within(dialog).getByText(/I accept the domain registration agreement/));
-    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy for/))).toBe(false));
-    await user.click(lastButton(dialog, /^Buy for/));
+    // The box is off until the price and the owner are read.
+    const agree = within(dialog).getByRole('checkbox', { name: /I accept the domain registration agreement/ });
+    await waitFor(() => expect(agree).toBeEnabled(), { timeout: 20000 });
+    await user.click(agree);
+    await waitFor(() => expect(isOff(lastButton(dialog, /^Buy ada-studio\.com for/))).toBe(false));
+    await user.click(lastButton(dialog, /^Buy ada-studio\.com for/));
     expect(await screen.findByText(strings['refusal.DOMAIN_PURCHASES_BLOCKED'], undefined, { timeout: 20000 })).toBeTruthy();
     expect(supportLink().length).toBeGreaterThan(0);
   });

@@ -16,6 +16,14 @@ const at = (f: string[], t: string): [number, number] => {
 test('80x24: the issued invite code wraps inside its step', async () => {
   s = await renderPage({ page: 'bots', fx: 'channelPairing', cols: 80, rows: 24, path: '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&tab=apps&app=ch-tg' });
   let f = (await s.settle()).split('\n');
+  // The page draws first and its drawer comes after it, later on a loaded machine.
+  for (const end = performance.now() + 20_000; !s.frame.includes('Setup ▾') && performance.now() < end;) {
+    await new Promise((r) => setTimeout(r, 250));
+    f = (await s.settle()).split('\n');
+  }
+  // At 80 columns the sections stand behind a button that names the current one.
+  await s.click(...at(f, 'Setup ▾'));
+  f = (await s.settle()).split('\n');
   await s.click(...at(f, 'People'));
   f = (await s.settle()).split('\n');
   for (let i = 0; i < 2; i++) { await s.keys.press('pagedown'); f = (await s.settle()).split('\n'); }

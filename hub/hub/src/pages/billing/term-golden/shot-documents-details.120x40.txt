@@ -16,7 +16,7 @@ On atlas ▾             │  https://hub.example.test/auth/home#/billing
  Logs                  │  Invoices for purchases, receipts for top-ups and credit notes.
  Tunnels               │
  Notes                 │  / Search by number         Type ▾  Status ▾                         29 documents  [↻ Refresh]
- AI                    │
+ AI    Waiting for you │
  VMs                   │    Number                Type                Issued ↓          Status                Amount
                        │    INV-20261217-000001   Invoice             Dec 17, 2026      ✓ Paid                $34.90  █
                        │    RCPT-20261216-000001  Receipt             Dec 16, 2026      ✓ Paid                $50.00  █

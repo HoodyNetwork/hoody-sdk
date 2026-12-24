@@ -118,6 +118,8 @@ describe('the plate', () => {
     expect(declaring(all, (p) => p === 'box-shadow')).toEqual([
       '.button[data-focus-visible] | box-shadow: var(--focus-ring)',
       '.button:is(.secondary, .row, .danger):not([data-focus-visible], .inStrip) | box-shadow: var(--sh-control)',
+      // A ghost with words on a surface that holds actions takes the secondary button's whole look, its shadow too.
+      ".ghost:where([data-acts] *):where([data-words]:not(.toolbar, .inStrip, .iconStart[aria-expanded], [data-bare-words], [data-bare-words] *)) | box-shadow: var(--sh-control)",
       '.iconOnly[data-drop-target]:not([data-focus-visible]) | box-shadow: var(--focus-ring-inset)',
       '.tooltip | box-shadow: var(--sh-2)',
     ]);

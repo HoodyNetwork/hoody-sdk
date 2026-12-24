@@ -6,20 +6,21 @@
 // renewing happens (money.tsx). A renewal is money like a purchase: one key per Renew now, its total the most it may
 // charge, sent against the expiry the person saw (expected_expires_at), so it is never applied twice; a lost answer is
 // held (Check again reads the domain: a moved expiry proves it) and repeated only as it was sent, after a question.
-import { capture, commerce, newKey } from '@core';
+import { capture, commerce } from '@core';
 import {
   Band, Button, CellLines, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, NumberField, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, Stack, SubSection, Switch, TextButton,
-  useDrawerParam, useGo, useSearch, useSearchParam, useStrings,
+  focusSection, useDrawerParam, useGo, useSearch, useSearchParam, useStrings,
 } from '@kit';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { links as billingLinks } from '../../billing/links';
 import { links as supportLinks } from '../../support/links';
-import { buyKey, invalidate, renewReached, renewReads, useDomain, useLimits, useQuote, useTlds, useWrite, type AutoRenewVars, type RenewIdent, type RenewVars } from '../data';
+import { buyKey, invalidate, renewReached, renewReads, resendOf, useDomain, useLimits, useQuote, useSentElsewhere, useTlds, useWrite, type AutoRenewVars, type RenewIdent, type RenewVars } from '../data';
 import { links } from '../links';
 import { LEAD_DAYS, abuseHeld, cents, graceNeedsSupport, inGrace, renewYears, renewalTerms, renewalWindowClosed, tldFor, type Accepted, type AutoRenewAnswer, type Domain } from '../logic';
 import strings from '../strings.en.json';
+import { useBuyParts } from './BuyPrice';
 import { Amount } from './Collection';
-import { RefusalBand, formatDay, heldFor, ofDomain, onOff, refusalText, useRefusal } from './common';
+import { RefusalBand, formatDay, heldFor, ofDomain, onOff, refusalText, useFocusHandOff, useRefusal } from './common';
 import { FundsPress } from './funds';
 import { MoneyElsewhere, moneyHere } from './money';
 
@@ -89,8 +90,18 @@ export function RenewalSection({ d, unset, readAt }: { d: Domain; unset: string;
   const settingsOpen = d.status === 'active' && !closed && !inGrace(d) && !movedAway;
   useEffect(() => {
     if (drawer === 'settings' && !settingsOpen && controls) closeDrawer();
-    if ((closed || movedAway) && drawer === 'now' && heldRenew.length === 0 && !renewing) closeDrawer();
+    // A renewal under way (the section says so): Renew now closes for good. Left in the address, it would come back by
+    // itself once that one is through, on the new expiry, with one more year to buy.
+    if (drawer === 'now' && (renewing || ((closed || movedAway) && heldRenew.length === 0))) closeDrawer();
   }, [closed, movedAway, settingsOpen, controls, drawer, heldRenew.length, renewing, closeDrawer]);
+  // An answer that comes after Renew now was closed closes nothing else (the settings opened since).
+  const openNow = useRef(drawer);
+  useEffect(() => {
+    openNow.current = drawer;
+  }, [drawer]);
+  const closeRenew = () => {
+    if (openNow.current === 'now') closeDrawer();
+  };
   // Past the expiry (in grace or closed) nothing renews automatically: a note about the coming automatic renewal (wallet
   // short, renews within the hour) says nothing true any more; once closed, only "renewed" is left to say. A domain moved
   // away is treated the same (no automatic renewal here).
@@ -147,7 +158,7 @@ export function RenewalSection({ d, unset, readAt }: { d: Domain; unset: string;
           onCheck={() => renew.check(h)}
           onDismiss={() => renew.stop(h)}
           overlayId="domains-renew-held-stop"
-          inFlight={renew.checking || renew.running}
+          inFlight={renew.checking || renew.running || renew.sending.some((s) => ofDomain(d.name)(s.identity))}
           dismissBody={t('held.buyDismissBody')}
           attempt={h.hold}
         />
@@ -211,13 +222,13 @@ export function RenewalSection({ d, unset, readAt }: { d: Domain; unset: string;
           onNotRenewable={() => setQuoteRefused(true)}
           onDone={(order) => {
             setPlaced(order);
-            closeDrawer();
+            closeRenew();
           }}
           onProved={() => {
             // A read proved the held renewal: it went through. The drawer closes; its order is on the Orders tab.
             void invalidate(['orders', 'domain', 'domains', ...renewReads]);
             setNote('renewed');
-            closeDrawer();
+            closeRenew();
           }}
         />
       ) : null}
@@ -266,6 +277,7 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
   onNotRenewable: () => void;
 }) {
   const t = useStrings(strings);
+  const parts = useBuyParts();
   const tlds = useTlds();
   const limits = useLimits();
   const tld = renewalTerms(d, tldFor(d.name, tlds.data));
@@ -290,15 +302,18 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
   // The expiry this renewal is sent against: the one shown when the drawer opened (a refusal that says it moved pins the
   // fresh one for the next press).
   const [pinned, setPinned] = useState<string | null>(() => d.expiresAt);
+  const [dateMoved, setDateMoved] = useState(false);
   const expected = heldIdent?.exp ?? pinned ?? d.expiresAt;
   const ready = (tlds.data !== undefined || tlds.error !== null) && (limits.data !== undefined || limits.error !== null);
   const fits = span.max >= span.min;
   // Keyed on the expiry it renews from: after a renewal moved it, a reopened drawer reads a fresh quote. And on the phase
   // (before the expiry, or in grace at the late price): crossing the expiry reads a fresh quote, never the cached one.
   const quote = useQuote(ready && fits ? { name: d.name, years, action: 'renew', exp: d.expiresAt, phase: grace ? 'grace' : 'term' } : null);
-  const q = quote.data;
-  // A quote of the other phase (read before the expiry, shown after it, or the other way round) is not the price now.
-  const phaseMismatch = q !== undefined && q.grace !== null && q.grace !== grace;
+  // A price for another number of years than the one shown is not this renewal's price: as if none was read (as in buying).
+  const answer = quote.data?.years === years ? quote.data : undefined;
+  // Nor is a price of the other phase (read before the expiry, shown after it, or the other way round): no total, no wallet
+  // row, Renew off, and Try again. What it says of the expiry it was priced from is still heard (`base`).
+  const q = answer && answer.grace !== null && answer.grace !== grace ? undefined : answer;
   const [key, setKey] = useState(buyKey);
   const pressing = useRef(false);
   const refusal = useRefusal();
@@ -311,39 +326,89 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
   const wasHeld = useRef(held.length > 0);
   const lastHeld = useRef<RenewIdent | null>(heldIdent);
   const [departed, setDeparted] = useState<RenewIdent | null>(null);
-  useEffect(() => {
+  // "Wait for its answer" (a press refused because that renewal was out) goes once the answer is here.
+  const clearBusy = () => {
+    if (refusal.shown?.r.code === 'BUSY') refusal.clear();
+  };
+  // Before the page is drawn without it: the dates and the price are read again, and Renew waits for them.
+  // (`settling`: the reads start a moment after the order leaves, so their own "being read" is not enough.)
+  const [settling, setSettling] = useState(false);
+  const leave = (order: RenewIdent) => {
+    clearBusy();
+    setDeparted(order);
+    setSettling(true);
+    void invalidate(['domain', 'domains', ...renewReads]).finally(() => setSettling(false));
+  };
+  useLayoutEffect(() => {
     if (wasHeld.current && held.length === 0) {
-      if (!ending.current && lastHeld.current) setDeparted(lastHeld.current);
+      if (!ending.current && lastHeld.current) leave(lastHeld.current);
       ending.current = false;
     }
     wasHeld.current = held.length > 0;
     if (heldIdent) lastHeld.current = heldIdent;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as the held renewals change
   }, [held.length, heldIdent]);
+  // The domain or the price read says so, whichever answers first: the price is of the expiry it renews from. Taken as a
+  // mere move of that expiry, it would offer one more renewal (one more payment) of a domain just renewed.
+  const base = answer?.baseExpiresAt ?? null;
+  // The domain as last read: `d`, handed down by the page, can be one drawing older, and Renew would be on in between.
+  const latest = useDomain(d.name).data;
+  const reached = (x: RenewIdent | null): boolean =>
+    x !== null && (renewReached(x, d.expiresAt) || renewReached(x, latest?.expiresAt ?? null) || renewReached(x, base));
+  const provedNow = reached(departed);
+  const underWay = latest?.renewal?.renewing === true;
+  // Made, and this panel about to close: Renew stays off until it is gone.
+  const closed = useRef(false);
+  const [made, setMade] = useState(false);
+  const finish = (close: () => void) => {
+    if (closed.current) return;
+    closed.current = true;
+    setMade(true);
+    close();
+  };
   useEffect(() => {
-    if (departed && renewReached(departed, d.expiresAt)) {
-      setDeparted(null);
-      onProved();
-    }
-  }, [departed, d.expiresAt, onProved]);
+    if (provedNow) finish(onProved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when a read shows it
+  }, [provedNow]);
+  // A renewal of this domain that is out from elsewhere (another tab, this drawer before it was opened again): Renew
+  // waits for its answer, never beside it. Ended without a hold: the domain's expiry says whether it was made (as above).
+  const sent = useRef(new Set<string>());
+  const out = useSentElsewhere<RenewIdent>(write as never, ofDomain(d.name), (k) => sent.current.has(k), {
+    onEnded: leave,
+    onLost: (h) => {
+      clearBusy();
+      void write.check(h).then((proved) => {
+        if (proved) finish(onProved);
+      });
+    },
+  });
   // A held renewal is repeated as it was sent: every part of it is in its identity (domain, years, expiry, total, key).
   // No online renewal (in grace on a longer least term, or a least term longer than the account's longest order):
   // support renews it.
   // The quote was priced from another expiry than the one shown (a renewal elsewhere moved it): the drawer takes that
   // expiry and reads the domain again; Renew waits until both dates come from the same expiry.
-  const base = q?.baseExpiresAt ?? null;
   const baseMoved = !last && base !== null && expected !== null && Date.parse(base) !== Date.parse(expected);
+  // (A renewal from elsewhere was just made: this panel closes, and offers no second one before it does.)
   useEffect(() => {
-    if (!baseMoved || base === null) return;
+    if (!baseMoved || base === null || provedNow) return;
+    // Renewed in another browser, or by someone else with the account: said, never a silent year more under the same button.
+    // An older refusal (a short wallet, a price that moved) was about the year before: it never hides this.
+    if (expected !== null && Date.parse(base) > Date.parse(expected) && refusal.shown?.r.code !== 'DOMAIN_EXPIRY_CHANGED') {
+      refusal.clear();
+      setDateMoved(true);
+    }
     setPinned(base);
     void invalidate(['domain']);
-  }, [baseMoved, base]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per move of the price's expiry
+  }, [baseMoved, base, provedNow]);
   const off = span.why === 'movedAway' ? t('renew.movedAway')
     : span.why === 'closed' ? t('renew.off.closed')
     : span.why === 'graceTerm' || span.why === 'accountCap' ? t('renew.off.graceSupport')
     : !fits ? t('renew.off.tooLong')
     : !expected ? t('renew.off.noExpiry')
-      : last ? undefined
-        : !ready || quote.isPending || quote.isFetching || baseMoved || phaseMismatch ? t('buy.off.price')
+      : out ? parts.out
+        : last ? undefined
+        : !ready || quote.isPending || quote.isFetching || settling || made || underWay || baseMoved || provedNow ? t('buy.off.price')
           // A price whose read again failed is not the total to send (the last one stays on screen until then).
           : !q || quote.error ? t('buy.off.noPrice')
             : q.coverage === 'covers_nothing' ? t('buy.off.wallet')
@@ -351,23 +416,26 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
   const send = async (vars: RenewVars) => {
     if (pressing.current) return;
     pressing.current = true;
+    sent.current.add(vars.key);
     setDeparted(null);
+    setDateMoved(false);
     try {
       const r = await write.run(vars);
       const sameKey = held.filter((h) => (h.identity as RenewIdent).key === vars.key);
       if (r.outcome === 'done') {
         ending.current = true;
+        setMade(true);
         for (const h of sameKey) await write.settle(h);
         // The wallet is lower now: the prices and wallet answers kept for a minute are read again.
         void invalidate(renewReads);
         const order = (r.data as Accepted | null | undefined)?.order;
-        return order ? onDone(order.id) : onClose();
+        return finish(() => (order ? onDone(order.id) : onClose()));
       }
       // The key's first try reached Hoody with other choices, or its own refusal (recorded) is answered again: that try
       // is settled, the form opens again and the next press is a new renewal with a new key.
       const settles = r.outcome === 'failed' && !r.cancelled && (r.code === 'IDEMPOTENCY_INTENT_MISMATCH' || (vars.key === heldIdent?.key && r.code !== undefined && RECORDED_RENEW.has(r.code)));
       if (settles) {
-        ending.current = true;
+        ending.current = sameKey.length > 0;
         for (const h of sameKey) await write.settle(h);
       }
       if (r.outcome === 'failed' && !r.cancelled && recorded(r.status)) setKey(buyKey());
@@ -376,9 +444,19 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
       // The expiry moved since this drawer opened: the refusal names the new one, which the next press is sent against;
       // the domain and the quote are read again.
       if (r.outcome === 'failed' && !r.cancelled && r.code === 'DOMAIN_EXPIRY_CHANGED') {
-        setPinned(r.refusalData?.expires_at?.[0] ?? null);
+        const now = r.refusalData?.expires_at?.[0] ?? null;
+        // Moved by just what this press asked for: it is renewed already (in another browser, by someone else with the
+        // account, or by a send nobody tracks any more). Said, and closed: "press again" would buy one more year.
+        if (renewReached({ exp: vars.expected, y: vars.years }, now)) return finish(onProved);
+        setPinned(now);
         void invalidate(['domain', 'domains']);
         void quote.refetch();
+      }
+      // Another order of the domain is open, perhaps a renewal from elsewhere: the domain is read again, and Renew waits.
+      // With a renewal under way this panel closes (above), so the press after it is never one more year.
+      if (r.outcome === 'failed' && !r.cancelled && r.code === 'DOMAIN_OPERATION_IN_PROGRESS') {
+        setSettling(true);
+        void invalidate(['domain', 'domains']).finally(() => setSettling(false));
       }
       // A send of a held renewal again that is not placed now: its first try may still have gone through (the held band
       // says so), so only this one is said to have charged nothing.
@@ -405,7 +483,7 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
     setPresses((n) => n + 1);
     if (last) return setAgain(true);
     if (!q || !expected) return;
-    void send({ domain: d.name, years, expected, maxCents: q.totalCents, key, press: newKey(), domainId: d.id });
+    void send({ domain: d.name, years, expected, maxCents: q.totalCents, key, domainId: d.id });
   };
   const price = q ? (cents(q.totalCents) ?? '') : '';
   const walletShort = q?.coverage === 'covers_nothing';
@@ -417,6 +495,31 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
   // when Add funds is pressed, never by showing a short wallet (a later top-up elsewhere keeps its own way back).
   const onFunds = () => void commerce.writeDomainResume(commerce.shownOwner(capture()), fundsBack, d.name);
   const failed = quote.error && quote.error.code !== 'DOMAINS_TEMPORARILY_UNAVAILABLE' ? refusalText(t, quote.error.code) : null;
+  // A short wallet's row. It stays when Check again fails, with Try again on the same button (the focus stays on it); the
+  // notice above it says why. A renewal refused for this domain (not a passing failure) invites no top-up.
+  const invites = fundsHref !== undefined && !(quote.error && recorded(quote.error.status ?? undefined));
+  // Check again that finds the wallet covers it: the row goes, and the heading over it (Price) takes the focus.
+  const checkAgain = useFocusHandOff(() => void focusSection('domains-renew-form'));
+  const walletRow = walletShort && q && !heldIdent && ready && !quote.isPending ? (
+    <SettingGroup>
+      <SettingRow
+        label={t('quote.wallet')}
+        help={quote.error ? undefined : t('buy.walletShortHelp', { price: cents(q.totalCents) ?? '' })}
+        actions={
+          <>
+            {invites ? (
+              <FundsPress href={fundsHref} onFunds={onFunds}>
+                <PageLinkTo href={fundsHref}>{t('buy.addFunds')}</PageLinkTo>
+              </FundsPress>
+            ) : null}
+            <TextButton ref={checkAgain} busy={quote.isFetching} onPress={() => void quote.refetch()}>
+              {t(quote.error ? 'tryAgain' : 'buy.checkBalance')}
+            </TextButton>
+          </>
+        }
+      />
+    </SettingGroup>
+  ) : null;
   const notRenewable = quote.error?.code === 'DOMAIN_NOT_RENEWABLE';
   useEffect(() => {
     if (notRenewable) onNotRenewable();
@@ -441,12 +544,13 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
         reason={off ?? (fits && !last ? t('renew.noRefund') : undefined)}
         topNote={refusal.shown || last ? presses : null}
         primary={
-          <Button variant="primary" literal={!last && q !== undefined} busy={write.running} isDisabled={off !== undefined} disabledReason={off} onPress={press}>
-            {last ? t('renew.again') : q ? t('renew.cta', { price }) : t('renew.ctaNoPrice')}
+          // A read again that failed: the last price is no price to renew at, so the button names none (`off` says why).
+          <Button variant="primary" literal={!last && q !== undefined && !quote.error} busy={write.running} isDisabled={off !== undefined} disabledReason={off} onPress={press}>
+            {last ? t('renew.again') : q && !quote.error ? t('renew.cta', { price }) : t('renew.ctaNoPrice')}
           </Button>
         }
       >
-        <Form layout="bare" busy={write.running} locked={last !== null} onSubmit={press}>
+        <Form id="domains-renew-form" layout="bare" busy={write.running} locked={last !== null} onSubmit={press}>
           <Stack gap={4}>
             {held.map((h) => (
               <HeldBand
@@ -454,19 +558,25 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
                 text={t('held.renew', { name: d.name })}
                 readOnly={false}
                 onCheck={async () => {
-                  if (await write.check(h)) onProved();
+                  if (await write.check(h)) finish(onProved);
                 }}
                 onDismiss={() => {
                   ending.current = true;
                   void write.stop(h);
                 }}
                 overlayId="domains-renew-drawer-held-stop"
-                inFlight={write.checking || write.running}
+                // Out again from another tab: nothing here checks it, or stops tracking it, until that answer.
+                inFlight={write.checking || write.running || out !== null}
                 dismissBody={t('held.buyDismissBody')}
                 attempt={h.hold}
               />
             ))}
             <RefusalBand refused={refusal.shown} onDismiss={refusal.clear} />
+            {dateMoved && refusal.shown?.r.code !== 'DOMAIN_EXPIRY_CHANGED' && !last ? (
+              <Band tone="warn" icon="warn" onDismiss={() => setDateMoved(false)} /* noDetails: what a newer read shows, not a failed request */>
+                {t('refusal.DOMAIN_EXPIRY_CHANGED')}
+              </Band>
+            ) : null}
             {fits && !fixedTerm ? (
               <FormSection>
                 <Select label={t('quote.term')} options={termOptions} value={String(termYears)} onChange={(v) => setYears(Number(v))} isDisabled={last !== null} />
@@ -485,57 +595,40 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
                       { label: t('renew.expiresNow'), value: formatDay(heldIdent.exp) },
                     ]}
                   />
-                ) : !ready || quote.isPending ? (
+                ) : !ready || quote.isPending || (!q && baseMoved) ? (
+                  // (A price of another expiry: that expiry is being taken over, and its price read.)
                   <Band tone="neutral" icon="clock">{t('quote.reading')}</Band>
                 ) : quote.error || !q ? (
-                  <Band tone="warn" icon="warn" error={quote.error} actions={<Button variant="secondary" size="sm" icon="reload" busy={quote.isFetching} onPress={() => void quote.refetch()}>{t('tryAgain')}</Button>}>
+                  // With the wallet row under it, Try again is that row's (one button, and the pressed one).
+                  <Band tone="warn" icon="warn" error={quote.error} actions={walletRow ? undefined : <Button variant="secondary" size="sm" icon="reload" busy={quote.isFetching} onPress={() => void quote.refetch()}>{t('tryAgain')}</Button>}>
                     {failed ?? t('quote.failed')}
                   </Band>
                 ) : (
-                  <>
-                    <Facts
-                      layout="spec"
-                      label={t('quote.facts')}
-                      items={[
-                        {
-                          label: t('renew.dueNow'),
-                          value: q.grace === true ? (
-                            <CellLines>
-                              <Amount value={cents(q.totalCents) ?? t('notYet')} />
-                              <RowNote>{t('renew.late')}</RowNote>
-                            </CellLines>
-                          ) : (
+                  <Facts
+                    layout="spec"
+                    // The late price says so on a line of its own: whole in one column, broken in half of the wide terminal.
+                    columns={q.grace === true ? 1 : 2}
+                    label={t('quote.facts')}
+                    items={[
+                      {
+                        label: t('renew.dueNow'),
+                        value: q.grace === true ? (
+                          <CellLines>
                             <Amount value={cents(q.totalCents) ?? t('notYet')} />
-                          ),
-                        },
-                        ...(fixedTerm ? [{ label: t('quote.term'), value: t('quote.years', { count: years }) }] : []),
-                        { label: t('renew.expiresNow'), value: expected ? formatDay(expected) : t('notYet') },
-                        { label: t('renew.expiresAfter'), value: q.newExpiresAt ? formatDay(q.newExpiresAt) : t('notYet') },
-                        ...(coverage ? [{ label: t('quote.wallet'), value: coverage }] : []),
-                      ]}
-                    />
-                    {walletShort ? (
-                      <SettingGroup>
-                        <SettingRow
-                          label={t('quote.wallet')}
-                          help={t('buy.walletShortHelp', { price: cents(q.totalCents) ?? '' })}
-                          actions={
-                            <>
-                              {fundsHref ? (
-                                <FundsPress href={fundsHref} onFunds={onFunds}>
-                                  <PageLinkTo href={fundsHref}>{t('buy.addFunds')}</PageLinkTo>
-                                </FundsPress>
-                              ) : null}
-                              <TextButton busy={quote.isFetching} onPress={() => void quote.refetch()}>
-                                {t('buy.checkBalance')}
-                              </TextButton>
-                            </>
-                          }
-                        />
-                      </SettingGroup>
-                    ) : null}
-                  </>
+                            <RowNote>{t('renew.late')}</RowNote>
+                          </CellLines>
+                        ) : (
+                          <Amount value={cents(q.totalCents) ?? t('notYet')} />
+                        ),
+                      },
+                      ...(fixedTerm ? [{ label: t('quote.term'), value: t('quote.years', { count: years }) }] : []),
+                      { label: t('renew.expiresNow'), value: expected ? formatDay(expected) : t('notYet') },
+                      { label: t('renew.expiresAfter'), value: q.newExpiresAt ? formatDay(q.newExpiresAt) : t('notYet') },
+                      ...(coverage ? [{ label: t('quote.wallet'), value: coverage }] : []),
+                    ]}
+                  />
                 )}
+                {walletRow}
               </FormSection>
             ) : null}
           </Stack>
@@ -553,8 +646,9 @@ function RenewDrawer({ d, write, onClose, onDone, onProved, onNotRenewable }: {
         busy={write.running}
         onConfirm={() => {
           setAgain(false);
-          if (!heldIdent || d.renewal?.movedAway === true) return;
-          void send({ domain: d.name, years: heldIdent.y, expected: heldIdent.exp, maxCents: heldIdent.max, key: heldIdent.key, press: newKey(), domainId: heldIdent.i ?? d.id });
+          // (Repeated in another tab while the question stood: that one is waited for.)
+          if (!last || !heldIdent || out || d.renewal?.movedAway === true) return;
+          void send({ domain: d.name, years: heldIdent.y, expected: heldIdent.exp, maxCents: heldIdent.max, key: heldIdent.key, resend: resendOf(last), domainId: heldIdent.i ?? d.id });
         }}
       />
     </>

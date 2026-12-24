@@ -1,5 +1,5 @@
-/* The widget's own controls on a touch screen: the notice titles and Mark all read are 44 px targets (the kit's 32 px row and
-   its text button stay as they are on a mouse). */
+/* The notice titles are 44 px targets on a touch screen (the kit's 32 px row stays as it is on a mouse); Mark all read is
+   the kit's framed button, which has its own touch size. */
 .rowLink {
   display: block;
   overflow: hidden;
@@ -16,10 +16,5 @@
     display: flex;
     align-items: center;
     min-height: var(--ctl-h);
-  }
-
-  .markAll {
-    min-height: var(--ctl-h);
-    padding-inline: var(--sp-2);
   }
 }

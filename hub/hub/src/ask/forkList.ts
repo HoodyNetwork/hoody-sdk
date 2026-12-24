@@ -9,7 +9,7 @@ export const askForkList: ForkListProvider = {
     const fr = forkRecoveryFor(account, scope, at);
     if (!fr) return null;
     return {
-      rows: () => fr.pending()?.map((x) => ({ k1: x.k1, parent: x.parent, turn: x.turn, bad: x.bad, hidden: x.hidden, mine: x.mine })) ?? null,
+      rows: () => fr.pending()?.map((x) => ({ k1: x.k1, parent: x.parent, turn: x.turn, ...(x.hoody ? { hoody: true as const } : {}), bad: x.bad, hidden: x.hidden, mine: x.mine })) ?? null,
       elsewhere: () => fr.pendingElsewhere()?.map((x) => ({ computer: x.h, realm: x.r, n: x.n })) ?? null,
       check: async (k1) => forkOutcome(await fr.check(k1)),
       hide: (k1) => fr.hide(k1),

@@ -45,7 +45,7 @@ for (const [fx, kind, path] of [
     await tabTo(p, 'checkbox', /^I understand/);
     await p.keys.press('space');
     expect(focused(p)?.states.checked).toBe(true);
-    await tabTo(p, 'button', /^Confirm/);
+    await tabTo(p, 'button', kind === 'buy' ? /^Buy Plus for / : /^Confirm/);
     // Every send of the fixture source is one mutation in the app's query client.
     let sends = 0;
     unsubscribe = queryClient.getMutationCache().subscribe((e) => { if (e.type === 'added') sends++; });

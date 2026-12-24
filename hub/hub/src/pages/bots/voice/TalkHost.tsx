@@ -3,7 +3,7 @@
 // Talk names; a maybe-sent note stays until a log row names it exactly.
 import { CaptionStrip, MicButton, TalkBar, useStrings, useTalkShortcuts, type ComposerNote, type TalkActivity } from '@kit';
 import { isFramed } from '@core';
-import { useRef, type ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { useVoiceCaps, type BotView, type LogRow } from '../data';
 import { micReason } from '../logic';
 import strings from './talk.strings.en.json';
@@ -25,13 +25,19 @@ export interface TalkSlots {
 }
 
 /** `rows` and `readView` are the Bot pane's own log and view reads: Talk opens no read of its own, so the pane's poll pace
- *  (slow while the log's stream is live) is the only one (each observer of a query runs its own interval). */
-export function useTalkSlots(bot: BotView, botKey: string, rows: readonly LogRow[] | undefined, readView: () => void, onOpenSettings: () => void): TalkSlots {
+ *  (slow while the log's stream is live) is the only one (each observer of a query runs its own interval).
+ *  `stale`: the Bot's last refresh failed. A request it waits on now may not be shown, and a spoken message ends it as a typed one
+ *  does: a Talk that is on ends, and nothing here starts one until the Bot is read again (the pane says it is out of date). */
+export function useTalkSlots(bot: BotView, botKey: string, rows: readonly LogRow[] | undefined, readView: () => void, onOpenSettings: () => void, stale = false): TalkSlots {
   const t = useStrings(strings);
   const caps = useVoiceCaps(botKey);
   const { session, snap } = useBotVoice(botKey, caps, rows, readView);
   const v = snap.voice;
   const on = !OFF.has(v.phase);
+  useEffect(() => {
+    if (stale && on) session.end();
+  }, [stale, on, session]);
+  const starts = (start: () => void) => () => { if (!stale) start(); };
   const liveNow = v.phase === 'live' || v.phase === 'muting' || v.phase === 'muted';
   const stopping = !!v.stop && !v.stop.outcome;
   // The turn Stop answer would act on: the reply open on this connection, else the one the Bot view names.
@@ -52,7 +58,7 @@ export function useTalkSlots(bot: BotView, botKey: string, rows: readonly LogRow
   const reason = micReason({ framed: isFramed(), caps, check: bot.speech?.ready === false ? { ready: false, ...NO_CHECK } : undefined });
   const mic = (
     <span ref={micBox}>
-      <MicButton reason={reason === 'unknownYet' || reason === null ? undefined : reason} busy={v.phase === 'starting'} onPress={() => session.press()} />
+      <MicButton reason={reason === 'unknownYet' || reason === null ? undefined : reason} busy={v.phase === 'starting' || stale} onPress={starts(() => session.press())} />
     </span>
   );
 
@@ -87,11 +93,11 @@ export function useTalkSlots(bot: BotView, botKey: string, rows: readonly LogRow
       onEnd={() => session.end()}
       onInput={(id) => session.chooseInput(id)}
       onOutput={(id) => session.chooseOutput(id)}
-      onRetry={() => session.press()}
-      onTryAnyway={() => session.tryAnyway()}
-      onTakeOver={() => session.takeOver()}
+      onRetry={starts(() => session.press())}
+      onTryAnyway={starts(() => session.tryAnyway())}
+      onTakeOver={starts(() => session.takeOver())}
       onOpenSettings={onOpenSettings}
-      onEnableSound={() => session.enableSound()}
+      onEnableSound={starts(() => session.enableSound())}
     />
   ) : null;
 

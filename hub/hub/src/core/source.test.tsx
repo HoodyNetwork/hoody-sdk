@@ -49,6 +49,21 @@ describe('coreSource on a live page', () => {
     expect(h.current().data).toEqual(['atlas']);
     expect(calls[0]!.url).toContain('/computers?limit=50');
   });
+  it('a read that asks for it gets when it was sent, not when it answered', async () => {
+    boot({ realm: R1 });
+    queryClient.clear();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    try {
+      onFetch(() => { clock.mockReturnValue(1_005_000); return { status: 200, body: { data: { computers: [{ id: 'c1', name: 'atlas' }] } } }; });
+      const src = coreSource('computers', { ...table, reads: { computers: { ...table.reads.computers, sent: (data: unknown, at: number) => ({ names: data, at }) } } });
+      const h = harness(() => src.useQuery<{ names: string[]; at: number }, { limit: number }>('computers', { limit: 50 }));
+      await act(flush);
+      expect(h.current().data).toEqual({ names: ['atlas'], at: 1_000_000 });
+      expect(h.current().dataUpdatedAt).toBe(1_005_000);
+    } finally {
+      clock.mockRestore();
+    }
+  });
   it('a key the table does not name fails with not_wired: never fixture data on a live page', async () => {
     boot();
     queryClient.clear();

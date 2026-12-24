@@ -4,7 +4,7 @@
 // written in the URL.
 import type { Cell } from '@tanstack/react-table';
 import { hostEnv } from '../../core/host-env';
-import { measuringCanvas } from './browserReads.web';
+import { measuringCanvas, type DrawnFace } from './browserReads.web';
 
 /** Resolve a field label for this row. A value that explains itself can omit its column heading. */
 export function listLabelOf<T>({ column, row }: Cell<T, unknown>): string | null {
@@ -115,7 +115,9 @@ export interface ToolbarStep {
   present: 'labels' | 'icons' | 'menu';
   /** The page's secondary actions (toolbarActions): in the row, or items of the view menu. */
   actions: 'inline' | 'menu';
-  /** The page's own end controls (toolbarEnd) on a second row of their own. */
+  /** What stands beside the page's own end control (Select, Mark all read) as items of the view menu. */
+  endMenu: boolean;
+  /** The end controls (toolbarEnd, Select, Mark all read) on a second row of their own. */
   endRow: boolean;
 }
 
@@ -132,6 +134,10 @@ export interface ToolbarHolds {
   count: boolean;
   present: boolean;
   actions: boolean;
+  /** Something at the end the view menu can take (Select, Mark all read), and it is better there than on a second row:
+   *  the page's own control stands beside it, or Select would be alone on that row. */
+  endFolds?: boolean;
+  /** End controls worth a second row (toolbarEnd, Mark all read). */
   end: boolean;
 }
 
@@ -139,11 +145,12 @@ export interface ToolbarHolds {
  * The toolbar's fit, most generous first. DataTable draws step 0, and while its one row is wider than the toolbar it
  * moves to the next step: filters fold into one button before they would wrap; then the count goes; then the
  * Cards / List choice drops its words; then that choice and the secondary actions move into the view menu; then the
- * Filters button keeps only its icon; last, the page's own end controls take a second row. Search keeps its least
- * width throughout, and no label is ever cut: a control either shows whole or moves.
+ * Filters button keeps only its icon; then what stands beside the page's own end control moves into the view menu; last,
+ * the end controls take a second row, all of them in sight again. Until that last step search is as wide as its own
+ * words, and no label is ever cut: a control either shows whole or moves.
  */
 export function toolbarSteps(holds: ToolbarHolds): [ToolbarStep, ...ToolbarStep[]] {
-  let cur: ToolbarStep = { filters: holds.filters && holds.chips ? 'chips' : 'button', count: holds.count, present: 'labels', actions: 'inline', endRow: false };
+  let cur: ToolbarStep = { filters: holds.filters && holds.chips ? 'chips' : 'button', count: holds.count, present: 'labels', actions: 'inline', endMenu: false, endRow: false };
   const steps: [ToolbarStep, ...ToolbarStep[]] = [cur];
   const next = (change: Partial<ToolbarStep>, applies: boolean) => {
     if (!applies) return;
@@ -156,7 +163,8 @@ export function toolbarSteps(holds: ToolbarHolds): [ToolbarStep, ...ToolbarStep[
   next({ present: 'icons' }, holds.present);
   next({ present: 'menu', actions: 'menu' }, holds.present || holds.actions);
   next({ filters: 'icon' }, holds.filters);
-  next({ endRow: true }, holds.end);
+  next({ endMenu: true }, Boolean(holds.endFolds));
+  next({ endMenu: false, endRow: true }, holds.end);
   return steps;
 }
 
@@ -394,12 +402,30 @@ export function measure(text: string, font = LABEL_FONT, glyph = LABEL_GLYPH): n
 
 /** The text face's family as a cell draws it (tokens.css --font-text, short). */
 const CELL_FAMILY = '"Geist", "Twemoji Country Flags", system-ui, sans-serif';
+/** The mono face's family as a cell draws it (tokens.css --font-mono, short). */
+const MONO_FAMILY = '"Geist Mono", "Twemoji Country Flags", ui-monospace, monospace';
 /** Table cell text: --t-body (400 13px, the text face) and --t-mono (400 12px Geist Mono). */
-export const CELL_FONT = { sans: `400 13px ${CELL_FAMILY}`, mono: '400 12px "Geist Mono", "Twemoji Country Flags", ui-monospace, monospace' } as const;
+export const CELL_FONT = { sans: `400 13px ${CELL_FAMILY}`, mono: `400 12px ${MONO_FAMILY}` } as const;
 /** Advance per character when no canvas can measure: about 0.55em of 13 px text, 0.6em of 12 px mono. */
 const CELL_GLYPH = { sans: 7.2, mono: 7.2 } as const;
 /** A cell's own side padding (--sp-3 each side). */
 export const CELL_PAD = 24;
+
+/** The faces a table draws in (drawnType.ts reads them from the page): the plain cell (--t-body), the semibold cell
+ *  (MarkCell weight="strong": --t-body at --fw-semibold), the name a step up (--t-group), the mono cell (--t-mono) and
+ *  the header (.thead th: --t-small at --fw-semibold). `key` names them all, so a memo can depend on it. */
+export interface DrawnType {
+  body: DrawnFace;
+  strong: DrawnFace;
+  group: DrawnFace;
+  mono: DrawnFace;
+  head: DrawnFace;
+  key: string;
+}
+
+/** The key of a set of drawn faces (DrawnType.key). */
+export const drawnKey = (d: Omit<DrawnType, 'key'>): string =>
+  (['body', 'strong', 'group', 'mono', 'head'] as const).map((k) => `${d[k].weight} ${d[k].size} ${d[k].tracking} ${d[k].tnum ?? ''} ${d[k].family}`).join('|');
 
 /** How a cell draws its words in the text face: 'body' the plain cell (--t-body, 400 13px), 'strong' a semibold reading
  *  (MarkCell weight="strong", cells.module.css .markedStrong: 600 13px), 'group' a name drawn a step up (--t-group,
@@ -407,11 +433,27 @@ export const CELL_PAD = 24;
 export type CellType = 'body' | 'strong' | 'group';
 export const CELL_TYPE = { body: { weight: 400, size: 13 }, strong: { weight: 600, size: 13 }, group: { weight: 600, size: 14 } } as const;
 
+/** The default look's type (tokens.css: --t-body 400 13px, --fw-semibold 600, --t-group 600 14px, --t-mono 400 12px,
+ *  --t-small 12px at --fw-semibold): what every measure uses off a web page, and what each used before it read the
+ *  look. DataTable.drawnType.test.tsx holds it to CELL_TYPE, CELL_FONT and tokens.css. */
+export const DEFAULT_DRAWN: DrawnType = {
+  body: { weight: 400, size: 13, family: CELL_FAMILY, tracking: 0 },
+  strong: { weight: 600, size: 13, family: CELL_FAMILY, tracking: 0 },
+  group: { weight: 600, size: 14, family: CELL_FAMILY, tracking: 0 },
+  mono: { weight: 400, size: 12, family: MONO_FAMILY, tracking: 0 },
+  head: { weight: 600, size: 12, family: CELL_FAMILY, tracking: 0 },
+  key: 'default',
+};
+
+/** A canvas font for one drawn face (drawnType.ts). */
+const faceFont = (f: DrawnFace): string => `${f.weight} ${f.size}px ${f.family}`;
+
 /** The words of a cell drawn in `type`, for a 'fit' column whose cell is heavier or larger than the plain cell font
- *  (meta.fitMetrics), so the column is measured in the font it is drawn in. */
-export function cellMetrics(type: CellType = 'body'): TextMetrics {
-  const c = CELL_TYPE[type];
-  return { font: `${c.weight} ${c.size}px ${CELL_FAMILY}`, glyph: (CELL_GLYPH.sans / 13) * c.size };
+ *  (meta.fitMetrics), so the column is measured in the font it is drawn in. `drawn`: the type the look draws
+ *  (useDrawnType); the default look's numbers (CELL_TYPE) without it. */
+export function cellMetrics(type: CellType = 'body', drawn: DrawnType = DEFAULT_DRAWN, tabular = false): TextMetrics {
+  const f = drawn[type];
+  return { font: faceFont(f), glyph: (CELL_GLYPH.sans / 13) * f.size, tracking: f.tracking, ...(tabular && f.tnum ? { tnum: f.tnum } : {}) };
 }
 /** The widest a 'fit' column asks for by default (meta.maxWidth): a longer text is cut and gets its tooltip. */
 export const FIT_MAX = 320;
@@ -428,9 +470,24 @@ export interface TextMetrics {
    *  passes its cell width, wide characters 2). Tracking and padding then count in that unit too. */
   measure?: (text: string) => number;
   tracking?: number;
+  /** The text is drawn with tabular figures (font-variant-numeric: tabular-nums: an end-aligned cell, a MarkCell's
+   *  text) and this is one digit's advance (DrawnFace.tnum): a canvas draws proportional digits, so the run is measured
+   *  with each digit at this advance instead, whichever is wider. */
+  tnum?: number;
   caps?: boolean;
   pad?: number;
   max?: number;
+}
+
+const DIGITS = /\d/g;
+
+/** A run's advance in `m` (canvas px, or the metric's own unit), digits at the tabular advance when `m.tnum` is set. */
+function runWidth(t: string, m: TextMetrics): number {
+  if (m.measure) return m.measure(t);
+  const plain = measure(t, m.font, m.glyph);
+  if (!m.tnum) return plain;
+  const digits = t.match(DIGITS)?.length ?? 0;
+  return digits === 0 ? plain : Math.max(plain, measure(t.replace(DIGITS, ''), m.font, m.glyph) + digits * m.tnum);
 }
 
 /**
@@ -445,7 +502,7 @@ export function textWidth(texts: Iterable<string>, m: TextMetrics): number {
     if (n++ >= FIT_ROWS) break;
     if (!raw) continue;
     const t = m.caps ? raw.toUpperCase() : raw;
-    widest = Math.max(widest, (m.measure ? m.measure(t) : measure(t, m.font, m.glyph)) + t.length * (m.tracking ?? 0));
+    widest = Math.max(widest, runWidth(t, m) + t.length * (m.tracking ?? 0));
   }
   const w = Math.ceil(widest + (m.pad ?? 0));
   return m.max === undefined ? w : Math.min(w, m.max);
@@ -455,17 +512,27 @@ export function textWidth(texts: Iterable<string>, m: TextMetrics): number {
  * A 'fit' column's content width: the widest of `texts` (the first FIT_ROWS) in the cell font (`type`, default the
  * plain cell; `mono` wins over it), plus the cell padding and `extra` (an icon or a dot beside the text), at most
  * `max`. Whole pixels, rounded up. Measured from the data, never from the DOM: a virtual table draws only some rows,
- * and a DOM measure would move as it scrolls.
+ * and a DOM measure would move as it scrolls. `drawn`: the type the look draws (useDrawnType; the default look's
+ * without it); `tabular`: the cell draws tabular figures (an end-aligned cell, a MarkCell), measured at the face's
+ * tabular digit advance when the drawn type knows it.
  */
-export function fitWidth(texts: Iterable<string>, opts: { mono?: boolean; type?: CellType; extra?: number; max?: number } = {}): number {
-  const face = opts.mono ? { font: CELL_FONT.mono, glyph: CELL_GLYPH.mono } : cellMetrics(opts.type);
+export function fitWidth(texts: Iterable<string>, opts: { mono?: boolean; type?: CellType; extra?: number; max?: number; drawn?: DrawnType; tabular?: boolean } = {}): number {
+  const drawn = opts.drawn ?? DEFAULT_DRAWN;
+  const face = opts.mono ? { font: faceFont(drawn.mono), glyph: (CELL_GLYPH.mono / 12) * drawn.mono.size, tracking: drawn.mono.tracking } : cellMetrics(opts.type, drawn, opts.tabular);
   return textWidth(texts, { ...face, pad: CELL_PAD + (opts.extra ?? 0), max: opts.max ?? FIT_MAX });
 }
 
-/** The width a caps header label needs to show whole, padding and sort icon included. */
-export function headerWidth(label: string, sortable: boolean): number {
+/** The width a header label needs to show whole, padding and sort icon included. Measured as the kit always measured it
+ *  (caps in LABEL_FONT), and, given a look's own type (`drawn`, useDrawnType, other than the default's), also in the
+ *  header face that look draws (.thead th: --t-small at --fw-semibold, normal case): the wider of the two, so a look
+ *  whose header is larger never cuts it ("Bandwid…"). The default type measures only as the kit always did, so the
+ *  default look's floors stay exactly what they were. */
+export function headerWidth(label: string, sortable: boolean, drawn?: DrawnType): number {
   const text = label.toUpperCase();
-  return Math.ceil(measure(text) + text.length * LABEL_TRACKING + HEADER_PAD + (sortable ? SORT_ICON : 0));
+  const legacy = measure(text) + text.length * LABEL_TRACKING;
+  const head = drawn === undefined || drawn.key === DEFAULT_DRAWN.key ? undefined : drawn.head;
+  const own = head ? measure(label, faceFont(head), 0.6 * head.size) + label.length * head.tracking : 0;
+  return Math.ceil(Math.max(legacy, own) + HEADER_PAD + (sortable ? SORT_ICON : 0));
 }
 
 /** A header label as the two lines it may break into (ColumnMeta.headerWraps): split at its last space, so
@@ -477,8 +544,8 @@ export function headerLines(label: string): [string] | [string, string] {
 }
 
 /** The width a header that may break onto two lines needs: its wider line, padding and sort icon included. */
-export function headerWrapWidth(label: string, sortable: boolean): number {
-  return Math.max(...headerLines(label).map((line) => headerWidth(line, sortable)));
+export function headerWrapWidth(label: string, sortable: boolean, drawn?: DrawnType): number {
+  return Math.max(...headerLines(label).map((line) => headerWidth(line, sortable, drawn)));
 }
 
 // ── List presentation ─────────────────────────────────────────────────────────────────

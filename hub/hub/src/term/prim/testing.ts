@@ -4,6 +4,13 @@ import { testRender as engineTestRender } from '@opentui/react/test-utils';
 import { createElement, type ReactNode } from 'react';
 import { RENDERER_FLAGS } from '../app/run';
 import { ALLOW_ALL, SecretScreenCtx } from '../app/secret-screen-ctx';
+import { layoutFaults, type LayoutFault } from './layoutcheck';
+
+/** The layout faults of what a test drew (layoutcheck.ts: a cut, an overdraw, …), as the goldens gate reads them, for
+ *  a terminal of `size`: a .term test reaches the layout check through here, not by a path into prim. */
+export function faultsOf(t: { renderer: { root: unknown } }, size: { width: number; height: number }): LayoutFault[] {
+  return layoutFaults(t.renderer.root as Parameters<typeof layoutFaults>[0], { cols: size.width, rows: size.height });
+}
 
 /** The engine's test renderer with the flags every Hub renderer is made with (app/run.ts RENDERER_FLAGS): without them
  *  an error opened the engine's debug console over the page ("Console (Focused)" in goldens and shots), a click handed

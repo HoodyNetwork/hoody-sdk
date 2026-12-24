@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  api  ● Running                                           [+ Launch an app] [⋯]
-
  ── At a glance ──────────────────────────────────────────────────────────────█
- Kind                                                             Your program█
- ─────────────────────────────────────────────────────────────────────────────█
- Restarts                                         Starts again after a failure█
- ─────────────────────────────────────────────────────────────────────────────█
+ Kind      Your program                                                       █
+ Restarts  Starts again after a failure                                       █
                                                                               █
- Startup                         [□ off] Start with the computer              █
+ Startup                             [□ off] Start with the computer          █
                                                                               █
- ── Ports ───────────────────────────────────────────────────  Start a port  ─
- 2 of 4 ports running
- 8000 ✓ Running                                                            [⋯]
- 8001 ✓ Running                                                            [⋯]
-   Aliases  api-two
+ ── Ports ───────────────────────────────────────────────────  Start a port  ─█
+ 2 of 4 ports running                                                         █
+ 8000 ✓ Running                                                            [⋯]█
+ 8001 ✓ Running                                                            [⋯]█
+   Aliases  api-two                                                           ▀
  8002 · Stopped                                                            [⋯]
    Not running yet
  8003 · Not started                                                        [⋯]
    Not running yet
+   Aliases  api-four
+
+ ── Sandbox ───────────────────────────────────────────────── [Edit sandbox] ─
  ──────────────────────────────────────────────────────────────────────────────
                                                           [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

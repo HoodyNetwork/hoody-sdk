@@ -52,7 +52,7 @@ describe('the Bots badge and a computer that asks for a password', () => {
     // c1's count is unknown: c2's Bot is a lower bound.
     expect(last).toEqual({ count: 1, atLeast: true });
 
-    // Four and a half minutes: c2 is read every 30 s, c1 never.
+    // Four and a half minutes: c2 is read every 30 s or sooner (every 10 s while its Bot waits), c1 never.
     await wait(4.5 * MIN);
     expect(reads.c1).toBe(1);
     expect(reads.c2).toBeGreaterThanOrEqual(9);
@@ -68,9 +68,10 @@ describe('the Bots badge and a computer that asks for a password', () => {
     // The person signed in on that computer meanwhile: once the 10 minutes are up c1 answers and counts again.
     signedIn = true;
     await wait(40_000);
-    expect(reads.c1).toBe(3);
+    // Answered at least once (its Bot waits for a person, so it is read every 10 s from then on: WAITING_POLL_MS).
+    expect(reads.c1).toBeGreaterThanOrEqual(3);
     expect(last).toEqual({ count: 2, atLeast: false });
-    // From then on c1 is read every 30 s again.
+    // From then on c1 is read every 30 s again (or sooner while its Bot waits).
     await wait(MIN + 10_000);
     expect(reads.c1).toBeGreaterThanOrEqual(4);
   });

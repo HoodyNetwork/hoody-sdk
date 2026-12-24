@@ -3,7 +3,7 @@
 // (ifRevision, opId). Turning the script on or off, its schedule and its key are three of these fields, not separate editors.
 // A secret is never prefilled or shown: the page can set or remove it, and a key it makes is shown once, after the change is
 // known to have gone through.
-import { ActionMenu, Band, Button, Dialog, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, ProblemList, Row, RowNote, ScheduleField, SecretField, SecretInput, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusLine, StatusPill, SubSection, Switch, TextField, Why, showToast, useStrings, type FaqItem, type MenuEntry } from '@kit';
+import { ActionMenu, Band, Button, Dialog, Disclosure, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, ProblemList, Row, RowNote, ScheduleField, SecretField, SecretInput, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusLine, StatusPill, SubSection, Switch, TextField, Why, showToast, useStrings, type FaqItem, type MenuEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCommentsCheck, useCommentsRead, useCommentsSchema, useSetComments } from '../data';
 import { folderOf, isRevisionClash, itemKey, newKey, newOpId } from '../logic';
@@ -19,7 +19,7 @@ const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n)
 const table = strings as Record<string, string>;
 /** A listed value in the Hub's words when it has some (`magic.e.<key>.<value>`), else as the computer names it. */
 const choiceOf = (key: string, value: string): string => table[`magic.e.${key}.${value}`] ?? value;
-/** The categories a person looks at first are open groups; the rest sit together under one More settings toggle. */
+/** The categories a person looks at first are open groups; the rest sit together under one More settings fold. */
 const OPEN = ['execution', 'auth'];
 
 interface Reviewed {
@@ -453,14 +453,9 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
         {unseen ? <Band size="table">{t(unseen === 'beside' ? 'key.unseenBeside' : 'key.unseen')}</Band> : null}
         {open.map(group)}
         {folded.length > 0 ? (
-          <>
-            <Row>
-              <Button variant="ghost" size="sm" icon={showMore ? 'chevron-down' : 'chevron-right'} aria-expanded={showMore} onPress={() => setMoreOpen(!showMore)}>
-                {t('magic.more')}
-              </Button>
-            </Row>
+          <Disclosure title={t('magic.more')} isExpanded={showMore} onExpandedChange={setMoreOpen}>
             {showMore ? <Stack gap={4}>{folded.map(group)}</Stack> : null}
-          </>
+          </Disclosure>
         ) : null}
         {retired.length > 0 ? (
           <SettingGroup variant="field" title={t('magic.retired')}>

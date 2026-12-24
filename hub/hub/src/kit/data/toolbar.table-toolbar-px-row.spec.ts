@@ -237,7 +237,7 @@ test('on a coarse pointer the set Filters icon is 44 px and its badge stays clea
 });
 
 /** What the toolbar draws once it is still: its filter chips or not, and whether its row fits its box. */
-async function settled(page: Page): Promise<{ chips: boolean; fits: boolean; search: number; least: number; rail: boolean; filtersWidth: number | null }> {
+async function settled(page: Page): Promise<{ chips: boolean; fits: boolean; over: number; search: number; least: number; rail: boolean; filtersWidth: number | null }> {
   const read1 = () =>
     toolbar(page).evaluate((el, label) => {
       const fb = [...el.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim().startsWith(label));
@@ -245,10 +245,12 @@ async function settled(page: Page): Promise<{ chips: boolean; fits: boolean; sea
       return {
         chips: !!el.querySelector(`[role="group"][aria-label="${label}"]`),
         fits: el.scrollWidth <= el.clientWidth,
+        over: el.scrollWidth - el.clientWidth,
         search: search ? Math.round(search.getBoundingClientRect().width) : 0,
         // The least width the search keeps here, as its own CSS gives it: 200 in a page's table, the rail's 144 once the table
-        // is drawn as a list rail (DataTable.module.css .rail), the tight step's 96 (data-fit='last').
-        least: search ? parseFloat(getComputedStyle(search).minWidth) || 0 : 0,
+        // is drawn as a list rail (DataTable.module.css .rail), the tight step's 96 (data-fit='last'). While the field keeps
+        // room for its own hint (data-hint), the least width stands on the hint's hidden copy.
+        least: search ? parseFloat(getComputedStyle(search, search.hasAttribute('data-hint') ? '::before' : null).minWidth) || 0 : 0,
         rail: !!el.closest('[data-rail]'),
         filtersWidth: fb ? Math.round(fb.getBoundingClientRect().width) : null,
       };
@@ -357,7 +359,7 @@ for (const place of FOLDS) {
     // The choice really set the filter: its value is in the URL.
     await expect(page, 'the chosen value is the view\'s filter').toHaveURL(new RegExp(`[?&]${place.param}=[^&]+`));
     const after = await settled(page);
-    expect(after.fits, `${hi}: with a chosen value the row still fits its box`).toBe(true);
+    expect(after.fits, `${hi}: with a chosen value the row still fits its box ${JSON.stringify(after)}`).toBe(true);
     expect(after.search, `${hi}: with a chosen value the search keeps its least width`).toBeGreaterThanOrEqual(after.rail ? RAIL_LEAST : SEARCH_LEAST);
     if (after.chips) {
       const chip = await read(toolbar(page).locator('[data-chip]'));

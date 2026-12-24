@@ -23,6 +23,34 @@
   box-sizing: border-box;
 }
 
+/* Words beside an icon stand with the middle of their capitals on the icon's middle. A line box alone cannot do that: the
+   browser rounds a font's ascent, its descent and half the spare line height to whole pixels, one after the other, so at
+   many sizes and display scales the words stand up to a pixel and a half high. So a one-line label is trimmed to its
+   capitals (--label-box) and gets the trimmed room back as padding, the same above and below (--label-pad): its box
+   keeps its line height, nothing around it moves, and descenders and the ellipsis have the room they had. A label takes
+   both or neither. A browser without the trim sets neither and centres the line box. */
+@supports (text-box: trim-both cap alphabetic) and (block-size: calc(1lh - 1cap)) {
+  :root {
+    --label-box: trim-both cap alphabetic;
+    --label-pad: calc((1lh - 1cap) / 2);
+  }
+}
+
+/* The working bar's and the waiting bar's own corner (agent/SessionView.module.css .work, agent/NeedsBar.module.css .end),
+   registered as lengths, so a square look's unitless 0 resolves to 0px and their clamps stay valid. They stand here because a
+   kit part's own sheet registers nothing: the build drops an unused part only then (kitpure.conformance.test.ts). */
+@property --work-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --needs-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
 html,
 body {
   margin: 0;
@@ -61,6 +89,22 @@ dl,
 dd,
 figure {
   margin: 0;
+}
+
+/* Strong words and headings take the look's own weights. The browser's are 700, and `bolder` in words that are already
+   semibold is 900: far too heavy at a list's size. */
+strong,
+b {
+  font-weight: var(--fw-semibold);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--fw-head);
 }
 
 ul,

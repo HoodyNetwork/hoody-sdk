@@ -3,22 +3,22 @@
  Your computers: start them, open a terminal, and manage access.
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
- · No free server right now
-   Free servers are all taken at the moment. Check again later, or rent a
-   server.
-    Rent a server  [See plans]  [↻ Check again]
-
- Questions
- ▸ What does a new computer come with?
- ▸ What are realms and projects?
- ▸ What does First project mean?
- ▸ How do People and Access rules work together?
- ▸ What can I do in a project shared with me?
- ▸ Why is a project marked “Not in this realm”?
- ▸ Who can open my computer's programs?
- ▸ How does the firewall work, and what does No internet block?
- ▸ How do I use a computer as a proxy, and what is an exit?
- ▸ How do I use my own domain for a web address?
- ▸ How do I get a shell on my computer?
- ▸ What is the difference between a snapshot and a zip backup?
+ ── No free server right now ─────────────────────────────────────────────────█
+ Free servers are all taken at the moment. Check again later.                 █
+                                                                              █
+ [↻ Check again]                                                              █
+                                                                              █
+ Prefer a paid server?                                                        █
+                                                                              █
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses                 █
+                                                                              █
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────┐
+ ┃ Shared plan                 · Plus ┃  │ Bare metal     · Instant delivery │
+ ┃ Your own Computers+Bots on a       ┃  │ A whole machine for you alone.    │
+ ┃ shared machine.                    ┃  │ From $29.90 / month               │
+ ┃ From $10 / month                   ┃  │ For 30 days, paid from your       │
+ ┃ Paid monthly from your wallet      ┃  │ wallet                            │
+ ┃  Get a shared plan                 ┃  │ [Rent a whole machine]            │
+ ┃ vCPU cores                       3 ┃  │ Cores                           4 │
+ ┃ Memory                        6 GB ┃  │ Memory                      32 GB │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

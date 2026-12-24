@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Keys and tokens             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Keys and tokens  !          ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Keys and tokens  Esc
  C     ci-deploy  ● Active                                                 [⋯]█
                                                                               █
           ┌──────────────────────────────────────────────────────────┐        █
-          │ ! Delete ci-deploy?                                Esc × │        █
-   About t│ ──────────────────────────────────────────────────────── │        █
-   Access │ Anything that uses ci-deploy stops working at once.      │eloper  █
-   ───────│                                                          │──────  █
-   Ends   │ • This cannot be undone.                                 │        █
-          │                                                          │r time  █
-   ───────│                                   [Cancel]  [Delete key] │──────  ▀
-   Last us└──────────────────────────────────────────────────────────┘ed yet
-   ─────────────────────────────────────────────────────────────────────────
-   Made                                                          Nov 2, 2026
-   ─────────────────────────────────────────────────────────────────────────
-   Key                                                             hdy_9e37…
-   ─────────────────────────────────────────────────────────────────────────
-   Works in                                                █ Personal ⧉ copy
-   ─────────────────────────────────────────────────────────────────────────
-   In this realm                                   Computers Programs Shares
+   About t│ ! Delete ci-deploy?                                Esc × │        █
+   Access │ ──────────────────────────────────────────────────────── │        █
+   Ends   │ Anything that uses ci-deploy stops working at once.      │        █
+          │                                                          │        █
+   Last us│ • This cannot be undone.                                 │        █
+   Made   │                                                          │        █
+   Key    │                                   [Cancel]  [Delete key] │        █
+   Works i└──────────────────────────────────────────────────────────┘        █
+   In this realm  Computers Programs Shares                                   █
+   Allowed IPs    203.0.113.7/32
+
+
+   Rights
+   ▾ Computers  7 of 15
+     See computers         Read
+     Change computers      Write
  ──────────────────────────────────────────────────────────────────────────────
  [Pause]                                                             Edit key…
  Page shortcuts paused

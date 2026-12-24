@@ -1,0 +1,11 @@
+{
+  "output": "Ausgabe",
+  "step": "Ausgabe von {{step}}",
+  "empty": "Leer",
+  "none": "Für diese Ausführung wurde keine Ausgabe gespeichert.",
+  "cut": "Nur ein Teil dieser Ausgabe wurde behalten.",
+  "left": "Die Ausgabe dieses Schritts wurde nicht behalten.",
+  "took": "Dauerte {{time}}",
+  "needs": "Braucht dich",
+  "needsTip": "Der Chat wartet auf deine Antwort. Öffne ihn, um zu antworten."
+}

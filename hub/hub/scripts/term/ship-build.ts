@@ -269,7 +269,9 @@ async function bundle(o: ShipBuildOptions, b: { t0: number; ctx: ReturnType<type
     minify: o.minify ? { identifiers: true, syntax: true, whitespace: false } : false,
     sourcemap: 'none',
     external: b.nodeLibs ? NATIVE_PLATFORMS.map((p) => `@opentui/core-${p}`) : otherPlatforms(o.target),
-    define: { 'process.env.NODE_ENV': '"production"', __HUB_OPERATOR__: 'false', __HUB_FIXTURES__: 'false', __HUB_ENGINE_VERSION__: JSON.stringify(version) },
+    define: {
+      'process.env.NODE_ENV': '"production"', __HUB_FIXTURES__: 'false', __HUB_DESIGNER__: 'false', __HUB_READY_THEMES__: 'false', __HUB_ENGINE_VERSION__: JSON.stringify(version),
+    },
     plugins: [...(b.native ? [nativeDirPlugin(b.native)] : []), termBuildPlugin({ ctx, resolver: termResolver, ledger, absent: DEV_ABSENT, styleTables, ...(fixtureOnly ? { fixtureOnly } : {}) })],
     // The module list of the artifact check comes from the metafile: a minified bundle has no module headers.
     metafile: true,

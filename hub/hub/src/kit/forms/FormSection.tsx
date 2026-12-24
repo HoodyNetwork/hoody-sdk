@@ -2,11 +2,12 @@
 //
 // A form with more than a handful of fields is cut into sections, and every section is this part, so a group always
 // reads the same way:
-//   - its title is a heading in the group type (--t-group), one step above the field labels under it, never a field
-//     label itself;
-//   - one description line sits directly under the title, before the fields it explains;
+//   - its title is a heading in the group type (--t-group) on a grey band from edge to edge of the form's surface, the
+//     same band as a SubSection's: one step above the field labels under it, never a field label itself;
+//   - one description line sits directly under the title, on the band, before the fields it explains;
 //   - the fields inside keep one gap (--form-field-gap);
-//   - every section but the first draws a rule above itself and keeps the section gap on both sides of it. The gap
+//   - a titled section keeps one large gap above its band and draws no rule; an untitled one that follows another
+//     section draws a rule above itself and keeps the section gap on both sides of it. The gap
 //     is the same whatever holds the sections: a Stack, a Form and a Dialog body publish their own gap
 //     (--form-gap) and the section takes it off.
 //   - `kind="summary"` is the closing block (limits, what the action will do, where it is saved): always the last
@@ -44,6 +45,10 @@ export interface FormSectionProps {
   docked?: boolean;
   /** The accessible name of an untitled section. */
   label?: string;
+  /** The section is one question, answered by picking one of the radios in it: it is itself the radio group, with the
+   *  title as its name and the description as what to know first (never a second group of the same name inside it).
+   *  'off': the whole choice is locked. */
+  choice?: 'on' | 'off';
   /** Extra class for the component root. */
   className?: string;
   /** Content supplied by the caller. */
@@ -51,17 +56,18 @@ export interface FormSectionProps {
 }
 
 /** Group fields under a heading and optional instructions. */
-export function FormSection({ title, description, kind = 'group', docked = false, label, className, children }: FormSectionProps) {
+export function FormSection({ title, description, kind = 'group', docked = false, label, choice, className, children }: FormSectionProps) {
   const titleId = useId();
   const descId = useId();
   const named = Boolean(title || label);
   return (
     <div
-      className={cx(s.section, kind === 'summary' && s.summary, kind === 'summary' && docked && s.docked, className)}
+      className={cx(s.section, title && kind === 'group' && s.titled, kind === 'summary' && s.summary, kind === 'summary' && docked && s.docked, className)}
       data-form-section={kind}
       // Drawer.module.css lets a docked summary's column fill the body (the plate then sits on the footer).
       data-form-docked={kind === 'summary' && docked ? '' : undefined}
-      role={named ? 'group' : undefined}
+      role={choice ? 'radiogroup' : named ? 'group' : undefined}
+      aria-disabled={choice === 'off' || undefined}
       aria-labelledby={title ? titleId : undefined}
       aria-label={title ? undefined : label}
       aria-describedby={description ? descId : undefined}

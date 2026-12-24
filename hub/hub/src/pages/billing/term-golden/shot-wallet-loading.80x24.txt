@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing                                       Wallet ····   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -14,8 +14,8 @@
  │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁                   │  │   Renews Nov 22, 2026             │
  │   Review AI usage                  │  │                                   │
  │                                    │  │ Manage servers and renewals       │
- │   Reservation history              │  └───────────────────────────────────┘
- └────────────────────────────────────┘
+ │   Your reservations                │  │                                   │
+ └────────────────────────────────────┘  └───────────────────────────────────┘
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │  GitHub bonus                                                             │

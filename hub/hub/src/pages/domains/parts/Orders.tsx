@@ -70,9 +70,8 @@ export function DomainOrders({ d }: { d: Domain }) {
   return (
     <AnatomySection
       id="domains-orders"
-      headless
       title={t('orders.title')}
-      note={t('orders.note')}
+      description={t('orders.note')}
       state={{ kind: 'ready' }}
       notices={list.capped ? <Band tone="neutral" icon="info">{t('orders.more')}</Band> : undefined}
       flush

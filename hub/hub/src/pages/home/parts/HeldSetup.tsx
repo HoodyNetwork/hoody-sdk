@@ -46,6 +46,19 @@ export function HeldSetup() {
   );
 }
 
+/** What the last press of the free server's claim came to, on the dashboard (the setup panel says it in its own body):
+ *  refused, too soon, stopped by support, or not sent for a reason of this browser. A lost answer is HeldSetup's. */
+export function ClaimOutcome({ retry }: { retry: ReturnType<typeof useRetrySetup> }) {
+  const t = useStrings(strings);
+  const { data, blocked } = retry;
+  if (retry.locked) return null;
+  if (blocked) return <OutcomeBanner kind="failed" title={t('setup.blocked.support')} body={null} /* noDetails: an answer that worked says the setup is stopped; there is no rejection */ />;
+  if (data?.code === 'COOLDOWN') return <OutcomeBanner kind="not_sent" title={t('setup.retryWait')} body={null} /* noDetails: the page's own minute between two presses, nothing was sent */ />;
+  if (data?.outcome === 'failed') return <OutcomeBanner kind="failed" error={data} title={t('setup.heldClaim.failed')} body={null} />;
+  if (data?.outcome === 'not_sent' && data.code && !['BUSY', 'READ_BACK_FIRST', 'HELD_BY_OTHER'].includes(data.code)) return <OutcomeBanner kind="not_sent" error={data} />;
+  return null;
+}
+
 /** One held send: the sentence and its own warned Stop tracking, bound to its hold token. */
 function HeldSetupRow({ which, hold, dismiss }: { which: 'retry' | 'redeem'; hold: string; dismiss: (hold: string) => Promise<boolean> }) {
   const t = useStrings(strings);

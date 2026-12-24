@@ -181,6 +181,50 @@ export function useThread(id: string | undefined, o: { paused?: boolean } = {}) 
   };
 }
 
+/** Mark all read: the API has no call of its own for it; reading a ticket's latest page is what marks it read, so each
+ *  unread ticket is read once (one message is enough), one after the other. A ticket that is gone is left out. One
+ *  that fails by itself does not keep the rest from being read; a refusal that would meet every ticket (no answer, not
+ *  allowed, too many requests, support not available) ends the run. Either way the first error is reported, with the
+ *  tickets that were not read (`left`): another try takes those alone, because a ticket already read may hold a newer
+ *  reply by then. The list and the count are then read again, whatever came of it. A switch of account ends the run and
+ *  reports nothing. */
+export function useMarkTicketsRead() {
+  const [running, setRunning] = useState(false);
+  // One run at a time: Try again on an older toast does not start a second one beside it.
+  const busy = useRef(false);
+  const run = useCallback(async (ids: readonly string[]): Promise<{ error: unknown; left: readonly string[] } | null> => {
+    if (busy.current) return null;
+    busy.current = true;
+    const ctx = capture();
+    let failed: { error: unknown } | null = null;
+    const left: string[] = [];
+    setRunning(true);
+    try {
+      for (const [i, id] of ids.entries()) {
+        if (!alive(ctx)) return null;
+        try {
+          await api(routes.get, { params: { id }, query: { limit: 1 }, ctx });
+        } catch (e) {
+          const { code, status } = (e ?? {}) as { code?: unknown; status?: unknown };
+          if (code === 'SUPPORT_TICKET_NOT_FOUND') continue;
+          failed ??= { error: e };
+          if (typeof status !== 'number' || [401, 403, 429, 502, 503, 504].includes(status)) {
+            left.push(...ids.slice(i));
+            break;
+          }
+          left.push(id);
+        }
+      }
+      return alive(ctx) && failed ? { ...failed, left } : null;
+    } finally {
+      busy.current = false;
+      setRunning(false);
+      void source.invalidate(['list']);
+    }
+  }, []);
+  return { running, run };
+}
+
 export function useLimits(enabled = true) {
   const account = useAccount();
   return source.useQuery<Limits, void>('limits', undefined, { enabled: account && enabled });

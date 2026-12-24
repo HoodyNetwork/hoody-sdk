@@ -16,7 +16,7 @@ On atlas ▾             │  / Search                   Status ▾  Computer �
  Logs                  │  ▾ atlas · 7                                                                                 █
  Tunnels               │  ▌   Daily digest  Idea                       ● Working            /daily-digest            ⋯█
  Notes                 │      Writes a summary of the day.             Last run succeeded                             █
- AI                    │      Health check                             ● Working            /health                  ⋯█
+ AI    Waiting for you │      Health check                             ● Working            /health                  ⋯█
  VMs                   │      Answers ok.                              Last run succeeded                             █
                        │      Notify me  Idea                          ● Working            /notify                  ⋯█
                        │      Sends a push notification.               Last run succeeded                             █

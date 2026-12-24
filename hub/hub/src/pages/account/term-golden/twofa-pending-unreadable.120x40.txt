@@ -10,31 +10,31 @@
  Vault                 │  │ ! Two-step sign-in status could not be read.                              [Try again] │█
                        │  │ i 11 other browsers or devices are signed in.                                [Review] │█
 On atlas ▾             │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- Programs              │
+ Programs              │                                                                                           ▀
  Schedules             │  ── Profile ──────────────────────────────────────────────────────────────────────────────
  Scripts               │
- Logs                  │  Display name                    Ada                                 [Change display name]
+ Logs                  │  Display name                               Ada                     [Change display name]
  Tunnels               │
- Notes                 │  Username                        ada
- AI                    │
- VMs                   │  Email                           ada@example.com ✓ Verified                 [Change email]
+ Notes                 │  Username                                   ada
+ AI    Waiting for you │
+ VMs                   │  Email                                      ada@example.com ✓ Verified     [Change email]
                        │
-                       │  Member since                    Mar 14, 2025
+                       │  Member since                               Mar 14, 2025
                        │
-                       │  Account ID                      64f0…0001 ⧉
+                       │  Account ID                                 64f0…0001 [copy]
                        │
                        │  Delete account
-Account                │  Account deletion goes through
- Plans & Billing       │  support.
+Account                │  Account deletion goes through support.
+ Plans & Billing       │
  Referrals             │
- Keys and tokens       │
- API                   │  ── Password ─────────────────────────────────────────────────────────────────────────────
- Notifications      26 │
-▌Account               │  Password                        [Change password]
-                       │  Changing it signs you out
- + Rent servers        │  everywhere.
- Guide                 │
- Support             2 │
-                       │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
-hub.example.test       │  │ ✗ Couldn't read your two-step sign-in status
+ Keys and tokens       │  ── Password ─────────────────────────────────────────────────────────────────────────────
+ API                   │
+ Notifications      26 │  Password                                                               [Change password]
+▌Account               │  Changing it signs you out everywhere.
+                       │
+ + Rent servers        │
+ Guide                 │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
+ Support             2 │  │ ✗ Couldn't read your two-step sign-in status
+                       │  │   The Hub could not tell whether it is on or off.
+hub.example.test       │  │   [Try again]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

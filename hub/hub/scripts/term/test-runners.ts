@@ -23,7 +23,9 @@ const glob = (p: string): Bun.Glob => new Bun.Glob(p);
 const VITEST_INCLUDE = [glob('src/**/*.test.{ts,tsx}'), ...[...NODE_SHARED, ...NODE_ISOLATED].map(glob)];
 const VITEST_EXCLUDE = glob('**/*.term.test.*');
 const TERM = glob('{src,scripts}/**/*.term.test.{ts,tsx}');
-const PLAYWRIGHT = [glob('src/pages/*/*.spec.ts'), glob('src/kit/**/*.spec.ts'), glob('src/shell/**/*.spec.ts'), glob('src/standalone/**/*.spec.ts'), glob('scripts/shots.spec.ts')];
+const PLAYWRIGHT = [
+  glob('src/pages/*/*.spec.ts'), glob('src/kit/**/*.spec.ts'), glob('src/shell/**/*.spec.ts'), glob('src/standalone/**/*.spec.ts'), glob('scripts/shots.spec.ts'),
+];
 
 export function runnersOf(rel: string): Runner[] {
   const out: Runner[] = [];

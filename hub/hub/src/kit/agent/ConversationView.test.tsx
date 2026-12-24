@@ -39,7 +39,8 @@ describe('ConversationView', () => {
     render(<ConversationView source={src} pane={<p>the list</p>} detailsOpen={false} onDetails={() => {}} composer={<p>the composer</p>} />);
     expect(screen.getByText('the list')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Fix it' })).toBeTruthy();
-    expect(screen.getByText('atlas · Work')).toBeTruthy();
+    // Where it runs leads the header's meta line (the computer is a chip, the realm beside it: one item, read as one line).
+    expect(within(screen.getByRole('list', { name: 'Where this chat runs' })).getAllByRole('listitem')[0]?.textContent).toBe('atlas · Work');
     expect(screen.getByText('the composer')).toBeTruthy();
   });
   it('the header Details button toggles', () => {
@@ -182,8 +183,7 @@ describe('focus', () => {
     await back(h);
     set(base([gate('a')]));
     const on = document.activeElement as HTMLElement;
-    expect(on.closest('[data-ask-gate]')).not.toBeNull();
-    expect(on.matches('button, input, textarea, select, a[href]')).toBe(true);
+    expect(on.matches('[data-ask-gate]')).toBe(true); // the card itself, on neither of its answers (focusCard.ts)
   });
   // Any element that takes typed text protects the typing, not only inputs: contenteditable in every spelling the browser
   // takes (true, empty, plaintext-only, any case) and anything focused inside such a host.

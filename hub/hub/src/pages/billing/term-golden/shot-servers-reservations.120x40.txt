@@ -16,7 +16,7 @@ On atlas ▾             │  5 reservations  [↻ Refresh]
  Logs                  │    DE Frankfurt, Germany
  Tunnels               │    Ashburn XL                 ! 2 days l…  Due Nov 9, 2026                 [What happens next]
  Notes                 │    US Ashburn, United States
- AI                    │    Singapore XL               ✓ Delivered  Promised by Nov 6, 2026            [View computers]
+ AI    Waiting for you │    Singapore XL               ✓ Delivered  Promised by Nov 6, 2026            [View computers]
  VMs                   │    SG Singapore
                        │    Frankfurt XL               · Refunded   —                                    [View details]
                        │    DE Frankfurt, Germany

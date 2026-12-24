@@ -25,16 +25,18 @@ test('Home "Your computer": the Desktop tile puts the display on the Board', asy
   await expect(tile(page, 'display-1')).toBeAttached();
 });
 
-test('computer Overview: Put Browser on Board beside its use tile', async ({ page }) => {
+test('computer Overview: Put on Board in the Browser row\'s menu', async ({ page }) => {
   await gotoHub(page, '/computers?sel=atlas.00a1');
-  await hoverPress(page, /^Browser /, 'Put Browser on Board'); // the Overview tile's name is its name, then its action word
+  await page.getByRole('button', { name: 'Actions for Browser' }).click();
+  await page.getByRole('menuitem', { name: 'Put on Board' }).click();
   await expect(tile(page, 'browser-1')).toHaveAttribute('src', /[?&]noViewport=true/);
   await expect(tile(page, 'browser-1')).toHaveAttribute('src', /[?&]view=display/);
 });
 
-test('computer Connect: each program row offers Put on Board (Files)', async ({ page }) => {
+test('computer Connect: each program row offers Put on Board in its menu (Files)', async ({ page }) => {
   await gotoHub(page, '/computers?sel=atlas.00a1&tab=connect');
-  await page.getByRole('listitem').filter({ hasText: 'Files' }).getByRole('button', { name: 'Put Files on Board' }).click();
+  await page.getByRole('button', { name: 'Actions for Files' }).click();
+  await page.getByRole('menuitem', { name: 'Put on Board' }).click();
   await expect(tile(page, 'files-1')).toBeAttached();
 });
 

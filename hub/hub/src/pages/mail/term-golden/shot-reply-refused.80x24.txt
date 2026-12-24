@@ -7,7 +7,7 @@
  │   to the sender alone.                                                     █
                                                                               █
  From                                                                         █
- │ ada@hoody.email ▾                                                          ▀
+ │ ada@hoody.email ▾                                                          █
  The mailbox's main address.
 
  To

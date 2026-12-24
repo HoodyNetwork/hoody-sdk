@@ -21,21 +21,22 @@ async function rows(node: ReactNode, height: number): Promise<string[]> {
 }
 
 for (const tone of ['neutral', 'warn', 'danger'] as const) {
-  test(`Band ${tone}: with any icon the mark is a sign or the icon's own word, never the tone's name`, async () => {
+  test(`Band ${tone}: with any icon the mark is a sign, never the tone's name or the icon's word`, async () => {
     const out = await rows(NAMES.map((n) => <Band key={n} tone={tone} size="table" icon={n}>Kept on atlas</Band>), NAMES.length + 4);
     expect(out.length).toBe(NAMES.length);
     for (const r of out) expect(r).not.toMatch(TONE_WORD);
     // An icon with no sign here falls back to the tone's own mark.
     const own = { neutral: 'i', warn: '!', danger: '✗' }[tone];
-    expect(out[NAMES.indexOf('database')]).toBe(`${own} Kept on atlas`);
+    for (const n of ['database', 'lock', 'qr', 'paperclip'] as const) expect(out[NAMES.indexOf(n)]).toBe(`${own} Kept on atlas`);
   });
 }
 
 for (const level of ['calm', 'warn'] as const) {
-  test(`Notice ${level}: with any icon the mark is never the level's name`, async () => {
+  test(`Notice ${level}: with any icon the mark is a sign, never the level's name or the icon's word`, async () => {
     const out = await rows(NAMES.map((n) => <Notice key={n} level={level} icon={n}>Kept on atlas</Notice>), NAMES.length + 4);
     expect(out.length).toBe(NAMES.length);
     for (const r of out) expect(r).not.toMatch(TONE_WORD);
+    expect(out[NAMES.indexOf('lock')]).toBe(`${level === 'warn' ? '!' : 'i'} Kept on atlas`);
   });
 }
 

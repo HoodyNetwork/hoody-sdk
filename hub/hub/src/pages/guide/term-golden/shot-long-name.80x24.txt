@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY    ◆ Personal ▾  ● a-computer-with-a-really-long-… ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY    !  ◆ Personal ▾  ● a-computer-with-a-really-lo… ▾  [A]  ^K · ?
  Guide
  How to use Hoody: ask your agent, connect your own tools, and find every
  link.
   Ask your agent  Connect  Skills  Build your own ▌Every link  Bots  Tools
   Try this  Realms  Topics  Keyboard  Look
- address can reach that program, so share them only with people you have
- given access to. Who can open a link is set in each program's link
- settings. Other programs follow the same pattern, for example -run-1 and
- -tunnel-1.
- Terminal https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid ⧉ copy
- [Open Terminal]                                                              ▀
- Display https://6a00…0001-c0a7…00a1-display-1.n12.fixture.invalid ⧉ copy
- [Open Display]
- Files https://6a00…0001-c0a7…00a1-files-1.n12.fixture.invalid ⧉ copy
+ ── Every link ───────────────────────────────────────────────────────────────
+ Every program of the picked computer has its own address. Unless access
+ rules say otherwise, anyone with one address can open it and work out
+ the others, so share them only with people you trust with this computer.
+ You choose who can open them in the computer's Permissions tab. Other
+ programs follow the same pattern, for example -run-1 and -tunnel-1.          ▀
+ Terminal https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid [copy]
+ [Open Terminal]
+ Desktop https://6a00…0001-c0a7…00a1-display-1.n12.fixture.invalid [copy]
+ [Open Desktop]
+ Files https://6a00…0001-c0a7…00a1-files-1.n12.fixture.invalid [copy]
  [Open Files]
- Browser https://6a00…0001-c0a7…00a1-browser-1.n12.fixture.invalid ⧉ copy
+ Browser https://6a00…0001-c0a7…00a1-browser-1.n12.fixture.invalid [copy]
  [Open Browser]
- Code https://6a00…0001-c0a7…00a1-code-1.n12.fixture.invalid ⧉ copy
+ Code https://6a00…0001-c0a7…00a1-code-1.n12.fixture.invalid [copy]
  [Open Code]
- Notes https://6a00…0001-c0a7…00a1-notes-1.n12.fixture.invalid ⧉ copy
- [Open Notes]
- Workspaces https://6a00…0001-c0a7…00a1-workspaces-1.n12.fixture.invalid
+ Notes https://6a00…0001-c0a7…00a1-notes-1.n12.fixture.invalid [copy]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

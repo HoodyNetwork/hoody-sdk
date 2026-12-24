@@ -1,0 +1,4 @@
+[
+  { "k": "user", "key": "u-limit", "text": "Now run the whole checkout suite.", "at": 5000 },
+  { "k": "line", "key": "l-limit", "text": "The model is busy or at its limit. Wait a minute, then try again.", "tone": "bad", "limit": true }
+]

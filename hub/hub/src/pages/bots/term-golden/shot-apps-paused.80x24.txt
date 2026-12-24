@@ -1,17 +1,17 @@
- ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
- Chief  ● Idle                                                   [Settings] [⋯]
- SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ Chief  ! 1 task needs approval · 1 working                      [Settings] [⋯]
+ SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+  Messages   Tasks · 2   Chat apps ‖Telegram ‖Slack ‖Discord   Link and keys
+ ───────────────────────━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━──────────────────
 
-  Messages   Tasks · 2   Chat apps   Link and keys
- ───────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ ── Chat apps ───────────────────────── [▷ Resume all]  + Add a chat app  [⋯] ─
+ 3 apps, all paused · 4 people · 3 chats
+   App                    Kind     State      People Needs you
+   Support chat           Telegram ● Paused        3 Nothing         [Manage] ⋯
+   Team workspace         Slack    ● Paused        0 Nothing         [Manage] ⋯
+   Community server       Discord  ● Paused        1 Nothing         [Manage] ⋯
 
-  ── Chat apps ─────────────────────── [▷ Resume all]  + Add a chat app  [⋯] ─
-  3 apps, all paused · 4 people · 3 chats
-    App                   Kind         State       Needs you
-    Support chat          Telegram     ● Paused    Nothing          [Manage] ⋯
-    Team workspace        Slack        ● Paused    Nothing          [Manage] ⋯
-    Community server      Discord      ● Paused    Nothing          [Manage] ⋯
 
 
 

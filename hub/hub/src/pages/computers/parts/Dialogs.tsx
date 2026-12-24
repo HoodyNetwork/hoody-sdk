@@ -1,4 +1,4 @@
-// Confirmations and one-field decisions: stop / restart, make current, rename, colour, delete. Each is a centred dialog
+// Confirmations and one-field decisions: stop / restart, rename, colour, delete. Each is a centred dialog
 // that stays open while the change runs and shows the change outcome inside it.
 import { computerColor } from '@core';
 import { ColorPicker, ComputerMark, ConfirmDialog, DangerConfirm, Dialog, TextField, useStrings, type Translate } from '@kit';
@@ -23,28 +23,6 @@ export function StopConfirm({ c, op, onClose, onConfirm }: { c: Computer | null;
       body={t(`confirm.${op}.body`)}
       confirmIcon={op === 'restart' ? 'reload' : 'stop'}
       confirmLabel={t(`menu.${op}`)}
-      onConfirm={() => {
-        if (c) onConfirm(c);
-        onClose();
-      }}
-    />
-  );
-}
-
-/** Make current asks first, for the computer it was pressed on: what the current computer is, three places that then
- *  work on this one, and what stays as it is. Nothing is chosen until Make current is pressed here. */
-export function MakeCurrentConfirm({ c, onClose, onConfirm }: { c: Computer | null; onClose: () => void; onConfirm: (c: Computer) => void }) {
-  const t = useStrings(strings);
-  const name = c?.name ?? '';
-  return (
-    <ConfirmDialog overlayId="computers-dialogs-make-current"
-      isOpen={c !== null}
-      onOpenChange={(o) => !o && onClose()}
-      title={t('current.ask.title', { name })}
-      titleMark={<ComputerMark color={c?.color} />}
-      body={t('current.ask.body', { name })}
-      consequences={[t('current.ask.ex.pages', { name }), t('current.ask.ex.agent', { name }), t('current.ask.ex.files', { name })]}
-      confirmLabel={t('menu.makeCurrent')}
       onConfirm={() => {
         if (c) onConfirm(c);
         onClose();

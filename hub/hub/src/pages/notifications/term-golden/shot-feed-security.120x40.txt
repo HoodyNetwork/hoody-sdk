@@ -11,12 +11,12 @@
                        │  A new API token "ci-deploy" was created on your account. If you didn't make this change,
 On atlas ▾             │  revoke it right away under Keys and tokens in the Hub.
  Programs              │
- Schedules             │  [Not you? Revoke it]  Review tokens
+ Schedules             │  [Not you? Revoke it]  Review keys
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

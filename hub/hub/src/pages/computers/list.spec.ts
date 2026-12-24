@@ -177,7 +177,7 @@ test('@no-match a search with no result keeps the toolbar, says so, and Clear fi
   await expect(main(page).getByText(kitStrings['table.noMatch'])).toHaveCount(0);
   await expect(dataRows(page)).toHaveCount(0);
   await expect(main(page).getByRole('searchbox')).toBeVisible();
-  await expect(main(page).getByText(strings['zero.invite.title'])).toHaveCount(0);
+  await expect(main(page).getByText(strings['zero.buy.title'])).toHaveCount(0);
   await main(page).getByRole('button', { name: kitStrings['table.clearFilters'] }).click();
   await expect(page).not.toHaveURL(/[?&]q=/);
   await expect.poll(() => dataRows(page).count()).toBe(before);
@@ -185,7 +185,7 @@ test('@no-match a search with no result keeps the toolbar, says so, and Clear fi
 
 test('with no computer yet the page shows the first-use state with no toolbar and no table', async ({ page }) => {
   await gotoHub(page, '/computers', { state: 'empty' });
-  await expect(main(page).getByText(strings['zero.invite.title'])).toBeVisible();
+  await expect(main(page).getByText(strings['zero.buy.title'])).toBeVisible();
   await expect(main(page).getByRole('searchbox')).toHaveCount(0);
   await expect(main(page).getByRole('table')).toHaveCount(0);
   await expect(main(page).getByText(kitStrings['table.noMatch'])).toHaveCount(0);

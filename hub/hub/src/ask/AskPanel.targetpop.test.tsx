@@ -4,6 +4,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { RouterProvider as Links } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from '../shell/context';
@@ -18,7 +19,8 @@ const t = ((k: string) => (strings as Record<string, string>)[k] ?? k) as unknow
 
 async function mount(el: ReactElement) {
   const data: ShellData = { realms: [], realmId: 'r1', computers: [] };
-  const Component = () => <PagesProvider pages={[pg('home'), pg('computers'), pg('ai'), pg('guide')]}><ShellDataProvider value={data}>{el}</ShellDataProvider></PagesProvider>;
+  // A pressed link goes through the router, as app/pageRouter.tsx wires it: the sheet closes once the page changed.
+  const Component = (): ReactElement => <Links navigate={(href) => { void router.navigate({ href } as never); }}><PagesProvider pages={[pg('home'), pg('computers'), pg('ai'), pg('guide')]}><ShellDataProvider value={data}>{el}</ShellDataProvider></PagesProvider></Links>;
   const router = createRouter({ routeTree: createRootRoute({ component: Component }), history: createMemoryHistory({ initialEntries: ['/home'] }) });
   await act(async () => { render(<RouterProvider router={router} />); await router.load(); });
   return router;
@@ -31,6 +33,19 @@ const openPop = async () => {
   await act(async () => { fireEvent.click(chip); });
   return screen.getByRole('link', { name: strings['ask.openComputer'] });
 };
+
+describe('the page links of the target popover', () => {
+  // Each stands on its own beside a fact: the nav look, which has the 44 px touch box (kit Link.module.css).
+  it('are nav links, never inline ones', async () => {
+    await mount(header(false, vi.fn()));
+    await openPop();
+    for (const key of ['ask.openComputer', 'ask.openAgents', 'ask.openModels', 'ask.welcomeLink'] as const) {
+      const link = screen.getByRole('link', { name: strings[key] });
+      expect(link.className, key).toMatch(/\bnav\b/);
+      expect(link.className, key).not.toMatch(/\binline\b/);
+    }
+  });
+});
 
 describe('a page link followed inside the target popover', () => {
   it('closes the popover and leaves a dock beside the page open', async () => {

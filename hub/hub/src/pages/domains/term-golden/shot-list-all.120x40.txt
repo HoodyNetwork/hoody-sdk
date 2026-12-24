@@ -16,7 +16,7 @@ On atlas ▾             │        Not pointed yet                             
  Logs                  │                                                                                             ██
  Tunnels               │      W warm-stork.dev                                              Auto-renews Nov 2, 2027 ⋯██
  Notes                 │        Not pointed yet                                                                      ██
- AI                    │                                                                                             ██
+ AI    Waiting for you │                                                                                             ██
  VMs                   │      V vivid-otter.me                                             Auto-renews Nov 11, 2027 ⋯██
                        │        Not pointed yet                                                                      ██
                        │                                                                                             ██

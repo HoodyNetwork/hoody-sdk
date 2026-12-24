@@ -335,7 +335,9 @@ const IO_SITES: Record<string, number> = {
   "ask/engine.ts::value@CallExpression::idleKeys(this.io, clearCandidates(env), same)": 1,
   "ask/engine.ts::value@CallExpression::idleKeys(this.io, plan.keys, same)": 1,
   // ask/forkRecovery.ts: the engine-free recovery of a pending fork (its reads and retires go through the journal's readFork / retireFork)
-  "ask/forkRecovery.ts::import@NamedImports::{ AgentIO }": 1,
+  // destOf: which computer this recovery's io asks, held against the record's own computer (two computers may have one handle). Read only.
+  "ask/forkRecovery.ts::import@NamedImports::{ destOf, type AgentIO }": 1,
+  "ask/forkRecovery.ts::value@CallExpression::destOf(this.d.io)": 1,
   "ask/forkRecovery.ts::type@PropertySignature::io: AgentIO;": 1,
   "ask/forkRecovery.ts::value@CallExpression::this.d.j.readFork(this.d.io, scope, scope.r, k1, null)": 3,
   "ask/forkRecovery.ts::value@CallExpression::j.readFork(io, scope, r, k1, hold)": 1,
@@ -367,7 +369,7 @@ const IO_SITES: Record<string, number> = {
   // ask/journal/recover.ts
   "ask/journal/recover.ts::import@NamedImports::{ AgentIO }": 1,
   "ask/journal/recover.ts::type@Parameter::io: AgentIO": 9,
-  "ask/journal/recover.ts::value@CallExpression::destOf(io)": 8,
+  "ask/journal/recover.ts::value@CallExpression::destOf(io)": 10,
   "ask/journal/recover.ts::value@CallExpression::this.byKey(io, h, k, alive, readOnly)": 1,
   // ask/registry.ts
   "ask/registry.ts::import@NamedImports::{ liveIO, readStore, withFixtureDest, type AgentIO }": 1,
@@ -513,10 +515,10 @@ describe('journal conformance', () => {
   it('9: hub_ai_mig_v1 appears only in journal/storage.ts', () => {
     expect(holders(/hub_ai_mig_v1/)).toEqual(['ask/journal/storage.ts', 'core/registry.ts']);
   });
-  it('10: withDest( and withFixtureDest( are called only in ask/data.ts, registry.ts (fakeFor), journal/testing.ts, journal/pageReset.ts and test helpers; destOf( only in data.ts, door.ts, recover.ts', () => {
+  it('10: withDest( and withFixtureDest( are called only in ask/data.ts, registry.ts (fakeFor), journal/testing.ts, journal/pageReset.ts and test helpers; destOf( only in data.ts, forkRecovery.ts, door.ts, recover.ts', () => {
     const ok = (r: string) => r === 'ask/data.ts' || r === 'ask/registry.ts' || r === 'ask/journal/testing.ts' || r === 'ask/journal/pageReset.ts' || r.endsWith('/testing.ts');
     expect(holders(/\b(withDest|withFixtureDest)\(/).filter((r) => !ok(r))).toEqual([]);
-    expect(holders(/\bdestOf\(/).filter((r) => r.startsWith('ask/') || r.startsWith('pages/apps/github/'))).toEqual(['ask/data.ts', 'ask/journal/door.ts', 'ask/journal/recover.ts']);
+    expect(holders(/\bdestOf\(/).filter((r) => r.startsWith('ask/') || r.startsWith('pages/apps/github/'))).toEqual(['ask/data.ts', 'ask/forkRecovery.ts', 'ask/journal/door.ts', 'ask/journal/recover.ts']);
   });
   it('11: held.admit( and held.post( are called only by the GitHub run', () => {
     expect(holders(/\bheld\.(admit|post)\(/)).toEqual(['pages/apps/github/run.ts']);

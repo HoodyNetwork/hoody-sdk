@@ -5,10 +5,9 @@
  │         What you get                                                      │█
  │         A Linux VM inside atlas.                                          │█
  │                                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘
+ └───────────────────────────────────────────────────────────────────────────┘▀
 
- 2 GB RAM · 2 cores · 20 GB disk · BIOS (this computer has no UEFI) · Screen
- on
+ 2 GB RAM · 2 CPUs · 20 GB disk · BIOS (this computer has no UEFI) · Screen on
 
  ── The VM ───────────────────────────────────────────────────────────────────
 
@@ -20,5 +19,6 @@
 
  ─────────────────────────────────────────────────────────────────────────────
  System
+ Sets sizes and start settings. The system itself comes from what you pick
  ──────────────────────────────────────────────────────────────────────────────
                                                            [Cancel]  Create VM

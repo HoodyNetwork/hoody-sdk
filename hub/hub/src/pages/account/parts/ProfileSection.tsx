@@ -132,10 +132,16 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
   // Both web and terminal keep every profile fact in one uniform rhythm; web frames them in a SettingGroup.
   const web = hostEnv().browserPage === true;
   const wrap = (rows: ReactNode) => (web ? <SettingGroup label={t('p.title')}>{rows}</SettingGroup> : rows);
+  // On the web the line's own name says what changes, so the button says Change alone; a screen reader hears it in full.
+  const change = (full: 'p.rename' | 'e.change', onPress: () => void, isDisabled = false) => (
+    <Button onPress={onPress} isDisabled={isDisabled} {...(web ? { 'aria-label': t(full) } : {})}>
+      {t(web ? 'lock.change' : full)}
+    </Button>
+  );
   const aliasRow = (
     <SettingRow
       label={t('p.alias')}
-      actions={held ? <Button onPress={onRename}>{t('check.again')}</Button> : <Button onPress={onRename}>{t('p.rename')}</Button>}
+      actions={held ? <Button onPress={onRename}>{t('check.again')}</Button> : change('p.rename', onRename)}
     >
       {!me.alias ? none : <span className={m.line}>{web && <Monogram name={me.alias} size="md" tint="teal" />}<bdi>{me.alias}</bdi></span>}
     </SettingRow>
@@ -169,9 +175,7 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
             </Button>
           ) : undefined
         ) : (
-          <Button onPress={onEmail} isDisabled={undoOpen}>
-            {t('e.change')}
-          </Button>
+          change('e.change', onEmail, undoOpen)
         )
       }
     >
@@ -243,16 +247,14 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
     )
   );
   return (
-    <>
-      {wrap(
-        <>
-          {aliasRow}
-          <ProfileUsername me={me} none={none} />
-          {emailRow}
-          {pendingEmailRow}
-        </>,
-      )}
-      <ProfileFacts me={me} none={none} />
-    </>
+    wrap(
+      <>
+        {aliasRow}
+        <ProfileUsername me={me} none={none} />
+        {emailRow}
+        {pendingEmailRow}
+        <ProfileFacts me={me} none={none} />
+      </>,
+    )
   );
 }

@@ -319,8 +319,6 @@
   "display.clipboard.help": "Copia y pega entre este dispositivo y la pantalla. Activado de forma predeterminada.",
   "display.fileTransfer.label": "Transferencia de archivos",
   "display.fileTransfer.help": "Arrastra archivos a la pantalla y descárgalos desde ella. Activado de forma predeterminada.",
-  "display.printing.label": "Impresión",
-  "display.printing.help": "Imprime desde la pantalla en este dispositivo. Activado de forma predeterminada.",
   "display.sound.label": "Sonido",
   "display.sound.help": "Reproduce aquí el audio de la pantalla. De forma predeterminada, decide el programa.",
   "display.toolbar.label": "Barra de herramientas y menú",

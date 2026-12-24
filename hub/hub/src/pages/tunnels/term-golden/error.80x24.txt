@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Tunnels                            [+ Connect a device]  [Use with your agent]
  Publish an app from your device through atlas, or give atlas access to a
  service on your device.

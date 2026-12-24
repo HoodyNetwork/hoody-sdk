@@ -17,6 +17,32 @@ export function badgeParts(badge: ReactNode, unit: ((n: number) => string) | und
   return n === null ? { count: badge, unit: null } : { count: badge, unit: unit(n) };
 }
 
+/** The marks one tab draws after its label (TabItem.marks), and on a phone; the rest is a "+3" after them. */
+export const TAB_MARKS_MAX = 5;
+export const TAB_MARKS_PHONE = 3;
+
+/** The marks a tab draws, in the page's order, and how many more there are. */
+export function shownMarks<M>(items: readonly M[], max: number): { shown: readonly M[]; more: number } {
+  return items.length <= max ? { shown: items, more: 0 } : { shown: items.slice(0, max), more: items.length - max };
+}
+
+/** How many marks are not drawn ("+2"), and one mark's line in the tooltip ("Telegram · Running"). */
+export const marksMoreText = (more: number): string => `+${more}`;
+export const markLine = (m: { name: string; state: string }): string => `${m.name} · ${m.state}`;
+
+/** One of the marks needs a look or failed: a chevron that hides the tab then carries its dot. */
+export const marksNeedLook = (items: readonly { dot?: 'warn' | 'danger' | 'still' }[]): boolean => items.some((m) => m.dot === 'warn' || m.dot === 'danger');
+
+/** The terminal's sign for a mark: in use, needs a look, failed, stands still, not in use. */
+const signOf = (m: { quiet?: boolean; dot?: 'warn' | 'danger' | 'still' }): string => (m.quiet ? '○' : m.dot === 'danger' ? '✗' : m.dot === 'warn' ? '!' : m.dot === 'still' ? '‖' : '●');
+
+/** A tab's marks in the terminal, which draws no logos: a sign and the name of each ("●Telegram ‖Discord ○Slack"), with the
+ *  web's limit; `short`, when the names do not fit the strip, the signs alone ("●‖○"). */
+export function marksText(items: readonly { name: string; quiet?: boolean; dot?: 'warn' | 'danger' | 'still' }[], short: boolean): string {
+  const { shown, more } = shownMarks(items, TAB_MARKS_MAX);
+  return [shown.map((m) => (short ? signOf(m) : `${signOf(m)}${m.name}`)).join(short ? '' : ' '), ...(more > 0 ? [marksMoreText(more)] : [])].join(' ');
+}
+
 /**
  * The index a tab dragged from `from` takes when dropped before (or `after`) the tab at `over`, counted once it has left
  * its place; null when that is where it already is.

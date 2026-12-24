@@ -11,30 +11,30 @@
                        │  The model your AI helper and your Bots use unless told otherwise.                        █
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────█
  Programs              │                                                                                           █
- Schedules             │  AI helper and tasks             Hoody Free  Included                             [Change]█
- Scripts               │  The model for chat and                                                                   █
- Logs                  │  everyday work on this                                                                    █
- Tunnels               │  computer.                                                                                ▀
- Notes                 │
-▌AI                    │  Bots                            Hoody Free  Included                             [Change]
- VMs                   │  Bots follow the default.
-                       │
+ Schedules             │  AI helper and tasks                        Hoody Free ▂▄___  Included           [Change] █
+ Scripts               │  The model for chat and everyday work on                                                  █
+ Logs                  │  this computer.                                                                           █
+ Tunnels               │                                                                                           ▀
+ Notes                 │  Bots                                       Hoody Free ▂▄___  Included           [Change]
+▌AI    Waiting for you │  Bots follow the default.
+ VMs                   │
                        │
                        │
                        │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
                        │  The AI providers this computer can use, and how each one connects.
                        │  / Search                                                          2 accounts  [↻ Refresh]
-Account                │
- Plans & Billing       │    Provider                 How it connects         Status               Used by
- Referrals             │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
- Keys and tokens       │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+                       │
+Account                │    Provider                 How it connects         Status               Used by
+ Plans & Billing       │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
+ Referrals             │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+ Keys and tokens       │
  API                   │
- Notifications      26 │
- Account               │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
-                       │  Use your own Claude plan through Claude Code on this computer.
- + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │
- Support             2 │  Claude Code on this computer    [Open a terminal to install] Do it myself
-                       │  Claude Code is not installed
-hub.example.test       │
+ Notifications      26 │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+ Account               │  Use your own Claude plan through Claude Code on this computer.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │  Claude Code on this computer                   [Open a terminal to install] Do it myself
+ Support             2 │  Claude Code is not installed
+                       │
+hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

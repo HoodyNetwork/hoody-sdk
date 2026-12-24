@@ -219,11 +219,26 @@ describe('Stop', () => {
     serve({});
     const h = renderHook(() => useStopTurn({ botKey: KEY }), { wrapper: CoreQueryProvider });
     await act(flush);
-    let r: { data?: { matched: boolean } } = {};
+    let r: { data?: { matched: boolean | null } } = {};
     await act(async () => {
       r = await h.result.current.run({ turnId: 'turn-0' });
     });
     expect(cancels().map((c) => c.body)).toEqual([{ turn_id: 'turn-0' }]);
     expect(r.data).toEqual({ matched: false });
+  });
+
+  it('a Stop answer that does not say whether it matched is not known (null), never "already ended"', async () => {
+    for (const body of [{}, { matched: 'yes' }, { matched: null }]) {
+      onFetch((c) => (c.method === 'POST' && /\/cancel$/.test(path(c)) ? { status: 200, body } : { status: 200, body: { data: { id: 'chief', uid: 'u1', name: 'Chief' } } }));
+      const h = renderHook(() => useStopTurn({ botKey: KEY }), { wrapper: CoreQueryProvider });
+      await act(flush);
+      let r: { outcome?: string; data?: { matched: boolean | null } } = {};
+      await act(async () => {
+        r = await h.result.current.run({ turnId: 'turn-1' });
+      });
+      expect(r.outcome).toBe('done');
+      expect(r.data).toEqual({ matched: null });
+      h.unmount();
+    }
   });
 });

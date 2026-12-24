@@ -4,21 +4,21 @@
  Permissions and access
 
  ─────────────────────────────────────────────────────────────────────────────
-
- Allow everything                [■ on ]                                      █
- Runs commands and edits files                                                █
- without asking. Change later                                                 █
- in Settings → Behaviour.                                                     █
                                                                               █
- Public link                     [□ off]                                      █
- Chat in the Hub. Add a link                                                  █
- later under Link and keys.                                                   █
+ Allow everything                                                     [■ on ] █
+ This Bot’s tasks can run commands and change files without asking            █
+ you. You can turn this off later in Settings → Behaviour.                    █
+                                                                              █
+ Public link                                                          [□ off] █
+ Gives this Bot its own address ending in .hoody.bot, for people and          █
+ apps you give a key.                                                         █
                                                                               █
  Model                                                                        █
- Hoody Free  ·  Can't tell                                            [Change]█
- Couldn't check which models atlas can run. Try again, or use Hoody Free      █
- anyway.                                                                      █
- Try again Use it anyway                                                      ▀
+ Hoody Free ▂▄___  ·  Can't tell                                [Change model]█
+ Or use your own Claude, OpenAI or Google account                             █
+ Couldn't check which models atlas can run. Try again, or use Hoody Free
+ anyway.
+ Try again Use it anyway
  ! The server had a problem. Try again in a moment.                    Details
  ──────────────────────────────────────────────────────────────────────────────
                                                           [Cancel]  Create Bot

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Keys and tokens             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Keys and tokens  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Keys and tokens  Esc
  C     ci-deploy  ● Active                                                 [⋯]█
                                                                               █
                                                                               █
-                                                                              █
    About this key                                                             █
-   Access                                                          Developer  █
-   ─────────────────────────────────────────────────────────────────────────  █
-   Ends                                      Jan 20, 2027 UTC                 █
-                                             Jan 20, 2027, 9:00 AM your time  █
-   ─────────────────────────────────────────────────────────────────────────  ▀
-   Last used                                                    Not used yet
-   ─────────────────────────────────────────────────────────────────────────
-   Made                                                          Nov 2, 2026
-   ─────────────────────────────────────────────────────────────────────────
-   Key                                                             hdy_9e37…
-   ─────────────────────────────────────────────────────────────────────────
-   Works in                                                █ Personal ⧉ copy
-   ─────────────────────────────────────────────────────────────────────────
-   In this realm                                   Computers Programs Shares
+   Access         Developer                                                   █
+   Ends           Jan 20, 2027 UTC                                            █
+                  Jan 20, 2027, 9:00 AM your time                             █
+   Last used      Not used yet                                                █
+   Made           Nov 2, 2026                                                 █
+   Key            hdy_9e37…                                                   █
+   Works in       █ Personal [copy]                                           █
+   In this realm  Computers Programs Shares                                   █
+   Allowed IPs    203.0.113.7/32
+
+
+   Rights
+   ▾ Computers  7 of 15
+     See computers         Read
+     Change computers      Write
  ──────────────────────────────────────────────────────────────────────────────
  [Pause]                                                             Edit key…
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

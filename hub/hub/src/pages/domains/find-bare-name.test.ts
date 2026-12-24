@@ -1,8 +1,9 @@
 // Vitest: the order a name typed alone is checked under the endings on sale (the endings the name suggests, then the
 // popular ones, then the rest: cheapest first year first, a renewal that jumps last), the names typed alone taking
-// turns behind the full names typed, and how far a search got.
+// turns behind the full names typed, and how far a search got. Also the Cheapest first year order (every ending on
+// sale by its first-year price as charged).
 import { describe, expect, it } from 'vitest';
-import { CHECK_MAX, FIND_AUTO, FIND_BATCH, POPULAR_ENDINGS, findQueue, firstBatches, namesOf, parseTlds, popularEndings, rankEndings, turnsAnswered, type Tld } from './logic';
+import { CHECK_MAX, FIND_AUTO, FIND_BATCH, POPULAR_ENDINGS, cheapestEndings, findQueue, firstBatches, liveOffers, namesOf, nextOfferEnd, parseTlds, popularEndings, rankByFirstYear, rankEndings, renewJumps, turnsAnswered, type Tld } from './logic';
 import strings from './strings.en.json';
 
 /** A catalogue as the API sends it: each ending with its first-year price (and renewal, and a running discount). */
@@ -143,6 +144,82 @@ describe('the queue of a search', () => {
     expect(turnsAnswered(q, new Set(['ada.com']))).toBe(1);
     expect(turnsAnswered(q, new Set(['ada.com', 'ada.net']))).toBe(2);
     expect(turnsAnswered(findQueue(namesOf('ada.com byron.dev'), twelve), new Set(['ada.com', 'byron.dev']))).toBe(0);
+  });
+});
+
+describe('Cheapest first year: every ending on sale, the lowest first year first', () => {
+  const shop = catalogue([
+    { tld: 'com', register: 1899, rank: 1 },
+    { tld: 'hosting', register: 3000 },
+    { tld: 'xyz', register: 1499, renew: 1499, discount: 199 },
+    { tld: 'jumpy', register: 300, renew: 3000 },
+    { tld: 'beta', register: 900 },
+    { tld: 'alpha', register: 900 },
+    { tld: 'free', register: 0, renew: 1000 },
+    { tld: 'dead', register: null },
+  ]);
+
+  it('ranks by the first year as charged (a discount counted, 0 first), ties by name, the unpriced left out', () => {
+    expect(rankByFirstYear(shop)).toEqual(['free', 'xyz', 'jumpy', 'alpha', 'beta', 'com', 'hosting']);
+    expect(rankByFirstYear(undefined)).toEqual([]);
+  });
+
+  it('includes the popular, the suggested and the dear-renewal endings; the renewal never moves an ending', () => {
+    // "myhosting" would put hosting first under Suggested; the popular com would come next. Here neither is lifted.
+    expect(rankEndings('myhosting', shop).slice(0, 2)).toEqual(['hosting', 'com']);
+    const q = findQueue(['myhosting'], shop, 'cheapest');
+    expect(q.names).toEqual(['free', 'xyz', 'jumpy', 'alpha', 'beta', 'com', 'hosting'].map((e) => `myhosting.${e}`));
+    expect(q.endings).toBe(7);
+  });
+
+  it('each ending once, whatever its case (the first record of it)', () => {
+    const twice = catalogue([{ tld: 'Zz', register: 500 }, { tld: 'zz', register: 100 }, { tld: 'aa', register: 300 }]);
+    expect(rankByFirstYear(twice)).toEqual(['aa', 'zz']);
+  });
+
+  it('equal prices by name in plain character order, across the batch line', () => {
+    // Twelve endings at one price, in the catalogue from "el" down to "ea".
+    const flat = catalogue(Array.from({ length: 12 }, (_, i) => ({ tld: `e${String.fromCharCode(108 - i)}`, register: 1000 })));
+    const q = findQueue(['ada'], flat, 'cheapest');
+    expect(firstBatches(q)).toEqual([['ea', 'eb', 'ec', 'ed', 'ee', 'ef', 'eg', 'eh', 'ei', 'ej'].map((e) => `ada.${e}`)]);
+    expect(q.names.slice(10)).toEqual(['ada.ek', 'ada.el']);
+  });
+
+  it('full names first and as typed; several names typed alone share the turns; a name typed in full counts once', () => {
+    const q = findQueue(namesOf('ada byron example.dev ada.xyz'), shop, 'cheapest');
+    expect(q.names.slice(0, 6)).toEqual(['example.dev', 'ada.xyz', 'ada.free', 'byron.free', 'byron.xyz', 'ada.jumpy']);
+    expect(q.names.filter((n) => n === 'ada.xyz')).toHaveLength(1);
+    expect(q.turnNames[1]).toEqual(['ada.xyz', 'byron.xyz']);
+    expect(turnsAnswered(q, new Set(['ada.free', 'byron.free', 'ada.xyz', 'byron.xyz']))).toBe(2);
+  });
+
+  it('Suggested is unchanged by the choice (the default), and full names only make the same queue under either', () => {
+    expect(findQueue(['ada'], shop)).toEqual(findQueue(['ada'], shop, 'suggested'));
+    expect(findQueue(['ada.com', 'b.dev'], shop, 'cheapest')).toEqual(findQueue(['ada.com', 'b.dev'], shop));
+    expect(findQueue(['ada'], [], 'cheapest')).toMatchObject({ names: [], noEndings: true });
+  });
+
+  it('a free first year that renews at a price is warned (and leads the low-priced row); free both years is not', () => {
+    expect(renewJumps(0, 1000)).toBe(true);
+    expect(renewJumps(0, 0)).toBe(false);
+    expect(renewJumps(500, 1000)).toBe(true);
+    expect(renewJumps(500, 999)).toBe(false);
+    expect(renewJumps(0, null)).toBe(false);
+    expect(cheapestEndings(shop, [], 10)[0]!.tld).toBe('free');
+  });
+
+  it('an offer past its end ranks by the list price; the next end is when the offers are read again', () => {
+    const at = Date.parse('2026-12-21T12:00:00.000Z');
+    const ends = (iso: string) => ({ registerCents: 99, listRegisterCents: 3000, endsAt: iso });
+    const rows = catalogue([{ tld: 'over', register: 3000 }, { tld: 'soon', register: 3000 }, { tld: 'mid', register: 1000 }])
+      .map((r) => (r.tld === 'over' ? { ...r, discount: ends('2026-12-21T11:00:00.000Z') } : r.tld === 'soon' ? { ...r, discount: ends('2026-12-21T13:00:00.000Z') } : r));
+    expect(rankByFirstYear(rows)).toEqual(['over', 'soon', 'mid']);
+    const live = liveOffers(rows, at);
+    expect(rankByFirstYear(live)).toEqual(['soon', 'mid', 'over']);
+    expect(live.find((r) => r.tld === 'soon')).toBe(rows.find((r) => r.tld === 'soon'));
+    expect(nextOfferEnd(rows, at)).toBe(Date.parse('2026-12-21T13:00:00.000Z'));
+    expect(rankByFirstYear(liveOffers(rows, Date.parse('2026-12-21T13:00:00.000Z')))).toEqual(['mid', 'over', 'soon']);
+    expect(nextOfferEnd(rows, Date.parse('2026-12-21T13:00:00.000Z'))).toBeNull();
   });
 });
 

@@ -1,20 +1,20 @@
  Get a computer                                                       [× Close]
  ──────────────────────────────────────────────────────────────────────────────
+                                 ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream
                                  ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
                                  Hex code
                                  │ #FF6B6B                      ████
 
- Where it runs                       SG Singapore · 16 dedicated cores · 64 G…
- Your computers on this server   (•)
- share its cores, memory and          Swift Otter
- disk.                            ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 G…
-                                      Bright Lynx                             ▄
+ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64…
+ Your computers on this server        Swift Otter
+ share its cores, memory and      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 G…
+ disk.                                Bright Lynx                             █
                                   ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB…█
                                       Vivid Hawk                              █
                                  [+ Get a new server]                         █
                                                                               █
  Project and realm               │ █ Home base ▾                              █
- Project access rules apply.     [+ New project in this realm]                █
+ Its people and rules apply.     [+ New project in this realm]                █
                                  Realm  █   Personal                          █
                                         Added automatically                   █
                                                                               █

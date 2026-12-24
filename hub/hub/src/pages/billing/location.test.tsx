@@ -1,4 +1,4 @@
-// Vitest: where a paid plan's server goes. Buy a plan's drawer has a Location choice: "Automatic (best available)" (the
+// Vitest: where a paid plan's server goes. Buy a plan's drawer asks where the server should be: "Automatic" (the
 // default) and the plan's own locations from the regions read, a full one listed and off. The price is read again for
 // the choice and says where the server will be. A refused location names itself, charges nothing and sends the person
 // back to the picker; a list that cannot be read leaves Automatic and never blocks the purchase. The Plans view names
@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
 import page from './page';
+import buyStrings from './parts/buy.strings.en.json';
 import strings from './strings.en.json';
 
 const BUY = '/billing?checkout=buy&plan=fam-plus';
@@ -20,10 +21,12 @@ async function openBuy(state?: string) {
   return dialog;
 }
 const phaseOf = (dialog: HTMLElement) => dialog.querySelector('[data-phase]')?.getAttribute('data-phase');
-// The Location choice is a radio list in view (up to six places): Automatic first, then each place.
-const picker = (dialog: HTMLElement) => within(dialog).getByRole('radiogroup', { name: strings['loc.label'] });
+// The choice is one radio row per place, all in view: Automatic first, then each place.
+const picker = (dialog: HTMLElement) => within(dialog).getByRole('radiogroup', { name: buyStrings['where.question'] });
 const radios = (dialog: HTMLElement) => within(picker(dialog)).getAllByRole('radio') as HTMLInputElement[];
-const textOf = (r: HTMLElement) => r.closest('label')?.textContent ?? '';
+/** A row's words as they are read out ("Helsinki, Finland"). */
+const textOf = (r: HTMLElement) => r.getAttribute('aria-label') ?? '';
+const pay = (dialog: HTMLElement) => within(dialog).getByRole('group', { name: 'You pay now' });
 const chosenText = (dialog: HTMLElement) => textOf(radios(dialog).find((r) => r.checked)!);
 async function choose(dialog: HTMLElement, name: RegExp) {
   // A place before Automatic: Automatic's own line names where it would place the server right now.
@@ -33,31 +36,37 @@ async function choose(dialog: HTMLElement, name: RegExp) {
 }
 const confirm = async (dialog: HTMLElement) => {
   await userEvent.click(within(dialog).getByRole('checkbox'));
-  await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.confirm'] }));
+  await userEvent.click(within(dialog).getByRole('button', { name: /^Buy Plus/ }));
 };
 
 describe('Buy a plan: the Location choice', () => {
   it('lists Automatic first, then the plan\'s locations as city and country; a full one is listed, off, as Full', async () => {
     const dialog = await openBuy();
     // The default is Automatic, with where that would be right now (the quote's hint).
-    expect(chosenText(dialog)).toMatch(new RegExp(`^${strings['loc.auto'].replace(/[()]/g, '\\$&')}`));
+    expect(chosenText(dialog)).toBe('Automatic');
     expect(within(dialog).getByText(fill(strings['loc.autoNow'], { place: 'Frankfurt, Germany' }))).toBeInTheDocument();
+    expect(pay(dialog)).toHaveTextContent('Plus in Frankfurt, Germany (Automatic)');
+    // Asked right under what is bought and before the price.
+    const item = within(dialog).getByRole('group', { name: 'You buy' });
+    expect(item.compareDocumentPosition(picker(dialog)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(picker(dialog).compareDocumentPosition(pay(dialog)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Every place is in view without opening anything: no closed select, no listbox.
-    expect(within(dialog).queryByRole('button', { name: new RegExp(strings['loc.label']) })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: new RegExp(buyStrings['where.question']) })).toBeNull();
     const options = radios(dialog);
-    expect(options.map(textOf)).toEqual([
-      strings['loc.auto'] + fill(strings['loc.autoNow'], { place: 'Frankfurt, Germany' }),
-      expect.stringContaining('Frankfurt, Germany'),
-      expect.stringContaining('Helsinki, Finland'),
-      expect.stringMatching(/Singapore$/),
-      expect.stringContaining('New York, United States'),
-    ]);
+    expect(options.map(textOf)).toEqual(['Automatic', 'Frankfurt, Germany', 'Helsinki, Finland', 'Singapore', 'New York, United States']);
     const full = options[4]!;
-    expect(full).toBeDisabled();
-    expect(textOf(full)).toMatch(new RegExp(`${strings['loc.full']}$`));
-    for (const o of options.slice(0, 4)) expect(o).toBeEnabled();
-    // A press on the full one chooses nothing.
+    expect(full).toHaveAttribute('aria-disabled', 'true');
+    expect(full).toHaveAccessibleDescription(strings['loc.full']);
+    expect(full.closest('label')).toHaveTextContent(new RegExp(`${strings['loc.full']}$`));
+    for (const o of options.slice(0, 4)) {
+      expect(o).toBeEnabled();
+      expect(o).not.toHaveAttribute('aria-disabled');
+    }
+    // A press on the full one says so in its row and chooses nothing.
+    const noRoom = fill(strings['loc.noRoomIn'], { place: 'New York' });
+    expect(dialog).not.toHaveTextContent(noRoom);
     await userEvent.click(full.closest('label')!);
+    expect(full.closest('label')).toHaveTextContent(noRoom);
     expect(options[0]!.checked).toBe(true);
   });
 
@@ -68,9 +77,10 @@ describe('Buy a plan: the Location choice', () => {
     await choose(dialog, /Helsinki, Finland/);
     expect(chosenText(dialog)).toMatch(/Helsinki, Finland/);
     expect((within(dialog).getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
-    expect(within(dialog).getByText(fill(strings['loc.chosen'], { place: 'Helsinki, Finland' }))).toBeInTheDocument();
+    expect(pay(dialog)).toHaveTextContent('Plus in Helsinki, Finland');
+    expect(within(dialog).getByText(buyStrings['where.fixed'])).toBeInTheDocument();
     // Back to Automatic: the hint again.
-    await choose(dialog, new RegExp(strings['loc.auto'].replace(/[()]/g, '\\$&')));
+    await choose(dialog, /^Automatic$/);
     expect(within(dialog).getByText(fill(strings['loc.autoNow'], { place: 'Frankfurt, Germany' }))).toBeInTheDocument();
   });
 
@@ -91,7 +101,7 @@ describe('Buy a plan: the Location choice', () => {
     expect(said.textContent).toMatch(/Nothing was charged/);
     await waitFor(() => expect(phaseOf(dialog)).toBe('review'));
     // Not the failure screen: the picker is there to choose another, and Confirm needs the box again.
-    expect(radios(dialog).every((r) => !r.disabled || /New York/.test(textOf(r)))).toBe(true);
+    expect(radios(dialog).every((r) => !r.disabled && (r.getAttribute('aria-disabled') === 'true') === /New York/.test(textOf(r)))).toBe(true);
     expect((within(dialog).getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
     // The Band says the refusal once; the field adds no line of its own.
     expect(within(dialog).getAllByText(/Nothing was charged/)).toHaveLength(1);
@@ -112,7 +122,7 @@ describe('Buy a plan: the Location choice', () => {
     const dialog = await openBuy('regions-error');
     expect(within(dialog).getByText(strings['loc.listErr'])).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /retry|try again/i })).toBeInTheDocument();
-    expect(radios(dialog).map(textOf)).toEqual([expect.stringMatching(new RegExp(`^${strings['loc.auto'].replace(/[()]/g, '\\$&')}`))]);
+    expect(radios(dialog).map(textOf)).toEqual(['Automatic']);
     await confirm(dialog);
     await waitFor(() => expect(phaseOf(dialog)).toBe('done'), { timeout: 20000 });
   });
@@ -127,12 +137,12 @@ describe('Buy a plan: the Location choice', () => {
     const dialog = await openBuy('regions-all-full');
     const options = radios(dialog);
     expect(options).toHaveLength(5);
-    expect(options.slice(1).every((o) => o.disabled)).toBe(true);
+    expect(options.slice(1).every((o) => o.getAttribute('aria-disabled') === 'true')).toBe(true);
     expect(options[0]!.checked).toBe(true);
-    // The note inside the Automatic card says what the plan card says.
-    expect(within(picker(dialog)).getByText(strings['plans.regionsFull'])).toBeInTheDocument();
+    // The line under the rows says what the plan card says.
+    expect(within(dialog).getByText(strings['plans.regionsFull'])).toBeInTheDocument();
     // Automatic promises no room under its name when none has any.
-    expect(textOf(options[0]!)).toBe(strings['loc.auto']);
+    expect(options[0]!.closest('label')!.textContent).toBe('Automatic');
     expect(within(dialog).queryByText(strings['loc.autoHelp'])).toBeNull();
   });
 
@@ -141,7 +151,7 @@ describe('Buy a plan: the Location choice', () => {
     await renderPage(page, { path: '/billing?checkout=pay&sub=a1b2c3d4e5f60718293a4b02' });
     const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
     await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
-    expect(within(dialog).queryByRole('radiogroup', { name: strings['loc.label'] })).toBeNull();
+    expect(within(dialog).queryByRole('radiogroup', { name: buyStrings['where.question'] })).toBeNull();
   });
 });
 
@@ -152,7 +162,7 @@ describe('an upgrade keeps the server where it is', () => {
     const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
     await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
     expect(within(dialog).getByText(fill(strings['loc.stays'], { server: 'Swift Otter', place: 'Singapore' }))).toBeInTheDocument();
-    expect(within(dialog).queryByRole('radiogroup', { name: strings['loc.label'] })).toBeNull();
+    expect(within(dialog).queryByRole('radiogroup', { name: buyStrings['where.question'] })).toBeNull();
   });
 });
 

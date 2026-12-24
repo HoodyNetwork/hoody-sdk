@@ -84,14 +84,21 @@ export function drawsSomething(x: ReactNode): boolean {
  * whose account is already torn down. A context end that keeps the page (a realm switch, a fallback, a
  * suspension, a logout still waiting for its work or stopped on a retry panel) keeps the question for a drawer still open.
  */
-export function NavGuard({ onBlock }: { onBlock: (proceed: () => void, reset: () => void) => void }) {
+export function NavGuard({ onBlock, params }: { onBlock: (proceed: () => void, reset: () => void) => void; params?: readonly string[] }) {
   const leaving = useRef(false);
   useEffect(() => onLifecycle((e) => { if (e.kind === 'leaving') leaving.current = true; }), []);
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
   const blocker = useBlocker({
     shouldBlockFn: ({ action, current, next }) => {
       // A deliberate trip's token (allowNextNavigation) is spent only on a navigation this guard would stop: a same-page
       // write queued before it (the terminal history runs both after the token is set) passes without taking it.
-      const would = action === 'BACK' || action === 'FORWARD' || action === 'GO' || current.pathname !== next.pathname;
+      // `params`: a same-page change of one of these search values counts as leaving too (an inline form's page picking
+      // another item: Drawer guardParams).
+      const was = current.search as Record<string, unknown>;
+      const now = next.search as Record<string, unknown>;
+      const moved = (paramsRef.current ?? []).some((k) => String(was[k] ?? '') !== String(now[k] ?? ''));
+      const would = action === 'BACK' || action === 'FORWARD' || action === 'GO' || current.pathname !== next.pathname || moved;
       if (!would) return false;
       return !takeAllowedNavigation();
     },

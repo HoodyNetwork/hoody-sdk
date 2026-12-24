@@ -21,4 +21,4 @@
  wallet credit while the reservation is still pending.
 
  ──────────────────────────────────────────────────────────────────────────────
-                                                    [Cancel]   Confirm and pay
+ Add $10.00 to your wallet first.                   [Cancel]   Confirm and pay

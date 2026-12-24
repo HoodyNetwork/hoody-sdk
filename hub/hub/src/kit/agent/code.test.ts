@@ -578,7 +578,7 @@ describe('gateInput: a workflow save, by meaning', () => {
     for (const id of ['stop', 'a\u0007b', 'a\u0085b']) expect(of(parts(wf({ entry_point: { id }, steps: [{ id, type: 'bash', command: 'ls' }] })), 'wfStep'), `a step named ${JSON.stringify(id)} the agent refuses`).toEqual([]);
   });
   // The agent runs a step listed twice when any of its entries passes, and ends the path when any stop applies. The
-  // entries are one route only when their conditions run alike: both blank by the agent's TrimSpace (which keeps U+FEFF), or the same
+  // entries are one route only when their conditions run alike: both blank by the agent's trim (which keeps U+FEFF), or the same
   // text, since the agent runs any other as written. Any other pair is the JSON alone, in either order, on next steps and on an answer.
   const twice = (a: unknown, b: unknown) => ({
     next: parts(wf({ entry_point: { id: 'a' }, steps: [{ id: 'a', type: 'bash', command: 'ls', next_steps: [a, b] }, run] })),
@@ -610,9 +610,9 @@ describe('gateInput: a workflow save, by meaning', () => {
       for (const ps of [next, answer]) expect(ps.map((p) => [p.k, p.key])).toEqual([['code', 'json']]);
     }
   });
-  // The agent trims the person's answer (TrimSpace) and takes the first answer whose title matches it under
-  // strings.EqualFold (simple Unicode case folding). A second title equal to an earlier one that way is never reached, and neither is a
-  // title its own TrimSpace would change: the JSON alone, in either order.
+  // The agent trims the person's answer and takes the first answer whose title matches it under simple Unicode case
+  // folding. A second title equal to an earlier one that way is never reached, and neither is a title its own trim
+  // would change: the JSON alone, in either order.
   const titled = (title: string | null, steps: unknown[]) => (title === null ? { steps } : { title, steps });
   const answers = (x: string | null, y: string | null) => parts(wf({ entry_point: { id: 'q' }, steps: [ask({ options: [titled(x, ['run']), titled(y, ['stop'])], next_steps: ['run'] }), run] }));
   it.each([
@@ -632,7 +632,7 @@ describe('gateInput: a workflow save, by meaning', () => {
     const bom = (C.gateInput(wf({ entry_point: { id: 'q' }, steps: [ask({ options: [{ title: '\ufeffYes', steps: ['run'] }, { title: 'Yes', steps: ['stop'] }] }), run] })) as any[]).filter((p) => p.k === 'wfNext');
     expect(bom.map((p) => p.answer), 'the agent\'s trim keeps U+FEFF: a title it starts is its own, shown with its code').toEqual([{ text: '"\\ufeffYes"', odd: true }, { text: 'Yes', odd: false }]);
   });
-  // The condition is trimmed as the agent's strings.TrimSpace trims it, never by JS trim, which
+  // The condition is trimmed as the agent trims it, never by JS trim, which
   // drops U+FEFF and keeps U+0085. The agent runs a lone U+FEFF as a command, so it never reads as no condition.
   const cond = (execute_if: string) => (C.gateInput(wf({ entry_point: { id: 'a' }, steps: [{ id: 'a', type: 'bash', command: 'ls', next_steps: [{ id: 'run', execute_if }] }, run] })) as any[])
     .filter((p) => p.k === 'wfNext').map((p) => p.test);

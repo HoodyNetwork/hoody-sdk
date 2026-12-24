@@ -64,7 +64,9 @@ function readValue(getValue: () => string | null): string | null {
   }
 }
 
-/** A copy control: "copy" (or its label), Enter or a click copies; the answer replaces the word for 1.2 s. */
+/** A copy control: "[copy]" (or its label), as every button. No copy sign: the usual terminal fonts have none (U+29C9 was
+ *  drawn as an empty box), and the bare word read as part of the value where no colour is drawn. One that is off has no brackets, so it does not look like a button without colour. Enter or a
+ *  click copies; the answer replaces the word for 1.2 s. */
 export const CopyButton: typeof Web.CopyButton = ({ text, getValue, label, withLabel, variant, isDisabled, secret }) => {
   const [state, copy] = useCopy();
   const t = useStrings(kitStrings);
@@ -88,7 +90,7 @@ export const CopyButton: typeof Web.CopyButton = ({ text, getValue, label, withL
       <Pressable dir="row" shrink={0} disabled={isDisabled === true} onPress={press} sem={{ name: label }}>
         {({ focused }) => (
           <Text colour={isDisabled ? 'faint' : state === 'failed' ? 'danger' : state === 'copied' ? 'ok' : 'blueText'} {...focusInk(focused)}>
-            {state === 'copied' ? `✓ ${t('action.copied').toLowerCase()}` : state === 'failed' ? `✗ ${ti('copy.failedShort').toLowerCase()}` : `⧉ ${word}`}
+            {state === 'copied' ? `✓ ${t('action.copied').toLowerCase()}` : state === 'failed' ? `✗ ${ti('copy.failedShort').toLowerCase()}` : isDisabled ? word : `[${word}]`}
           </Text>
         )}
       </Pressable>
@@ -107,7 +109,7 @@ export const IdChip: typeof Web.IdChip = ({ id, label, noCopy }) => {
     <Text>
       {label ? <Text colour="muted">{cleanText(label)} </Text> : null}
       <Text colour="ink" {...focusInk(focused)}>{maskId(cleanText(id))}</Text>
-      {noCopy ? null : <Text colour={state === 'failed' ? 'danger' : state === 'copied' ? 'ok' : 'faint'}>{state === 'copied' ? ` ✓ ${kt('action.copied').toLowerCase()}` : state === 'failed' ? ` ✗ ${ti('copy.failedShort').toLowerCase()}` : ' ⧉'}</Text>}
+      {noCopy ? null : <Text colour={state === 'failed' ? 'danger' : state === 'copied' ? 'ok' : 'faint'}>{state === 'copied' ? ` ✓ ${kt('action.copied').toLowerCase()}` : state === 'failed' ? ` ✗ ${ti('copy.failedShort').toLowerCase()}` : ` [${kt('action.copy').toLowerCase()}]`}</Text>}
     </Text>
   );
   if (noCopy) return <Box dir="row" shrink={0}>{body(false)}</Box>;
@@ -188,7 +190,7 @@ function CodeText({ runs, prompt }: { runs: readonly Run[]; prompt?: boolean }):
 
 /** A copy control that stays visible and says why it does not copy. */
 function CopyRefused({ label, reason }: { label: string; reason: string }) {
-  return <Text colour="faint">⧉ {label} ({reason})</Text>;
+  return <Text colour="faint">{label} ({reason})</Text>;
 }
 
 /** Terminal CodeBlock — display source or captioned commands with separate copy targets. */

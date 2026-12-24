@@ -1,5 +1,6 @@
- ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Schedules  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
+     Oct 20 02:00            ✓ Worked                            1 min 38 s
      Oct 19 02:00            ✓ Worked                            1 min 36 s
    ▸ Oct 18 02:00            ✗ Failed · exit 1                   1 min 39 s
      Oct 17 02:00            ✓ Worked                            1 min 37 s
@@ -9,16 +10,15 @@
  [Show more]
 
 
- Advanced
- The saved command, with the secrets we recognise hidden.
- Cron expression                                              0 2 * * * ⧉ copy
-                                                            Every day at 02:00█
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                       ⧉ copy █
+ Advanced                                                                     ▄
+ The saved command, with the secrets we recognise hidden.                     █
+ Cron expression  0 2 * * * [copy]                                            █
+                  Every day at 02:00                                          █
+                                                                       [copy] █
   restic backup /home --password-file /root/.pw --token=••••                  █
  We hide the secrets we recognise, but some may still show. Anyone who can see█
  this screen can see the command.                                             █
- ⧉ Copy ⧉ Copy exactly [Hide]                                                 █
+ [Copy] [Copy exactly] [Hide]                                                 █
  ──────────────────────────────────────────────────────────────────────────────
                                                               [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

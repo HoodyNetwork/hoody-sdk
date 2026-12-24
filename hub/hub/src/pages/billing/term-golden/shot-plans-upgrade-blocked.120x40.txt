@@ -14,27 +14,27 @@ On atlas ▾             │  ( ) Buy a new server  (•) Upgrade a server 1    
  Schedules             │  │ Server to upgrade ▾                                                                       █
  Scripts               │  Swift Otter can't be upgraded right now. Choose Buy a new server above, or another of your  █
  Logs                  │  servers.                                                                                    █
- Tunnels               │                                                                                              ▀
- Notes                 │  Manage servers and renewals
- AI                    │
- VMs                   │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Shared server · 2 on this plan                                                           │
-                       │  │ Plus                                                                                     │
-                       │  │ $10 / month                                                                              │
-                       │  │ Paid monthly from your wallet                                                            │
-                       │  │                                                                                          │
-                       │  │                      │                      │                     │                      │
-Account                │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
-▌Plans & Billing       │  │ vCPU                 │ Memory               │ Disk                │ Network              │
- Referrals             │  │                      │                      │                     │                      │
- Keys and tokens       │  │                                                                                          │
- API                   │  │ Host a site or keep a bot running.                                                       │
- Notifications      26 │  │ Up to 12 computers                                                                       │
- Account               │  │ @ 10 mailboxes · 50 emails a day                                                         │
-                       │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
- + Rent servers        │  │ ✦ Included Hoody AI                                                                      │
- Guide                 │  │ 25 Bot URLs to share your Bots                                                           │
- Support             2 │  │ 50 custom URLs for sites and domains                                                     │
-                       │  │ 25 snapshots per computer                                                                │
-hub.example.test       │  │                                                                                          │
+ Tunnels               │                                                                                              █
+ Notes                 │  Manage servers and renewals                                                                 █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Plus  Shared server · 2 on this plan                         $10 / month  [Upgrade to Plus] ▀
+                       │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps
+                       │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day
+                       │    Host a site or keep a bot running.
+                       │    Choose a server above
+                       │    ▸ Everything in Plus
+                       │
+Account                │  ───────────────────────────────────────────────────────────────────────────────────────────
+▌Plans & Billing       │  Pro  Shared server · 2 on this plan                           $25 / month  [Upgrade to Pro]
+ Referrals             │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+ Keys and tokens       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+ API                   │    Build larger projects in parallel.
+ Notifications      26 │    Choose a server above
+ Account               │    ▸ Everything in Pro
+                       │
+ + Rent servers        │  Paid monthly from your wallet
+ Guide                 │
+ Support             2 │  ───────────────────────────────────────────────────────────────────────────────────────────
+                       │
+hub.example.test       │  Bare metal                                              From $29.90/mo  [Browse machines →]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

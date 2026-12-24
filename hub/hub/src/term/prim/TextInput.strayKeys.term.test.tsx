@@ -2,10 +2,7 @@
 // its paste there): a paste is inserted as editorText makes it (no BEL, C1 control or bidi override), already in the
 // first onChange; inside a layer too, for TextInput and FieldInput alike.
 //
-// Keys and pastes in the SAME read as a Tab (the terminal burst class): the focus moves in the store at once, but the
-// engine's focused editor follows it only at the next React commit, so until then they reach the field Tab LEFT. The todos
-// below name what an ordered input model for keys, pastes and clicks must make true. An engine focus kept in step with the
-// store alone is not enough: it lets a dialog's Enter, scrim click or second Enter in the same read act on the wrong state.
+// The todos: keys and pastes in the same read as a Tab.
 import { afterEach, expect, test } from 'bun:test';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { drawTest, type TestTerm } from './testing';
@@ -92,9 +89,9 @@ test('layer: a FieldInput paste is filtered there too', async () => {
   expect(seen.a?.[0]).toBe(PASTED_SAFE);
 });
 
-// The burst class (one read, no redraw between the keys), page and layer alike:
-test.todo('one read: Tab, 8, Tab over three TextInputs: the 8 is the second input\'s, the first keeps its text (today the first gets it)');
-test.todo('one read: in a FilterChips range panel, From 2, Tab, 8, Enter: applies "2..8" (today From gets "28" and "28.." is applied)');
+// One read, no redraw between the keys, page and layer alike:
+test.todo('one read: Tab, 8, Tab over three TextInputs: the 8 is the second input\'s, the first keeps its text');
+test.todo('one read: in a FilterChips range panel, From 2, Tab, 8, Enter: applies "2..8"');
 test.todo('one read: Tab from the last TextInput to a button, then 9: no input is edited');
 test.todo('one read: Tab, 8, Tab onto a button, then a paste: no input is edited');
 test.todo('one read: Tab, 8, Tab onto a button inside a modal layer, then Enter: the button is pressed, not the layer\'s Enter-in-a-field action');

@@ -16,7 +16,7 @@ On atlas ▾             │  ▌ 08:57:06 ✗ Failed Visits PUT 500 Browser: tr
 ▌Logs                  │    08:46:45 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.16        1.2 s█
  Tunnels               │    08:46:44 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.9         1.2 s█
  Notes                 │    08:46:43 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.2         1.2 s█
- AI                    │    08:46:42 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.245       1.1 s█
+ AI    Waiting for you │    08:46:42 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.245       1.1 s█
  VMs                   │    08:46:40 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.238       1.1 s█
                        │    08:46:39 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.231       1.1 s█
                        │    08:46:38 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.224       1.1 s█

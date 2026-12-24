@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Schedules                         [Use with your agent]   + New schedule   [⋯]
  16 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
  / Search schedules     Filters ▾     16 schedules  [↻ Refresh]  View options ▾
@@ -9,7 +9,7 @@
    in 8 minutes              ! sync-photos   Command         ✗ Failed         ⋯
    in 9 hours                  Nightly backup   Command      ✓ Worked         ⋯
    in 13 hours                 nightly-digest   Script       ✓ Worked         ⋯
-   in 15 hours                 morning-check   Agent timer   · In chat        ⋯
+   in 15 hours                 morning-check   Agent timer   · Ran            ⋯
    in 20 hours               ! POST hooks.example.org        ✗ Failed         ⋯
    in 3 days                   rotate-logs   Command         ✓ Worked         ⋯
    in 9 days                   cleanup-tmp   Command         · Not run yet    ⋯

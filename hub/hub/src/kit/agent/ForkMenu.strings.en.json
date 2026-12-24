@@ -20,5 +20,8 @@
   "tm.wholeRefused": "Could not fork this chat",
   "tm.wholeUnknown": "The fork of this chat is not confirmed",
   "tm.wholeNone": "No fork of this chat was made",
-  "tm.wholeCheckDesc": "See whether the earlier fork of this chat was made."
+  "tm.wholeCheckDesc": "See whether the earlier fork of this chat was made.",
+  "tm.hoody": "Continue on Hoody",
+  "tm.hoodyDesc": "Fork this conversation to a new chat on a Hoody model. This chat stays as it is.",
+  "tm.hoodyUsed": "This chat's plan is used up for now. Fork the conversation to a new chat on a Hoody model. This chat stays as it is."
 }

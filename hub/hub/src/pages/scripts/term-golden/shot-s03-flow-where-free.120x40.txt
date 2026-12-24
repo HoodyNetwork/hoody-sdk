@@ -10,13 +10,13 @@
  Vault                 │  ┃ ● atlas ▾
                        │  Address
 On atlas ▾             │  │ /count-last-week                                                                     ✓ Free
- Programs              │  https://atlas-exec-1.cloud.example.test/count-last-week ⧉ copy ⓘ
+ Programs              │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
  Schedules             │  When it runs
 ▌Scripts               │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
  Logs                  │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │
  Tunnels               │  │     It runs each time someone or a program │ │     It also runs by itself at the times    │
  Notes                 │  │     calls its address.                     │ │     you set, and still answers its         │
- AI                    │  │                                            │ │     address.                               │
+ AI    Waiting for you │  │                                            │ │     address.                               │
  VMs                   │  └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
                        │  [□ off] Also make a public link
                        │          Once the script is live, make a link anyone can open. Off by default.

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Notifications
  Messages about your account: computers, rentals, sign-in and keys.
   Inbox 26   Notices   Get notified
@@ -16,9 +16,9 @@
  notices while the Hub is open and in front.
  Browser alerts depend on your phone’s browser. A test alert, where offered
  above, shows what yours does.
- iPhone and iPad Android                                                      █
+ iPhone and iPad Android                                                      ▄
                                                                               █
  Questions                                                                    █
- ▸ What am I notified about?                                                  ▀
+ ▸ What am I notified about?                                                  █
  ▸ How do the count and the Inbox work?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
 import { MB_MAIN } from './fixtures';
-import { TRASH_DAYS_DEFAULT, trashShortens } from './logic';
+import { trashShortens } from './logic';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -54,21 +54,18 @@ describe('Trash days: a shorter window asks first', () => {
     expect(trashShortens(30, 30)).toBe(false);
     expect(trashShortens(30, 60)).toBe(false);
     expect(trashShortens(7, 14)).toBe(false);
-    expect(trashShortens(null, 14)).toBe(true);
-    expect(trashShortens(null, TRASH_DAYS_DEFAULT)).toBe(false);
-    expect(trashShortens(null, 90)).toBe(false);
   });
 
-  it('the window in force is the mailbox\'s value, else the plan\'s, never above the plan\'s cap (the API pushes min(own ?? plan, plan))', () => {
-    // On the plan's default (no value of its own) a choice below the plan's days is shorter: 90 in force, 60 asks, 90 does not.
-    expect(trashShortens(null, 60, 90)).toBe(true);
-    expect(trashShortens(null, 90, 90)).toBe(false);
-    // A stored 90 under a plan lowered to 30 is 30 in force: 60 is not shorter, 14 is.
-    expect(trashShortens(90, 60, 30)).toBe(false);
-    expect(trashShortens(90, 14, 30)).toBe(true);
-    // Under the cap the mailbox's own value rules.
-    expect(trashShortens(14, 30, 90)).toBe(false);
-    expect(trashShortens(30, 14, 90)).toBe(true);
+  it('the plan\'s days can have grown since they were read: any number in place of its default asks, and so does one below an own value the plan held lower', () => {
+    expect(trashShortens(null, 14)).toBe(true);
+    expect(trashShortens(null, 90)).toBe(true);
+    // The longest window there is can never be shorter than a default.
+    expect(trashShortens(null, 364)).toBe(true);
+    expect(trashShortens(null, 365)).toBe(false);
+    // A stored 90 under a plan of 30 days: 60, and the plan's own 30, are shorter once the plan allows 90 again.
+    expect(trashShortens(90, 60)).toBe(true);
+    expect(trashShortens(90, 30)).toBe(true);
+    expect(trashShortens(90, 90)).toBe(false);
   });
 });
 

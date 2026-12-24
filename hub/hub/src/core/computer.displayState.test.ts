@@ -2,7 +2,7 @@
 // computerDisplayState is the word a card shows (Home's Welcome and context line, the Computers page). Both read only a
 // string: an array or an object is never coerced into a state word (["stopped"] is not stopped).
 import { describe, expect, it } from 'vitest';
-import { computerDisplayState, computerState } from './computer';
+import { computerDisplayState, computerStanding, computerState } from './computer';
 
 describe('computerDisplayState', () => {
   it('keeps running, stopped, paused and failed as their own words, in any case', () => {
@@ -21,6 +21,22 @@ describe('computerDisplayState', () => {
 
   it('anything else, and anything that is not a string, needs attention', () => {
     for (const s of ['exploded', '', undefined, null, 42, ['stopped'], { toString: null }, { toString: () => 'running' }]) expect(computerDisplayState(s), String(typeof s)).toBe('attention');
+  });
+});
+
+describe('computerStanding: the display state, or expired', () => {
+  it('a computer whose server ended (the API writes stopped and marks it) is expired, never stopped', () => {
+    expect(computerStanding({ status: 'stopped', server_expired: true })).toBe('expired');
+    expect(computerStanding({ status: 'failed', server_expired: true })).toBe('expired');
+  });
+  it('being deleted, and a reinstalled host, say more than expired', () => {
+    expect(computerStanding({ status: 'deleting', server_expired: true })).toBe('gone');
+    expect(computerStanding({ status: 'host_reinstalled', server_expired: true })).toBe('reinstalled');
+  });
+  it('without the mark (or with one that is not true) it is the display state', () => {
+    for (const server_expired of [undefined, false, null, 'true', 1]) expect(computerStanding({ status: 'Stopped', server_expired })).toBe('stopped');
+    expect(computerStanding({ status: 'running' })).toBe('running');
+    expect(computerStanding({})).toBe('attention');
   });
 });
 

@@ -5,7 +5,7 @@
  Bots                  │
  Email               3 │   Overview   Code   Test   Settings
  Domains               │  ───────────━━━━━━────────────────────────────────────────────────────────────────────────────
- Board                 │  ⧉ copy
+ Board                 │  [copy]
  Demo                  │  Script code (read only)
  Vault                 │   1 │ // @label Weather lookup
                        │   2 │ // @description Current weather for a city.
@@ -16,7 +16,7 @@ On atlas ▾             │   3 │ export default async function (request: Req
  Logs                  │   7 │ }
  Tunnels               │   8 │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │  Versions
                        │  Every save is kept, newest first. Restore puts an older one back as a new save.
                        │

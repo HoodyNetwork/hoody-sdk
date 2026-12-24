@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Bots                                                                    [Use with your agent]
  Computers             │  Start a computer to bring its Bots online.
  Files                 │
@@ -16,7 +16,7 @@ On atlas ▾             │    Ch│ The change may have gone through. If you s
  Logs                  │    US│                                [Cancel]  [Stop tracking] │
  Tunnels               │      └──────────────────────────────────────────────────────────┘
  Notes                 │
- AI                    │  Questions
+ AI    Waiting for you │  Questions
  VMs                   │  ▸ What is a Bot, and where does it run?
                        │  ▸ What is the default Bot of a realm?
                        │  ▸ What is a link, and what do keys do?

@@ -48,7 +48,7 @@
   "wf.answerTogether": "同时运行 {{list}}",
   "wf.originTip.yours": "由你或智能体保存在这台电脑上。",
   "wf.originTip.project": "来自文件夹中的 .hoody 文件。",
-  "wf.originTip.system": "智能体自带的工作流。可以隐藏，无法删除。",
+  "wf.originTip.system": "内置工作流。可以隐藏，无法删除。",
   "wf.originTip.customized": "你修改过的内置工作流。重置后会恢复为内置版本。",
   "wf.hidden": "已隐藏",
   "wf.hiddenTip": "智能体看不到此工作流，你仍可以查看。",

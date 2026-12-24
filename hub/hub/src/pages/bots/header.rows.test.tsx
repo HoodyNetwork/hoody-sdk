@@ -3,9 +3,9 @@
 // address and its computer and every conversation verb, and the row menu keeps one destructive verb; the paused
 // banner says how many actions were used; a Fix button says why beside it; the header's Give it a link
 // is not said twice on the Link tab; a row's state is its pill, no dot; "More Bots than the list can show"
-// is said only on the last page, with no search and with rows; a running Bot that needs a fix keeps Stop and
-// Fix on its header, Bot settings and Details leading its ⋯. The 1350 px row count is measured in a
-// browser (header.rows.spec.ts).
+// is said only on the last page, with no search and with rows; a running Bot's Stop is the activity line's on the
+// Activity tab (the header's main button stays put) and the header's on the other tabs, with Bot settings and Fix
+// leading its ⋯ there. The 1350 px row count is measured in a browser (header.rows.spec.ts).
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { localSetting } from '@core';
@@ -25,14 +25,24 @@ beforeAll(async () => {
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = (state?: string, extra = '') => renderPage(page, { ...(state ? { state } : {}), path: `/bots?sel=${encodeURIComponent(CHIEF)}${extra}` });
 const header = async () => (await screen.findByRole('heading', { level: 2, name: 'Chief' })).closest('header') as HTMLElement;
+/** Opening a Bot puts the keyboard in its message box, once and a moment later (parts/openingFocus.ts). A case that moves the
+ *  keyboard itself starts after that. */
+const openingOver = () => waitFor(() => expect(screen.getByRole('textbox', { name: strings['say.label'] })).toHaveFocus());
 
 describe('the Bot header', () => {
-  it('Stop says "Stop" while running, and an idle Bot shows Settings on the header', async () => {
-    const r = await open('working');
+  it('Stop says "Stop" while running (the activity line\'s on the Activity tab, the header\'s on the others), and an idle Bot shows Settings on the header', async () => {
+    const r = await open('working', '&tab=work');
     const h = await header();
     expect(within(h).getByRole('button', { name: strings['bot.stop'] })).toHaveTextContent(/^Stop/);
     expect(strings['bot.stop']).toBe('Stop');
     r.unmount();
+    // The Activity tab: the header's main button stays Settings while turns come and go; Stop sits on the activity line.
+    const a = await open('working');
+    const hA = await header();
+    expect(within(hA).queryByRole('button', { name: strings['bot.stop'] })).toBeNull();
+    expect(within(hA).getByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Stop Chief' })).toHaveTextContent(/^Stop$/);
+    a.unmount();
     await open('idle');
     const hIdle = await header();
     const settings = within(hIdle).getByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) });
@@ -47,8 +57,8 @@ describe('the Bot header', () => {
     expect(line).not.toBeNull();
     expect(line).toHaveTextContent('atlas');
     expect(line).toHaveTextContent('Hoody Free');
-    // Auto-approve: the pill that is also the switch, in the meta line.
-    expect(within(line).getByRole('button', { name: strings['bot.autoApproveOff'] })).toHaveAttribute('aria-pressed', 'false');
+    // Allow everything: the button named by the setting and its state, in the meta line (it opens the setting; no pressed state).
+    expect(within(line).getByRole('button', { name: `${strings['allow.chipOff']}. Open settings.` })).not.toHaveAttribute('aria-pressed');
     expect(within(line).queryByText(/Swift Otter/)).toBeNull();
     expect(within(line).queryByText(/Acme client/)).toBeNull();
     const info = within(line).getByRole('button', { name: strings['bot.hostingTitle'] });
@@ -70,7 +80,7 @@ describe('a Bot that follows the AI page names its model', () => {
   it('the list cell names it too', async () => {
     await renderPage(page, { state: 'followsAiPage', path: '/bots' });
     await asTable();
-    const cell = await screen.findByRole('cell', { name: 'Hoody Free (AI page)' });
+    const cell = await screen.findByRole('cell', { name: 'Hoody Free (AI page) Speed: 2 of 5' });
     expect(cell).toBeInTheDocument();
   });
   it('with the agents read failed, the chip says the Bots default', async () => {
@@ -89,7 +99,8 @@ describe('a Bot that follows the AI page names its model', () => {
 
 describe('the Bot ⋯ menu and the row menu', () => {
   it('the Bot ⋯ offers Copy address, Copy Bot ID and Open computer above the conversation verbs and Delete', async () => {
-    await open('working');
+    // A running Bot off the Activity tab: Stop is the header's main button, so Bot settings leads the ⋯.
+    await open('working', '&tab=work');
     const h = await header();
     await userEvent.click(within(h).getByRole('button', { name: 'More actions' }));
     const menu = await screen.findByRole('menu');
@@ -145,7 +156,8 @@ describe('the paused banner, the Fix reason and the Link tab', () => {
     const why = within(h).getByText(strings['bot.why.awaiting_owner']);
     // On the line of the name (the status slot), not in the meta below it.
     expect(why.closest('h2')).toBeNull();
-    expect(why.parentElement?.parentElement?.contains(within(h).getByRole('heading', { level: 2 }))).toBe(true);
+    const pill = why.closest('[data-hx-word]')?.parentElement; // a StatusPill's words stand in a span of their own
+    expect(pill?.parentElement?.parentElement?.contains(within(h).getByRole('heading', { level: 2 }))).toBe(true);
   });
 
   it('a model whose provider needs a key says so, with Fix in settings when idle', async () => {
@@ -181,16 +193,27 @@ describe('a running Bot that needs a fix', () => {
     await userEvent.click(within(h).getByRole('button', { name: K['action.more'] }));
     return screen.findAllByRole('menuitem');
   };
-  it('keeps Stop and Details on the header; Bot settings and Fix lead its ⋯', async () => {
-    await open('needsKey');
+  it('off the Activity tab keeps Stop on the header; Bot settings and Fix lead its ⋯', async () => {
+    await open('needsKey', '&tab=work');
     const h = await header();
     expect(within(h).getByRole('button', { name: strings['bot.stop'] })).toBeInTheDocument();
-    expect(within(h).getByRole('button', { name: strings['details.open'] })).toHaveAttribute('data-details-toggle');
     expect(within(h).queryByRole('button', { name: strings['bot.primary.fix'] })).toBeNull();
     expect(within(h).queryByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })).toBeNull();
     const items = await menuOf(h);
     expect(items[0]).toHaveTextContent(new RegExp(`^${strings['bot.settingsButton']}`));
     expect(items[1]).toHaveTextContent(strings['bot.primary.fix']);
+    expect(items.some((i) => i.textContent === strings['details.open'])).toBe(false);
+  });
+
+  it('on the Activity tab: Fix and Details on the header, Stop on the activity line, Bot settings leading its ⋯', async () => {
+    await open('needsKey');
+    const h = await header();
+    expect(within(h).queryByRole('button', { name: strings['bot.stop'] })).toBeNull();
+    expect(within(h).getByRole('button', { name: strings['details.open'] })).toHaveAttribute('data-details-toggle');
+    expect(within(h).getByRole('button', { name: strings['bot.primary.fix'] })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Stop Chief' })).toBeInTheDocument();
+    const items = await menuOf(h);
+    expect(items[0]).toHaveTextContent(new RegExp(`^${strings['bot.settingsButton']}`));
     expect(items.some((i) => i.textContent === strings['details.open'])).toBe(false);
   });
 
@@ -204,6 +227,7 @@ describe('a running Bot that needs a fix', () => {
   it('Details on the header opens the panel with the keyboard in it; pressed again it closes it and keeps the keyboard', async () => {
     const { router } = await open('chatAppAttention');
     const h = await header();
+    await openingOver();
     const toggle = () => within(h).getByRole('button', { name: new RegExp(`^(${strings['details.open']}|${strings['details.close']})$`) });
     await userEvent.click(toggle());
     const side = await screen.findByRole('complementary', { name: strings['rail.details'] });
@@ -231,6 +255,7 @@ describe('a running Bot that needs a fix', () => {
     const c = foldCase(which);
     const { queryClient } = await open(c.state);
     const h = await header();
+    await openingOver();
     const button = within(h).getByRole('button', { name: c.name });
     act(() => button.focus());
     expect(button).toHaveFocus();
@@ -247,6 +272,7 @@ describe('a running Bot that needs a fix', () => {
   it('Details with the keyboard on it stays on the header, keyboard and all, as a running Bot starts to need a fix', async () => {
     const { queryClient } = await open('working');
     const h = await header();
+    await openingOver();
     const button = within(h).getByRole('button', { name: strings['details.open'] });
     act(() => button.focus());
     const q = queryClient.getQueryCache().findAll().find((x) => x.queryKey[2] === 'view' && CHIEF in ((x.state.data as Record<string, unknown> | undefined) ?? {}));
@@ -262,6 +288,7 @@ describe('a running Bot that needs a fix', () => {
     const c = foldCase(which);
     const { queryClient } = await open(c.state);
     const h = await header();
+    await openingOver();
     const button = within(h).getByRole('button', { name: c.name });
     act(() => button.focus());
     expect(button).toHaveFocus();
@@ -285,14 +312,15 @@ describe('a running Bot that needs a fix', () => {
     expect(document.body).toHaveFocus();
   });
 
-  it('a running Bot with nothing to fix keeps Stop and Details on its header, with Bot settings first in its ⋯', async () => {
+  it('a running Bot with nothing to fix keeps Settings and Details on its header on the Activity tab (Stop is the activity line\'s)', async () => {
     await open('working');
     const h = await header();
-    expect(within(h).getByRole('button', { name: strings['bot.stop'] })).toBeInTheDocument();
+    expect(within(h).queryByRole('button', { name: strings['bot.stop'] })).toBeNull();
     expect(within(h).getByRole('button', { name: strings['details.open'] })).toHaveAttribute('data-details-toggle');
-    expect(within(h).queryByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })).toBeNull();
+    expect(within(h).getByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Stop Chief' })).toBeInTheDocument();
     const names = (await menuOf(h)).map((i) => i.textContent ?? '');
-    expect(names[0]).toMatch(new RegExp(`^${strings['bot.settingsButton']}`));
+    expect(names.some((n) => n.startsWith(strings['bot.settingsButton']))).toBe(false);
     expect(names.some((n) => n === strings['details.open'])).toBe(false);
   });
 });

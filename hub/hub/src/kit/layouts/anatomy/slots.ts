@@ -40,15 +40,25 @@ export const SLOTS = {
     bulkActions: 'actions',
     rowActions: 'actions',
     toolbarEnd: 'toolbar',
+    markAll: 'mark-all',
     toolbarNote: 'toolbar-note',
     renderExpanded: 'expanded',
     cardRender: 'card',
     cell: 'cell',
   },
+  /** A message list's row (kit/data/MessageRows.tsx): its title, the short words after it, its second line and its time. */
+  MessageRowBody: { title: 'text', marks: 'text', line: 'text', when: 'text' },
+  // Its second line in the narrow list: the part that is never cut (a sender's address, a ticket's status).
+  MessageLineFit: { keeps: 'text' },
   SettingRow: { label: 'text', help: 'text', actions: 'actions', children: 'field' },
   SettingSwitch: { label: 'text', help: 'text', actions: 'actions' },
   // lead: a label pill in the icon's place; end: controls before the close (the shell's announcement bars).
   Band: { children: 'text', actions: 'actions', attach: 'attached', lead: 'text', end: 'actions' },
+  // end: the controls at the end of a chat's activity line (Stop, Open Tasks).
+  // mark: the picture of who is at work, in the loader's place.
+  ActivityLine: { mark: 'line-mark', end: 'actions' },
+  /** A toolbar's start (kit/layouts/PageHeader.tsx Toolbar): a control of the list under it, as at a table's toolbar end. */
+  Toolbar: { start: 'toolbar' },
   OutcomeBanner: { children: 'text', body: 'inline-text', actions: 'actions' },
   EmptyState: { body: 'text', action: 'actions', secondary: 'actions', hint: 'text' },
   IntroPanel: { actions: 'intro-actions', hide: 'actions', calloutAction: 'intro-actions' },
@@ -59,7 +69,8 @@ export const SLOTS = {
   HeaderReadout: { value: 'inline-text', note: 'inline-text' },
   FirstUseState: { body: 'text', action: 'actions', learn: 'text', hint: 'text' },
   NoAccessState: { body: 'text', action: 'actions' },
-  SessionView: { empty: 'empty' },
+  // limitOffer: the way on under a turn that met its model's limit.
+  SessionView: { empty: 'empty', limitOffer: 'limit-offer' },
   RailPane: { head: 'actions', nav: 'surface', foot: 'surface', handle: 'handle' },
   RailFoot: { action: 'surface', end: 'actions' },
   DetailPage: { banner: 'notices', notice: 'notices', footer: 'detail-footer' },
@@ -89,6 +100,7 @@ export const SLOTS = {
     session: 'conv-session',
     usage: 'conv-usage',
     reviews: 'conv-reviews',
+    limitOffer: 'limit-offer',
   },
   /** SessionTab's `extra`: the host's own sections of the chat's settings, drawn in the tab after its own. */
   SessionTab: { extra: 'pane' },
@@ -96,7 +108,7 @@ export const SLOTS = {
   Dialog: { titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions', footer: 'actions' },
   ConfirmDialog: { titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions' },
   DangerConfirm: { titleMark: 'mark', body: 'inline-text' },
-  Drawer: { subtitle: 'inline-text', actions: 'actions', primary: 'actions', secondary: 'actions', outcome: 'outcome', footer: 'footer', reason: 'inline-text', primaryOnPhone: 'actions' },
+  Drawer: { subtitle: 'inline-text', actions: 'actions', primary: 'actions', secondary: 'actions', outcome: 'outcome', footer: 'footer', reason: 'foot-reason', primaryOnPhone: 'actions' },
   AnatomySection: { notices: 'notices' },
   DetailHeader: { title: 'header-text', status: 'header-text', meta: 'header-text', actions: 'header-actions' },
   Composer: { mic: 'voice-mic', talk: 'voice-bar', captions: 'voice-captions' },
@@ -171,8 +183,39 @@ export const SLOT_TYPES = {
   /** The colour mark beside a dialog title: aria-hidden, no text of its own (Dialog.tsx), so not a Monogram (its initials)
    *  or an Icon (a label makes it an image). */
   mark: ['ComputerMark'],
+  /** Who is at work on a chat's activity line: a Bot's own picture (decoration: the words carry the meaning). */
+  'line-mark': ['BotMark'],
+  /** Why a drawer's primary waits: `inline-text`, or the one line that leads to what is missing. */
+  'foot-reason': [
+    'IdChip',
+    'Ids',
+    'Code',
+    'CodeLine',
+    'StatusPill',
+    'Tag',
+    'Monogram',
+    'ComputerMark',
+    'Icon',
+    'Link',
+    'Kbd',
+    'Shortcut',
+    'AddressText',
+    'Spinner',
+    'When',
+    'Meter',
+    'ProgressCell',
+    'UnknownCell',
+    'Sparkline',
+    'FaqLink',
+    'ChatNames',
+    'ComputerLink',
+    'ReasonLine',
+  ],
   /** A RailPane's resize handle, lying over its end edge: the kit's one pane handle. */
   handle: ['PaneSeparator'],
+  /** A chat's way on when its model's limit is reached: the kit's one offer (kit/agent/ForkMenu.tsx), which SessionView draws
+   *  under the turn and ConversationView hands to it. */
+  'limit-offer': ['ContinueOnHoody'],
   /** `text` without the pieces that render block markup: AddressRow (an <li>), ErrorDetails (a disclosure), IpInfo (a <dl>). */
   'inline-text': [
     'IdChip',
@@ -317,6 +360,7 @@ export const SLOT_TYPES = {
   body: [
     'SubSection',
     'ItemList',
+    'ComputerRows',
     'ProblemList',
     'TileGrid',
     'ChoiceCards',
@@ -345,16 +389,19 @@ export const SLOT_TYPES = {
   /** DataTable's toolbar end (toolbarEnd): the actions list plus SegmentedControl, the table's own view switch
    *  (composites pass where the kit declares them, narrow types, not the shared lists). */
   toolbar: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'ActionBar', 'SegmentedControl'],
+  /** DataTable's `markAll`: the one button of a message list with unread rows. */
+  'mark-all': ['MarkAllRead'],
   /** One sentence of context under the toolbar, with an optional inline action. */
   'toolbar-note': ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'Row', 'RowNote', 'TextButton'],
   /** DataTable's card renderer (cardRender): body parts plus CutFrame, the card's own cut-to-fit frame. */
-  card: ['SubSection', 'ItemList', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome', 'CutFrame'],
+  card: ['SubSection', 'ItemList', 'ComputerRows', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome', 'CutFrame'],
   /** DataTable's expanded row (renderExpanded): body parts plus AddressField, the row's full address. */
-  expanded: ['SubSection', 'ItemList', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome', 'AddressField'],
+  expanded: ['SubSection', 'ItemList', 'ComputerRows', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome', 'AddressField'],
   /** A DataTable column cell: text parts plus RowNote, the kit's muted sentence in a row's cell (Display.tsx), CellLines,
    *  the cell's parts stacked as lines (kit/data/cells), MarkCell, a leading mark before the cell's words (kit/data/cells), ProviderMark, a provider's mark before its name (an AI account's
-   *  row), and ScaleBar, a plan's place beside the others (a plans table's AI row). */
-  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RowNote', 'CellLines', 'MarkCell', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly'],
+   *  row), and ScaleBar, a plan's place beside the others (a plans table's AI row), and a computer's letter and state (kit/data/ComputerRow), and SpeedBars, the
+   *  speed marks right after a model's name (kit/widgets/SpeedBars). */
+  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RowNote', 'CellLines', 'MarkCell', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars'],
   /** ConversationView's usage and session panes: the conversation's own panels, nowhere else. */
   'conv-usage': ['UsageTab'],
   'conv-session': ['SessionView', 'SessionTab'],
@@ -368,6 +415,7 @@ export const SLOT_TYPES = {
   pane: [
     'SubSection',
     'ItemList',
+    'ComputerRows',
     'ProblemList',
     'TileGrid',
     'ChoiceCards',
@@ -501,10 +549,10 @@ export const SLOT_TYPES = {
   /** One control on a tab strip's row before or after the tabs: a menu of them, or a button (New tab). */
   'tabs-control': ['ActionMenu', 'Button', 'IconButton', 'TextButton', 'LinkButton', 'ReasonButton'] as const,
   /** A PickCard's mark: the letter mark only (aria-hidden; the title names the thing). */
-  'card-mark': ['Monogram'] as const,
+  'card-mark': ['Monogram', 'ComputerLetter'] as const,
   /** A PickCard's end: its words ("Web page", "Opens Programs"; plain text is allowed, anatomy.cjs TEXT_SLOT_TYPES) or a kind
    *  word as a StatusPill (a Tag can carry a remove button or a tip: not here). */
-  'card-tag': ['StatusPill'] as const,
+  'card-tag': ['StatusPill', 'ComputerStatePill'] as const,
   /** A PickCard's line, note and mono line: plain text plus the text pieces that can draw no control (no Tag, Link,
    *  AddressText, IdChip or anything with a button, tip or link). */
   'card-text': ['StatusPill', 'Monogram', 'ComputerMark', 'Icon', 'Kbd', 'Spinner'] as const,

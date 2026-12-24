@@ -1,4 +1,4 @@
-// The real chat catalogue as a fixture: 206 providers and 7,078 chat models, the agent's own providers.json read the
+// The real chat catalogue as a fixture: 206 providers and 7,078 chat models, the agent's own provider list read the
 // way GET /providers and GET /models answer. catalogue7k-chat.json is the compact form
 // [id, name, prefix, methods, [[suffix] | [suffix, label]…]] (a label equal to its suffix is left out). Every other
 // field the agent sends is the same on every row; a provider is ready (included) when its methods say so, else it

@@ -8,7 +8,10 @@
 //     that draws it normalises it through core's computerColor). failed is true when the last read failed (a tile
 //     then shows "Couldn't check", never a broken frame). complete is true only when the rows are known to be the whole
 //     list (one page): a computer missing from incomplete rows, or from rows a later read failed over, is unknown, never
-//     "gone" or "not found". retry() reads again.
+//     "gone" or "not found". retry() reads again. useBoardComputers(wantsRest): while page 1 is not the whole list and
+//     wantsRest(its rows) says so, the further pages are read too (core useComputersAll), once for the whole Board, and rows
+//     holds every page read. `rest` says how far that is: only 'read' tells that one match among the rows is the only one.
+//     It is no proof that a missing computer is gone (complete stays false).
 //   - handleOf(c) is the computer's short handle in links (name.last4, the one Computers uses), never the full id.
 //   - computersDomain() is the page's computer proxy domain ('' when unknown: no tile URL is built then).
 //   - useExpiredComputers(missing) → {rows, complete, failed, retry}: the realm's list WITH the computers whose server's
@@ -21,9 +24,9 @@
 //     rows null: no answer yet. complete: one page, so a computer missing from it is in no list. Later pages are not
 //     read: a list of several pages never proves absence (core useComputersAll's rule: offset pages read at different
 //     moments can skip a row), so past 100 rows a computer on no page stays "couldn't check" either way.
-import { computerPresentation, type ServerPresentation, commerce, computerByHandle, computerHandle, computersPage, computersPageOf, containersRoute, defineQuery, proxyDomain, realmSetOf, routingNode, stringOrEmpty as str } from '@core';
+import { computerPresentation, type ServerPresentation, commerce, computerByHandle, computerHandle, computerSel, computersPage, computersPageOf, containersRoute, defineQuery, hostEnv, proxyDomain, realmSetOf, routingNode, stringOrEmpty as str, useComputersAll, useCore } from '@core';
 import type { PageLink } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComputerRow } from '@core';
 
 export interface BoardComputer extends ComputerRow {
@@ -65,6 +68,7 @@ export function computerOf(raw: unknown): BoardComputer | null {
 }
 
 const REFETCH_MS = 30_000;
+const REST_MS = 5 * 60_000;
 const toRows = (list: readonly unknown[]): BoardComputer[] => list.map(computerOf).filter((c): c is BoardComputer => c !== null);
 
 export interface BoardComputers {
@@ -72,18 +76,43 @@ export interface BoardComputers {
   readonly failed: boolean;
   /** The rows are known to be the whole list. False: more pages, or no answer yet. */
   readonly complete: boolean;
+  /** The further pages of a longer list, read only while the caller asks (wantsRest): 'reading', 'failed', or 'read' to its end.
+   *  Left out: not asked for, or the list goes on past the most pages the Hub reads. */
+  readonly rest?: 'reading' | 'failed' | 'read';
   readonly loading: boolean;
-  /** The last read's rejection while `failed` (for an error's Details); undefined otherwise. */
+  /** The last read's rejection while `failed`, or a further page's while `rest` is 'failed' (for an error's Details); undefined otherwise. */
   readonly error: unknown;
   retry(): void;
 }
 
-export function useBoardComputers(): BoardComputers {
+export function useBoardComputers(wantsRest?: (rows: readonly BoardComputer[]) => boolean): BoardComputers {
   const q = computersPage.use(undefined, { refetchInterval: REFETCH_MS });
+  const scope = JSON.stringify(computersPage.key(undefined, useCore()));
+  const first = useMemo(() => (q.data ? toRows(q.data.rows) : null), [q.data]);
+  const on = first !== null && q.data?.complete === false && wantsRest?.(first) === true;
+  const all = useComputersAll({ enabled: on });
+  // Read to the end once in this realm view: a later refresh that fails keeps that, as the rows of page 1 keep `complete`.
+  const readIn = useRef('');
+  if (on && all.unproven) readIn.current = scope;
+  const read = all.unproven || (readIn.current === scope && !all.more && !all.capped && all.doubtful.length === 0);
+  // Offline a page still to come is not being read: said as one that did not load, never waited for in silence.
+  const rest: BoardComputers['rest'] = !on ? undefined : read ? 'read' : all.failed || (all.paused && (all.loading || all.more)) ? 'failed' : all.capped ? undefined : 'reading';
+  const restError: unknown = rest === 'failed' ? all.error : undefined;
+  const retryAll = all.retry;
+  useEffect(() => {
+    if (!on) return;
+    // Up to ten requests: far less often than page 1. A timer of its own, with a row in app/conformance/kitways.allow.json:
+    // it reads the further pages of a long list again every five minutes, not while the page is hidden, and core's
+    // useComputersAll has no repeat yet. To move into that shared reader.
+    const timer = setInterval(() => { if (hostEnv().visible()) retryAll(); }, REST_MS);
+    return () => clearInterval(timer);
+  }, [on, retryAll]);
+  const further = on ? all.rows : null;
+  const rows = useMemo(() => (further ? toRows(further) : first), [further, first]);
   return useMemo(
-    () => ({ rows: q.data ? toRows(q.data.rows) : null, failed: q.isError, complete: q.data?.complete === true, loading: q.isLoading || q.isFetching, error: q.isError ? q.error : undefined, retry: () => void q.refetch() }),
+    () => ({ rows, failed: q.isError, complete: q.data?.complete === true, rest, loading: q.isLoading || q.isFetching, error: q.isError ? q.error : restError, retry: () => { if (on) retryAll(); else void q.refetch(); } }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [q.data, q.isError, q.isLoading, q.isFetching, q.error],
+    [rows, rest, restError, on, retryAll, q.data, q.isError, q.isLoading, q.isFetching, q.error],
   );
 }
 
@@ -148,8 +177,8 @@ export function findByHandle(list: readonly BoardComputer[], handle: string): Bo
   return computerByHandle(list, handle);
 }
 
-/** The Computers page link with the computer selected (`?sel=` its handle), so it opens on that computer. */
-export const computersAt = (link: PageLink, c: BoardComputer | null): PageLink => (link.kind === 'hub' ? { kind: 'hub', href: link.href + (c ? `?sel=${encodeURIComponent(handleOf(c))}` : '') } : link);
+/** The Computers page link with the computer selected (`?sel=` its computerSel), so it opens on that computer and never on another of its name. */
+export const computersAt = (link: PageLink, c: BoardComputer | null): PageLink => (link.kind === 'hub' ? { kind: 'hub', href: link.href + (c ? `?sel=${encodeURIComponent(computerSel(c))}` : '') } : link);
 
 /** The computer proxy domain (core's; fixture mode sets a clearly fake one, so every state is drawable). */
 export const computersDomain = (): string => proxyDomain();

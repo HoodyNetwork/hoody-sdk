@@ -362,14 +362,16 @@ describe('the AI journal', () => {
   const H = 'ash.1a2b', K1 = 'hx-' + 'a'.repeat(32), K2 = 'hx-' + 'b'.repeat(32), KQ = 'hx-' + 'c'.repeat(24), R = 'f'.repeat(24);
   const entry = { k: K2, kind: 'turn', h: H, r: R, s: 'ses_1', c: K1, ct: 'b'.repeat(24), at: 1_800_000_000_000 };
   const created = { k: K1, kind: 'create', h: H, r: 'global', s: null, c: K1, ct: 'b'.repeat(24), at: 1 };
-  const decided = { k: KQ, kind: 'decision', h: H, r: R, s: 'ses_1', c: K1, ct: 'b'.repeat(24), g: 'gate-1', gn: 2, f: 1, at: 2 };
+  const decided = { k: KQ, kind: 'decision', h: H, r: R, s: 'ses_1', c: K1, ct: 'b'.repeat(24), g: 'gate-1', gn: 2, turn: 'turn-1', inc: '0a1b', f: 1, at: 2 };
+  const skipped = { k: 'hx-' + 'e'.repeat(32), kind: 'message', h: H, r: R, s: 'ses_1', c: K1, ct: 'b'.repeat(24), g: 'gate-1', gn: 2, turn: 'turn-1', inc: '0a1b', explicit: true, at: 3 };
   const rec = { p: 'p1', c: 'b'.repeat(24), r: R, s: 'ses_1', t: 'turn_1', k1: K1, k2: K2, rc: 'custom', n: null, at: 5, i: null, q: 0, ph: 'working', l: 'en', h: H };
   const fork = { ...rec, s: null, t: null, fk: { s: 'ses_0', i: 3 }, rp: true };
   const doc = (v: unknown, acct: string = ACCOUNT): string => JSON.stringify({ v: 1, a: { [acct]: v } });
   const name = (e: { h: string; k: string }): string => `${e.h}:${e.k}`;
   const id = (r: { h: string; r: string; s: string | null; k1: string }): string => `${r.h}|${r.r}|${r.s ?? 'create:' + r.k1}`;
   const good: Array<[string, string]> = [
-    ['hub_ai_req_v1', doc({ [name(entry)]: entry, [name(created)]: created, [name(decided)]: decided })],
+    ['hub_ai_req_v1', doc({ [name(entry)]: entry, [name(created)]: created, [name(decided)]: decided, [name(skipped)]: skipped })],
+    ['hub_ai_journal_v1', doc({ [id(rec)]: { ...rec, results: { [KQ]: { state: 'settled' }, [K2]: { state: 'committed', command: 'cmd_1', turn: 'turn_2', how: 'next_step' } } } })],
     ['hub_ai_req_v1', doc({})],
     ['hub_ai_lease_v1', doc({ [`${H}:ses_1`]: 'lease-0123456789' })],
     ['hub_ai_journal_v1', doc({ [id(rec)]: rec, [id(fork)]: fork })],
@@ -390,7 +392,7 @@ describe('the AI journal', () => {
     ['hub_voice_pending_v1', doc({ ['b'.repeat(24)]: { v: 1, rows: [{ realm: R, bot: 'bot_1', conn: 'conn-01', utt: 3, at: 1_800_000_000_000 }] } })],
   ];
   test('the fixtures are what the journal itself reads (its own validators accept them)', () => {
-    for (const e of [entry, created, decided]) expect(validEntry(e)).toEqual(e as never);
+    for (const e of [entry, created, decided, skipped]) expect(validEntry(e)).toEqual(e as never);
     expect(validRec(rec)).not.toBeNull();
     expect(validRec(fork)?.fk).toEqual({ s: 'ses_0', i: 3 });
     // The kinds the seam accepts are the journal's own list: each kind of entry is kept, an unknown one is not.
@@ -420,6 +422,14 @@ describe('the AI journal', () => {
     ['hub_ai_req_v1', 'an unknown top-level field', JSON.stringify({ v: 1, a: { [ACCOUNT]: {} }, extra: 1 })],
     ['hub_ai_req_v1', 'a credential as the account name', doc({}, CANARIES[0])],
     ['hub_ai_req_v1', 'a credential as a gate id', doc({ [name(decided)]: { ...decided, g: CANARIES[0] } })],
+    ['hub_ai_req_v1', 'a credential as the turn of a decision', doc({ [name(decided)]: { ...decided, turn: CANARIES[0] } })],
+    ['hub_ai_req_v1', 'words as the turn of a decision', doc({ [name(decided)]: { ...decided, turn: 'remember this' } })],
+    ['hub_ai_req_v1', 'a turn beside no gate', doc({ [name(entry)]: { ...entry, turn: 'turn-1' } })],
+    ['hub_ai_req_v1', 'the lease of a decision', doc({ [name(decided)]: { ...decided, lease: 'lease-1' } })],
+    ['hub_ai_req_v1', 'a skipped question on a decision', doc({ [name(decided)]: { ...decided, explicit: true } })],
+    ['hub_ai_journal_v1', 'the text of a result', doc({ [id(rec)]: { ...rec, results: { [K2]: { state: 'settled', text: 'hello' } } } })],
+    ['hub_ai_journal_v1', 'words as the reason of a result', doc({ [id(rec)]: { ...rec, results: { [K2]: { state: 'refused', reason: 'remember this' } } } })],
+    ['hub_ai_journal_v1', 'a state no writer knows', doc({ [id(rec)]: { ...rec, results: { [K2]: { state: 'thinking' } } } })],
     ['hub_ai_lease_v1', 'a lease id with a space', doc({ [`${H}:ses_1`]: 'a b' })],
     ['hub_ai_lease_v1', 'a credential as the lease id', doc({ [`${H}:ses_1`]: CANARIES[1] })],
     ['hub_ai_lease_v1', 'a name without a session', doc({ [H]: 'lease-1' })],

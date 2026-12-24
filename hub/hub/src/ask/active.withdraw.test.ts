@@ -32,6 +32,7 @@ function fake(init: Partial<Snapshot> = {}, ahead: Partial<Record<string, (...a:
   const calls: Record<string, unknown[][]> = {};
   const m = (name: string, dflt: (...a: any[]) => unknown = () => undefined) => (...a: unknown[]) => { (calls[name] ??= []).push(a); return (ahead[name] ?? dflt)(...a); };
   const eng = {
+    slot: { computer: 'c0a71500000000000000a1b2' },
     getSnapshot: () => s,
     subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
     activation: () => ({ journal: true, ref: { computer: 'c', realm: REF.realm, sid: 'S', target: {} }, strict: false }),

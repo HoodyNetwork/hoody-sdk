@@ -15,8 +15,10 @@
 // as a top edge and a side that stand 1.4:1 off the surface around them; dark's frame token is its fill, so dark draws no frame.
 // Soft checks: a run names every failing reading.
 import { expect, test, type Page } from '@playwright/test';
-import { gotoHub } from '@app/e2e';
+import { gotoHub, storedLook } from '@app/e2e';
 import marketStrings from '../../pages/billing/servers/strings.en.json';
+
+test.use(storedLook('hoody')); // the design's own numbers are this look's
 
 interface Tab {
   label: string;
@@ -42,10 +44,15 @@ interface Tab {
   padEnd: number;
   clip: string;
   origin: string;
-  radius: number;
+  /** Top-left, top-right, bottom-right, bottom-left. */
+  corners: number[];
 }
 interface Strip {
   name: string;
+  /** A folder SegmentedControl (variant="folder"), whose first and last options meet its track's rounded ends. */
+  folderSwitch: boolean;
+  /** The track's own corner (top-left). */
+  trackRadius: number;
   top: number;
   bottom: number;
   h: number;
@@ -86,6 +93,9 @@ async function read(page: Page, selector: string, name: string): Promise<Strip> 
     const items = [...el.querySelectorAll<HTMLElement>('[role=tab],[role=radio]')];
     return {
       name: el.getAttribute('aria-label') ?? '',
+      // By its variant, not its role: a segments SegmentedControl is a radio group too.
+      folderSwitch: /SegmentedControl-module__folder/.test(el.className),
+      trackRadius: parseFloat(getComputedStyle(el).borderTopLeftRadius),
       top: r.top,
       bottom: r.bottom,
       h: r.height,
@@ -122,7 +132,7 @@ async function read(page: Page, selector: string, name: string): Promise<Strip> 
           padEnd: parseFloat(cs.paddingRight),
           clip: cs.backgroundClip,
           origin: cs.backgroundOrigin,
-          radius: Math.max(parseFloat(cs.borderTopLeftRadius), parseFloat(cs.borderTopRightRadius)),
+          corners: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(parseFloat),
         };
       }),
       tokens: tok,
@@ -181,7 +191,7 @@ function check(s: Strip, stripH: number, light: boolean) {
     const id = `${s.name}/${t.label}`;
     expect.soft(Math.round(t.h), `${id}: box is the strip's height (a full-height target)`).toBe(stripH);
     expect.soft(Math.round(t.bottom - s.bottom), `${id}: sits on the strip's bottom`).toBe(0);
-    expect.soft(t.radius, `${id}: square`).toBe(0);
+    if (!s.folderSwitch) expect.soft(t.corners, `${id}: square`).toEqual([0, 0, 0, 0]);
     expect.soft([t.padStart, t.padEnd], `${id}: 14 px each side`).toEqual([14, 14]);
     expect.soft([t.frameSideW, t.frameEndW, t.frameBottomW], `${id}: a 1 px frame at both sides and the bottom`).toEqual([1, 1, 1]);
     if (t.chosen) {
@@ -207,6 +217,19 @@ function check(s: Strip, stripH: number, light: boolean) {
       expect.soft(t.color, `${id}: grey tab text`).toBe(T['--hx-folder-text']);
       expect.soft(ratio(t.color, T['--hx-folder-tab'] ?? ''), `${id}: grey tab text 4.5:1 on the grey`).toBeGreaterThanOrEqual(4.5);
     }
+  }
+  // A folder SegmentedControl's options reach its track's rounded ends (SegmentedControl.module.css, tokens.css corner
+  // roles): between options a corner is the inset thumb's of the other variants (the track's less its 1 px line and 3 px
+  // padding; square where the track's is 2 px), the first option's start corners and the last option's end corners are
+  // the track's, so a chosen end option never paints past the track (left to right here).
+  if (s.folderSwitch) {
+    const r = s.trackRadius;
+    const inner = Math.max(0, r - 4);
+    s.tabs.forEach((t, i) => {
+      const first = i === 0;
+      const last = i === s.tabs.length - 1;
+      expect.soft(t.corners, `${s.name}/${t.label}: the thumb's corner between options, the track's at its ends`).toEqual([first ? r : inner, last ? r : inner, last ? r : inner, first ? r : inner]);
+    });
   }
 }
 

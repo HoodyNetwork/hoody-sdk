@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Add funds                                                                            [× Close]
  Computers             │ Continue on the provider's page.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ └────────────────
  Logs                  │
  Tunnels               │ Your wallet updates after the network confirms payment. If the payment page doesn't open
  Notes                 │ automatically, continue using the button below.
- AI                    │
+ AI    Waiting for you │
  VMs                   │ ▸ How does adding funds work?
                        │
                        │

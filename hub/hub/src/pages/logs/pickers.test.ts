@@ -1,23 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { computerChoices, modelOptions, programChoices } from './pickers';
 
-const t = (k: string) => (k === 'pick.running' ? 'Running' : 'Stopped');
-
 describe('computer choices (kit ComputerPicker rows)', () => {
   const list = [
     { id: 'c', name: 'zeta', running: true, location: 'Singapore · sg-2', flag: '🇸🇬' },
     { id: 'a', name: 'Alpha', running: false },
     { id: 'b', name: 'beta' },
   ];
-  it('current first, then by name, each saying its state in words, its place, flag and realm', () => {
-    const o = computerChoices(list, 'c', { name: 'Work', color: 'teal' }, t);
+  it('current first, then by name, each with its state, its place, flag and realm', () => {
+    const o = computerChoices(list, 'c', { name: 'Work', color: 'teal' });
     expect(o.map((x) => x.id)).toEqual(['c', 'a', 'b']);
-    expect(o[0]).toEqual({ id: 'c', name: 'zeta', running: true, state: 'Running', place: 'Singapore · sg-2', flag: '🇸🇬', realm: { name: 'Work', color: 'teal' } });
-    expect(o[1]).toMatchObject({ running: false, state: 'Stopped' });
-    expect(o[2]).toMatchObject({ running: true, state: 'Running' });
+    expect(o[0]).toEqual({ id: 'c', name: 'zeta', running: true, shown: 'running', stateKind: 'running', place: 'Singapore · sg-2', flag: '🇸🇬', realm: { name: 'Work', color: 'teal' } });
+    expect(o[1]).toMatchObject({ running: false, shown: 'stopped' });
+    expect(o[2]).toMatchObject({ running: true, shown: 'running' });
+  });
+  it('a paused or failed computer keeps its own state, never just stopped', () => {
+    const o = computerChoices([{ id: 'a', name: 'a', running: false, state: 'paused' }, { id: 'b', name: 'b', running: false, state: 'failed' }], '', null);
+    expect(o.map((x) => x.shown)).toEqual(['paused', 'failed']);
   });
   it('leaves the realm out when none is chosen', () => {
-    expect(computerChoices(list, 'a', null, t)[0]).toEqual({ id: 'a', name: 'Alpha', running: false, state: 'Stopped' });
+    expect(computerChoices(list, 'a', null)[0]).toEqual({ id: 'a', name: 'Alpha', running: false, shown: 'stopped', stateKind: 'stopped' });
   });
 });
 

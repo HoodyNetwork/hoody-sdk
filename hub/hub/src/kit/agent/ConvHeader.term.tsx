@@ -9,14 +9,16 @@
 // the capability line (tag, sentence, Change) follows, both only from what the host read.
 import type * as Web from './ConvHeader';
 import { providers } from '@core';
+import { useId } from 'react';
 import { Box, Text } from '@term/prim';
-import { useKeys } from '@term/kit';
+import { useFocusControl, useKeys } from '@term/kit';
 import { Button, IconButton } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
 import { StatusPill, Tag, type Tone } from '../data/Display';
 import { useStrings } from '../strings';
+import { SpeedBars } from '../widgets/SpeedBars';
 import { clean, scrubSecrets } from './code';
-import type { ConvMeta } from './source';
+import { reachSaidByChip, type ConvMeta } from './source';
 import { isSmall } from './useSizeClass';
 import strings from './ConvHeader.strings.en.json';
 
@@ -30,23 +32,29 @@ export const ConvHeader: typeof Web.ConvHeader = ({ size, title, meta, detailsOp
   const text = (x: string, max: number): string => clean(scrubSecrets(x), max).text;
   const shown = title && title.trim() ? text(title, 140) : t('head.untitled');
   const modelName = model ? text(providers.modelNameOf(model.spec, model.catalogue, t('head.model.unnamed')), 80) : '';
+  const speedId = useId();
   const small = isSmall(size);
-  // Esc goes back to the chats, as it closes every other detail (a text field takes its own Esc first, a layer too).
-  useKeys((k) => { if (k.name !== 'escape' || k.ctrl || k.meta || !small || !onBack) return false; onBack(); return true; });
+  const realmPart = meta ? ` · ${text(meta.realm, 80)}` : '';
+  // Esc goes back to the chats, as it closes every other detail (in a text field the first Esc leaves it; a layer takes its own).
+  const focus = useFocusControl();
+  useKeys((k) => { if (k.name !== 'escape' || k.ctrl || k.meta || !small || !onBack) return false; if (!focus.leaveField()) onBack(); return true; });
   return (
     <Box dir="column" shrink={0} padX={1} border={['bottom']} borderColour="line">
       <Box dir="row" gap={1} shrink={0}>
         {small && onBack && <Box shrink={0}><IconButton icon="arrow-left" label={t('head.back')} onPress={onBack} /></Box>}
         <Box grow={1} shrink={1}><Text bold truncate sem={{ role: 'heading', level: 2 }}>{shown}</Text></Box>
         <Box dir="row" gap={1} shrink={0} align="center">
-          {meta && <StatusPill tone={TONE[meta.status]} dot={meta.status === 'running' || meta.status === 'needs'}>{t(`head.status.${meta.status}` as 'head.status.idle')}</StatusPill>}
+          {meta && !reachSaidByChip(meta) && <StatusPill tone={TONE[meta.status]} dot={meta.status === 'running' || meta.status === 'needs'}>{t(`head.status.${meta.status}` as 'head.status.idle')}</StatusPill>}
           {actions}
           <IconButton icon="panel-right" label={detailsOpen ? t('head.detailsClose') : t('head.details')} pressed={detailsOpen} onPress={onDetails} />
         </Box>
       </Box>
       {meta && (
         <Box dir="row" wrap gapX={2} shrink={0} sem={{ role: 'list', name: t('head.meta') }}>
-          <Box shrink={1} sem={{ role: 'listitem' }}><Text colour="muted">{`${text(meta.computer, 80)} · ${text(meta.realm, 80)}`}</Text></Box>
+          {/* The web's computer chip, in text: the computer's name in bold (its state said after it unless it runs), then the realm. */}
+          <Box shrink={1} sem={{ role: 'listitem' }}>
+            <Text colour="muted"><Text bold colour="ink">{text(meta.computer, 80)}</Text>{meta.computerState && meta.computerState !== 'running' ? t(`head.computerState.${meta.computerState}` as 'head.computerState.stopped') : ''}{realmPart}</Text>
+          </Box>
           {meta.folder && <Box shrink={1} sem={{ role: 'listitem' }}><Text colour="muted">{text(meta.folder, 160)}</Text></Box>}
           {!small && meta.agent && (
             <Box shrink={1} sem={{ role: 'listitem' }}>
@@ -58,7 +66,7 @@ export const ConvHeader: typeof Web.ConvHeader = ({ size, title, meta, detailsOp
       )}
       {model && onModel && (
         <Box dir="row" shrink={0}>
-          <Button variant="ghost" size="sm" onPress={onModel} aria-label={t('head.model', { name: modelName })}>{modelName}</Button>
+          <Button variant="ghost" size="sm" onPress={onModel} aria-label={t('head.model', { name: modelName })} aria-describedby={model.spec === providers.FREE ? speedId : undefined}>{modelName}<SpeedBars spec={model.spec} within wordsId={speedId} /></Button>
         </Box>
       )}
       {capability && (

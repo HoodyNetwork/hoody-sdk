@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Good morning, Ada                              [i What is Hoody?]  [Customize]
  ■ Personal
 
@@ -6,19 +6,19 @@
  None of Personal's computers are on the first page of your list. Open        █
  Computers to see them all.                                                   █
   Open Computers                                                              █
- ── First steps ───────────────── [⋯] ─ ── Bots ───────────────── View all › ─█
- █████░░░░░ 1 of 2                        Chief · atlas               [Review]█
-   You have a computer           ✓ Done   ◆ Waiting for you                   █
- · Make an API key                        Support · atlas            ✓ Working█
-                                          Digest · atlas  i 2 messages waiting█
- TRY NEXT                                 Ledger · cinder             ! Paused█
- · Make a Bot                             Scout · cinder                · Idle
-
- New to Hoody? See how it fits together
- ── Billing ────────────── View all › ─ ── Notifications ──────── View all › ─
- $42.50                                 ✗ Computer atlas stopped   19 days ago
- Wallet balance                         ✓ Payment received for borealis
-                                          19 days ago
- Plan subscriptions                     ! Server cedar rental ends in 3 days
-   Bright Lynx                ✗ On hold   19 days ago
+ ── Bots ───────────────── View all › ─ ── Billing ────────────── View all › ─█
+   Chief · atlas               [Review] $42.50                                █
+   ◆ Waiting for you                    Wallet balance                        █
+   Support · atlas            ✓ Working                                       █
+   Digest · atlas  i 2 messages waiting Plan subscriptions                    █
+   Ledger · cinder             ! Paused   Bright Lynx                ✗ On hold█
+   Scout · cinder                · Idle ✓ Swift Otter        Renews in 11 days█
+                                        ✓ Calm Falcon          Ends in 24 days█
+ ── Notifications ──────── View all › ─ ── Email ──────────────── View all › ─█
+ ✗ Computer atlas stopped   19 days ago 3
+ ✓ Payment received for borealis        unread in this realm
+   19 days ago                          12 of 100
+ ! Server cedar rental ends in 3 days   sent today
+   19 days ago                          ! 1 email held for you to look at
+ ✓ Computer dune is running 19 days ago [Write an email]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

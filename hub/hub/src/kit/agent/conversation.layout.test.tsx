@@ -207,7 +207,8 @@ describe('the header status pill', () => {
   it('the title is one line with its whole text as the tooltip; the folder is its own item, left to Details on a phone', () => {
     render(<ConvHeader size="xs" title="Fix the failing checkout tests" meta={meta('idle')} detailsOpen={false} onDetails={() => {}} />);
     expect(screen.getByRole('heading', { name: 'Fix the failing checkout tests' }).getAttribute('title')).toBe('Fix the failing checkout tests');
-    expect(screen.getByText('atlas · Work')).toBeTruthy();
+    // Where it runs leads the meta line (the computer is a chip, the realm beside it: one item, read as one line).
+    expect(within(screen.getByRole('list', { name: 'Where this chat runs' })).getAllByRole('listitem')[0]?.textContent).toBe('atlas · Work');
     expect(screen.getByText('/home/ada/shop').classList.contains(hs.folder as string)).toBe(true);
     expect(body(css('ConvHeader.module.css'), ".head[data-size='xs'] .folder")).toMatch(/display:\s*none/);
   });

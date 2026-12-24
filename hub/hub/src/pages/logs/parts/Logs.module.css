@@ -9,11 +9,12 @@
   max-inline-size: 260px;
 }
 
-/* The "around a moment" picker: a time field with its two buttons, one row that wraps on a narrow list. */
+/* The "around a moment" picker: a time field with its two buttons, one row that wraps on a narrow list. The buttons
+   stand beside the field, not in the middle of the field and its label. */
 .around {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--sp-3);
 }
 
@@ -35,6 +36,12 @@
 /* "N more" under the open list: a text control on its own short line, at the rows' start edge. */
 .stripMore {
   display: flex;
+  padding-block-end: var(--sp-2);
+}
+
+/* The heading is a borderless button: it starts on the rows' edge (kit Button --words-start). */
+.stripHead > :first-child {
+  --words-start: 1;
 }
 
 .stripHead {
@@ -79,10 +86,8 @@
 }
 
 .row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: var(--sp-3);
+  display: flex;
+  align-items: center;
   inline-size: 100%;
   min-block-size: calc(var(--sp-9) + var(--sp-1)); /* 52 px: LogList's ROW estimate */
   padding: var(--sp-1) var(--sp-3);
@@ -124,43 +129,6 @@
   .rowFresh {
     animation: none;
   }
-}
-
-.rowMain {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-half);
-  min-inline-size: 0;
-}
-
-.rowHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-  min-inline-size: 0;
-}
-
-.rowTitle {
-  font-weight: var(--fw-semibold);
-  overflow-wrap: anywhere;
-}
-
-.rowMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--sp-1);
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
-}
-
-.rowTime {
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .tabular {

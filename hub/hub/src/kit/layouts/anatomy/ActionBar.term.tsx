@@ -13,7 +13,7 @@ import { useContentNarrow } from '../../media';
 import { useStrings } from '../../strings';
 import kitStrings from '../../strings.en.json';
 import { assertDistinct, assertDistinctList, FOLD_BELOW, splitActions, SUGGESTIONS_MAX } from './actionSplit';
-import { ButtonWrap, SoftPressNotice } from '../../controls/termPress';
+import { AnswersRequest, ButtonWrap, SoftPressNotice } from '../../controls/termPress';
 import { isLinkSpec } from './types';
 
 export type { BarSplit } from './actionSplit';
@@ -51,7 +51,7 @@ export const ActionControl: typeof Web.ActionControl = ({ action, variant, size 
 };
 
 /** Terminal InlineActions — arrange a short run of actions beside content. */
-export const InlineActions: typeof Web.InlineActions = ({ actions, primary, more = [], label, size = 'sm' }) => {
+export const InlineActions: typeof Web.InlineActions = ({ actions, primary, more = [], label, size = 'sm', answers = false }) => {
   const t = useStrings(kitStrings);
   const count = actions.length + (primary ? 1 : 0);
   if (import.meta.env.DEV) {
@@ -63,6 +63,7 @@ export const InlineActions: typeof Web.InlineActions = ({ actions, primary, more
   const group = count + (more.length > 0 ? 1 : 0) > 1;
   return (
     // A label that is data wraps inside its button (ButtonWrap), never "…", as the web's `.inline > *` row.
+    <AnswersRequest.Provider value={answers}>
     <ButtonWrap.Provider value>
     <Box dir="row" wrap gapX={1} gapY={0} shrink={0} {...(group ? { sem: { role: 'group' as const, ...(label ? { name: label } : {}) } } : {})}>
       {actions.map((a) => <ActionControl key={a.id} action={a} variant="secondary" size={size} />)}
@@ -70,6 +71,7 @@ export const InlineActions: typeof Web.InlineActions = ({ actions, primary, more
       {more.length > 0 ? <ActionMenu items={more} label={t('action.more')} size={size} /> : null}
     </Box>
     </ButtonWrap.Provider>
+    </AnswersRequest.Provider>
   );
 };
 

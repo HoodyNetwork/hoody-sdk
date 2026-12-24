@@ -262,7 +262,7 @@ describe('hooks: opening and listing', () => {
     hooks = [];
     files = files.map((f) => (f.scope === 'user' ? { ...f, sets_disable_all: true } : f));
     await show();
-    const note = (await screen.findByText(/All hooks are turned off in This realm/)).closest('[role="alert"]') as HTMLElement;
+    const note = (await screen.findByText(/Hooks are turned off in This realm/)).closest('[role="alert"]') as HTMLElement;
     await userEvent.click(await within(note).findByRole('button', { name: strings.enableAll }));
     expect(await screen.findByRole('dialog', { name: strings['dis.titleOn'] })).toBeInTheDocument();
   });
@@ -271,7 +271,7 @@ describe('hooks: opening and listing', () => {
     files = files.map((f) => (f.scope === 'user' ? { ...f, sets_disable_all: true } : f));
     over.disable = () => ({ status: 0, network: true });
     await show();
-    const note = (await screen.findByText(/All hooks are turned off in This realm/)).closest('[role="alert"]') as HTMLElement;
+    const note = (await screen.findByText(/Hooks are turned off in This realm/)).closest('[role="alert"]') as HTMLElement;
     await userEvent.click(await within(note).findByRole('button', { name: strings.enableAll }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: strings['dis.confirmOn'] }));
     await screen.findByText(HELD);
@@ -313,7 +313,7 @@ describe('hooks: opening and listing', () => {
     trust = { state: 'pending', hash: 'h', reason: 'a hook changed' };
     await show();
     await screen.findByText('Guard shell');
-    expect(screen.getByText(/All hooks are turned off in This realm/)).toBeInTheDocument();
+    expect(screen.getByText(/Hooks are turned off in This realm/)).toBeInTheDocument();
     expect(screen.getByText(strings.stale)).toBeInTheDocument();
     expect(screen.getByText(/held until someone reviews them \(a hook changed\)/)).toBeInTheDocument();
   });
@@ -498,7 +498,7 @@ describe('hooks: disabling all hooks', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings.disableAll }));
     const dlg = await screen.findByRole('dialog');
     expect(dlg).toHaveAttribute('data-hub-overlay', 'ai-hooks-switch'); // the confirm names its overlay
-    expect(within(dlg).getByText(/turns on the switch for all hooks in This realm.*including hooks saved in other files/)).toBeInTheDocument();
+    expect(within(dlg).getByText(/turns hooks off in This realm.*no hook runs, not even one saved in a folder/)).toBeInTheDocument();
     expect(writes()).toHaveLength(0);
     await userEvent.click(within(dlg).getByRole('button', { name: strings['dis.confirm'] }));
     await flush();
@@ -736,16 +736,17 @@ describe('hooks: the kill switch says what it reaches', () => {
     files = files.map((f) => (f.scope === 'user' || f.scope === 'project' ? { ...f, sets_disable_all: true } : f));
     await show();
     await goFolder();
-    expect(await screen.findByText(/All hooks are turned off in This realm, This folder \(shared\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Hooks are turned off in This realm, This folder \(shared\)\..*only the hooks saved in that folder stop, and this realm's hooks keep running/)).toBeInTheDocument();
     await userEvent.click(await toolbarEnable());
     const dlg = await screen.findByRole('dialog');
-    expect(within(dlg).getByText(/Hooks run again only if no other settings file still has the switch on/)).toBeInTheDocument();
+    expect(within(dlg).getByText(/still turned off for this realm, no hook runs\. While they are still turned off for a folder, only the hooks saved in that folder stay off/)).toBeInTheDocument();
   });
-  it('turning it on says it reaches hooks saved in other files', async () => {
+  // The agent's rule: the realm's file stops every hook, a folder's file only the folder's own hooks.
+  it('turning it on says a folder\'s switch leaves the realm\'s hooks running', async () => {
     await show();
     await userEvent.click(await screen.findByRole('button', { name: strings.disableAll }));
     const dlg = await screen.findByRole('dialog');
-    expect(within(dlg).getByText(/including hooks saved in other files/)).toBeInTheDocument();
+    expect(within(dlg).getByText(/Turned off for a folder, only the hooks saved in that folder stop, shared or just yours, and this realm's hooks keep running/)).toBeInTheDocument();
   });
 });
 

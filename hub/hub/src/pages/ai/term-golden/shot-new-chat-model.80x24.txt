@@ -4,7 +4,7 @@
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │                                                                           │█
  │         Current                                     Hoody AI · Included   │█
- │         Hoody Free                                                        │█
+ │         Hoody Free ▂▄___                                                  │█
  │                                                                           │█
  └───────────────────────────────────────────────────────────────────────────┘█
                                                                               █
@@ -13,12 +13,12 @@
  ┃ /  Search models and providers                                             █
                                                                               █
   H Hoody AI                                                          Included█
-  (•) Hoody Free Current · Recommended                                        █
+  (•) Hoody Free ▂▄___ Current · Recommended                                  █
   ( ) Hoody Fast                                                              █
-                                                                              █
-  G Google                                           Your key · Can't tell yet█
-  ( ) Gemini 3 Pro                                                            █
-      Can't tell if it runs here                                              █
-
-
- More models
+                                                                              ▀
+ Use your own account
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
+ │ ( ) Claude account    │ │ ( ) OpenAI account    │ │ ( ) Google account    │
+ │     Signed in with    │ │     Sign in with      │ │     Signed in with    │
+ │     Claude            │ │     ChatGPT           │ │     Google            │
+ │     via Claude Code   │ │     OpenAI models     │ │     via Antigravity   │

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › shop.example.test
  shop.example.test  ● Waiting for verification               [⋯]   ↻ Check now
  ┌───────────────────────────────────────────────────────────────────────────┐█
@@ -9,16 +9,16 @@
  │ ──────────────────────── ──────────────────────── ─────────────────────── │█
  └───────────────────────────────────────────────────────────────────────────┘█
   1  ┌───────────────────────────────────────────────────────────────────────┐█
-     │ Prove it's yours                                                      │
+     │ Prove it's yours                                                      │▀
      │ Add this TXT record in your DNS provider's settings, then press       │
      │ Check now. Changes can take a few minutes.                            │
      │                                                                       │
      │ It proves the domain is yours.                                        │
      │                                                                       │
      │ ● TXT not found yet                                                   │
-     │ Type                                                              TXT │
-     │ ───────────────────────────────────────────────────────────────────── │
+     │ Type  TXT                                                             │
      │ Name                                                                  │
-     │ _hoody.shop.example.test                                       ⧉ copy │
+     │ _hoody.shop.example.test                                       [copy] │
      │ Value                                                                 │
+     │ hoody-verify=7f3c9a1e                                          [copy] │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

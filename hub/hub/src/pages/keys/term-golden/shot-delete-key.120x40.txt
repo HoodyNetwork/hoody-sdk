@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Keys and tokens  Esc
- Computers             │  C     ci-deploy  ● Active                                                                [⋯]█
- Files                 │                                                                                              █
- Bots                  │                                                                                              █
- Email               3 │                                                                                              █
- Domains               │    About this key                                                                            █
- Board                 │    Access                                                                         Developer  █
- Demo                  │    ──┌──────────────────────────────────────────────────────────┐──────────────────────────  █
- Vault                 │    En│ ! Delete ci-deploy?                                Esc × │0, 2027 UTC                 █
-                       │      │ ──────────────────────────────────────────────────────── │0, 2027, 9:00 AM your time  █
-On atlas ▾             │    ──│ Anything that uses ci-deploy stops working at once.      │──────────────────────────  █
- Programs              │    La│                                                          │              Not used yet  █
- Schedules             │    ──│ • This cannot be undone.                                 │──────────────────────────  █
- Scripts               │    Ma│                                                          │               Nov 2, 2026  █
- Logs                  │    ──│                                   [Cancel]  [Delete key] │──────────────────────────  █
- Tunnels               │    Ke└──────────────────────────────────────────────────────────┘                 hdy_9e37…  █
- Notes                 │    ────────────────────────────────────────────────────────────────────────────────────────  █
- AI                    │    Works in                                                               █ Personal ⧉ copy  █
- VMs                   │    ────────────────────────────────────────────────────────────────────────────────────────  █
-                       │    In this realm                                                  Computers Programs Shares  █
-                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
-                       │    Allowed IPs                                                               203.0.113.7/32  █
-                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
-                       │    Also                                                                              Events  █
-                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
-Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │    Rights                                                                                    █
-▌Keys and tokens       │    ▾ Computers  7 of 15                                                                      █
- API                   │      See computersRead                                                Change computersWrite  █
- Notifications      26 │      StartWrite                                                                   StopWrite  █
- Account               │      RestartWrite                                                 Run commands (shell)Write  █
-                       │      Read logsRead                                                                           █
- + Rent servers        │    ▾ Projects  1 of 7                                                                        █
- Guide                 │      See projectsWrite
- Support             2 │    ▾ Other  1 of 10
+ Computers             │  C     ci-deploy  ● Active                                                                 [⋯]
+ Files                 │
+ Bots                  │
+ Email               3 │
+ Domains               │    About this key
+ Board                 │    Access         Developer
+ Demo                  │    En┌──────────────────────────────────────────────────────────┐
+ Vault                 │      │ ! Delete ci-deploy?                                Esc × │
+                       │    La│ ──────────────────────────────────────────────────────── │
+On atlas ▾             │    Ma│ Anything that uses ci-deploy stops working at once.      │
+ Programs              │    Ke│                                                          │
+ Schedules             │    Wo│ • This cannot be undone.                                 │
+ Scripts               │    In│                                                          │
+ Logs                  │    Al│                                   [Cancel]  [Delete key] │
+ Tunnels               │      └──────────────────────────────────────────────────────────┘
+ Notes                 │
+ AI    Waiting for you │    Rights
+ VMs                   │    ▾ Computers  7 of 15
+                       │      See computers         Read
+                       │      Change computers      Write
+                       │      Start                 Write
+                       │      Stop                  Write
+                       │      Restart               Write
+                       │      Run commands (shell)  Write
+Account                │      Read logs             Read
+ Plans & Billing       │    ▾ Projects  1 of 7
+ Referrals             │      See projects  Write
+▌Keys and tokens       │    ▾ Other  1 of 10
+ API                   │      Events  Read
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │  [Pause]                                                                            Edit key…
  Page shortcuts paused

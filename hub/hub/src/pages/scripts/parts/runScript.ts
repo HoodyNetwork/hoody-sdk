@@ -2,7 +2,7 @@
 // Overview's Schedule card. One press sends one request under core's `exec.script.run` lock (keyed
 // by the path; Schedules presses the same lock), never resent; the toast tells what became of it.
 import { useGo, useStrings, showErrorToast, showToast } from '@kit';
-import { chooseComputer, type Target } from '@core';
+import { chooseComputer, computerSel, type Target } from '@core';
 import { useScriptsTarget, useTrigger } from '../data';
 import { heldRunRelease, runsHref, runToastFor } from '../logic';
 import { ownHoldOf } from './ops';
@@ -36,7 +36,7 @@ export function useRunScript(): RunScript {
       // computer the shell shows, so another folder's script is opened on the run's computer (bound at the press): after a
       // switch the shell shows that computer again, and the script is found there, never read as gone from another list.
       const log = { label: t('run.seeRuns'), onAction: () => {
-        const href = runsHref(i.compHandle, i.path);
+        const href = runsHref(i.compHandle, i.path, computerSel({ id: i.compId, name: i.compHandle.slice(0, i.compHandle.lastIndexOf('.')) }));
         if (target && href.startsWith('/scripts')) chooseComputer({ id: target.container.id, project_id: target.project.id, ...(target.container.server_name !== undefined ? { server_name: target.container.server_name } : {}) });
         go(href);
       } };

@@ -11,30 +11,30 @@
                        │  │   $120.00                                                                                │█
 On atlas ▾             │  │                                                                                          │█
  Programs              │  │                                                                                          │█
- Schedules             │  │   Use your balance for servers and renewals.                                             │█
- Scripts               │  │   Review AI usage Reservation history                                                    │█
- Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Tunnels               │                                                                                              █
+ Schedules             │  │   Pays for servers and domains. Bonus and Referral credit normally pay for servers       │█
+ Scripts               │  │   only.                                                                                  │█
+ Logs                  │  │   Review AI usage Your reservations                                                      │█
+ Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Notes                 │                                                                                              █
- AI                    │  Your servers                                                                                █
- VMs                   │                                                                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Your servers                                                                                █
+                       │                                                                                              █
                        │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
                        │                                                                                              █
                        │    US Vivid Hawk                                                                       ● Free█
                        │    Ashburn · $0 · No renewal needed                                                          █
                        │                                                                                              █
-                       │                                                                                              █
 Account                │                                                                                              █
-▌Plans & Billing       │  AI usage & limits                                                                           ▀
- Referrals             │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- Keys and tokens       │
- API                   │                                                         1 server  [↻ Refresh]  View options ▾
- Notifications      26 │
- Account               │    V Vivid Hawk · Free
-                       │    Chat             █████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░  60%
- + Rent servers        │    Quick decisions  ██████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  20%
- Guide                 │    Web search       ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  10%
- Support             2 │    Speech           ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
-                       │    Transcription    ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
-hub.example.test       │    [Get more AI]
+▌Plans & Billing       │
+ Referrals             │  AI usage & limits
+ Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ API                   │
+ Notifications      26 │                                                         1 server  [↻ Refresh]  View options ▾
+ Account               │
+                       │    V Vivid Hawk · Free
+ + Rent servers        │    Chat             █████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░  60%
+ Guide                 │    Quick decisions  ██████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  20%
+ Support             2 │    Web search       ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  10%
+                       │    Speech           ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
+hub.example.test       │    Transcription    ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

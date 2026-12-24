@@ -282,6 +282,36 @@
   align-items: center;
 }
 
+/* A row with an aside and words of its own (a computer: its place, its state): the words go under the label, on the label
+   text's edge, so they start in one line down the list; the aside stands at the row's end, level with both. A row led by
+   its letter without such words (a computer with no known place) too: a long name wraps beside its state. */
+.panel:not(.narrow) .line:has(> .aside):is([data-lead], :has(> .note, > .desc, > .facts)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 0;
+}
+
+.panel:not(.narrow) .line:has(> .aside) > :is(.label, .note, .desc, .facts) {
+  grid-column: 1;
+}
+
+.panel:not(.narrow) .line:has(> .note, > .desc, > .facts) > .aside {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+}
+
+/* Too narrow for two columns: the aside keeps the label's line, the words go under both. */
+.narrow .line:has(> .aside) > :is(.note, .desc, .facts) {
+  flex: 1 0 100%;
+  order: 1;
+}
+
+/* Past the letter that leads the label (a computer's, 24 px) and the gap after it. */
+.line[data-lead]:has(> .aside) > :is(.note, .desc, .facts) {
+  padding-inline-start: calc(var(--sp-6) + var(--sp-1));
+}
+
 @media (pointer: coarse) {
   .row {
     min-block-size: var(--touch-min);

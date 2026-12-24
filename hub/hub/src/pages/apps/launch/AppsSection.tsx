@@ -22,6 +22,7 @@ import {
   StatusPill,
   createColumnHelper,
   useDataView,
+  usePageArrangement,
   useSearchParam,
   useGo,
   usePageLink,
@@ -80,6 +81,9 @@ function LaunchSubtitle({ target }: Pick<AppsSectionProps, 'target'>) {
 
 /** Show opened apps and the launcher for the computer selected in Programs. */
 export function AppsSection({ header, views, target }: AppsSectionProps) {
+  // The theme's arrangement of Programs' Apps tab (programs, apps/main): the list (apps-list) and the open app's footer
+  // (apps-footer) are blocks it may leave out; the Inspector is hand-written. FULL draws both, as before.
+  const appsArr = usePageArrangement('programs').screen('apps', 'main');
   const [selected, select] = useSelection(APP_SEL);
   const [launchParam, setLaunch] = useSearchParam(LAUNCH_PARAM);
   // The words typed into Find live here, never in the URL (they can hold a secret). A link's launchq opens Find
@@ -367,6 +371,8 @@ export function AppsSection({ header, views, target }: AppsSectionProps) {
         header={pageHeader}
         {...(views ? { views, viewsBelongToList: true } : {})}
         list={list}
+        arrangement={appsArr}
+        blocks={{ list: 'programs.apps-list', detailFooter: 'programs.apps-footer' }}
         // The open app's one primary (Open, Check again…) in the detail's sticky footer; none when it would draw no button.
         detailFooter={current && cv && detailAccent ? <InspectorFooter app={current} v={cv} href={curHref} busy={patchOf?.busy} onPrimary={() => cv.primary && a.act(current, cv.primary)} /> : undefined}
         detail={

@@ -1,8 +1,10 @@
-// Vitest: Find a domain's "Cheapest endings" row under the popular strip. It lists the endings with the lowest first year
-// (a running discount counted), cheapest first, skips the popular ones and those that renew at twice the first year,
-// and is hidden while the catalogue loads or when it cannot be read, as the popular strip is.
+// Vitest: Find a domain's "More low-priced endings" row under the popular strip (Suggested). It lists the endings with
+// the lowest first year (a running discount counted), cheapest first, and skips the popular ones; one that renews at
+// twice the first year or more is among them, its card saying so with a warning. It is hidden while the catalogue loads
+// or when it cannot be read, as the popular strip is.
+// Under Cheapest first year an empty box shows one "Cheapest endings" row instead: the first endings that choice checks.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, waitFor } from '@app/testing';
+import { cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { reply, type FixtureAnswer } from '@core';
 import { resetFixtureServer } from './fixtures';
 import { cheapestEndings, type Tld } from './logic';
@@ -31,12 +33,12 @@ describe('cheapestEndings', () => {
     tld('ff', 500, 500),
   ];
 
-  it('lists the lowest first year first (a discount counted, then by name), skipping the shown and the dear renewals', () => {
-    expect(cheapestEndings(catalogue, ['com'], 6).map((r) => r.tld)).toEqual(['cc', 'bb', 'ff', 'aa']);
+  it('lists the lowest first year first (a discount counted, then by name), a dear renewal included, skipping the shown', () => {
+    expect(cheapestEndings(catalogue, ['com'], 6).map((r) => r.tld)).toEqual(['dd', 'cc', 'hh', 'bb', 'ff', 'aa']);
   });
 
   it('keeps at most `count` and leaves out every shown ending, whatever its case', () => {
-    expect(cheapestEndings(catalogue, ['CC'], 2).map((r) => r.tld)).toEqual(['bb', 'ff']);
+    expect(cheapestEndings(catalogue, ['CC', 'dd'], 2).map((r) => r.tld)).toEqual(['hh', 'bb']);
     expect(cheapestEndings(undefined, [], 6)).toEqual([]);
   });
 });
@@ -52,19 +54,65 @@ const CATALOGUE = [
   row('aa', 900), row('bb', 300), row('cc', 500), row('dd', 700), row('ee', 400), row('ff', 600), row('gg', 800),
   row('jump', 150, 1000),
 ];
-/** The endings drawn as cards of the "Cheapest endings" row, in order. */
-const cheapestCards = (): string[] => {
-  const heading = screen.getByText(strings['find.cheapest']);
-  const grid = heading.nextElementSibling;
-  return [...(grid?.children ?? [])].map((card) => card.textContent?.match(/^\.[a-z]+/)?.[0] ?? '');
+/** The cards drawn under a heading, in order: right after it, or after the row it shares with See all prices. */
+const cardsUnder = (heading: string): Element[] => {
+  const at = screen.getByText(heading);
+  const own = [...(at.nextElementSibling?.children ?? [])];
+  return own.length > 0 && own.every((c) => /^\.[a-z]+/.test(c.textContent ?? '')) ? own : [...(at.parentElement?.nextElementSibling?.children ?? [])];
 };
+const endingsUnder = (heading: string): string[] => cardsUnder(heading).map((card) => card.textContent?.match(/^\.[a-z]+/)?.[0] ?? '');
 
-describe('Find a domain: the "Cheapest endings" row', () => {
-  it('shows six cards of the cheapest first years in price order, never a popular ending or one that renews dear', async () => {
+describe('Find a domain: the "More low-priced endings" row (Suggested)', () => {
+  it('shows six cards of the cheapest first years in price order, never a popular ending; a dear renewal is said with a warning', async () => {
     await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => answer(CATALOGUE))] });
     await screen.findByText(strings['find.popular']);
-    await waitFor(() => expect(screen.getByText(strings['find.cheapest'])).toBeTruthy());
-    expect(cheapestCards()).toEqual(['.bb', '.ee', '.cc', '.ff', '.dd', '.gg']);
+    await waitFor(() => expect(screen.getByText(strings['find.moreLowPrices'])).toBeTruthy());
+    expect(endingsUnder(strings['find.moreLowPrices'])).toEqual(['.jump', '.bb', '.ee', '.cc', '.ff', '.dd']);
+    // .jump: $1.50 the first year, $10.00 after. Its card says so and warns; .bb renews at its price and does neither.
+    const [jump, bb] = cardsUnder(strings['find.moreLowPrices']);
+    expect(jump!.textContent).toContain(strings['price.renewsAt'].replace('{{price}}', '$10.00'));
+    expect(jump!.querySelector('[class*="warn"]')).not.toBeNull();
+    expect(bb!.querySelector('[class*="warn"]')).toBeNull();
+    // Suggested is the choice a page opens with; "Cheapest endings" is the other choice's heading only.
+    expect(screen.getByRole('radio', { name: strings['find.endings.suggested'] })).toBeChecked();
+    expect(screen.queryByText(strings['find.cheapest'])).toBeNull();
+  });
+
+  it('each ending is a kit card (the look\'s corner and cut, its line drawn), and its "Lowest here" mark may wrap in a narrow card', async () => {
+    await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => answer(CATALOGUE))] });
+    await screen.findByText(strings['find.popular']);
+    await waitFor(() => expect(screen.getByText(strings['find.moreLowPrices'])).toBeTruthy());
+    const cards = [...cardsUnder(strings['find.popular']), ...cardsUnder(strings['find.moreLowPrices'])];
+    expect(cards.length).toBeGreaterThanOrEqual(7); // the popular row (at least .com) and the six others
+    for (const card of cards) {
+      expect(card.hasAttribute('data-card-cut')).toBe(true);
+      expect(card.querySelector('[data-card-edge]')).not.toBeNull();
+    }
+    const marks = screen.getAllByText(strings['price.lowestPopular']);
+    expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks) expect(mark.closest('[data-hx-tag]')?.className).toMatch(/tagWrap/);
+  });
+
+  it('Cheapest first year: one row of the six lowest first years, popular endings and dear renewals included and said', async () => {
+    const user = userEvent.setup();
+    await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => answer(CATALOGUE))] });
+    await screen.findByText(strings['find.popular']);
+    await user.click(screen.getByRole('radio', { name: strings['find.endings.cheapest'] }));
+    await screen.findByText(strings['find.cheapest']);
+    expect(endingsUnder(strings['find.cheapest'])).toEqual(['.com', '.jump', '.bb', '.ee', '.cc', '.ff']);
+    expect(screen.queryByText(strings['find.popular'])).toBeNull();
+    expect(screen.queryByText(strings['find.moreLowPrices'])).toBeNull();
+    // .jump: $1.50 the first year, $10.00 after: its card says the renewal and warns of it (tip: twice or more).
+    const jump = cardsUnder(strings['find.cheapest'])[1]!;
+    expect(jump.textContent).toContain(strings['price.renewsAt'].replace('{{price}}', '$10.00'));
+    expect(jump.querySelector('[class*="warn"]')).not.toBeNull();
+    expect(cardsUnder(strings['find.cheapest'])[0]!.querySelector('[class*="warn"]')).toBeNull();
+    // Nothing was checked: the choice only changes what an empty box shows.
+    expect(screen.queryByText(strings['find.results'])).toBeNull();
+    // Back to Suggested: the two rows again.
+    await user.click(screen.getByRole('radio', { name: strings['find.endings.suggested'] }));
+    await screen.findByText(strings['find.moreLowPrices']);
+    expect(endingsUnder(strings['find.moreLowPrices'])).toEqual(['.jump', '.bb', '.ee', '.cc', '.ff', '.dd']);
   });
 
   it('is hidden while the catalogue is loading', async () => {
@@ -72,7 +120,7 @@ describe('Find a domain: the "Cheapest endings" row', () => {
     await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => never)] });
     await screen.findByText(strings['find.lead']);
     expect(screen.queryByText(strings['find.popular'])).toBeNull();
-    expect(screen.queryByText(strings['find.cheapest'])).toBeNull();
+    expect(screen.queryByText(strings['find.moreLowPrices'])).toBeNull();
   });
 
   it('is hidden when the catalogue cannot be read', async () => {
@@ -82,6 +130,6 @@ describe('Find a domain: the "Cheapest endings" row', () => {
     await waitFor(() => expect(asked).toBeGreaterThan(0));
     await new Promise((r) => setTimeout(r, 1500));
     expect(screen.queryByText(strings['find.popular'])).toBeNull();
-    expect(screen.queryByText(strings['find.cheapest'])).toBeNull();
+    expect(screen.queryByText(strings['find.moreLowPrices'])).toBeNull();
   }, 30_000);
 });

@@ -28,9 +28,8 @@ export function ageOf(at: string | null, now: number): Exclude<PeriodId, 'needs'
   return t >= today - 6 * DAY_MS ? 'week' : 'earlier';
 }
 
-/** The group a notice sits in. `waiting`: the list is the unread box, where a notice that needs the person sits first
- *  (and stays there while it is open, read or not: a row never moves under the reader). In the archive everything
- *  files by its age. */
+/** The group a notice sits in. `waiting`: the notice is unread, or was when this visit showed it (a row never moves
+ *  under the reader): one that needs the person then sits first. Every other notice files by its age. */
 export function periodOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link' | 'at'>, now: number, waiting: boolean): PeriodId {
   return waiting && eventOf(n).level === 'needs' ? 'needs' : ageOf(n.at, now);
 }
@@ -39,7 +38,7 @@ export function periodOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global
 export const FOLD_MIN = 3;
 
 export interface Fold {
-  /** The fold's key: its group and its title. */
+  /** The fold's key: its group, whether its notices were unread, and its title. */
   key: string;
   /** Its notices, newest first; the first one is the row the feed shows. */
   members: readonly Notice[];
@@ -59,23 +58,25 @@ const time = (n: Notice): number => {
   return Number.isFinite(t) ? t : -Infinity;
 };
 
-export const foldKey = (period: PeriodId, title: string): string => `${period}\n${title}`;
+export const foldKey = (period: PeriodId, title: string, unread: boolean): string => `${period}\n${unread ? 'unread' : 'read'}\n${title}`;
 
 /**
- * The feed of `notices`: notices alike (the same title, a kind that folds, the same group) fold into their newest one
- * when there are FOLD_MIN or more. `waiting` is periodOf's. `open` names the folds shown whole (their keys; 'all': nothing
- * folds, as while a search is typed), and `keep` the ids that must have a
- * row of their own (the notice that is open): a fold that holds one of them is shown whole too. Nothing that needs the
- * person ever folds.
+ * The feed of `notices`: notices alike (the same title, a kind that folds, the same group, all unread or all read) fold
+ * into their newest one when there are FOLD_MIN or more. An unread notice never folds behind a read one: the row shows
+ * its newest notice's words, and the unread ones would stand there unseen. `waiting` says periodOf's for each notice,
+ * `unread` whether it is unread or was when this list first showed it (a notice read here stays with its fold, so no row
+ * moves under the reader). `open` names the folds shown whole (their keys; 'all': nothing folds, as while a search is
+ * typed), and `keep` the ids that must have a row of their own (the notice that is open): a fold that holds one of them
+ * is shown whole too. Nothing that needs the person ever folds.
  */
-export function buildFeed(notices: readonly Notice[], now: number, waiting: boolean, open: ReadonlySet<string> | 'all' = new Set(), keep: ReadonlySet<string> = new Set()): Feed {
+export function buildFeed(notices: readonly Notice[], now: number, waiting: (n: Notice) => boolean, unread: (n: Notice) => boolean, open: ReadonlySet<string> | 'all' = new Set(), keep: ReadonlySet<string> = new Set()): Feed {
   if (open === 'all') return { rows: notices, folds: new Map(), foldOf: new Map() };
   const byKey = new Map<string, Notice[]>();
   for (const n of notices) {
     if (!eventOf(n).folds) continue;
-    const period = periodOf(n, now, waiting);
+    const period = periodOf(n, now, waiting(n));
     if (period === 'needs') continue;
-    const key = foldKey(period, n.title);
+    const key = foldKey(period, n.title, unread(n));
     const list = byKey.get(key);
     if (list) list.push(n);
     else byKey.set(key, [n]);

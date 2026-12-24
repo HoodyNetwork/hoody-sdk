@@ -1,7 +1,8 @@
 // Dialogs in the terminal, on prim/Overlay's modal layer: a double-framed panel centred a fifth down
 // (an `xl` one higher), over a dimmed page (a shaded one in mono). Widths: sm 60, lg 70, xl 100 columns (480/560/800 px
 // at 8 px a column), never past the screen. The header (warning mark, title, close ×) and the buttons stay put; the body
-// between them scrolls.
+// between them scrolls: with the focus, and on PageUp / PageDown / Home / End when the focused control does not take the
+// key (a drawer's keys, term/prim/bodyKeys). "↓ PgDn" stands over the buttons while more of it is below.
 //
 // The web contract kept: Cancel and × are one close request (closes, or refuses while busy or checking; a pending
 // outcome closes and moves to the sticky toast through the same LeaveWatch); Esc and a press on the scrim close only when
@@ -18,19 +19,22 @@
 // Narrow terminals (the rule for every overlay; no phone sheet or tray): a Drawer goes full screen when it does not fit;
 // a Popover, Menu, InfoTip or Tooltip stays anchored and is clamped inside the screen; a Dialog is clamped to the width.
 import { focusInk } from '../../term/prim/FocusInk';
-import { Fragment, cloneElement, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Fragment, cloneElement, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import type * as Web from './Dialog';
 import { Button } from '../controls/Button';
 import { FaqLink } from '../layouts/Faq';
 import { Outcome, useCheck, usePendingToast, type CheckFn } from '../forms/Outcome';
 import type { OutcomeLike } from '../outcome';
 import { useStrings } from '../strings';
+import { useDirtyAsk } from './Dialog.shared';
+import { NavGuard } from './Drawer.shared';
 import { useCloseOnContextEnd, useOverlayStack } from './shared';
 import strings from './strings.en.json';
 import { Box, PaneSize, Pressable, Scroll, Text, TextInput, Spacer } from '../../term/prim';
+import { DiscardAsk } from './termDiscardAsk';
 import { armReveal, useRevealInDialog } from './termReveal';
 import { Layer, useLayer } from '../../term/prim/Overlay';
-import { useOncePerRead } from '@term/kit';
+import { useBodyKeys, useMoreBelow, useOncePerRead, type ScrollBoxRenderable } from '@term/kit';
 import { isPlain, pieces } from '../layouts/termParts';
 import { Dom } from '../../term/jsx/dom';
 
@@ -75,7 +79,17 @@ function liftBlocking(node: ReactNode, out: ReactNode[]): ReactNode {
 /** Dialog widths in columns (the web's 480 / 560 / 800 px). */
 const DIALOG_COLS = { sm: 60, lg: 70, xl: 100 } as const;
 
-/** The close × of a header: a press or Enter makes the same request as Cancel; never in the initial focus. */
+/** The mark over the buttons while rows of the body are hidden below: the way down and its key (no word to translate). */
+const MORE_BELOW = '↓ PgDn';
+
+/** What scrolls the body besides Tab (a drawer's keys, term/prim/bodyKeys), and whether more of it is below. Inside the Layer,
+ *  so only this dialog's keys; draws nothing. */
+function BodyKeys({ scroll, onMore }: { scroll: RefObject<ScrollBoxRenderable | null>; onMore: (more: boolean) => void }) {
+  useBodyKeys(scroll);
+  useMoreBelow(scroll, onMore);
+  return null;
+}
+
 /** The dialog's own outcome: brought into view when it appears below the fold of a scrolling body (termReveal.ts). */
 function RevealedBox({ children }: { children: ReactNode }) {
   const self = useRef<unknown>(null);
@@ -83,6 +97,7 @@ function RevealedBox({ children }: { children: ReactNode }) {
   return <Box boxRef={self as never /* contract-any: engine node type */}>{children}</Box>;
 }
 
+/** The close × of a header: a press or Enter makes the same request as Cancel; never in the initial focus. */
 function CloseX({ disabled, hint, onPress }: { disabled: boolean; hint: boolean; onPress: () => void }) {
   const layer = useLayer();
   return (
@@ -123,6 +138,7 @@ export const Dialog: typeof Web.Dialog = ({
   cancelLabel,
   hideCancel,
   isDismissable = true,
+  dirty = false,
   busy = false,
   outcome,
   toastOnLeave = true,
@@ -145,7 +161,12 @@ export const Dialog: typeof Web.Dialog = ({
     if (!open) setCloseAsked(true);
     onOpenChange(open);
   };
-  useCloseOnContextEnd(isOpen, () => requestOpen(false));
+  // `dirty`: the person's own closes ask first, as on the web (Dialog.shared.ts); a context end closes with no question.
+  const unsaved = useDirtyAsk({ isOpen, dirty: dirty && outcome?.kind !== 'pending', busy, close: () => requestOpen(false) });
+  useCloseOnContextEnd(isOpen, () => {
+    unsaved.withdraw();
+    requestOpen(false);
+  });
   const [checkBusy, check] = useCheck(onCheck, checking);
   // The leave watch outlives the open dialog by one render (see the web Dialog): the same state, the same rules.
   const [watching, setWatching] = useState(isOpen);
@@ -171,9 +192,10 @@ export const Dialog: typeof Web.Dialog = ({
   }, [isOpen, done, onOpenChange]);
 
   const locked = outcome?.kind === 'pending';
-  const canPrimary = primaryLabel !== undefined && !locked && !primaryDisabled && !busy;
+  const canPrimary = primaryLabel !== undefined && !locked && !primaryDisabled && !busy && !unsaved.asking;
   // The body scroll; once the primary action has fired, a note that appears in the body is brought into view.
-  const bodyScroll = useRef<unknown>(null);
+  const bodyScroll = useRef<ScrollBoxRenderable | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
   // Two Enters in one terminal read press the primary once (prim/paint.ts useOncePerRead); a later read presses it again.
   const once = useOncePerRead();
   const press = () => {
@@ -189,7 +211,9 @@ export const Dialog: typeof Web.Dialog = ({
   const [escHint, setEscHint] = useState(false);
   if (escHint && !refused) setEscHint(false);
   const onEscape = () => {
-    if (dismissable) requestOpen(false);
+    // Esc on the open question answers it the safe way (Keep editing), as the side panel's.
+    if (unsaved.asking) unsaved.keep();
+    else if (dismissable) unsaved.request();
     else if (refused) setEscHint(true);
   };
 
@@ -200,15 +224,20 @@ export const Dialog: typeof Web.Dialog = ({
   // A typed confirm names its field (ConfirmDialog `typed`): it opens there even when the page drew the field itself
   // without autoFocus (Files' delete opened on Cancel and swallowed the typed name).
   const want = guarded ? (initialFocus === 'field' ? 'field' : 'cancel') : (initialFocus ?? 'field');
-  const cancelFirst = want === 'cancel' && !hideCancel;
-  const primaryFirst = want === 'primary' || (want === 'cancel' && hideCancel && !guarded);
+  // Only as the dialog opens: the buttons are drawn anew after the unsaved question, which gives the focus back itself.
+  const askedAtOpen = useRef(unsaved.pulse);
+  if (!isOpen) askedAtOpen.current = unsaved.pulse;
+  const opening = unsaved.pulse === askedAtOpen.current;
+  const cancelFirst = opening && want === 'cancel' && !hideCancel;
+  const primaryFirst = opening && (want === 'primary' || (want === 'cancel' && hideCancel && !guarded));
   const held = guarded && want === 'cancel' && (hideCancel || busy || checkBusy);
   const width = DIALOG_COLS[size];
-  const hint = escHint ? (checkBusy ? t('checkingHint') : busy ? t('busyHint') : maybe ? t('pendingHint') : '') : '';
+  const hint = unsaved.leaveRefused ? t('busyLeave') : escHint ? (checkBusy ? t('checkingHint') : busy ? t('busyHint') : maybe ? t('pendingHint') : '') : '';
 
   return (
     <>
       {(isOpen || watching) && <LeaveWatch outcome={toastOnLeave ? watched : undefined} onCheck={watchedCheck} />}
+      {unsaved.guarded && <NavGuard onBlock={unsaved.onNavBlock} />}
       <Layer
         open={isOpen}
         kind="modal"
@@ -220,7 +249,7 @@ export const Dialog: typeof Web.Dialog = ({
         // it opens with nothing focused rather than on its action, and Cancel takes the focus once it is on.
         initialFocus={want === 'field' ? 'first' : held ? 'held' : 'none'}
         onEscape={onEscape}
-        onOutside={() => { if (dismissable) requestOpen(false); }}
+        onOutside={() => { if (dismissable) unsaved.request(); }}
         onKeyFirst={(k, inField) => {
           // Enter in a one-line text field presses the primary; never in a danger dialog (only its button confirms).
           // With no primary the field keeps its Enter, as on the web, where the field's own handler sees it first
@@ -238,7 +267,7 @@ export const Dialog: typeof Web.Dialog = ({
           {titleMark !== undefined && titleMark !== null && <Box dir="row" shrink={0}>{titleMark}</Box>}
           <Text bold grow={1}>{title}</Text>
           {actions}
-          {!hideCancel && <CloseX disabled={busy || checkBusy} hint={dismissable} onPress={() => requestOpen(false)} />}
+          {!hideCancel && <CloseX disabled={busy || checkBusy} hint={dismissable} onPress={unsaved.request} />}
         </Box>
         {/* A top border on a 1-row box: fills the width the panel really got (a counted rule wrapped when the screen
             clamped the panel narrower than its size, 24 dashes on the next row at 80 columns). */}
@@ -246,7 +275,7 @@ export const Dialog: typeof Web.Dialog = ({
         {typeof meta === 'string' ? <Text colour="muted">{meta}</Text> : meta}
         {tabs}
         <PaneSize grow={0} shrink={1}>
-        <Scroll followFocus shrink={1} gap={1} scrollRef={bodyScroll as never /* contract-any: engine node type */}>
+        <Scroll followFocus shrink={1} gap={1} scrollRef={bodyScroll}>
           {/* A block, as the web's `<div class=body>`: block children (paragraphs) stack; words and inline parts flow on
               one row (a row laid two paragraphs side by side, the second past the box: programs' system confirm).
               Text alone (a string, or a fragment of strings: `{name} {t('once')}`) is ONE Text, so it wraps as one
@@ -274,21 +303,30 @@ export const Dialog: typeof Web.Dialog = ({
           )}
         </Scroll>
         </PaneSize>
+        <BodyKeys scroll={bodyScroll} onMore={setMoreBelow} />
         {hint !== '' && <Text colour="warn" shrink={0}>! {hint}</Text>}
-        <Box dir="row" gap={2} pad={{ top: 1 }} shrink={0}>
-          {footer}
-          <Spacer />
-          {!hideCancel && (
-            <Button variant="secondary" isDisabled={busy || checkBusy} autoFocus={cancelFirst} onPress={() => requestOpen(false)}>
-              {cancelLabel ?? t('cancel')}
-            </Button>
-          )}
-          {primaryLabel !== undefined && (
-            <Button variant={variant} {...(pTone === 'danger' ? { tone: 'danger' as const } : {})} busy={busy} isDisabled={locked || primaryDisabled} disabledReason={locked ? undefined : primaryDisabledReason} autoFocus={primaryFirst} onPress={press}>
-              {primaryLabel}
-            </Button>
-          )}
-        </Box>
+        {/* The blank row over the buttons says when there is more of the body below (the web darkens its rule there); the
+            question has its own line in that row. */}
+        {!unsaved.asking && <Box height={1} shrink={0}>{moreBelow ? <Text colour="muted">{MORE_BELOW}</Text> : null}</Box>}
+        {unsaved.asking ? (
+          // The side panel's question (termDiscardAsk.tsx), in place of the buttons.
+          <DiscardAsk key={unsaved.pulse} text={t('discardAsk')} keepLabel={t('keepEditing')} discardLabel={t('discard')} body={bodyScroll} onKeep={unsaved.keep} onDiscard={unsaved.discard} />
+        ) : (
+          <Box dir="row" gap={2} shrink={0}>
+            {footer}
+            <Spacer />
+            {!hideCancel && (
+              <Button variant="secondary" isDisabled={busy || checkBusy} autoFocus={cancelFirst} onPress={unsaved.request}>
+                {cancelLabel ?? t('cancel')}
+              </Button>
+            )}
+            {primaryLabel !== undefined && (
+              <Button variant={variant} {...(pTone === 'danger' ? { tone: 'danger' as const } : {})} busy={busy} isDisabled={locked || primaryDisabled} disabledReason={locked ? undefined : primaryDisabledReason} autoFocus={primaryFirst} onPress={press}>
+                {primaryLabel}
+              </Button>
+            )}
+          </Box>
+        )}
       </Layer>
     </>
   );

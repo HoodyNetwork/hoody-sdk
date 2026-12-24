@@ -1,5 +1,5 @@
 {
-  "run.menu": "Exécuter…",
+  "run.button": "Exécuter",
   "run.title": "Exécuter {{name}}",
   "run.subtitle": "Sur {{computer}}. L’exécution ouvre un nouveau chat. Son coût correspond à celui de ses appels aux modèles.",
   "run.problem": "Renseignez {{name}}.",
@@ -9,7 +9,9 @@
   "run.out.sending": "Démarrage de {{name}}…",
   "run.out.started": "{{name}} a démarré dans un nouveau chat. Ses questions y restent en attente. Si personne n’a le chat ni cette page ouverts, l’exécution peut s’arrêter environ 5 minutes après le début de l’attente.",
   "run.out.picked": "Vous avez indiqué que cette exécution est celle que vous avez lancée.",
-  "run.open": "Ouvrir son chat",
+  "run.close": "Fermer",
+  "run.open": "Ouvrir le chat",
+  "run.openRun": "Ouvrir l’exécution",
   "run.out.spendCap": "Un plafond de dépenses a bloqué l’exécution avant le démarrage ou le fichier des plafonds de l’agent n’a pas pu être lu. Rien n’a démarré et rien n’a été dépensé.",
   "run.out.notFound": "{{name}} ne figure plus sur {{computer}}. Rien n’a démarré.",
   "run.out.busy": "L’agent était occupé et n’a pas lancé l’exécution. Rien n’a démarré. Réessayez.",

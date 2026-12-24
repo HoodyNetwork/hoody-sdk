@@ -1,22 +1,22 @@
  ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Bots  Esc
- Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ Computers             │  Chief  ! 1 task needs approval · 1 working                                     [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps   Link and keys
- Domains               │  ───────────────────────━━━━━━━━━━━───────────────────────────────────────────────────────────
+ Email               3 │   Messages   Tasks · 2   Chat apps ‖Telegram ‖Slack ‖Discord   Link and keys
+ Domains               │  ───────────────────────━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────
  Board                 │
  Demo                  │    ── Chat apps ──────────────────────────────────── [▷ Resume all]  + Add a chat app  [⋯] ─
  Vault                 │    3 apps, all paused · 4 people · 3 chats
-                       │      App                      Kind        State      People Chats Needs you
-On atlas ▾             │      Support chat             Telegram    ● Paused        3     2 Nothing         [Manage] ⋯
- Programs              │      Team workspace           Slack       ● Paused        0     0 Nothing         [Manage] ⋯
- Schedules             │      Community server         Discord     ● Paused        1     1 Nothing         [Manage] ⋯
+                       │      App                         Kind     State      People Chats Needs you
+On atlas ▾             │      Support chat                Telegram ● Paused        3     2 Nothing         [Manage] ⋯
+ Programs              │      Team workspace              Slack    ● Paused        0     0 Nothing         [Manage] ⋯
+ Schedules             │      Community server            Discord  ● Paused        1     1 Nothing         [Manage] ⋯
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

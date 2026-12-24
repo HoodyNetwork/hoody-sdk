@@ -3,7 +3,7 @@
 // loading line stays plain.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen } from '@app/testing';
-import { computerHandle, computerHref, fixtureWorld } from '@core';
+import { computerHref, computerSel, fixtureWorld } from '@core';
 import { links as computersLinks } from '../computers/links';
 import type * as Kit from '@kit';
 import type { PageLink } from '@kit';
@@ -37,7 +37,7 @@ describe('the Programs summary names its computer as a link', () => {
     const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas');
     if (!atlas) throw new Error('no atlas');
     const a = await screen.findByRole('link', { name: 'atlas' });
-    expect(a.getAttribute('href')).toMatch(new RegExp(`/computers\\?sel=${encodeURIComponent(computerHandle(atlas))}$`));
+    expect(a.getAttribute('href')).toMatch(new RegExp(`/computers\\?sel=${encodeURIComponent(computerSel(atlas))}$`));
     // The line reads whole around the link, and the link is not inside a button or another link.
     expect(a.parentElement?.textContent).toMatch(/19 programs on atlas · \d+ running/);
     expect(a.parentElement?.closest('a, button')).toBeNull();

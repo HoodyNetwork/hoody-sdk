@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  AI                          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  [┌──────────────────────────────────────────────────────────────────────────┐]
  a│ Attach files from a computer                                       Esc × │
  [│ ──────────────────────────────────────────────────────────────────────── │
 ──│ ┃ ● SG atlas · █ Personal ▾  [Places]                                  █ │──
-  │                                                                        █ │
- ⧉│ [Up one folder] [Back] / › home › ada  [View options]                  █ │
-  │                                                                        █ │
-  │ │ / Filter, or type a path                     Find in subfolders      █ │
  ││                                                                        █ │
- ││  ▴  ..                                                                 █ │
-  │                                                                        █ │ ▄
- ✦│  ›  backups                                                  2 days ago█ │ █
- ▸│  ›  projects                                                  yesterday█ │ █
+  │ [Up one folder] [Back] / › home › ada  [View options]                  █ │
+ ✦│                                                                        █ │
+ ▸│ │ / Filter, or type a path                     Find in subfolders      █ │
+  │                                                                        █ │
+ T│  ▴  ..                                                                 █ │
+ m│                                                                        █ │
+  │  ›  backups                                                  2 days ago█ │ ▄
+ O│  ›  projects                                                  yesterday█ │ █
   │     notes.txt                                        3.2 KB · yesterday█ │ █
- [│     plan.md                                          1.2 KB · yesterday█ │ █
+ ▸│     plan.md                                          1.2 KB · yesterday█ │ █
   │     screenshot.png                                   471 KB · yesterday█ │ █
- ⧉│                                                                        █ │ █
+ [│                                                                        █ │ █
   │ 0 of 7 chosen                                                            │ █
  ┌│                                                                          │┐
- ││                                                                          ││
+ ││ ↓ PgDn                                                                   ││
  └│                                                       [Cancel]   Attach  │┘
  [└──────────────────────────────────────────────────────────────────────────┘]
  Page shortcuts paused

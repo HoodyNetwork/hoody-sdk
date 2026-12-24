@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  New script
  Computers             │
  Files                 │  ✓1 What it does  ✓2 Where it answers  ▌3 Write it   4 Check it   5 Make it live
@@ -16,7 +16,7 @@ On atlas ▾             │    }                                               
  Logs                  │                                                                                              █
  Tunnels               │                                                                                              █
  Notes                 │                                                                                              █
- AI                    │                                                                                              █
+ AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █

@@ -148,14 +148,14 @@ describe('a held send whose own refusal comes back is settled', () => {
     const s = seq(routes.register, answers.pending5xx(502), refused(409, 'CHARGE_EXCEEDS_MAX'), accepted);
     const { dialog } = await openCheckout([s.rule, reply(routes.order, () => ok(order({})))]);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, /^Buy \S+ for \$18\.99$/));
     await within(dialog).findByText(strings['held.buy']);
     await user.click(lastButton(dialog, strings['buy.again']));
     await user.click(within(await alert(say('buy.againTitle', { name: 'ada-studio.com' }))).getByRole('button', { name: strings['buy.againGo'] }));
     await waitFor(() => expect(within(dialog).queryByText(strings['held.buy'])).toBeNull());
-    await user.click(await within(dialog).findByRole('button', { name: 'Buy for $18.99' }, { timeout: 10000 }).catch(() => lastButton(dialog, 'Buy for $18.99')));
+    await user.click(await within(dialog).findByRole('button', { name: /^Buy \S+ for \$18\.99$/ }, { timeout: 10000 }).catch(() => lastButton(dialog, /^Buy \S+ for \$18\.99$/)));
     await waitFor(() => expect(s.bodies).toHaveLength(3));
     expect(s.bodies[1]!.idempotency_key).toBe(s.bodies[0]!.idempotency_key);
     expect(s.bodies[2]!.idempotency_key).not.toBe(s.bodies[0]!.idempotency_key);
@@ -186,9 +186,9 @@ describe('a held buy can always be repeated, and is found again', () => {
     const s = seq(routes.register, answers.pending5xx(502));
     const { dialog } = await openCheckout([quote, s.rule]);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, /^Buy \S+ for \$18\.99$/));
     await within(dialog).findByText(strings['held.buy']);
     coverage = 'covers_nothing';
     const asked = quotes;
@@ -205,9 +205,9 @@ describe('a held buy can always be repeated, and is found again', () => {
     const s = seq(routes.register, answers.pending5xx(502));
     const { r, dialog } = await openCheckout([check, s.rule]);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, /^Buy \S+ for \$18\.99$/));
     await within(dialog).findByText(strings['held.buy']);
     status = 'taken';
     // Closed (a held send asks nothing: it keeps its own choices), the name checked again: it reads Taken now.
@@ -223,8 +223,49 @@ describe('a held buy can always be repeated, and is found again', () => {
 });
 
 describe('a moved expiry is renewed against', () => {
+  /** ada.dev's Renew now panel, Renew pressed once. */
+  async function pressed(rules: unknown[]) {
+    const r = await renderPage(page, { path: '/domains/ada.dev?renewal=now', rules: rules as never });
+    const name = say('renew.title', { name: 'ada.dev' });
+    const dialog = await screen.findByRole('dialog', { name }, { timeout: 20000 });
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Renew for $16.99' }, { timeout: 20000 }));
+    const gone = () => waitFor(() => expect(screen.queryByRole('dialog', { name })).toBeNull(), { timeout: 20000 });
+    return { r, name, dialog, gone };
+  }
+
+  it('moved by just the year asked for: it is renewed already, so the panel says so and closes, and invites no second year', async () => {
+    const at = Date.now() + 65 * DAY;
+    const later = iso(at).replace(/^\d{4}/, (y) => String(Number(y) + 1));
+    const s = seq(routes.renew, refused(409, 'DOMAIN_EXPIRY_CHANGED', { expires_at: later }));
+    const { gone } = await pressed([reply(routes.domain, () => ok(ada({ expires_at: s.bodies.length ? later : iso(at) }))), s.rule]);
+    await gone();
+    expect(await screen.findByText(say('renew.proved', { name: 'ada.dev' }), undefined, { timeout: 20000 })).toBeTruthy();
+    expect(screen.queryByText(strings['refusal.DOMAIN_EXPIRY_CHANGED'])).toBeNull();
+    expect(s.bodies).toHaveLength(1);
+  }, 60_000);
+
+  it('refused because a renewal from elsewhere is under way: the domain is read again, and the panel closes for good', async () => {
+    const at = Date.now() + 65 * DAY;
+    const later = iso(at).replace(/^\d{4}/, (y) => String(Number(y) + 1));
+    let through = false;
+    const s = seq(routes.renew, refused(409, 'DOMAIN_OPERATION_IN_PROGRESS'));
+    const before = ada({ expires_at: iso(at) });
+    const { r, name, gone } = await pressed([
+      reply(routes.domain, () => ok(through ? ada({ expires_at: later }) : s.bodies.length ? { ...before, renewal: { ...before.renewal, renewing: true } } : before)),
+      s.rule,
+    ]);
+    await gone();
+    await waitFor(() => expect(r.router.state.location.href).not.toContain('renewal=now'), { timeout: 20000 });
+    through = true;
+    await invalidate(['domain']);
+    await new Promise((res) => setTimeout(res, 300));
+    expect(screen.queryByRole('dialog', { name })).toBeNull();
+    expect(s.bodies).toHaveLength(1);
+  }, 60_000);
+
+  // Two years further, one asked for: not this renewal, so the date is said and the next press is a new one.
   it('409 DOMAIN_EXPIRY_CHANGED names the current expiry: the next press is sent against it', async () => {
-    const moved = iso(Date.now() + 430 * DAY);
+    const moved = iso(Date.now() + 795 * DAY);
     const s = seq(routes.renew, refused(409, 'DOMAIN_EXPIRY_CHANGED', { expires_at: moved }), refused(409, 'CHARGE_EXCEEDS_MAX'));
     await renderPage(page, { path: '/domains/ada.dev?renewal=now', rules: [s.rule] });
     const dialog = await screen.findByRole('dialog', { name: say('renew.title', { name: 'ada.dev' }) }, { timeout: 20000 });
@@ -245,7 +286,13 @@ describe('renewal terms fit the account and the grace period', () => {
     expect(renewYears('2035-06-09T00:00:00Z', { minYears: 1, maxYears: 10 }, false, now, 3)).toEqual({ min: 1, max: 1 });
   });
   it('an active row past its expiry (before the hourly run marks it) renews for 1 year only', async () => {
-    await renderPage(page, { path: '/domains/ada.dev?renewal=now', rules: [reply(routes.domain, () => ok(ada({ expires_at: iso(Date.now() - DAY) })))] });
+    const expired = iso(Date.now() - DAY);
+    // The price of that same row, as the API answers it: in grace once the expiry passed, whatever the status; 1 year only.
+    const quote = reply(routes.quote, (req: FixtureRequest) => (Number(req.query.years ?? 1) !== 1 ? refused(400, 'DOMAIN_RENEW_TOO_LONG', { max_years: 1 }) : ok({
+      name: 'ada.dev', action: 'renew', years: 1, total_cents: 1699, renewal_charge_cents: 1699, currency: 'USD', base_expires_at: expired,
+      new_expires_at: iso(Date.now() + 364 * DAY), grace: true, https_only: true, first_year_discount: null, wallet_coverage: 'covers_term',
+    })));
+    await renderPage(page, { path: '/domains/ada.dev?renewal=now', rules: [reply(routes.domain, () => ok(ada({ expires_at: expired }))), quote] });
     const dialog = await screen.findByRole('dialog', { name: say('renew.title', { name: 'ada.dev' }) }, { timeout: 20000 });
     expect(await within(dialog).findByText(say('quote.years_one', { count: 1 }), undefined, { timeout: 20000 })).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: /Term/ })).toBeNull();
@@ -369,9 +416,9 @@ describe('the order screen', () => {
   it('an order that finishes while open shows the fresh expiry of its own row', async () => {
     const { dialog } = await openCheckout([], 'wait-for-it.com');
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, /^Buy \S+ for \$18\.99$/));
     await screen.findByText(say('order.band.registering', { name: 'wait-for-it.com' }), undefined, { timeout: 20000 });
     expect(await screen.findByText(/^wait-for-it\.com is yours until /, undefined, { timeout: 20000 })).toBeTruthy();
   }, 40000);
@@ -403,9 +450,9 @@ describe('a held send shows its own figures', () => {
     const s = seq(routes.register, answers.pending5xx(502));
     const { dialog } = await openCheckout([quote, s.rule]);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
-    await user.click(lastButton(dialog, 'Buy for $29.99'));
+    await user.click(lastButton(dialog, /^Buy \S+ for \$29\.99$/));
     await within(dialog).findByText(strings['held.buy']);
     total = 1999;
     await invalidate(['quote']);
@@ -429,10 +476,10 @@ describe('a price refusal reads the quote once', () => {
     const s = seq(routes.register, refused(409, 'CHARGE_EXCEEDS_MAX'));
     const { dialog } = await openCheckout([quote, s.rule]);
     const user = userEvent.setup();
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
     const before = quotes;
-    await user.click(lastButton(dialog, 'Buy for $18.99'));
+    await user.click(lastButton(dialog, /^Buy \S+ for \$18\.99$/));
     await within(dialog).findByText(strings['refusal.CHARGE_EXCEEDS_MAX']);
     await new Promise((res) => setTimeout(res, 1500));
     expect(quotes - before).toBe(1);
@@ -442,7 +489,7 @@ describe('a price refusal reads the quote once', () => {
 describe('the checkout says the later prices', () => {
   it('an ending that renews every 2 years: the 2-year renewal, renewing after expiry and restoring', async () => {
     const { dialog } = await openCheckout([], 'new-lab.ai');
-    await within(dialog).findByText(strings['quote.dueNow'], undefined, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     expect(within(dialog).getByText(say('quote.renewsEvery_other', { count: 2 }))).toBeTruthy();
     // Due now (2 years) and one renewal (every 2 years) are the same total here.
     expect(within(dialog).getAllByText('$139.98')).toHaveLength(2);

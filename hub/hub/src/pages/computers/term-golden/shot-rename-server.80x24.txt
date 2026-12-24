@@ -1,24 +1,24 @@
  Bright Lynx                                                          [× Close]
  Denver · Shared hardware
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ THIS SE┌──────────────────────────────────────────────────────────┐       │█
- │ Room fo│ Rename server                                      Esc × │       │█
- └────────│ ──────────────────────────────────────────────────────── │───────┘█
-          │ Use up to 48 characters. Changing the name leaves        │        █
- ── About │ addresses and connections unchanged.                     │────────█
+ This server                                                                  █
+ Room for ┌──────────────────────────────────────────────────────────┐        █
+          │ Rename server                                      Esc × │        █
+ ── Comput│ ──────────────────────────────────────────────────────── │────────█
+ █████████│ Use up to 48 characters. Changing the name leaves        │░ 1 of 8█
+ █ design │ addresses and connections unchanged.                     │        █
+          │                                                          │        █
+ ── About │ Current name  Bright Lynx                                │────────█
  [Rename] │                                                          │        █
- Technical│ Current name                                 Bright Lynx │c ⧉ copy█
- ─────────│ ──────────────────────────────────────────────────────── │────────
- Server ID│                                                          │2…abbc ⧉
- ─────────│ Display name                                             │────────
- Plan     │ ┃ Denver Lab                                             │    Paid
- ─────────│ Choose a unique name for this account with at least one  │────────
- Place    │ letter or number.                                        │S Denver
- ─────────│                                                          │────────
- Kind     │                                    [Cancel]   Save name  │hardware
- ─────────└──────────────────────────────────────────────────────────┘────────
- Allowed to run VMs                                                         No
- ─────────────────────────────────────────────────────────────────────────────
-
+ Technical│ Display name                                             │c [copy]█
+ Server ID│ ┃ Denver Lab                                             │        ▀
+ Plan     │ Choose a unique name for this account with at least one  │
+ Place    │ letter or number.                                        │
+ Kind     │                                                          │
+ Allowed t│                                    [Cancel]   Save name  │
+          └──────────────────────────────────────────────────────────┘
  ── Plan limits ──────────────────────────────────────────────────────────────
+ What the Large plan gives this server.
+ vCPU    6
+ Memory  16 GB
+ Disk    80 GB

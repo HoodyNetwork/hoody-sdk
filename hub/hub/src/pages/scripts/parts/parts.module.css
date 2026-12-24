@@ -60,6 +60,18 @@
   color: var(--hx-danger);
 }
 
+/* Calls, 24 h in the table (its cell wraps): the count, and the failed ones on a line under it. Elsewhere both stay on
+   one line with the dot between them. */
+[data-cell-wraps] .calls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+[data-cell-wraps] .callsDot {
+  display: none;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));

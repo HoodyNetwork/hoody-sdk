@@ -13,12 +13,14 @@
 // Not here: `anchor` (a DOM element ref: the terminal places against the trigger), `phone="sheet"` (see the narrow
 // rule), className.
 import { focusInk } from '../../term/prim/FocusInk';
-import { cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import type { BoxRenderable } from '@term/kit';
 import type * as Web from './Popover';
 import { useStrings } from '../strings';
 import strings from './strings.en.json';
 import { Box, Pressable, Scroll, Text } from '../../term/prim';
 import { Layer, useAnchor, useFocusWithin, useLayer } from '../../term/prim/Overlay';
+import { PopFooterSlot } from './popFooterSlot';
 import { sideOf, withPress } from './trigger';
 
 export type { PopoverProps, PopoverWidth, SheetProps, TooltipProps } from './Popover';
@@ -33,7 +35,17 @@ const WIDTH: Readonly<Record<Web.PopoverWidth, number>> = { sm: 35, md: 40, lg: 
  *  so the last item of a long list stays reachable by keyboard in a short terminal. */
 function PopBody({ children }: { children: ReactNode }) {
   const room = useLayer()?.room;
-  return <Scroll followFocus {...(room !== undefined ? { maxHeight: room } : {})}>{children}</Scroll>;
+  // The box a PopoverFooter draws into, whether one does, and the rows it takes from the scroll's room.
+  const [box, setBox] = useState<BoxRenderable | null>(null);
+  const [pinned, setPinned] = useState(false);
+  const [footRows, setFootRows] = useState(0);
+  const slot = useMemo(() => ({ box, setPinned }), [box]);
+  return (
+    <PopFooterSlot.Provider value={slot}>
+      <Scroll followFocus {...(room !== undefined ? { maxHeight: Math.max(1, room - (pinned ? footRows : 0)) } : {})}>{children}</Scroll>
+      <Box dir="column" shrink={0} hidden={!pinned} border={['top']} borderColour="line" boxRef={setBox} onSize={(_w: number, h: number) => setFootRows(h)} />
+    </PopFooterSlot.Provider>
+  );
 }
 
 /** Terminal Popover — anchor temporary content to an interactive trigger. */

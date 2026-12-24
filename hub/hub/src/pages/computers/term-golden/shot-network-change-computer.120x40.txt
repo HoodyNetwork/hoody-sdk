@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Use another exit                                                                     [× Close]
 ▌Computers             │ Everything sent through atlas's proxy then leaves from that exit: for
  Files                 │ scraping, checking a site from another region, or one fixed IP.
@@ -16,7 +16,7 @@ On atlas ▾             │     different IP.
  Logs                  │     are refused.
  Tunnels               │     Set access rules on atlas's proxy first. Its address is the only key to it, so without
  Notes                 │     rules anyone who has the address can send traffic through your exit. If the proxy you
- AI                    │     enter cannot be reached, atlas refuses requests (502) rather than sending them from its
+ AI    Waiting for you │     enter cannot be reached, atlas refuses requests (502) rather than sending them from its
  VMs                   │     own address.
                        │ ( ) Your own proxy
                        │     A SOCKS5 or HTTP(S) proxy you have, so sites see the IP you chose.

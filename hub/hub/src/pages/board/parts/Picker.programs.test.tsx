@@ -49,8 +49,8 @@ describe('Add a program: each computer row shows its Hoody programs', () => {
       // Text only: no shortcut inside the tile (the whole tile is one target), no native tooltip.
       expect(el.children).toHaveLength(0);
       expect(r.querySelector('[data-program], [title]')).toBeNull();
-      // The tile's name: the computer, its state, then the kit line (its note).
-      expect(r).toHaveAccessibleName(name + ', ' + S['state.' + (name === 'cedar' ? 'stopped' : 'running')] + ', ' + line);
+      // The tile's name: the computer, its state, where it runs (a server with no display name reads "Server"), then the kit line (its note).
+      expect(r).toHaveAccessibleName(name + ', ' + S['state.' + (name === 'cedar' ? 'stopped' : 'running')] + ', Server, ' + line);
     }
   });
 

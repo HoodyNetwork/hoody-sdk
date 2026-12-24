@@ -40,7 +40,7 @@
   "read.access": "The Hub isn’t allowed to read this. Ask the owner for access.",
   "read.group.access_one": "{{count}} computer doesn’t let the Hub read it.",
   "read.group.access_other": "{{count}} computers don’t let the Hub read them.",
-  "read.permission": "This shared link lacks permission. Ask the owner for access.",
+  "read.permission": "This sign-in's access key doesn't allow this. Ask whoever gave you the key for access. If the key is yours, sign in to your account instead.",
   "read.group.permission_one": "{{count}} computer needs a different permission.",
   "read.group.permission_other": "{{count}} computers need a different permission.",
   "read.paused": "The Hoody service is paused.",

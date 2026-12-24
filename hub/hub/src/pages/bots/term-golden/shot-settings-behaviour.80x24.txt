@@ -4,21 +4,21 @@
                                                                               █
    Settings sections                                             Behaviour ▾  █
                                                                               █
- │                                                                            █
- │                                                                            █
- │ The Bot itself                                                             █
- │ Model                                                                      █
- │▌Behaviour                                                                  █
- │ Voice                                                                      █
- │                                                                            ▀
- │
- │ The helpers it starts
- │ Helpers
- │ Guardrails and limits
- │
- │
- │ Advanced
-
-   ── Behaviour ────────────────────────────────────────────────────────────
-   Give this Bot a role and decide when it should ask for permission.
+                                                                              █
+   ── Behaviour ────────────────────────────────────────────────────────────  █
+   Give this Bot a role and decide when it should ask for permission.         █
+   ── Permissions and notifications ────────────────────────────────────────  █
+                                                                              █
+   Allow everything                                                 [□ off]   █
+   Tasks ask before their file tools change files and before some             █
+   dangerous commands, unless your rules allow it. Other commands             █
+   run without asking. Deny rules still win; questions and the                █
+   Bot’s own check-ins still wait for you.                                    █
+                                                                              █
    ── Name and instructions ────────────────────────────────────────────────
+
+   Name                            │ Chief
+   How this Bot appears in the
+   Hub.
+
+   Role

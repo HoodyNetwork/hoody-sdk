@@ -1,4 +1,5 @@
 // Pure rules of the handoff (Handoff.tsx / Handoff.term.tsx): where a Hub route lives on the web.
+import { decoded, secretName } from '../controls/Link.pure';
 
 /** The server page the web Hub is served at; its routes live after the '#' (app/pageRouter.tsx). */
 export const HUB_WEB_PATH = '/auth/home';
@@ -50,11 +51,38 @@ export function hasRepeatedKey(search: string): boolean {
   return false;
 }
 
-/** An address as it is DRAWN (text and accessible name): every run of 24 or more hex digits shortened to its first and
- *  last 4 (maskId's form; CONTRIBUTING.md "Secrets and ids": never show a full 24-hex id). Open, copy, the OSC 8
- *  link and the QR code take the whole verified address; only what a person reads is masked. */
+/** Every `name=value` of a query or a fragment whose name is a credential's (kit/controls secretName: token, key, code,
+ *  sig, password and the like), or whose value holds such a pair itself (an address inside it, percent-encoded or not),
+ *  with '…' in place of the value. An empty value has nothing to hide, and neither has a provider's sign-in page address
+ *  (…/authorize?code=true&code_challenge=…): the challenge is made to be public, and a yes or no is no credential. That
+ *  address must stay whole, or a terminal that can neither open nor copy it leaves the person nothing to sign in with. */
+const PUBLIC_NAME = /^code_challenge(_method)?$/i;
+const PUBLIC_VALUE = /^(true|false)$/i;
+const credential = (name: string, value: string): boolean => secretName(name) && !PUBLIC_NAME.test(name) && !PUBLIC_VALUE.test(value);
+const maskPairs = (text: string): string =>
+  text.replace(/([?&#;])([^?&#;=]*)=([^&]*)/g, (all: string, sep: string, name: string, value: string) =>
+    value !== '' && (credential(decoded(name), value) || holdsSignIn(value)) ? `${sep}${name}=…` : all);
+function holdsSignIn(value: string): boolean {
+  const inner = `&${decoded(value)}`;
+  return maskPairs(inner) !== inner;
+}
+
+/** An address with its sign-in values hidden, for drawing only: `?token=abc&page=2` is `?token=…&page=2`. The names and
+ *  everything else stay, so the person still sees which address it is. */
+export function maskSignIn(url: string): string {
+  const cut = url.search(/[?#]/);
+  if (cut < 0) return url;
+  const hash = url.indexOf('#');
+  const end = hash < 0 ? url.length : hash;
+  return url.slice(0, cut) + maskPairs(url.slice(cut, end)) + maskPairs(url.slice(end));
+}
+
+/** An address as it is DRAWN (text and accessible name): its sign-in values hidden (maskSignIn), and every run of 24 or
+ *  more hex digits shortened to its first and last 4 (maskId's form; CONTRIBUTING.md "Secrets and ids": never show a full
+ *  24-hex id). Open, copy, the OSC 8 link and the QR code take the whole verified address; only what a person reads is
+ *  masked. */
 export function shownAddress(url: string): string {
-  return url.replace(/[0-9a-f]{24,}/gi, (m) => `${m.slice(0, 4)}…${m.slice(-4)}`);
+  return maskSignIn(url).replace(/[0-9a-f]{24,}/gi, (m) => `${m.slice(0, 4)}…${m.slice(-4)}`);
 }
 
 /** A path a hand-off may carry: '/', then segments of letters, digits, '_' and '-' (a page route). */

@@ -13,7 +13,7 @@
 //   - Display quality presets and the files page-parts writer live here so they are tested alone.
 import { checkOption, type EmbedErrorCode, type EmbedValue } from '../embed/build';
 import type { CatParam, CatView, Catalog, Scalar, TileProgram } from '../embed/catalog';
-import { OPTION_VALUE_MAX, cleanParams, tileView } from '../embed/options';
+import { OPTION_VALUE_MAX, cleanParams, lostIds, tileView } from '../embed/options';
 import { PANELS, rowIds, startView, type OpensField, type Params, type Row, type Section } from './model';
 import { hubLocale } from '@kit/pure';
 
@@ -97,7 +97,7 @@ export function withView(cat: Catalog, program: TileProgram, d: Draft, view: str
 export function staleIds(cat: Catalog, program: TileProgram, view: string | undefined, params: unknown): string[] {
   if (!params || typeof params !== 'object' || Array.isArray(params)) return [];
   const kept = cleanParams(cat, program, viewName(cat, program, view), params);
-  return Object.keys(params).filter((id) => !own(kept, id));
+  return lostIds(program, params, kept);
 }
 
 /** Sets (value defined) or unsets one option. */

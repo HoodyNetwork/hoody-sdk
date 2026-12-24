@@ -31,5 +31,6 @@
   "cards.recipeBody": "A script checks a page every hour and tells you when it changes.",
   "cards.open": "Open",
   "cards.docs": "Docs",
-  "cards.try": "Try it"
+  "cards.try": "Try it",
+  "rows.label": "Places to go"
 }

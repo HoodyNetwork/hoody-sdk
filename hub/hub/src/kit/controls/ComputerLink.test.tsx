@@ -1,7 +1,7 @@
 // ComputerLink: a computer's name goes to that computer's page, by its handle; plain text where there is nowhere to go.
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { computerHandle, computerHref } from '@core';
+import { computerHref, computerSel } from '@core';
 import { PagesProvider } from '../../shell/pageLinks';
 import { ComputerLink } from './ComputerLink';
 
@@ -13,10 +13,10 @@ describe('ComputerLink', () => {
     served(<ComputerLink name="daring-mint-walrus" handle="daring-mint-walrus.4b5c" />);
     expect(screen.getByRole('link', { name: 'daring-mint-walrus' })).toHaveAttribute('href', '/computers?sel=daring-mint-walrus.4b5c');
   });
-  it('made from the id and name, the handle is the same one core makes, and the id is never shown', () => {
+  it('made from the id and name, the link names that one computer as core does, and the id is never shown', () => {
     const { container } = served(<ComputerLink id={ID} name="atlas" />);
     const a = screen.getByRole('link', { name: 'atlas' });
-    expect(a).toHaveAttribute('href', computerHref(computerHandle({ id: ID, name: 'atlas' })));
+    expect(a).toHaveAttribute('href', computerHref(computerSel({ id: ID, name: 'atlas' })));
     expect(container.innerHTML).not.toContain(ID);
   });
   it('a handle with characters a URL needs is encoded', () => {

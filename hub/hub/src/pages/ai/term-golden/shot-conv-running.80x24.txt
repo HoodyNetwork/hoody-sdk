@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  AI                          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  [Back to chats] Fix the failing checkout tests       ● Needs you [⋯] [Details]
  atlas · Personal  /home/ada/projects/shop
- [Hoody Free]
+ [Hoody Free ▂▄___]
 ────────────────────────────────────────────────────────────────────────────────
 
  ✦ Agent on atlas
  ▸ 1 step ◌ Running
                                                                                ▄
  ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐ █
- │  Allow this action?  Run a command (Can change files)                     │ █
+ │  Allow this action on atlas?  Run a command (Can change files)            │ █
  │                                                                           │ █
- │ Shell ⧉ copy                                                              │ █
- │  npm install chart.js                                                     │ ▀
+ │ Shell [copy]                                                              │ ▀
+ │  npm install chart.js                                                     │
  │ Allow once and Deny apply to this call only.                              │
- Waiting for your answer                                               [■ Stop]
+ Waiting for your answer                                                 [Stop]
  Your agent reads this after you answer the waiting approval. To decline it,
  use Deny.
  ┌────────────────────────────────────────────────────────────────────────────┐
  │ Then add a disk chart too.                                                 │
  └────────────────────────────────────────────────────────────────────────────┘
- [+]  [/ Commands]  [Ask when needed]                             [Send ↵]  [▾]
- Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+ [+]  [/ Commands]  [Ask when needed] [Review off]                [Send ↵]  [▾]
+ Enter send · Alt+Enter or Ctrl+J new line · @ files · PgUp scroll
  Typing · Esc leaves the field · Ctrl+K commands

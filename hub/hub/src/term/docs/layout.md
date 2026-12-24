@@ -107,7 +107,7 @@ The constants are in `src/kit/layouts/termBreaks.ts`. They are columns of the bo
 | Constant | Value | Meaning |
 |---|---|---|
 | `NARROW_COLS` | 75 | Below this the web is "phone": breadcrumbs fold to "‹ Parent". 80x24 is not a phone. |
-| `SHORT_ROWS` | 30 | Below this many rows a layout drops blank spacer rows. |
+| `SHORT_ROWS` | 30 | Below this many rows a layout drops blank spacer rows, and a `ListDetailPage` whose detail is the only pane drops the page's view strip (Esc brings it back). |
 | `BOTH_PANES_COLS` | 96 | A list and its detail sit side by side from here. |
 | `LIST_MIN_COLS` | 35 | The list's least width beside a detail. |
 | `DETAIL_MIN_COLS` | 60 | The detail's least width. |
@@ -163,6 +163,19 @@ reports "row 0 is not the top bar" for a shot that opens one (for example `sched
 - `border` draws a one-cell frame. `border={['left']}` draws one side.
 - A frame costs two columns and two rows. On an 80-column screen prefer a left rule or a blank row to a full frame.
 - Layers draw their own frame. Do not wrap a layer's content in another border.
+
+## An opened item
+
+An opened item (a computer, a server, a project, a domain) starts with what the person came for, in this order:
+
+1. Its header: name, state, main action.
+2. What it opens or does, in one or two lines. An address's own actions (copy, QR code, Board) are in its `⋯` menu.
+3. Its facts: labels in one column, values in the next, no frame and no line under each fact (`FeaturePlate`, `Facts`).
+   Sentences follow the facts. A state the header already says is not said again; one that says more stays.
+4. The ways to everything else.
+
+The web keeps its own order. A page that differs branches on `hostEnv().browserPage` or has a `.term.tsx` sibling
+(`src/pages/computers/parts/Overview.tsx`, `OpenOn.term.tsx`).
 
 ## Checklist for a layout
 

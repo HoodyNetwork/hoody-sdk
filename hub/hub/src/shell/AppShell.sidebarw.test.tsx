@@ -65,8 +65,9 @@ async function shell(width: number) {
 
 const edge = () => screen.getByRole('separator', { name: strings['nav.resize'] });
 const isRail = () => !!screen.queryByRole('button', { name: strings['nav.expand'] });
-/** The width the shell's grid draws the expanded sidebar at (its --sidebar-w, set on the shell element). */
-const drawn = () => (edge().closest('nav')!.parentElement as HTMLElement).style.getPropertyValue('--sidebar-w');
+/** The width the shell's grid draws the expanded sidebar at (its --sidebar-w, set on the shell element):
+ *  the shell element by its mark, wherever a shell document puts the side region, not by the nav's parent. */
+const drawn = () => (edge().closest('[data-hub-shell]') as HTMLElement).style.getPropertyValue('--sidebar-w');
 const key = (k: string) => fireEvent.keyDown(edge(), { key: k });
 /** A drag through every point of `path` (the first is where it starts), as a pointer sends its moves. */
 const drag = (...path: number[]) => {

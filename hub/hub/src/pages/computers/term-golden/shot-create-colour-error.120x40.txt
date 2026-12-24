@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │                                                                                              █
@@ -9,30 +9,30 @@
  Demo                  │                                                                                              █
  Vault                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-On atlas ▾             │ Name                            │ plucky-ruby-cobra   [Suggest another name]                 █
- Programs              │ Leave this blank to use the                                                                  █
- Schedules             │ suggested name.                                                                              █
+On atlas ▾             │ Name                                     │ plucky-ruby-cobra   [Suggest another name]        █
+ Programs              │ Leave this blank to use the suggested                                                        █
+ Schedules             │ name.                                                                                        █
  Scripts               │                                                                                              █
- Logs                  │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
- Tunnels               │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
- Notes                 │                                 ( ) ██ Sunflower                                             █
- AI                    │                                 Hex code                                                     █
- VMs                   │                                 ┃ #xyz                                                       █
-                       │                                 ✗ Use a hex colour such as                                   █
-                       │                                   #4ECDC4.                                                   █
+ Logs                  │ Colour                                   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue     █
+ Tunnels               │                                          ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum              █
+ Notes                 │                                          ( ) ██ Mint  ( ) ██ Sunflower                       █
+ AI    Waiting for you │                                          Hex code                                            █
+ VMs                   │                                          ┃ #xyz                                              █
+                       │                                          ✗ Use a hex colour such as                          █
+                       │                                            #4ECDC4.                                          █
                        │                                                                                              █
-                       │ Where it runs                   ▌(•) SG Singapore · 16 dedicated cores · 64 GB RAM · 1 TB di…█
-                       │ Your computers on this server        Swift Otter                                             █
-                       │ share its cores, memory and      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk           █
-Account                │ disk.                                Bright Lynx                                             █
- Plans & Billing       │                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk            █
- Referrals             │                                      Vivid Hawk                                              █
- Keys and tokens       │                                 [+ Get a new server]                                         █
+                       │ Where it runs                            ▌(•) SG Singapore · 16 dedicated cores · 64 GB RAM… █
+                       │ Your computers on this server share its       Swift Otter                                    █
+                       │ cores, memory and disk.                   ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk  █
+Account                │                                               Bright Lynx                                    █
+ Plans & Billing       │                                           ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk   █
+ Referrals             │                                               Vivid Hawk                                     █
+ Keys and tokens       │                                          [+ Get a new server]                                █
  API                   │                                                                                              █
- Notifications      26 │ Project and realm               │ █ Home base ▾                                              █
- Account               │ Project access rules apply.     [+ New project in this realm]                                █
-                       │                                 Realm  █   Personal                                          █
- + Rent servers        │                                        Added automatically                                   █
+ Notifications      26 │ Project and realm                        │ █ Home base ▾                                     █
+ Account               │ Its people and rules apply.              [+ New project in this realm]                       █
+                       │                                          Realm  █   Personal                                 █
+ + Rent servers        │                                                 Added automatically                          █
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────

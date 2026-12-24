@@ -15,7 +15,9 @@ function pwCache(name: string): string {
 
 export default defineConfig({
   testDir: path.join(__dirname, 'src'),
-  testMatch: ['pages/*/*.spec.ts', 'kit/**/*.spec.ts', 'shell/**/*.spec.ts', 'standalone/**/*.spec.ts', 'operator/*.spec.ts'],
+  testMatch: [
+    'pages/*/*.spec.ts', 'kit/**/*.spec.ts', 'shell/**/*.spec.ts', 'standalone/**/*.spec.ts',
+  ],
   outputDir: process.env.HUB_PW_OUT ?? pwCache('hub-playwright'),
   fullyParallel: true,
   workers: 2,

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  New script
  ▌1 What it does   2 Where it answers   3 Write it   4 Check it
   5 Make it live
@@ -10,13 +10,13 @@
  How to start                                                                 █
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
  │                       │ │                       │ │                       │█
- │   Start from an idea  │ │   Write the code      │ │  ✦  Describe it       │█
- │  Ready-made scripts   │ │  myself               │ │  The agent on atlas   │
- │  you set up in a      │ │  For when you         │ │  hasn't said which    │
- │  minute.              │ │  already know the     │ │  account it uses      │
- │                       │ │  code.                │ │  yet.                 │
- └───────────────────────┘ │                       │ │                       │
-                           └───────────────────────┘ └───────────────────────┘
+ │  ( ) Start from an    │ │  (•) Write the code   │ │  ( ) Describe it      │█
+ │      idea             │ │      myself           │ │  The agent on atlas   │▀
+ │  Ready-made scripts   │ │  For when you         │ │  hasn't said which    │
+ │  you set up in a      │ │  already know the     │ │  account it uses      │
+ │  minute.              │ │  code.                │ │  yet.                 │
+ │                       │ │                       │ │                       │
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘
 
  ──────────────────────────────────────────────────────────────────────────────
  Next: where it answers.

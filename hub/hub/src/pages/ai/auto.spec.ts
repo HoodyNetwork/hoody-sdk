@@ -181,13 +181,12 @@ test('a loop names its chat and links to that conversation on its computer', asy
   await expect(chat).toHaveAttribute('href', /#\/ai\/c\/sess_ci\?computer=[^&]+&realm=global/);
 });
 
-// The loops error view carries the FAQ link inside the kit ErrorState (its secondary), and it opens the answer.
+// A failed loops read is the kit's computer notice (ComputerReads) in the list's place, with the FAQ link in the page's head, and it opens the answer.
 test('a loops list that cannot be read keeps its FAQ link, which opens the loops, TODOs and workflows answer', async ({ page }) => {
   await gotoHub(page, links.loops, { state: 'loopsFailed' });
-  // The error view is the kit ErrorState (role alert); the link must be inside it, not anywhere on the page.
-  const errorView = page.getByRole('alert').filter({ hasText: loopStrings['error.title'] });
-  await expect(errorView).toBeVisible({ timeout: 20_000 });
-  const more = errorView.getByRole('link', { name: loopStrings.more });
+  const notice = page.locator('[data-computer-reads]').filter({ hasText: loopStrings['error.title'] });
+  await expect(notice).toBeVisible({ timeout: 20_000 });
+  const more = page.getByRole('link', { name: loopStrings.more });
   await expect(more).toBeVisible();
   await more.click();
   await expect(page.getByText(aiStrings['faq.autoKinds.a'])).toBeVisible();

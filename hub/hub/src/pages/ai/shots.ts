@@ -25,7 +25,9 @@ const ADD_MENU: readonly ActStep[] = [{ click: 'role=button[name="Add files"]' }
 const REVIEW = ['1350-light', '1350-dark', '390-dark'] as const;
 const LOOP_BAR = 'role=group[name="Actions for this loop"]';
 // Open the Skill Hub and search it for "change" (the fixture hub's changelog skill).
+// Waits for the button first: the terminal gate's settle can end before the Skills view is drawn, and a click never waits.
 const HUB_SEARCH: readonly ActStep[] = [
+  { waitFor: 'role=button[name="Skill Hub"]' },
   { click: 'role=button[name="Skill Hub"]' }, { fill: 'role=searchbox[name="Search the Skill Hub"]', text: 'change' },
   { click: 'role=dialog >> role=button[name="Search"]' }, { waitFor: 'role=dialog >> role=table' },
 ];

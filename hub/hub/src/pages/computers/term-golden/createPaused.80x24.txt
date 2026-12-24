@@ -11,14 +11,14 @@
  Name                            ┃ plucky-ruby-cobra   [Suggest another name] █
  Leave this blank to use the                                                  █
  suggested name.                                                              █
-
+                                                                              ▀
  Colour                          ( ) ██ Coral  ( ) ██ Turquoise
                                  ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream
                                  ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
                                  Hex code
                                  │ #F7DC6F                      ████
 
- Where it runs                    (  SG Singapore · 16 vCPU · 64 GB RAM · 1 T…
- Computers on a server share     )
+ Where it runs                    ( ) SG Singapore · 16 vCPU · 64 GB RAM · 1…
+ Computers on a server share          Swift Otter · Paused
  ──────────────────────────────────────────────────────────────────────────────
  Server space needed                                    [Cancel]  Get computer

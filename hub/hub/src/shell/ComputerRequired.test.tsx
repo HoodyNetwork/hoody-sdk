@@ -1,7 +1,7 @@
 // ComputerRequired: the one "no computer / stopped / couldn't load" page state. It keeps the
 // page's own header, and its way out (Open Computers) goes through the page links, so a hidden
 // Computers page shows no button, never a dead route (there is no other Hub to send it to).
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -22,6 +22,8 @@ vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), useSetupStat
 
 const page = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const inHub = (pages: PageManifest[], ui: ReactNode) => render(<PagesProvider pages={pages}>{ui}</PagesProvider>);
+/** The top bar lists these computers, the first one picked. */
+const listed = (ids: readonly string[], ui: ReactNode) => <ShellDataProvider value={{ realms: [], realmId: 'all', computers: ids.map((id) => ({ id, name: id })), computerId: ids[0] }}>{ui}</ShellDataProvider>;
 
 describe('ComputerRequired', () => {
   it('none: the page header, then "No computer selected" with the page\'s words and no action', () => {
@@ -53,6 +55,14 @@ describe('ComputerRequired', () => {
     expect(screen.getByText('Start it from Computers, then come back here.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open Computers' }));
     expect(go).toHaveBeenCalledWith('/computers');
+  });
+
+  it('starting: only that state carries the slow sign of something that ends by itself', () => {
+    for (const lifecycle of ['starting', 'stopped', 'paused', 'failed', 'attention', 'gone', 'expired', 'reinstalled'] as const) {
+      const { container, unmount } = inHub([page('computers')], <ComputerRequired state="stopped" lifecycle={lifecycle} name="box-1" header={{ title: 'Apps' }} />);
+      expect(container.querySelectorAll('[class*="waiting"]'), lifecycle).toHaveLength(lifecycle === 'starting' ? 1 : 0);
+      unmount();
+    }
   });
 
   it('stopped with Computers hidden: no Open Computers button (no dead route, no other Hub)', () => {
@@ -88,6 +98,64 @@ describe('ComputerRequired', () => {
     expect(screen.getByText('box-1 is not running.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start box-1' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open Computers' })).toBeNull();
+  });
+
+  it.each([
+    ['paused', strings['cr.paused.title'], strings['cr.paused.body']],
+    ['starting', strings['cr.starting.title'], strings['cr.starting.body']],
+    ['failed', strings['cr.failed.title'], strings['cr.attention.body']],
+    ['attention', strings['cr.attention.title'], strings['cr.attention.body']],
+    ['gone', strings['cr.gone.title'], strings['cr.gone.body']],
+    ['expired', strings['cr.expired.title'], strings['cr.expired.body']],
+    ['reinstalled', strings['cr.reinstalled.title'], strings['cr.reinstalled.body']],
+  ] as const)('a %s computer is said to be that, in place of the page\'s stopped words, and keeps the page\'s way out', (lifecycle, title, body) => {
+    inHub([page('computers')], listed(['c1', 'c2'], <ComputerRequired state="stopped" lifecycle={lifecycle} name="box-1" header={{ title: 'Programs' }} title="This computer is stopped" body="Start box-1 to see its programs." />));
+    expect(screen.getByText(title.replace('{{name}}', 'box-1'))).toBeInTheDocument();
+    expect(screen.getByText(body)).toBeInTheDocument();
+    expect(screen.queryByText('This computer is stopped')).toBeNull();
+    expect(screen.queryByText('Start box-1 to see its programs.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open Computers' })).toBeInTheDocument();
+  });
+
+  // The shell follows the starts it can see (ShellData.startsWatched). One it does not (past the first page of a long list,
+  // or after an hour) never opens by itself, so the page asks to come back, as before.
+  it.each([
+    ['the computer shown, followed', ['c1'], undefined, true],
+    ['the computer shown, not followed', ['c2'], undefined, false],
+    ['another computer (a file pane\'s), followed', ['c9'], 'c9', true],
+    ['another computer, not followed', ['c1'], 'c9', false],
+  ] as const)('a starting computer: "opens by itself" only where it does: %s', (_, watched, computerId, itself) => {
+    inHub([page('computers')], (
+      <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [{ id: 'c1', name: 'c1' }, { id: 'c2', name: 'c2' }], computerId: 'c1', startsWatched: new Set(watched) }}>
+        <ComputerRequired inline state="stopped" lifecycle="starting" name="box-1" computerId={computerId} action={null} />
+      </ShellDataProvider>
+    ));
+    expect(screen.queryByText(strings['cr.starting.bodyOpens']) !== null).toBe(itself);
+    expect(screen.queryByText(strings['cr.starting.body']) !== null).toBe(!itself);
+  });
+
+  it('a stopped one keeps the page\'s own words; with no way out, the words do not name Computers', () => {
+    inHub([page('computers')], <ComputerRequired state="stopped" lifecycle="stopped" name="box-1" header={{ title: 'Programs' }} body="Start box-1 to see its programs." />);
+    expect(screen.getByText('box-1 is stopped')).toBeInTheDocument();
+    expect(screen.getByText('Start box-1 to see its programs.')).toBeInTheDocument();
+    document.body.innerHTML = '';
+    inHub([page('computers')], <ComputerRequired state="stopped" lifecycle="failed" name="box-1" header={{ title: 'Programs' }} action={null} />);
+    expect(screen.getByText(strings['cr.attention.bodyNoLink'])).toBeInTheDocument();
+  });
+
+  // On the computer's own page or pane the top bar does not pick the computer, and with no other computer there is nothing
+  // to pick: the words never send the person there.
+  it.each([['gone', strings['cr.gone.title'], null], ['expired', strings['cr.expired.title'], strings['cr.expired.bodyOwn']], ['reinstalled', strings['cr.reinstalled.title'], strings['cr.reinstalled.bodyOwn']]] as const)('a %s computer on its own page, or the only one, is not sent to the top bar', (lifecycle, title, body) => {
+    const says = () => {
+      expect(screen.getByText(title.replace('{{name}}', 'box-1'))).toBeInTheDocument();
+      if (body) expect(screen.getByText(body)).toBeInTheDocument();
+      expect(screen.queryByText(/top bar/)).toBeNull();
+    };
+    inHub([page('computers')], listed(['c1', 'c2'], <ComputerRequired inline state="stopped" lifecycle={lifecycle} name="box-1" action={null} />));
+    says();
+    cleanup();
+    inHub([page('computers')], listed(['c1'], <ComputerRequired state="stopped" lifecycle={lifecycle} name="box-1" header={{ title: 'Programs' }} />));
+    says();
   });
 
   it('body={null} shows no body in every state', () => {

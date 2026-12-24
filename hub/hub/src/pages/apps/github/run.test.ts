@@ -8,7 +8,7 @@ import type { AgentIO } from '@ask/io';
 import { heldAttempts } from '@core';
 import { BY, heldHandle } from './held';
 import { promptFor, type Repo } from '../github';
-import { DEFAULT_MODEL, GitHubRun, READ_MS, REOPEN_MS, WAKE_MS } from './run';
+import { DEFAULT_MODEL, GitHubRun, READ_MS, REOPEN_MS, WAKE_MS, type RunInput } from './run';
 import { ACCT, bindCoreEnv, COMPUTER, INC, SID, flush, holds, manual, scripted } from './testing';
 import * as coreEnv from '@core/test/env';
 import { resetAttempts } from '@core/attempts';
@@ -28,7 +28,7 @@ bindCoreEnv({ UID: coreEnv.UID, boot: coreEnv.boot, resetAttempts });
 
 const REPO: Repo = { owner: 'octo', name: 'demo' };
 
-async function started(over: Parameters<typeof scripted>[0] = {}, input: Partial<{ realm: string; model: string }> = {}, store = holds()) {
+async function started(over: Parameters<typeof scripted>[0] = {}, input: Partial<Pick<RunInput, 'realm' | 'model' | 'approvals'>> = {}, store = holds()) {
   const m = manual();
   const io = scripted(over);
   // core's realm selection: 'all' (the agent picks Global for an unrestricted login) or one realm id.
@@ -55,7 +55,25 @@ function reloaded(store: ReturnType<typeof holds>, over: Parameters<typeof scrip
   return { m, io, run, snap: () => run.getSnapshot() };
 }
 afterEach(() => vi.useRealTimers());
-const settle = async () => { for (let i = 0; i < 12; i++) await flush(); };
+type Approvals = NonNullable<RunInput['approvals']>;
+/** The page's approver leases, scripted: one chat, the phase a test sets, and what the run asked of it. */
+function approvals(phase: ReturnType<Approvals['manager']['state']>['phase']) {
+  const log: string[] = [], subs = new Set<() => void>();
+  let now = phase;
+  const state = () => ({ phase: now });
+  const manager: Approvals['manager'] = {
+    open: (ref, o) => {
+      log.push(`open ${ref.sid} ${o?.strict ? 'strict' : ''}`);
+      return { sid: ref.sid, setStrict: () => undefined, mintTicket: () => null, close: () => void log.push('close'),
+        decide: () => (now === 'held' ? { ticket: {} as A.Ticket, lease_generation: 7 } : null) };
+    },
+    state,
+    takeOver: () => { log.push('take'); return Promise.resolve(state()); },
+    subscribe: (fn) => { const f = () => fn('', state()); subs.add(f); return () => void subs.delete(f); },
+  };
+  return { log, input: { manager, target: undefined } as Approvals, set: (p: typeof phase) => { now = p; for (const f of [...subs]) f(); } };
+}
+const settle =async () => { for (let i = 0; i < 12; i++) await flush(); };
 
 // Whether anything of a run was sent is the run's own fact (sent), read when it is needed, never
 // from a render; a run is dropped only while nothing was sent, and ended at once so its checks can't go on to a create.
@@ -874,13 +892,46 @@ describe('stream and gates', () => {
     expect(io.of('answer')[0]!.args[1]).toMatchObject({ gate_id: 'gate-7', answers: { stack: 'node', port: '8080' } });
   });
 
-  it('a gate that needs an approver lease is not decided here', async () => {
-    const { io, run, snap } = await started();
+  it('an approval that needs the chat’s approvals is decided once this page holds them, with their generation; they are given back after', async () => {
+    const a = approvals('acquiring');
+    const { io, run, snap } = await started({}, { approvals: a.input });
+    expect(a.log).toEqual([]);
     ask(io, { lease_required: true });
-    expect(snap().gate).toMatchObject({ blocked: 'policy' });
-    expect(run.decide('once', { id: 'gate-5', generation: 1 })).toBe(false);
+    expect(a.log).toEqual(['open s1 strict']);
+    expect(snap()).toMatchObject({ approvals: 'acquiring', gate: { leaseRequired: true } });
+    const seen = { id: 'gate-5', generation: 1 };
+    expect(run.decide('once', seen)).toBe(false);
+    a.set('elsewhere');
+    expect(snap().approvals).toBe('elsewhere');
+    expect(run.decide('once', seen)).toBe(false);
+    expect(await run.takeApprovals()).toBe(false);
+    a.set('expired');
+    expect(run.decide('once', seen)).toBe(false);
     await settle();
     expect(io.of('confirm')).toHaveLength(0);
+    a.set('held');
+    expect(run.decide('once', seen)).toBe(true);
+    await settle();
+    expect(io.of('confirm')).toHaveLength(1);
+    expect(io.of('confirm')[0]!.args[1]).toMatchObject({ gate_id: 'gate-5', approved: true, lease_generation: 7 });
+    io.frame('gate_resolved', { kind: 'confirm', gate_id: 5, outcome: 'answered' });
+    await settle();
+    expect(snap().approvals).toBeNull();
+    expect(a.log).toEqual(['open s1 strict', 'take', 'close']);
+  });
+  it('without the page’s approvals such an approval is never sent, and an ordinary one never asks for them', async () => {
+    const { io, run, snap } = await started();
+    ask(io, { lease_required: true });
+    expect(snap().approvals).toBe('none');
+    expect(run.decide('once', { id: 'gate-5', generation: 1 })).toBe(false);
+    const a = approvals('held');
+    const plain = await started({}, { approvals: a.input });
+    ask(plain.io);
+    expect(plain.run.decide('once', { id: 'gate-5', generation: 1 })).toBe(true);
+    await settle();
+    expect(io.of('confirm')).toHaveLength(0);
+    expect(plain.io.of('confirm')[0]!.args[1]).not.toHaveProperty('lease_generation');
+    expect(a.log).toEqual([]);
   });
 
   it('a late health answer after end() schedules and asks nothing more', async () => {

@@ -9,16 +9,16 @@
  Demo                  │  / Search                   State ▾                       17 VMs  [↻ Refresh]  View options ▾█
  Vault                 │                                                                                              █
                        │    Name                   State ↑                     Memory        CPUs            Disk     █
-On atlas ▾             │      batch                ✗ Failed                         —           —               —    ⋯█
- Programs              │      import-1             ✗ Not created                    —           —               —    ⋯█
- Schedules             │      ghost                ● Needs repair                   —           —               —     █
- Scripts               │      build                ● Creating                       —           —               —     █
- Logs                  │      cache                ● Starting                       —           —               —    ⋯█
- Tunnels               │      old-api              ● Stopping                       —           —               —    ⋯█
- Notes                 │      web-1                ● Running                        —           —               —    ⋯█
- AI                    │      stuck                ! Not answering                  —           —               —    ⋯█
-▌VMs                   │      db-1                 ● Paused                         —           —               —    ⋯█
-                       │      win11                ● Stopped                        —           —               —    ⋯█
+On atlas ▾             │    batch                  ✗ Failed                         —           —               —    ⋯█
+ Programs              │    import-1               ✗ Not created                    —           —               —    ⋯█
+ Schedules             │    ghost                  ● Needs repair                   —           —               —     █
+ Scripts               │    build                  ● Creating                       —           —               —     █
+ Logs                  │    cache                  ● Starting                       —           —               —    ⋯█
+ Tunnels               │    old-api                ● Stopping                       —           —               —    ⋯█
+ Notes                 │    web-1                  ● Running                        —           —               —    ⋯█
+ AI    Waiting for you │    stuck                  ! Not answering                  —           —               —    ⋯█
+▌VMs                   │    db-1                   ● Paused                         —           —               —    ⋯█
+                       │    win11                  ● Stopped                        —           —               —    ⋯█
                        │                                                                                              █
                        │  1–10 of 17 ‹ ›                                                                              █
                        │                                                                                              █
@@ -26,7 +26,7 @@ On atlas ▾             │      batch                ✗ Failed               
                        │  VMs need a bare-metal server, with KVM on for the computer.                                 █
 Account                │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Plans & Billing       │                                                                                              █
- Referrals             │  Run VMs on this computer        [■ on ]                                                     █
+ Referrals             │  Run VMs on this computer                                                            [■ on ] █
  Keys and tokens       │  KVM is on for this computer.                                                                █
  API                   │                                                                                              █
  Notifications      26 │                                                                                              █

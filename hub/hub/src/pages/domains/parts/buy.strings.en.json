@@ -1,0 +1,11 @@
+{
+  "what": "{{name}} · {{term}}",
+  "years": "How many years?",
+  "owner": "Who will own it?",
+  "late": "If you renew late",
+  "out": "An order for this domain is already on its way. Wait for its answer.",
+  "mine": "{{name}} is already in your account. Nothing was charged this time.",
+  "mineSoon": "{{name}} is already being registered in your account. Nothing was charged this time.",
+  "open": "Open the domain",
+  "go": "Buy {{name}} for {{price}}"
+}

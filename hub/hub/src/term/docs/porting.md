@@ -244,7 +244,8 @@ The example above is a kit sibling: kit files reach `src/term/prim` by relative 
 import { Box, Text } from '@term/prim';
 ```
 
-`@term/prim` is `src/term/prim/page.ts` (tsconfig `paths`): layout and text only. What it exports is listed once, in
+`@term/prim` is `src/term/prim/page.ts` (tsconfig `paths`): layout and text, and `registerList`, with which a page that
+draws a list of its own tells the `?` sheet which list keys it answers. What it exports is listed once, in
 [prims.md](prims.md#what-a-page-may-import-termprim). Focus, semantics, overlays and tables come through `@kit`,
 whose components have terminal siblings.
 

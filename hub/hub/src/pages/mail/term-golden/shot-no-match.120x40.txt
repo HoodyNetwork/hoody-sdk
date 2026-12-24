@@ -9,14 +9,14 @@
  Demo                  │     Usage               │   Email you archive shows here.
  Vault                 │                         │
                        │   Inboxes               │    Open Inbox
-On atlas ▾             │   Aada@hoody.email2     │
- Programs              │   Awork@ada.hoody.ema…  │
- Schedules             │   Oorders@hoodymail.t…  │
+On atlas ▾             │   A ada@hoody.email  2  │
+ Programs              │   A work@ada.hoody.… 1  │
+ Schedules             │   O orders@hoodymail.…  │
  Scripts               │                         │
  Logs                  │                         │
  Tunnels               │                         │
  Notes                 │                         │
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │
                        │                         │
                        │                         │

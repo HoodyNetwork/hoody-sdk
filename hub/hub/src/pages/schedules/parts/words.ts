@@ -136,7 +136,7 @@ export function loopText(t: T, r: SchedRow): string {
 }
 
 const LAST_KNOWN = [
-  'worked', 'failed', 'running', 'lost', 'no_reports', 'results_down', 'needs_cron', 'chat', 'timeout', 'skipped', 'load_error', 'incompatible', 'problem',
+  'worked', 'failed', 'running', 'lost', 'no_reports', 'results_down', 'needs_cron', 'timeout', 'skipped', 'load_error', 'incompatible', 'problem',
   'started', 'not_started', 'ended_at', 'not_yet', 'none_since', 'unknown',
 ] as const;
 
@@ -148,6 +148,8 @@ export function lastText(t: T, l: Last, when: (at: number) => string): string {
   if (l.k === 'failed' && l.n != null) return t('last.failedN', { n: l.n });
   if (l.k === 'running' && l.n && l.n > 1) return t('last.runningN', { n: l.n });
   if (l.k === 'skipped' && l.why) return t(`last.skipped.${l.why}` as 'last.skipped.off');
+  // An agent timer that ended well: only that it ran. `last.chat` (over the inspector's History) says what is not known.
+  if (l.k === 'chat') return t('last.chatShort');
   return (LAST_KNOWN as readonly string[]).includes(l.k) ? t(`last.${l.k}` as 'last.worked') : t('last.unknown');
 }
 
@@ -190,10 +192,9 @@ export function sourceNote(t: T, key: SourceKey, s: { state: SourceState; comple
   }
 }
 
-/** The last result in a table cell: the short word, never a sentence. The inspector has the full text. */
+/** The last result in a table cell: the short word, never a sentence. The inspector has the full text (for a timer that ran, over its History). */
 export function lastShort(t: T, l: Last, when: (at: number) => string): string {
   switch (l.k) {
-    case 'chat': return t('last.chatShort');
     case 'no_reports': return t('last.noReportsShort');
     case 'failed': return t('last.failedShort');
     case 'skipped': return t('last.skippedShort');

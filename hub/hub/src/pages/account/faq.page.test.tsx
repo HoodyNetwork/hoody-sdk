@@ -1,5 +1,5 @@
 // Vitest: where the account questions show up. The page lists all eight under "Questions" (a suspended account sees only its
-// sessions, so no list); the two-step row's link opens its question in the list; the email sheet's and the Remove all local
+// sessions, so no list); what two-step sign-in changes is answered in that list only; the email sheet's and the Remove all local
 // data dialog's links open single answers over the overlay (they peek); the email sheet's is the end of its Why. The passcode links are in passcode.test.tsx.
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -43,11 +43,12 @@ describe('account questions', () => {
     expect(screen.queryByRole('button', { name: q('twoStep') })).not.toBeInTheDocument();
   });
 
-  it('the two-step Why links to its question, which opens in the list', async () => {
+  it('what two-step sign-in changes is one question in the list, never a second fold in its line', async () => {
     await renderPage(page);
-    await screen.findByRole('heading', { name: strings['2fa.title'] }, { timeout: 8000 });
-    await userEvent.click(screen.getByRole('button', { name: strings['2fa.why.q'] }));
-    await userEvent.click(screen.getByRole('link', { name: strings['2fa.more'] }));
+    const row = (await screen.findByRole('button', { name: strings['2fa.turnOff'] }, { timeout: 8000 })).closest('[data-place="two-step"]') as HTMLElement;
+    expect(within(row).getByText(strings['2fa.title'])).toBeInTheDocument();
+    expect(row.querySelector('[aria-expanded]')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: q('twoStep') }));
     await waitFor(() => expect(screen.getByRole('button', { name: q('twoStep') })).toHaveAttribute('aria-expanded', 'true'));
     expect(screen.getByRole('button', { name: q('emailChange') })).toHaveAttribute('aria-expanded', 'false');
   });

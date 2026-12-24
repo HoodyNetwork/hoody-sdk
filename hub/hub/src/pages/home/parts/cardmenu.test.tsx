@@ -1,4 +1,4 @@
-// No Home card with View all has a ⋯ menu; its Hide is in Customize. First steps (Hide is a
+// No Home card with View all has a ⋯ menu; its Hide is in Customize. Start here (Hide is a
 // lasting dismiss) and URL cards (open, reload, rename, size, remove) keep theirs, shown always, never only on hover.
 import { render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
@@ -48,8 +48,8 @@ describe('Home card menus', () => {
     for (const title of titles) expect(await screen.findByRole('heading', { level: 2, name: title })).toBeTruthy();
   });
 
-  it('First steps and URL cards keep their menu', () => {
-    expect(src('FirstSteps.tsx')).toMatch(/\bmenu=/);
+  it('Start here and URL cards keep their menu', () => {
+    expect(src('StartHere.tsx')).toMatch(/\bmenu=/);
     expect(src('../widgets/WidgetCard.tsx')).toMatch(/\bmenu=\{menu\}/);
   });
 });

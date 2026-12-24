@@ -583,7 +583,8 @@ for (const theme of ['light', 'dark'] as const) {
     // from the browser), each reach
     // 4.5:1 on every surface a link or text button lands on: the page, a card (its head and its body; the top bar is a
     // card surface), a raised surface (dialog, popover), the field fill, the secondary fill, and the translucent layers
-    // over the surfaces a link can sit on (a selected or hovered row, a warning or danger band), composited. Unrounded; the
+    // over the surfaces a link can sit on (a selected or hovered row, a warning or danger band), composited; and a text
+    // button's words on the small plate it takes in an action slot, each step with its own colour. Unrounded; the
     // numbers are printed (rounded) beside the run.
     test(`go blue and do ink reach 4.5:1 on every surface (${theme})`, async ({ page }) => {
       await gotoHub(page, '/_kit?tab=text', { theme });
@@ -631,8 +632,9 @@ for (const theme of ['light', 'dark'] as const) {
           'danger band': bg('--hx-danger-t'),
         };
         // A layer composes over every surface a link can sit on: the page, a card (head or body), a raised surface and
-        // the fill (code blocks, chat bubbles, bands). Not the secondary fill: only Button variants paint it, and no
-        // control holds a link or text button. No pressed layer: only a pressed control paints it, under its own label;
+        // the fill (code blocks, chat bubbles, bands). Not the secondary fill: Button variants paint it, and the grey
+        // title band of a card's part, where links and text buttons stand on it bare (no row, hover or status layer is
+        // laid in a title band), read as `secondary` above. No pressed layer: only a pressed control paints it, under its own label;
         // a text button's own press is its own colour (--hx-do-pressed, --hx-do-danger-pressed). The exclusion rests on
         // links.surfaces.contrast-surfaces-link-text.test.ts (the declaration-level inventory) and the HTML content model.
         const under = ['page', 'card', 'card head', 'card body', 'raised', 'fill'];
@@ -647,6 +649,13 @@ for (const theme of ['light', 'dark'] as const) {
         };
         const out: Record<string, number> = {};
         for (const [sf, b] of Object.entries(surfaces)) for (const [ink, c] of Object.entries(inks)) out[`${ink} on ${sf}`] = ratio(over(c, b), b);
+        // A text button in an action slot (Link.module.css, [data-act-slot]) stands on the button plate, step by step.
+        const steps = [
+          ['plate', '--hx-btn-plate', ['do', 'danger']],
+          ['hovered plate', '--hx-btn-plate-hover', ['do', 'danger']],
+          ['pressed plate', '--hx-btn-plate-press', ['do pressed', 'danger pressed']],
+        ] as const;
+        for (const [name, plate, on] of steps) for (const ink of on) out[`${ink} on ${name}`] = ratio(over(inks[ink]!, bg(plate)), bg(plate));
         return out;
       });
       const shown = Object.fromEntries(Object.entries(got).map(([k, v]) => [k, Math.round(v * 100) / 100]));

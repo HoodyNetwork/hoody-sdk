@@ -1,12 +1,12 @@
  Buy a plan                                                           [× Close]
  Plus
  ──────────────────────────────────────────────────────────────────────────────
-
-   ✓ Order summary
+   ✓ Done
    Plus is yours
    Charged $10.00 to your wallet on Nov 11, 2026.
-   Paid until Dec 11, 2026. Your new server is in Frankfurt, Germany.
+   Paid until Dec 11, 2026.
 
+   DE Your new server is in Frankfurt, Germany.
 
 
 

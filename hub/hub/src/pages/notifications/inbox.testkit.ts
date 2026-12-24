@@ -5,7 +5,26 @@ import { expect } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import tableStrings from '@kit/data/DataTable.strings.en.json';
+import messageStrings from '@kit/data/MessageRows.strings.en.json';
 import strings from './strings.en.json';
+
+/** The Inbox's "Mark all read (26)" in the list's toolbar: with this number, or with any. */
+export const markAllName = (n?: number): string | RegExp =>
+  n === undefined ? /^Mark all read \(/ : messageStrings['messages.markAll'].replace('{{n}}', String(n));
+/** The same button while a search, a filter or the newest-only list hides some unread notices. */
+export const markInboxName = (n: number): string => messageStrings['messages.markAllOf'].replace('{{label}}', strings.readAllInbox).replace('{{n}}', String(n));
+
+/** Mark all read, and yes to its question (asked for more than 20 unread, or while some are out of sight). */
+export async function pressMarkAll(n?: number): Promise<void> {
+  const T = { timeout: 10000 };
+  await userEvent.click(await screen.findByRole('button', { name: markAllName(n) }, T));
+  await sayYesToAll();
+}
+/** Yes to the question Mark all read asks. */
+export async function sayYesToAll(): Promise<void> {
+  const ask = await screen.findByRole('alertdialog', { name: strings['readAllAsk.title'] }, { timeout: 10000 });
+  await userEvent.click(within(ask).getByRole('button', { name: strings.readAll }));
+}
 
 /** The kit words the helpers look controls up by. */
 interface KitWords {

@@ -22,8 +22,10 @@ export type { CodeProblem, CodeEditorProps, CodeEditorHandle } from './CodeEdito
 export const EDITOR_COLOUR_MAX: typeof Web.EDITOR_COLOUR_MAX = 64 * 1024;
 
 const MAX_PROBLEMS = 50;
-/** Rows the terminal keeps for the page around an editable editor (header, tabs, tools, key line, a problem). */
-const ROOM_AROUND = 10;
+/** Rows the terminal keeps for the page around an editable editor (header, tabs, tools, label, save bar): with one less,
+ *  a script's editor at 24 rows was a row too tall for its page, so the focus scrolled the page and a refused save's
+ *  title appeared above the fold. */
+const ROOM_AROUND = 11;
 const MIN_ROWS = 4;
 
 /** UTF-16 offset of the first character of 1-based `line` in `text` (its end when the line is past the last). */

@@ -42,6 +42,7 @@ import { PARENT_KEY_PROGRAMS, realmOfTile, boardDefaults, tileName, terminalTool
 export { PARENT_KEY_PROGRAMS, cutMiddle, groupLabel, realmOfTile, boardDefaults, tileName, terminalTools, shellShown, shellTarget, browserTarget } from './tileInfo.pure';
 export type { TileState, TileInfo, TileRealm, RealmCtx, InfoCtx } from './tileInfo.pure';
 import type { TileState, TileInfo, RealmCtx, InfoCtx } from './tileInfo.pure';
+import type { BoardComputer } from '../computers';
 import { buildPortUrl, computerColor, computerHandle, computerState } from '@core';
 import { openOutside, type MenuEntry } from '@kit';
 import { tileUrl } from '../embed/options';
@@ -91,7 +92,7 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
   // Absence is a proof only from a read that answered, whole and not failed since: a computer missing from rows a later read
   // failed over, or from a first page that is not the whole list, is unknown. A computer the rows list keeps its row's state.
   if (c.failed && state === 'loading') state = 'unknown';
-  if (state === 'gone' && !computer && (c.failed || c.complete === false)) state = 'unknown';
+  if (state === 'gone' && !computer && (c.failed || c.complete === false)) state = c.rest === 'reading' && !c.failed ? 'loading' : 'unknown';
   // Missing from the whole list: the API leaves a computer whose server's rental ended out of it, so "deleted or moved"
   // is said only when the read that includes those lacks it too. Its row there is the tile's computer (never framed).
   if (state === 'gone' && !computer && c.expired) {
@@ -132,15 +133,37 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
   };
 }
 
-/** A conversation tile's info (also a new conversation tile's, by its handle): its computer by handle (one row only: two
- *  rows of one handle name none), no frame url. */
+/** Whether page 1 of a longer list leaves a tile's computer open: it is on no row, or an older conversation link (no end of the id)
+ *  names one row and a second one may stand on a later page. The Board then reads the further pages, once for all its tiles. */
+export function wantsRest(tile: Tile | null | undefined, rows: readonly BoardComputer[]): boolean {
+  if (!tile) return false;
+  const conv = tileConv(tile) ?? tileNewConv(tile);
+  if (conv) {
+    const named = rows.filter((x) => computerHandle(x) === conv.computer);
+    return conv.idEnd ? !rows.some((x) => x.id.endsWith(conv.idEnd!)) : named.length < 2;
+  }
+  const on = tileComputer(tile);
+  return !!on && !rows.some((x) => x.id === on.computer);
+}
+
+/** A conversation tile's info (also a new conversation tile's): its computer by handle and the end of its id (a tile from before by
+ *  handle only: one row of a list read to its end, else none and `why`), no frame url. */
 function convInfo(base: Pick<TileInfo, 'slot' | 'tile' | 'unchecked' | 'parentKeys'>, tile: Tile, conv: ConvRef | NewConvRef, name: string, c: InfoCtx, realm: RealmCtx): TileInfo {
-  const named = (c.computers ?? []).filter((x) => computerHandle(x) === conv.computer);
-  const computer = named.length === 1 ? named[0]! : null;
+  // A link with the end of the computer's id means that computer only, never another one with its handle.
+  const idEnd = 'idEnd' in conv ? conv.idEnd ?? '' : '';
+  const named = (c.computers ?? []).filter((x) => computerHandle(x) === conv.computer && x.id.endsWith(idEnd));
+  // The handle alone: one row of a list not read to its end may have a twin on a page not read. While the further pages are being
+  // read the tile waits, and when one could not be read it offers Try again; only then is the person asked to pick.
+  const alone = !!idEnd || c.complete !== false || c.rest === 'read';
+  const waits = c.rest === 'reading' || c.rest === 'failed';
+  const why = !idEnd && (named.length > 1 || (named.length === 1 && !alone && !waits)) ? 'unsure'
+    : idEnd && !named.length && (c.computers ?? []).some((x) => x.id.endsWith(idEnd)) ? 'renamed' : undefined;
+  const computer = !why && alone && named.length === 1 ? named[0]! : null;
   const run = computer ? computerState(computer.status) : null;
   let state: TileState = run ? (run === 'running' ? 'live' : run) : c.computers ? 'gone' : 'loading';
+  if (state === 'gone' && !why && c.rest === 'reading') state = 'loading';
   if (c.failed && state === 'loading') state = 'unknown';
-  if (state === 'gone' && !computer && (c.failed || c.complete === false)) state = 'unknown';
+  if (state === 'gone' && !why && (c.failed || c.complete === false)) state = 'unknown';
   const computerName = computer?.name || conv.computer;
   return {
     ...base,
@@ -157,6 +180,7 @@ function convInfo(base: Pick<TileInfo, 'slot' | 'tile' | 'unchecked' | 'parentKe
     url: null,
     shareUrl: isUrlTile(tile) ? tile.url : null,
     refused: false,
+    ...(why ? { why } : {}),
     ...('sid' in conv ? { conv } : {}),
   };
 }

@@ -1,24 +1,27 @@
-// The desktop menu and icon rail use the same ordered groups. On a phone the four
+// The desktop menu and icon rail use the same ordered groups: the nav's (navDoc.ts; FULL's by default). On a phone the
 // destinations on the tab bar stay there. More shows every other link in the same order.
 import { Button as AriaButton, Link as AriaLink, type PressEvent } from 'react-aria-components';
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { IconButton, cx } from '@kit/controls/Button';
 import { SR_ONLY } from '@kit/controls/SrOnly';
 import { BrandMark } from '@kit/data/BrandMark';
-import { Icon } from '@kit/icons';
+import { Icon, type IconName } from '@kit/icons';
 import { Tooltip } from '@kit/overlays/Popover';
 import { useKeyshortcuts } from '@kit/keyshortcuts';
 import { askOn, useAskDock } from '@kit/ask';
+import { hubLanguage } from '@kit/lang';
 import { useHiddenNow, useLiveRoute, useLocationHash, usePathname, useSearch } from '@kit/nav';
-import type { NavGroup, PageManifest } from '@kit/page';
+import type { PageManifest } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
 import { useAskWaiting } from '../ask';
-import { BOTTOM_TABS } from './BottomNav';
 import words from './navigation/strings.en.json';
-import { countText, useShellData } from './context';
+import { countText, shownStateOf, useShellData } from './context';
 import { CountMark } from './CountMark';
-import { navEntries, PLANS_TAIL } from './nav';
+import { PLANS_TAIL } from './nav';
+import { drawnGroups, fullShellNav, labelText, moreTools, type CountsMark, type DrawnEntry, type DrawnGroup, type NavLabel, type ShellNav } from './navDoc';
+import { useRailPanel } from './railPanel';
+import { useBarTabs } from './tabCut';
 import { useSharedNavTotals } from './navCount';
 import { usePageLink } from './pageLinks';
 import { preloadPage } from './preload';
@@ -43,11 +46,29 @@ function measureHeading(label: HTMLSpanElement | null) {
   };
 }
 
-const GROUPS: readonly NavGroup[] = ['main', 'build', 'account'];
+const NONE: readonly string[] = [];
+
+/** A label key's words: a page's own strings ("<page>:<key>"), the shell's ("shell:") or the nav words
+ *  ("shell-navigation:"); null for a key none of them holds. */
+function keyText(key: string, pages: readonly PageManifest[], t: (k: string) => string, n: (k: string) => string): string | null {
+  const at = key.indexOf(':');
+  const ns = key.slice(0, at);
+  const k = key.slice(at + 1);
+  if (ns === 'shell') return k in strings ? t(k) : null;
+  if (ns === 'shell-navigation') return k in words ? n(k) : null;
+  const page = pages.find((p) => p.id === ns);
+  return page && k in page.strings ? makeT(page.strings)(k) : null;
+}
 
 export interface SidebarProps {
   pages: readonly PageManifest[];
+  /** The nav to draw (navDoc.ts). Absent: FULL's. */
+  nav?: ShellNav;
+  /** The destinations the phone tab bar draws, left out of the drawer. Absent: the bar's tabs after its cut. */
+  tabbed?: readonly string[];
   collapsed: boolean;
+  /** The tier always draws the rail (nav mode "rail"): no fold toggle. */
+  railOnly?: boolean;
   onToggleCollapsed: () => void;
   onNavigate: () => void;
   onDismiss?: () => void;
@@ -126,21 +147,39 @@ const ServerItem = memo(function ServerItem({ href, label, rail, current, upgrad
 
 interface NavItemProps {
   page: PageManifest;
+  /** The address the row opens (a command entry's `to`); the page's path by default. */
+  href?: string;
+  /** The row's words where the nav names it itself; the page's nav label by default. */
+  text?: string;
+  /** The row's icon where the nav picks one; the page's nav icon by default. */
+  icon?: IconName;
   current: boolean;
   rail: boolean;
   total?: number;
   attention?: number;
   dot?: boolean;
   capped?: boolean;
+  /** How a count shows (the nav's marks.counts): the number, a dot on the icon, or nothing. */
+  counts?: CountsMark;
   onNavigate: PressLink;
 }
 
 // Pass only the numbers this row shows. A route change normally updates two links.
-const NavItem = memo(function NavItem({ page, current, rail, total, attention = 0, dot, capped, onNavigate }: NavItemProps) {
+const NavItem = memo(function NavItem({ page, href = page.path, text, icon, current, rail, total, attention = 0, dot, capped, counts = 'number', onNavigate }: NavItemProps) {
   const pt = makeT(page.strings);
   const t = useStrings(strings);
-  const label = pt(page.nav?.label ?? page.title);
-  const nc = page.navCount;
+  const label = text ?? pt(page.nav?.label ?? page.title);
+  // A command row counts nothing: the counts are the page's.
+  const nc = href === page.path ? page.navCount : undefined;
+  if (href !== page.path) {
+    total = undefined;
+    attention = 0;
+    dot = false;
+  }
+  if (counts === 'none') {
+    total = undefined;
+    attention = 0;
+  }
   let badge: NavBadge | undefined;
   if (dot) {
     badge = { count: 0, text: t('nav.waiting'), tone: 'needs', dot: true, label: t('nav.badge.aiWaiting', { name: label }) };
@@ -156,30 +195,32 @@ const NavItem = memo(function NavItem({ page, current, rail, total, attention = 
     badge = { count: total, text: countText(total), tone: nc.unread ? 'unread' : 'count', label: pt(nc.label, { name: label, count: total }), tip: pt(nc.tip, { count: total }) };
   }
   const waiting = badge?.dot && !rail ? badge : undefined;
+  // marks.counts "dot": a count shows as the rail's dot on the icon in the open sidebar too, its number in the name only.
+  const asDot = counts === 'dot' && !!badge && !badge.dot;
   const link = (
     <AriaLink
-      href={page.path}
-      className={cx(s.item, current && s.current)}
+      href={href}
+      className={cx(s.item, current && s.current, asDot && s.countDot)}
       data-activity={badge?.tone}
       aria-current={current ? 'page' : undefined}
       aria-label={badge ? badge.label : rail ? label : undefined}
-      onPress={(event) => onNavigate(page.path, event)}
+      onPress={(event) => onNavigate(href, event)}
       // The page's view loads while the pointer rests on its link, the link has focus, or a press starts.
       onHoverStart={() => preloadPage(page)}
       onFocus={() => preloadPage(page)}
       onPressStart={() => preloadPage(page)}
     >
       <span className={s.itemIconWrap}>
-        <Icon name={page.nav?.icon ?? 'apps'} />
+        <Icon name={icon ?? page.nav?.icon ?? 'apps'} />
         {/* A page's own count is not an alert: the rail shows it in the tooltip, never as a dot. */}
-        {badge && badge.tone !== 'count' && <span className={cx(s.railDot, badge.tone === 'needs' && s.needs)} aria-hidden="true" />}
+        {badge && (badge.tone !== 'count' || asDot) && <span className={cx(s.railDot, badge.tone === 'needs' && s.needs)} aria-hidden="true" />}
       </span>
       <span className={s.itemLabel}>{label}</span>
       {waiting?.text && <> <span className={s.attention} aria-hidden="true">{waiting.text}</span></>}
       {/* The name starts with the words the item shows, its count included (Label in Name): a space keeps the label
           and the count apart in the text tools read (a flex box draws none). */}
-      {badge && !badge.dot && ' '}
-      {badge && !badge.dot && (
+      {badge && !badge.dot && !asDot && ' '}
+      {badge && !badge.dot && !asDot && (
         <CountMark n={badge.count} capped={badge.capped} tone={badge.tone === 'needs' ? 'accent' : 'neutral'} className={s.count} />
       )}
     </AriaLink>
@@ -187,7 +228,7 @@ const NavItem = memo(function NavItem({ page, current, rail, total, attention = 
   const tip = badge?.tip;
   // A counted item keeps its tooltip wrapper while its count comes and goes, so the link is never remounted (focus stays).
   // On the rail the tip is the name, then the count sentence on its own line; in the open sidebar the count sentence.
-  if (!rail && !tip && !page.navCount) return link;
+  if (!rail && !tip && !nc) return link;
   return (
     <Tooltip content={rail ? (!tip && badge ? badge.label : label) : (tip ?? '')} lines={rail && tip ? [tip] : undefined} placement="end" isDisabled={!rail && !tip}>
       {link}
@@ -196,7 +237,7 @@ const NavItem = memo(function NavItem({ page, current, rail, total, attention = 
 });
 
 /** Draw the desktop menu, collapsed rail or phone drawer from the served pages. */
-export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDismiss, drawer, offerUpgrade, handle, className }: SidebarProps) {
+export function Sidebar({ pages, nav = fullShellNav(), tabbed, collapsed, railOnly = false, onToggleCollapsed, onNavigate, onDismiss, drawer, offerUpgrade, handle, className }: SidebarProps) {
   const t = useStrings(strings);
   const n = useStrings(words);
   const ask = useAskDock();
@@ -229,18 +270,23 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
     for (const g of groups.children) ro.observe(g);
     return () => ro.disconnect();
   }, [path, rail, drawer]);
-  const entries = useMemo(() => navEntries(pages).filter(({ page }) =>
-    page.id !== 'market' && !(drawer && BOTTOM_TABS.some((tab) => tab.id === page.id)),
-  ), [pages, drawer]);
-  const inGroup = (g: NavGroup) => entries.filter((e) => e.group === g).map((e) => e.page);
+  // The drawer leaves out what the tab bar draws now (after its cut, tabCut.ts).
+  const bar = useBarTabs(nav, pages);
+  const leaveOut = useMemo(() => (drawer ? (tabbed ?? bar.map((tab) => tab.page.id)) : NONE), [drawer, tabbed, bar]);
+  const groups = useMemo(() => drawnGroups(nav, pages, leaveOut), [nav, pages, leaveOut]);
+  const tools = useMemo(() => moreTools(nav, pages, leaveOut), [nav, pages, leaveOut]);
   const askWaiting = useAskWaiting();
   // The pages' own counts: the shell's shared set (AppShell's NavTotalsProvider, which the phone bar reads too), else
   // this menu's own probes.
   const { totals, probes } = useSharedNavTotals(pages);
   const computer = data.computers.find((c) => c.id === data.computerId);
   const buildLabel = computer ? t('nav.group.buildOn', { name: computer.name }) : t('nav.group.buildNone');
-  const groupLabel = (g: NavGroup): string =>
-    g === 'main' ? n('workspace') : g === 'build' ? buildLabel : t('nav.group.account');
+  // A label the nav gives: its own words in the language in use, else its key's words; null: the default words.
+  const lang = hubLanguage();
+  const named = (label: NavLabel): string | null =>
+    labelText(label, lang) ?? (label !== 'default' && 'key' in label ? keyText(label.key, pages, t as (k: string) => string, n as (k: string) => string) : null);
+  const groupLabel = (g: DrawnGroup): string | null =>
+    g.kind === 'main' ? n('workspace') : g.kind === 'build' ? buildLabel : g.kind === 'account' ? t('nav.group.account') : g.kind === 'help' ? n('help') : named(g.label);
   // "On <computer>" opens the top bar's computer switcher (no second picker), once one is mounted
   // and there is a computer to choose; otherwise it stays plain text. In the phone drawer the drawer closes first so
   // the sheet's switcher it opens is on top.
@@ -251,7 +297,7 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
     onNavigate();
     requestAnimationFrame(() => openComputerSwitcher());
   };
-  const help = inGroup('help');
+  const help = groups.filter((g) => g.kind === 'help').flatMap((g) => g.entries);
   const billing = usePageLink('billing');
   const upgrade = offerUpgrade && billing ? billing.href + PLANS_TAIL : null;
   const serverHref = billing && (upgrade ?? billing.href + '?view=servers');
@@ -260,17 +306,46 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
     ? path === billing?.href && view === 'plans' && hash === 'plans'
     : path === serverHref || path.startsWith(`${serverHref}/`) || (path === billing?.href && view === 'servers'));
   const { pressed, press } = usePressedLink(path, serverCurrent, onNavigate);
-  const current = (page: PageManifest) => pressed ? pressed === page.path : isCurrent(path, page) && !(serverCurrent && page.id === 'billing');
-  const item = (page: PageManifest) => {
-    const attention = page.id === 'bots' ? data.botsWaiting : page.id === 'notifications' ? data.unread : undefined;
+  // A command entry is never the current page: its page's own entry is.
+  const current = (e: DrawnEntry) => pressed ? pressed === e.href : !e.command && isCurrent(path, e.page) && !(serverCurrent && e.page.id === 'billing');
+  // marks.bots: "row" puts the waiting count on the Bots row, "chip" on the chip above the groups, "none" nowhere.
+  const botsMark = nav.marks.bots;
+  const item = (e: DrawnEntry, asRail: boolean = rail) => {
+    const page = e.page;
+    const attention = page.id === 'bots' ? (botsMark === 'row' ? data.botsWaiting : undefined) : page.id === 'notifications' ? data.unread : undefined;
     const capped = page.id === 'bots' ? data.botsWaitingAtLeast : page.id === 'notifications' ? data.unreadCapped : undefined;
+    const text = named(e.label) ?? (e.command ? makeT(page.strings)(e.command.label) : undefined);
     return (
-      <li key={page.id}>
-        <NavItem page={page} current={current(page)} rail={rail} dot={page.id === 'ai' && askWaiting} attention={attention} capped={capped} total={totals[page.id]} onNavigate={press} />
+      <li key={e.id}>
+        <NavItem page={page} href={e.href} text={text} icon={e.icon} current={current(e)} rail={asRail} dot={page.id === 'ai' && askWaiting} attention={attention} capped={capped} total={totals[page.id]} counts={nav.marks.counts} onNavigate={press} />
       </li>
     );
   };
-  const rows = Math.max(1, entries.length + (billing ? 1 : 0));
+  // A row of the rail's More tools panel: drawn with its words (the panel is no rail).
+  const panelItem = (e: DrawnEntry) => item(e, false);
+  // More tools (the served pages the nav lists nowhere): its rows are mounted only while it is open; it stays open while
+  // the current page is in it. In the phone drawer they are always drawn, under a plain label: the drawer is the "more"
+  // place already, and a closed group there would put every page in it one more tap away.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
+  const moreHasCurrent = tools.some((e) => isCurrent(path, e.page));
+  // On the rail More tools is a button that opens its rows in a panel beside the rail (the next sibling of the button,
+  // fixed, not a dialog); the rows are drawn only there, so they are no rows of the rail. (FULL has no More tools.)
+  const moreShown = !rail && (!!drawer || moreOpen || moreHasCurrent);
+  // The drawer's "AI panel" row (a phone's top bar has no button for it): in the computer's group, else in the first one.
+  const askGroup = drawer && askOn() ? (groups.find((g) => g.kind === 'build') ?? groups.find((g) => g.kind !== 'help')) : undefined;
+  const panel = useRailPanel(rail && tools.length > 0, path, groupsRef);
+  // --nav-rows: the li rows drawn (the chip and the More tools header are not rows; their heights are in --nav-space).
+  const rows = Math.max(1, groups.reduce((sum, g) => sum + g.entries.length, 0) + (moreShown ? tools.length : 0) + (billing ? 1 : 0));
+  // The Bots chip: the waiting count above the groups, a link to Bots; its name is the words it shows.
+  const botsPage = pages.find((p) => p.id === 'bots');
+  const waitingBots = data.botsWaiting ?? 0;
+  const chipCount = countText(waitingBots, !!data.botsWaitingAtLeast);
+  const chipName = botsPage && botsMark === 'chip' && waitingBots > 0
+    ? data.botsWaitingAtLeast
+      ? t('bottom.botsWaitingAtLeast', { shown: chipCount, name: makeT(botsPage.strings)(botsPage.nav?.label ?? botsPage.title), count: Math.min(waitingBots, 99) })
+      : t('bottom.botsWaiting', { count: chipCount, name: makeT(botsPage.strings)(botsPage.nav?.label ?? botsPage.title) })
+    : null;
   // A typical sidebar fits about 40 characters over two lines. Keep longer names
   // on one line with the full label available on hover and keyboard focus.
   const compactHeading = buildLabel.length > 40;
@@ -278,7 +353,7 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
     <>
       <span className={s.machineIcon}>
         <Icon name="display" />
-        {computer?.running && <span className={s.live} />}
+        {shownStateOf(computer) === 'running' && <span className={s.live} />}
       </span>
       <span ref={measureHeading} className={s.groupSwitchText} data-compact={compactHeading || undefined}>
         <bdi>{buildLabel}</bdi>
@@ -286,7 +361,11 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
     </>
   );
   return (
-    <nav data-hub-sidebar="" className={cx(s.sidebar, rail && s.rail, drawer && s.drawer, className)} style={{ '--nav-rows': rows } as CSSProperties} aria-label={t('nav.label')}>
+    <nav
+      data-hub-sidebar=""
+      // The drawer's columns (the nav's drawerCols): 1, 2, or "auto" (two, one under 360 px).
+      data-cols={drawer ? nav.drawerCols : undefined}
+      className={cx(s.sidebar, rail && s.rail, rail && railOnly && s.railOnly, drawer && s.drawer, className)} style={{ '--nav-rows': rows } as CSSProperties} aria-label={t('nav.label')}>
       {/* Draw nothing: the counts' probes when no shared set reads them. */}
       {probes}
       {/* First, so the foot stays the nav's last block (the lines and fluid fit read it there). */}
@@ -302,8 +381,8 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
             {t('hub')}
           </span>
         )}
-        {drawer && <IconButton icon="x" label={t('nav.close')} onPress={onDismiss ?? onNavigate} />}
-        {!drawer && (
+        {drawer && <IconButton icon="x" label={t('nav.close')} onPress={onDismiss ?? onNavigate} data-hub-drawer-close="" />}
+        {!drawer && !railOnly && (
           // The chevron points toward the edge the sidebar folds to: the start edge. The icon itself mirrors in a right-to-left
           // page (kit Icon), so nothing here reads the direction.
           <span className={s.collapse}>
@@ -311,14 +390,24 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
           </span>
         )}
       </div>
+      {chipName && botsPage && (
+        // A status link, not a nav entry: no aria-current (the Bots entry has it). The rail shows the icon and the count.
+        <AriaLink href={botsPage.path} className={cx(s.item, s.chip)} data-hub-bots-chip="" aria-label={rail ? chipName : undefined} onPress={(event) => press(botsPage.path, event)} onPressStart={() => preloadPage(botsPage)}>
+          <span className={s.itemIconWrap}>
+            <Icon name="hoody-bots" />
+            {rail && <CountMark n={waitingBots} capped={!!data.botsWaitingAtLeast} tone="accent" className={s.chipCount} />}
+          </span>
+          {!rail && <span className={s.itemLabel}>{chipName}</span>}
+        </AriaLink>
+      )}
       <div ref={groupsRef} className={s.groups}>
-        {GROUPS.map((g) => {
-          const group = inGroup(g);
-          if (group.length === 0) return null;
-          const label = groupLabel(g);
+        {groups.map((group) => {
+          const g = group.kind;
+          if (g === 'help') return null;
+          const label = groupLabel(group);
           return (
-            <div key={g} className={cx(s.group, g === 'build' && s.machine, g === 'account' && s.account)} role="group" aria-label={label}>
-              {g === 'build' && !rail && (canSwitch ? (
+            <div key={group.key} className={cx(s.group, g === 'build' && s.machine, g === 'account' && s.account)} role={label ? 'group' : undefined} aria-label={label ?? undefined}>
+              {g === 'build' && !rail && label && (canSwitch ? (
                 <Tooltip content={label} placement="end" isDisabled={!compactHeading} data-hub-computer-tip="">
                   <AriaButton className={s.groupSwitch} onPress={openSwitcher}>
                     {machine}
@@ -327,16 +416,17 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
                   </AriaButton>
                 </Tooltip>
               ) : <div className={s.groupSwitch}>{machine}</div>)}
-              {!rail && (g === 'account' || (drawer && g === 'main')) && (
+              {!rail && label && (g === 'account' || g === 'generic' || (drawer && g === 'main')) && (
                 <div className={s.groupLabel} aria-hidden="true">{label}</div>
               )}
               <ul className={s.list}>
-                {group.map(item)}
-                {g === 'build' && drawer && askOn() && (
+                {group.entries.map((e) => item(e))}
+                {group === askGroup && (
                   <li>
                     <AriaButton className={s.item} onPress={() => { onNavigate(); ask.open(); }}>
                       <Icon name="panel-right" />
-                      {n('dock')}
+                      {/* A label as the rows' own, so a long one wraps inside its cell as theirs do. */}
+                      <span className={s.itemLabel}>{n('dock')}</span>
                     </AriaButton>
                   </li>
                 )}
@@ -344,6 +434,48 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
             </div>
           );
         })}
+        {tools.length > 0 && !rail && (
+          <div className={cx(s.group, s.more)} role="group" aria-label={t('nav.moreTools')}>
+            {drawer ? (
+              <div className={s.groupLabel} aria-hidden="true">{t('nav.moreTools')}</div>
+            ) : (
+              <AriaButton className={cx(s.item, s.moreHead)} aria-expanded={moreShown} aria-controls={moreId} onPress={() => setMoreOpen(!moreShown)}>
+                <span className={s.itemIconWrap}>
+                  <Icon name={moreShown ? 'chevron-down' : 'chevron-right'} />
+                </span>
+                <span className={s.itemLabel}>{t('nav.moreTools')}</span>
+              </AriaButton>
+            )}
+            {moreShown && (
+              <ul id={moreId} className={s.list}>
+                {tools.map((e) => item(e))}
+              </ul>
+            )}
+          </div>
+        )}
+        {tools.length > 0 && rail && (
+          <div className={cx(s.group, s.more)} role="group" aria-label={t('nav.moreTools')}>
+            <Tooltip content={t('nav.moreTools')} placement="end" isDisabled={panel.open}>
+              <AriaButton
+                ref={panel.button}
+                className={cx(s.item, s.moreHead, moreHasCurrent && s.current)}
+                aria-expanded={panel.open}
+                aria-controls={moreId}
+                aria-label={t('nav.moreTools')}
+                onPress={panel.toggle}
+              >
+                <span className={s.itemIconWrap}>
+                  <Icon name="apps" />
+                </span>
+              </AriaButton>
+            </Tooltip>
+            {panel.open && (
+              <div id={moreId} ref={panel.panel} className={s.morePanel} data-hub-overlay="nav-more" style={{ insetBlockStart: panel.top }}>
+                <ul className={s.list}>{tools.map(panelItem)}</ul>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div className={s.foot} role="group" aria-label={n('help')}>
         <ul className={s.list}>
@@ -352,7 +484,7 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
               <ServerItem current={pressed ? pressed === serverHref : serverCurrent} upgrade={!!upgrade} href={serverHref} label={upgrade ? n('upgrade') : t('nav.rent')} rail={rail} onNavigate={press} />
             </li>
           )}
-          {help.map(item)}
+          {help.map((e) => item(e))}
         </ul>
       </div>
     </nav>

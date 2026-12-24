@@ -52,26 +52,34 @@ for (const theme of ['light', 'dark'] as const) {
       await reach.screenshot({ path: info.outputPath(`bots-empty-${theme}-${width}.png`) });
     });
 
-    test(`Chat apps tab Kind column: each app's mark before its name (${theme}, ${width})`, async ({ page }, info) => {
+    test(`Chat apps tab App column: each app's mark before the connection's name (${theme}, ${width})`, async ({ page }, info) => {
       await page.setViewportSize({ width, height: 900 });
       await gotoHub(page, `/bots${CHIEF}&tab=apps`, { theme });
-      // The section's description names no app; the Apps table's Kind column does, one per row.
+      // Each row of the Apps table starts with its app's mark, named for a reader. The Kind column names the app in words only
+      // and a narrow pane sheds it, so the mark stands with the name it never sheds.
       const apps = page.locator('#bot-apps');
-      await expect(apps.getByText('Let people talk to this Bot from the chat apps they already use.')).toBeVisible();
       for (const [label, name] of [['Support chat', 'Telegram'], ['Team workspace', 'Slack'], ['Community server', 'Discord']] as const) {
-        // The Kind text: a table cell when wide, a list line when narrow. A pane too narrow for the Kind column sheds it (then no
-        // name shows in the row at all); wherever the name shows, its mark comes right before it.
-        const kind = apps.getByRole('row', { name: new RegExp(label) }).getByText(name, { exact: true });
-        if (width > 600 && (await kind.count()) === 0) continue;
-        await expect(kind).toHaveText(name);
-        const mark = kind.locator('svg');
+        const mark = apps.getByRole('row', { name: new RegExp(label) }).getByRole('img', { name, exact: true });
         await expect(mark).toBeVisible();
-        // The mark sits on the name's line, right before it (in RTL, right of it).
-        const [m, c] = await Promise.all([mark.boundingBox(), kind.evaluate((td) => { const r = document.createRange(); const n = [...td.querySelectorAll('*'), td].flatMap((e) => [...e.childNodes]).find((x) => x.nodeType === 3 && (x.textContent ?? '').trim() !== ''); if (!n) return null; r.selectNodeContents(n); const b = r.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; })]);
-        expect(m && c && m.width > 0 && Math.abs(m.y + m.height / 2 - (c.y + c.h / 2)) < 4 && (m.x + m.width <= c.x + 1 || c.x + c.w <= m.x + 1)).toBe(true);
+        // The mark and the connection's name in the same cell, read in one frame: on one line, the mark right before the name.
+        const at = await mark.evaluate((svg, text) => {
+          const own = [...(svg.parentElement?.childNodes ?? [])].find((x) => x.nodeType === 3 && (x.textContent ?? '').includes(text));
+          if (!own) return null;
+          const r = document.createRange();
+          r.setStart(own, (own.textContent ?? '').indexOf(text));
+          r.setEnd(own, (own.textContent ?? '').indexOf(text) + text.length);
+          const m = svg.getBoundingClientRect();
+          const c = r.getBoundingClientRect();
+          return { width: m.width, gap: c.x - (m.x + m.width), offLine: Math.abs(m.y + m.height / 2 - (c.y + c.height / 2)) };
+        }, label);
+        expect(at, `${label}: its name stands beside the mark`).not.toBeNull();
+        expect(at?.width).toBeGreaterThan(0);
+        expect(at?.gap).toBeGreaterThan(0);
+        expect(at?.gap).toBeLessThan(12);
+        expect(at?.offLine).toBeLessThan(4);
       }
       await noSideScroll(page);
-      await apps.screenshot({ path: info.outputPath(`bots-apps-kind-${theme}-${width}.png`) });
+      await apps.screenshot({ path: info.outputPath(`bots-apps-mark-${theme}-${width}.png`) });
     });
 
     test(`add flow setup steps: the agent's steps name their app with its mark (${theme}, ${width})`, async ({ page }, info) => {
@@ -81,8 +89,8 @@ for (const theme of ['light', 'dark'] as const) {
       // The agent's steps: the StepList group in the chat app (the add flow's Track around it holds the app's own mark too).
       const steps = page.getByRole('group', { name: strings['chan.setup.title'].replace('{{app}}', 'Telegram') }).getByRole('list', { name: strings['flow.group.where.app'] });
       // A StepList row, its number then the agent's words.
-      const first = steps.getByRole('listitem').filter({ hasText: /^01Open Telegram/ });
-      await expect(first).toHaveText('01Open Telegram and start a chat with @BotFather.');
+      const first = steps.getByRole('listitem').filter({ hasText: /^1Open Telegram/ });
+      await expect(first).toHaveText('1Open Telegram and start a chat with @BotFather.');
       await marksBeforeNames(first, ['Telegram']);
       // Steps naming no app stay plain.
       await expect(steps.locator('[data-chat-app]')).toHaveCount(1);

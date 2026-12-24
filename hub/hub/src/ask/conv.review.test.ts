@@ -246,7 +246,7 @@ describe('a correction and a person\'s follow-up that came before any new answer
   });
 });
 
-describe('what the batch review found after wave 1', () => {
+describe('unanswered checks, cut replies and a correcting step after the report', () => {
   const notices = (bs: C.Block[]) => bs.filter((b): b is Extract<C.Block, { k: 'notice' }> => b.k === 'notice').map((b) => b.label);
   const replyTexts = (bs: C.Block[]) => bs.filter((b): b is Extract<C.Block, { k: 'reply' }> => b.k === 'reply').map((b) => b.text);
 
@@ -296,7 +296,7 @@ describe('what the batch review found after wave 1', () => {
   });
 });
 
-describe('after the wave-2 review', () => {
+describe('a correction this page never saw, and a gap in the turn', () => {
   let SEQ = 9000;
   const env = (type: string, data: unknown) => ({ seq: ++SEQ, incarnation: 'i1', turn_id: 'T1', event: { type, data } });
   const frame = (type: string, data: unknown) => ({ type: 'frame', name: type.slice(6), data: env(type, data), now: 1 }) as unknown as L.Action;
@@ -340,7 +340,7 @@ describe('after the wave-2 review', () => {
   });
 });
 
-describe('after the wave-3 review', () => {
+describe('several corrections, a follow-up, and a filtered or refused response that ends the turn', () => {
   let SEQ = 12000;
   const env = (type: string, data: unknown) => ({ seq: ++SEQ, incarnation: 'i1', turn_id: 'T1', event: { type, data } });
   const frame = (type: string, data: unknown) => ({ type: 'frame', name: type.slice(6), data: env(type, data), now: 1 }) as unknown as L.Action;

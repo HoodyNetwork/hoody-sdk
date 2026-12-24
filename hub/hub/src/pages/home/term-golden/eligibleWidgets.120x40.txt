@@ -10,31 +10,31 @@
  Vault                 │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
                        │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █
 On atlas ▾             │                                                                                              █
- Programs              │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
- Schedules             │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
- Scripts               │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
- Logs                  │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
+ Programs              │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
+ Schedules             │  Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                              █
+ Scripts               │  Files ⇗     [copy] [QR] [Put Files on Board]                                                █
+ Logs                  │  Browser ⇗   [copy] [QR] [Put Browser on Board]                                              █
  Tunnels               │                                                                                              █
  Notes                 │  Programs: 10 running ! 4 need a look                                                        █
- AI                    │                                                                                              █
- VMs                   │  ── First steps ───────────────────────── [⋯] ─ ── Start something ──────────────────────────█
-                       │  █████░░░░░ 1 of 2                                                                           █
-                       │    You have a computer                   ✓ Done New Bot                Open the Board        █
-                       │  · Make an API key                              Assistants that work   Programs, terminals   █
-                       │                                                 on your computers      and displays side by  █
-                       │  TRY NEXT                                                              side                  █
-                       │  · Open atlas                                                                                █
-Account                │  · Make a Bot                                   New script             New schedule          █
- Plans & Billing       │                                                 Saved commands you     Run something every
- Referrals             │  New to Hoody? See how it fits together         can run again          hour, day or week
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
+                       │                                                   Chief · atlas    ◆ Waiting for you [Review]█
+                       │  New Bot                 Open the Board           Support · atlas                   ✓ Working█
+                       │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting█
+                       │  on your computers       and displays side by     Ledger · cinder                    ! Paused█
+                       │                          side                     Scout · cinder                       · Idle█
+                       │                                                                                              █
+Account                │  New script              New schedule                                                        █
+ Plans & Billing       │  Saved commands you can  Run something every
+ Referrals             │  run again               hour, day or week
  Keys and tokens       │
- API                   │                                                 MORE
- Notifications      26 │                                                 Open Keys and tokens  Open Vault
- Account               │                                                 Connect an AI model  Get another computer
+ API                   │  MORE
+ Notifications      26 │  Open Keys and tokens  Open Vault
+ Account               │  Connect an AI account  Get another computer
                        │
- + Rent servers        │  ── Bots ───────────────────────── View all › ─ ── Billing ───────────────────── View all › ─
- Guide                 │    Chief · atlas     ◆ Waiting for you [Review] $0.00
- Support             2 │    Support · atlas                    ✓ Working Wallet balance
-                       │    Digest · atlas          i 2 messages waiting · No plan subscriptions. · [Add funds]
-hub.example.test       │    Ledger · cinder                     ! Paused
+ + Rent servers        │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─
+ Guide                 │  $0.00                                          ✗ Computer atlas stopped          19 days ago
+ Support             2 │  Wallet balance                                 ✓ Payment received for borealis   19 days ago
+                       │  · No plan subscriptions. · [Add funds]         ! Server cedar rental ends in 3 days
+hub.example.test       │                                                   19 days ago
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

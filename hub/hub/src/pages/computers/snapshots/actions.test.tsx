@@ -11,7 +11,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../routes';
 import type { Computer } from '../types';
 import { countRoute, folderRoute, rootRoute } from './files';
@@ -21,9 +21,17 @@ import { SnapshotsTab } from './SnapshotsTab';
 import { ZipBackup } from './ZipBackup';
 import strings from './strings.en.json';
 import kit from '@kit/strings.en.json';
+import states from '@kit/states/strings.en.json';
 
-/** The tables read the URL (kit DataTable): the tab renders inside a memory router. */
-const routed = (node: ReactElement) => <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history: createMemoryHistory({ initialEntries: ['/'] }) })} />;
+// Every page is served by this Hub load: a link to another page goes to its path.
+vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), usePageLink: () => ({ kind: 'hub' }) }));
+
+/** The tables read the URL (kit DataTable): the tab renders inside a memory router. `place` is the last one's address. */
+let place = createMemoryHistory({ initialEntries: ['/'] });
+function routed(node: ReactElement) {
+  place = createMemoryHistory({ initialEntries: ['/'] });
+  return <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history: place })} />;
+}
 
 const P = 'p'.repeat(24);
 const S1 = 's'.repeat(24);
@@ -46,7 +54,7 @@ const nameOf = (r: FixtureRequest) => decodeURIComponent(/\/snapshots\/([^/?]+)/
 
 /** `restore: 'lost'`: the host confirms it (the receipt names its request id) but the answer is lost. A code answers
  *  that refusal: 409, or 412 for SNAPSHOT_REPLACED. */
-function rules(w: World, o: { restore?: 'ok' | 'pending' | 'lost' | string; rename?: 'ok' | 'pending' | string; remove?: 'gone' | 'gone-unnamed' | 'gone-listfail' | 'refused' } = {}): FixtureRule[] {
+function rules(w: World, o: { restore?: 'ok' | 'pending' | 'lost' | string; rename?: 'ok' | 'pending' | string; remove?: 'gone' | 'gone-unnamed' | 'gone-listfail' | 'refused'; projectOwner?: string } = {}): FixtureRule[] {
   const unknown = answers.pending5xx(502);
   return [
     reply(snapshotRoutes.list, () => {
@@ -91,7 +99,7 @@ function rules(w: World, o: { restore?: 'ok' | 'pending' | 'lost' | string; rena
       return answers.refused(404, 'SNAPSHOT_NOT_FOUND');
     }),
     reply(containersRoute, () => { w.containerReads += 1; return answers.ok({ data: { computers: [{ id: C.id, name: 'atlas', project_id: P }] } }); }),
-    reply(routes.projects, answers.ok({ data: { projects: [{ id: P, alias: 'Personal' }] } })),
+    reply(routes.projects, answers.ok({ data: { projects: [{ id: P, alias: 'Personal', ...(o.projectOwner ? { user_id: o.projectOwner } : {}) }] } })),
     reply(routes.servers, answers.ok({ data: [{ server: { id: S1, name: 'n12', city: 'Singapore', specs: {} }, status: 'active' }] })),
   ];
 }
@@ -314,6 +322,68 @@ describe('restore', () => {
     expect(await within(tab()).findByText(strings['err.COMPUTER_NETWORK_POLICY_MISSING'])).toBeInTheDocument();
     expect(within(tab()).queryByText(/may already have gone through/)).toBeNull();
     expect(w.restores).toHaveLength(1);
+  });
+
+  it('COMPUTER_SHARES_FOLDERS (409): says nothing was restored, why and what to do, never the general sentence, and holds nothing', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { restore: 'COMPUTER_SHARES_FOLDERS' }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(restoreIn('before-upgrade'));
+    await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    const said = await within(tab()).findByText(/^Nothing was restored: this computer shares a folder/);
+    expect(said).toHaveTextContent((states as Record<string, string>)['err.computerSharesFolders']!);
+    expect(tab()).not.toHaveTextContent(states['err.conflict']);
+    expect(within(tab()).queryByText(/may already have gone through/)).toBeNull();
+    expect(heldChanges(RESTORE_LOCK, { realm: 'all' })).toHaveLength(0);
+    // Listed as refused before any change, so core keeps it a refusal also when the realm was switched meanwhile.
+    expect(snapshotRoutes.restore.refuses).toContain('COMPUTER_SHARES_FOLDERS');
+    expect(restoreIn('before-upgrade')).not.toHaveAttribute('aria-disabled', 'true');
+    expect(w.restores).toHaveLength(1);
+  });
+
+  it('that refusal opens both ways on: a new computer from exactly the refused snapshot, and this computer\'s shared folders', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { restore: 'COMPUTER_SHARES_FOLDERS' }) });
+    mount();
+    // The second row, so the first one of the list would be the wrong snapshot.
+    await within(tab()).findByText('snap-20261018-2140');
+    await user().click(restoreIn('snap-20261018-2140'));
+    await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    const note = (await within(tab()).findByText(/^Nothing was restored: this computer shares a folder/)).closest<HTMLElement>('[data-outcome="failed"]')!;
+    expect(within(note).getByText(kit['outcome.failed.title'])).toBeInTheDocument();
+    await user().click(await within(note).findByRole('button', { name: strings['snap.row.new'] }));
+    expect(await screen.findByRole('dialog', { name: strings['from.title'].replace('{{snap}}', 'snap-20261018-2140') })).toBeInTheDocument();
+    await user().keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user().click(within(note).getByRole('button', { name: strings['restore.openShares'] }));
+    await waitFor(() => expect(place.location.pathname).toBe('/files'));
+    expect(Object.fromEntries(new URLSearchParams(place.location.search))).toEqual({ computer: `atlas.${C.id.slice(-12)}`, tab: 'storage', cid: C.id });
+    expect(w.restores).toHaveLength(1);
+  });
+
+  it('a member of someone else\'s project reads why, without the two ways only the owner has', async () => {
+    bootFixtureCore({ rules: rules(world(), { restore: 'COMPUTER_SHARES_FOLDERS', projectOwner: 'e'.repeat(24) }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(restoreIn('before-upgrade'));
+    await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    expect(await within(tab()).findByText(/^Nothing was restored: this computer shares a folder/)).toBeInTheDocument();
+    await settle(); // the project is read by now: what hides the buttons is whose it is, not a read still out
+    expect(within(tab()).queryByRole('button', { name: strings['restore.openShares'] })).toBeNull();
+    expect(within(tab()).queryByRole('button', { name: strings['snap.row.new'] })).toBeNull();
+  });
+
+  it('another refused restore keeps the short line, with neither way', async () => {
+    bootFixtureCore({ rules: rules(world(), { restore: 'COMPUTER_OPERATION_IN_PROGRESS' }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(restoreIn('before-upgrade'));
+    await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    expect(await within(tab()).findByText(strings['err.COMPUTER_OPERATION_IN_PROGRESS'])).toBeInTheDocument();
+    expect(within(tab()).queryByText(kit['outcome.failed.title'])).toBeNull(); // the banner's title, not the line's
+    expect(within(tab()).queryByRole('button', { name: strings['restore.openShares'] })).toBeNull();
+    expect(within(tab()).queryByRole('button', { name: strings['snap.row.new'] })).toBeNull();
   });
 
   it('stopping tracking of a held restore says a second send repeats it, never that it makes a second one', async () => {

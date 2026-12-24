@@ -37,7 +37,7 @@
 //   - toStored(state) is what is written: the same shape (less dropped), so read(write(x)) is x less dropped.
 import { botIdOk, botRealmOk } from '@core';
 import { CATALOG as CAT, isTileProgram } from '../embed/catalog';
-import { storableParams } from '../embed/options';
+import { lostIds, storableParams } from '../embed/options';
 // From links.pure, not the links barrel: the sidebar's Board count (navCount, on every Hub page) reads Boards through this
 // file, and the barrel brings the Board's Frame and Add button with it.
 import { routeOk } from '../links.pure';
@@ -184,7 +184,7 @@ export function parseProgramTile(v: unknown): TileRef | null {
   const shaped = parseParams(v.params);
   if (shaped === null) return null;
   const params = storableParams(CAT, program, view as string | undefined, shaped);
-  const dropped = Object.keys(shaped).filter((id) => !Object.hasOwn(params, id));
+  const dropped = lostIds(program, shaped, params);
   const ssh = parseSsh(program, v.ssh);
   if (ssh === null) return null;
   const t: TileRef = { project, computer, program, session };

@@ -10,13 +10,14 @@
 //     the single shell keys (/ ? [), `q` (terminal: quit), then the page's single keys. A focused text field takes
 //     every printable key, so none of these runs while typing (q types a q in a search field), as on the web.
 // An open overlay (prim/Overlay.ts Layer) has every key before this keymap sees any.
-// `Mod` is Ctrl. Terminal conflicts and their fallbacks are listed in TERMINAL_KEYS (shown by the `?` sheet).
+// `Mod` is Ctrl. The keys a terminal cannot deliver as pressed are listed in TERMINAL_ROWS (shown by the `?` sheet).
 import type { PageManifest } from '@kit/page';
 import { JUMP_MS, JUMPS } from '../../shell/keys.pure';
 import { findPageShortcut, type KeyLike } from '../../shell/pageShortcuts.pure';
 import { TABLE, type Label } from '../../shell/shortcuts.pure';
 import type { HubKey } from './hubKey';
 import type { KeyGuard } from '../prim/focus';
+import type { ListKeys } from '../prim/listPresence';
 import type termStrings from './strings.en.json';
 
 /** What a shell row does. */
@@ -43,6 +44,18 @@ export const ASK_CHORD = 'Alt+J';
 export const UNBOUND: Readonly<Partial<Record<Label, string>>> = {};
 /** TABLE rows a component binds itself (lists and tables), not the shell keymap. */
 export const COMPONENT_GROUPS: readonly string[] = ['lists'];
+/** The rows of the 'lists' group, by their first key: what the lists on the page must answer for the key to do anything.
+ *  The `?` sheet lists only those; the Guide, which explains every key, lists them all.
+ *  'page': never in this group, the page that has the two panes lists the key itself while it works (ListDetailPage). */
+export const LIST_KEYS: Readonly<Record<string, keyof ListKeys | 'page'>> = {
+  j: 'move', Enter: 'open', Space: 'select', '.': 'menu', '\\': 'page', Esc: 'close',
+};
+/** True when a list row of the sheet does something now. `lists`: what the page's lists answer, null with none. */
+export function listKeyWorks(key: string, lists: ListKeys | null): boolean {
+  const need = LIST_KEYS[key];
+  if (!lists || need === undefined || need === 'page') return false;
+  return lists[need];
+}
 
 export interface ShellActions {
   palette(): void;
@@ -111,6 +124,8 @@ export const TERMINAL_ROWS: readonly { keys: readonly string[]; msg: Extract<key
   { keys: ['Ctrl Z'], msg: 'keys.suspend' },
   { keys: ['Tab', 'Shift Tab'], msg: 'keys.focus' },
   { keys: ['F6', 'Shift F6'], msg: 'keys.region' },
+  // Not a key: the sign links carry (the icon map's `external`). This list is where a terminal explains its signs.
+  { keys: ['⇗'], msg: 'keys.outside' },
   { keys: ['Ctrl M', 'Ctrl I', 'Ctrl ['], msg: 'keys.conflict.ctrlM' },
   { keys: ['Ctrl S', 'Ctrl Q'], msg: 'keys.conflict.flow' },
 ];

@@ -1,11 +1,11 @@
-// `?sel=` is the computer's handle, `name.last4` (logic.ts handleOf). A rename changes the name and leaves the
+// A `?sel=` from before is the computer's handle, `name.last4` (logic.ts handleOf). A rename changes the name and leaves the
 // link's old name behind (this tab's own rename, one made in another tab, a bookmark). The selection then resolves by
-// the id's last four when exactly one listed computer ends with them, and the page puts the current handle into the
+// the id's last four when exactly one listed computer ends with them, and the page puts the current address (selOf) into the
 // URL in place (replace: no new history entry, the other keys kept). The detail never draws "no longer here".
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, waitFor } from '@app/testing';
 import { computers } from './fixtures';
-import { findByHandle, handleOf } from './logic';
+import { findByHandle, handleOf, selOf } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 import type { Computer } from './types';
@@ -58,7 +58,7 @@ describe('computers: a link that holds the name from before a rename', () => {
     const before = r.router.history.length;
     await screen.findByRole('heading', { level: 2, name: 'atlas' }, { timeout: 20000 });
     expect(screen.queryByText(strings['detail.gone'])).toBeNull();
-    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ sel: handleOf(atlas), tab: 'ports' }));
+    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ sel: selOf(atlas), tab: 'ports' }));
     expect(r.router.history.length).toBe(before);
   }, 40000);
 
@@ -67,7 +67,7 @@ describe('computers: a link that holds the name from before a rename', () => {
   it('an alias ask in such a link is dropped, never carried to the computer the tail found', async () => {
     const r = await renderPage(page, { path: `/computers?sel=${stale}&alias=8080` });
     await screen.findByRole('heading', { level: 2, name: 'atlas' }, { timeout: 20000 });
-    await waitFor(() => expect(r.router.state.location.search).toEqual({ sel: handleOf(atlas) }));
+    await waitFor(() => expect(r.router.state.location.search).toEqual({ sel: selOf(atlas) }));
     await new Promise((res) => setTimeout(res, 500));
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 40000);
@@ -75,7 +75,7 @@ describe('computers: a link that holds the name from before a rename', () => {
   it('a take-a-snapshot ask in such a link is dropped the same way', async () => {
     const r = await renderPage(page, { path: `/computers?sel=${stale}&tab=backups&take=1` });
     await screen.findByRole('heading', { level: 2, name: 'atlas' }, { timeout: 20000 });
-    await waitFor(() => expect(r.router.state.location.search).toEqual({ sel: handleOf(atlas), tab: 'backups' }));
+    await waitFor(() => expect(r.router.state.location.search).toEqual({ sel: selOf(atlas), tab: 'backups' }));
     await new Promise((res) => setTimeout(res, 1500));
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 40000);

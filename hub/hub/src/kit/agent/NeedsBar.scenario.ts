@@ -13,7 +13,9 @@ const bash = (command: string, key?: string): GateEntry => entry({ kind: 'confir
 const SHOW = { role: 'button', name: strings['needs.show'] };
 
 export default scenarios<NeedsBarProps>('NeedsBar', NeedsBar, {
-  ignored: {},
+  ignored: {
+    flush: 'look only: the web bar drops its own outer inset in a dock that sets the gaps between its rows; the terminal row has no such inset',
+  },
   unsupported: {},
   cases: [
     {

@@ -1,24 +1,24 @@
  Swift Otter                                                          [× Close]
  Singapore · Bare metal · Active
  ──────────────────────────────────────────────────────────────────────────────
- on it.
- CPU 37%  ┌──────────────────────────────────────────────────────────┐
- █████████│ ! Force reboot Swift Otter?                        Esc × │░░░░░░░░
-          │ ──────────────────────────────────────────────────────── │
- Memory 61│ Swift Otter restarts immediately. Running computers are  │
- █████████│ not stopped first, so unsaved work in them is lost.      │░░░░░░░░
-          │ Computers set to start automatically (the default) start │
- Disk 48% │ again after the reboot; computers with automatic start   │
- █████████│ turned off stay stopped. Nothing is sent until you       │░░░░░░░░▄
-          │ confirm.                                                 │        █
- ── Comput│                                                          │────────█
- atlas ›  │ • 3 of your computers are on this server.                │        █
- cedar ›  │                                                          │        █
- granite ›│                                 [Cancel]  [Force reboot] │        █
-          └──────────────────────────────────────────────────────────┘        █
- ── Server control ⓘ ─────────────────────────────────────────────────────────▀
- Uptime                                                                  [Run]
-   How long the server has been running.
+ ── Computers on this server ─────────────────────────────────────────────────█
+ █ atlas ›┌──────────────────────────────────────────────────────────┐        █
+          │ ! Force reboot Swift Otter?                        Esc × │        █
+ ── About │ ──────────────────────────────────────────────────────── │────────█
+ Technical│ Swift Otter restarts immediately. Running computers are  │2 [copy]█
+ Server ID│ not stopped first, so unsaved work in them is lost.      │        █
+ Plan     │ Computers set to start automatically (the default) start │        █
+ Place    │ again after the reboot; computers with automatic start   │        █
+ Status   │ turned off stay stopped. Nothing is sent until you       │        █
+ Kind     │ confirm.                                                 │        ▀
+ Hardware │                                                          │
+          │ • 3 of your computers are on this server.                │
+ ── Server│                                                          │────────
+ Uptime   │                                 [Cancel]  [Force reboot] │   [Run]
+   How lon└──────────────────────────────────────────────────────────┘
  Graceful reboot · Asks before running                               [Reboot…]
-   Stops your running computers cleanly, then restarts the server. · After th…
+   Stops your running computers cleanly, then restarts the server. · After
+   this reboot, the next reboot of either kind can be sent 25 minutes later.
  Forced reboot · Asks before running                           [Force reboot…]
+   Restarts the server immediately; running computers are not stopped first. ·
+   After this reboot, the next reboot of either kind can be sent 10 minutes

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Pay for a server                                                                     [× Close]
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ Charged now                                        
  Logs                  │
  Tunnels               │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
  Notes                 │     the Terms of Service and Privacy Policy.
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

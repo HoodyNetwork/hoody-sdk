@@ -11,6 +11,7 @@
 import type { NavGroup, PageManifest } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
 import { servedHubUrl } from '@core';
+import { useAskWaiting } from '../../ask/dockState';
 import { countText, useShellData } from '../../shell/context';
 import { navEntries } from '../../shell/nav';
 import { unreadCounted, useNavTotals } from '../../shell/navCount';
@@ -55,10 +56,13 @@ export function useGroupLabel(): (g: NavGroup) => string | undefined {
 /** The sidebar badge of a page, as text with its meaning in words (never a dot alone). The narrow page list
  *  (Menus.tsx NavMenu) shows the same badge: below SIDEBAR_MIN_COLS it is the only place the count is. `totals`: the
  *  pages' own unread counts (their manifest navCount marked `unread`, read by useTermNavTotals: Email's unread mail,
- *  Support's replies). */
+ *  Support's replies). AI's says that an agent waits for the person (the web's dot on the same row). */
 export function useBadge(totals: Readonly<Record<string, number>> = {}): (p: PageManifest) => string | undefined {
+  const t = useStrings(shellStrings);
   const data = useShellData();
+  const askWaiting = useAskWaiting();
   return (p) => {
+    if (p.id === 'ai' && askWaiting) return t('nav.waiting');
     if (p.id === 'bots' && (data.botsWaiting ?? 0) > 0) return countText(data.botsWaiting ?? 0, !!data.botsWaitingAtLeast);
     if (p.id === 'notifications' && (data.unread ?? 0) > 0) return countText(data.unread ?? 0, data.unreadCapped);
     const n = totals[p.id];
@@ -73,8 +77,8 @@ export function useTermNavTotals(pages: readonly PageManifest[]): ReturnType<typ
   return useNavTotals(unreadCounted(pages));
 }
 
-/** One page row. A count is muted like the web's neutral count; only one that waits on the person (`urgent`: Bots
- *  waiting, the web's accent) is drawn in the warn colour, so Email's or Support's count never reads as a waiting Bot. */
+/** One page row. A count is muted like the web's neutral count; only what waits on the person (`urgent`: Bots or an
+ *  agent waiting, the web's accent) is drawn in the warn colour, so Email's or Support's count never reads as a waiting Bot. */
 function Item({ label, name = label, current, badge, urgent = false, onPress }: { label: string; /** The accessible name, when the label carries a mark ("+ "). */ name?: string; current: boolean; badge?: string; urgent?: boolean; onPress: () => void }) {
   return (
     // Named by the page alone (the current mark and the count are drawn, not part of the name); the current page says so
@@ -94,7 +98,8 @@ function Item({ label, name = label, current, badge, urgent = false, onPress }: 
                   shows on any row, the current one too. */}
               {(current ? '▌' : ' ') + label}
             </Text>
-            {badge && <Text colour={focused ? 'blueInk' : current ? 'accInk' : urgent ? 'warn' : 'muted'} bg={plate}>{` ${badge} `}</Text>}
+            {/* Never narrower than its words ("Waiting for you" is long in some languages): the page's name is cut instead. */}
+            {badge && <Text colour={focused ? 'blueInk' : current ? 'accInk' : urgent ? 'warn' : 'muted'} bg={plate} shrink={0}>{` ${badge} `}</Text>}
           </Box>
         );
       }}
@@ -126,7 +131,7 @@ export function Sidebar({ pages, current, go }: { pages: readonly PageManifest[]
         ) : (
           title && <Text colour="faint" truncate>{title}</Text>
         )}
-        {list.map((p) => <Item key={p.id} label={navLabel(p)} current={p.id === current} badge={badge(p)} urgent={p.id === 'bots'} onPress={() => go(p.path)} />)}
+        {list.map((p) => <Item key={p.id} label={navLabel(p)} current={p.id === current} badge={badge(p)} urgent={p.id === 'bots' || p.id === 'ai'} onPress={() => go(p.path)} />)}
       </Box>
     );
   };

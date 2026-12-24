@@ -114,9 +114,21 @@ export function noArgOccurrences(pagesDir: string): Record<string, Record<string
   return found;
 }
 
+/** `text` with its escapes written out (`\u0073et` is `set`; a backslash before any other character or a line end goes). */
+const unescaped = (text: string): string =>
+  text.replace(/\\(?:u\{0*([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|\r\n|([\s\S]))/gi, (_all, a?: string, b?: string, c?: string, other?: string) => {
+    const code = a ?? b ?? c;
+    if (code === undefined) return other === undefined || /[\n\r\u2028\u2029]/.test(other) ? '' : other;
+    const n = parseInt(code, 16);
+    return n > 0x10ffff ? '' : String.fromCodePoint(n);
+  });
+/** Whether `text` can hold `name` at all, plainly or written with escapes: a file that cannot is not parsed. */
+const mayName = (text: string, name: string): boolean => text.includes(name) || (text.includes('\\') && unescaped(text).includes(name));
+
 /** How often `text` names `name`: as an identifier anywhere (an import, a call, `x.name`, `{ name }`) or as a string
  *  element access (`x['name']`). */
 export function referencesIn(text: string, name: string, fileName = 'x.ts'): number {
+  if (!mayName(text, name)) return 0;
   const sf = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   let n = 0;
   const visit = (x: ts.Node): void => {

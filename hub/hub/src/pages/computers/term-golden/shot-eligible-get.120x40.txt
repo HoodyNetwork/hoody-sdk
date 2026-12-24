@@ -1,28 +1,28 @@
- ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Email                 │
- Domains               │ Name                            ┃ plucky-ruby-cobra   [Suggest another name]
- Board                 │ Leave this blank to use the
- Demo                  │ suggested name.
+ Domains               │ Name                                      ┃ plucky-ruby-cobra   [Suggest another name]
+ Board                 │ Leave this blank to use the suggested
+ Demo                  │ name.
  Vault                 │
-                       │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
-On this computer       │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
- Programs              │                                 Hex code
- Schedules             │                                 │ #F7DC6F                      ████
- Scripts               │
- Logs                  │ Where it runs                   i You have no server yet
- Tunnels               │                                 [+ Get a new server]
- Notes                 │
- AI                    │ Project                         ! Create a project for this      [+ New project]
- VMs                   │                                   computer.
+                       │ Colour                                    ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
+On this computer       │                                           ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum
+ Programs              │                                           ( ) ██ Mint  (•) ██ Sunflower
+ Schedules             │                                           Hex code
+ Scripts               │                                           │ #F7DC6F                      ████
+ Logs                  │
+ Tunnels               │ Where it runs                             i You have no server yet
+ Notes                 │                                           [+ Get a new server]
+ AI                    │
+ VMs                   │ Project                                   ! Create a project for this      [+ New project]
+                       │                                             computer.
                        │
                        │
                        │
                        │ ▸ More options  Software, startup, SSH key, realms, note and variables
-                       │
                        │
 Account                │
  Plans & Billing       │

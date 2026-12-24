@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Model for this chat                                                                  [× Close]
  Computers             │ Choose a model for this chat on atlas. Your default stays the same.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -6,7 +6,7 @@
  Email               3 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
  Domains               │ │                                                                                            │
  Board                 │ │         Current                                                      Hoody AI · Included   │
- Demo                  │ │         Hoody Free                                                                         │
+ Demo                  │ │         Hoody Free ▂▄___                                                                   │
  Vault                 │ │                                                                                            │
                        │ └────────────────────────────────────────────────────────────────────────────────────────────┘
 On atlas ▾             │
@@ -15,23 +15,23 @@ On atlas ▾             │
  Scripts               │ ┃ /  Search models and providers
  Logs                  │
  Tunnels               │  H Hoody AI                                                                           Included
- Notes                 │  (•) Hoody Free Current · Recommended
-▌AI                    │  ( ) Hoody Fast
+ Notes                 │  (•) Hoody Free ▂▄___ Current · Recommended
+▌AI    Waiting for you │  ( ) Hoody Fast
  VMs                   │
-                       │  G Google                                                            Your key · Can't tell yet
-                       │  ( ) Gemini 3 Pro
-                       │      Can't tell if it runs here
-                       │
-                       │
-                       │ More models
-Account                │ More models are available once you set up a provider.
- Plans & Billing       │ [OpenAI] [Set up a provider]
- Referrals             │ ! Couldn’t check all account sign-ins on atlas.                                    Check again
- Keys and tokens       │
- API                   │
+                       │ Use your own account
+                       │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐
+                       │ │ ( ) Claude account         │ │ ( ) OpenAI account         │ │ ( ) Google account         │
+                       │ │     Signed in with Claude  │ │     Sign in with ChatGPT   │ │     Signed in with Google  │
+                       │ │     via Claude Code        │ │     OpenAI models          │ │     via Antigravity        │
+                       │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
+Account                │ Answers run on your own plan, not on Hoody AI credit.
+ Plans & Billing       │
+ Referrals             │  G Google                                                            Your key · Can't tell yet
+ Keys and tokens       │  ( ) Gemini 3 Pro
+ API                   │      Can't tell if it runs here
  Notifications      26 │
  Account               │
-                       │
+                       │ [Set up a provider]
  + Rent servers        │
  Guide                 │
  Support             2 │

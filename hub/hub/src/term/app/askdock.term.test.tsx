@@ -100,6 +100,11 @@ const focusedNodes = (): SemNode[] => {
 const focusedName = (): string | undefined => focusedNodes()[0]?.name;
 const focusedRole = (): string | undefined => focusedNodes()[0]?.role;
 
+/** The schedule a row's drawn text names: beside the pane the page is narrower, and the row's other cells (next run, kind,
+ *  last result) are cut or gone. */
+const scheduleOf = (row: string | undefined): string | undefined =>
+  /ping-api|queue-drain|Watch the build|sync-photos|Nightly backup|nightly-digest|morning-check/.exec(row ?? '')?.[0];
+
 /** Tab into Schedules' list, then one row down: the row the dock tests come back to. */
 async function onARow(): Promise<string> {
   for (let i = 0; i < 12 && !/row|option|gridcell|listitem/.test(focusedRole() ?? ''); i++) await key('tab');
@@ -108,7 +113,7 @@ async function onARow(): Promise<string> {
   await key('j');
   await until(() => focusedName() !== first, 1500);
   const name = focusedName();
-  expect(name).toBeTruthy();
+  expect(scheduleOf(name)).toBeTruthy();
   return name!;
 }
 
@@ -143,15 +148,18 @@ test('pane: Esc leaves, click enters', async () => {
   await until(() => focusedName() === 'Ask field');
   await typeText('kept');
   await key('escape');
-  // The same row (its name is its drawn text, which the narrower page cuts sooner: compared by its start).
-  const same = (n: string | undefined) => !!n && n.slice(0, 24) === row.slice(0, 24);
-  await until(() => same(focusedName()));
-  expect(focusedName()?.slice(0, 24)).toBe(row.slice(0, 24));
+  await until(() => scheduleOf(focusedName()) === scheduleOf(row));
+  expect(scheduleOf(focusedName())).toBe(scheduleOf(row));
+  // The row itself, not a control inside it that says the same name.
+  expect(focusedRole()).toMatch(/row|option|gridcell|listitem/);
   let f = await t!.settle();
   expect(f).toContain('DOCK-STAND-IN');
   expect(f).toContain('kept');
-  // Page keys work again (j moves the row), the field got none of them.
+  // Page keys work again (j moves to another row), the field got none of them.
   await key('j');
+  await until(() => scheduleOf(focusedName()) !== scheduleOf(row), 1500);
+  expect(scheduleOf(focusedName())).toBeTruthy();
+  expect(scheduleOf(focusedName())).not.toBe(scheduleOf(row));
   expect(typed).toBe('kept');
   // A click on the field takes the keys again.
   const lines = f.split('\n');
@@ -263,28 +271,24 @@ test('sheet: a slow panel still gets the keys', async () => {
 test('pane: a click on the focused page row leaves', async () => {
   await open('/schedules');
   const row = await onARow();
-  // The row's own drawn text, read where it is drawn before the pane opens: what follows its focus bar, up to the
-  // first gap between two cells.
-  const [x0, y0] = focusedNodes()[0]!.box;
-  const mark = ((await t!.settle()).split('\n')[y0] ?? '').slice(x0).replace(/^[▌\s]+/, '').split(/\s{2,}/)[0]!.slice(0, 16);
-  expect(mark.length).toBeGreaterThan(3);
+  const mark = scheduleOf(row)!;
   await altJ();
   await until(() => focusedName() === 'Ask field');
   // Where the row is drawn with the pane open: the page is narrower beside it, so its head wraps onto other lines and
-  // the row sits on another line than before. Found again on the screen by that text (the last line that holds it:
-  // the page's summary above the list may name the same schedule).
+  // the row sits on another line than before. Found again on the screen by its schedule's name (the last line that
+  // holds it: the page's summary above the list may name the same schedule).
   const f = await until((s) => s.includes(mark), 1500);
   const lines = f.split('\n');
   const y = lines.map((l) => l.includes(mark)).lastIndexOf(true);
   expect(y).toBeGreaterThanOrEqual(0);
   const x = lines[y]!.indexOf(mark);
   await t!.mockMouse.click(x, y);
-  const same = (n: string | undefined) => !!n && n.slice(0, 24) === row.slice(0, 24);
-  await until(() => same(focusedName()), 1500);
-  expect(focusedName()?.slice(0, 24)).toBe(row.slice(0, 24));
+  await until(() => scheduleOf(focusedName()) === mark, 1500);
+  expect(scheduleOf(focusedName())).toBe(mark);
   // The page has the keys: j moves its row, the pane's field gets nothing.
   await key('j');
-  await until(() => !same(focusedName()), 1500);
-  expect(same(focusedName())).toBe(false);
+  const next = () => { const n = scheduleOf(focusedName()); return n !== undefined && n !== mark; };
+  await until(next, 1500);
+  expect(next()).toBe(true);
   expect(typed).toBe('');
 });

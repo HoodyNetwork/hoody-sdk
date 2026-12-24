@@ -54,11 +54,14 @@ describe('Files moves itself only on its own route', () => {
     expect(router.history.length).toBe(1);
   });
 
-  it('pane A binds to the top bar computer with one replace', async () => {
+  it('pane A binds to the top bar computer with one replace, and one more puts it in the folder it opens in', async () => {
     reset(null);
     const { router } = await renderPage(page, { path: '/files' });
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ a: 'atlas.00a1' }));
-    expect(S.replaced).toEqual(['/files?a=atlas.00a1']);
+    await waitFor(() => expect(S.replaced).toHaveLength(2));
+    // Bound first, looking for the home folder (`ap=~`); this sample's home is not known, so the top folder.
+    expect(S.replaced).toEqual(['/files?a=atlas.00a1&ap=%7E', '/files?a=atlas.00a1']);
+    expect(router.state.location.search).toMatchObject({ a: 'atlas.00a1' });
+    expect(router.history.length).toBe(1);
   });
 
   it('pane A binds nobody once the browser shows another route', async () => {

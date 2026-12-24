@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                       ◆ Personal ▾  Computer not listed ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
@@ -9,14 +9,14 @@
  Demo                  │    This realm's list of computers is read in parts,
  Vault                 │    and it can change between them, so Files can't
                        │    be sure this one is gone.
-On this computer ▾     │    Check again
+On atlas ▾             │    Check again
  Programs              │
  Schedules             │
  Scripts               │  Questions
  Logs                  │  ▸ How do I open a computer's files on my own device?
  Tunnels               │  ▸ How do I mount the files on Linux without a desktop?
  Notes                 │  ▸ Can I mount from the command line or from my code?
- AI                    │  ▸ What do I need to use a computer's files from my PC?
+ AI    Waiting for you │  ▸ What do I need to use a computer's files from my PC?
  VMs                   │  ▸ How do I put a folder from my PC into a computer?
                        │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
                        │  ▸ What happens to files I write into a storage folder?

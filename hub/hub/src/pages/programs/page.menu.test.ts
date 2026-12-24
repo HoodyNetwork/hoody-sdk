@@ -49,7 +49,8 @@ describe('programs: row menu Copy id and Open computer', () => {
     const { router } = await renderPage(page, { path: '/programs' });
     await openRowMenu();
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.openComputer'] }));
-    const want = new URL(computersLinks.item(`atlas.${atlas.id.slice(-4)}`), 'http://x');
+    // The link names one computer for certain (core computerSel: the id's last 12).
+    const want = new URL(computersLinks.item(`atlas.${atlas.id.slice(-12)}`), 'http://x');
     await waitFor(() => expect(router.state.location.pathname).toBe(want.pathname));
     expect(router.state.location.href).toBe(want.pathname + want.search);
   });

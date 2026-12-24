@@ -54,11 +54,11 @@
   line-clamp: 2;
 }
 
-/* The state tag is the kit StatusPill: its box, type, dot and tone are the kit's; the card only places it. */
+/* The state tag is the kit StatusPill: its box, type, dot and tone are the kit's; the card only places it, at the card's
+   edge as on the server and project cards. */
 .state {
   display: inline-grid;
   flex: none;
-  min-inline-size: min(94px, 48%);
   max-inline-size: 48%;
 }
 

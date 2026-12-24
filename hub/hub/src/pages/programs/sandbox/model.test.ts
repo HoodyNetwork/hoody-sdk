@@ -22,6 +22,13 @@ describe('readStatus', () => {
   it('reads problems with a clean firewall as degraded (the daemon invariant)', () => {
     expect(st('brokenInvariant')?.firewall).toBe('degraded');
   });
+  it('a hint about the running program leaves the firewall as reported, and never hides a real problem beside it', () => {
+    expect(st('runningHint')?.firewall).toBe('ok');
+    expect(chip('runningHint')).toBe('problem');
+    const both = readStatus({ ...statusSamples.runningHint, problems: [...statusSamples.runningHint.problems, 'something'] });
+    expect(both?.firewall).toBe('degraded');
+    expect(readStatus({ ...statusSamples.runningHint, firewall: 'degraded' })?.firewall).toBe('degraded');
+  });
 });
 
 describe('chipOf', () => {
@@ -63,7 +70,7 @@ describe('chipOf', () => {
 });
 
 describe('block rules', () => {
-  it('restricts: the thirteen conditions, and the four no-ops', () => {
+  it('restricts: the thirteen conditions, and the no-ops', () => {
     const yes: SandboxBlock[] = [
       { filesystem: { read_only_root: true } }, { filesystem: { hidden: ['/root'] } }, { network: { mode: 'restricted' } }, { network: { mode: 'none' } },
       { network: { ingress_allow_from: ['1.2.3.0/24'] } }, { network: { ingress_rate_limit: '1/s' } }, { process: { max_memory: '16M' } },
@@ -74,6 +81,7 @@ describe('block rules', () => {
     const no: SandboxBlock[] = [
       {}, { filesystem: { writable: ['/x'] } }, { network: { bind_ports: [80] } }, { network: { connect_ports: [] } }, { network: { ingress_allow_platform: false } },
       { network: { mode: 'full', udp: 'allow' } }, { filesystem: { read_only_root: false, hidden: [] } }, { process: { private_tmp: false } },
+      { process: { keep_docker_group: true } },
     ];
     for (const b of no) expect(restricts(b)).toBe(false);
     expect(restricts(null)).toBe(false);

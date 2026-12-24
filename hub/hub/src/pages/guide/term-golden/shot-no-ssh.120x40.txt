@@ -5,18 +5,18 @@
  Bots                  │
  Email               3 │                            ── Connect ───────────────────────────────────────────────────────▄
  Domains               │  │ Ask your agent          Choose how to connect. Your AI tools can use your Hoody computers,█
- Board                 │  │▌Connect                 terminals, displays, browsers and files.                          █
+ Board                 │  │▌Connect                 terminals, desktops, browsers and files.                          █
  Demo                  │  │ Skills                   AI chats
  Vault                 │  │ Build your own           Coding agents   Opens the Hoody CLI and Agent without a local
                        │  │ Every link               CLI             installation.
 On atlas ▾             │  │ Bots                     SDK
  Programs              │  │ Tools                    HTTP API        SSH
  Schedules             │  │ Try this                ▌SSH             1. Connect through Hoody
- Scripts               │  │ Realms                   Browser          ssh hoody.com                          ⧉ copy
+ Scripts               │  │ Realms                   Browser          ssh hoody.com                          [copy]
  Logs                  │  │ Topics
  Tunnels               │  │ Keyboard                                 This computer has no SSH address yet.
  Notes                 │  │ Look
- AI                    │
+ AI    Waiting for you │
  VMs                   │   [j] [k] move between
                        │   sections                 ── Skills ────────────────────────────────────────────────────────
                        │                            A skill is a file that teaches a coding agent how Hoody's HTTP API
@@ -29,12 +29,12 @@ Account                │                            Run one of these in the fo
  Referrals             │                            your agent's full permissions. Read what you install; the Hoody
  Keys and tokens       │                            skill is plain text.
  API                   │
- Notifications      26 │                            npx                                                     ⧉ Copy all
+ Notifications      26 │                            npx                                                     [Copy all]
  Account               │                            1. The Hoody skill
-                       │                             $ npx skills add https://hoody.com/SKILLS/SKILL.md        ⧉ copy
+                       │                             $ npx skills add https://hoody.com/SKILLS/SKILL.md        [copy]
  + Rent servers        │                            2. The same skill with every docs page on disk
-▌Guide                 │                             $ npx skills add HoodyNetwork/hoody-sdk                   ⧉ copy
+▌Guide                 │                             $ npx skills add HoodyNetwork/hoody-sdk                   [copy]
  Support             2 │                            3. For one agent, without questions
-                       │                             $ npx skills add HoodyNetwork/hoody-sdk -a claude-code    ⧉ copy
+                       │                             $ npx skills add HoodyNetwork/hoody-sdk -a claude-code    [copy]
 hub.example.test       │                             -y
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

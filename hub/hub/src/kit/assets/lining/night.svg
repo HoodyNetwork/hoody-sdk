@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384"><g opacity=".25">
+<defs>
+  <pattern id="twillA" width="6" height="6" patternUnits="userSpaceOnUse">
+    <path d="M-1 7L7 -1M-1 1L1 -1M5 7L7 5" fill="none" stroke="#000000" stroke-width="1" stroke-opacity=".24"/>
+    <path d="M-1 5L5 -1M3 7L7 3" fill="none" stroke="#ffffff" stroke-width=".9" stroke-opacity=".036"/>
+  </pattern>
+  <pattern id="twillB" width="6" height="6" patternUnits="userSpaceOnUse">
+    <path d="M-1 -1L7 7M5 -1L7 1M-1 5L1 7" fill="none" stroke="#000000" stroke-width="1" stroke-opacity=".2"/>
+    <path d="M1 -1L7 5M-1 3L3 7" fill="none" stroke="#ffffff" stroke-width=".9" stroke-opacity=".03"/>
+  </pattern>
+  <pattern id="damaskH" width="4" height="4" patternUnits="userSpaceOnUse">
+    <path d="M.5 0V4" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity=".032"/>
+    <path d="M2.5 0V4" fill="none" stroke="#000000" stroke-width=".9" stroke-opacity=".26"/>
+    <path d="M0 2H4" fill="none" stroke="#000000" stroke-width=".5" stroke-opacity=".14"/>
+  </pattern>
+  <pattern id="wmWeave" width="9" height="9" patternUnits="userSpaceOnUse">
+    <path d="M0 2.2H9" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity=".025"/>
+    <path d="M0 6.5H9" fill="none" stroke="#000000" stroke-width="1.8" stroke-opacity=".2"/>
+  </pattern>
+  <path id="bandB" d="M0 0L64 0L0 64ZM320 0L384 0L384 64L64 384L0 384L0 320ZM384 320L384 384L320 384Z"/>
+  <path id="hShape" d="M-60 -60h20v70h-20ZM-60 30h20v30h-20ZM40 -60h20v70h-20ZM40 30h20v30h-20ZM-40 10h80v20h-80Z"/>
+  <g id="mark" transform="rotate(-45)">
+    <use href="#hShape" fill="#222426"/>
+    <use href="#hShape" fill="url(#damaskH)"/>
+    <path d="M-59.5 -59.5H-40.5V9.5M-59.5 30.5H-40.5V59.5M40.5 -59.5H59.5V9.5M40.5 30.5H59.5V59.5M-39.5 10.5H39.5V29.5" fill="none" stroke="#27292b" stroke-width="1.1" stroke-opacity=".85"/>
+    <path d="M-59.5 -59.5V9.5H-40.5M-59.5 30.5V59.5H-40.5M40.5 -59.5V9.5H59.5M40.5 30.5V59.5H59.5M-39.5 10.5V29.5H39.5" fill="none" stroke="#101112" stroke-width="1" stroke-opacity=".75"/>
+  </g>
+  <g id="wmPaths">
+    <path d="M168 88V34H178V56H208V34H218V88H208V66H178V88H168Z"/>
+    <path d="M224 56.72V77.3C224 83.22 228.8 88.02 234.72 88.02H255.3C261.22 88.02 266.02 83.22 266.02 77.3V56.72C266.02 50.8 261.22 46 255.3 46H234.72C228.8 46 224 50.8 224 56.72ZM256 78H234V56H256V78Z"/>
+    <path d="M272 56.72V77.3C272 83.22 276.8 88.02 282.72 88.02H303.3C309.22 88.02 314.02 83.22 314.02 77.3V56.72C314.02 50.8 309.22 46 303.3 46H282.72C276.8 46 272 50.8 272 56.72ZM304 78H282V56H304V78Z"/>
+    <path d="M320 56.72V77.3C320 83.22 324.8 88.02 330.72 88.02H351.3C357.22 88.02 362.02 83.22 362.02 77.3V30H352.02C352.02 30 352.02 35.24 352.02 46H330.74C324.82 46 320.02 50.8 320.02 56.72H320ZM352 78H330V56H352V78Z"/>
+    <path d="M400 46V78H378V46H368V77.28C368 84 372 88 378.72 88H400C400 88.64 400 96 400 96H376V106H399.28C406 106 410 102 410 95.28V46H400Z"/>
+  </g>
+  <g id="knotA" transform="rotate(-45)">
+    <path d="M-3 -3h6v6h-6ZM-11 -2h4v4h-4ZM7 -2h4v4h-4ZM-2 -11h4v4h-4ZM-2 7h4v4h-4Z" fill="#222426"/>
+    <path d="M-2.5 -2.5H2.5V2.5" fill="none" stroke="#27292b" stroke-width=".9" stroke-opacity=".85"/>
+    <path d="M-24 0H-15M15 0H24" fill="none" stroke="#202224" stroke-width="1"/>
+  </g>
+  <g id="knotB" transform="rotate(-45)">
+    <path d="M-2.5 -2.5h5v5h-5ZM-10 -1.75h3.5v3.5h-3.5ZM6.5 -1.75h3.5v3.5h-3.5Z" fill="#232527"/>
+    <path d="M-2 -2H2V2" fill="none" stroke="#27292b" stroke-width=".85" stroke-opacity=".8"/>
+    <path d="M-26 0H-14M14 0H26" fill="none" stroke="#212325" stroke-width=".9"/>
+  </g>
+</defs>
+<rect width="384" height="384" fill="url(#twillA)"/>
+<use href="#bandB" fill="#1d1e20"/>
+<use href="#bandB" fill="url(#twillB)"/>
+<path d="M-2 75L75 -2M-2 313L313 -2M71 386L386 71M309 386L386 309" fill="none" stroke="#1f2123" stroke-width=".75"/>
+<path d="M-2 64.5L64.5 -2M-2 320.5L320.5 -2M60.5 386L386 60.5M316.5 386L386 316.5" fill="none" stroke="#26282b" stroke-width="1" stroke-opacity=".9"/>
+<path d="M-2 66L66 -2M-2 322L322 -2M62 386L386 62M318 386L386 318" fill="none" stroke="#111213" stroke-width="1.1"/>
+<path d="M-2 56L56 -2M-2 332L332 -2M52 386L386 52M328 386L386 328" fill="none" stroke="#222426" stroke-width=".9"/>
+<use href="#knotA" transform="translate(192 0)"/>
+<use href="#knotA" transform="translate(192 384)"/>
+<use href="#knotA" transform="translate(0 192)"/>
+<use href="#knotA" transform="translate(384 192)"/>
+<use href="#knotB" transform="translate(96 288)"/>
+<use href="#wmPaths" transform="translate(287.25 95.25) rotate(-45) scale(.46) translate(-289 -67)" fill="#27292b" fill-opacity=".85"/>
+<use href="#wmPaths" transform="translate(288.75 96.75) rotate(-45) scale(.46) translate(-289 -67)" fill="#111213" fill-opacity=".5"/>
+<use href="#wmPaths" transform="translate(288 96) rotate(-45) scale(.46) translate(-289 -67)" fill="#242628"/>
+<use href="#wmPaths" transform="translate(288 96) rotate(-45) scale(.46) translate(-289 -67)" fill="url(#wmWeave)"/>
+<use href="#mark" transform="translate(96 96)"/>
+<use href="#mark" transform="translate(288 288)"/>
+</g></svg>

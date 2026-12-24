@@ -28,8 +28,13 @@ describe('bots pageFaq', () => {
 
   it('Runs on is answered: Claude Code needs the computer\'s own install and sign-in, and the change waits for a restart', () => {
     expect(byId.runsOn.a).toMatch(/installed and logged in/);
-    expect(byId.runsOn.a).toMatch(/Runs on/);
+    // Settings has no "Runs on" group: the choice is in its Model group.
+    expect(byId.runsOn.a).toMatch(/under Model/);
     expect(byId.runsOn.a).toMatch(/restarts/);
+  });
+
+  it('no text sends you to "under Runs on": Settings shows that choice under Model', () => {
+    for (const [key, text] of Object.entries(strings)) expect({ key, old: /under Runs on/i.test(text) }).toEqual({ key, old: false });
   });
 
   it('byId names the same item objects the list holds', () => {

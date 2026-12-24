@@ -7,16 +7,16 @@
  Domains               │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
  Board                 │  3 tickets  [↻ Refresh]  View options ▾
  Demo                  │
- Vault                 │    Subject                                          Last message  Status
-                       │   •• Computer will not start after resize             9 days ago  ! Waiting for you
-On atlas ▾             │      Invoice shows the wrong country                  9 days ago  ◷ Waiting for support
- Programs              │    • Refund for the October charge                    9 days ago  · Closed
+ Vault                 │     Subject                               Category      Last message  Status
+                       │   • Computer will not start after resize  Computers       9 days ago  ! Waiting for you
+On atlas ▾             │     Invoice shows the wrong country       Billing         9 days ago  ◷ Waiting for support
+ Programs              │   • Refund for the October charge         Billing         9 days ago  · Closed
  Schedules             │
  Scripts               │
  Logs                  │  Questions
  Tunnels               │  ▸ What should I never put in a ticket?
  Notes                 │  ▸ Why does my message look plain?
- AI                    │  ▸ Why is there a limit on tickets?
+ AI    Waiting for you │  ▸ Why is there a limit on tickets?
  VMs                   │
                        │
                        │

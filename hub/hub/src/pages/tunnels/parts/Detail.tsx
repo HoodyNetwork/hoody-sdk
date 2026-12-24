@@ -1,6 +1,7 @@
 // The tunnel inspector shows one address and its session.
 // The peer stays masked until Show and is absent for shared access.
-import { AddressField, Band, CodeLine, DetailPage, FaqLink, Facts, Notice, SettingRow, Stack, StatusPill, SubSection, TextButton, When, Why, useStrings, type ActionSpec, type Fact, type MenuEntry, type SectionActions } from '@kit';
+import { hostEnv } from '@core';
+import { AddressField, Band, Button, CodeLine, DetailPage, FaqLink, Facts, Notice, SettingGroup, SettingRow, Stack, StatusPill, SubSection, TextButton, When, Why, formatRelative, useStrings, type Fact, type MenuEntry } from '@kit';
 import { useState } from 'react';
 import type { SessionDisconnect } from '../disconnect';
 import { pageFaq } from '../faq';
@@ -95,6 +96,7 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
       </Band>
     );
 
+  const browser = hostEnv().browserPage === true;
   const web = row.kind === 'expose' && port !== null;
   const topMenu: MenuEntry[] = [
     ...(address ? [{ id: 'copy', label: t('action.copy'), icon: 'copy' as const, copy: address, onAction: () => undefined }] : []),
@@ -108,24 +110,29 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
     ...(d?.canSend && topMenu.length > 0 ? ['-' as const] : []),
     ...(d?.canSend ? [{ id: 'disconnect', label: t('disc.menu'), icon: 'x' as const, tone: 'danger' as const, opens: true, onAction: d.onDisconnect }] : []),
   ];
-  // The web address's access links: the section head's secondaries (one or two).
-  const accessActs: ActionSpec[] = [
-    ...(links.access ? [{ id: 'access', label: t('access.settings'), onPress: links.access }] : []),
-    ...(links.keys ? [{ id: 'keys', label: t('access.keys'), onPress: links.keys }] : []),
-  ];
-  const [a1, a2] = accessActs;
-  const accessHead: SectionActions | undefined = a1 ? { secondary: a2 ? [a1, a2] : [a1] } : undefined;
+  // The web address's access links: the buttons of the line that says who can open it (one or two).
+  const accessActs =
+    links.access || links.keys ? (
+      <>
+        {links.access && <Button onPress={links.access}>{t('access.settings')}</Button>}
+        {links.keys && <Button onPress={links.keys}>{t('access.keys')}</Button>}
+      </>
+    ) : undefined;
   const notes =
     discBand || (row.reconnecting && seen !== null) ? (
       <>
         {discBand}
         {row.reconnecting && seen !== null && (
           <Band tone="neutral" size="table" actions={<FaqLink item={byId.reconnecting}>{t('held.more')}</FaqLink>}>
-            {t('held.linePrefix')} <When at={seen} />{t('sentenceEnd')}
+            {/* A terminal's moment is a box of its own: there it carries the whole sentence, which then wraps as one. */}
+            {browser ? <>{t('held.linePrefix')} <When at={seen} />{t('sentenceEnd')}</> : <When at={seen} text={`${t('held.linePrefix')} ${formatRelative(seen)}${t('sentenceEnd')}`} />}
           </Band>
         )}
       </>
     ) : undefined;
+  // Words only: the terminal's tip reads the pill's text, and a component inside it has none. The same words as the web's
+  // pill: `status.asOf` is made for a clock time.
+  const staleWords = stale ? `${t('status.asOfPrefix')} ${formatRelative(stale.at)}` : '';
 
   return (
     <DetailPage
@@ -133,7 +140,11 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
       {...(notes ? { notice: notes } : {})}
       header={{
         title,
-        meta: stale ? (
+        meta: stale && !browser ? (
+          <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
+            {staleWords}
+          </StatusPill>
+        ) : stale ? (
           <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
             {t('status.asOfPrefix')} <When at={stale.at} />
           </StatusPill>
@@ -170,14 +181,12 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
     >
       <Stack gap={5}>
         {row.kind === 'expose' && port !== null && (
-          <SubSection
-            id="tunnel-web"
-            title={t('kind.expose')}
-            description={t('access.line')}
-            {...(accessHead ? { actions: accessHead } : {})}
-          >
+          <SubSection id="tunnel-web" title={t('col.address')}>
             <Stack gap={3}>
               <AddressField url={address} label={t('web.label', { port })} resetKey={resetKey} />
+              <SettingGroup label={t('access.who')}>
+                <SettingRow label={t('access.who')} help={t('access.line')} {...(accessActs ? { actions: accessActs } : {})} />
+              </SettingGroup>
               <Why question={t('note.title')} faq={{ item: byId.notLoading, label: t('note.more') }}>
                 {t('note.why')}
               </Why>
@@ -192,20 +201,23 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
         {row.kind === 'idle' && <Notice>{t('idle.line')}</Notice>}
         {facts.length > 0 && (
           <SubSection id="tunnel-session" title={t('detail.facts')}>
-            {peer ? (
-              <SettingRow
-                fact
-                label={t('fact.from')}
-                actions={
-                  <TextButton onPress={() => setShown((v) => !v)} aria-label={t(shown ? 'from.hideLabel' : 'from.showLabel')}>
-                    {t(shown ? 'from.hide' : 'from.show')}
-                  </TextButton>
-                }
-              >
-                <CodeLine value={shown ? peer : maskIp(peer)} copy={peer} copyLabel={t('action.copy')} />
-              </SettingRow>
-            ) : null}
-            <Facts layout="spec" columns={1} items={facts} label={t('detail.facts')} />
+            {/* The one fact with a button comes last: right after the sheet the kit draws it as the sheet's next line. */}
+            <Stack gap={1}>
+              <Facts layout="spec" columns={1} items={facts} label={t('detail.facts')} />
+              {peer ? (
+                <SettingRow
+                  fact
+                  label={t('fact.from')}
+                  actions={
+                    <TextButton onPress={() => setShown((v) => !v)} aria-label={t(shown ? 'from.hideLabel' : 'from.showLabel')}>
+                      {t(shown ? 'from.hide' : 'from.show')}
+                    </TextButton>
+                  }
+                >
+                  <CodeLine value={shown ? peer : maskIp(peer)} copy={peer} copyLabel={t('action.copy')} />
+                </SettingRow>
+              ) : null}
+            </Stack>
           </SubSection>
         )}
       </Stack>

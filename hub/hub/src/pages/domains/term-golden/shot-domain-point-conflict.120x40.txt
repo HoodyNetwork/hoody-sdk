@@ -16,7 +16,7 @@ On atlas ▾             │  ── Point at a computer ───────�
  Logs                  │  │ Choose a computer ▾
  Tunnels               │
  Notes                 │  Port
- AI                    │  │ [−] 80                                                                                  [+]
+ AI    Waiting for you │  │ [−] 80                                                                                  [+]
  VMs                   │  Usually 80 or 3000.
                        │
                        │  ( ) Replace the record
@@ -26,8 +26,8 @@ On atlas ▾             │  ── Point at a computer ───────�
                        │      www
 Account                │      Type   A
  Plans & Billing       │      Value  192.0.2.44
- Referrals             │  Choose a computer first.                                                        Point domain
- Keys and tokens       │
+ Referrals             │
+ Keys and tokens       │  Choose a computer first.                                                        Point domain
  API                   │
  Notifications      26 │
  Account               │

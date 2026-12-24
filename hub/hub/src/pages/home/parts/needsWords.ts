@@ -41,7 +41,8 @@ export function useNeedAction(item: NeedItem, o: { named?: boolean } = {}): { hr
   const heldHref = held?.href ?? null;
   const heldPage = held?.kind === 'page' ? (held.page ?? '') : heldHref ? (heldHref.split(/[/?#]/)[1] ?? '') : '';
   const heldLink = usePageLink(heldPage);
-  const check = usePageTarget(heldPage, held?.kind === 'page' ? (heldLink?.href ?? '/') : (heldHref ?? '/'));
+  // A Check that names its computer (logic.ts NAMED_PAGES) is that page's whole address already.
+  const check = usePageTarget(heldPage, held?.kind === 'page' && !heldHref?.includes('?') ? (heldLink?.href ?? '/') : (heldHref ?? '/'));
   const target = item.held ? (heldHref && check && !check.asPage ? check : null) : item.key === 'computers' ? computer : item.key === 'bots' ? bot : null;
   // A hidden page gave no target above. (asPage marks a classic link, which no load gives.)
   if (!target) return null;

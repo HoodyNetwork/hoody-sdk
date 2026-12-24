@@ -15,17 +15,22 @@ const laneLine = (lines: string[], name: string): string => {
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   test(`${cols}x${rows}: a Servers card shows its AI use, one line per lane`, async () => {
     s = await renderPage({ page: 'computers', path: '/computers/servers', cols, rows });
-    const lines = (await s.settle()).split('\n');
+    let frame = await s.settle();
+    for (let i = 0; i < 40 && !frame.includes('AI USE'); i++) { await new Promise((r) => setTimeout(r, 250)); frame = await s.settle(); }
+    const lines = frame.split('\n');
+    // The first card's server (Bright Lynx): Chat at its limit, Quick decisions near it, each with its mark.
     expect(lines.some((l) => l.includes('AI USE'))).toBe(true);
-    expect(laneLine(lines, 'Chat')).toMatch(/Chat\s+[█░]+ 40%/);
-    expect(laneLine(lines, 'Quick decisions')).toMatch(/Quick decisions\s+[█░]+ 0%/);
+    expect(laneLine(lines, 'Chat')).toMatch(/Chat\s+[█░]+ ✗ 100%/);
+    expect(laneLine(lines, 'Quick decisions')).toMatch(/Quick decisions\s+[█░]+ ! 80%/);
+    expect(laneLine(lines, 'Web search')).toMatch(/Web search\s+[█░]+ 20%/);
     expect(lines.join('\n')).not.toMatch(/Chat\d|decisions\d|SpeechNot/);
   }, 240_000);
 }
 
-test('120x60: Wallet & usage: each lane name is whole on its line ("Quick decisions" never wraps)', async () => {
-  s = await renderPage({ page: 'billing', fx: 'bonus-claimed', path: '/billing?view=wallet', cols: 120, rows: 60 });
+// 160 rows: the servers' lanes stand far down the page.
+test('120x160: Wallet & usage: each lane name is whole on its line ("Quick decisions" never wraps)', async () => {
+  s = await renderPage({ page: 'billing', fx: 'bonus-claimed', path: '/billing?view=wallet', cols: 120, rows: 160 });
   const lines = (await s.settle()).split('\n');
-  expect(laneLine(lines, 'Quick decisions')).toMatch(/Quick decisions\s+[█░]+ 10%/);
+  expect(laneLine(lines, 'Quick decisions')).toMatch(/Quick decisions\s+[█░]+\s+10%/);
   expect(lines.some((l) => l.replace(/^.*│/, '').trim() === 'decisions')).toBe(false);
 }, 240_000);

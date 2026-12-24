@@ -16,7 +16,7 @@ On atlas ▾             │        https://6a00…0001-c0a7…00a1-http-5173.n1
  Logs                  │  ▾ Device at 192.0.2.x · 2 ● Connected
 ▌Tunnels               │        :5432 · Inside this computer                                                          ⋯
  Notes                 │        127.0.0.2:5432
- AI                    │        :6379 · Inside this computer                                                          ⋯
+ AI    Waiting for you │        :6379 · Inside this computer                                                          ⋯
  VMs                   │        127.0.0.1:6379
                        │
                        │  ▾ Reconnecting or closing · 1

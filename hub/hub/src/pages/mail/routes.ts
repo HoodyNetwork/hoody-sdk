@@ -85,8 +85,8 @@ export const routes = {
   /** realm_ids and project_id go to the base host (core MEMBERSHIP); a non-null project_id or a change of realms may take the second factor. */
   mailboxSet: defineRoute({
     method: 'PATCH', path: '/mail/mailboxes/:id', scope: 'realm',
-    body: ['display_name', 'signature_text', 'retention_days', 'trash_days', 'plus_addressing', 'realm_ids', 'project_id', 'otp_code'],
-    codes: [...LIMITS, ...OTP, ...ANY],
+    body: ['display_name', 'signature_text', 'retention_days', 'trash_days', 'plus_addressing', 'realm_ids', 'project_id', 'if_revision', 'otp_code'],
+    codes: ['MAIL_MAILBOX_CHANGED', ...LIMITS, ...OTP, ...ANY],
   }),
   mailboxRemove: defineRoute({ method: 'DELETE', path: '/mail/mailboxes/:id', scope: 'realm', codes: [...ANY] }),
   mailboxRestore: defineRoute({ method: 'POST', path: '/mail/mailboxes/:id/restore', scope: 'realm', body: ['otp_code'], codes: ['MAIL_ADDRESS_UNAVAILABLE', ...LIMITS, ...OTP, ...ANY] }),
@@ -114,7 +114,7 @@ export const routes = {
   // ── Messages ──
   messages: defineRoute({
     method: 'GET', path: '/mail/messages', scope: 'realm',
-    query: ['mailbox_id', 'folder', 'q', 'from', 'tag', 'unread', 'has_attachments', 'status', 'since', 'before', 'cursor'], codes: ['MAIL_LIST_CHOOSE_MAILBOX', ...ANY],
+    query: ['mailbox_id', 'folder', 'q', 'from', 'tag', 'unread', 'has_attachments', 'status', 'since', 'before', 'cursor', 'limit'], codes: ['MAIL_LIST_CHOOSE_MAILBOX', ...ANY],
   }),
   threads: defineRoute({ method: 'GET', path: '/mail/threads', scope: 'realm', query: ['mailbox_id', 'folder', 'q', 'tag', 'unread', 'has_attachments', 'status', 'cursor'], codes: ['MAIL_LIST_CHOOSE_MAILBOX', ...ANY] }),
   thread: defineRoute({ method: 'GET', path: '/mail/mailboxes/:id/threads/:tid', scope: 'realm', query: ['cursor'], codes: [...ANY] }),

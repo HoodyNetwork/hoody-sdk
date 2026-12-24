@@ -8,6 +8,7 @@ import { configureLifecycle, initLive, logout, onLifecycle, suspend } from './li
 import { endAccount } from './realm';
 import { cryptIdleForTests, cryptPartitioned, cryptReady, cryptWritesSettled, declareCryptKeys, forgetThisBrowser, migratingForTests, onCryptChange, overValueMax, pendingPrefWrites, resetCryptForTests, signOutAsked, storedForTests, unsavedAtSignOut, VALUE_MAX, writeSealedForTests } from './cryptStore';
 import { declareAccountPrefKeys } from './prefs';
+import { SCRIPT_ASKS_KEY } from './script-asks';
 import { clearAuthTokens, readPage, shared } from './session';
 import { boot, OTHER, R1, R2, signIn, UID } from './test/env';
 import { removeTestLocks } from './test/locks';
@@ -539,6 +540,285 @@ describe('stored-account cases, part 1', () => {
     await reload('sid0000000000002');
     expect(home().get()).toEqual({ h: 'home' });
     expect(boards().get(R1)).toEqual({ b: 'r1' });
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  /** Rotates (a new sign-in) with an unrelated item stored right before the Boards document; `during` runs each time
+   *  the rotation's own key walk (after its new key is in the vault) reads that item's position. `walks` counts the
+   *  walks started inside consolidate(), so not the one that fills the cache afterwards. */
+  async function rotateWhile(during: (n: number) => void): Promise<{ old: string; ran: number; walks: number }> {
+    boards().set({ b: 'r1' }, R1);
+    await cryptIdleForTests();
+    const old = doc(BOARDS).a[UID][R1].k;
+    const spies: Array<{ mockRestore(): void }> = [];
+    let ran = 0, walks = 0;
+    try {
+      await reloadWith(() => {
+        const raw = localStorage.getItem(BOARDS) as string;
+        localStorage.removeItem(BOARDS);
+        localStorage.setItem('unrelated', 'x');
+        localStorage.setItem(BOARDS, raw); // stored after it: the position that shifts
+        const realKey = localStorage.key.bind(localStorage), realPut = vault.putKey.bind(vault);
+        let rotating = false;
+        spies.push(vi.spyOn(vault, 'putKey').mockImplementation(async (...a: Parameters<typeof realPut>) => { await realPut(...a); rotating = true; }));
+        spies.push(vi.spyOn(localStorage, 'key').mockImplementation((i: number) => {
+          const k = realKey(i);
+          if (rotating && i === 0 && String(new Error().stack).includes('consolidate')) walks++;
+          if (rotating && k !== null && k.startsWith('unrelated')) during(++ran);
+          return k;
+        }));
+      });
+    } finally { for (const x of spies) x.mockRestore(); }
+    return { old, ran, walks };
+  }
+
+  it('an unrelated item removed while rotation lists the stored keys: the document the walk skipped is still resealed', async () => {
+    const { ran, old } = await rotateWhile((n) => { if (n === 1) localStorage.removeItem('unrelated'); });
+    expect(ran).toBe(1);
+    expect(boards().get(R1)).toEqual({ b: 'r1' });
+    expect(boards().status(R1)).toBe('ok');
+    expect(doc(BOARDS).a[UID][R1].k).not.toBe(old);
+    expect(vault.dump().keys).toEqual([UID + '/' + doc(BOARDS).a[UID][R1].k]); // resealed, the old key gone
+  });
+
+  it('a listing that never settles during rotation deletes no key: the value opens, and the next sign-in finishes', async () => {
+    const { old, walks } = await rotateWhile((n) => { localStorage.removeItem('unrelated' + (n === 1 ? '' : n - 1)); localStorage.setItem('unrelated' + n, 'x'); });
+    expect(walks).toBe(6); // walked again each time, up to the bound; then rotation gave up
+    expect(vault.dump().keys).toContain(UID + '/' + old);
+    expect(boards().get(R1)).toEqual({ b: 'r1' });
+    await reload('sid0000000000003');
+    expect(boards().get(R1)).toEqual({ b: 'r1' });
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  it('a stable listing that leaves a pref document out: it is read by its declared name and resealed', async () => {
+    boards().set({ b: 'r1' }, R1);
+    await cryptIdleForTests();
+    const old = doc(BOARDS).a[UID][R1].k;
+    const spies: Array<{ mockRestore(): void }> = [];
+    try {
+      await reloadWith(() => {
+        const realKey = localStorage.key.bind(localStorage);
+        spies.push(vi.spyOn(localStorage, 'key').mockImplementation((i: number) => { const k = realKey(i); return k === BOARDS ? 'unrelated' : k; }));
+      });
+    } finally { for (const x of spies) x.mockRestore(); }
+    expect(boards().get(R1)).toEqual({ b: 'r1' });
+    expect(doc(BOARDS).a[UID][R1].k).not.toBe(old);
+    expect(vault.dump().keys).toEqual([UID + '/' + doc(BOARDS).a[UID][R1].k]);
+  });
+
+  it('a document stored after the scan with a value under the old key: the last scan keeps that key, the next open finishes', async () => {
+    home().set({ h: 'home' });
+    boards().set({ b: 'r1' }, R1);
+    await cryptIdleForTests();
+    const old = doc(BOARDS).a[UID][R1].k;
+    const spies: Array<{ mockRestore(): void }> = [];
+    let stored = 0;
+    try {
+      await reloadWith(() => {
+        const raw = localStorage.getItem(BOARDS) as string;
+        localStorage.removeItem(BOARDS);
+        const realSet = localStorage.setItem.bind(localStorage);
+        spies.push(vi.spyOn(localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+          realSet(k, v);
+          if (k === HOME && !stored) { stored++; realSet(BOARDS, raw); } // another tab, while Home is being resealed
+        }));
+      });
+    } finally { for (const x of spies) x.mockRestore(); }
+    expect(stored).toBe(1);
+    expect(vault.dump().keys).toContain(UID + '/' + old);
+    await reload('sid0000000000003');
+    expect(boards().get(R1)).toEqual({ b: 'r1' });
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  it('a first open that ends before its key is recorded, again and again, leaves one key, and it is used', async () => {
+    vault = memoryVault(); // no account record yet
+    vault.fail.add('putAccount');
+    for (let i = 0; i < 4; i++) await reload(SID1).catch(() => {});
+    expect(vault.dump().accounts.some((r) => r.active !== null)).toBe(false);
+    expect(vault.dump().keys).toHaveLength(1);
+    const left = vault.dump().keys[0];
+    vault.fail.clear();
+    await reload(SID1);
+    expect(UID + '/' + (await activeOf())).toBe(left); // the key already held, not another one
+    home().set({ h: 'home' });
+    await cryptIdleForTests();
+    await reload(SID1);
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  it('the recorded active key is missing and values use another held one: they move to a new key at once', async () => {
+    home().set({ h: 'home' });
+    await cryptIdleForTests();
+    const held = doc(HOME).a[UID].k, rec = (await vault.account(UID))!;
+    await vault.putAccount({ ...rec, active: newKeyId() }); // the recorded key is not in the vault; its sign-in is this one
+    await reload(SID1);
+    expect(await activeOf()).not.toBe(held);
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  it('one document whose writes are refused at every open: each key any stored state ever used stays, so an earlier state still opens', async () => {
+    home().set({ h: 'home' });
+    guide().set({ g: 1 });
+    boards().set({ b: 'r1' }, R1);
+    await cryptIdleForTests();
+    const old = doc(HOME).a[UID].k, used = new Set<string>([old]); // the keys of every state that could be on disk
+    for (let i = 0; i < 6; i++) {
+      const spies: Array<{ mockRestore(): void }> = [];
+      let refused = 0;
+      try {
+        await reloadWith(() => {
+          const realSet = localStorage.setItem.bind(localStorage);
+          spies.push(vi.spyOn(localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+            if (k === BOARDS) { refused++; throw new DOMException('full', 'QuotaExceededError'); }
+            realSet(k, v);
+            if (k === HOME || k === GUIDE) used.add(JSON.parse(v).a[UID].k);
+          }));
+        });
+      } finally { for (const x of spies) x.mockRestore(); }
+      expect(refused).toBeGreaterThan(0);
+      const keys = vault.dump().keys;
+      for (const k of used) expect(keys).toContain(UID + '/' + k);
+      expect(keys.length).toBeLessThanOrEqual(3); // the active one, the one Home and Guide are under, one more
+      expect(home().get()).toEqual({ h: 'home' });
+      expect(boards().get(R1)).toEqual({ b: 'r1' });
+    }
+    expect(used.size).toBeGreaterThan(1);
+    await reload('sid0000000000002'); // writes work again
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(guide().get()).toEqual({ g: 1 });
+    expect(boards().get(R1)).toEqual({ b: 'r1' });
+    expect(await activeOf()).not.toBe(old);
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  it('a spare key no stored value uses is taken for the rotation, once: later opens in that sign-in delete no key', async () => {
+    home().set({ h: 'home' });
+    await cryptIdleForTests();
+    const spare = newKeyId();
+    await vault.putKey(UID, spare, await newBaseKey()); // left by a rotation that did not finish
+    await reload('sid0000000000002');
+    expect(await activeOf()).toBe(spare);
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(vault.dump().keys).toEqual([UID + '/' + spare]);
+    const saved = localStorage.getItem(HOME) as string; // what the browser saved to disk
+    await reload('sid0000000000002');
+    expect(await activeOf()).toBe(spare);
+    localStorage.setItem(HOME, saved); // killed before it saved anything of that open
+    await reload('sid0000000000002');
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(vault.dump().keys).toEqual([UID + '/' + spare]);
+  });
+
+  it('with no usable active key and a listing that cannot be read, a held key is taken, kept in that sign-in and rotated at the next', async () => {
+    home().set({ h: 'home' });
+    await cryptIdleForTests();
+    const held = doc(HOME).a[UID].k, rec = (await vault.account(UID))!;
+    await vault.putAccount({ ...rec, active: newKeyId() }); // the recorded key is not in the vault
+    const spies: Array<{ mockRestore(): void }> = [];
+    try {
+      await reloadWith(() => { spies.push(vi.spyOn(localStorage, 'key').mockImplementation(() => { throw new DOMException('denied', 'SecurityError'); })); });
+    } finally { for (const x of spies) x.mockRestore(); }
+    expect(await activeOf()).toBe(held);
+    expect(vault.dump().keys).toEqual([UID + '/' + held]);
+    await reload('sid0000000000002'); // the same sign-in
+    expect(await activeOf()).toBe(held);
+    expect(home().get()).toEqual({ h: 'home' });
+    await reload('sid0000000000003');
+    expect(await activeOf()).not.toBe(held);
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  it('a stored script draft (a document with its own version 2) does not hold rotation up', async () => {
+    home().set({ h: 'home' });
+    await cryptIdleForTests();
+    const old = doc(HOME).a[UID].k;
+    localStorage.setItem(SCRIPT_ASKS_KEY, JSON.stringify({ v: 2, accounts: {}, drafts: {} }));
+    await reload('sid0000000000002');
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(doc(HOME).a[UID].k).not.toBe(old);
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  it('a read refused only when rotation reads a document again to write it: its old key stays, and the next open finishes', async () => {
+    home().set({ h: 'home' });
+    await cryptIdleForTests();
+    const old = doc(HOME).a[UID].k;
+    const spies: Array<{ mockRestore(): void }> = [];
+    let refused = 0;
+    try {
+      await reloadWith(() => {
+        const realGet = localStorage.getItem.bind(localStorage);
+        spies.push(vi.spyOn(localStorage, 'getItem').mockImplementation((k: string) => {
+          // Not the scan's read nor the write's own (writeLeaves): the one between them (consolidate's storeResealed), once.
+          const st = String(new Error().stack);
+          if (k === HOME && !refused && st.includes('storeResealed') && !st.includes('writeLeaves')) {
+            refused++;
+            throw new DOMException('denied', 'SecurityError');
+          }
+          return realGet(k);
+        }));
+      });
+    } finally { for (const x of spies) x.mockRestore(); }
+    expect(refused).toBe(1);
+    expect(vault.dump().keys).toContain(UID + '/' + old);
+    expect(home().get()).toEqual({ h: 'home' });
+    await reload('sid0000000000003');
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  it('a value that fails to open once during rotation keeps its key: it opens, and the next open finishes', async () => {
+    home().set({ h: 'home' });
+    await cryptIdleForTests();
+    const old = doc(HOME).a[UID].k;
+    const spies: Array<{ mockRestore(): void }> = [];
+    let failed = 0;
+    try {
+      await reloadWith(() => {
+        const real = crypto.subtle.decrypt.bind(crypto.subtle), realPut = vault.putKey.bind(vault);
+        let rotating = false;
+        spies.push(vi.spyOn(vault, 'putKey').mockImplementation(async (...a: Parameters<typeof realPut>) => { await realPut(...a); rotating = true; }));
+        spies.push(vi.spyOn(crypto.subtle, 'decrypt').mockImplementation((...a: Parameters<typeof real>) => {
+          if (rotating && !failed) { failed++; return Promise.reject(new DOMException('busy', 'OperationError')); }
+          return real(...a);
+        }));
+      });
+    } finally { for (const x of spies) x.mockRestore(); }
+    expect(failed).toBe(1);
+    expect(vault.dump().keys).toContain(UID + '/' + old);
+    expect(home().get()).toEqual({ h: 'home' });
+    await reload('sid0000000000003');
+    expect(home().get()).toEqual({ h: 'home' });
+    expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
+  });
+
+  it('a value that never opens holds rotation up without piling up keys; setting it again lets the next open finish', async () => {
+    home().set({ h: 'home' });
+    boards().set({ b: 'r1' }, R1);
+    await cryptIdleForTests();
+    const d = doc(BOARDS), ct = String(d.a[UID][R1].ct);
+    d.a[UID][R1].ct = (ct[0] === 'A' ? 'B' : 'A') + ct.slice(1);
+    localStorage.setItem(BOARDS, JSON.stringify(d));
+    const held = d.a[UID][R1].k, before = [localStorage.getItem(HOME), localStorage.getItem(BOARDS)];
+    for (let i = 3; i < 9; i++) {
+      await reload('sid000000000000' + i);
+      expect(vault.dump().keys.length).toBeLessThanOrEqual(2);
+      expect(vault.dump().keys).toContain(UID + '/' + held); // the damaged value's own key
+      expect([localStorage.getItem(HOME), localStorage.getItem(BOARDS)]).toEqual(before); // no setting rewritten each time
+      expect(home().get()).toEqual({ h: 'home' });
+      expect(boards().status(R1)).toBe('locked');
+    }
+    expect(boards().set({ b: 'again' }, R1)).toBe(true);
+    await cryptIdleForTests();
+    await reload('sid0000000000009');
+    expect(boards().get(R1)).toEqual({ b: 'again' });
+    expect(home().get()).toEqual({ h: 'home' });
     expect(vault.dump().keys).toEqual([UID + '/' + (await activeOf())]);
   });
 
@@ -1271,8 +1551,8 @@ describe('status reads, Forget errors, write conflicts and rotations', () => {
     expect(home().get()).toEqual({ h: 'theirs' });
   });
 
-  it('Forget with storage that cannot be read (the first read, or the check after deleting): it says so and the keys stay', async () => {
-    for (const failOn of [1, 2]) {
+  it('Forget with storage that cannot be read (the first look, the read before deleting, or the check after it): it says so and the keys stay', async () => {
+    for (const failOn of [1, 2, 3]) {
       home().set({ h: 1 });
       boards().set({ b: 'kept' }, R1);
       await cryptIdleForTests();
@@ -2868,4 +3148,168 @@ describe('the oversized mark goes with the account, as prefs drops its page copy
     await cryptIdleForTests();
     expect(home().status()).not.toBe('oversized');
   });
+});
+
+describe('one change of a settings document at a time, whatever the account', () => {
+  const DOCS = 'hoody-hub-crypt-docs';
+  /** Another tab changing a document for another account: it holds the documents' lock, has read the document, and
+   *  stores its changed copy when `store` is called. `reading` resolves once it has read. */
+  function otherTab(key: string): { reading: Promise<void>; store: () => void; done: Promise<unknown> } {
+    let store!: () => void, read!: () => void;
+    const reading = new Promise<void>((r) => { read = r; });
+    const done = navigator.locks.request(DOCS, {}, async () => {
+      const mine = doc(key) ?? { v: 1, a: {} };
+      mine.a[OTHER] = { [R2]: 'theirs' };
+      const go = new Promise<void>((r) => { store = r; });
+      read();
+      await go;
+      localStorage.setItem(key, JSON.stringify(mine));
+    });
+    return { reading, store: () => store(), done };
+  }
+  const pause = (ms: number) => new Promise<void>((r) => { setTimeout(r, ms); });
+
+  it('a rotation waits for another account\'s change: no older copy comes back under the deleted key', async () => {
+    boards().set({ b: 1 }, R1);
+    await cryptIdleForTests();
+    const before = doc(BOARDS).a[UID][R1].k;
+    let tab!: ReturnType<typeof otherTab>;
+    await reloadWith(() => {
+      tab = otherTab(BOARDS);
+      // Long enough for a rotation that does not wait to have finished, and well inside a step's deadline.
+      void tab.reading.then(() => pause(300)).then(() => tab.store());
+    });
+    await tab.done;
+    await cryptIdleForTests();
+    expect(boards().get(R1)).toEqual({ b: 1 });
+    expect(boards().status(R1)).toBe('ok');
+    expect(doc(BOARDS).a[UID][R1].k).not.toBe(before);
+    expect(doc(BOARDS).a[OTHER]).toEqual({ [R2]: 'theirs' });
+    expect([...(await vault.keys(UID)).keys()]).toEqual([doc(BOARDS).a[UID][R1].k]);
+  });
+
+  it('a write waits for another account\'s change: both are stored', async () => {
+    const tab = otherTab(BOARDS);
+    await tab.reading;
+    boards().set({ b: 2 }, R1);
+    await pause(100);
+    tab.store();
+    await tab.done;
+    await cryptIdleForTests();
+    expect(await storedForTests(BOARDS, R1)).toEqual({ b: 2 });
+    expect(boards().status(R1)).toBe('ok');
+    expect(doc(BOARDS).a[OTHER]).toEqual({ [R2]: 'theirs' });
+  });
+
+  it('a newer write made while an older one waits for its turn is the one stored', async () => {
+    const tab = otherTab(BOARDS);
+    await tab.reading;
+    boards().set({ b: 'first' }, R1);
+    await pause(50);
+    boards().set({ b: 'second' }, R1);
+    tab.store();
+    await tab.done;
+    await cryptIdleForTests();
+    expect(await storedForTests(BOARDS, R1)).toEqual({ b: 'second' });
+    expect(boards().status(R1)).toBe('ok');
+  });
+
+  it('a tab that never lets go: the write is refused at its deadline, does not land later, and is tried again', async () => {
+    boards().set({ b: 'old' }, R1);
+    await cryptIdleForTests();
+    const tab = otherTab(GUIDE); // it changes another document, so the one below shows only this page's writes
+    await tab.reading;
+    const was = localStorage.getItem(BOARDS);
+    boards().set({ b: 'new' }, R1);
+    await cryptIdleForTests();
+    await vi.waitFor(() => expect(boards().status(R1)).toBe('unsaved'), { timeout: 4000, interval: 50 });
+    expect(boards().peek(R1).value).toEqual({ b: 'new' }); // peek: a get() would try the refused store again at once
+    tab.store();
+    await tab.done;
+    await pause(20);
+    expect(localStorage.getItem(BOARDS)).toBe(was);
+    window.dispatchEvent(new StorageEvent('storage', { key: BOARDS }));
+    await cryptIdleForTests();
+    expect(await storedForTests(BOARDS, R1)).toEqual({ b: 'new' });
+    expect(boards().status(R1)).toBe('ok');
+  });
+
+  it('Forget with a tab that never lets go: nothing to remove waits for nothing; old plaintext left there fails it at one deadline', async () => {
+    boards().set({ b: 1 }, R1);
+    await cryptIdleForTests();
+    let tab = otherTab(GUIDE);
+    await tab.reading;
+    let at = Date.now();
+    expect(await forgetThisBrowser()).toBe(true);
+    expect(Date.now() - at).toBeLessThan(1500);
+    tab.store();
+    await tab.done;
+    await reload('sid0000000000004');
+    boards();
+    home(); // both keys are this account's, so Forget goes over both
+    tab = otherTab(GUIDE);
+    await tab.reading;
+    localStorage.setItem(BOARDS, JSON.stringify({ v: 1, a: { [UID]: { [R1]: { b: 'old plain' } } } }));
+    localStorage.setItem(HOME, JSON.stringify({ v: 1, a: { [UID]: { h: 'old plain' } } }));
+    at = Date.now();
+    expect(await forgetThisBrowser()).toBe(false);
+    expect(Date.now() - at).toBeLessThan(3500); // one deadline, not one per key
+    expect((await vault.keys(UID)).size).toBeGreaterThan(0); // it failed: the key stays
+    tab.store();
+    await tab.done;
+    await pause(20);
+    expect(localStorage.getItem(BOARDS)).toContain('old plain'); // and nothing is removed later, when the lock is free
+  }, 15_000);
+
+  it('old plaintext changed while its migration waits for its turn: the newer value is used and sealed, never the older one', async () => {
+    localStorage.setItem(BOARDS, JSON.stringify({ v: 1, a: { [UID]: { [R1]: { b: 'older' } } } }));
+    await reload();
+    const tab = otherTab(GUIDE);
+    await tab.reading;
+    expect(boards().get(R1)).toEqual({ b: 'older' }); // read: its migration starts, and waits for the lock
+    await pause(100);
+    expect(migratingForTests(BOARDS)).toBe(true);
+    localStorage.setItem(BOARDS, JSON.stringify({ v: 1, a: { [UID]: { [R1]: { b: 'newer' } } } })); // a tab on an older Hub
+    tab.store();
+    await tab.done;
+    await cryptIdleForTests();
+    expect(migratingForTests(BOARDS)).toBe(false);
+    expect(boards().get(R1)).toEqual({ b: 'newer' });
+    await cryptIdleForTests();
+    expect(boards().status(R1)).toBe('ok');
+    expect(localStorage.getItem(BOARDS)).not.toContain('newer');
+    expect(await storedForTests(BOARDS, R1)).toEqual({ b: 'newer' });
+  });
+
+  it('old plaintext removed while its migration waits for its turn: it is gone, not shown as unsaved', async () => {
+    localStorage.setItem(BOARDS, JSON.stringify({ v: 1, a: { [UID]: { [R1]: { b: 'gone' } } } }));
+    await reload();
+    const tab = otherTab(GUIDE);
+    await tab.reading;
+    expect(boards().get(R1)).toEqual({ b: 'gone' });
+    await pause(100);
+    expect(migratingForTests(BOARDS)).toBe(true);
+    localStorage.removeItem(BOARDS); // another tab's sign-out
+    tab.store();
+    await tab.done;
+    await cryptIdleForTests();
+    expect(boards().get(R1)).toBeNull();
+    expect(boards().status(R1)).toBe('ok');
+    expect(localStorage.getItem(BOARDS)).toBeNull();
+  });
+
+  it('a tab that never lets go during a rotation: no key is deleted, and the next sign-in finishes it', async () => {
+    boards().set({ b: 1 }, R1);
+    await cryptIdleForTests();
+    const old = doc(BOARDS).a[UID][R1].k;
+    let tab!: ReturnType<typeof otherTab>;
+    await reloadWith(() => { tab = otherTab(GUIDE); });
+    await vi.waitFor(() => expect(boards().get(R1)).toEqual({ b: 1 }), { timeout: 5000, interval: 50 });
+    expect([...(await vault.keys(UID)).keys()]).toContain(old);
+    tab.store();
+    await tab.done;
+    await reload('sid0000000000003');
+    expect(boards().get(R1)).toEqual({ b: 1 });
+    expect([...(await vault.keys(UID)).keys()]).toEqual([doc(BOARDS).a[UID][R1].k]);
+  }, 15_000);
 });

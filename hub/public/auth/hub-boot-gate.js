@@ -48,6 +48,12 @@
       if (hub || preview) parts.push('hub=' + (hub || 'v3'));
       if (preview) parts.push('preview=1');
       if (view && HUB_VIEWS.indexOf(view) !== -1) parts.push('view=' + view);
+      // A reset to the default Hub (a `hub-theme=default` field, any one of them when the key repeats, before `#` or in
+      // the hash route's own query; the Hub's shell/resetLoad.ts) rides to sign-in, so the Hub after it is the default one too.
+      // The route ends at its own anchor (#/billing?view=plans#plans): the anchor's text is never read.
+      var route = location.hash.slice(1).split('#')[0], at = route.indexOf('?');
+      var hq = at >= 0 ? new URLSearchParams(route.slice(at + 1)) : null;
+      if (q.getAll('hub-theme').indexOf('default') >= 0 || (hq && hq.getAll('hub-theme').indexOf('default') >= 0)) parts.push('hub-theme=default');
       // A link's language still in the address (fouc.js, which runs first, takes it out once it is stored: what is
       // left is one that storage refused) rides along, a known value only, so the sign-in page reads it too.
       var lang = String(q.get('lang') || '').toLowerCase().replace(/_/g, '-');

@@ -6,10 +6,11 @@
  HTTPS for your domains                                                       █
  app.example.com ✓ HTTPS ready                                                █
  shop.example.net ! Waiting                                                   █
-   Weekly certificate limit reached for this domain's provider. You can check…█
+   Weekly certificate limit reached for this domain's provider. You can check █
+   again after Dec 8, 2026, 10:00 AM, or use a domain you registered yourself.█
  docs.example.org i Setting up                                   [Check again]█
    Setting up HTTPS… Checked a moment ago. Try again in a few minutes.        █
- blog.example.com ! Action needed                                [Check again]▀
+ blog.example.com ! Action needed                                [Check again]
    Cloudflare proxy is on — switch it to DNS only (grey cloud)
  www.example.org ! Action needed
    CNAME is not pointing here yet
@@ -19,6 +20,5 @@
  │ One CNAME record sends your domain to this alias.                         │
  │ The Hub can't read your DNS. The HTTPS status above shows what            │
  │ our server sees.                                                          │
- │ Type                                                                CNAME │
  ──────────────────────────────────────────────────────────────────────────────
                                                                         [Close]

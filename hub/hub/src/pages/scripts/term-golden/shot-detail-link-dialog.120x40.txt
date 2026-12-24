@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Scripts  Esc
  Computers             │  Weather lookup  ● Working                                                                 [⋯]
  Files                 │  /weather  ·  atlas
@@ -10,31 +10,31 @@
  Vault                 │ │ Make a public link                                           Esc × │                       █
                        │ │ ────────────────────────────────────────────────────────────────── │                       █
 On atlas ▾             │ │ weather.ts                                                         │                       █
- Programs              │ │ Anyone who has the link can run this script without signing in.    │                   None█
- Schedules             │ │                                                                    │───────────────────────█
-▌Scripts               │ │ Link name                                                          │to anyone with the link█
- Logs                  │ │ ┃ misty-pine-wakoas8h20qfx79b               [Suggest another name] │───────────────────────█
- Tunnels               │ │ 3 to 61 lowercase letters, numbers and dashes, not starting or     │                       █
- Notes                 │ │ ending with a dash. The random ending keeps the address from being │                       █
- AI                    │ │ guessed. A short name of your own can be found by anyone who tries │[Open failures in Logs]█
- VMs                   │ │ it.                                                                │l time                 █
+ Programs              │ │ Anyone who has the link can run this script without signing in.    │                       █
+ Schedules             │ │                                                                    │one with the link      █
+▌Scripts               │ │ Link name                                                          │                       █
+ Logs                  │ │ ┃ misty-pine-wakoas8h20qfx79b               [Suggest another name] │                       █
+ Tunnels               │ │ 3 to 61 lowercase letters, numbers and dashes, not starting or     │[Open failures in Logs]█
+ Notes                 │ │ ending with a dash. The random ending keeps the address from being │l time                 █
+ AI    Waiting for you │ │ guessed. A short name of your own can be found by anyone who tries │                       █
+ VMs                   │ │ it.                                                                │                       █
                        │ │                                                                    │                       █
                        │ │                                              [Cancel]   Make link  │                       █
-                       │ └────────────────────────────────────────────────────────────────────┘                       █
+                       │ └────────────────────────────────────────────────────────────────────┘       [◷ Set schedule]█
+                       │  Runs  No schedule. It runs only when something calls it.                                    █
                        │                                                                                              █
-                       │  Schedule                                                                    [◷ Set schedule]█
-                       │  Runs                                      No schedule. It runs only when something calls it.█
-Account                │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Plans & Billing       │                                                                                              █
+                       │                                                                                              █
+Account                │  Public links                                                                                █
+ Plans & Billing       │  A link anyone can open, without signing in, that runs this script.                          █
  Referrals             │                                                                                              █
- Keys and tokens       │  Public links                                                                                █
- API                   │  A link anyone can open, without signing in, that runs this script.                          ▀
- Notifications      26 │
- Account               │  [+ Make a link]
-                       │  ▸ Who can open a public link?
- + Rent servers        │  atlas-1.cloud.example.test                                   [■ on ] On ⧉ copy [Remove link]
- Guide                 │  /weather
- Support             2 │
+ Keys and tokens       │  [+ Make a link]                                                                             █
+ API                   │  ▸ Who can open a public link?                                                               █
+ Notifications      26 │  atlas-1.cloud.example.test                                   [■ on ] On [copy] [Remove link]█
+ Account               │  /weather                                                                                    ▀
+                       │
+ + Rent servers        │  ── Run it from a terminal ⓘ ────────────────────────────────────  ⇗ Test it in a terminal  ─
+ Guide                 │  Call this script with the hoody CLI or curl.
+ Support             2 │  i The Hub can't see every script the hoody CLI can. Before you rely on this command, check
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                              [▷ Try it]  [✦ Ask the assistant]
  Typing · page shortcuts paused

@@ -11,7 +11,7 @@
 // Run… (first in "...") opens the run drawer (RunForm.tsx) in the realm the workflow was listed in, else the
 // realm shown; it is not offered when neither names one realm (All realms).
 import {
-  ActionBar, AnatomySection, Band, Button, DetailBody, DetailHeader, EmptyState, Facts, ItemList, SectionGroup, Tag, useStrings,
+  ActionBar, Band, Button, DetailBody, DetailHeader, EmptyState, Facts, ItemList, SectionGroup, Stack, SubSection, Tag, useStrings,
   type ItemProps, type SectionState, type Translate,
 } from '@kit';
 import { isRealmOrGlobal } from '@core';
@@ -69,12 +69,12 @@ function plain(step: Step, ls: readonly Link[], next: GraphRow | undefined): boo
   return ls.length === 1 && next?.kind === 'single' && next.steps[0]!.id === ls[0]!.to;
 }
 
-/** The kind badge: the kind in words (with the agent's, tool's or workflow's name) and what it means. */
-function kindStatus(t: T, step: Step): ItemProps['status'] {
+/** The kind tag: the kind in words (with the agent's, tool's or workflow's name) and what it means. */
+function kindTag(t: T, step: Step): ItemProps['tag'] {
   const { kind, name } = stepKind(step);
-  if (kind === null) return name ? { tone: 'neutral', label: name } : undefined;
+  if (kind === null) return name ? { label: name } : undefined;
   const label = kind !== 'bash' && name ? t(`wf.kind.${kind}.named`, { name }) : t(`wf.kind.${kind}`);
-  return { tone: 'neutral', label, tip: t(`wf.kindTip.${kind}`) };
+  return { label, tip: t(`wf.kindTip.${kind}`) };
 }
 
 /** What the row says about how its steps run: together, or after one step. A row of steps led to from different steps
@@ -109,7 +109,7 @@ function stepItem(t: T, step: Step, g: Graph, marks: ReadonlyMap<string, string>
     mono: true,
     ...(mark !== undefined ? { mark } : {}),
     ...(lines.length === 2 ? { meta: [lines[0]!, lines[1]!] as const } : lines.length === 1 ? { meta: [lines[0]!] as const } : {}),
-    status: kindStatus(t, step),
+    tag: kindTag(t, step),
     ...(details.length ? { details } : {}),
   };
 }
@@ -151,7 +151,10 @@ function WorkflowShown({ w, readAt, onCopy, d, computer, runs, chatHref }: { w: 
   // The realm the drawer opened for, kept until it closes (null: closed).
   const [running, setRunning] = useState<string | null>(null);
   const own = useSourceActions(src, onCopy);
-  const actions = own && runRealm !== null ? { ...own, menu: [{ id: 'wf-run', label: tr('run.menu'), opens: true, onAction: () => setRunning(runRealm) }, ...(own.menu ?? [])] } : own;
+  // Run is what a workflow is for: the bar's primary (it never folds into "..." on a phone), Edit source beside it.
+  const actions = own && runRealm !== null
+    ? { ...own, primary: { id: 'wf-run', label: tr('run.button'), icon: 'play' as const, opens: 'dialog' as const, onPress: () => setRunning(runRealm) }, ...(own.primary ? { secondary: [own.primary] as const } : {}) }
+    : own;
   const answers: Answers | undefined = d.state === 'ready' ? d.answers : undefined;
   const g = graphOf(w, answers);
   const marks = stepMarks(g);
@@ -178,49 +181,46 @@ function WorkflowShown({ w, readAt, onCopy, d, computer, runs, chatHref }: { w: 
       />
       <DetailBody>
         <SectionGroup firstUse={{ title: t('wf.firstUse.title'), body: t('wf.firstUse.body') }}>
-          <AnatomySection
-            id="wf-steps"
-            title={t('wf.section.steps')}
-            info={t('wf.stepsInfo')}
-            state={state}
-            notices={
-              d.state === 'failed' ? (
-                <Band
-                  tone="warn"
-                  size="table"
-                  error={d.error}
-                  actions={
-                    <Button size="sm" busy={d.retrying} onPress={d.retry}>
-                      {t('wf.retry')}
-                    </Button>
-                  }
-                >
-                  {t('wf.detailFailed')}
-                </Band>
-              ) : undefined
-            }
-          >
-            <ItemList label={t('wf.steps', { count: w.stepCount })} items={items} />
-          </AnatomySection>
-          <RunsSection workflow={w.name} realm={w.realm} runs={runs} chatHref={chatHref} />
-          {settings.length > 0 && (
-            <AnatomySection id="wf-settings" title={t('wf.settings')} state={{ kind: 'ready' }}>
-              <Facts items={settings} columns={1} />
-            </AnatomySection>
-          )}
-          <AnatomySection id="wf-source" title={ts('title')}>
-            <WorkflowSource source={src} computer={computer} />
-          </AnatomySection>
-          {g.unreachable.length > 0 && (
-            <AnatomySection id="wf-unreachable" title={t('wf.unreachable.title')} state={state}>
-              <ItemList label={t('wf.unreachable.title')} items={side(g.unreachable)} />
-            </AnatomySection>
-          )}
-          {g.other.length > 0 && (
-            <AnatomySection id="wf-other" title={t('wf.other.title')} state={state}>
-              <ItemList label={t('wf.other.title')} items={side(g.other)} />
-            </AnatomySection>
-          )}
+          {/* Parts of one pane, each under its band (as a schedule's page), never framed cards inside it. */}
+          <Stack gap={4}>
+            {d.state === 'failed' ? (
+              <Band
+                tone="warn"
+                size="table"
+                error={d.error}
+                actions={
+                  <Button size="sm" busy={d.retrying} onPress={d.retry}>
+                    {t('wf.retry')}
+                  </Button>
+                }
+              >
+                {t('wf.detailFailed')}
+              </Band>
+            ) : null}
+            {/* Steps one after the other explain themselves; the words are for rows with several steps and for ways back. */}
+            <SubSection id="wf-steps" title={t('wf.section.steps')} description={g.back.size > 0 || g.rows.some((r) => r.steps.length > 1) ? t('wf.stepsInfo') : undefined} state={state}>
+              <ItemList label={t('wf.steps', { count: w.stepCount })} items={items} />
+            </SubSection>
+            <RunsSection workflow={w.name} realm={w.realm} runs={runs} chatHref={chatHref} />
+            {settings.length > 0 && (
+              <SubSection id="wf-settings" title={t('wf.settings')}>
+                <Facts items={settings} layout="spec" columns={1} />
+              </SubSection>
+            )}
+            <SubSection id="wf-source" title={ts('title')}>
+              <WorkflowSource source={src} computer={computer} />
+            </SubSection>
+            {g.unreachable.length > 0 && (
+              <SubSection id="wf-unreachable" title={t('wf.unreachable.title')} state={state}>
+                <ItemList label={t('wf.unreachable.title')} items={side(g.unreachable)} />
+              </SubSection>
+            )}
+            {g.other.length > 0 && (
+              <SubSection id="wf-other" title={t('wf.other.title')} state={state}>
+                <ItemList label={t('wf.other.title')} items={side(g.other)} />
+              </SubSection>
+            )}
+          </Stack>
         </SectionGroup>
       </DetailBody>
       {running !== null ? <RunForm workflow={w} realm={running} computer={computer} chatHref={chatHref} onClose={() => setRunning(null)} /> : null}

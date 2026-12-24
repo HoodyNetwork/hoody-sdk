@@ -1,7 +1,7 @@
 // Fake-API states of the scripts page for hub:dev, hub:shots, tests and specs.
 // Keys are the ones data.ts reads. Per-script maps are keyed by the selection id `<computer handle>~<path>`.
 import { defineFixtures, type StateOpen } from '@app/fixtures';
-import { agentSignInRoutes, answers, computerHandle, fixtureWorld, reply, worldColours, type DraftRecord, type FixtureAnswer, type ScriptAsk } from '@core';
+import { agentSignInRoutes, answers, computerHandle, fixtureSession, fixtureWorld, reply, worldColours, type DraftRecord, type FixtureAnswer, type ScriptAsk } from '@core';
 import { itemId, ROOT } from './logic';
 import { routes as R } from './routes';
 import type { Alias, CompScripts, DeletedEntry, EnvKeys, Failure, Instance, ScriptFile, ScriptRow, Summary, TestsDoc, Usage, Version } from './types';
@@ -352,6 +352,8 @@ export default defineFixtures({
     empty: { ...base, overview: { data: { computers: [{ ...atlasComp, rows: [], summary: {}, instances: {}, aliases: [], deleted: [] }] } } },
     /** No script anywhere: atlas has none, cedar is turned off (its note still shows). */
     emptyOff: { ...base, overview: { data: { computers: [{ ...atlasComp, rows: [], summary: {}, instances: {}, aliases: [], deleted: [] }, offComp] } } },
+    /** The only computer is being made: nothing to list yet, and it is not stopped. */
+    computerStarting: { ...base, overview: { data: { computers: [{ ...offComp, id: atlasId, name: atlas, handle: mh, state: 'starting' as const }] } } },
     /** No computer at all. */
     noComputers: { ...base, overview: { data: { computers: [] } } },
     /** The only computer is on and did not answer (live: its reads failed): it says so, with Try again, never "No computer
@@ -399,6 +401,8 @@ export default defineFixtures({
     aiLoginDisabled: signedOut({}, answers.refused(404, 'not_found')),
     aiLoginOther: signedOut({}, answers.refused(409, 'agent_login_conflict')),
     aiLoginAdmin: signedOut({}, answers.refused(403, 'admin_login_refused')),
+    /** The Hub was opened with an access key: this session signs no agent in, so there is no box and the note says why. */
+    aiLoginAccessKey: { ...signedOut(), rules: [fixtureSession({ kind: 'token', caps: ['computers.read', 'projects.read'] }), ...signedOut().rules] },
     /** The agent is signed in to another account, or has not said which: the assistant says so, no box. */
     aiAccount: { ...base, overview: atlasAgent({ templates: true, writer: false, writerWhy: 'account' as const, guardedDelete: true }) },
     aiIdentity: { ...base, overview: atlasAgent({ templates: true, writer: false, writerWhy: 'identity' as const, guardedDelete: true }) },

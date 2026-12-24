@@ -28,11 +28,15 @@ export function colourOf(theme: TokenMap, value: string, name: string, depth = 0
   if (depth > 20) throw new Error(`token loop at ${value}`);
   const v = resolve(theme, value);
   if (v === 'transparent') return [0, 0, 0, 0];
-  const mix = /^color-mix\(in srgb,\s*(.+?)(?:\s+([\d.]+)%)?,\s*(.+?)\)$/.exec(v);
+  // a CSS number: digits with an optional fraction, or a bare fraction (`100.` and `255.` are not numbers in CSS)
+  const mix = /^color-mix\(in srgb,\s*(.+?)(?:\s+(\d+(?:\.\d+)?|\.\d+)%)?,\s*(.+?)\)$/.exec(v);
   if (mix) {
     const a = colourOf(theme, mix[1]!, name, depth + 1);
     const b = colourOf(theme, mix[3]!, name, depth + 1);
-    const p = mix[2] === undefined ? 0.5 : Number(mix[2]) / 100;
+    // a percentage the browser cannot read (1.2.3%) or outside 0..100% makes the whole value invalid
+    const pc = mix[2] === undefined ? 50 : Number(mix[2]);
+    if (!Number.isFinite(pc) || pc < 0 || pc > 100) throw new Error(`${name}: not a plain colour: ${v}`);
+    const p = pc / 100;
     const alpha = a[3] * p + b[3] * (1 - p);
     if (alpha === 0) return [0, 0, 0, 0];
     const c = (i: number) => (a[i]! * a[3] * p + b[i]! * b[3] * (1 - p)) / alpha;
@@ -46,10 +50,18 @@ export function colourOf(theme: TokenMap, value: string, name: string, depth = 0
     const n = (i: number) => parseInt(h.slice(i, i + 2), 16);
     return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1];
   }
-  m = /^rgb\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)(%?))?\s*\)$/.exec(v);
+  m = /^rgb\(\s*(\d+(?:\.\d+)?|\.\d+)\s+(\d+(?:\.\d+)?|\.\d+)\s+(\d+(?:\.\d+)?|\.\d+)\s*(?:\/\s*(\d+(?:\.\d+)?|\.\d+)(%?))?\s*\)$/.exec(v);
   if (m) {
-    const a = m[4] === undefined ? 1 : Number(m[4]) / (m[5] ? 100 : 1);
-    return [Number(m[1]), Number(m[2]), Number(m[3]), a];
+    // The browser clamps each channel to 0..255 and the alpha to 0..1 (rgb(1000 0 0) paints as rgb(255 0 0)); a
+    // number it cannot read (1.2.3) makes the whole value invalid.
+    const num = (s: string) => {
+      const x = Number(s);
+      if (!Number.isFinite(x)) throw new Error(`${name}: not a plain colour: ${v}`);
+      return x;
+    };
+    const clamp = (x: number, hi: number) => Math.min(hi, Math.max(0, x));
+    const a = m[4] === undefined ? 1 : clamp(num(m[4]) / (m[5] ? 100 : 1), 1);
+    return [clamp(num(m[1]!), 255), clamp(num(m[2]!), 255), clamp(num(m[3]!), 255), a];
   }
   throw new Error(`${name}: not a plain colour: ${v}`);
 }

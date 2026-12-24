@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useImperativeHandle, useRef, useS
 import type * as Web from './fields';
 import { useToggleState } from 'react-stately/useToggleState';
 import { Box, Pressable, Text, useFocusControl, useKeys } from '../../term/prim';
+import type { BoxRenderable } from '../../term/prim/otui';
 import { focusSearch, registerSearchTarget, searchFieldMounted } from '../../term/prim/searchPresence';
 import { focusInk, heldFocusMark, heldWords } from '../../term/prim/FocusInk';
 import { FieldInput, type FieldHandle } from '../../term/prim/FieldInput';
@@ -155,8 +156,9 @@ export const SearchField: typeof Web.SearchField = ({ placeholder, label, width,
   // `/` has one path (term/prim/searchPresence): every search field registers a target and the newest one that takes
   // the focus wins. The answer is this field's own: another field holding the focus is not "taken".
   const searchMine = useRef<unknown>(null);
+  const box = useRef<BoxRenderable | null>(null);
   useEffect(() => {
-    const gone = searchFieldMounted();
+    const gone = searchFieldMounted(() => box.current);
     const off = registerSearchTarget({ focus: () => {
       if (lockedNow.current || !handle.current) return false;
       const before = searchFc.current();
@@ -176,7 +178,7 @@ export const SearchField: typeof Web.SearchField = ({ placeholder, label, width,
   // As the web's .search: without a width it grows to fill its row (flex: 1) between 200px and --search-max-w (360px),
   // here 25 to 45 cells, so a placeholder like "Search models and providers" is not cut in a drawer.
   return (
-    <Box dir="row" {...(cells ? { width: cells, shrink: 0 } : width === 'full' ? { grow: 1 } : { grow: 1, shrink: 1, minWidth: SEARCH_MIN_CELLS, maxWidth: SEARCH_MAX_CELLS })}>
+    <Box dir="row" boxRef={box} {...(cells ? { width: cells, shrink: 0 } : width === 'full' ? { grow: 1 } : { grow: 1, shrink: 1, minWidth: SEARCH_MIN_CELLS, maxWidth: SEARCH_MAX_CELLS })}>
       <ControlRow focused={focused} invalid={rest.isInvalid} disabled={isDisabled}>
         <Text colour="faint">/</Text>
         <FieldInput

@@ -15,7 +15,7 @@
 //     an account agrees to the Terms and the Privacy Policy, each a link to Hoody's site in a new tab (core/site.ts),
 //     underlined: in muted text colour alone does not set a link apart. Only beside the form: not on sign-in, the check,
 //     "check your email" or sign-up closed.
-//   - The form, as approved in the sign-up design: Email (prefilled with the address typed on Sign in, `prefill`, each
+//   - The form: Email (prefilled with the address typed on Sign in, `prefill`, each
 //     time the person comes over from there), Password with "Generate" on its label line and the strength meter under
 //     it (PasswordStrength.tsx), Confirm password, "Have a referral code?" (opens an optional field), Create account.
 //   - The password must pass the API's rule before anything is sent (passwordFitsRule), and Confirm must equal it (one

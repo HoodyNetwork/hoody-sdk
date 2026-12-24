@@ -1,19 +1,28 @@
-// Vitest: with no computer yet, the invite zero state is one card. The invite card
-// (the Invite code field and Redeem) is the box; the empty state above it is the plain small look, never a second card stacked over it.
+// Vitest: with no server yet, the invite zero state is one card: its title, the two paid offers, then "or" and the invite
+// code's field with its button. Never a second card stacked over or under it, and the field is named once.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen } from '@app/testing';
+import { onboardingStrings as offer } from '../onboarding/fixtures.links';
 import page from './page';
 import strings from './strings.en.json';
 
 describe('the Computers invite zero state', () => {
-  it('is one card: the invite card under a plain small empty state', async () => {
+  it('is one card: the title, the offers, "or", the code\'s title, its field and button, in that order', async () => {
     await renderPage(page, { state: 'empty', path: '/computers' });
-    await screen.findByLabelText(strings['zero.invite.label'], {}, { timeout: 8000 });
-    // No empty card: the empty state above the invite card is plain, with its title.
+    const field = await screen.findByLabelText(strings['zero.invite.label'], {}, { timeout: 8000 });
     expect(document.querySelectorAll('[data-empty-place]')).toHaveLength(0);
-    expect(screen.getByRole('heading', { name: strings['zero.invite.title'] })).toBeInTheDocument();
-    // The invite card is still there, with its field and Redeem. The field is named once: no heading of its own over it.
-    expect(screen.queryByRole('heading', { name: strings['zero.invite.label'] })).toBeNull();
-    expect(screen.getByRole('button', { name: strings['zero.invite.go'] })).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-arrival]')).toHaveLength(1);
+    const order = [
+      screen.getByText(strings['zero.buy.title']),
+      document.querySelector('[data-offers]')!,
+      screen.getByText(offer['offer.or'], { exact: true }),
+      screen.getByRole('heading', { name: offer['offer.codeTitle'] }),
+      screen.getByText(offer['offer.code']),
+      field,
+      screen.getByRole('button', { name: strings['zero.invite.go'] }),
+    ];
+    for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The code's title stands for the field's drawn label; the name is still the field's own.
+    expect(screen.queryByText(strings['zero.invite.label'], { exact: true })).toBeNull();
   });
 });

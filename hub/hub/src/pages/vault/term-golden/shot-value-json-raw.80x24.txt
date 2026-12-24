@@ -1,21 +1,21 @@
- ≡  ▐━┓ HOODY  Vault                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Vault  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Vault  Esc
- app.config                                        ⧉ copy [✎ Replace value] [⋯]
-
-
- About this entry
- Belongs to                    Personal   Updated                   19 days ago
- ──────────────────────────────────────   ─────────────────────────────────────
- Size                              69 B   Created                   22 days ago
- ──────────────────────────────────────   ─────────────────────────────────────
-
- Encryption                      Not marked as encrypted               Encrypt…
-
+ app.config                                        [copy] [✎ Replace value] [⋯]
  Value  ( ) Formatted  (•) Raw
  │ {"retries":3,"hosts":["a.example","b.example"],"tls":{"verify":true}}
    [Hide value] [Copy value]
 
  ▸ How is the value read, and what about encrypted values?
+
+
+ About this entry
+ Belongs to  Personal                     Updated     19 days ago
+ Size        69 B                         Created     22 days ago
+
+ Encryption                          Not marked as encrypted          Encrypt…
+
+
+
 
 
 

@@ -12,11 +12,11 @@
 On atlas ▾             │
  Programs              │  ▌ S Support                                                                       ● Working ⋯
  Schedules             │      … Working on a reply · Answers questions about the shop and drafts replies
- Scripts               │       · atlas · Acme client · Model Hoody Free
+ Scripts               │       · atlas · Acme client · Model Hoody Free ▂▄___
  Logs                  │      Discord
  Tunnels               │
  Notes                 │
- AI                    │  Questions
+ AI    Waiting for you │  Questions
  VMs                   │  ▸ What is a Bot, and where does it run?
                        │  ▸ What is the default Bot of a realm?
                        │  ▸ What is a link, and what do keys do?

@@ -24,6 +24,7 @@ import { PanelSummary } from '../states/PanelSummary';
 import { Band } from '../states/Band';
 import { EmptyState, ErrorState, Skeleton } from '../states/States';
 import { useStrings } from '../strings';
+import { SpeedBars } from '../widgets/SpeedBars';
 import { buildIndex, indexIdentity, searchIndex, type Group, type ModelIndex } from './modelIndex';
 import { ModelListbox, ModelPager, optionId, type ListGroup, type ListOption } from './ModelListbox';
 import { usePickerFocus, useRowFocusKeeper } from './pickerFocus.web';
@@ -50,7 +51,7 @@ import {
   type ViewOptions,
 } from './modelViews';
 import { ageText, NO_PAGES, ProviderDirectory, type DirPages } from './ProviderDirectory';
-import { MembershipOptions, type Memberships } from './Memberships';
+import { MembershipOptions, offered, type Memberships } from './Memberships';
 import { ProviderMark } from './ProviderMark';
 import strings from './ModelChooser.strings.en.json';
 import s from './ModelChooser.module.css';
@@ -73,8 +74,11 @@ export interface ModelBrowserProps {
   accounts?: Memberships;
   /** Read-only browsers (New Chat) send setup to their host and open usable models here. */
   accountTarget?: Target | null;
+  /** Bring the account cards into view on opening. */
+  startAt?: 'accounts';
   /** Content above the main region. */
-  header?: { valueLabel: string; state?: string; hideSummary?: boolean; help?: ReactNode; action?: ReactNode };
+  /** `spec`: the id of the model `valueLabel` names, where it is not `value` (a saved choice shown over a pick). */
+  header?: { valueLabel: string; spec?: string; state?: string; hideSummary?: boolean; help?: ReactNode; action?: ReactNode };
   /** The inheritance choice when its meaning differs from the agent’s configured model. */
   inheritText?: { label: string; description: string } | undefined;
   /** Id prefix for every control (one browser per id). */
@@ -161,7 +165,8 @@ type BarKey = {
 };
 
 const LIVE_DELAY_MS = 500;
-/** Element Timing for the perf evidence: each final query paints a new count line. */
+/** Element Timing for the perf evidence: each final query paints a new count line. Spread it after `key`: Bun turns a key
+ *  written after a spread into React's own <p>, which the terminal cannot draw. */
 const RESULTS_TIMING = { elementtiming: 'mc-results' } as Record<string, string>;
 
 /** The search index of one catalogue, built after the first paint in time slices; an obsolete build stops. */
@@ -439,7 +444,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
   // No answer yet (every read starts with no evidence): only what is real shows, never the fallback rows.
   const loading = !ev || ev.catalogue.state === 'loading';
   const claudePlan = p.hasClaudePlan === true;
-  const googleAccount = !!p.accounts?.antigravity;
+  const googleAccount = offered(p.accounts?.antigravity);
 
   // ── option rows ───────────────────────────────────────────────────────────────────────
 
@@ -776,24 +781,77 @@ export function ModelBrowser(p: ModelBrowserProps) {
     </div>
   );
 
-  const listbox = (groups: readonly ListGroup[], describedBy = countId) => {
+  const listbox = (groups: readonly ListGroup[], describedBy = countId, part?: { id: string; labelledBy: string; all: readonly ListGroup[] }) => {
     shown.list = true;
+    // A list in two parts (the account cards stand between them): the asked focus goes to the part that holds the row,
+    // the first part when neither does.
+    const asked = focusAsk.target === 'list' ? (focusAsk.spec ?? firstOfGroup(part?.all ?? groups, focusAsk.group)) : null;
+    const holds = (list: readonly ListGroup[]) => list.some((g) => g.options.some((x) => x.spec === asked));
+    const mine = !part || holds(groups) || (part.id === listId && !holds(part.all));
     return (
       <ModelListbox
-        id={listId}
-        labelledBy={headingId}
+        id={part?.id ?? listId}
+        optionBase={listId}
+        labelledBy={part?.labelledBy ?? headingId}
         describedBy={describedBy}
         groups={groups}
         locked={p.locked}
         onActivate={onActivateList}
         onType={onType}
         onEscape={onEscape}
-        focusSpec={focusAsk.target === 'list' ? (focusAsk.spec ?? firstOfGroup(groups, focusAsk.group)) : null}
+        focusSpec={mine ? asked : null}
         focusToken={focusAsk.target === 'list' ? focusAsk.token : undefined}
         renderProbe={p.renderProbe}
       />
     );
   };
+
+  // "Use your own account" stands right under the Hoody AI models, before every other provider: the list is drawn in two
+  // parts around it. A search shows the cards it matches above its results.
+  const accountsId = `${base}-accounts`;
+  const accountCards = p.accounts && (
+    <MembershipOptions
+      key={scopeKey}
+      id={accountsId}
+      accounts={accountApi && !cat?.byId.openai?.custom ? {
+        ...p.accounts,
+        chatgpt: {
+          api: accountApi,
+          onSignIn: () => setupFor({ provider: 'openai', intent: 'browse' }, null),
+          onModels: () => open({ v: 'drill', kind: 'provider', pid: 'openai' }, null),
+          refresh: p.onRetry,
+        },
+      } : p.accounts}
+      computer={p.computerName} locked={p.locked} query={query}
+    />
+  );
+  const readyList = (describedBy?: string): ReactNode => {
+    if (!accountCards) return readyGroups.length > 0 && listbox(readyGroups, describedBy);
+    const cut = readyGroups.findIndex((g) => g.id !== '__inherit' && g.id !== 'held' && g.id !== providers.HOODY);
+    const own = cut < 0 ? readyGroups : readyGroups.slice(0, cut);
+    const rest = cut < 0 ? [] : readyGroups.slice(cut);
+    const moreId = `${base}-more-h`;
+    return (
+      <>
+        {own.length > 0 && listbox(own, describedBy, { id: listId, labelledBy: headingId, all: readyGroups })}
+        {accountCards}
+        {rest.length > 0 && (
+          <>
+            {/* The picked account's own settings stand between: the list below says it is not a part of them. */}
+            <span id={moreId} className={p.accounts?.selected && p.accounts.detail ? s.moreTitle : s.srOnly}>{t('mc.more')}</span>
+            {listbox(rest, describedBy, { id: own.length > 0 ? `${listId}-more` : listId, labelledBy: moreId, all: readyGroups })}
+          </>
+        )}
+      </>
+    );
+  };
+  const cardsReady = !p.setup && view.v === 'ready' && !loading;
+  const startAt = useRef(p.startAt);
+  useEffect(() => {
+    if (!cardsReady || startAt.current !== 'accounts') return;
+    startAt.current = undefined;
+    if (!pf.toFirst(accountsId, 'input')) pf.toEl(headingRef.current);
+  }, [cardsReady, accountsId, pf]);
 
   const liveRegion = (
     <div role="status" aria-live="polite" className={s.srOnly}>
@@ -883,6 +941,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
           tone="selection"
           label={t('mc.current')}
           value={p.header.valueLabel}
+          beside={<SpeedBars spec={p.header.spec ?? p.value} onOwn={cardsReady && accountCards ? () => void pf.toFirst(accountsId, 'input') : undefined} />}
           icon={source?.id.startsWith('hoody-ai') ? 'logo' : 'ai'}
           meta={source && { value: [source.label, source.pay && t(`mc.via.${source.pay}`)].filter(Boolean).join(' · ') }}
         />
@@ -1018,7 +1077,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
     // A computer change keeps the open drill-in or Directory: they wait here and come back when the read answers.
     if (loading) title = t('read.wait');
     else if (view.v === 'directory') title = t('dir.title');
-    if (searching) body = searchBody();
+    if (searching) body = ev?.catalogue.state === 'failed' ? readyBody() : <>{view.v === 'ready' && accountCards}{searchBody()}</>;
     else if (view.v === 'directory' && !loading)
       body = ev ? (
         <ProviderDirectory
@@ -1065,7 +1124,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
     if (total === 0)
       return (
         <div className={s.section}>
-          <p id={markCount()} className={s.count} {...RESULTS_TIMING} key={deferred}>
+          <p key={deferred} id={markCount()} className={s.count} {...RESULTS_TIMING}>
             {t('search.none', { q: deferred })}
           </p>
           <ul className={s.actions}>
@@ -1110,7 +1169,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
       ) : null;
     return (
       <>
-        {count(<p id={markCount()} className={s.count} {...RESULTS_TIMING} key={deferred}>
+        {count(<p key={deferred} id={markCount()} className={s.count} {...RESULTS_TIMING}>
           {t('mc.showing', { shown, total })}
         </p>)}
         {result.providers.length > 0 && (
@@ -1187,7 +1246,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
     if (!ev || ev.catalogue.state === 'loading')
       return (
         <>
-          {readyGroups.length > 0 && listbox(readyGroups, headingId)}
+          {readyList(headingId)}
           <Skeleton rows={3} />
         </>
       );
@@ -1199,7 +1258,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
           <p id={markCount()} className={s.count}>
             {t('mc.showing', { shown: failedRows, total: failedRows })}
           </p>
-          {readyGroups.length > 0 && listbox(readyGroups)}
+          {readyList()}
           <div className={s.more}>
             <span>
               <Button variant="secondary" size="md" isDisabled={p.locked} onPress={() => p.onOtherWay('ai')} data-mc-row="">
@@ -1212,17 +1271,24 @@ export function ModelBrowser(p: ModelBrowserProps) {
     if (!rv) return null;
     if (rv.empty)
       return (
-        <EmptyState
-          size="sm"
-          title={t('mc.empty')}
-          action={
-            <Button variant="secondary" isDisabled={p.locked} onPress={() => p.onOtherWay('ai')}>
-              {t('mc.openAi')}
-            </Button>
-          }
-        />
+        <>
+          {accountCards}
+          <EmptyState
+            size="sm"
+            title={t('mc.empty')}
+            action={
+              <Button variant="secondary" isDisabled={p.locked} onPress={() => p.onOtherWay('ai')}>
+                {t('mc.openAi')}
+              </Button>
+            }
+          />
+        </>
       );
     const dir = chooseDir!;
+    // OpenAI's account card stands above and leads to the same setup: no second button here. Its API key is also under
+    // "Set up a provider". Claude's and Google's cards run a delegated agent, so their providers keep their buttons.
+    const openaiCard = !!p.accounts && (!!p.accounts.chatgpt || (!!accountApi && !cat?.byId.openai?.custom));
+    const suggested = dir.suggested.filter((sp) => sp.id !== 'openai' || !openaiCard);
     const shown = readyGroups.reduce((n, g) => n + g.options.length, 0);
     const allButtons: ReactNode[] = [];
     const groupsWithMore = [...rv.groups, ...(rv.ensembles ? [rv.ensembles] : []), ...(rv.claude ? [rv.claude] : [])].filter((g) => g.total > g.options.length);
@@ -1321,7 +1387,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
         {count(<p id={markCount()} className={compactSearch ? s.srOnly : s.count}>
           {t('mc.showing', { shown, total: shown })}
         </p>)}
-        {readyGroups.length > 0 && listbox(readyGroups)}
+        {readyList()}
         {rv.readyTotal === 0 && !(p.accounts && p.rules.inherit) && <p className={s.state}>{t('mc.nothing')}</p>}
         {allButtons.length > 0 && <ul className={s.actions}>{allButtons}</ul>}
         {rv.groupPager.pages > 1 && (
@@ -1348,20 +1414,20 @@ export function ModelBrowser(p: ModelBrowserProps) {
           )}
           {/* One wrapping row: the suggested providers, then the whole directory. */}
           <ul className={s.actions}>
-            {dir.suggested.map((sp) => {
+            {suggested.map((sp) => {
               const name = sp.label || word;
               const bid = `${base}-sug-${sp.id.replace(/[^\w-]/g, '_')}`;
               return (
                 <li key={sp.id} data-mc-row="">
                   {/* The name alone: a letter mark in the button's mono capitals reads as a count ('0 OPENAI'). */}
-                  <Button variant="ghost" size="sm" id={bid} onPress={() => open({ v: 'drill', kind: 'provider', pid: sp.id }, bid)}>
+                  <Button size="sm" id={bid} onPress={() => open({ v: 'drill', kind: 'provider', pid: sp.id }, bid)}>
                     {name}
                   </Button>
                 </li>
               );
             })}
             <li data-mc-row="">
-              <Button variant={rv.readyTotal === 0 && !p.accounts ? 'primary' : 'ghost'} size="sm" id={`${base}-open-dir`} onPress={() => open({ v: 'directory' }, `${base}-open-dir`)}>
+              <Button variant={rv.readyTotal === 0 && !p.accounts ? 'primary' : 'secondary'} size="sm" id={`${base}-open-dir`} onPress={() => open({ v: 'directory' }, `${base}-open-dir`)}>
                 {t('mc.setupOpen')}
               </Button>
             </li>
@@ -1378,21 +1444,6 @@ export function ModelBrowser(p: ModelBrowserProps) {
       {bands}
       {p.setup ?? body}
       {!p.setup && consentBar}
-      {!p.setup && view.v === 'ready' && p.accounts && (
-        <MembershipOptions
-          key={scopeKey}
-          accounts={accountApi && !cat?.byId.openai?.custom ? {
-            ...p.accounts,
-            chatgpt: {
-              api: accountApi,
-              onSignIn: () => setupFor({ provider: 'openai', intent: 'browse' }, null),
-              onModels: () => open({ v: 'drill', kind: 'provider', pid: 'openai' }, null),
-              refresh: p.onRetry,
-            },
-          } : p.accounts}
-          computer={p.computerName} locked={p.locked} query={query}
-        />
-      )}
       {liveRegion}
     </div>
   );

@@ -60,6 +60,7 @@
   "delete.title": "要删除此聊天吗？",
   "delete.go": "删除聊天",
   "delete.body": "此操作会删除聊天及其历史记录，且无法恢复。其中正在运行的工作会停止。",
+  "delete.bodyOn": "此操作会删除 {{computer}} 上的聊天及其历史记录，且无法恢复。其中正在运行的工作会停止。",
   "delete.live": "此聊天仍在其他位置打开。先到那里关闭聊天，再选择“删除聊天”。",
   "delete.missing": "未找到你可访问的此聊天。未删除任何内容。",
   "delete.absent": "已找不到你可访问的此聊天。它可能已删除。",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "此聊天已关闭。",
   "autoReview.src.agent.on": "开启：聊天的智能体将其开启。",
   "autoReview.src.agent.off": "关闭：聊天的智能体将其关闭。",
-  "autoReview.src.default": "关闭：没有任何设置将其开启。",
+  "autoReview.src.default": "已关闭。可在此处为此聊天开启。",
   "autoReview.dismiss": "停止跟踪",
   "autoReview.dismissWarn": "只有在确认操作没有生效时，才停止跟踪。",
   "reviewNow.title": "立即审查",
@@ -118,5 +119,12 @@
   "review.err.other": "智能体没有接受这项操作。没有任何更改。",
   "autoReview.src.settings.chatOn": "这台电脑上已关闭。关闭它可清除此聊天自己的“开启”设置。",
   "review.err.changed": "这些设置在读取后已在别处更改。未做任何更改：请检查后重新保存。",
-  "review.appliesUnconfirmed": "现在已生效；但未确认已保存，重启后可能会被撤销。"
+  "review.appliesUnconfirmed": "现在已生效；但未确认已保存，重启后可能会被撤销。",
+  "autoReview.nowUnsaved": "请先保存开关的更改，或将其恢复原状。",
+  "autoReview.nowWaits": "请等待开关的更改完成。",
+  "chip.on": "审查已开启",
+  "chip.off": "审查已关闭",
+  "chip.blocked": "无法审查",
+  "chip.unknown": "审查",
+  "chip.name": "{{state}}：自动审查智能体的工作"
 }

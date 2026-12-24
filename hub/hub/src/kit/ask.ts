@@ -8,6 +8,7 @@ export type { AskDraft, AskStartOutcome, AgentStart, AskMessage, AskStartNames }
 import type { AskDraft, AgentStart } from './ask.pure';
 import { alive, capture, chooseComputer, onBump } from '@core';
 import { hostEnv } from '../core/host-env';
+import { themePreviewLive } from '@core/themeApply';
 import { afterDockDrawn, focusDockControl, phoneNow } from './ask.web';
 import { closeToast, showToast } from './states/Toast';
 import { makeT } from './strings';
@@ -72,12 +73,19 @@ export function resetAskForTests(): void {
   if (!__HUB_FIXTURES__) return;
   try { hostEnv().local?.removeItem(KEY); } catch { /* no storage */ }
   loaded = null;
+  storedWidth = null;
 }
 
+// The width last stored (null: not read yet). While a theme preview draws, a dragged width stays in memory only
+// (core/themeApply: a preview writes no preference); the record keeps the width stored before it.
+let storedWidth: number | undefined | null = null;
+
 function commit(next: Partial<AskState>): void {
+  if (storedWidth === null) storedWidth = cur().width;
   const state = (loaded = { ...cur(), ...next });
+  if (!themePreviewLive()) storedWidth = state.width;
   try {
-    hostEnv().local?.setItem(KEY, JSON.stringify({ open: state.open, width: state.width }));
+    hostEnv().local?.setItem(KEY, JSON.stringify({ open: state.open, width: storedWidth }));
   } catch {
     /* not remembered */
   }
@@ -97,6 +105,16 @@ export function focusAskDock(): void {
   if (focusFn?.()) return;
   // Only a web page has a dock element to search (a terminal draws its own dock and focuses it: term/shell/AskDock).
   focusDockControl();
+}
+
+/** Close the dock, read as it is now, unless its draft holds a start the panel has not taken yet (closing would drop that
+ *  start: useAskDock close). true when it was open and closed. A caller that waited (the Board's Show) never closes on a
+ *  state it read earlier. */
+export function closeAskDockKeepingStart(): boolean {
+  const s = cur();
+  if (!askOn() || !s.open || s.draft?.start) return false;
+  commit({ open: false });
+  return true;
 }
 
 /** Drop a question a page handed the dock and the dock has not taken (the shell calls this on an account or realm switch). */

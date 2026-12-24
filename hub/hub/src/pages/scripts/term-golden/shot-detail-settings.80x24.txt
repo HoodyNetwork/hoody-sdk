@@ -1,12 +1,11 @@
- ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
  Order status  ✗ Failing                                                    [⋯]
  /orders/:id  ·  atlas
-
   Overview   Code   Test   Settings
  ─────────────────────────━━━━━━━━━━───────────────────────────────────────────
                                                                               █
- Magic comments                                                               ▀
+ Magic comments                                                               █
  Settings written at the top of the script. The list comes from this computer.
  ▸ Where do these settings live?
 
@@ -19,6 +18,7 @@
  @enabled
 
  Run on a schedule               │ Never ▾
+ When the script runs by
  ──────────────────────────────────────────────────────────────────────────────
                                          [▷ Try it]  [✦ Fix with the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

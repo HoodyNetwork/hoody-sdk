@@ -56,11 +56,11 @@ function fake(answer: (d: Draft) => Promise<SendOutcome>, facts: CapFacts = IDLE
   return { p, send, setFacts(n) { f = n; snap = { ...snap, facts: n }; act(() => { for (const cb of subs) cb(); }); } };
 }
 
-async function open(h: Fake, strict = false) {
+async function open(h: Fake, strict = false, at: { computer: string; realm: string } = { computer: HANDLE, realm: PERSONAL }) {
   provideActiveConversations(h.p);
   bootFixtureCore({ rules: [...chatRules({ onSend: () => undefined }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false })), reply(slashRoutes.commands, () => answers.ok({ items: AGENT_LIST }))] });
   act(() => chooseComputer(atlas));
-  const router = createRouter({ routeTree: createRootRoute({ component: AiTab }), history: createMemoryHistory({ initialEntries: [`/ai/c/${SID}?computer=${HANDLE}&realm=${PERSONAL}`] }) });
+  const router = createRouter({ routeTree: createRootRoute({ component: AiTab }), history: createMemoryHistory({ initialEntries: [`/ai/c/${SID}?computer=${at.computer}&realm=${at.realm}`] }) });
   await act(async () => {
     render(
       strict
@@ -69,9 +69,13 @@ async function open(h: Fake, strict = false) {
     );
     await router.load();
   });
+  // The chat opens once its computer is known (the computer list read whole, chatComputer): its composer is there then.
+  await waitFor(() => expect(box()).toBeTruthy());
   return router;
 }
-const box = () => screen.getByRole('textbox', { name: kc['agent.composer'] }) as HTMLTextAreaElement;
+// The composer: its plain name on the top bar's computer, "Message your agent on <computer>" on another's.
+const box = () => (screen.queryByRole('textbox', { name: kc['agent.composer'] })
+  ?? screen.getByRole('textbox', { name: (n) => n.startsWith(strings['conv.composerOn'].split('{{')[0]!) })) as HTMLTextAreaElement;
 const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
 async function add(...files: File[]) {
   await act(async () => { fireEvent.change(fileInput(), { target: { files } }); });
@@ -235,6 +239,28 @@ describe('the composer\'s own "/" commands', () => {
       await waitFor(() => expect(router.state.location.pathname).toBe(links.memory));
       cleanup(); resetAttemptsForTests(); provideActiveConversations(null); queryClient.clear();
     }
+  });
+
+  it('the note\'s Open Memory goes only where the Memory page reads this chat\'s memory: never for another computer\'s chat; Global\'s for a Global chat', async () => {
+    // The Memory page reads the top bar's computer: a chat of cedar gets a note that says so (and how to reach cedar's) and
+    // Dismiss, no way to atlas's memory.
+    const cedar = fixtureWorld.computer('cedar');
+    const h = fake(async () => ({ k: 'done' }));
+    await open(h, false, { computer: `cedar.${cedar.id.slice(-4)}`, realm: PERSONAL });
+    await sendTyped('/memory wipe');
+    expect(h.send).not.toHaveBeenCalled();
+    expect(screen.getByText(strings['slash.memoryNoteOn'].replace('{{what}}', 'wipe').replaceAll('{{computer}}', 'cedar'))).toBeTruthy();
+    expect(screen.queryByText(strings['slash.memoryNote'].replace('{{what}}', 'wipe'))).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['slash.memoryOpen'] })).toBeNull();
+    expect(screen.getByRole('button', { name: strings['slash.noteDismiss'] })).toBeTruthy();
+    cleanup(); resetAttemptsForTests(); provideActiveConversations(null); queryClient.clear();
+    // A Global chat on the top bar's computer: its memory is Global's (the page's own Global choice).
+    const g = fake(async () => ({ k: 'done' }));
+    const router = await open(g, false, { computer: HANDLE, realm: 'global' });
+    await sendTyped('/memory wipe');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['slash.memoryOpen'] })); });
+    await waitFor(() => expect(router.state.location.pathname).toBe(links.memory));
+    expect(router.state.location.search).toMatchObject({ realm: 'global' });
   });
 
   it('/memory, bare or with status, is the agent\'s: sent as typed', async () => {

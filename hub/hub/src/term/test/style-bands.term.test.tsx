@@ -15,7 +15,7 @@ let close: (() => void) | null = null;
 afterEach(() => { close?.(); close = null; });
 
 const ALT = { meta: true } as never; // Alt+J: the Agent dock (as ask-open-type.term.test.tsx presses it)
-const TWO_COLUMNS = /▌Ask your agent\s{4,}(┌|──) /; // the index's current item and the first section's card (its frame, or its titled rule on a pane under 100 columns) on one row
+const TWO_COLUMNS = /│▌Ask your agent {4,}Every computer comes with its own agent/; // the index's current item and the first section's words on one row
 const STRIP = /▌Ask your agent\s+Connect\s+Skills\b/; // the index as one wrapping row
 
 test('Guide: two columns at 120, one column and a strip at 100 and 80; back at 120 the same table', async () => {
@@ -58,7 +58,7 @@ test('Home at 100 columns (a 608 px page): "What is Hoody?" is a line of its own
   const s = await renderPage({ page: 'home', cols: 100, rows: 30 });
   close = () => s.close();
   const rows = (await s.settle()).split('\n');
-  const ctx = rows.findIndex((r) => r.includes('SG n12'));
+  const ctx = rows.findIndex((r) => r.includes('SG Swift Otter'));
   expect(ctx).toBeGreaterThan(0);
   expect(rows[ctx]).not.toContain('What is Hoody?');
   expect(rows[ctx + 1]).toContain('What is Hoody?');

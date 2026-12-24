@@ -21,6 +21,47 @@
   border-block-start: var(--bw) solid var(--pop-sep);
 }
 
+/* A titled group: the part title of every surface (anatomy.module.css .partBand), so a form and a card name their parts
+   alike. The band parts it from the group before; no second line. */
+.section ~ .titled {
+  margin-block-start: calc(var(--sp-6) - var(--form-gap, 0px));
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.titled {
+  gap: var(--sp-4);
+}
+
+[data-parts] .titled > .head {
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--sp-2);
+}
+
+[data-parts] .titled > .head::before {
+  content: '';
+  display: var(--part-band, block);
+  position: absolute;
+  z-index: var(--z-thumb);
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--part-bleed, var(--sp-2)));
+  border-block: var(--bw) solid var(--hx-line);
+  background: var(--hx-sec-bg);
+  pointer-events: none;
+}
+
+/* The group a surface begins with has a plain title (anatomy.module.css, "The part a surface begins with"). */
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > .titled:first-child > .head,
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > .titled:first-child > .head,
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > :first-child > .titled:first-child > .head,
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > :first-child > :first-child > .titled:first-child > .head,
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > :first-child > :first-child > :first-child > .titled:first-child > .head {
+  --part-band: none;
+
+  padding-block: 0;
+}
+
 .head {
   display: flex;
   flex-direction: column;

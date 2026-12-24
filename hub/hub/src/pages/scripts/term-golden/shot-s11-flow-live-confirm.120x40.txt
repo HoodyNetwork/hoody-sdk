@@ -4,7 +4,7 @@
  Files                 │  ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ✓4 Check it  ▌5 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │  ── Make it live ─────────────────────────────────────────────────────────────────────────────
- Domains               │  WHAT GOES LIVE
+ Domains               │  What goes live
  Board                 │  /notes answers on atlas once it is live.
  Demo                  │  It answers at once. Turn it off or delete it from Scripts.
  Vault                 │  At    /notes
@@ -16,7 +16,7 @@ On atlas ▾             │  Runs  Only when its address is called
  Logs                  │  Questions
  Tunnels               │  ▸ What is a script?
  Notes                 │  ▸ Do I need to know how to code?
- AI                    │  ▸ What can a script do?
+ AI    Waiting for you │  ▸ What can a script do?
  VMs                   │  ▸ How does the assistant write a script?
                        │  ▸ How do I make a script run on a schedule?
                        │  ▸ What is a public link, and how is its name chosen?

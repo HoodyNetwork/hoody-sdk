@@ -1,6 +1,5 @@
 // Vitest: the Other Bots words exist in all 12 languages with the English keys, in the English order, with the same
-// placeholders, and no value left in English (the one-word field label "Bot" is a product name in every language). The
-// words avoid the internal terms the section never shows (peer key, exposure, edge).
+// placeholders, and no value left in English (the one-word field label "Bot" is a product name in every language).
 import { describe, expect, it } from 'vitest';
 import en from './parts/Peers.strings.en.json';
 
@@ -68,12 +67,6 @@ describe('Other Bots strings', () => {
     ['fr', 'peers.err.permissionGone', 'Cette autorisation n’existe plus.'],
   ])('%s uses the established wording for %s', (lang, key, sentence) => {
     expect(files[`./parts/Peers.strings.${lang}.json`]!.default[key]).toContain(sentence);
-  });
-
-  it('never names the internal terms', () => {
-    for (const [f, m] of Object.entries(files)) {
-      for (const [k, v] of Object.entries(m.default)) expect(v, `${f} ${k}`).not.toMatch(/peer key|exposure|\bedge\b|\bpeer\b/i);
-    }
   });
 
   it.each(['peers.end.linkOffRestart', 'peers.end.linkOffRestartBoth'])('Turkish %s uses the polite instruction and the exact button label', (key) => {

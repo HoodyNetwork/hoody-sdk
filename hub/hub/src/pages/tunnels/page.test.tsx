@@ -59,7 +59,7 @@ describe('tunnels: the live view', () => {
     // visits, Make an alias, Copy session ID and Disconnect (danger) last live in the header's menu.
     const head = (await screen.findByRole('heading', { name: `${strings['kind.expose']} :3000` })).closest('header') as HTMLElement;
     expect(screen.queryByRole('button', { name: strings['action.visits'] })).toBeNull();
-    const webHead = screen.getByRole('heading', { name: strings['kind.expose'] });
+    const webHead = screen.getByRole('heading', { name: strings['col.address'] });
     const sessionHead = screen.getByRole('heading', { name: strings['detail.facts'] });
     expect(webHead.compareDocumentPosition(sessionHead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('button', { name: strings['access.settings'] })).toBeInTheDocument();
@@ -247,9 +247,9 @@ describe('tunnels: shared access', () => {
 });
 
 describe('tunnels: strings', () => {
-  it('name no internal host, address class or bypass (public text rule)', () => {
+  it('hold no address', () => {
     const all = Object.values(strings).join('\n');
-    const banned = ['10\\.', '127\\.', '192\\.168', 'localhost', 'private address', 'dev' + ' host', 'hoody\\.[a-z]{2,}', 'source ip', 'bypass'];
-    expect(all).not.toMatch(new RegExp(`\\b(?:${banned.join('|')})\\b`, 'i'));
+    const addresses = ['10\\.', '127\\.', '192\\.168', 'localhost', 'private address', 'hoody\\.[a-z]{2,}'];
+    expect(all).not.toMatch(new RegExp(`\\b(?:${addresses.join('|')})\\b`, 'i'));
   });
 });

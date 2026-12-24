@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,8 +7,8 @@
  Domains               │ │ People                    │   ── Chats ───────────────────────────────────────────────────
  Board                 │ │▌Chats                     │   A private chat shows here when someone writes to the Bot; a
  Demo                  │ │ Settings                  │   group, when it asks to join.
- Vault                 │                             │     Ana  Home chat  ● Approved…                              ⋯
-                       │                             │     Home chat (automatic)
+ Vault                 │                             │     Ana                                                      ⋯
+                       │                             │     ● Approved · Home chat (automatic) · Direct message
 On atlas ▾             │                             │
  Programs              │                             │
  Schedules             │                             │
@@ -16,7 +16,7 @@ On atlas ▾             │                             │
  Logs                  │                             │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

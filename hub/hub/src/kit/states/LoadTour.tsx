@@ -297,7 +297,7 @@ function NextRow({ action }: { action: TourAction }) {
   const describe = useId();
   return (
     <li className={s.nextItem} data-wire-from="" data-next={action.id}>
-      <LinkButton variant="ghost" literal icon={action.icon} iconEnd="chevron-right" href={action.href} className={s.nextRow} aria-describedby={action.description ? describe : undefined}>
+      <LinkButton variant="ghost" data-bare-words="" literal icon={action.icon} iconEnd="chevron-right" href={action.href} className={s.nextRow} aria-describedby={action.description ? describe : undefined}>
         {action.label}
       </LinkButton>
       {action.description && (

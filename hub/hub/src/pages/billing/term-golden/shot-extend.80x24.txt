@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -6,7 +6,7 @@
  │ ✗ │ Extend Swift Otter                                           Esc × │ow]
  ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
  │   │                                                                  █ │  │█
- │   │   Server                                         Maximum charge  █ │  │█
+ │   │   Server                                         Maximum charge  █ │  │▀
  │   │   Swift Otter                                    $35.00          █ │  │
  │   │   Rental ends: Nov 12, 2026                                      █ │  │
  │   │                                                                  █ │  │
@@ -14,11 +14,11 @@
  │   │ (•) 30 days                                                      █ │  │
  │   │     $35.00 · until Dec 12, 2026                                  █ │  │
  │   │ ( ) 90 days                                                      █ │  │
- │   │     $99.00 · until Feb 10, 2027                                  █ │──┘
- └───│                                                                  █ │
-     │ New end date                                         Dec 12, 2026█ │
- ┌───│ Charged now, at most                                     $35.00 ⓘ  │──┐
- │  G│                                                                    │  │
- │ Cl│                                           [Close]   Extend rental  │  │
- │ [C└────────────────────────────────────────────────────────────────────┘  │
+ │   │     $99.00 · until Feb 10, 2027                                  █ │  │
+ │   │                                                                  █ │  │
+ └───│ New end date                                         Dec 12, 2026█ │──┘
+     │ Charged now, at most                                     $35.00 ⓘ  │
+ ┌───│ ↓ PgDn                                                             │──┐
+ │  G│                                           [Close]   Extend rental  │  │
+ │ Cl└────────────────────────────────────────────────────────────────────┘  │
  Page shortcuts paused

@@ -484,6 +484,20 @@ export interface Quote {
   readonly httpsOnly: boolean | null;
   readonly discount: Discount | null;
   readonly coverage: Coverage | 'other' | null;
+  /** Where the registration agreement the buyer accepts can be read (null: the quote names no address). */
+  readonly agreementUrl?: string | null;
+}
+/** The registration agreement's address, as a quote or the read of an owner names it (`agreement_url`). Only an https
+ *  address is followed. An absent one, or anything else, is none: the page then shows the words alone, never a dead
+ *  link, and the rest of the read stays good. */
+export function agreementUrlOf(raw: unknown): string | null {
+  const v = isObj(raw) ? raw.agreement_url : undefined;
+  if (typeof v !== 'string' || !/^https:\/\/[^\s]+$/.test(v)) return null;
+  try {
+    return new URL(v).protocol === 'https:' ? v : null;
+  } catch {
+    return null;
+  }
 }
 export function parseQuote(raw: unknown): Quote | null {
   return attempt(() => {
@@ -502,6 +516,7 @@ export function parseQuote(raw: unknown): Quote | null {
       httpsOnly: opt(raw, 'https_only', bool),
       discount: opt(raw, 'first_year_discount', discountOf),
       coverage: opt(raw, 'wallet_coverage', word(COVERAGES)),
+      agreementUrl: agreementUrlOf(raw),
     };
   });
 }
@@ -569,7 +584,7 @@ export interface Order {
   readonly completedAt: string | null;
   /** The expiry the order settled at (a renewal's result); null until settled, or from an API that does not send it. */
   readonly resultExpiresAt: string | null;
-  /** Why a failed order failed: the registry refused what was sent, nothing reached the registry, or an operator settled it. */
+  /** Why a failed order failed: the registry refused what was sent, nothing reached the registry, or support settled it. */
   readonly failure: 'refused' | 'not_sent' | 'resolved' | 'other' | null;
   /** The part of the refund that paid off credit owed instead of going back to the wallet (null: none known). */
   readonly refundDebtCents: number | null;
@@ -1726,6 +1741,42 @@ export function rankEndings(label: string, tlds: readonly Tld[]): string[] {
   return [...suggested, ...popular, ...rest];
 }
 
+/** Which endings a name typed alone is checked under: `suggested`, most likely first (rankEndings), or `cheapest`, the
+ *  lowest first year first (rankByFirstYear). A full name is checked as typed in either. */
+export type EndingMode = 'suggested' | 'cheapest';
+
+/** Every ending on sale (a register price), the lowest first year first: a running discount's price, else the list
+ *  price (0 counts, and comes first); equal prices by name, in plain character order so every language ranks alike.
+ *  Each ending once, whatever its case (the first record of it). The renewal plays no part: the cards show it. */
+export function rankByFirstYear(tlds: readonly Tld[] | undefined): string[] {
+  const seen = new Set<string>();
+  const out: { e: string; cents: number }[] = [];
+  for (const r of tlds ?? []) {
+    const e = r.tld.toLowerCase();
+    const cents = firstYearOf(r);
+    if (r.registerCents === null || cents === null || seen.has(e)) continue;
+    seen.add(e);
+    out.push({ e, cents });
+  }
+  return out.sort((a, b) => a.cents - b.cents || (a.e < b.e ? -1 : a.e > b.e ? 1 : 0)).map((x) => x.e);
+}
+
+/** The catalogue as on sale at `now`: a first-year discount past its end is dropped (a page keeps the catalogue it read
+ *  for as long as it stays open; the API leaves an ended offer out only when it serves the catalogue again). A record
+ *  whose offer still runs is the same object. */
+export const liveOffers = (tlds: readonly Tld[] | undefined, now: number): Tld[] =>
+  (tlds ?? []).map((r) => (r.discount && !(Date.parse(r.discount.endsAt) > now) ? { ...r, discount: null } : r));
+
+/** When the next first-year discount still running at `now` ends (ms), or null: the page reads its offers again then. */
+export function nextOfferEnd(tlds: readonly Tld[] | undefined, now: number): number | null {
+  let next: number | null = null;
+  for (const r of tlds ?? []) {
+    const end = r.discount ? Date.parse(r.discount.endsAt) : NaN;
+    if (end > now && (next === null || end < next)) next = end;
+  }
+  return next;
+}
+
 /** The popular endings a page shows first (Find a domain's strip, the Prices group), as many as `fallback` has: the
  *  endings on sale (a register price) the catalogue ranks (`popularityRank`, 1 first, then by name), or, when it ranks
  *  none on sale, `fallback` in its own order. */
@@ -1738,8 +1789,9 @@ export function popularEndings(tlds: readonly Tld[] | undefined, fallback: reado
   return ranked.length > 0 ? [...new Set(ranked)].slice(0, fallback.length) : [...fallback];
 }
 
-/** The endings with the lowest first year (a running discount counted), cheapest first, then by name: on sale, not in
- *  `shown` (the popular strip), and not renewing at twice the first year or more. At most `count`. */
+/** The endings with the lowest first year (a running discount counted), cheapest first, then by name: on sale and not in
+ *  `shown` (the popular strip). One that renews dear is among them: its card says the renewal and warns of it
+ *  (renewJumps). At most `count`. */
 export function cheapestEndings(tlds: readonly Tld[] | undefined, shown: readonly string[], count: number): Tld[] {
   const skip = new Set(shown.map((e) => e.toLowerCase()));
   const seen = new Set<string>();
@@ -1747,7 +1799,7 @@ export function cheapestEndings(tlds: readonly Tld[] | undefined, shown: readonl
   for (const r of tlds ?? []) {
     const e = r.tld.toLowerCase();
     const cents = firstYearOf(r);
-    if (r.registerCents === null || cents === null || skip.has(e) || seen.has(e) || renewJumps(cents, r.renewCents)) continue;
+    if (r.registerCents === null || cents === null || skip.has(e) || seen.has(e)) continue;
     seen.add(e);
     out.push({ r, cents });
   }
@@ -1771,8 +1823,9 @@ export interface FindQueue {
 }
 /** The whole queue of a search: the full names typed first (never cut), then each name typed alone under its first
  *  ranked ending, then each under its second, and so on, so one name never crowds out another. A name already in the
- *  queue is not repeated. With no ending on sale, a name typed alone is left out (`noEndings`). */
-export function findQueue(typed: readonly string[], tlds: readonly Tld[]): FindQueue {
+ *  queue is not repeated. With no ending on sale, a name typed alone is left out (`noEndings`). `mode` ranks the
+ *  endings: most likely first (each name its own order), or the lowest first year first (one order for every name). */
+export function findQueue(typed: readonly string[], tlds: readonly Tld[], mode: EndingMode = 'suggested'): FindQueue {
   const names: string[] = [];
   const turns: number[] = [];
   const seen = new Set<string>();
@@ -1784,8 +1837,9 @@ export function findQueue(typed: readonly string[], tlds: readonly Tld[]): FindQ
   };
   for (const n of typed) if (!isBareName(n)) add(n, -1);
   const bares = typed.filter(isBareName);
-  const ranked = bares.map((b) => rankEndings(b, tlds));
-  const endings = ranked[0]?.length ?? rankEndings('', tlds).length;
+  const cheapest = mode === 'cheapest' ? rankByFirstYear(tlds) : null;
+  const ranked = bares.map((b) => cheapest ?? rankEndings(b, tlds));
+  const endings = ranked[0]?.length ?? (cheapest ?? rankEndings('', tlds)).length;
   if (endings === 0) return { names, turns, turnNames: [], bare: bares.length, endings: 0, noEndings: bares.length > 0 };
   const turnNames: string[][] = [];
   for (let i = 0; i < endings; i++) {
@@ -1911,9 +1965,10 @@ export function dnsEditable(d: Domain): 'yes' | 'custom' | 'status' {
 export const ADDABLE: readonly RecordType[] = RECORD_TYPES;
 export const addableTypes = (d: Pick<Domain, 'dns'>): readonly RecordType[] => d.dns?.recordTypes ?? ADDABLE;
 
-/** A renewal price at least twice the first year's: said louder next to the first-year price. */
+/** A renewal price at least twice the first year's: said louder next to the first-year price. A free first year that
+ *  renews at a price is the largest jump of all; free both years is none. */
 export const renewJumps = (firstCents: number | null | undefined, renewCents: number | null | undefined): boolean =>
-  typeof firstCents === 'number' && typeof renewCents === 'number' && firstCents > 0 && renewCents >= 2 * firstCents;
+  typeof firstCents === 'number' && typeof renewCents === 'number' && firstCents >= 0 && renewCents > 0 && renewCents >= 2 * firstCents;
 /** WHOIS privacy of an ending: included (true), not available (false), or not said (null). */
 export const privacyOf = (tld: Pick<Tld, 'whoisPrivacy'> | undefined): boolean | null => tld?.whoisPrivacy ?? null;
 

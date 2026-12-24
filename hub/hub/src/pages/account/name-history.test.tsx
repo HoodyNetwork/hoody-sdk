@@ -133,8 +133,7 @@ describe('security history', () => {
     expect((await within(table).findAllByText(strings['h.e.login_failed'])).length).toBeGreaterThan(0);
     // A refused row whose words already say refused carries the warning mark on those words: refused is said once.
     for (const cell of within(table).getAllByText(strings['h.e.login_failed'])) {
-      expect(cell.className).toMatch(/pill/);
-      expect(cell.className).toMatch(/warn/);
+      expect(cell.closest('[class*="pill"]')?.className).toMatch(/warn/);
       expect(within(cell.closest('tr') as HTMLElement).queryByText(strings['h.refused'])).toBeNull();
     }
     const section = screen.getByRole('region', { name: strings['h.title'] });
@@ -169,6 +168,7 @@ describe('security history', () => {
     expect(await screen.findByRole('heading', { name: strings['h.title'] }, { timeout: 8000 })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: strings['s.title'] })).toBeInTheDocument();
     expect((await screen.findAllByText(strings['h.e.login'], undefined, { timeout: 8000 })).length).toBeGreaterThan(0);
-    for (const k of ['p.title', 'pw.title', '2fa.title', 'mail.title'] as const) expect(screen.queryByRole('heading', { name: strings[k] })).toBeNull();
+    for (const k of ['p.title', 'mail.title'] as const) expect(screen.queryByRole('heading', { name: strings[k] })).toBeNull();
+    for (const id of ['password', 'two-step', 'passcode']) expect(document.querySelector(`[data-place="${id}"]`), id).toBeNull();
   });
 });

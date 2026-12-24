@@ -16,7 +16,7 @@ On atlas ▾             │        :3000 · Web address                        
  Logs                  │        :5432 · Inside this computer                                                          ⋯
 ▌Tunnels               │        127.0.0.1:5432
  Notes                 │
- AI                    │  ▾ Device at 192.0.2.x · 2
+ AI    Waiting for you │  ▾ Device at 192.0.2.x · 2
  VMs                   │        :5432 · Inside this computer                                                          ⋯
                        │        127.0.0.2:5432
                        │        :6379 · Inside this computer                                                          ⋯

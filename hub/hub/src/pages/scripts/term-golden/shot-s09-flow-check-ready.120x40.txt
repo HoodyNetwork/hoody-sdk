@@ -6,7 +6,7 @@
  Email               3 │  ── Check it ────────────────────────────────────────────────────────────────────────────────█
  Domains               │  This is what goes live. Read the summary; the code is below if you want                     █
  Board                 │  it.                                                                                         █
- Demo                  │  THE CHECK                                                                                   █
+ Demo                  │  The check                                                                                   █
  Vault                 │  No problems found in the code.                                                              █
                        │                                                                                              █
 On atlas ▾             │  Where it answers                                                                            █
@@ -16,8 +16,8 @@ On atlas ▾             │  Where it answers                                  
  Logs                  │  Who can call it  Anyone with the address (no key)                                           █
  Tunnels               │  Link             No public link                                                             █
  Notes                 │                                                                                              █
- AI                    │  Its address, once it is live                                                                █
- VMs                   │  https://atlas-exec-1.cloud.example.test/notes ⧉ copy ⓘ                                      █
+ AI    Waiting for you │  Its address, once it is live                                                                █
+ VMs                   │  https://atlas-exec-1.cloud.example.test/notes [copy] ⓘ                                      █
                        │                                                                                              █
                        │  What the code uses                                                                          █
                        │  What the Hub found in the code, to help you review it. It can miss what a package does, and █

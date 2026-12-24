@@ -113,7 +113,7 @@ const pairs: HistoryEntry[] = [
 ];
 
 // Computer SSH keys: the world's computers, some with a key (a fixture key, never a real one) and some without.
-const ck = (id: string, name: string, key: string | null): ComputerKey => ({ id, name, handle: `${name}.${id.slice(-4)}`, key });
+const ck = (id: string, name: string, key: string | null): ComputerKey => ({ id, name, handle: `${name}.${id.slice(-12)}`, key });
 const computerKeys: ComputerKeys = {
   rows: [
     ck('c0a7150000000000000000a1', 'atlas', 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000AcctKey1 ada@laptop'),

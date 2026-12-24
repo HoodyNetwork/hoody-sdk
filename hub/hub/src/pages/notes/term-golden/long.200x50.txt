@@ -16,7 +16,7 @@ On atlas ▾             │      C Customer feedback                           
  Logs                  │      I Index review                                                                                                                             Work         19 hours ago   ⋯█
  Tunnels               │      W Weekly plan                                                                                                                              Personal        yesterday   ⋯█
 ▌Notes                 │      D Deploy checklist                                                                                                                         Projects        yesterday   ⋯█
- AI                    │      R Reading list                                                                                                                             Work            yesterday   ⋯█
+ AI    Waiting for you │      R Reading list                                                                                                                             Work            yesterday   ⋯█
  VMs                   │                                                                                                                                                                              █
                        │  ▾ borealis · 10 ! Some recent notes may be missing. Open Notes ⇗                                                                                                            █
                        │      A A very long note title that goes on and on to show how the table cuts it at the end of the line: quarterly review of the storefront st…  Work       10 minutes ago   ⋯█

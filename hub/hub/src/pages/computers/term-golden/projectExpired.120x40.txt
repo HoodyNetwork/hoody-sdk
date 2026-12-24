@@ -13,13 +13,13 @@ On atlas ▾             │    servers.                     │  it.           
  Programs              │  / Search projects                                     3 projects  [↻ Refresh]  More actions ▾
  Schedules             │
  Scripts               │  ▌ █ Acme storefront›                                                                        ⋯
- Logs                  │    █   Acme client · 3 computers › · Only you · No access rules
+ Logs                  │    █   Acme client · 3 computers › · Only you · No project rules
  Tunnels               │
  Notes                 │    █ Experiments›                                                                            ⋯
- AI                    │    █   Lab · 2 computers › · Only you · No access rules
+ AI    Waiting for you │    █   Lab · 2 computers › · Only you · No project rules
  VMs                   │
                        │    █ Home base›  First project                                                               ⋯
-                       │    █   Personal · 1 computer › · Only you · Access rules
+                       │    █   Personal · 1 computer › · Only you · Project rules set
                        │
                        │
                        │
@@ -27,7 +27,7 @@ On atlas ▾             │    servers.                     │  it.           
 Account                │  ▸ What does a new computer come with?
  Plans & Billing       │  ▸ What are realms and projects?
  Referrals             │  ▸ What does First project mean?
- Keys and tokens       │  ▸ How do People and Access rules work together?
+ Keys and tokens       │  ▸ How do I let somebody else use a computer?
  API                   │  ▸ What can I do in a project shared with me?
  Notifications      26 │  ▸ Why is a project marked “Not in this realm”?
  Account               │  ▸ Who can open my computer's programs?

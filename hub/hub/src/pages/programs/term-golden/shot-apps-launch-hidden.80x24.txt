@@ -1,11 +1,11 @@
  Launch an app                                                        [× Close]
- Start a program on atlas. It opens in a window, a terminal or a web
- page.
+ Start a program on atlas.
  ──────────────────────────────────────────────────────────────────────────────
+ ▾ On this computer · 1
    ( )   J jupyter-notebook                                                  ⋯
            Terminal · Jupyter notebook server, a terminal-based tool
- ▾ Ready to install · 1
-   ( )   J JupyterLab                                                        ⋯
+ ▾ Ready to install · 1                                                       ▄
+   ( )   J JupyterLab                                                        ⋯█
            Web · Notebooks in the browser                                     █
  ▾ Other sources · 6                                                          █
    ( )   J jupyter                                                           ⋯█

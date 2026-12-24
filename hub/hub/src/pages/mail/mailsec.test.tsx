@@ -281,8 +281,12 @@ describe('the name handed to the browser is the cleaned one', () => {
     const spy = saved();
     try {
       await renderPage(page, { rules: world({ oddAttachment: true }), path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-      const reply = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-      const pane = (reply.closest('header') ?? document.body) as HTMLElement;
+      await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+      // The pane's own header: the nearest one outside the conversation (each email has its own inside it).
+      const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
+      let head: Element | undefined;
+      for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
+      const pane = head as HTMLElement;
       const cleaned = savedFileName(`${'a'.repeat(130)}.exe`);
       expect(cleaned.endsWith('.exe') && cleaned.length <= 120).toBe(true);
       expect(await screen.findByText(strings['attach.savedAs'].replace('{{name}}', cleaned), {}, WAIT)).toBeTruthy();

@@ -17,15 +17,17 @@
   --t-label: 550 11px/15px var(--font-mono);
   --fs-md: 14px;
 
-  /* Small corners at 6 and 10 px; cards and table frames are rounded panels at 20 px with no cut corner (CardEdge
-     draws their line along the rounded border box), while controls keep the kit's --r-0. A table's last cells keep
-     clear of the round corner. */
+  /* Small corners at 6 and 10 px; cards, frames and table frames are rounded panels at 20 px with no cut corner
+     (CardEdge and CutFrame draw their line along the rounded border box), and accent actions round as the controls do
+     (tokens.css corner roles). --r-0 stays the kit's square, read only by small marks and the scrollbar. A table's
+     last cells keep clear of the round corner. */
   --r-card: 20px;
   --card-clip: clip;
   --table-cut-shape: inset(0 round var(--r-card));
   --table-cut-shape-rtl: inset(0 round var(--r-card));
   --r-1: 6px;
   --r-2: 10px;
+  --r-action: var(--r-1);
   --card-cut: 0px;
   --table-cut: 0px;
   --table-cut-clear: var(--sp-5);
@@ -76,7 +78,7 @@
   --hx-do-text: var(--hx-ink);
   --hx-muted-text: #4f5553;
   --hx-muted-fill: #717874;
-  --hx-faint: #5f6561;
+  --hx-faint: #5a605c; /* readable under two washes: pressed inside a selected row on the page, 4.11:1 */
   --hx-code-blue: var(--hx-ink);
   --hx-code-purple: #713991;
   --hx-code-pink: #a52559;
@@ -133,7 +135,7 @@
   --hx-warn-fill: #e27a13;
   --hx-warn-text: #894100;
   --hx-warn-t: #fff0dd;
-  --hx-danger-text: #b1231b;
+  --hx-danger-text: #ae2018; /* 4.24:1 under two presses on the page, at Hoody's own reading or above */
   --hx-danger-t: #ffebe7;
   --hx-notice-calm-bar: var(--hx-muted-fill);
   --hx-notice-warn: var(--hx-warn-t);

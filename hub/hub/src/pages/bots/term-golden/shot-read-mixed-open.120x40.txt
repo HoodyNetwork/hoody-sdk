@@ -16,7 +16,7 @@ On atlas ▾             │       sunny-panda: The Hub couldn’t   Open comput
  Logs                  │  · No Bot lists available
  Tunnels               │    The Hub couldn’t check any of the running computers for Bots.
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │  Questions
                        │  ▸ What is a Bot, and where does it run?
                        │  ▸ What is the default Bot of a realm?

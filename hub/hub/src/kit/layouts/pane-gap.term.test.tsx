@@ -13,9 +13,10 @@ for (const [cols, rows] of [[200, 50], [320, 90]] as const) {
     const lines = await frame('/demo?mode=side&sel=item-02', cols, rows);
     const row = lines.find((l) => l.includes('View options') && l.includes('boreal-1'));
     expect(row).toMatch(/View options ▾ │ boreal-1/);
-    // The inspector's body keeps the same start as its title.
+    // The inspector's body keeps the same start as its title: the first fact's label starts where the title does. (The
+    // demo's facts are a spec sheet, demo/view.tsx `layout="spec"`: the value ends the same row, "Owner … Ben Okafor".)
     const col = row!.indexOf('boreal-1');
-    expect(lines.find((l) => l.includes('Ben Okafor') && l.indexOf('Ben Okafor', col - 1) === col)).toBeDefined();
+    expect(lines.find((l) => l.indexOf('Owner', col - 1) === col && l.includes('Ben Okafor'))).toBeDefined();
   }, 180_000);
 
   test(`fill detail at ${cols}x${rows}: the title starts one cell after the rule`, async () => {

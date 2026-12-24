@@ -16,10 +16,10 @@ On atlas ▾             │  Open-source SDK and CLI                           
  Logs                  │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
  Tunnels               │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █
  Notes                 │                                                                                              █
- AI                    │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
- VMs                   │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
-                       │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
-                       │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
+ AI    Waiting for you │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
+ VMs                   │  Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                              █
+                       │  Files ⇗     [copy] [QR] [Put Files on Board]                                                █
+                       │  Browser ⇗   [copy] [QR] [Put Browser on Board]                                              █
                        │                                                                                              █
                        │  Programs: 10 running ! 4 need a look                                                        █
                        │
@@ -36,5 +36,5 @@ Account                │                                                   Chi
  Guide                 │
  Support             2 │  MORE
                        │  Open Keys and tokens  Open Vault
-hub.example.test       │  Connect an AI model  Get another computer
+hub.example.test       │  Connect an AI account  Get another computer
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

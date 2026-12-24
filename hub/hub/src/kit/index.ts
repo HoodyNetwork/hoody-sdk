@@ -22,7 +22,7 @@ export type { CountBadgeProps } from './controls/CountBadge';
 export { Kbd } from './controls/Kbd';
 export { Link, ExtLink, autolink } from './controls/Link';
 
-export { useSearch, useSearchParam, usePathname, useLocationHash, useGo, useHiddenNow, useLiveLocation, useLiveRoute, useLocationEntry, useSubPath } from './nav';
+export { useSearch, useSearchParam, usePathname, useLocationHash, useGo, useHiddenNow, useLiveLocation, useLiveRoute, useLocationEntry, useRouteRendered, useSubPath } from './nav';
 export { useRenameRealms, type OpenRenameRealms } from './realmRename';
 
 export { Skeleton, EmptyState, ErrorState, OutcomeBanner, Spinner } from './states/States';
@@ -31,6 +31,7 @@ export { HoodyLoader, type HoodyLoaderProps } from './states/HoodyLoader';
 export { lazyPanel, type LazyPanelOptions } from './lazyPanel';
 export { LoadScreen, type LoadAsk, type LoadCard, type LoadScreenProps, type LoadStage, type LoadStageState, type LoadTopic, type LoadTourProps, type TourAction, type TourChip, type TourPlay, type TourTile } from './states/LoadScreen';
 export { ActionCards, type ActionCard, type ActionCardsProps } from './data/ActionCards';
+export { LinkRows, type LinkRow, type LinkRowsProps } from './data/LinkRows';
 export { StaticTable, type StaticTableColumn, type StaticTableProps, type StaticTableRow } from './data/StaticTable';
 export { Ledger, ShortcutTable, type LedgerProps, type LedgerRow, type ShortcutTableGroup, type ShortcutTableProps, type ShortcutTableRow } from './data/Ledger';
 export type { OutcomeKind, OutcomeLike } from './outcome';
@@ -56,6 +57,14 @@ export type { ListDetailPageProps } from './layouts/ListDetailPage';
 export type { PageView, PageViews } from './layouts/views';
 export { TablePage, DetailPage, SettingsPage, scrollSettingsSection, DashboardPage, WizardPage, WizardFooter, Widget, Panel, Tile, useWizardStep } from './layouts/Layouts';
 export type { DetailTab, SettingsSection, WizardStep } from './layouts/Layouts';
+export { CARD_FOOTPRINTS, FOOTPRINT_SPAN, FOOTPRINT_BODY, FOOTPRINT_XS_MAX, WidgetFootprint, compactFootprint, dashTracks, footprintSpan, useCardFootprint, type CardFootprint } from './layouts/footprint';
+export { Composed, type Block, type BlockAt, type Blocks, type ComposedProps, type DashboardRest, type DetailRest, type ListDetailRest, type TableRest } from './layouts/composed/Composed';
+export { FULL_LAYOUT, ThemeLayoutContext, usePageThemeView, useThemeArrangement, useThemeLayout, type ThemeLayout, type ThemedPage } from './layouts/composed/ThemeLayout';
+export { ArrangementProvider, arrangementTestSeam, usePageArrangement, type PageArrangement, type ScreenArr } from './layouts/composed/pageArrangement';
+export type { GivenArr, SlotEntry, TemplateArr } from './layouts/composed/arrangement';
+export { CANVAS_PRESETS, arrangedVariant, canvasPreset, placed, type ArrangedSlots, type CanvasPreset } from './layouts/annotate';
+export { BLOCK_FAMILIES, PAGE_SPECS, type BlockFamily, type PageSpec, type RouteSpec } from './theme/v3/catalogue';
+export { applyChange, consumeKey, shownView, writeView, type RouteChange, type RouteIn, type ViewSource } from './theme/v3/route';
 
 export { DataTable } from './data/DataTable';
 export type { DataTableMarkTone, DataTableProps } from './data/DataTable';
@@ -119,6 +128,9 @@ export type { UpgradeLinkProps, UpgradeProminence, UpgradeAvailable } from './co
 export type { PageLinkToProps } from './controls/PageLinkTo';
 export { CountryFlag } from './controls/CountryFlag';
 export type { CountryFlagProps } from './controls/CountryFlag';
+export { PlaceChoice, PlaceFact, type PlaceChoiceProps, type PlaceFactProps, type PlaceOption } from './purchase/PlaceChoice';
+export { ReasonLine, type ReasonLineProps } from './purchase/ReasonLine';
+export { PurchaseDone, PurchaseItem, PurchasePay, type PurchaseDoneProps, type PurchaseItemProps, type PurchaseLater, type PurchasePayProps, type PurchaseWallet } from './purchase/Purchase';
 // CodeLine is exported once and carries both meanings: the inline component (JSX, a value) and
 // CodeBlock's line record (a type). See their doc comments in kit/data/Ids.tsx.
 export { CopyButton, codeLineText, Code, CodeLine } from './data/Ids';
@@ -138,7 +150,7 @@ export type { VerdictProps, VerdictMarkProps, VerdictSegment } from './states/Ve
 export type { SkeletonProps, EmptyStateProps, ErrorStateProps, OutcomeBannerProps } from './states/States';
 export { closeToast } from './states/Toast';
 export type { ToastTone, ToastAction, ErrorToastOptions } from './states/Toast';
-export { useAskDock, askOn, setAskForFixtures, startAgentConversation } from './ask';
+export { useAskDock, askOn, setAskForFixtures, startAgentConversation, closeAskDockKeepingStart } from './ask';
 export { useWindowTitleDetail } from './windowTitle';
 // The Ask names with no browser state live in ask.pure.ts (shared with the terminal build).
 export { ASK_ENABLED, DOCK_MIN, DOCK_MAX, splitAskContext, agentStartText, askPlain, askStartRoom, ASK_MAX_TEXT, ASK_CONTEXT_MARK } from './ask.pure';
@@ -178,12 +190,13 @@ export type { SegmentedControlProps, SegmentItem } from './controls/SegmentedCon
 export { SideTabs } from './controls/SideTabs';
 export type { SideTabItem, SideTabsProps } from './controls/SideTabs';
 export { StripMore, Tabs, useStripEdges } from './controls/Tabs';
-export type { TabsEdit, TabsEditHandle, TabsProps, TabItem } from './controls/Tabs';
+export type { TabsEdit, TabsEditHandle, TabsProps, TabItem, TabMark } from './controls/Tabs';
 export { QrButton, QrPanel, QrCode, QrImage, QrSecret, useQrSecretNote } from './qr/Qr';
 export type { QrButtonProps, QrCodeProps, QrImageProps, QrLogoKind, QrPanelProps, QrReach, QrReachKind, QrSecretProps, QrSize } from './qr/Qr';
 export { canQr, qrMatrix, qrReachOf, qrTextMatrix, standInMatrix } from './qr/qr';
 export { WidgetTitle, WidgetList, WidgetRow, WidgetStat, WidgetProgress, WidgetActions, Sparkline } from './widgets/Widgets';
 export { Meter, ScaleBar, type MeterProps, type ScaleBarProps } from './widgets/Widgets';
+export { SpeedBars, type SpeedBarsProps } from './widgets/SpeedBars';
 export { NodeLink, type NodeLinkEdge, type NodeLinkNode, type NodeLinkProps } from './widgets/NodeLink';
 export { PlanCard, PlanGrid, type PlanCardRow, type PlanCardProps, type PlanGridProps, type PlanCardRegion, type PlanCardRegions } from './widgets/PlanCard';
 export { isFresh, useFresh, PropagatingNote, PROPAGATION_MS, type PropagatingNoteProps } from './widgets/Propagating';
@@ -195,9 +208,13 @@ export type { WidgetTitleProps, WidgetListProps, WidgetRowProps, WidgetStatProps
 export { ContextLine } from './data/Display';
 export type { ContextLineProps, RealmColor, StatusPillProps, StatusToggleProps, RowNoteProps, FactsProps, StatTileProps } from './data/Display';
 export { SrOnly, Tag, Monogram } from './data/Display';
-export { IconMark, UnreadMark, type IconMarkProps, type UnreadMarkProps } from './data/Marks';
+export { IconMark, NeedsMark, UnreadMark, type IconMarkProps, type UnreadMarkProps } from './data/Marks';
+export { MessageLineFit, MessageRowBody, messageRowMark,type MessageLineFitProps, type MessageRowBodyProps } from './data/MessageRows';
+export { messageColumns, type MessageColumns } from './data/messageColumns';
+export { keepOpened } from './data/keepOpened';
 export type { TagProps, TagTone, MonogramProps } from './data/Display';
 export { ComputerMark, type ComputerMarkProps } from './data/ComputerMark';
+export { ComputerLetter, ComputerRow, ComputerRows, ComputerStatePill, useComputerStateWord, useComputerStateWords, type ComputerLetterProps, type ComputerRowItem, type ComputerRowProps, type ComputerRowsProps, type ComputerStatePillProps } from './data/ComputerRow';
 export { BrandMark, type BrandMarkProps } from './data/BrandMark';
 export { Disclosure } from './controls/Disclosure';
 export type { DisclosureProps } from './controls/Disclosure';
@@ -216,7 +233,7 @@ export { FirstUseState, NoMatchState, NoAccessState, OfflineState } from './stat
 export type { FirstUseStateProps, NoMatchStateProps, NoAccessStateProps, OfflineStateProps } from './states/Recipes';
 export { UnreachableState, type UnreachableStateProps } from './states/Unreachable';
 // Shell: shell data, cross-page contributions, notification hint and alerts
-export { useShellData, useContributions, NotifyHint, notifyAlert, useShortcuts, showBootPanel, countText, usePageVisible, usePageLink, useServedPageLink, HeldFromLink, type HeldFromLinkProps, followPageLink, usePageShortcuts, pageShortcutId, useChromeHidden, type ChromeHiddenOptions, useKeepPage, usePageShown, openShortcutsSheet, ComputerRequired, type ComputerRequiredProps, type PageShortcut, type PageShortcutMod, type PageLink, type ShortcutGroup, type ShortcutRow, type ShellData, type ShellRealm, type ShellComputer, type Contributions, type WidgetContribution, type GuideTopicContribution, type NotifyHintProps, type NotifyAlertInfo } from '../shell/public';
+export { useShellData, useContributions, NotifyHint, notifyAlert, useShortcuts, showBootPanel, countText, usePageVisible, usePageLink, useServedPageLink, HeldFromLink, type HeldFromLinkProps, followPageLink, usePageShortcuts, pageShortcutId, useChromeHidden, type ChromeHiddenOptions, useKeepPage, usePageShown, openShortcutsSheet, ComputerRequired, type ComputerRequiredProps, LinkedComputerPage, PickLinked, useLinkedComputer, usePickRow, type PageShortcut, type PageShortcutMod, type PageLink, type ShortcutGroup, type ShortcutRow, type ShellData, type ShellRealm, type ShellComputer, type Contributions, type WidgetContribution, type GuideTopicContribution, type NotifyHintProps, type NotifyAlertInfo } from '../shell/public';
 
 // Overlays (Dialog, Sheet, drawer footer/guard API)
 export { Dialog, DrawerCancel, useDrawer, Sheet, useIsPhone, runMenuAction, COPIED_MS } from './overlays/Overlays';
@@ -257,9 +274,11 @@ export { useDataView } from './data/DataTableView';
 export { useBusyMark } from './data/busy';
 export type { DataView, DataViewOptions, DataViewServer, DataQuery, ViewFilter } from './data/DataTableView';
 export type { RowAction, RowActionEntry, TableGroup, ToolbarAction } from './data/DataTable';
-export { EDGE_PAD, cellMetrics, fitWidth, textWidth, type CellType, type TextMetrics } from './data/DataTableLayout';
+export { EDGE_PAD, cellMetrics, fitWidth, textWidth, type CellType, type DrawnType, type TextMetrics } from './data/DataTableLayout';
 export { clearClipTitle, clipTitle, hoverPointer } from './data/clipTitle';
 export { useFontsReady } from './data/fontsReady';
+export { useDrawnType } from './data/drawnType';
+export { useCellPlace, type CellPlace } from './data/cellPlace';
 export { useButtonLabelsWidth, type ButtonLabel, type ButtonLabelSpec, type ButtonLabelsOptions, type ButtonLabelsWidth } from './controls/buttonMetrics';
 export { statusPillMetrics, tagMetrics } from './data/pillMetrics';
 export { copyKeyName, DropArea, useRefuseStrayFiles } from './data/drag';
@@ -278,10 +297,14 @@ export { ProjectPicker, type ProjectChoice, type ProjectPickerProps } from './pi
 export { ProgramPicker, type ProgramChoice, type ProgramPickerProps } from './pickers/ProgramPicker';
 export { PickerField, type PickerFieldProps } from './pickers/PickerField';
 export { LanguageMenu, type LanguageMenuProps } from './pickers/LanguageMenu';
+// The AI theme designer's one entry: draws nothing unless __HUB_DESIGNER__ is on (off in every build), and its real
+// wiring (core seams; the heavy half loads with import() on open; call it only behind the flag). Both come through
+// Entry, whose terminal sibling (Entry.term.tsx) is inert, so the terminal Hub loads nothing else of the designer.
+export { ThemeDesignerEntry, designerWiring, type DesignerWiring } from './theme/designer/Entry';
 export { HUB_LOCALE, HUB_LOCALES, localeName, type HubLocale } from './locales';
 export { PickCard, type PickCardProps } from './pickers/PickCard';
 export { CardGrid, type CardGridProps } from './pickers/CardGrid';
-export { useComputerChoice, type ComputerChoiceRow } from './pickers/computerChoice';
+export { listedChoice, useComputerChoice, type ComputerChoiceRow } from './pickers/computerChoice';
 // The one dialog for choosing files or a folder on a computer (PathField's Browse is it too); the host reads. See kit/pickers/FileChooser.tsx.
 export { FileChooser, type FileChooserProps, type ChooserEntry, type ChooserFileRef, type ChooserFind, type ChooserFindAsk, type ChooserFolder, type ChooserFound, type ChooserPlace, type ChooserPlaceLink, type ChooserPreview, type ChooserPreviewState, type ChooserReads, type ChooserResult } from './pickers/FileChooser';
 export { acceptExtensions, fileOriginText, fileReferenceText } from './pickers/fileChooser';
@@ -302,9 +325,10 @@ export { ModelListbox, ModelPager, optionId, type ListGroup, type ListOption, ty
 export { ProviderDirectory, dirControlId, NO_PAGES, type DirPages, type ProviderDirectoryProps } from './pickers/ProviderDirectory';
 export { ProviderMark } from './pickers/ProviderMark';
 export type { FallbackRow } from './pickers/modelViews';
-export { Prose, FoldedCode, ReplyBox, ReplyFooter, useFooterMenuOpen } from './agent/Reply';
+export { Prose, FoldedCode, MessageCopy, ReplyBox, ReplyFooter, useFooterMenuOpen } from './agent/Reply';
+export { useKeysHeld } from './agent/keysHeld';
 export { ChatLinkHost, LinkHost, type ChatHost, type HostComputer, type HostComputers, type LinkHostValue, type LinkTarget } from './agent/linkHost';
-export { turnMenuOf, forkItems, forkWholeItems, type TurnTarget, type TurnItems, type TurnItemsHook, type ForkHost } from './agent/ForkMenu';
+export { turnMenuOf, forkItems, forkWholeItems, continueOnHoodyItems, ContinueOnHoody, type TurnTarget, type TurnItems, type TurnItemsHook, type ForkHost } from './agent/ForkMenu';
 export { ForkPending, type ForkPendingProps } from './agent/ForkPending';
 export { TurnRun, turnArg, type TurnAsk, type TurnAskOf, type TurnProviders } from './agent/TurnRun';
 export { copyReply, pickReplyToCopy, type CopyReplyOutcome, type CopyReplyPick } from './agent/copyReply';
@@ -325,7 +349,12 @@ export { RealmBand, realmBandWords, type RealmBandProps, type RealmBandHost, typ
 export { ApprovalSection, type ApprovalSectionProps } from './agent/ApprovalSection';
 export { useApproval, type ApprovalData, type ApprovalChangeState } from './agent/useApproval';
 export { ApprovalMode, AllowEverythingConfirm, allowEverythingOffered, useApprovalModeNote, type ApprovalModeProps, type ApprovalModeState } from './agent/ApprovalMode';
-export { GateAllowAll } from './agent/GateCard';
+export { GateAllowAll, GateComputer } from './agent/GateCard';
+export { focusCard } from './agent/focusCard';
+export { useGateArm } from './agent/useGateArm';
+export { GATE_SEND, useGateSend } from './agent/gateSend';
+export { useHoldWords } from './agent/useApprovalHold';
+export { useHeldQuestion, skippedQuestion, type HeldQuestion } from './agent/heldQuestion';
 export { AgentState, type AgentStateView, type AgentStateProps } from './agent/states/AgentStates';
 export { ShellJobRows, shownShellJobs, type ShellJobRowsProps, type ShownJob } from './agent/ShellJobRows';
 export { createShellJobStops, type JobAttemptView, type ChatRef, type JobStopTarget, type ShellJobStopDeps, type ShellJobStops, type ShellJobStopsSnapshot, type StopRefusal, type StopResult } from './agent/shellJobStop';
@@ -334,6 +363,7 @@ export { reduceShellJobs, MAX_SHELL_JOBS, type ShellJobRow } from './agent/shell
 export { RateLimitChip, type RateLimitChipProps } from './agent/RateLimitChip';
 export { useSteadyPhase } from './agent/steadyPhase';
 export { StatusSlot, type StatusSlotProps } from './agent/StatusSlot';
+export { ActivityLine, type ActivityLineProps, type ActivityTone } from './agent/ActivityLine';
 export { parseRateLimit, rateLimitSupersedes, type RateLimitReading } from './agent/rateLimit';
 export { approvers } from './agent/approver-live';
 export { createApproverManager, tabHolder, tix, approverRefusalOf, useApproverWords, type ApproverHandle, type ApproverManager, type ApproverPhase, type ApproverRef, type ApproverState } from './agent/approver';
@@ -342,7 +372,7 @@ export { leases, createLeaseManager, type LeaseHandle, type LeaseManager, type L
 export { asLine, asWritten, diffRows, clean as cleanAgentText, scrubSecrets, shownText, type DiffRow, type DiffParts } from './agent/code';
 // Written or percent-encoded keys shown as [hidden], as the chat shows them (a chat export or copy uses it too).
 export { hideSecrets } from './agent/md';
-export { can, missingPrerequisites, ACTIONS, SENDING, type Action, type Capability, type CapFacts, type Prerequisite, type Reason } from './agent/capability';
+export { can, mainWaits, missingPrerequisites, ACTIONS, SENDING, type Action, type Capability, type CapFacts, type Prerequisite, type Reason } from './agent/capability';
 export { sizeClassOf, isSmall, SIZE_BREAKS, useSizeClass, type SizeClass } from './agent/useSizeClass';
 export { SplitLayout, splitState, type SplitLayoutProps, type SplitState } from './agent/SplitLayout';
 export { SessionView, type SessionViewProps } from './agent/SessionView';
@@ -354,7 +384,7 @@ export { DetailsPanel, type DetailsPanelProps, type DetailsTab } from './agent/D
 export { ConversationView, type ConversationViewProps } from './agent/ConversationView';
 export { takesText, useEditing } from './agent/takesText';
 export { useWhy } from './agent/why';
-export { isActive, convKey, type ForkOutcome, type ForkReason, type ForkRowView, type ConversationSource, type ActiveSource, type ConvRef, type ConvSnapshot, type ConvBlock, type GateEntry, type StepView, type FileView, type ConvMeta, type EditView, type SendOutcome, type Watch, type WatchRank, type GateRef, type Decision, type Answer, type Draft, type DraftFile, type PendingRef } from './agent/source';
+export { isActive, convKey, type ForkOutcome, type ForkReason, type ForkRowView, type ConversationSource, type ActiveSource, type ConvRef, type ConvSnapshot, type ConvBlock, type GateEntry, type StepView, type FileView, type ConvMeta, type ConvComputer, type EditView, type SendOutcome, type Watch, type WatchRank, type GateRef, type Decision, type Answer, type Draft, type DraftFile, type PendingRef } from './agent/source';
 export { activateSource, approverFactOf, forkGate, type ActivationDeps, type Readiness, type SourceOps } from './agent/activate';
 export { useConversation, useConversationHold, useConversationList, provideConversations, forgetConversation, type ConversationProvider, type ConvList, type ConvListAnswer, type ConvListPart, type ConvListRow, type ShownComputer, type Held } from './agent/conversations';
 export { useBotSource, type BotSource, type BotFeed, type BotHome, type BotTail } from './agent/source.bot';

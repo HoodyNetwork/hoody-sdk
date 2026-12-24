@@ -3,6 +3,7 @@
 // both, so a width means the same thing wherever it was set.
 import { useCallback, useState } from 'react';
 import { hostEnv } from '../../core/host-env';
+import { themePreviewLive } from '../../core/themeApply';
 
 export interface PaneRange {
   min: number;
@@ -26,9 +27,10 @@ export function readPaneWidth(key: string | undefined, kind: string, r: PaneRang
   }
 }
 
-/** Stores a width (rounded); a refusing store just doesn't remember it. */
+/** Stores a width (rounded); a refusing store just doesn't remember it. While a theme preview draws nothing is stored
+ *  (core/themeApply: a preview writes no preference); the width set then stays in memory (useStoredPaneWidth). */
 export function writePaneWidth(key: string | undefined, kind: string, w: number): void {
-  if (!key) return;
+  if (!key || themePreviewLive()) return;
   try {
     hostEnv().local?.setItem(paneWidthKey(key, kind), String(Math.round(w)));
   } catch {

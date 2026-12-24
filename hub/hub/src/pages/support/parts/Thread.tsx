@@ -189,6 +189,7 @@ export function Thread({ id, onBack, onNewTicket, covered = false }: { id: strin
   return (
     <>
       <DetailPage
+        titleWraps
         header={{
           title: ticket.subject,
           leading: <CategoryMark category={ticket.category} />,

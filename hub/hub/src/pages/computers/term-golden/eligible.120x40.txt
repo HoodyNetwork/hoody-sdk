@@ -4,37 +4,37 @@
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Email                 │
- Domains               │  · Enter your invite code
- Board                 │    An invite code lets you request the Free plan.
- Demo                  │    You can buy a server without a code.
- Vault                 │
-                       │  Choose a shared plan to get started, or rent a whole server with bare metal.
-On this computer       │  [View shared plans] [Bare metal] [Add funds]
- Programs              │  Adding funds tops up your wallet. Choose a server separately.
- Schedules             │
- Scripts               │    Invite code
- Logs                  │    │ ______________ [Show what you typed]
- Tunnels               │     Redeem
- Notes                 │
- AI                    │
- VMs                   │  Questions
-                       │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-                       │  ▸ What does First project mean?
-                       │  ▸ How do People and Access rules work together?
-                       │  ▸ What can I do in a project shared with me?
-                       │  ▸ Why is a project marked “Not in this realm”?
-Account                │  ▸ Who can open my computer's programs?
- Plans & Billing       │  ▸ How does the firewall work, and what does No internet block?
- Referrals             │  ▸ How do I use a computer as a proxy, and what is an exit?
- Keys and tokens       │  ▸ How do I use my own domain for a web address?
- API                   │  ▸ How do I get a shell on my computer?
- Notifications      26 │  ▸ What is the difference between a snapshot and a zip backup?
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support             2 │
-                       │
-hub.example.test       │
+ Domains               │  ── Get your own computers and Bots ─────────────────────────────────────────────────────────█
+ Board                 │  Pick a shared plan, or a whole machine for you alone.                                       █
+ Demo                  │                                                                                              █
+ Vault                 │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+                       │                                                                                              █
+On this computer       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐█
+ Programs              │  ┃ Shared plan                        · Plus ┃  │ Bare metal             · Instant delivery │█
+ Schedules             │  ┃ Your own Computers+Bots on a shared       ┃  │ A whole machine for you alone.            │█
+ Scripts               │  ┃ machine.                                  ┃  │ From $29.90 / month                       │█
+ Logs                  │  ┃ From $10 / month                          ┃  │ For 30 days, paid from your wallet        │█
+ Tunnels               │  ┃ Paid monthly from your wallet             ┃  │ [Rent a whole machine]                    │█
+ Notes                 │  ┃  Get a shared plan                        ┃  │ Cores                                   4 │█
+ AI                    │  ┃ vCPU cores                              3 ┃  │ Memory                              32 GB │█
+ VMs                   │  ┃ Memory                               6 GB ┃  │ Disk                        2x 480 GB SSD │█
+                       │  ┃ Disk                                75 GB ┃  │ Location                   CA Beauharnois │█
+                       │  ┃ Computers                        Up to 12 ┃  │                                           │█
+                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘█
+                       │                                                                                              █
+                       │  ── or ──                                                                                    █
+                       │                                                                                              █
+Account                │  Have an invite code?                                                                        █
+ Plans & Billing       │  Use it to request the Free plan. No payment needed.                                         █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  │ ___________________________________________ [Redeem code]                                 █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
+                       │  Questions
+ + Rent servers        │  ▸ What does a new computer come with?
+ Guide                 │  ▸ What are realms and projects?
+ Support             2 │  ▸ What does First project mean?
+                       │  ▸ How do I let somebody else use a computer?
+hub.example.test       │  ▸ What can I do in a project shared with me?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

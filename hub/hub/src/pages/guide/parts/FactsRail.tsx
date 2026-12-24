@@ -1,17 +1,13 @@
 // "On this computer": the facts that fill the commands and addresses on the page, as the kit's Facts. A value that
 // names something links to it. Unknown is never shown as "none": a failed read says so and offers a retry. In a narrow
 // frame the rail is one fold titled by its summary ("atlas · Running · Acme client") that opens the same facts.
-import { AnatomySection, CountryFlag, Disclosure, RowNote, Facts, Monogram, Row, StatusPill, Tooltip, useStrings, type Fact, type Tone } from '@kit';
+import { AnatomySection, ComputerLetter, ComputerStatePill, CountryFlag, Disclosure, RowNote, Facts, Row, Tooltip, useComputerStateWord, useStrings, type Fact } from '@kit';
 import { links as bots } from '../../bots/links';
 import { links as computers } from '../../computers/links';
 import strings from '../strings.en.json';
-import { computerHandle, hostEnv, type ComputerState } from '@core';
+import { computerSel, hostEnv } from '@core';
 import type { GuideFacts } from '../logic';
 import s from './guide.module.css';
-
-// Each of core's four buckets has its own words: a computer starting or needing attention is never called stopped.
-const STATE_WORDS = { running: 'rail.running', stopped: 'rail.stopped', starting: 'rail.starting', attention: 'rail.attention' } as const satisfies Record<ComputerState, keyof typeof strings>;
-const STATE_TONE: Record<ComputerState, Tone> = { running: 'ok', stopped: 'neutral', starting: 'info', attention: 'warn' };
 
 interface Props {
   facts: GuideFacts | undefined;
@@ -22,6 +18,7 @@ interface Props {
 export function FactsRail({ facts, error }: Props) {
   const failed = Boolean(error);
   const t = useStrings(strings);
+  const word = useComputerStateWord();
   const web = hostEnv().browserPage === true;
   const c = facts?.computer;
   const realm = facts ? (facts.realm.all ? t('rail.allRealms') : facts.realm.name) : '';
@@ -30,7 +27,7 @@ export function FactsRail({ facts, error }: Props) {
       ? (
           <Tooltip content={c.name}>
             <Row>
-              <Monogram name={c.name} tint="teal" />
+              <ComputerLetter name={c.name} color={c.color} />
               <bdi>{c.name}</bdi>
             </Row>
           </Tooltip>
@@ -39,8 +36,8 @@ export function FactsRail({ facts, error }: Props) {
     : t('rail.pick');
   const items: Fact[] = facts
     ? [
-        { label: t('rail.computer'), value: computerValue, href: c ? computers.item(computerHandle(c)) : computers.list },
-        ...(c ? [{ label: t('rail.state'), value: <StatusPill tone={STATE_TONE[c.state]} dot>{t(STATE_WORDS[c.state])}</StatusPill> }] : []),
+        { label: t('rail.computer'), value: computerValue, href: c ? computers.item(computerSel(c)) : computers.list },
+        ...(c ? [{ label: t('rail.state'), value: <ComputerStatePill state={c.state} /> }] : []),
         { label: t('rail.realm'), value: realm },
         ...(c?.serverName ? [{ label: t('rail.server'), value: <CountryFlag code={c.flag}><bdi>{c.serverName}</bdi></CountryFlag>, href: computers.servers }] : []),
         { label: t('rail.botLabel'), value: facts.botLabel ?? t('rail.makeBot'), href: bots.list },
@@ -59,7 +56,7 @@ export function FactsRail({ facts, error }: Props) {
       </div>
       {facts && !failed && (
         <div className={s.railFold}>
-          <Disclosure level={2} title={t('phone.facts', { computer: c ? c.name : t('rail.pick'), state: c ? t(STATE_WORDS[c.state]) : '-', realm })}>
+          <Disclosure level={2} title={t('phone.facts', { computer: c ? c.name : t('rail.pick'), state: c ? word(c.state) : '-', realm })}>
             <Facts items={items} layout="spec" columns={1} />
           </Disclosure>
         </div>

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Buy a plan                                                                           [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -6,8 +6,8 @@
  Email               3 │ │ ◷ We couldn't confirm Plus
  Domains               │ │   This may have gone through. Check again looks up the purchase without sending it again.
  Board                 │
- Demo                  │ If the first request arrived, you’ll see its result without a new charge. Otherwise this one
- Vault                 │ goes through now and charges up to $10.00.
+ Demo                  │
+ Vault                 │
                        │
 On atlas ▾             │
  Programs              │
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │
@@ -36,5 +36,5 @@ Account                │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │                                        [Close]  [Send the same request again]   ↻ Check again
+hub.example.test       │                                                                       [Close]   ↻ Check again
  Page shortcuts paused

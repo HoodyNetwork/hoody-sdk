@@ -18,7 +18,7 @@ async function axeClean(page: Page) {
 test('transfers: a quiet computer, then a running link download with Cancel; axe finds nothing', async ({ page }) => {
   test.setTimeout(120_000);
   await gotoHub(page, `${TMP}&tab=transfers`, { state: 'linkRunning' });
-  await expect(page.getByText('Nothing is moving on atlas.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(xs['empty.body'])).toBeVisible({ timeout: 30_000 });
   await axeClean(page);
   await page.getByRole('tab', { name: xs['tab.browse'] }).click();
   // Download from link is in the pane bar's More menu.
@@ -56,5 +56,5 @@ test('transfers at phone width: the tabs stay reachable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoHub(page, `${TMP}&tab=transfers`);
   await expect(page.getByRole('tab', { name: xs['tab.transfers'] })).toBeVisible();
-  await expect(page.getByText('Nothing is moving on atlas.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(xs['empty.body'])).toBeVisible({ timeout: 30_000 });
 });

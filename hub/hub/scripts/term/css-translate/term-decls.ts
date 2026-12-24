@@ -87,6 +87,27 @@ export const TERM_DECLS: readonly TermDecl[] = [
     term: '1 / -1',
     why: 'a provider card\'s facts ("2 models · Included with Hoody") take a row of their own under its name: in the rows of three tracks they fell into the 3-cell mark column and broke after every third letter',
   },
+  {
+    cls: 'kit/purchase/Purchase.module.css#item',
+    prop: 'padding',
+    web: 'var(--sp-4)',
+    term: '0 var(--sp-4)',
+    why: 'one blank row between the parts of a purchase: the web\'s 16px inside the plate and the gap around it made two, and at 80x24 what the wallet is short by fell below the first screen',
+  },
+  {
+    cls: 'kit/purchase/Purchase.module.css#pay',
+    prop: 'padding',
+    web: 'var(--sp-4)',
+    term: '0 var(--sp-4)',
+    why: 'one blank row above and below the price, as for what is bought',
+  },
+  {
+    cls: 'kit/purchase/Purchase.module.css#lines',
+    prop: 'padding-block-start',
+    web: 'var(--sp-3)',
+    term: '0',
+    why: 'one blank row between the price and the wallet: the 12px on each side of the web\'s rule are a row each here, and the rule itself is not drawn',
+  },
 ];
 
 const norm = (v: string): string => v.replace(/\s+/g, ' ').trim();

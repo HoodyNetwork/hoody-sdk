@@ -27,7 +27,7 @@
 //   - The drawers belong to the top bar's computer and one realm: another computer or realm starts them over.
 import {
   Band, Button, Checkbox, CodeBlock, ComputerPicker, DataTable, Drawer, EmptyState, HeldBand, Outcome, PathField, RadioGroup, ReasonButton, SettingGroup, SettingRow,
-  createColumnHelper, formatBytes, useShellData, useStrings, type ComputerChoice, type OutcomeLike,
+  createColumnHelper, formatBytes, listedChoice, maskId, useShellData, useStrings, type ComputerChoice, type OutcomeLike,
 } from '@kit';
 import { useCurrentComputer } from '@core';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -122,16 +122,14 @@ interface Ends { from: string; to: string | undefined }
 function useEnds(at: CopyAt, t: T) {
   const shell = useShellData();
   const here = at.target.container.id;
-  const hereName = shell.computers.find((c) => c.id === here)?.name ?? at.target.container.id;
+  const hereName = shell.computers.find((c) => c.id === here)?.name ?? maskId(here);
   const [ends, setEnds] = useState<Ends>({ from: here, to: undefined });
-  const choice = (c: { id: string; name: string; running?: boolean; color?: string }): ComputerChoice => ({
-    id: c.id, name: c.id === here ? t('here', { name: c.name }) : c.name, ...(c.running !== undefined ? { running: c.running } : {}), ...(c.color ? { color: c.color } : {}),
-  });
+  const choice = (c: Parameters<typeof listedChoice>[0]): ComputerChoice => listedChoice({ ...c, name: c.id === here ? t('here', { name: c.name }) : c.name });
   const all = shell.computers.some((c) => c.id === here) ? shell.computers : [{ id: here, name: hereName }, ...shell.computers];
-  const fromChoices = all.map(choice);
-  const toChoices = all.filter((c) => c.id !== here && c.id !== ends.from).map(choice);
+  const fromChoices = all.map((c) => choice(c));
+  const toChoices = all.filter((c) => c.id !== here && c.id !== ends.from).map((c) => choice(c));
   const source: Source = ends.from === here ? { kind: 'host' } : { kind: 'container', id: ends.from };
-  const nameOf = (id: string | undefined) => (id ? all.find((c) => c.id === id)?.name ?? id : '');
+  const nameOf = (id: string | undefined) => (id ? all.find((c) => c.id === id)?.name ?? maskId(id) : '');
   // Listed computers win; with none to offer, a list still loading or not read is never "no other computer".
   const toRead = toChoices.length ? undefined : shell.computersRead;
   return { ends, setEnds, fromChoices, toChoices, source, nameOf, toRead, retry: shell.retryComputers };
@@ -227,7 +225,7 @@ export function ClaudeCopies({ children, agent = 'claude' }: { children: ReactNo
   const [drawerOpen, setDrawerOpen] = useState(false);
   useEffect(() => store.attach(), [store]);
   const shell = useShellData();
-  const nameOf = (id: string) => shell.computers.find((c) => c.id === id)?.name ?? id;
+  const nameOf = (id: string) => shell.computers.find((c) => c.id === id)?.name ?? maskId(id);
   const outer = useContext(CopiesCtx);
   const value = useMemo(() => ({ ...outer, [agent]: { list, drawerOpen, setDrawerOpen, store } }), [outer, agent, list, drawerOpen, store]);
   return (

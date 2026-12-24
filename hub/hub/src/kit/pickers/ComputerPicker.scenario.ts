@@ -16,6 +16,7 @@ const picker = scenarios('ComputerPicker', loose(ComputerPicker), {
   ignored: {
     className: 'no CSS classes in a terminal',
     size: 'the web toolbar height (40/32/44 px); a terminal trigger is one row either way',
+    givesWay: 'how the button shares a web bar that wraps; a terminal bar shares its line by itself',
   },
   unsupported: { status: 'the error is PickerPanel\'s ErrorState (its own scenarios)' },
   cases: [

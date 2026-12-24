@@ -203,7 +203,7 @@ export default function BillingPage() {
       ) : (
         <DetailPage header={header} views={views} banner={banner} onSelectQuestions={selectQuestions} faq={showQuestions ? { items: faqs.items, appearance: 'quiet' } : undefined}>
           {/* One column at every width (no rail). Wallet & usage: the wallet is the view's summary card, then the sections. */}
-          <div className={s.sections} ref={sections}>
+          <div className={s.sections} data-section-gap="" ref={sections}>
             {view === 'wallet' ? (
               <>
                 <SubscriptionsSection key={ctx} t={t} banned={banned} receipts={receipt.history} />

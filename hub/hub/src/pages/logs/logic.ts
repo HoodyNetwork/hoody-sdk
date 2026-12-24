@@ -2,7 +2,7 @@
 // summary sentence (outcome, title, meta, techRows, supportLine,
 // sentence, error classes). Rows come from the window
 // already scrubbed (rules.norm); nothing here reads the network.
-import { computerHandle, errorInfo, type ErrorInfo, isStandalone, servedHubUrl } from '@core';
+import { computerSel, errorInfo, type ErrorInfo, isStandalone, servedHubUrl } from '@core';
 import { matchesSearch } from '@kit';
 import { formatNumber } from '@kit/pure';
 import * as R from './rules';
@@ -116,8 +116,8 @@ export function searchFromView(v: ViewState, o: { share?: boolean } = {}): Recor
   return out;
 }
 
-/** What a copied link carries: the shared view and the computer it shows (its handle), so the link opens that computer's
- *  logs whatever computer the reader had chosen. */
+/** What a copied link carries: the shared view and the computer it shows (core computerSel), so the link opens that computer's
+ *  logs whatever computer the reader had chosen (shell/LinkedComputer.tsx). */
 export function shareSearch(v: ViewState, handle: string): Record<string, string> {
   return { ...searchFromView(v, { share: true }), ...(handle ? { computer: handle } : {}) };
 }
@@ -349,7 +349,8 @@ export function groupItem(g: R.ProblemGroup): DataItem {
 
 // ── the sentence ──────────────────────────────────────────────────────────────────────
 
-export interface StatsView { total: number; failed: number; problems: number; retention?: unknown }
+/** `atLeast`: the counting search ended before the end of the log, so every count covers the newest rows only. */
+export interface StatsView { total: number; failed: number; problems: number; retention?: unknown; atLeast?: true }
 
 export function noun(src: string, n: number, t: Tx): string {
   return t('noun.' + (src === 'programs' ? 'everything' : src), { count: n });
@@ -364,6 +365,8 @@ export function sentence(o: {
   v: ViewState; err: boolean; loading: boolean; stats: StatsView | null; kinds: number | null; rows: number; moreRows: boolean; t: Tx; clock: (ms: number) => string;
   /** A narrowing the view state does not hold (a computer, program or script chip). */
   narrowed?: boolean;
+  /** The list's search has not reached the oldest entry yet (Snapshot.unfinished). */
+  unfinished?: boolean;
 }): string {
   const { v, t } = o;
   const src = v.source, w = whenOf(v.window, t, o.clock);
@@ -374,7 +377,16 @@ export function sentence(o: {
   // A failed read that still shows rows (kept from before, or another source's) says only part could be read.
   if (o.err) return t(o.rows ? 'sum.errSome' : 'sum.err');
   if (o.loading && !o.stats) return t('st.loading');
-  if (o.stats) {
+  // Counts of an unfinished search are lower bounds: "At least …", never "all fine", never "none". Once the list itself
+  // has searched further than the counts did, or to the end, its own number is the better one.
+  if (o.stats?.atLeast && (o.loading || o.moreRows || o.unfinished) && o.rows <= o.stats.total) {
+    const x = o.stats, least = (key: string, n: number): string => t(key, { count: num(n), what: noun(src, n, t), when: w, problems: num(x.problems) });
+    if (!x.total) return t('sum.noneYet', { what: noun(src, 2, t), when: w });
+    if (x.failed) return least(x.problems > x.failed ? 'sum.leastFailedProblems' : 'sum.leastFailed', x.failed);
+    return x.problems ? least('sum.leastProblems', x.total) : least('sum.least', x.total);
+  }
+  if (!o.rows && o.unfinished && (!o.stats || o.stats.atLeast)) return t('sum.noneYet', { what: noun(src, 2, t), when: w });
+  if (o.stats && !o.stats.atLeast) {
     const x = o.stats, kinds = o.kinds ? ' ' + t('kinds', { count: o.kinds, n: num(o.kinds) }) : '';
     if (!x.total) return t(none, { what: noun(src, 2, t), when: w });
     // The kinds count every problem group, failed or not: when some problems did not fail, the line counts them too,
@@ -416,7 +428,7 @@ export function servedOnlyOf(c: ErrState, source: string, fileOrigin: boolean, r
 /** The served Hub's Logs route for a view on a computer: the computer's handle and the view's parameters
  *  (searchFromView: never the search text), so the hand-off opens the same records on the same computer there. */
 export function servedRoute(v: ViewState, computer: { id: string; name: string }): string {
-  return hrefFor('/logs', { computer: computerHandle(computer), ...searchFromView(v) });
+  return hrefFor('/logs', { computer: computerSel(computer), ...searchFromView(v) });
 }
 
 /** What a failed read becomes on screen, or null to say nothing (aborted, stale). */

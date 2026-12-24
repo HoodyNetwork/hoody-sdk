@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Options for this chat                                                                [× Close]
  Computers             │ The folder applies to this chat on atlas. New chats remember your
  Files                 │ approvals.
@@ -6,28 +6,28 @@
  Email               3 │
  Domains               │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │ Folder                          ┃ Home folder ▾
- Vault                 │ The folder is fixed when the
-                       │ chat starts. Access to the
-On atlas ▾             │ home folder or the whole
- Programs              │ computer is fixed at the first
- Schedules             │ turn.
- Scripts               │
- Logs                  │ Approvals                       (•) Default  ( ) Ask every time
- Tunnels               │ This chat starts with Allow
- Notes                 │ everything on: it approves
-▌AI                    │ actions for you, though some
- VMs                   │ can still ask. Turn it off in
-                       │ the chat, or pick Ask every
-                       │ time here.
+ Demo                  │ Folder                                    ┃ Home folder ▾
+ Vault                 │ The folder is fixed when the chat
+                       │ starts. Access to the home folder or the
+On atlas ▾             │ whole computer is fixed at the first
+ Programs              │ turn.
+ Schedules             │
+ Scripts               │ Approvals                                 (•) Default  ( ) Ask every time
+ Logs                  │ This chat starts with Allow everything
+ Tunnels               │ on: it approves actions for you, though
+ Notes                 │ some can still ask. Turn it off in the
+▌AI    Waiting for you │ chat, or pick Ask every time here.
+ VMs                   │
+                       │ Automatic review                                                                      [□ off]
+                       │ The chat agent's own setting applies: off unless the agent turns it on.
                        │
-                       │ Automatic review                [□ off]
-                       │ The chat agent's own setting
-                       │ applies: off unless the agent
-Account                │ turns it on.
+                       │
+                       │ ▸ What never asks, even with Ask every time?
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
- Keys and tokens       │ ▸ What never asks, even with Ask every time?
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │

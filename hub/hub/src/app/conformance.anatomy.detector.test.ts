@@ -542,6 +542,15 @@ describe('anatomy detector: readTree reads every governed module extension', () 
     const t = (A as unknown as { readTree(d: string): Record<string, string> }).readTree(dir);
     expect(Object.keys(t).sort()).toEqual(['pages/x/a.ts', 'pages/x/b.tsx', 'pages/x/c.js', 'pages/x/d.jsx', 'pages/x/e.mjs', 'pages/x/f.cjs', 'pages/x/g.css']);
   });
+  it('hands the files over in name order, whatever order the disk lists them in (Bun does not sort a folder)', () => {
+    const dir = fs.mkdtempSync(path.join(process.env.TMPDIR ?? os.tmpdir(), 'tree-'));
+    for (const f of ['b.tsx', 'c/z.tsx', 'a.tsx', 'c/y.tsx', 'B.tsx']) {
+      fs.mkdirSync(path.join(dir, 'pages/x', path.dirname(f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'pages/x', f), '');
+    }
+    const t = (A as unknown as { readTree(d: string): Record<string, string> }).readTree(dir);
+    expect(Object.keys(t)).toEqual(['pages/x/B.tsx', 'pages/x/a.tsx', 'pages/x/b.tsx', 'pages/x/c/y.tsx', 'pages/x/c/z.tsx']);
+  });
 });
 
 // ── effective props in source order, per-prop forwarding, lexical bindings ──

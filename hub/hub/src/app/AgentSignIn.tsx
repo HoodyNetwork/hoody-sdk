@@ -59,7 +59,9 @@ export function AgentSignIn({ comp, state, place = 'writer', button = '', myself
   else if (r?.kind === 'refused' && r.reason === 'cancelled') result = <p className={s.hint} role="status">{t('signin.cancelled')}</p>; // reason: one-line quiet hint, nothing changed
   else if (r?.kind === 'refused') {
     const action = r.reason === 'ownerUnread' ? (state.replaced ? (why === 'account' ? undefined : replaceBtn) : retryBtn)
-      : r.reason === 'key' || r.reason === 'refused' ? retryBtn : undefined;
+      : r.reason === 'key' || r.reason === 'refused' ? retryBtn
+        // The hook takes the box away for these (another press gets the same answer): Check again reads whether that changed.
+        : r.reason === 'disabled' || r.reason === 'notThisBox' || r.reason === 'computerLogin' ? checkBtn : undefined;
     const message = failWords(t, r, computer, own);
     // noDetails: the sign-in result has fixed words and carries no public rejection details.
     result = writer ? (

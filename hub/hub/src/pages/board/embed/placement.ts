@@ -39,7 +39,7 @@ export const PLACEMENT: Readonly<Record<TileProgram, Placement>> = {
       desktop: ['override_width', 'maximize_new_windows', 'decorations', 'dark_mode'],
       look: ['colorScheme', 'theme', 'font'],
       input: ['readonly', 'keyboard', 'swap_keys', 'scroll_reverse_y', 'scroll_reverse_x', 'scroll_speed', 'touchpad_scroll_scale'],
-      sharing: ['clipboard', 'file_transfer', 'printing', 'sound'],
+      sharing: ['clipboard', 'file_transfer', 'sound'],
       viewer: ['toolbar', 'floating_menu', 'clock', 'display_notifications', 'reconnect', 'title_show_hoody', 'title_show_display_id'],
     },
     advanced: ['vrefresh', 'offscreen', 'suspend_inactive_tab', 'clipboard_preferred_format', 'audio_codec', 'menu', 'clipboard_poll', 'scroll'],

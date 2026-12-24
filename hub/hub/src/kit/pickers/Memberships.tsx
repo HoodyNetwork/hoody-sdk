@@ -1,4 +1,9 @@
-// Claude and Google use delegated agents. ChatGPT authenticates the existing OpenAI provider.
+// "Use your own account": three equal cards, always in the order Claude, OpenAI, Google. Claude and Google use delegated
+// agents (Claude Code, Antigravity). OpenAI is an ordinary provider that the person signs in to with ChatGPT.
+//
+// A card's second line is its sign-in, its third what runs the answers. A card never comes and goes with a read: while
+// its state is read it says so ('checking'), and where the computer's agent is too old for the sign-in ('unavailable') it
+// says that and leads to the API key. Only a caller whose own rules leave an account out drops its card.
 import { providers } from '@core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../controls/Button';
@@ -9,12 +14,14 @@ import strings from './ModelChooser.strings.en.json';
 import s from './ModelChooser.module.css';
 
 export type Member = 'claude' | 'antigravity';
-type State = 'ready' | 'signedIn' | 'setup' | 'signedOut' | 'unknown';
+type State = 'ready' | 'signedIn' | 'setup' | 'signedOut' | 'unknown' | 'checking' | 'unavailable';
 type Account = Member | 'chatgpt';
 type Device = boolean | 'checking' | 'unknown';
 interface ChatGpt {
-  api: providers.ProvidersApi;
+  /** null while the computer is not known yet (`device` is then 'checking'). */
+  api: providers.ProvidersApi | null;
   device?: Device;
+  /** OpenAI's own setup: the ChatGPT sign-in where the agent can run it, else the API key. */
   onSignIn: () => void;
   onManage?: () => void;
   onModels?: () => void;
@@ -29,19 +36,37 @@ export interface Memberships {
   selected?: Member;
   onChoose?: (member: Member) => void;
   onSetup?: (member: Member) => void;
+  /** The provider's API key, for a member whose sign-in this computer's agent cannot run. */
+  onKey?: (member: Member) => void;
   inheritOnly?: boolean;
   mode?: 'chat' | 'setup';
   detail?: ReactNode;
 }
 
+type T = ReturnType<typeof useStrings<typeof strings>>;
+
 export const memberOf = (provider: string): Member | undefined =>
   provider === 'anthropic' ? 'claude' : provider === 'google' ? 'antigravity' : undefined;
 
-export function accountOption(t: ReturnType<typeof useStrings<typeof strings>>, value: Member, computer: string, accounts: Memberships) {
+/** The computer's agent can run this account (or it is not known yet): false only without a card, or with a too old agent. */
+export const offered = (state: State | undefined): boolean => state !== undefined && state !== 'unavailable';
+
+/** A card's second line: the sign-in, or what stands in its way. */
+function signLine(t: T, id: Account, state: State): string {
+  if (state === 'signedIn') return t(`mc.account.in.${id}`);
+  if (id === 'chatgpt') return state === 'signedOut' || state === 'setup' ? t('mc.account.chatSign') : t(`mc.account.${state}`);
+  return state === 'signedOut' ? t(`mc.account.sign.${id}`) : t(`mc.account.${state}`);
+}
+
+export function accountOption(t: T, value: Member, accounts: Memberships) {
   const state = accounts[value];
-  const via = t(`mc.via.${value}`, { computer: computer || t('mc.computer') });
+  const tail = state !== 'unavailable' ? t(`mc.via.${value}`) : accounts.onKey ? t('mc.account.keyInstead') : '';
   const icon = value === 'claude' ? 'claude' : 'google';
-  return { value, icon, label: t(`mc.account.${value}`), description: state ? [via, t(`mc.account.${state}`)].join('\n') : via } as const;
+  return {
+    value, icon, label: t(`mc.account.${value}`),
+    description: [state ? signLine(t, value, state) : '', tail].filter(Boolean).join('\n'),
+    isDisabled: state === 'checking' || (state === 'unavailable' && !accounts.onKey),
+  } as const;
 }
 
 // Never reuse the preceding computer's version or login while a new read is pending.
@@ -80,7 +105,7 @@ function useLogin(api: providers.ProvidersApi | null, retry: number) {
   return result && result.api === api ? result.login : null;
 }
 
-export function MembershipOptions({ accounts, computer, locked, query = '' }: { accounts: Memberships; computer?: string; locked?: boolean; query?: string }) {
+export function MembershipOptions({ accounts, computer, locked, query = '', id }: { accounts: Memberships; computer?: string; locked?: boolean; query?: string; id?: string }) {
   const t = useStrings(strings);
   const gpt = accounts.chatgpt;
   const [retry, setRetry] = useState(0);
@@ -98,27 +123,29 @@ export function MembershipOptions({ accounts, computer, locked, query = '' }: { 
   const terms = query.toLowerCase().trim().split(/\s+/);
   const matches = (words: string) => terms.every((word) => words.toLowerCase().includes(word));
   const agents = (['claude', 'antigravity'] as const)
-    .filter((id) => accounts[id])
-    .map((id) => accountOption(t, id, here, accounts))
-    .filter((o) => matches([o.label, o.description, o.value === 'claude' ? 'Anthropic' : 'Gemini'].join(' ')));
-  const showGpt = gpt && state !== 'unavailable' && matches([t('mc.account.chatgpt'), t('mc.via.chatgpt'), 'OpenAI', t(`mc.account.${state}`)].join(' '));
-  const options = [
-    ...agents,
+    .filter((member) => accounts[member])
+    .map((member) => accountOption(t, member, accounts))
+    .filter((o) => matches([o.label, o.description, o.value === 'claude' ? 'Claude Code Anthropic' : 'Antigravity Gemini'].join(' ')));
+  const gptLines = [signLine(t, 'chatgpt', state), t(state === 'unavailable' ? 'mc.account.keyInstead' : state === 'unknown' ? 'mc.account.retry' : 'mc.via.chatgpt')];
+  const showGpt = gpt && matches([t('mc.account.openai'), ...gptLines, 'OpenAI ChatGPT GPT'].join(' '));
+  const ordered = [
+    ...agents.filter((o) => o.value === 'claude'),
     ...(showGpt ? [{
-      value: 'chatgpt' as const, icon: 'openai' as const, label: t('mc.account.chatgpt'),
-      description: [t('mc.via.chatgpt'), t(`mc.account.${state}`)].join('\n'),
+      value: 'chatgpt' as const, icon: 'openai' as const, label: t('mc.account.openai'),
+      description: gptLines.join('\n'),
       isDisabled: state === 'checking',
     }] : []),
+    ...agents.filter((o) => o.value === 'antigravity'),
   ];
-  if (!options.length) return null;
+  if (!ordered.length) return null;
   const selected = agents.find((o) => o.value === accounts.selected)?.value;
-  const setup = agents.filter(({ value }) => accounts[value] !== 'signedIn' && accounts[value] !== 'ready');
+  const setup = agents.filter(({ value }) => accounts[value] === 'setup' || accounts[value] === 'signedOut' || accounts[value] === 'unknown');
   const showSetup = !accounts.mode && accounts.onSetup && setup.length > 0;
-  const showChatAction = showGpt && (state === 'signedOut' || state === 'setup' || state === 'unknown');
-  const choose = (id: Account) => {
+  const choose = (account: Account) => {
     setSwitching(undefined);
-    if (id !== 'chatgpt') return (accounts.onChoose ?? accounts.onSetup)?.(id);
-    if (!gpt || state === 'checking' || state === 'unavailable') return;
+    if (account !== 'chatgpt') return accounts[account] === 'unavailable' ? accounts.onKey?.(account) : (accounts.onChoose ?? accounts.onSetup)?.(account);
+    if (!gpt || state === 'checking') return;
+    if (state === 'unavailable') return gpt.onSignIn();
     if (device === 'unknown' && gpt.retryDevice) return gpt.retryDevice();
     if (state === 'unknown') return setRetry((n) => n + 1);
     if (state !== 'signedIn') return gpt.onSignIn();
@@ -129,13 +156,15 @@ export function MembershipOptions({ accounts, computer, locked, query = '' }: { 
   return (
     <>
       <AccountCards<Account>
+        id={id}
         label={t('mc.accounts')}
-        options={options.map((o) => ({ ...o, title: t(`mc.account.title.${o.value}`) }))}
+        help={t('mc.accountsHelp')}
+        options={ordered.map((o) => ({ ...o, title: t(`mc.account.title.${o.value}`) }))}
         value={switching && showGpt ? 'chatgpt' : selected}
         isDisabled={locked || switching === 'saving'}
         onChange={choose}
       />
-      {showGpt && switching && login?.keyDefault && (
+      {gpt?.api && showGpt && switching && login?.keyDefault && (
         <ConfirmDialog
           overlayId="model-openai-payment"
           isOpen
@@ -151,10 +180,12 @@ export function MembershipOptions({ accounts, computer, locked, query = '' }: { 
               setRetry((n) => n + 1);
               return;
             }
+            const api = gpt.api;
+            if (!api) return;
             setSwitching('saving');
-            switchingOn.current = gpt.api;
-            const result = await providers.setDefault(gpt.api, 'oauth');
-            if (switchingOn.current !== gpt.api) return;
+            switchingOn.current = api;
+            const result = await providers.setDefault(api, 'oauth');
+            if (switchingOn.current !== api) return;
             if (result.state !== 'saved') return setSwitching('failed');
             setSwitching(undefined);
             setRetry((n) => n + 1);
@@ -163,20 +194,15 @@ export function MembershipOptions({ accounts, computer, locked, query = '' }: { 
           }}
         />
       )}
-      {accounts.mode === 'chat' && <p className={s.note}>{t(showGpt && device === true ? agents.length ? 'mc.account.agentPlans' : 'mc.account.agentOpenAI' : setup.length === agents.length ? 'mc.account.where' : 'mc.account.agent')}</p>}
+      {accounts.mode === 'chat' && <p className={s.note}>{t(showGpt && (device === true || device === 'checking') ? agents.length ? 'mc.account.agentPlans' : 'mc.account.agentOpenAI' : setup.length === agents.length ? 'mc.account.where' : 'mc.account.agent')}</p>}
       {showSetup && <p className={s.note}>{t('mc.account.where')}</p>}
-      {(showSetup || showChatAction) && (
+      {showSetup && (
         <div className={s.actions}>
-          {showSetup && setup.map(({ value }) => (
+          {setup.map(({ value }) => (
             <Button key={value} variant="secondary" size="sm" isDisabled={locked} onPress={() => accounts.onSetup?.(value)}>
               {accounts[value] === 'signedOut' ? t(`mc.account.sign.${value}`) : t(`mc.account.connect.${value}`)}
             </Button>
           ))}
-          {showChatAction && (
-            <Button variant="secondary" size="sm" isDisabled={locked} onPress={() => choose('chatgpt')}>
-              {t(state === 'unknown' ? 'mc.account.retry' : 'mc.account.chatSign')}
-            </Button>
-          )}
         </div>
       )}
       {selected && !switching && accounts.detail}

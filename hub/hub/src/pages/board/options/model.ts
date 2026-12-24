@@ -197,7 +197,6 @@ export const PANELS: Readonly<Record<TileProgram, Panel>> = {
       { id: 'sharing', rows: [
         { kind: 'switch', id: 'clipboard', key: 'display.clipboard', defaultOn: true, write: false },
         { kind: 'switch', id: 'file_transfer', key: 'display.fileTransfer', defaultOn: true, write: false },
-        { kind: 'switch', id: 'printing', key: 'display.printing', defaultOn: true, write: false },
         tri('sound', 'display.sound'),
       ] },
       { id: 'viewer', rows: [

@@ -20,5 +20,8 @@
   "tm.wholeRefused": "Não foi possível ramificar este chat",
   "tm.wholeUnknown": "Ramificação deste chat sem confirmação",
   "tm.wholeNone": "Nenhuma ramificação deste chat foi criada",
-  "tm.wholeCheckDesc": "Veja se a ramificação anterior deste chat foi criada."
+  "tm.wholeCheckDesc": "Veja se a ramificação anterior deste chat foi criada.",
+  "tm.hoody": "Continuar na Hoody",
+  "tm.hoodyDesc": "Ramifica esta conversa em um novo chat com um modelo da Hoody. Este chat fica como está.",
+  "tm.hoodyUsed": "O plano deste chat se esgotou por enquanto. Ramifique a conversa em um novo chat com um modelo da Hoody. Este chat fica como está."
 }

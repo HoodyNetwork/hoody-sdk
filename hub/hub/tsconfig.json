@@ -55,6 +55,8 @@
     "src/kit/layouts/anatomy/termSection.tsx",
     "src/kit/data/termCopyText.ts",
     "src/kit/data/listRow.ts",
+    "src/kit/overlays/popFooterSlot.ts",
+    "src/kit/overlays/termDiscardAsk.tsx",
     "src/kit/pickers/termStop.tsx",
     "src/kit/states/termCopy.ts"
   ]

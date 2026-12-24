@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Board                 │    I opened a task to read the deploy log. It is working on it now.
+ Demo                  │
+ Vault                 │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
+                       │    │ Task "Read deploy log" started on atlas.
+On atlas ▾             │    │ ▸ Advanced details
+ Programs              │
+ Schedules             │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago
+ Scripts               │    │ The deploy failed because the build step ran out of memory. I suggest raising the
+ Logs                  │    │ limit to 2 GB.
+ Tunnels               │
+ Notes                 │                                                           Direct message 19 days ago [Copy]
+ AI    Waiting for you │                                            Do that, but ask me before restarting anything.
+ VMs                   │
+                       │    Chief 19 days ago [Copy]                                                                  █
+                       │    Understood. I will change the limit and ask before any restart.                           █
+                       │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐  █
+                       │    │  Allow this action?  Use a tool                                                      │  █
+                       │    │                                                                                      │  █
+                       │    │ Run a command that changes files in the shop repository: npm install && npm run      │  █
+Account                │    │ build                                                                                │  █
+ Plans & Billing       │    │ ? Your answer may have gone through [Check again] [Stop tracking]                    │  █
+ Referrals             │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Keys and tokens       │                                                                                              █
+ API                   │    ◷ Waiting for you                                                                 [Stop]  █
+ Notifications      26 │    ! 1 task needs approval · 1 working                                                       █
+ Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
+                       │    │ Message the Bot                                                                      │  █
+ + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Support             2 │    Sending a message declines the Bot's approval request.                                    █
+                       │                                                                                              █
+hub.example.test       │                                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

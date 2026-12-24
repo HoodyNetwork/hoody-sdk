@@ -43,16 +43,21 @@ test('Run: Open a temporary terminal opens terminal-0 with ?ephemeral=true, whol
   expect(s!.frame).not.toContain(ATLAS);
 }, 180_000);
 
-test('Overview: the Terminal use tile opens the terminal address whole', async () => {
+test('Overview: the Terminal link of Open on atlas opens the terminal address whole', async () => {
   const opened = await open('/computers?sel=atlas.00a1&tab=overview');
-  await press('button', 'Run commands in your browser.');
+  await press('button', 'Terminal');
   expect(opened).toEqual([TERMINAL]);
   expect(s!.frame).not.toContain(ATLAS);
 }, 180_000);
 
-test('Connect: Open Terminal opens the terminal address whole', async () => {
+test('Connect: a press on the Terminal row opens the terminal address whole; its menu shows the code', async () => {
   const opened = await open('/computers?sel=atlas.00a1&tab=connect');
-  await press('button', 'Open Terminal');
+  await press('button', 'Terminal Outside the Hub ⇗');
   expect(opened).toEqual([TERMINAL]);
   expect(s!.frame).not.toContain(ATLAS);
+  await press('button', 'Actions for Terminal');
+  await press('menuitem' as Role, 'QR code');
+  expect(s!.frame).toContain('Terminal');
+  const r = s!.renderer as unknown as { root: never; stdin: never };
+  expect(queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), 'dialog').length).toBe(1);
 }, 180_000);

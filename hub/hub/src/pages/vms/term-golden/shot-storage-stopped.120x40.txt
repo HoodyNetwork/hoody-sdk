@@ -7,16 +7,16 @@
  Domains               │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
  Board                 │  ── Storage ─────────────────────────────────────────────────────── [+ Make the disk bigger] ─
  Demo                  │  The VM's disk, its disc drives and its shared folder.
- Vault                 │  Size                                    64 GB
-                       │  ─────────────────────────────────────────────
-On atlas ▾             │  Drive 1 · /var/lib/hoody-vm/isos/win11.iso                                                [⋯]
- Programs              │  Drive 2 · /usr/share/virtio-win/virtio-win.iso                                            [⋯]
- Schedules             │  Drive 3 · Empty                                                                           [⋯]
+ Vault                 │  Size  64 GB
+                       │  Drive 1 · /var/lib/hoody-vm/isos/win11.iso                                                [⋯]
+On atlas ▾             │  Drive 2 · /usr/share/virtio-win/virtio-win.iso                                            [⋯]
+ Programs              │  Drive 3 · Empty                                                                           [⋯]
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
 ▌VMs                   │
                        │
                        │

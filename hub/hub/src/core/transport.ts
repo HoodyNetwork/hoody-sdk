@@ -45,6 +45,8 @@ export interface CallMeta {
   readonly idem?: string;
   /** The caller's `bind` (CallInput), handed to this one call only. */
   readonly bind?: object;
+  /** A file send (core upload.ts): the SHA-256 its record holds. A leg that reads the file itself sends no other bytes. */
+  readonly fileSha256?: string;
 }
 
 /** What a socket leg reports (see the contract). */

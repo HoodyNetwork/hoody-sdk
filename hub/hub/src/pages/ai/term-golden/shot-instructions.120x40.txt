@@ -7,26 +7,26 @@
  Domains               │
  Board                 │  ──────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  Give agents these instructions  [■ on ]
-                       │  On. This text is added
-On atlas ▾             │  whenever an agent's
- Programs              │  instructions are built, unless
- Schedules             │  the chat's or agent's prompt
- Scripts               │  settings leave it out.
- Logs                  │
- Tunnels               │
- Notes                 │
-▌AI                    │  Instructions text
- VMs                   │  │ Answer in English.
-                       │    Keep pull requests small and explain why a change is needed.
-                       │    Run the tests before you say a change is done.
+ Vault                 │  Give agents these instructions                                                    [■ on ]
+                       │  On. This text is added whenever an agent's instructions are built, unless the
+On atlas ▾             │  chat's or agent's prompt settings leave it out.
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │  Instructions text
+ Tunnels               │  │ Answer in English.
+ Notes                 │    Keep pull requests small and explain why a change is needed.
+▌AI    Waiting for you │    Run the tests before you say a change is done.
+ VMs                   │
                        │
                        │
                        │
                        │
+                       │  Chats use your changes on the next turn. Helpers and workflow steps already running keep
+                       │  their original instructions.
 Account                │
- Plans & Billing       │  Chats use your changes on the next turn. Helpers and workflow steps already running keep
- Referrals             │  their original instructions.
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │

@@ -1,29 +1,29 @@
  ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Bots  Esc
  Computers             │  Chief  ● Working                                                                 [■ Stop] [⋯]
- Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys
+ Email               3 │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
  Domains               │  ───────────━━━━━━━━━━━───────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │    ── Open tasks ───────────────────────────────────────────────────────────────────────────
- Vault                 │    Message a helper to steer its work. Use the task menu to stop it.
-                       │    Need approval                             1   Total open                                2
-On atlas ▾             │    ───────────────────────────────────────────   ───────────────────────────────────────────
- Programs              │    In progress                               1
- Schedules             │    ───────────────────────────────────────────
+ Vault                 │    Open a task to see its progress and review requests.
+                       │    Need you     1                                Total open   2
+On atlas ▾             │    In progress  1
+ Programs              │
+ Schedules             │
  Scripts               │
- Logs                  │
+ Logs                  │    / Search tasks                                                       2 tasks  [↻ Refresh]
  Tunnels               │
- Notes                 │    / Search tasks                                                       2 tasks  [↻ Refresh]
- AI                    │
- VMs                   │      Task                           Computer    State             Started ↓
-                       │        Read deploy log              atlas       ● Working         19 days ago    [Message] ⋯
-                       │      ◷ Draft reply to a reader ·…   atlas       ! Needs approval  19 days ago    [Message] ⋯
+ Notes                 │        Task                            Computer   State            Started ↓
+ AI    Waiting for you │    ▾ Waiting for you · 1
+ VMs                   │        ◷ Draft reply to a reader · Wa… atlas      ! Needs approval 19 days ago   [Message] ⋯
+                       │
+                       │    ▾ Other open tasks · 1
+                       │          Read deploy log · Running a…  atlas      ● Working        19 days ago   [Message] ⋯
                        │
                        │
                        │    Show finished tasks (1)
-                       │
 Account                │
  Plans & Billing       │
  Referrals             │

@@ -1,19 +1,17 @@
  Settings for Chief                                                   [× Close]
  Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ Helpers
- │ Guardrails and limits
- │
- │
- │ Advanced
-
+                                                                              █
+   Settings sections                                                 Model ▾  █
+                                                                              █
+                                                                              █
    ── Model ────────────────────────────────────────────────────────────────  █
    Choose a model or use an account on this computer. Account changes apply   █
    when the conversation restarts.                                            █
    ┌───────────────────────────────────────────────────────────────────────┐  █
    │                                                                       │  █
    │         Current                                 Hoody AI · Included   │  █
-   │         Hoody Free                                                    │  █
+   │         Hoody Free ▂▄___                                              │  █
    │                                                                       │  █
    └───────────────────────────────────────────────────────────────────────┘  █
                                                                               ▀
@@ -22,3 +20,5 @@
    Ready to use                                               Showing 1 of 1
 
    ┃ / gemini                                  ×
+
+   Use your own account

@@ -1,9 +1,7 @@
-// The Chat apps table's Kind cell in the terminal: the app's name alone. The terminal draws no mark for these logos (each
-// is the app's own brand mark), so the web's space after the logo stood alone before the name and pushed it off its column's
-// start; the name now starts under its header.
-import type { Translate } from '@kit';
-import type { ChannelKind } from '../data';
-import type strings from '../strings.en.json';
+// The Chat apps table's App cell in the terminal: the connection's name alone. The terminal draws no mark for these logos
+// (each is the app's own brand mark), so the web's space after the logo stood alone before the name and pushed it off its
+// column's start; the name now starts under its header, and the Kind column names the app.
+import type { Channel } from '../data';
 import type * as Web from './KindCell';
 
-export const kindCell: typeof Web.kindCell = (kind: ChannelKind, t: Translate<typeof strings>) => <>{t(`chan.kind.${kind}`)}</>;
+export const kindCell: typeof Web.kindCell = (c: Pick<Channel, 'kind' | 'label'>) => <>{c.label}</>;

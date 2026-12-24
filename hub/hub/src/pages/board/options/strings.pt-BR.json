@@ -319,8 +319,6 @@
   "display.clipboard.help": "Copie e cole entre este dispositivo e a tela. Ativado por padrão.",
   "display.fileTransfer.label": "Transferência de arquivos",
   "display.fileTransfer.help": "Arraste arquivos para a tela e baixe arquivos dela. Ativado por padrão.",
-  "display.printing.label": "Impressão",
-  "display.printing.help": "Imprima da tela para este dispositivo. Ativado por padrão.",
   "display.sound.label": "Som",
   "display.sound.help": "Reproduz aqui o áudio da tela. Por padrão, o programa decide.",
   "display.toolbar.label": "Barra de ferramentas e menu",

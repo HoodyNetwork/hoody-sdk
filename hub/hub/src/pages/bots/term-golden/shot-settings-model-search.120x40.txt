@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -10,30 +10,30 @@
  Vault                 │ │ The helpers it starts     │   ┌──────────────────────────────────────────────────────────┐
                        │ │ Helpers                   │   │                                                          │
 On atlas ▾             │ │ Guardrails and limits     │   │         Current                    Hoody AI · Included   │
- Programs              │ │                           │   │         Hoody Free                                       │
+ Programs              │ │                           │   │         Hoody Free ▂▄___                                 │
  Schedules             │ │                           │   │                                                          │
  Scripts               │ │ Advanced                  │   └──────────────────────────────────────────────────────────┘
  Logs                  │                             │
  Tunnels               │                             │   │ ▸ Do the Bot's helpers use this       [Helpers' models ›]
  Notes                 │                             │   │   model?
- AI                    │                             │
+ AI    Waiting for you │                             │
  VMs                   │                             │   Ready to use                                  Showing 1 of 1
                        │                             │
                        │                             │   ┃ / gemini                                  ×
                        │                             │
-                       │                             │    Can't tell yet · 1
-                       │                             │    ( ) Gemini 3 Pro
+                       │                             │   Use your own account
+                       │                             │   ┌──────────────────────────────────────────────────────────┐
+                       │                             │   │ ( ) Google account                                       │
+Account                │                             │   │     Signed in with Google                                │
+ Plans & Billing       │                             │   │     via Antigravity                                      │
+ Referrals             │                             │   └──────────────────────────────────────────────────────────┘
+ Keys and tokens       │                             │   Answers run on your own plan, not on Hoody AI credit.
+ API                   │                             │
+ Notifications      26 │                             │    Can't tell yet · 1
+ Account               │                             │    ( ) Gemini 3 Pro
                        │                             │        Can't tell if it runs here
-Account                │                             │
- Plans & Billing       │                             │   Use your account
- Referrals             │                             │   ┌──────────────────────────────────────────────────────────┐
- Keys and tokens       │                             │   │ ( ) Google account                                       │
- API                   │                             │   │     via Antigravity on atlas                             │
- Notifications      26 │                             │   │     Ready                                                │
- Account               │                             │   └──────────────────────────────────────────────────────────┘
-                       │                             │
  + Rent servers        │                             │
- Guide                 │
+ Guide                 │                             │
  Support             2 │
                        │
 hub.example.test       │

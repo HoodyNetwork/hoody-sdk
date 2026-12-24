@@ -1,0 +1,39 @@
+{
+ "navLabels": {
+  "scanned": 288,
+  "refused": 0,
+  "sample": []
+ },
+ "cmdLabels": {
+  "scanned": 840,
+  "refused": 0,
+  "sample": []
+ },
+ "shellStrings": {
+  "scanned": 4508,
+  "refused": 0,
+  "sample": []
+ },
+ "shellTemplatesWithBraces": {
+  "count": 826,
+  "locales": 12
+ },
+ "allPageStrings": {
+  "scanned": 213242,
+  "refused": 212,
+  "byCode": {
+   "scheme": 176,
+   "markup": 36
+  },
+  "sample": [
+   "ai:ep.addressHint",
+   "ai:ep.placeholder",
+   "api:mcp.replace",
+   "apps:gh.addressExample",
+   "apps:gh.addressBad",
+   "board:picker.urlPlaceholder",
+   "board:picker.urlBad",
+   "board:browser.problem.proxyScheme"
+  ]
+ }
+}

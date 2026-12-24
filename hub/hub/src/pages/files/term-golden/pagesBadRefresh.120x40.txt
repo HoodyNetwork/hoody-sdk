@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                       ◆ Personal ▾  Computer not listed ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Files                                      [Use with your agent]  (•) One pane  ( ) Two panes
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
@@ -9,14 +9,14 @@
  Demo                  │  / Search                   Kind ▾                        9 items  [↻ Refresh]  View options ▾
  Vault                 │
                        │    [ ] Name                                     Size  Modified                 Kind ↑
-On this computer ▾     │  ▌ [ ] Folder bin                                     Oct 23, 2025, 6:13 AM    Folder        ⋯
+On atlas ▾             │  ▌ [ ] Folder bin                                     Oct 23, 2025, 6:13 AM    Folder        ⋯
  Programs              │    [ ] Folder copy · Can't open here yet              Oct 22, 2025, 6:13 AM    Folder        ⋯
  Schedules             │    [ ] Folder etc                                     Oct 21, 2025, 6:13 AM    Folder        ⋯
  Scripts               │    [ ] Folder home                                    Oct 20, 2025, 6:13 AM    Folder        ⋯
  Logs                  │    [ ] Folder root                                    Oct 19, 2025, 6:13 AM    Folder        ⋯
  Tunnels               │    [ ] Folder srv                                     Oct 18, 2025, 6:13 AM    Folder        ⋯
  Notes                 │    [ ] Folder tmp                                     Oct 17, 2025, 6:13 AM    Folder        ⋯
- AI                    │    [ ] Folder usr                                     Oct 16, 2025, 6:13 AM    Folder        ⋯
+ AI    Waiting for you │    [ ] Folder usr                                     Oct 16, 2025, 6:13 AM    Folder        ⋯
  VMs                   │    [ ] Folder var                                     Oct 15, 2025, 6:13 AM    Folder        ⋯
                        │
                        │

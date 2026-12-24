@@ -16,7 +16,7 @@ On atlas ▾             │  ▾ Device at 203.0.113.x · 3
  Logs                  │        https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid
 ▌Tunnels               │        :5432 · Inside this computer                                                          ⋯
  Notes                 │        127.0.0.1:5432
- AI                    │
+ AI    Waiting for you │
  VMs                   │  ▾ Device at 192.0.2.x · 2
                        │        :5432 · Inside this computer                                                          ⋯
                        │        127.0.0.2:5432

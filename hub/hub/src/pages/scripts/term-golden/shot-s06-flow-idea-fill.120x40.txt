@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  New script
  Computers             │
  Files                 │  ✓1 What it does  ✓2 Where it answers  ▌3 Fill it in   4 Check it   5 Make it live
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  ▸ Do I need to know how to code?
  Tunnels               │  ▸ What can a script do?
  Notes                 │  ▸ How does the assistant write a script?
- AI                    │  ▸ How do I make a script run on a schedule?
+ AI    Waiting for you │  ▸ How do I make a script run on a schedule?
  VMs                   │  ▸ What is a public link, and how is its name chosen?
                        │  ▸ How does a script key work?
                        │  ▸ Where do I keep secrets such as passwords or API keys?

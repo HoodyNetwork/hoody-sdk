@@ -15,6 +15,7 @@
   "coinHint": "Bitcoin、Ethereum、ステーブルコインなど",
   "continueCard": "カード決済が確認されると、全額がウォレットに反映されます。",
   "cardOptions": "カード決済ページでカードまたはAlipayを選択します。",
+  "walletNote": "Apple PayとGoogle Payが使えるかどうかは、デバイスによって異なります。",
   "coinOptions": "暗号資産決済ページで通貨とネットワークを選択します。",
   "openingCard": "カード決済ページを開いています…",
   "openingCrypto": "暗号資産決済ページを開いています…",

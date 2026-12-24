@@ -1,15 +1,15 @@
 // Small display pieces of the computers page: server label with flag, realm chips and the no-realm note, the state pill,
 // the access padlock with its explanation, a native select, and a code block.
-import { DOCS_PERMISSIONS, STATE_TONE } from './Bits.pure';
-export { DOCS_PERMISSIONS, STATE_TONE } from './Bits.pure';
+import { DOCS_PERMISSIONS } from './Bits.pure';
+export { DOCS_PERMISSIONS } from './Bits.pure';
 import { Flag } from './Flag';
 import { RealmDot } from './RealmDot';
 export { Flag } from './Flag';
 export { RealmDot } from './RealmDot';
-import { Button, ComputerMark, IconButton, Tag, TextButton, Tooltip, Popover, StatusPill, StatusToggle, useStrings, openOutside, type IconName, type Tone } from '@kit';
+import { Button, ComputerMark, ComputerStatePill, IconButton, Tag, TextButton, Tooltip, Popover, StatusToggle, useStrings, openOutside, type IconName, type Tone } from '@kit';
 import type { ReactNode } from 'react';
-import { useCan } from '@core';
-import { access, bucket, serverLabel, sizeText } from '../logic';
+import { computerShownState, useCan } from '@core';
+import { access, serverLabel, sizeText } from '../logic';
 import { FactSep } from './FactSep';
 import strings from '../strings.en.json';
 import type { Computer, Realm } from '../types';
@@ -151,14 +151,9 @@ export function ComputerDot({ computer }: { computer: Pick<Computer, 'color'> })
   return <ComputerMark color={computer.color} />;
 }
 
-export function StatePill({ status, columnLabels, plain }: { status: string | undefined; columnLabels?: readonly string[]; plain?: boolean }) {
-  const t = useStrings(strings);
-  const b = bucket(status);
-  return (
-    <StatusPill columnLabels={columnLabels} tone={STATE_TONE[b] ?? 'neutral'} dot live={b === 'running'} plain={plain}>
-      {t(`state.${b}`)}
-    </StatusPill>
-  );
+/** The computer's state as every computer row says it (kit ComputerStatePill); running pulses here, where it is watched. */
+export function StatePill({ computer, columnLabels, fullWidth }: { computer: Pick<Computer, 'status' | 'server_expired'>; columnLabels?: readonly string[]; fullWidth?: boolean }) {
+  return <ComputerStatePill state={computerShownState(computer)} live columnLabels={columnLabels} fullWidth={fullWidth} />;
 }
 
 /** How the worded access reads as a state (the Computers card footer): a kit StatusPill, as the card's Running beside it.

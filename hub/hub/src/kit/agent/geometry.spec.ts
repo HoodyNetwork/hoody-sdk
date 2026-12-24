@@ -137,7 +137,7 @@ test('on a phone with a gate waiting, the person can open Details over it and cl
   expect(await page.evaluate(() => document.activeElement?.hasAttribute('data-details-toggle')), 'focus returned to the Details button').toBe(true);
 });
 
-test('on a phone, Show on a later card in Activity closes the sheet, scrolls that card in and focuses its first control; the next Show moves to its own card', async ({ page }) => {
+test('on a phone, Show on a later card in Activity closes the sheet, scrolls that card in and focuses the card itself; the next Show moves to its own card', async ({ page }) => {
   await open(page, 390, { rail: true, details: 'none', query: '&gates=3&paused=0&turns=40' });
   const keys = await page.locator('[data-gate-key]').evaluateAll((ns) => ns.map((n) => n.getAttribute('data-gate-key') as string));
   expect(keys, 'three cards are drawn').toHaveLength(3);
@@ -154,8 +154,8 @@ test('on a phone, Show on a later card in Activity closes the sheet, scrolls tha
     await expect(card, `Show scrolled card ${n + 1} into view`).toBeInViewport();
     await expect.poll(() => card.evaluate((w) => {
       const a = document.activeElement;
-      return !!a && w.contains(a) && a.tagName === 'BUTTON';
-    }), `a control in card ${n + 1} has focus`).toBe(true);
+      return !!a && w.contains(a) && a.hasAttribute('data-ask-gate');
+    }), `card ${n + 1} itself has focus, no button of it`).toBe(true);
     for (const [i, k] of keys.entries()) {
       if (i === n) continue;
       expect(await page.locator(`[data-gate-key="${k}"]`).evaluate((w) => w.contains(document.activeElement)), `card ${i + 1} does not have focus`).toBe(false);

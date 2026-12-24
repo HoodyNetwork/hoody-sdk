@@ -12,6 +12,7 @@ import { resetFixtureServer, sent, turns } from './fixtures';
 import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
+import { onboardingStrings } from '../onboarding/fixtures.links';
 import './testWaits';
 
 afterEach(() => {
@@ -51,13 +52,15 @@ describe('home: a free server on hold or under review', () => {
     expect(sent).toEqual({ redeem: 0, retry: 0 });
   });
 
-  it('declined: the reason as plain text, the code field and one Bare metal link', async () => {
+  it('declined: the reason as plain text, the two paid servers and the code field', async () => {
     await renderPage(page, { state: 'reviewDenied', realm: 'all' });
     expect(await screen.findByText(strings['setup.reviewDenied.reason'].replace('{{reason}}', 'We could not confirm this account. An invite code still works.'))).toBeInTheDocument();
     expect(screen.getByLabelText(strings['setup.invite.field'])).toBeInTheDocument();
     expect(button(strings['setup.invite.redeem'])).toBeInTheDocument();
     expect(button(strings['setup.rentFirst'])).toBeNull();
-    expect(screen.getByRole('link', { name: 'Bare metal' })).toHaveAttribute('href', '#/billing?view=servers');
+    // Each leads to its list in Billing.
+    expect(screen.getByRole('link', { name: onboardingStrings['offer.shared.go'] })).toHaveAttribute('href', '#/billing?view=plans');
+    expect(screen.getByRole('link', { name: onboardingStrings['offer.metal.go'] })).toHaveAttribute('href', '#/billing?view=servers');
     expect(button(strings['setup.heldClaim.claim'])).toBeNull();
   });
 

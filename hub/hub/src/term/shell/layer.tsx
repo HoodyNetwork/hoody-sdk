@@ -4,9 +4,10 @@
 // (useLineEdit) and reads keys in the web's shape (hubKey), so no engine focus moves into it and back.
 import { gutterText } from '../prim/Gutter';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
-import { Box, Text, useTerminalSize, type Colour } from '../prim';
+import { Box, Text, useBoxSize, useTerminalSize, type Colour } from '../prim';
 import { graphemes, scrollStart } from '../prim/Caret';
 import { FieldSwatch } from '../prim/FieldSwatch';
+import { cellWidth } from '../prim/TableCells';
 import { centerWidth, Layer } from '../prim/Overlay';
 import { hubKey, type HubKey } from './hubKey';
 import { useKeyHint } from '../prim/hintScope';
@@ -31,6 +32,8 @@ export interface ModalProps {
   top?: 'fifth' | 'tenth';
   /** The panel's frame; the layer's default (one plain border) when left out. */
   frame?: 'single';
+  /** May be read and answered over the lock screen (the quit question: Ctrl+C works while locked). */
+  overLock?: boolean;
   children: ReactNode;
 }
 
@@ -39,7 +42,7 @@ export interface ModalProps {
 export const MODAL_HEAD_ROWS = 2;
 
 /** Hosts a modal in the terminal input layer. */
-export function Modal({ title, width = 72, onClose, onKey, footer, tone, top = 'tenth', frame, children }: ModalProps) {
+export function Modal({ title, width = 72, onClose, onKey, footer, tone, top = 'tenth', frame, overLock, children }: ModalProps) {
   const ref = useRef(onKey);
   ref.current = onKey;
   // The kit Dialog's look (one modal look in the Hub): plain frame (danger: danger), the title as a bold first row
@@ -56,6 +59,7 @@ export function Modal({ title, width = 72, onClose, onKey, footer, tone, top = '
       onOutside={onClose}
       frameColour={edge}
       {...(frame ? { frame } : {})}
+      {...(overLock ? { level: 'overLock' as const } : {})}
       sem={{ role: 'dialog', name: title }}
       padX={1}
       onKeyFirst={(k) => {
@@ -150,6 +154,8 @@ export interface PickItem {
   label: string;
   /** Shown faint after the label (a place, a count). */
   detail?: string;
+  /** Words at the row's end that are never cut (a computer's state); the label and the detail give way to them. */
+  end?: string;
   /** Keys shown at the end of the row (a jump, a shortcut). */
   keys?: readonly string[];
   /** A section heading drawn before this item. */
@@ -221,8 +227,15 @@ export function PickList({ items, active, onPick, onHover, rows }: { items: read
   // The keys took the row out of the held window: the hold ends (a later row inside the old window must not jump back).
   useEffect(() => { if (!keep) held.current = null; });
   const shown = lines.slice(start, start + Math.max(1, rows));
+  // The rows with an `end` (computers): their details start in one column, their ends in another.
+  const [size, onSize] = useBoxSize();
+  const end = Math.max(0, ...items.map((it) => cellWidth(it.end ?? '')));
+  // The label's column leaves a detail its DETAIL_LEAST beside the widest end: a short label never pads its own detail out
+  // of the row. (Around them: the cursor, the gap before the detail, the one before the end, the ✓'s cells.)
+  const most = Math.min(LABEL_COLUMN, size ? size.width - (2 + 2 + 2 + 2) - end - DETAIL_LEAST : LABEL_COLUMN);
+  const columns: Columns = { label: Math.max(0, ...items.filter((it) => it.end && it.detail).map((it) => cellWidth(it.label)).filter((n) => n <= most)), end };
   return (
-    <Box dir="column" sem={{ role: 'listbox' }}>
+    <Box dir="column" sem={{ role: 'listbox' }} onSize={onSize}>
       {start > 0 && <Text colour="faint">{'  ↑ more'}</Text>}
       {shown.map((l, n) =>
         l.kind === 'head' ? (
@@ -234,7 +247,7 @@ export function PickList({ items, active, onPick, onHover, rows }: { items: read
             <Text key={`h${start + n}`} colour="faint" bold truncate>{l.text.toUpperCase()}</Text>
           )
         ) : (
-          <Row key={items[l.i]!.id} item={items[l.i]!} on={l.i === active} onOver={onHover ? () => over(l.i) : undefined} onPress={() => { onHover?.(l.i); onPick(l.i); }} />
+          <Row key={items[l.i]!.id} item={items[l.i]!} columns={columns} on={l.i === active} onOver={onHover ? () => over(l.i) : undefined} onPress={() => { onHover?.(l.i); onPick(l.i); }} />
         ),
       )}
       {start + rows < lines.length && <Text colour="faint">{'  ↓ more'}</Text>}
@@ -242,7 +255,17 @@ export function PickList({ items, active, onPick, onHover, rows }: { items: read
   );
 }
 
-function Row({ item, on, onPress, onOver }: { item: PickItem; on: boolean; onPress: () => void; onOver: (() => void) | undefined }) {
+/** The widest label and end of a list's rows that have an `end`, in cells. */
+interface Columns { label: number; end: number }
+
+/** A label longer than this moves its own detail along and no other row's. */
+const LABEL_COLUMN = 24;
+/** The cells of a detail the label's column leaves free. */
+const DETAIL_LEAST = 10;
+
+const pad = (text: string, cells: number) => text + ' '.repeat(Math.max(0, cells - cellWidth(text)));
+
+function Row({ item, columns, on, onPress, onOver }: { item: PickItem; columns: Columns; on: boolean; onPress: () => void; onOver: (() => void) | undefined }) {
   // The list cursor (prim Gutter): "▌" in the focus colour on the active row, which stands whole on the `selected`
   // plate; a blank cell otherwise, so no label shifts. The checked item's "✓" is a column of its own at the row's end.
   const mark = <Text colour="focus" shrink={0}>{gutterText(on ? 'cursor' : 'none') + ' '}</Text>;
@@ -253,17 +276,19 @@ function Row({ item, on, onPress, onOver }: { item: PickItem; on: boolean; onPre
     // active row as selected, the current choice as checked, and its place or keys as the description.
     <Box
       dir="row" height={1} onPress={item.disabled ? undefined : onPress} bg={on ? 'selected' : undefined}
-      sem={{ role: 'option', name: item.name ?? item.label, selected: on, ...(item.checked ? { checked: true } : {}), ...(item.disabled ? { disabled: true } : {}), ...(item.state || item.detail || item.keys?.length ? { description: [item.state, item.detail, item.keys?.join(' ')].filter(Boolean).join(' · ') } : {}) }}
+      sem={{ role: 'option', name: item.name ?? item.label, selected: on, ...(item.checked ? { checked: true } : {}), ...(item.disabled ? { disabled: true } : {}), ...(item.state || item.detail || item.end || item.keys?.length ? { description: [item.state, item.detail, item.end, item.keys?.join(' ')].filter(Boolean).join(' · ') } : {}) }}
       {...(onOver && !item.disabled ? { raw: { onMouseMove: onOver } } : {})}
     >
       {mark}
       {item.swatch ? <Box shrink={0} width={3}><FieldSwatch value={item.swatch} /></Box> : null}
       <Text colour={item.disabled ? 'faint' : 'ink'} bold={on} dim={item.disabled} truncate grow={1} shrink={1}>
-        {item.label}
+        {item.end && item.detail ? pad(item.label, columns.label) : item.label}
         {item.detail ? <Text colour="faint">{'  ' + item.detail}</Text> : null}
       </Text>
+      {item.end ? <Text colour="faint" shrink={0}>{'  ' + pad(item.end, columns.end)}</Text> : null}
       {item.keys && item.keys.length > 0 && <Text colour="faint">{' ' + item.keys.join(' ')}</Text>}
-      {item.checked ? <Text colour="ok" shrink={0}>{' ✓'}</Text> : null}
+      {/* A row with an end keeps the ✓'s cells free, so the ends stand in one column. */}
+      {item.checked ? <Text colour="ok" shrink={0}>{' ✓'}</Text> : item.end ? <Text shrink={0}>{'  '}</Text> : null}
     </Box>
   );
 }

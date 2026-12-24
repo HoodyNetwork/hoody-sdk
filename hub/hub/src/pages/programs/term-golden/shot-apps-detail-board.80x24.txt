@@ -1,23 +1,23 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  htop  ● Ready                                               [+ Launch an app]█
  htop is ready.                                                               █
+ Opens in  Terminal                                                           █
+ Where     Terminal 15004                                                     █
+ Started   1 hour ago                                                         █
+ Source    Installed                                                          █
+ Handle    b2c3…b2c3  [copy]                                                  █
                                                                               █
- Opens in                                                             Terminal█
+                                                                       [copy] █
+  $ /usr/bin/htop                                                             █
+                                                                              █
  ─────────────────────────────────────────────────────────────────────────────█
- Where                                                          Terminal 15004█
- ─────────────────────────────────────────────────────────────────────────────█
- Started                                                            1 hour ago█
- ─────────────────────────────────────────────────────────────────────────────█
- Source                                                              Installed█
- ─────────────────────────────────────────────────────────────────────────────
- Handle                                                      b2c3…b2c3  ⧉ copy
- ─────────────────────────────────────────────────────────────────────────────
+                                                                              █
+ Board                                                         [Put on Board] ▀
+ Shows it as a tile on your Board.
 
-                                                                       ⧉ copy
-  $ /usr/bin/htop
 
- ─────────────────────────────────────────────────────────────────────────────
+ ── Stop or remove ───────────────────────────────────────────────────────────
 
  ──────────────────────────────────────────────────────────────────────────────
                                                                           Open

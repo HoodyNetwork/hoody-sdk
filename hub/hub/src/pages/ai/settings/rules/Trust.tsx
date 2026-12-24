@@ -2,6 +2,7 @@
 // told to trust and runs none of them. This dialog lists exactly what would run (each command, when, and on which computer) and
 // the targets the agent cannot check, and trusting is a separate press: the reviewed set's hash goes to the agent (trustData.ts),
 // never a later one. Focus starts on Cancel. A set with unverifiable targets needs a second, explicit tick.
+import { hostEnv } from '@core';
 import { Band, Checkbox, Dialog, Facts, useStrings } from '@kit';
 import { useState } from 'react';
 import type { Review, ReviewHook } from './trust';
@@ -26,6 +27,9 @@ export function TrustDialog({ review, computer, busy, when, onTrust, onClose }: 
   const [agreed, setAgreed] = useState(false);
   // A command or target holding what a screen would hide or change is shown as written, marked; Trust waits for a tick.
   const [seen, setSeen] = useState(false);
+  // On the web a long list scrolls in a box of its own. A terminal's dialog scrolls its whole body: a second box in it
+  // cut a hook's last words ("off") at 24 rows and left blank rows under a short list.
+  const list = hostEnv().browserPage === true ? s.list : undefined;
   return (
     <Dialog
       isOpen
@@ -42,7 +46,7 @@ export function TrustDialog({ review, computer, busy, when, onTrust, onClose }: 
       initialFocus="cancel"
     >
       {review.hooks.length === 0 ? <Band>{t('none')}</Band> : (
-        <div className={s.list}>
+        <div className={list}>
           <Facts
             columns={1}
             label={t('title')}
@@ -59,7 +63,7 @@ export function TrustDialog({ review, computer, busy, when, onTrust, onClose }: 
       {risky && (
         <>
           <Band tone="warn" /* noDetails: a caution about the files and addresses listed below, not a failure */>{t('risk')}</Band>
-          <div className={s.list}>
+          <div className={list}>
             <Facts columns={1} label={t('risk')} items={review.targets.map((x) => ({ label: t('target'), value: <span className={s.command}>{x}</span>, mono: true, wide: true }))} />
           </div>
           <Checkbox label={t('agree')} isSelected={agreed} onChange={setAgreed} />

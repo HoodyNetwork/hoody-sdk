@@ -38,7 +38,6 @@
   "empty.title": "{{computer}}에 루프가 없어요",
   "empty.body": "채팅에서 루프를 시작하세요. 해당 채팅에서 정해진 간격으로 프롬프트를 반복해요.",
   "error.title": "루프를 읽지 못했어요",
-  "error.body": "{{computer}}의 에이전트가 응답하지 않았어요. 다시 시도하세요.",
   "d.prompt": "프롬프트",
   "d.started": "시작 시간",
   "d.lastRun": "마지막 실행",

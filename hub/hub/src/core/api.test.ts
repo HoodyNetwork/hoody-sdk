@@ -136,6 +136,15 @@ describe('framed: every change and the sensitive reads are refused unsent', () =
     expect(framed('POST', '/auth/email-change/other'), 'only the two links').toBeNull();
     expect(framed('DELETE', '/users/me/email-change'), 'the request and its cancel, any method').not.toBeNull();
   });
+  it('the reseller application is on the framed list whatever the first part of its path, for every method', () => {
+    const framed = loadShared().framedSensitiveRoute;
+    for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
+      for (const path of ['/public/reseller-applications', '/public/reseller-applications/resume', '/any-side/reseller-applications/a1/status']) {
+        expect(framed(method, path), `${method} ${path}`).not.toBeNull();
+      }
+    }
+    expect(framed('GET', '/public/reseller-applications-list'), 'only the route itself').toBeNull();
+  });
 });
 
 describe('context: nothing is sent for a dead context', () => {

@@ -16,16 +16,16 @@ On atlas ▾             │    Signed in                                19 days
  Logs                  │    Signed in                                21 days ago  192.0.2.88 · US      Hoody CLI
  Tunnels               │    Signed in                                21 days ago  198.51.100.130 · GB  Browser
  Notes                 │    Signed in                                22 days ago  203.0.113.24 · SG    Browser
- AI                    │    Signed in                                22 days ago  192.0.2.88 · US      Browser
+ AI    Waiting for you │    Signed in                                22 days ago  192.0.2.88 · US      Browser
  VMs                   │    Signed in                                22 days ago  198.51.100.130 · GB  Browser
                        │
-                       │                                                                                           ▄
+                       │
                        │  ── SSH keys ─────────────────────────────────────────────────────────────────────────────█
                        │  Each computer takes one SSH key, set on that computer.                                   █
                        │  / Search                                                         5 computers  [↻ Refresh]█
                        │  Only the computers in this realm are listed. Pick All realms in the realm menu to see    █
 Account                │  every computer.                                                                          █
- Plans & Billing       │
+ Plans & Billing       │                                                                                           █
  Referrals             │    Computer ↑        Key
  Keys and tokens       │    atlas             ED25519 …AcctKey1
  API                   │                      ada@laptop

@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -9,16 +9,16 @@
  Demo                  │ │▌Voice                     │   ────────────────────────────────────────────────────────────
  Vault                 │ │ The helpers it starts     │
                        │ │ Helpers                   │   Voice check
-On atlas ▾             │ │ Guardrails and limits     │   Voice has not been checked yet.             [Check it works]
+On atlas ▾             │ │ Guardrails and limits     │   Voice has not been checked yet.            [Check it works]
  Programs              │ │                           │
- Schedules             │ │                           │   Choose the models and voice     [□ off]
- Scripts               │ │ Advanced                  │   myself
- Logs                  │                             │   The Bot uses the default
- Tunnels               │                             │   voices. Press Check it works
- Notes                 │                             │   to see if they are ready.
- AI                    │                             │
- VMs                   │                             │
-                       │                             │
+ Schedules             │ │                           │   Choose the models and voice myself                  [□ off]
+ Scripts               │ │ Advanced                  │   The Bot uses the default voices. Press Check it
+ Logs                  │                             │   works to see if they are ready.
+ Tunnels               │                             │
+ Notes                 │                             │
+ AI    Waiting for you │                             │
+ VMs                   │
+                       │
                        │
                        │
                        │

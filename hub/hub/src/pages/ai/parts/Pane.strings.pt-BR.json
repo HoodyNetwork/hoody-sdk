@@ -54,7 +54,7 @@
   "group.yesterday": "Ontem",
   "group.week": "Últimos 7 dias",
   "group.older": "Mais antigos",
-  "group.needsCover": "Inclui os chats que o gateway web deste agente mantém, abertos no Hub ou em outro cliente web. A lista deixa de fora os chats que só rodam no app de terminal.",
+  "group.needsCover": "Inclui os chats que o gateway web deste agente mantém, abertos no Hub ou em outro cliente web.",
   "group.needsMore": "Mais chats aguardam · ",
   "group.needsMoreShow": "Mostrar mais chats em espera",
   "group.needsUnknown": "Não foi possível verificar os chats em espera · ",

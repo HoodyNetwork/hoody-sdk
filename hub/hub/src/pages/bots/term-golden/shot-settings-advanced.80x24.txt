@@ -1,24 +1,14 @@
  Settings for Chief                                                   [× Close]
  Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
-                                                                              █
-   Settings sections                                              Advanced ▾  █
-                                                                              █
- │                                                                            █
- │                                                                            █
- │ The Bot itself                                                             █
- │ Model                                                                      █
- │ Behaviour                                                                  █
- │ Voice                                                                      █
- │                                                                            █
- │                                                                            █
- │ The helpers it starts                                                      █
- │ Helpers                                                                    █
- │ Guardrails and limits                                                      █
- │                                                                            ▀
- │
- │▌Advanced
 
-   ── Advanced ────────────────────────────────────────── [Set in Helpers] ─
+   Settings sections                                               Advanced ▾
+
+
+   ── Advanced ─────────────────────────────────────────── [Set in Helpers] ─
    Model routing is configured in Helpers. The other runtime limits are
    read-only.
+   Model routing        Off
+   Replies later        Off
+   Waits for a reply    30 seconds
+   Realtime items kept  200

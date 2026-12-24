@@ -1,6 +1,6 @@
 // Vitest: an unnamed computer in the SSH key list shows its masked id, never the full 24-hex id: in its cell and in the
-// row action's accessible name. The data keeps the name absent (null) and the handle that opens it keeps the id itself.
-import { bootFixtureCore } from '@core';
+// row action's accessible name. The data keeps the name absent (null), and the link that opens it names it by its end alone.
+import { bootFixtureCore, computerByHandle } from '@core';
 import { renderPage, screen, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
@@ -23,10 +23,13 @@ beforeEach(() => {
 });
 
 describe('SSH keys: an unnamed computer', () => {
-  it('the data keeps the name absent and opens by the full id', () => {
-    const r = computerKeysOf({ data: { computers: [{ id: ID }, { id: ID.replace('65f1', '65f2'), name: 'atlas' }], pagination: { totalPages: 1 } } });
-    expect(r.rows[0]).toMatchObject({ id: ID, name: null, handle: `${ID}.abcd` });
-    expect(r.rows[1]).toMatchObject({ name: 'atlas', handle: 'atlas.abcd' });
+  it('the data keeps the name absent, and the link opens that one computer without holding the full id', () => {
+    const list = [{ id: ID }, { id: `65f2${ID.slice(4, 12)}9${ID.slice(13)}`, name: 'atlas' }];
+    const r = computerKeysOf({ data: { computers: list, pagination: { totalPages: 1 } } });
+    // Core computerSel: the last 12 characters of the id decide. Both ids end in the same four.
+    expect(r.rows[0]).toMatchObject({ id: ID, name: null, handle: `65f1c0ff.${ID.slice(-12)}` });
+    expect(r.rows[1]).toMatchObject({ name: 'atlas', handle: `atlas.${list[1]!.id.slice(-12)}` });
+    expect(r.rows.map((row) => computerByHandle(list.map((c) => ({ name: '', ...c })), row.handle)?.id)).toEqual(list.map((c) => c.id));
   });
 
   it('the cell and the row action name it by its masked id, never the full one', async () => {

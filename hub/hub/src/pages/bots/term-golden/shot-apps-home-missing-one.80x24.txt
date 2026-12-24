@@ -1,24 +1,24 @@
  Support chat                                                         [× Close]
  Telegram
  ──────────────────────────────────────────────────────────────────────────────
+   Chat app sections                                                 Chats ▾  ▄
                                                                               █
-   Chat app sections                                                 Chats ▾  █
-                                                                              █
- │ Setup                                                                      █
- │ People                                                                     █
- │▌Chats                                                                      █
- │ Settings                                                                   █
                                                                               █
    ── Chats ────────────────────────────────────────────────────────────────  █
    A private chat shows here when someone writes to the Bot; a group, when    █
    it asks to join.                                                           █
    ! Updates are not sent: this app has no home     [Make Ana the home chat]  █
      chat.                                                                    █
-     Ana ● Approved…                                                       ⋯
-
-   ▾ Add the Bot to a group
-     IN THE CHAT APP ───────────────────────────────────────────────────────
-     01  Send /setprivacy ⧉ copy to @BotFather and choose Disable
-         It then sees messages that mention it. Making it an admin of the
+     Ana                                                                   ⋯  █
+     ● Approved · Direct message                                              █
+                                                                              █
+   ▾ Add the Bot to a group                                                   █
+     IN THE CHAT APP ───────────────────────────────────────────────────────  █
+     01  Send /setprivacy [copy] to @BotFather and choose Disable             █
+         It then sees messages that mention it. Making it an admin of the     █
          group works too.
      02  Add your bot to the group
+         Its name is @atlas_support_bot [copy]. In the group’s info, choose
+         Add members.
+     03  Send /bind [copy] in the group
+         You, or someone with “Stop and steer work”.

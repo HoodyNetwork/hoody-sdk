@@ -17,12 +17,12 @@ async function until(ok: (f: string) => boolean, ms = 30_000): Promise<string> {
 test('read in flight, then no Claude Code: the plan step gives way to the key step and no browser global is read', async () => {
   s = await renderPage({ page: 'ai', path: '/ai/models?connect=anthropic', fx: 'claudeLate', cols: 120, rows: 40, settleMs: 500 });
   // Opened before the read answered: on the plan, the key beside it.
-  expect(await until((f) => f.includes('Use your Claude plan'))).toContain('Use your Claude plan');
+  expect(await until((f) => f.includes('Use your Claude account'))).toContain('Use your Claude account');
   // The read lands (no Claude Code on this agent): the key alone.
   await s.releaseHeld();
-  const f = await until((x) => x.includes('Anthropic API key') && !x.includes('Use your Claude plan'));
+  const f = await until((x) => x.includes('Anthropic API key') && !x.includes('Use your Claude account'));
   expect(f).toContain('Anthropic API key');
-  expect(f).not.toContain('Use your Claude plan');
+  expect(f).not.toContain('Use your Claude account');
   expect(s.trapsAt).toEqual([]);
   expect(s.failures).toEqual([]);
 }, 180_000);

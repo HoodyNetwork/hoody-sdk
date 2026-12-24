@@ -19,7 +19,7 @@
   min-width: 0;
   padding: var(--sp-3) var(--sp-4);
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--hx-raised);
   box-shadow: var(--sh-surface);
 }

@@ -4,21 +4,21 @@
                                                                               █
    Chat app sections                                                 Setup ▾  █
                                                                               █
- │▌Setup                                                                      █
- │ People                                                                     █
- │ Chats                                                                      █
- │ Settings                                                                   █
                                                                               █
    ┌───────────────────────────────────────────────────────────────────────┐  █
    │ GET IT WORKING                                            3 OF 6 DONE │  █
    │ It can't connect: a webhook takes its messages.                       │  █
    │ Next: Remove the webhook                                              │  █
-   │ ╳╳╳╳╳╳╳╳╳╳╳ ─────────── ━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━ ━━━━━━━━━━ │
-   └───────────────────────────────────────────────────────────────────────┘
-
-   ┌───────────────────────────────────────────────────────────────────────┐
-   │ Remove the webhook                                                    │
-   │ Telegram sends this bot's messages to a webhook, so this app          │
+   │ ╳╳╳╳╳╳╳╳╳╳╳ ─────────── ━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━ ━━━━━━━━━━ │  █
+   └───────────────────────────────────────────────────────────────────────┘  █
+                                                                              █
+   ┌───────────────────────────────────────────────────────────────────────┐  █
+   │ Remove the webhook                                                    │  █
+   │ Telegram sends this bot's messages to a webhook, so this app          │  █
    │ can't read them.                                                      │
    │ ───────────────────────────────────────────────────────────────────── │
    │ The old address stops getting the bot's messages.                     │
+   │  Remove the webhook                                                   │
+   └───────────────────────────────────────────────────────────────────────┘
+    2  Connect the app
+    ✓  Become its owner                                                  Ana

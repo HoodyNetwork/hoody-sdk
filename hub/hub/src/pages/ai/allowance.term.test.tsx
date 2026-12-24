@@ -16,12 +16,10 @@ for (const cols of [80, 100, 140]) test(`allowance at ${cols} cols: each lane re
   const lines = s.frame.split('\n');
   // The table's row of that server: the line with its name and a reading.
   const row = (name: string) => lines.find((l) => l.includes(` ${name} `) && l.includes('%')) ?? '';
-  // Every percent on the row stands whole, right before its own bar (a lit or an unlit block); a bar wider than its
-  // column is cut once, at its end.
+  // Every percent on the row stands whole, right before its own bar, and the bar is whole: eight blocks, lit or unlit.
   for (const name of ['Vivid Hawk', 'Bright Lynx']) {
     const r = row(name);
     expect(r, s.frame).toMatch(/\d+% [█░]/);
-    expect(r.match(/\d+%/g)!.length, r).toBe(r.match(/\d+% [█░]/g)!.length);
-    expect(r, r).not.toMatch(/[█░]…[█░]|…\d*%/);
+    expect(r.match(/\d+%/g)!.length, r).toBe(r.match(/\d+% [█░]{8}(?![█░…])/g)?.length ?? 0);
   }
 }, 180_000);

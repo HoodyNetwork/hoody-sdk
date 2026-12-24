@@ -198,7 +198,8 @@ describe('DetailBody and DetailFooter', () => {
     const css = readFileSync(join(__dirname, 'ListDetailPage.module.css'), 'utf8');
     expect(css).toMatch(/\.footerNotice\s*\{[^}]*flex:\s*1 1 100%/);
     // Narrow: the buttons grow and share the row while they fit, wrapping to a row each when they do not.
-    expect(css).toMatch(/@container detailfoot \(width < 400px\)\s*\{\s*\.footerActions > \*\s*\{[^}]*flex:\s*1 1 auto/);
+    // 392: the room left in a 432 px pane, whose footer pays the pane's own inset on both sides.
+    expect(css).toMatch(/@container detailfoot \(width < 392px\)\s*\{\s*\.footerActions > \*\s*\{[^}]*flex:\s*1 1 auto/);
     expect(css).toMatch(/\.footerActions\s*\{[^}]*flex-wrap:\s*wrap/);
   });
 });

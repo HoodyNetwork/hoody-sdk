@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
  Plus
  ──────────────────────────────────────────────────────────────────────────────
+   You buy                                                                    █
+   Plus                                                                       █
+   You’re adding a separate server. Your free server Vivid Hawk stays as it   █
+   is.                                                                        █
                                                                               █
-   Your purchase                                                 Charged now  █
-   Plus                                                          $100.00      █
-   You’re adding a separate server.                                           █
-                                                                              █
-   Your free server                                                           █
-   Vivid Hawk                                                                 █
-    stays as it is.                                                           █
-                                                                              █
-                                                                              █
- Billing term                                                                 █
- │ Yearly ▾                                                                   ▀
+ Where should your server be?                                                 █
+ The location can't be changed later.                                         █
+ (•) Automatic                                                                █
+     Right now that is Frankfurt, Germany. The location is set when you       █
+     confirm.                                                                 █
+ ( ) DE Frankfurt, Germany                                                    ▀
+ ( ) FI Helsinki, Finland
+ ( ) SG Singapore
+ ( ) US New York, United States (unavailable)                             Full
 
- Location
- │ Automatic (best available) ▾
- Right now that is Frankfurt, Germany. The location is set when you confirm.
+ Billing term
+ │ Yearly ▾
 
- Plan (12 months)                                                      $120.00
- Savings (2 months free)                                               −$20.00
+   You pay now                                                       $100.00
  ──────────────────────────────────────────────────────────────────────────────
-                                                   [Cancel]   Confirm purchase
+ Add $57.50 to your wallet first.              [Cancel]   Buy Plus for $100.00

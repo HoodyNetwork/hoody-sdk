@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Keys and tokens                                                         [Use with your agent]
  Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
  Files                 │  own key, with an end date.
@@ -12,24 +12,24 @@
 On atlas ▾             │      │ Whoever holds the matching private key can no longer log │
  Programs              │  Comp│ in to atlas with ssh.                                    │
  Schedules             │      │                                                          │
- Scripts               │  Curr│                                   [Cancel]  [Remove key] │                   [Replace]
+ Scripts               │  Curr│                                   [Cancel]  [Remove key] │9 ⓘ               [Replace]
  Logs                  │      └──────────────────────────────────────────────────────────┘
- Tunnels               │  Connect                         ssh atlas.ssh.cloud.example  ⧉ copy
+ Tunnels               │  Connect                                      ssh atlas.ssh.cloud.example  [copy]
  Notes                 │
- AI                    │  Take this key off atlas         [Remove…]
+ AI    Waiting for you │  Take this key off atlas                                                           [Remove…]
  VMs                   │
-                       │
                        │
                        │
                        │  Questions
                        │  ▸ Can I see a key's secret again?
                        │  ▸ What is an API key for?
-Account                │  ▸ Which realms does a key work in?
- Plans & Billing       │  ▸ What can a key do, and what does Full mean?
- Referrals             │  ▸ When does a key stop working, and can I limit where it works from?
-▌Keys and tokens       │  ▸ How does the SSH key work?
- API                   │  ▸ What does sharing a realm give someone?
- Notifications      26 │  ▸ What do I send to the person I share with?
+                       │  ▸ Which realms does a key work in?
+Account                │  ▸ What can a key do, and what does Full mean?
+ Plans & Billing       │  ▸ When does a key stop working, and can I limit where it works from?
+ Referrals             │  ▸ How does the SSH key work?
+▌Keys and tokens       │  ▸ What does sharing a realm give someone?
+ API                   │  ▸ What do I send to the person I share with?
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │

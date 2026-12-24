@@ -83,6 +83,24 @@ describe('FormSection', () => {
     expect(css).not.toMatch(/\.section:not\(:first-child\) \{/);
   });
 
+  it('a titled group stands on the band of a card\'s parts, one large gap above it and no rule; an untitled one and a summary have none', () => {
+    const { container } = render(
+      <>
+        <FormSection label="Key"><TextField label="Name" /></FormSection>
+        <FormSection title="Access"><TextField label="Allowed addresses" /></FormSection>
+        <FormSection kind="summary" title="This link"><span>3 of 20 keys</span></FormSection>
+      </>,
+    );
+    const titled = [...container.querySelectorAll('[data-form-section]')].map((x) => x.className.includes(s.titled ?? 'titled'));
+    expect(titled).toEqual([false, true, false]);
+    const css = readFileSync(join(import.meta.dirname, 'FormSection.module.css'), 'utf8');
+    expect(css).toMatch(/\.section ~ \.titled \{[^}]*margin-block-start: calc\(var\(--sp-6\) - var\(--form-gap, 0px\)\);[^}]*border-block-start: 0;/);
+    // One look for a part's title: the same ground, lines and reach as anatomy.module.css .partBand.
+    const anatomy = readFileSync(join(import.meta.dirname, '../layouts/anatomy/anatomy.module.css'), 'utf8');
+    const band = (text: string, sel: string) => /inset-block: 0;[^}]*/.exec(text.slice(text.indexOf(sel)))?.[0].replace(/\s+/g, ' ');
+    expect(band(css, '.titled > .head::before {')).toBe(band(anatomy, '.partBand::before {'));
+  });
+
   it('the closing summary after loose fields (no section before it) keeps the section gap above its rule', () => {
     const css = readFileSync(join(import.meta.dirname, 'FormSection.module.css'), 'utf8');
     expect(css).toMatch(/\.summary:not\(:first-child\) \{[^}]*margin-block-start: calc\(var\(--form-section-gap\) - var\(--form-gap, 0px\)\)/);

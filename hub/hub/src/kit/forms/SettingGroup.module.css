@@ -12,8 +12,16 @@
   column-gap: var(--sp-6);
   min-width: 0;
   border: var(--sg-bw, var(--bw)) solid var(--hx-line);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--sg-fill, var(--card-body));
+}
+
+/* A fact standing alone is one more line of the facts around it: no frame, no inset of its own (on a phone it stood in a
+   white box between plain lines). A group of several rows keeps its frame. */
+.wrap:has(> .group > .fact:only-child) {
+  --sg-bw: 0px;
+  --sg-fill: transparent;
+  --sg-pad: 0px;
 }
 
 .field {
@@ -28,6 +36,12 @@
   --setting-value-w: 0px;
 }
 
+/* Rows of name, state and action (the three columns below): a state needs far less than the 240 px of a value. The
+   judge counts this least width too, so a long button (French, Spanish, Portuguese) keeps its place beside the state. */
+.group:not(.field):has(> .row:not(.noValue, .fact) > .action, > .row:not(.fact) [data-ip-value]) {
+  --setting-value-w: 160px;
+}
+
 /* The rows' inline inset: the surface's (--pad-card on a framed group), less what a pane box between the surface and
    the group already paid (--sg-pane minus the --pane-inset left here). */
 .row {
@@ -39,6 +53,19 @@
   min-height: var(--row-h-2line);
   padding-block: var(--sp-3);
   padding-inline: max(0px, var(--sg-pad, var(--pad-card)) - var(--sg-pane, 0px) + var(--pane-inset, 0px));
+}
+
+/* The outer ends. On a surface that pays its own padding (a card, a drawer, a dialog: --sg-ends 0) the first row and the
+   last one do not add theirs to it: a title stands as near to its own lines as the lines stand to each other, and the
+   larger step is left for the gap between two parts. A framed group keeps the inset inside its frame. */
+.group > .row:first-child:not(.fact) {
+  min-height: calc(var(--row-h-2line) - var(--sp-3) + var(--sg-ends, var(--sp-3)));
+  padding-block-start: var(--sg-ends, var(--sp-3));
+}
+
+.group > .row:last-child:not(.fact) {
+  min-height: calc(var(--row-h-2line) - var(--sp-3) + var(--sg-ends, var(--sp-3)));
+  padding-block-end: var(--sg-ends, var(--sp-3));
 }
 
 /* A fact flows in reading order. Its value needs no fixed field track or empty action column. */
@@ -66,12 +93,39 @@
   flex-basis: 100%;
 }
 
+/* A fact right after a spec sheet (Facts layout="spec") is the sheet's next line: the sheet's quiet label, its value at
+   the end edge and the hairline under it. */
+[data-spec-sheet] + .wrap > .group > .fact:only-child {
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+[data-spec-sheet] + .wrap > .group > .fact:only-child .name {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+[data-spec-sheet] + .wrap > .group > .fact:only-child > .value {
+  margin-inline-start: auto;
+  font-weight: var(--fw-medium);
+}
+
 /* A tall control (a list, a multi-line field): the label starts with it instead of floating half-way down. */
 .rowStart {
   align-items: start;
 }
 
 .row + .row {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* What belongs to a row and is none itself (a question under it, a list) takes the whole line; the row after it keeps
+   its hairline. */
+.group > :not(.row) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.group > :not(.row) + .row {
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
@@ -154,6 +208,47 @@
   gap: var(--sp-2);
 }
 
+/* Rows of name, state and action read as a table: three columns with fixed starts. The name's column is a share of the
+   group, never what the widest button leaves, so the states of two cards on one page start on one line too. It gives way
+   (down to the 200 px floor, SETTING_LABEL_FLOOR) only when a wide action needs the room. A row without a state lets its
+   name and help run on over the empty state column. An address (IpInfo) carries its own Copy: its row is such a row too. */
+@container setting-group (width >= 600px) {
+  .wrap:not([data-stack]) > .group:not(.field):has(> .row:not(.noValue, .fact) > .action, > .row:not(.fact) [data-ip-value]) {
+    grid-template-columns: minmax(200px, 34%) minmax(var(--setting-value-w), 1fr) auto;
+  }
+
+  .wrap:not([data-stack]) > .group:not(.field):has(> .row:not(.noValue, .fact) > .action, > .row:not(.fact) [data-ip-value]) > .noValue:not(.fact) > .label {
+    grid-column: 1 / 3;
+  }
+
+  .wrap:not([data-stack]) > .group:not(.field):has(> .row:not(.noValue, .fact) > .action, > .row:not(.fact) [data-ip-value]) > .row:not(.fact, :has(> .action)) > .value {
+    grid-column: 2 / -1;
+  }
+}
+
+/* Rows that each end in one framed button: the buttons take the action column's width, so the column has two straight
+   edges, and in each the words stand at its start and the arrow at its end. Not where a row holds two worded ones (every
+   button would grow to the pair's width); a copy button's unseen status line and the "..." menu (data-more) beside a
+   button are no second one. Never in a stacked group: there is no action column there, and a grown button would be
+   measured as if it needed that width, so the group never went back to its columns. Nor in a spec sheet's next line (a
+   fact right after the sheet): it has no action column, and a grown action would take the room that puts its value at
+   the end edge. */
+@container setting-group (width >= 600px) {
+  .wrap:not([data-stack]) > .group:not(.field, :has(.actions > :nth-child(2):not([role=status], [data-more]))) > .row:not(.switchRow, [data-spec-sheet] + .wrap > .group > .fact) > .action,
+  .wrap:not([data-stack]) > .group:not(.field, :has(.actions > :nth-child(2):not([role=status], [data-more]))) > .row:not(.switchRow, [data-spec-sheet] + .wrap > .group > .fact) > .action > .actions {
+    justify-self: stretch;
+    flex: 1;
+  }
+
+  .wrap:not([data-stack]) > .group:not(.field, :has(.actions > :nth-child(2):not([role=status], [data-more]))) > .row:not(.switchRow) > .action > .actions > :is([data-variant=primary], [data-variant=secondary], [data-variant=danger]) {
+    flex: 1;
+
+    & > [data-btn-label] {
+      margin-inline-end: auto;
+    }
+  }
+}
+
 /* A field row's actions sit at the row start, centred on the first control line (--ctl-h-md), so beside a tall control
    (a RadioGroup, a list) Save stays next to the top of it instead of floating mid-way down. */
 .field > .row:not(.switchRow, .noValue) > .action {
@@ -200,8 +295,35 @@
   }
 }
 
-/* Narrow: label and help on top; the value below with its actions at the row end. A no-value row puts its actions
-   under the help, at the start; a switch row keeps its switch at the end of the label line and its actions under the
+/* A row with no value, narrow: the name and its action share the name's line, the action at the row's end, where a switch
+   row has its switch. The label asks for 60% of the row and never under 200 px (SETTING_LABEL_FLOOR); an action too wide
+   for the rest (a long language, large text, two buttons) wraps under the help and keeps the row's end there: every
+   button of a group stands on one edge, whether its row takes one line or two. These parts say nothing while the row is
+   a grid; the narrow layouts below make it a wrapping flex row. */
+.noValue:not(.switchRow, .fact) > .label {
+  flex: 1 1 max(200px, 60%);
+}
+
+.noValue:not(.switchRow, .fact) > .action {
+  margin-inline-start: auto;
+}
+
+.noValue:not(.switchRow, .fact) > :is(.outcome, .reveal) {
+  flex-basis: 100%;
+}
+
+/* A borderless button at either end of a row's actions: its words, not its unseen padding, sit on the row's edge, in line
+   with the text above it or with the switches and framed buttons of the other rows (Button.module.css --words-start). */
+.actions > [data-variant=ghost][data-words]:first-child {
+  --words-start: 1;
+}
+
+.actions > [data-variant=ghost][data-words]:last-child {
+  --words-end: 1;
+}
+
+/* Narrow: label and help on top; the value below with its actions at the row end. A no-value row keeps its actions on
+   the name's line (above); a switch row keeps its switch at the end of the label line and its actions under the
    help. Value groups below 600 px, field groups below 640 px, and any group whose label track would fall under 200 px
    (data-stack, measured in SettingGroup.tsx). A field group in a Disclosure's fold (data-sg-fold) is judged against
    640 px on the width before the fold's inset, in SettingGroup.tsx (data-stack), so it takes the layout of the groups
@@ -233,10 +355,11 @@
     grid-row: 2;
   }
 
-  .group:not(.field) .noValue > .action {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    justify-self: start;
+  .group:not(.field) .noValue:not(.switchRow, .fact) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: first baseline;
+    align-content: center;
   }
 
   .group:not(.field) .switchRow {
@@ -279,6 +402,12 @@
    at the switches' edge, so a Select and a switch share one right edge. Side by side only: the narrow and stacked
    layouts put the value on its own line. */
 @container setting-group (width >= 640px) {
+  /* No row has an action: no action track either. An empty one keeps its gap, and every field would end that gap before
+     the end of its row's hairline. */
+  .fieldWrap:not([data-stack]) > .field:not(:has(> .row > .action)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--setting-field-w));
+  }
+
   .fieldWrap:not([data-stack]) > .field:has(> .switchRow) > .row:not(:has(> .action)) > .value {
     grid-column: 2 / -1;
     justify-self: end;
@@ -310,10 +439,11 @@
     grid-row: 2;
   }
 
-  .fieldWrap:where(:not([data-sg-fold])) > .field .noValue > .action {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    justify-self: start;
+  .fieldWrap:where(:not([data-sg-fold])) > .field .noValue:not(.switchRow, .fact) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: first baseline;
+    align-content: center;
   }
 
   .fieldWrap:where(:not([data-sg-fold])) > .field .switchRow {
@@ -375,10 +505,11 @@
   grid-row: 2;
 }
 
-[data-stack] > .group .noValue > .action {
-  grid-column: 1 / -1;
-  justify-content: flex-start;
-  justify-self: start;
+[data-stack] > .group .noValue:not(.switchRow, .fact) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: first baseline;
+  align-content: center;
 }
 
 [data-stack] > .group .switchRow {
@@ -538,6 +669,45 @@
   color: var(--hx-danger);
 }
 
+/* On a surface (a card, a panel, a drawer, a dialog: data-parts) a titled group is one of its parts, so its title stands
+   on the parts' grey band (kit/layouts/anatomy .partBand), as wide as the surface. The band parts it from what stands
+   before: the larger step, no second line. */
+[data-parts] :not(:first-child).wrap:has(> [data-hub-heading]) {
+  margin-block-start: max(0px, calc(var(--sp-6) - var(--form-gap, var(--sp-4))));
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+[data-parts] .wrap > [data-hub-heading] {
+  position: relative;
+  isolation: isolate;
+  margin-block-end: var(--sp-4);
+  padding-block: var(--sp-2);
+}
+
+[data-parts] .wrap > [data-hub-heading]::before {
+  content: '';
+  display: var(--part-band, block);
+  position: absolute;
+  z-index: var(--z-thumb);
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--part-bleed, var(--sp-2)));
+  border-block: var(--bw) solid var(--hx-line);
+  background: var(--hx-sec-bg);
+  pointer-events: none;
+}
+
+/* The group a surface begins with has a plain title (anatomy.module.css, "The part a surface begins with"). */
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > .wrap:first-child > [data-hub-heading],
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > .wrap:first-child > [data-hub-heading],
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > :first-child > .wrap:first-child > [data-hub-heading],
+:is([data-parts]:not([data-flush]), [data-parts] [role=tabpanel]) > :first-child > :first-child > :first-child > .wrap:first-child > [data-hub-heading] {
+  --part-band: none;
+
+  margin-block-end: var(--sp-2);
+  padding-block: 0;
+}
+
 /* A reveal row's editor: under the row, the full width of it, on the plate, with its Cancel and Save at the
    end of its foot. Placed by the grid's auto-placement into the first free row, so it follows the row's own lines in
    every layout (side by side, stacked, dropped actions). */
@@ -583,11 +753,53 @@
   }
 }
 
-/* Plain values form a scan column. Fields and stacked mobile rows retain their start edge. */
+/* Plain values form a scan column. Fields and stacked mobile rows retain their start edge, and so does a table of name,
+   state and action: there every state, plain or a pill, starts on the state column's line. */
 @container setting-group (width >= 600px) {
-  .wrap:not([data-stack]) > .group:not(.field) .value:not(:has(*)) {
+  .wrap:not([data-stack]) > .group:not(.field, :has(> .row:not(.noValue, .fact) > .action, > .row:not(.fact) [data-ip-value])) .value:not(:has(*)) {
     text-align: end;
   }
+}
+
+/* The same table, narrow: the name and its help on top, then the state and its action on one line, the action at the
+   row's end. The action goes to a line of its own only when both do not fit (a long address, two buttons), and stays at
+   the row's end there, so the buttons of a group share one edge. */
+@container setting-group (width < 600px) {
+  .group:not(.field) > .row:not(.noValue, .switchRow, .fact) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .group:not(.field) > .row:not(.noValue, .switchRow, .fact) > :is(.label, .outcome, .reveal) {
+    flex: 1 0 100%;
+  }
+
+  .group:not(.field) > .row:not(.noValue, .switchRow, .fact) > .value {
+    flex: 1 1 auto;
+  }
+
+  .group:not(.field) > .row:not(.noValue, .switchRow, .fact) > :is(.action, .action > .actions) {
+    justify-content: flex-end;
+    margin-inline-start: auto;
+  }
+}
+
+.wrap:not(.fieldWrap)[data-stack] > .group > .row:not(.noValue, .switchRow, .fact) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.wrap:not(.fieldWrap)[data-stack] > .group > .row:not(.noValue, .switchRow, .fact) > :is(.label, .outcome, .reveal) {
+  flex: 1 0 100%;
+}
+
+.wrap:not(.fieldWrap)[data-stack] > .group > .row:not(.noValue, .switchRow, .fact) > .value {
+  flex: 1 1 auto;
+}
+
+.wrap:not(.fieldWrap)[data-stack] > .group > .row:not(.noValue, .switchRow, .fact) > :is(.action, .action > .actions) {
+  justify-content: flex-end;
+  margin-inline-start: auto;
 }
 
 .groupFilter {

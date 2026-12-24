@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   Chats  ▌Agents   Automations   Knowledge   Settings
  Computers             │  ‹ Agents  Esc
- Files                 │  reviewer  Shipped copy                                             [New chat with this agent]
+ Files                 │  reviewer  Copy of a built-in                                       [New chat with this agent]
  Bots                  │  Reviews a change before it ships
  Email               3 │
  Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Board                 │                                                                                              █
- Demo                  │  Model                           The chat's model                              [Change model]█
- Vault                 │  This agent follows the model                                                                █
-                       │  selected in the chat.                                                                       █
+ Demo                  │  Model                                        The chat's model                [Change model] █
+ Vault                 │  This agent follows the model selected in                                                    █
+                       │  the chat.                                                                                   █
 On atlas ▾             │                                                                                              █
- Programs              │  Reasoning effort                │ Model default ▾                                           █
- Schedules             │  How much the model thinks                                                                   █
- Scripts               │  before it answers. Model                                                                    █
- Logs                  │  default uses the model's own                                                                █
- Tunnels               │  level.                                                                                      █
+ Programs              │  Reasoning effort                             │ Model default ▾                              █
+ Schedules             │  How much the model thinks before it                                                         █
+ Scripts               │  answers. Model default uses the model's own                                                 █
+ Logs                  │  level.                                                                                      █
+ Tunnels               │                                                                                              █
  Notes                 │                                                                                              █
-▌AI                    │                                                                                              █
+▌AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
-                       │                                                                                              █
                        │  About this agent                                                                            █
-                       │  Turn limit                                                                      No limit set█
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  Tools                                                                             Every tool
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
-Account                │  Tool list                                           A base: Hoody adds what this agent needs
- Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────
- Referrals             │  Skills                                                   Skills depend on this agent's tools
- Keys and tokens       │  ────────────────────────────────────────────────────────────────────────────────────────────
- API                   │  MCP tools                                                           Every connected MCP tool
- Notifications      26 │  ────────────────────────────────────────────────────────────────────────────────────────────
- Account               │  Labels                                                                                coding
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Turn limit  No limit set                                                                    █
+                       │  Tools       Every tool                                                                      █
+                       │  Tool list   A base: Hoody adds what this agent needs                                        █
+                       │  Skills      Skills depend on this agent's tools                                             █
+                       │  MCP tools   Every connected MCP tool                                                        █
+Account                │  Labels      coding                                                                          █
+ Plans & Billing       │  File        Built in, no file on this computer                                              ▀
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  Tools
+ Account               │  Reads and edits files, runs commands and starts helpers on atlas, as you. This agent gets
+                       │  every tool, also ones added later.
  + Rent servers        │
- Guide                 │  File                                                      Built in, no file on this computer
- Support             2 │  ────────────────────────────────────────────────────────────────────────────────────────────
-                       │
-hub.example.test       │
+ Guide                 │  ▸ How does this tool list work?
+ Support             2 │  │ / Search by name, ID or description…
+                       │  (•) All 6  ( ) On 6  ( ) Off 0  ( ) Changed 0  ( ) Can change things 3
+hub.example.test       │  ▸ Coding · 5 of 5 on  Files, shell, search and code · 3 read only
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

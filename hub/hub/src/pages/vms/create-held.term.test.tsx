@@ -96,7 +96,7 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
 test('80x24: the summary is one run of words and the Name field is on the first screen with its example', async () => {
   const frame = await open('create-ok', 80, 24);
   clean();
-  expect(frame).toMatch(/\d+(?:\.\d+)? GB RAM · \d+ cores? · \d+(?:\.\d+)? GB disk/);
+  expect(frame).toMatch(/\d+(?:\.\d+)? GB RAM · \d+ CPUs? · \d+(?:\.\d+)? GB disk/);
   const name = await find('textbox', strings['create.name']);
   expect(name.box[1]).toBeLessThan(22);
   expect(frame).toContain(strings['create.name.placeholder']);

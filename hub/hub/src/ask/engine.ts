@@ -117,7 +117,8 @@ export type Blocked = {
   other?: { view: L.OtherView; mine: boolean; busy: boolean; why?: string; again?: boolean };
 };
 export type Band =
-  | { k: 'stopped' }
+  /** `refused`: the last Start was refused (an answer, not a lost one): the computer stays stopped, and the host says so. */
+  | { k: 'stopped'; refused?: true }
   | { k: 'starting' }
   | { k: 'provisioning' }
   | { k: 'unreachable' }
@@ -131,10 +132,10 @@ export interface AutoState { cap: boolean; on: boolean | null; busy: boolean; er
 /** One parked approval or question as the panel draws it. `decision`: this page's answer to it is on its way
  *  (sending) or its outcome was lost (unknown): no second decision until the agent's own evidence settles it.
  *  `addressing`: the agent reported it before its answerable identity: shown, not answerable yet. `helper`: a
- *  helper's gate, answered in the Agent. */
+ *  helper's gate, answered here like the main agent's; `helperCall`: the tool call that started that helper, when the agent names it. */
 /** `held`: no decision can go from this card yet: one is waiting for the cross-tab lock (claiming), or K3_MAX
  *  decisions are unsettled (full). */
-export interface CardView { key: string; declineKey?: string; declineRefused?: true; gate: Gate; helper: boolean; addressing: boolean; decision: 'sending' | 'unknown' | null; held: 'claiming' | 'full' | null; decidable: boolean }
+export interface CardView { key: string; declineKey?: string; declineRefused?: true; gate: Gate; helper: boolean; helperCall?: string; addressing: boolean; decision: 'sending' | 'unknown' | null; held: 'claiming' | 'full' | null; decidable: boolean }
 /** How a page's start went: the agent took it, nothing reached the agent, or it may have. */
 export type StartOutcome = 'sent' | 'notSent' | 'unknown';
 /** Hears how a start went, with the row its first message went as (null: no row was made, nothing left). */
@@ -307,7 +308,7 @@ function noTurnsRoute(e: unknown): boolean {
 
 /** The wait for the chat lock ends after this long: nothing is sent and the row says so. */
 const LOCK_WAIT_MS = 10000;
-const forkTarget = (h: string, r: string, parent: string, idx: number | null): string => `${h}|${r}|${parent}|${idx === null ? 'all' : idx}`;
+const forkTarget = (h: string, r: string, parent: string, idx: number | null, on?: 'llm'): string => `${h}|${r}|${parent}|${idx === null ? 'all' : idx}${on ? `|${on}` : ''}`;
 /** The fork creates in flight, per journal (every engine on the page shares them): a press on a target while one is unsettled joins it, whichever
  *  engine (the dock's, a pinned chat's, a reopened one) made it. */
 const forkFlights = new WeakMap<Journal, Map<string, Promise<F.ForkOutcome>>>();
@@ -605,9 +606,8 @@ export class AskEngine {
   private reconcileApproverHandle(): void {
     const rec = this.rec;
     if (!this.jr || !rec || !rec.s || !rec.r || this.phaseNow === 'ended') return;
-    if (this.readPending > 0 && this.strictMode === null) return;
-    const strict = this.strictMode ?? this.auto.cap;
-    const want = strict && this.book.list.length > 0;
+    if (this.readPending > 0 && this.strictMode === null && !this.leaseCard()) return;
+    const want = this.strictNow() && this.book.list.length > 0;
     // A lease already held for a parked gate is kept while that card stays (a read that relaxes the chat does not take it back
     // mid-gate); it goes back when the card does.
     if (want || (this.handleStrict && this.book.list.length > 0)) {
@@ -618,13 +618,17 @@ export class AskEngine {
   }
   /** The session's approval mode as the last read told it (Strict is `always`); null until one has. */
   private strictMode: boolean | null = null;
+  /** An open approval the agent takes only with the chat's approver lease. */
+  private leaseCard(): boolean { return this.book.list.some((x) => x.gate.leaseRequired); }
+  /** The chat counts as Strict: as its mode was read, or by an open approval that says so (another client switched it since). */
+  private strictNow(): boolean { return this.leaseCard() || (this.strictMode ?? this.auto.cap); }
   /** What a host needs besides the journal to let this engine's chat send: read only, changes nothing.
    *  `journal`: this engine admits its sends at the journal's door. `ref`: the chat's lease address (null until the session
    *  and its realm are known). `strict`: the chat needs a HELD approver lease; a chat whose approval mode was not read yet
    *  counts as Strict when the agent has an approval route at all (never "not needed" by default), and as not Strict when it has none. */
   activation(): { journal: boolean; ref: ApproverRef | null; strict: boolean } {
     const sid = this.rec?.s ?? this.pinSid, r = this.rec?.r;
-    return { journal: !!this.jr && this.journalReady(), ref: this.jr && sid && r ? this.leaseRef(r, sid) : null, strict: this.strictMode ?? this.auto.cap };
+    return { journal: !!this.jr && this.journalReady(), ref: this.jr && sid && r ? this.leaseRef(r, sid) : null, strict: this.strictNow() };
   }
   /** What this page's own decisions are known to have become, by request id: `applied` (the agent took exactly this
    *  request), `refused` (a definite refusal; the card stays or goes, nothing applied), `elsewhere` (another request won the
@@ -662,7 +666,8 @@ export class AskEngine {
     });
   }
   /** A decision was not sent because the journal did not keep its record (nothing left; decide again). */
-  private notKept = false;
+  /** The gate whose decision did not leave because its record was not kept: said only while that very card is still listed. */
+  private notKept: { key: string; gen: number } | null = null;
   /** The gate (card key) whose decision was refused because the chat is marked bound elsewhere (NotSentWhy 'elsewhere'): the snapshot
    *  says so only while that card is still shown, and a new decision or a fresh session clears it. */
   private decisionElsewhere: { key: string; gen: number } | null = null;
@@ -698,6 +703,12 @@ export class AskEngine {
   private blockedNow: Blocked | null = null;
   private bandNow: Band = null;
   private startingNow = false;
+  /** The latest check of the agent (preflight): an older one still out (a stopped computer's, before a Start brought it up)
+   *  settles nothing. */
+  private preflights = 0;
+  /** A stopped computer's check came back (its agent did not answer) while a Start ran, and so settled nothing: that Start's
+   *  refusal settles it (stoppedSettled). Cleared by every new check. */
+  private stoppedChecked = false;
   private cards(): CardView[] {
     return this.book.list.map((x) => {
       const a = this.attempts.get(x.key);
@@ -705,7 +716,7 @@ export class AskEngine {
       const held = decision ? null : this.claiming.has(x.key) ? 'claiming' as const : this.journalFull() ? 'full' as const : null;
       const declineKey = a && this.declineRow(x.key)?.key;
       const refused = this.declineRefused?.id === x.key && this.declineRefused.generation === x.gate.generation;
-      return { key: x.key, ...(declineKey ? { declineKey } : {}), ...(refused ? { declineRefused: true as const } : {}), gate: x.gate, helper: !!x.helper, addressing: x.addressing, decision, held, decidable: !x.helper && !x.addressing && !decision && !x.gate.invalid && !x.gate.blocked && !held };
+      return { key: x.key, ...(declineKey ? { declineKey } : {}), ...(refused ? { declineRefused: true as const } : {}), gate: x.gate, helper: !!x.helper, ...(x.call ? { helperCall: x.call } : {}), addressing: x.addressing, decision, held, decidable: !x.addressing && !decision && !x.gate.invalid && !x.gate.blocked && !held };
     });
   }
   /** Snapshot.catchingUp: the turn adopted at an open is still running here and undecided (its receipt decides, resync), or a
@@ -736,7 +747,7 @@ export class AskEngine {
       ...(this.skipCard() ? { skipQuestion: this.delivery } : {}),
       ...(this.catchingUpNow() ? { catchingUp: true as const } : {}),
       ...(this.owner.incomplete ? { incomplete: true as const } : {}),
-      decision: { pending: !!lead && lead.decision === 'sending', unknown: !!lead && lead.decision === 'unknown', notKept: this.notKept, ...(this.elsewhereShown(gates) ? { elsewhere: true as const } : {}) },
+      decision: { pending: !!lead && lead.decision === 'sending', unknown: !!lead && lead.decision === 'unknown', notKept: this.listed(this.notKept, gates), ...(this.listed(this.decisionElsewhere, gates) ? { elsewhere: true as const } : {}) },
       dormant: this.dormant,
       checking: this.syncing !== 0,
       streamBroke: this.broke,
@@ -835,6 +846,10 @@ export class AskEngine {
     for (const done of [...this.autoWrites]) done('unknown');
     // So does a requested review's Stop still out: its answer may still mark it (by session and review), else Check again reads it.
     { const q = this.owner.requested as Rq | null; if (q && q.stop === 'sending') this.owner.requested = { ...q, stop: 'unknown' }; }
+    // And this engine's Stop of a turn: nobody reads for it any more. The conversation outlives the engine, and a turn that waits
+    // for the person would stay "stopping" there for good, its approval locked.
+    if (this.stopOut !== null) this.conv = C.onTurn(this.conv, { type: 'stopUnsure', turnId: this.stopOut });
+    this.stopOut = null;
     this.gen++;
     this.broke = false;
     this.want = null;
@@ -877,7 +892,7 @@ export class AskEngine {
     this.dropLease();
     this.book = G.emptyBook();
     this.attempts.clear();
-    this.decisionElsewhere = null;
+    this.notKept = null; this.decisionElsewhere = null;
     this.dormant = false;
   }
   private closeStream(): void { this.esOpen = false; if (this.es) { this.es.close(); this.es = null; this.esRank = null; } }
@@ -1586,6 +1601,7 @@ export class AskEngine {
     this.freshSession();
     this.conn = { lost: false, reconnecting: false };
     this.startingNow = false;
+    this.stoppedChecked = false;
     if (this.pinSid) this.realm = this.slot.realm;
     else if (!this.realm) this.realm = this.slot.realm;
     const front = !this.pinSid && !known && this.realm &&
@@ -1636,7 +1652,16 @@ export class AskEngine {
     this.publish();
     void settle(this.io.start(this.slot.computer)).then((r) => {
       if (!this.live(g)) return;
-      if (!r.ok && !lostAnswer(r.e)) { this.startingNow = false; this.set(this.phaseNow, { band: { k: 'stopped' } }); return; }
+      if (!r.ok && !lostAnswer(r.e)) {
+        this.startingNow = false;
+        // The stopped computer's check came back while this Start ran (and settled nothing then): the refusal is that check's
+        // end too, so the engine settles ready with the refusal said. A check still out settles later (stoppedSettled keeps it).
+        const checked = this.stoppedChecked;
+        this.stoppedChecked = false;
+        if (checked) this.set('ready', { band: { k: 'stopped', refused: true }, blocked: null });
+        else this.set(this.phaseNow, { band: { k: 'stopped', refused: true } });
+        return;
+      }
       this.startingWait(g, 'starting');
     });
   }
@@ -1649,13 +1674,15 @@ export class AskEngine {
     let since = signSeq;
     const reads: Promise<Settled[]> = health().then((x): Settled[] | Promise<Settled[]> => { since = signSeq; return x.ok ? Promise.all([x, settle(this.io.version()), settle(this.io.authStatus())]) : [x]; });
     let timedOut = false;
-    const budget = this.later(() => { timedOut = true; this.unreachable(stopped); }, READ_MS);
+    this.stoppedChecked = false;
+    const mine = ++this.preflights;
+    const budget = this.later(() => { if (mine !== this.preflights) return; timedOut = true; this.unreachable(stopped); }, READ_MS);
     void reads.then((r) => {
-      if (!this.live(g) || timedOut) return;
+      if (!this.live(g) || timedOut || mine !== this.preflights) return;
       this.cancel(budget);
       for (const x of r) {
         if (!x.ok) {
-          if (stopped) return this.set('ready', { band: { k: 'stopped' } });   // a stopped computer's agent does not answer: the band says why
+          if (stopped) return this.stoppedSettled();   // a stopped computer's agent does not answer: the band says why
           const v = L.readView(x.e);
           if (v.drop) return;
           if (v.key === 'ask.unreachable') return this.unreachable(false);
@@ -1670,7 +1697,17 @@ export class AskEngine {
   }
   private unreachable(stopped: boolean): void {
     if (this.phaseNow === 'ready' && this.bandNow) return;
-    this.set('ready', { band: stopped ? { k: 'stopped' } : { k: 'unreachable' }, blocked: null });
+    if (stopped) return this.stoppedSettled();
+    this.set('ready', { band: { k: 'unreachable' }, blocked: null });
+  }
+  /** A stopped computer's check is over (its agent did not answer, or not in time): the stopped band settles, the one shown
+   *  now kept (a Start refused meanwhile still says so). A Start that runs, or a band another step set since, is left alone:
+   *  a late check never turns "starting" or "couldn't start" back into a plain "stopped". */
+  private stoppedSettled(): void {
+    // A Start that runs settles it: up, by its own check; refused, by its refusal (which reads this).
+    if (this.startingNow) { this.stoppedChecked = true; return; }
+    if (this.bandNow && this.bandNow.k !== 'stopped') return;
+    this.set('ready', { band: this.bandNow ?? { k: 'stopped' }, blocked: null });
   }
 
   private decideRealm(g: number, status: unknown, since: number): void {
@@ -2036,11 +2073,13 @@ export class AskEngine {
   /** Whether Send can work now (the conversation is ready and the computer and its agent are up). */
   canSend(): boolean {
     const k = this.bandNow?.k;
-    if (this.owner.deleted || this.conv.unnamedBusy || ((this.owner.busy || this.book.list.length > 0) && this.messageRoute() === 'turn') || !this.journalReady() || (this.pinSid && !this.rec?.s)) return false;
+    // A helper's card holds no message back: the agent takes the main chat's next turn beside it.
+    if (this.owner.deleted || this.conv.unnamedBusy || ((this.owner.busy || this.book.list.some((x) => !x.helper)) && this.messageRoute() === 'turn') || !this.journalReady() || (this.pinSid && !this.rec?.s)) return false;
     return this.phaseNow === 'ready' && k !== 'stopped' && k !== 'starting' && k !== 'unreachable' && k !== 'provisioning';
   }
   private skipCard(seen?: C.UserMsg['skipQuestion'], mine?: string): G.SGate | null {
-    if (this.freshOwed || !this.followUps || this.dormant || this.book.list.length !== 1) return null;
+    // Never a helper's question: a message goes to the main agent, which did not ask it.
+    if (this.freshOwed || !this.followUps || this.dormant || this.book.list.length !== 1 || this.book.list[0]!.helper) return null;
     if (!L.capOn(this.version, 'decline_gate_id') || noScopedDecline.get(this.jr?.j ?? this)?.has(this.slot.computer)) return null;
     if (this.delivery !== 'next_step' && !(this.delivery === 'turn_end' && this.claude === true)) return null;
     return this.cardFor('question', seen, mine);
@@ -2971,9 +3010,16 @@ export class AskEngine {
       () => 'unknown' as const,
     );
   }
+  /** Whether this chat runs on another agent's plan (Claude Code or Antigravity). One read; a failed one says no. */
+  async onOtherPlan(): Promise<boolean> {
+    const rec = this.rec;
+    if (!rec?.s) return false;
+    const r = await settle(this.io.delegated(rec.s, rec.r));
+    return r.ok && r.b === true;
+  }
   /** Forks this chat. `spec`: "from here" (the 0-based turn and the boundary the page read for it); null: the whole chat. One flight per
-   *  (chat, turn): a press while one is unsettled joins it. */
-  fork(want: F.ForkSpec | null): Promise<F.ForkOutcome> {
+   *  (chat, turn): a press while one is unsettled joins it. `on`: 'llm' continues the whole chat on a Hoody model, a target of its own. */
+  fork(want: F.ForkSpec | null, on?: 'llm'): Promise<F.ForkOutcome> {
     const jr = this.jr, rec = this.rec, parent = rec?.s ?? null;
     const refuse = (key: string, reason: F.ForkReason): Promise<F.ForkOutcome> => Promise.resolve({ k: 'refused', key, reason });
     if (!jr || !rec || !parent || !this.journalReady()) return refuse('ask.notRemembered', 'notRemembered');
@@ -2988,7 +3034,7 @@ export class AskEngine {
       if (pin === undefined) return refuse('ask.forkChanged', 'changed');
       spec = { turn: want.turn, pin };
     }
-    const fid = forkTarget(jr.handle, rec.r, parent, spec ? spec.turn : null);
+    const fid = forkTarget(jr.handle, rec.r, parent, spec ? spec.turn : null, on);
     // A press while one of this page's presses is unsettled joins it (UX only: the target lock and the record are the safety).
     let flights = forkFlights.get(jr.j);
     if (!flights) forkFlights.set(jr.j, (flights = new Map()));
@@ -2996,13 +3042,14 @@ export class AskEngine {
     if (flying) return flying;
     if (!this.owner.actionable) return refuse('ask.forkChanged', 'changed');
     const mine = flights;
-    const run: Promise<F.ForkOutcome> = this.runFork(jr, rec, parent, spec, fid).finally(() => { if (mine.get(fid) === run) mine.delete(fid); });
+    const run: Promise<F.ForkOutcome> = this.runFork(jr, rec, parent, spec, on).finally(() => { if (mine.get(fid) === run) mine.delete(fid); });
     mine.set(fid, run);
     return run;
   }
-  private async runFork(jr: { j: Journal; handle: string }, rec: AskRecord, parent: string, spec: { turn: number; pin: number } | null, _fid: string): Promise<F.ForkOutcome> {
+  private async runFork(jr: { j: Journal; handle: string }, rec: AskRecord, parent: string, spec: { turn: number; pin: number } | null, on?: 'llm'): Promise<F.ForkOutcome> {
     const signature = this.conv.saved?.version;
     const g = this.gen, idx = spec ? spec.turn : null, whole = idx === null;
+    const fk = { s: parent, i: idx, ...(on ? { on } : {}) };
     const refuse = (key: string, reason: F.ForkReason): F.ForkOutcome => ({ k: 'refused', key, reason });
     const lose = (k1: string, reason: F.ForkReason): F.ForkOutcome => ({ k: 'unknown', k1, key: F.reasonKey(reason, whole), reason });
     // The account this press runs in: every write below is refused if the shown account is another (a record already written stays in its own).
@@ -3012,6 +3059,15 @@ export class AskEngine {
     // After every wait: the engine still live and the press's account still the one shown (an account switch during a read reopens,
     // claims and sends nothing in either account).
     const moved = (): F.ForkOutcome | null => (!this.live(g) ? refuse('ask.forkNotOpen', 'notOpen') : currentAccount() !== acct ? refuse('ask.forkAccountMoved', 'account') : null);
+    // An agent that does not name the copy onto a Hoody model refuses it: said before anything is reopened, claimed or sent. It is asked
+    // once more here, since it may have been updated while this page was open.
+    if (on && !L.capOn(this.version, F.ON_HOODY_CAP)) {
+      const v = await settle(this.io.version());
+      const mv = moved();
+      if (mv) return mv;
+      if (!v.ok) return refuse('ask.forkStateUnread', 'notRead');
+      if (!L.capOn(v.b, F.ON_HOODY_CAP)) return refuse('ask.forkAgentOld', 'refused');
+    }
     const [bounds, state0] = await Promise.all([this.readCuts(), this.parentState(parent, rec.r)]);
     const m0 = moved();
     if (m0) return m0;
@@ -3038,14 +3094,14 @@ export class AskEngine {
       if (m2) return m2;
       if (state1 !== 'live') return refuse('ask.forkReopenUnconfirmed', 'notOpen');
     }
-    const body = F.forkBody(rec.r, rec.c, parent, idx);
+    const body = F.forkBody(rec.r, rec.c, parent, idx, on);
     if (!body) return refuse('ask.notRemembered', 'notRemembered');
     // T: this target, tried once. Another holder (a Check, or a press in another tab) means this press does not go on: it says what is
     // pending, or that the target is busy.
     let hold: ForkHold | null;
-    try { hold = await holdIfFree(forkLockName(acct, jr.handle, rec.r, { s: parent, i: idx })); } catch { return refuse('ask.notRemembered', 'notRemembered'); }
+    try { hold = await holdIfFree(forkLockName(acct, jr.handle, rec.r, fk)); } catch { return refuse('ask.notRemembered', 'notRemembered'); }
     if (!hold) {
-      const at = jr.j.lookupTarget(jr.handle, rec.r, { s: parent, i: idx }, acct);
+      const at = jr.j.lookupTarget(jr.handle, rec.r, fk, acct);
       return at.t === 'found' ? lose(at.rec.k1, 'pending') : refuse(F.reasonKey('busy', whole), 'busy');
     }
     // T is released here, unless a claimed create outlives the send: then a detached continuation releases it (see `late` below).
@@ -3062,7 +3118,7 @@ export class AskEngine {
       // was not sent. The keys are minted by the claim, once it owns the fork: a joiner or a refused press mints none.
       const tpl: Omit<AskRecord, 'k1' | 'k2'> = {
         p: this.slot.project, c: rec.c, r: rec.r, s: null, t: null, rc: 'custom', n: null,
-        at: this.clock.now(), i: null, q: 0, ph: 'completed', l: 'en', fk: { s: parent, i: idx },
+        at: this.clock.now(), i: null, q: 0, ph: 'completed', l: 'en', fk,
       };
       const mint = (): { k1: string; k2: string } | null => {
         const a = this.key('create'), b = this.key('turn');
@@ -3816,7 +3872,7 @@ export class AskEngine {
   }
   /** A usage-limit reading in one frame of session `sid`, live or replayed: event.rate_limit's state, or event.replay's
    *  rate_limit when present (absent says nothing, never "cleared"). Kept only when it supersedes the one held for that session
-   *  (protocol.RateLimitSupersedes), so a replay read after a newer frame never puts the older reading back; a reading held for
+   *  (another epoch, or a greater rev in the same one), so a replay read after a newer frame never puts the older reading back; a reading held for
    *  another session counts as none. True when the reading changed. */
   private rateLimitFrame(sid: string, name: string, d: unknown): boolean {
     if (name !== 'rate_limit' && name !== 'replay') return false;
@@ -4199,11 +4255,11 @@ export class AskEngine {
   }
 
   // ---- gates ----
-  /** The card a click was drawn for (id + generation), or the first answerable lead card: one the book holds now,
-   *  answerable here, and with no decision of this page out or unknown on it. */
+  /** The card a click was drawn for (id + generation), the main agent's or a helper's, or without one the main agent's first: one the
+   *  book holds now, answerable here, and with no decision of this page out or unknown on it. A helper's is only ever named. */
   private cardFor(kind: Gate['kind'], seen?: { id: string; generation: number }, mine?: string): G.SGate | null {
     const x = seen ? this.book.list.find((g) => g.gate.id === seen.id && g.gate.generation === seen.generation) : this.book.list.find((g) => !g.helper && !g.addressing);
-    if (!x || x.helper || x.addressing || x.gate.invalid || x.gate.blocked || x.gate.kind !== kind || this.claiming.has(x.key)) return null;
+    if (!x || x.addressing || x.gate.invalid || x.gate.blocked || x.gate.kind !== kind || this.claiming.has(x.key)) return null;
     if (mine ? this.attempts.get(x.key)?.rid !== mine : this.attempts.has(x.key) || this.journalFull()) return null;
     return x;
   }
@@ -4239,7 +4295,7 @@ export class AskEngine {
     const b = L.confirmBody(x.gate, choice, rid, choice === 'deny' ? reason : undefined);
     if (!b || !rid) return null;
     this.claim('confirm', x.key, seen, rid, () => {
-      this.notKept = false; this.decisionElsewhere = null;
+      this.notKept = null; this.decisionElsewhere = null;
       this.attempts.set(x.key, { origin: this.origin(x), rid, status: 'sending', kind: choice, tool: x.gate.tool ?? '', text: choice === 'deny' && reason ? reason : gateLine(x.gate), own: true, tok: ++this.tokN });
       this.saveAttempts();
       this.publish();
@@ -4254,7 +4310,7 @@ export class AskEngine {
     const b = L.answerBody(x.gate, value), rid = this.requestId('answer');
     if (!b || !rid) return null;
     this.claim('question', x.key, seen, rid, () => {
-      this.notKept = false; this.decisionElsewhere = null;
+      this.notKept = null; this.decisionElsewhere = null;
       const q = answeredLine(x.gate, value);
       this.attempts.set(x.key, { origin: this.origin(x), rid, status: 'sending', kind: 'answered', tool: '', text: q.text, said: q.said, own: true, tok: ++this.tokN });
       this.saveAttempts();
@@ -4321,8 +4377,7 @@ export class AskEngine {
   }
   /** The decision did not leave (its entry was not kept, or another tab's decision holds the gate): no attempt, no entry. */
   /** The refusal is shown only while the very card it was for (same key AND generation) is still listed. */
-  private elsewhereShown(gates: readonly CardView[]): boolean {
-    const x = this.decisionElsewhere;
+  private listed(x: { key: string; gen: number } | null, gates: readonly CardView[]): boolean {
     return x !== null && gates.some((c) => c.key === x.key && c.gate.generation === x.gen);
   }
   private refuseUnkept(key: string, rid: string, e: NotSentErr, gen: number): void {
@@ -4330,7 +4385,7 @@ export class AskEngine {
     this.goneRid.add(rid);
     if (e.why === 'decided') this.importDa();
     else if (e.why === 'elsewhere') { this.decisionElsewhere = { key, gen }; this.prove(rid, 'chatElsewhere'); }
-    else if (e.why !== 'cancelled') { this.notKept = true; this.prove(rid, 'notKept'); }
+    else if (e.why !== 'cancelled') { this.notKept = { key, gen }; this.prove(rid, 'notKept'); }
     this.publish();
     if (e.why === 'decided') this.recon('decision');
   }
@@ -4382,6 +4437,8 @@ export class AskEngine {
   checkDecision(): void { if ([...this.attempts.values()].some((a) => a.status === 'unknown')) this.recon('check'); }
 
   // ---- stop ----
+  /** The turn whose Stop this engine sent and still follows (its answer, then the reads after it). */
+  private stopOut: string | null = null;
   stop(): void {
     const t = C.current(this.conv), rec = this.rec;
     // A Stop still unresolved for this turn (on its way, or its answer lost) is never sent a second time.
@@ -4390,6 +4447,7 @@ export class AskEngine {
     if (!b) return;
     const g = this.gen, tid = b.turn_id;
     this.conv = C.onTurn(this.conv, { type: 'stop' });
+    this.stopOut = tid;
     this.publish();
     void settle(this.io.cancel(rec.s, tid, rec.r)).then((r) => {
       if (!this.live(g)) return;
@@ -4397,6 +4455,7 @@ export class AskEngine {
       // follow-up, another tab's), and that one's Stop state is its own.
       if (!r.ok && !lostAnswer(r.e)) {
         // Refused: the turn runs on as before (Stop shows again); one receipt read catches a turn that just ended.
+        if (this.stopOut === tid) this.stopOut = null;
         this.conv = C.onTurn(this.conv, { type: 'stopRefused', turnId: tid });
         this.publish();
         if (C.current(this.conv)?.s.turnId === tid) this.receipt(true);
@@ -4801,7 +4860,8 @@ export class AskEngine {
       const e = r.ok ? null : r.e;
       if (!r.ok && !lostAnswer(e)) {
         const c = codeOf(e);
-        a.err = c === 'approval_policy_locked' || c === 'approval_policy_active' ? 'ask.autoLocked' : first ? 'ask.autoStartFail' : want ? 'ask.autoFailOn' : 'ask.autoFailOff';
+        // Locked: the computer's policy set it. Active: this chat asks every time, which its approvals menu (AI page) changes.
+        a.err = c === 'approval_policy_locked' ? 'ask.autoLocked' : c === 'approval_policy_active' ? 'ask.autoStrict' : first ? 'ask.autoStartFail' : want ? 'ask.autoFailOn' : 'ask.autoFailOff';
         a.errE = e;   // the note's Details and Copy details for support
         return settled('answered');
       }

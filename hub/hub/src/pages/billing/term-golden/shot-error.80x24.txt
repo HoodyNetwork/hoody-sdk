@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Plans & Billing                                                     Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -10,14 +10,14 @@
  │                                    │  │ GitHub account: @octocat          │█
  │   ✗ Couldn't read your balances.   │  │ One bonus per Hoody account and   │█
  │     No answer from the server.     │  │ per GitHub account.               │
- │     Check your connection, then    │  └───────────────────────────────────┘
- │     try again.                     │
- │     [Try again]                    │
- │     ▸ Details                      │
- │   Review AI usage                  │
- │                                    │
- │   Reservation history              │
- └────────────────────────────────────┘
+ │     Check your connection, then    │  │                                   │
+ │     try again.                     │  │                                   │
+ │     [Try again]                    │  │                                   │
+ │     ▸ Details                      │  │                                   │
+ │   Review AI usage                  │  │                                   │
+ │                                    │  │                                   │
+ │   Your reservations                │  │                                   │
+ └────────────────────────────────────┘  └───────────────────────────────────┘
 
 
  Your servers

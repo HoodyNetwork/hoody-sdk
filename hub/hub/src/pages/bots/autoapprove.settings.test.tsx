@@ -68,12 +68,17 @@ describe('Settings: Auto-approve', () => {
     await host(botAt({ yolo: false }));
     await userEvent.click(sw());
     const d = await screen.findByRole('alertdialog');
-    expect(d).toHaveTextContent(strings['autoapprove.confirmTitle']);
+    expect(d).toHaveTextContent(strings['allow.confirmTitle']);
+    // It names that the form's Save applies it (waiting requests approved too then), the steps it includes, and what still asks.
+    expect(d).toHaveTextContent(strings['allow.confirmBody']);
+    expect(d).toHaveTextContent(strings['allow.confirmSettings']);
+    expect(d).toHaveTextContent(strings['allow.confirmIncludes']);
+    expect(d).toHaveTextContent(strings['allow.confirmExcept']);
     await userEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
     expect(sw()).not.toBeChecked();
     expect(sent).toEqual([]);
     await userEvent.click(sw());
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['autoapprove.confirmGo'] }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['allow.confirmDraft'] }));
     expect(sw()).toBeChecked();
     expect(sent).toEqual([]);
     await userEvent.click(save());
@@ -85,5 +90,11 @@ describe('Settings: Auto-approve', () => {
     await userEvent.click(sw());
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(sw()).not.toBeChecked();
+  });
+  it('the switch says what each state does, and what Allow everything never covers', async () => {
+    await host(botAt({ yolo: true }));
+    expect(screen.getByText(`${strings['allow.settingOn']} ${strings['allow.scope']}`)).toBeInTheDocument();
+    await userEvent.click(sw());
+    expect(screen.getByText(`${strings['allow.settingOff']} ${strings['allow.scope']}`)).toBeInTheDocument();
   });
 });

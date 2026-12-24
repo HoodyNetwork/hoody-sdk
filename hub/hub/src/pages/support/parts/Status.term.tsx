@@ -33,8 +33,6 @@ export const CategoryWord: typeof Web.CategoryWord = ({ category }) => {
   return <Text colour="muted">{t(categoryKey(category))}</Text>;
 };
 
-export const TicketUnread: typeof Web.TicketUnread = ({ unread }) => (unread ? <Text colour="ink">•</Text> : null);
-
 export const statusLineText: typeof Web.statusLineText = (t, ticket) => {
   const w = statusWord(ticket);
   return w === 'waitingYou'

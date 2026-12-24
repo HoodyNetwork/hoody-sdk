@@ -4,6 +4,7 @@
 // Delivery to storage is write-back: a write answered OK is on the computer, not yet in the
 // storage. The mount's delivery fields and the pending uploads say where it stands; anything not seen in full is
 // unknown, and a pending upload gone from the list proves only that it is no longer held on the computer.
+import { safeName, utf8Bytes } from '@core';
 import { providerOf, type ProviderId } from './providers';
 
 export interface Backend { id: string; type: string; user: string; mountPaths: string[] }
@@ -154,6 +155,16 @@ export function heldFilesOf(raw: unknown): HeldFiles {
   const cursor = text(d.next_cursor);
   const cursorOk = d.next_cursor === undefined || d.next_cursor === null || cursor !== '';
   return { listed: true, complete: files.length === d.files.length && cursorOk, files, more: cursor !== '', cursor };
+}
+/** The longest file name a disk takes, in bytes. */
+const NAME_BYTES = 255;
+/** The hoody CLI arguments that save one held file where they are run (`hoody files uploads download`). The file is named
+ *  by its path bytes, which no shell reads; it is saved under the name core's save() would give it (no quote, slash or
+ *  control character, no leading dot), so inside the quotes it is only ever a name. */
+export function heldFileArgs(computer: string, item: string, f: Pick<HeldFile, 'key' | 'name'>): string {
+  const name = Array.from(safeName(f.name.split('/').pop()));
+  while (utf8Bytes(name.join('')) > NAME_BYTES) name.pop();
+  return `files uploads download ${item} --computer ${computer} --path-b64=${f.key} --out-file './${name.join('')}'`;
 }
 
 /** An address that carries a password or token in it (user:password@, or a query such as ?token=): refused, since

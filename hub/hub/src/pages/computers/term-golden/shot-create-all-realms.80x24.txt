@@ -8,8 +8,8 @@
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Name                            │ plucky-ruby-cobra   [Suggest another name] ▀
- Leave this blank to use the
+ Name                            │ plucky-ruby-cobra   [Suggest another name] █
+ Leave this blank to use the                                                  ▀
  suggested name.
 
  Colour                          (•) ██ Coral  ( ) ██ Turquoise
@@ -18,7 +18,7 @@
                                  Hex code
                                  │ #FF6B6B                      ████
 
- Where it runs                       SG Singapore · 16 dedicated cores · 64 G…
- Your computers on this server   (•)
+ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64…
+ Your computers on this server        Swift Otter · 3 computers
  ──────────────────────────────────────────────────────────────────────────────
                                                         [Cancel]  Get computer

@@ -4,6 +4,7 @@
 // by-key recovery, the attachment lease and, for a Strict chat, the approver lease. A read-only
 // source has no such method at all, so no surface can send around the prerequisites.
 // Engine-free: ask/ implements it; nothing here imports ask/, a page or the shell.
+import type { ApproverPhase } from './approver-types';
 import type { Capability, Action, CapFacts } from './capability';
 import type { DecidedView, GateView, GateChoice } from './GateCard';
 import type { RateLimitReading } from './rateLimit';
@@ -66,7 +67,8 @@ export type TakeBack = { k: 'text'; text: string; files: number } | { k: 'refuse
 export interface StepPicture { path: string; name: string; size?: number }
 export interface StepView {
   id: string;
-  state: 'running' | 'ok' | 'failed' | 'unknown';
+  /** `denied`: a person refused it at its approval, so it never ran; never drawn as a failure. */
+  state: 'running' | 'ok' | 'failed' | 'unknown' | 'denied';
   verb: string;
   /** What the step worked on, on one line, already cleaned: the agent's own summary of the call (a command as `$ …`, a path, a
    *  pattern), not the call itself. */
@@ -106,7 +108,7 @@ export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pend
       followUp?: true }
   // `label` names the trail in one line (while it runs: the running step's input). `count`: how many steps and, once known, how
   // long ("3 steps · 7 s"), whatever runs; a view that previews the step itself beside the trail's name reads this one.
-  | { k: 'steps'; key: string; label: string; count?: string; state: 'running' | 'ok' | 'failed' | 'unknown'; rows: readonly StepView[] }
+  | { k: 'steps'; key: string; label: string; count?: string; state: StepView['state']; rows: readonly StepView[] }
   // The agent's summary of the conversation before this point (it compacted its context): a note, folded, opened to the summary
   // drawn as a reply's markdown; never a message of the person's (no "You", no row actions).
   | { k: 'summary'; key: string; text: string }
@@ -138,7 +140,22 @@ export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pend
   // `stop`: the line says a Stop's answer never came (it may have gone through): a composer adds no Stop note beside it
   // (useConvComposer stopShown), so the chat says it once.
   // `link`: the Hub page where the next step is taken (a failure no Retry helps: the models page), drawn as a button beside it.
-  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; heading?: boolean; recheck?: true; stop?: true; retryRefused?: true; credit?: CreditLinks; link?: { label: string; href: string } });
+  // `end`: the line says how a turn that did not complete ended, with the agent's own code ('' for none). Read, never drawn.
+  // `limit`: the model was busy or its plan's limit is reached; the host's way on (SessionView limitOffer) is drawn under
+  // the last one while nothing was sent after it (`limitKeyOf`).
+  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; end?: { state: 'failed' | 'cancelled' | 'interrupted'; code: string }; heading?: boolean; recheck?: true; stop?: true; retryRefused?: true; limit?: true; credit?: CreditLinks; link?: { label: string; href: string };
+      /** How a workflow run went: a failed one is the run's failure, never this turn's (no Retry of the message goes with it). */
+      run?: true });
+
+/** The key of the line that says the newest turn met its model's limit, or null: a message after it makes it old news. */
+export function limitKeyOf(blocks: readonly ConvBlock[]): string | null {
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i] as ConvBlock;
+    if (b.k === 'user') return null;
+    if (b.k === 'line' && b.limit) return b.key;
+  }
+  return null;
+}
 
 export interface GateEntry {
   key: string;
@@ -174,6 +191,26 @@ export interface ConvMeta {
   agentHref?: string;
   model?: string;
   status: 'loading' | 'idle' | 'running' | 'needs' | 'paused' | 'closed' | 'unreachable';
+  /** The computer's own state as the host's computer list says it (core computerState), for the header's computer chip: the
+   *  computer, never the conversation (that is `status`). Absent while the host does not know it: no state is drawn. */
+  computerState?: 'running' | 'stopped' | 'starting' | 'attention';
+}
+
+/** The header's "Can't reach" says nothing the computer chip does not already: the chip names the computer stopped, starting or
+ *  needing attention (the host draws why, and what to do, below the header). Web and terminal headers alike leave it out then. */
+export function reachSaidByChip(m: ConvMeta): boolean {
+  return m.status === 'unreachable' && m.computerState !== undefined && m.computerState !== 'running';
+}
+
+/** The host's word on the computer a chat runs on when that computer cannot serve the chat now: `stopped` (stopped or paused),
+ *  `starting`, `provisioning` (being set up), `failed` (the computer failed), `unreachable` (its agent does not answer).
+ *  `starting` on a stopped one: a Start this page asked for is on its way. A host that draws its own recovery for these says so
+ *  once, and the source's own reach line can be left out then. */
+export interface ConvComputer {
+  k: 'stopped' | 'starting' | 'provisioning' | 'failed' | 'unreachable';
+  starting?: true;
+  /** A stopped computer whose last Start was refused (never while a start runs). */
+  refused?: true;
 }
 /** One file the chat's edit tools changed, from the tools' own inputs: `diff` is an edit's replaced and new text (each
  *  possibly cut, `cut`), `meta` the host's one-line size, `unsure` a call whose outcome is not known (it may have run),
@@ -209,6 +246,9 @@ export interface ConvSnapshot {
   /** What a running turn waits on while no step runs and no reply streams, when the host knows: `compacting` (the agent is making
    *  the conversation shorter) or `thinking` (the model is working on the next step). Absent: the working row keeps its generic line. */
   work?: 'compacting' | 'thinking';
+  /** What runs in the turn, in the host's own words ("Running nightly-check, step 2 of 3"): the working row says it for as long as it is
+   *  given, instead of a tool's step, a reply being written or `thinking`. */
+  workOn?: string;
   title: string | null;
   blocks: readonly ConvBlock[];
   gates: readonly GateEntry[];
@@ -224,6 +264,8 @@ export interface ConvSnapshot {
   reviewsRev?: number;
   /** Where it runs; absent while unknown. */
   meta?: ConvMeta;
+  /** The computer cannot serve the chat now, and why (ConvComputer); absent while it can, or while the host cannot tell. */
+  computer?: ConvComputer;
   /** The running turn's id as the agent named it; absent while no turn runs or before the agent named it. The same turn keeps
    *  it across follow-ups, transcript rebuilds and reopened sources, so it is the one turn identity an attempt may bind to
    *  (a transcript row's key is not). */
@@ -259,7 +301,8 @@ export interface ConversationSource {
   snapshot(): ConvSnapshot;
   subscribe(fn: () => void): () => void;
   watch(w: Watch, rank?: WatchRank): void;
-  can(a: Action): Capability;
+  /** `g`: the card a decision or an answer is for; without it, the first card that waits. */
+  can(a: Action, g?: GateRef): Capability;
 }
 
 /** Why a fork came to what it did (ActiveSource.fork / checkFork): the host chooses tone and actions from this alone, never from the words. */
@@ -288,6 +331,8 @@ export interface ForkRowView {
   /** The parent chat and the 0-based turn it copies through (null: the whole chat). Null parent: its stored origin could not be read. */
   readonly parent: string | null;
   readonly turn: number | null;
+  /** The whole chat continued on a Hoody model (`continueOnHoody`), not a plain fork of it. */
+  readonly hoody?: true;
   readonly bad: boolean;
   readonly hidden: boolean;
   /** A press on this page is making it now. */
@@ -318,11 +363,22 @@ export interface ActiveSource extends ConversationSource {
   stop(scope: 'turn' | 'chat'): Promise<SendOutcome>;
   decide(g: GateRef, d: Decision): Promise<SendOutcome>;
   answer(g: GateRef, a: Answer): Promise<SendOutcome>;
+  /** Who holds a Strict chat's approvals, as this page knows it (`subscribe` tells when it moves), and asking for them: the answer
+   *  says whether this page holds them now. The agent hands them over only once the other holder let go or its time ran out. Absent
+   *  on a source whose host has none. */
+  approvals?: { phase(): ApproverPhase; take(): Promise<boolean> };
   /** A read (by key, or the row's read), then a by-key retire after a miss; never sends again. */
   check(p: PendingRef): Promise<SendOutcome>;
   /** Reads the conversation again for a turn whose outcome is not known (a line with `recheck`); never sends. Absent on a
    *  source whose host cannot. */
   recheckOutcome?(): void;
+  /** Starts the chat's stopped computer (snapshot `computer.k === 'stopped'`), once: a press while one is on its way does nothing,
+   *  a lost answer is read back from the computer's state (never sent again), and the chat opens by itself once its agent
+   *  answers. Absent on a source whose host cannot. */
+  startComputer?(): void;
+  /** Reads the computer and its agent again from the start (a computer that failed, or an agent that did not answer); never
+   *  sends. Absent on a source whose host cannot. */
+  reopen?(): void;
   /** Stops the review a person asked for that task `taskId` records (a review block with `requested`): sent once, checked against
    *  can('stopReview') at the press. `done` says only that the agent took the request; the review's report says how it ended.
    *  `unknown`: the answer was lost, and only `checkReview` reads it back. Absent on a source whose host cannot. */
@@ -365,6 +421,9 @@ export interface ActiveSource extends ConversationSource {
    *  boundary the page read for it, which is re-read at press, and which the source supplies from what it shows when left out) or,
    *  without `o`, the whole chat. Absent on a source that cannot fork. */
   fork?(o?: { turn: number; pin?: number }): Promise<ForkOutcome>;
+  /** Forks the whole chat onto a Hoody model: a new chat with this conversation, this one stays as it is. For a chat on Claude Code or
+   *  Antigravity. An outcome and a pending row like `fork`'s, a target of its own (`ForkRowView.hoody`). Absent on a source that cannot. */
+  continueOnHoody?(): Promise<ForkOutcome>;
   /** Checks a fork that is pending under create key `k1` (what `unknown` carried, or a row): what the computer holds under the key, and
    *  when nothing does and nobody can be making it, a retire that proves it was never made. Never sends it. Absent with `fork`. */
   checkFork?(k1: string): Promise<ForkOutcome>;

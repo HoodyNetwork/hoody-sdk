@@ -16,7 +16,7 @@ On atlas ▾             │        :5173 · Web address                        
  Logs                  │
 ▌Tunnels               │  ▾ Device at 192.0.2.x · 2 ● Connected
  Notes                 │        :5432 · Inside this computer                                                          ⋯
- AI                    │        127.0.0.2:5432
+ AI    Waiting for you │        127.0.0.2:5432
  VMs                   │        :6379 · Inside this computer                                                          ⋯
                        │        127.0.0.1:6379
                        │

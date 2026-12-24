@@ -54,7 +54,7 @@ test('mono, 80x24: the top bar\'s ≡ marks its focus without colour', async () 
   setColourTier('mono');
   s = await renderPage({ page: 'vault', cols: 80, rows: 24 });
   await s.settle();
-  // The ≡ trigger is named by what it opens, "Pages" (KD-M15), not by its glyph.
+  // The ≡ trigger is named by what it opens, "Pages", not by its glyph.
   expect(await marked(s, PAGES), s.frame).toEqual([BOLD | UNDERLINE, BOLD | UNDERLINE]);
   expect(s.failures).toEqual([]);
 }, 240_000);

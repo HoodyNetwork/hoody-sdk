@@ -1,0 +1,144 @@
+/* The place question is a FormSection; here is its list, one row per place, as wide as the panel. Every row is a whole
+   press target (at least 44 px); the city and its country share a line, and a country with no room there goes under
+   the city. */
+.rows {
+  display: grid;
+  min-inline-size: 0;
+  border: var(--bw) solid var(--hx-btn-line);
+  border-radius: var(--r-2);
+  background: var(--hx-raised);
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: max(var(--ctl-h), var(--touch-min));
+  padding-block: var(--sp-3);
+  padding-inline: var(--sp-4) var(--sp-3);
+  color: var(--hx-ink);
+}
+
+.row + .row {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The first and the last row follow the frame's corner inside its line, so a fill, the chosen place's ink line, its bar
+   and the focus ring never stand out of the round frame (no clip: it would cut the ring). */
+.row:first-child {
+  border-start-start-radius: max(0px, var(--r-2) - var(--bw));
+  border-start-end-radius: max(0px, var(--r-2) - var(--bw));
+}
+
+.row:last-child {
+  border-end-start-radius: max(0px, var(--r-2) - var(--bw));
+  border-end-end-radius: max(0px, var(--r-2) - var(--bw));
+}
+
+label.row {
+  cursor: pointer;
+}
+
+label.row:hover:not([data-selected], [data-off]) {
+  background: var(--hx-fill);
+}
+
+/* The chosen place: a double ink line, the selected fill, the blue bar and the filled dot. */
+.row[data-selected] {
+  background: var(--hx-selected);
+  box-shadow: inset 0 0 0 calc(var(--bw) * 2) var(--hx-ink);
+}
+
+.row[data-selected]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-inline-start: var(--sp-1) solid var(--hx-selected-bar);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.row:has(> input:focus-visible) {
+  z-index: var(--z-raised);
+  box-shadow: var(--focus-ring);
+}
+
+.row[data-off] {
+  cursor: not-allowed;
+}
+
+/* Full: still easy to read (the word says why it can't be chosen), only quieter. */
+.row[data-full] {
+  background: var(--hx-fill);
+}
+
+.row[data-full] .name {
+  color: var(--hx-muted);
+  font-weight: var(--fw-medium);
+}
+
+.row > input {
+  grid-row: 1;
+  grid-column: 3;
+  inline-size: var(--toggle-box);
+  block-size: var(--toggle-box);
+  margin: 0;
+  accent-color: var(--hx-ink);
+  cursor: inherit;
+}
+
+/* A full place shows its word where the dot would be. The radio stays for a screen reader. */
+.row[data-full] > input {
+  opacity: 0;
+}
+
+.full {
+  grid-row: 1;
+  grid-column: 3;
+  padding-inline: var(--sp-1);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  white-space: nowrap;
+}
+
+.flag {
+  display: grid;
+  place-items: center;
+  inline-size: var(--sp-6);
+  font: var(--t-stat);
+}
+
+.text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sp-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What a press on a full place answers: its own line under the name, no room taken while it is empty. */
+.why {
+  flex-basis: 100%;
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+/* Automatic: where that is now has its own line under the name. */
+.auto {
+  display: grid;
+}
+
+.name {
+  font: var(--t-group);
+}
+
+.country,
+.line {
+  color: var(--hx-muted);
+  font: var(--t-body);
+}

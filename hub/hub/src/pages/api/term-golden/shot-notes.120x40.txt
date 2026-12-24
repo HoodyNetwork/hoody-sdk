@@ -4,19 +4,19 @@
  Files                 │  Upload an avatar image
  Bots                  │
  Email               3 │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
- Domains               │  Operation ID                                                       notes_uploadAvatar  ⧉ copy
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  Service                                                                                 Notes
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Docs                                                https://docs.hoody.com/api/notes/files/ ⇗
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  Operation ID    notes_uploadAvatar  [copy]
+ Board                 │  Service         Notes
+ Demo                  │  Docs            https://docs.hoody.com/api/notes/files/ ⇗
+ Vault                 │  Authorisation   Notes takes its own identity header, never your account token.
+                       │  How to call it  No example for this request's shape: see the docs.
+On atlas ▾             │
  Programs              │
- Schedules             │  Authorisation                  Notes takes its own identity header, never your account token.
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  How to call it                             No example for this request's shape: see the docs.
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

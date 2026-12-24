@@ -4,37 +4,37 @@
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │
- Board                 │  · Complete the check for your free server
- Demo                  │    We're adding free servers. Complete a short check to get in line for
- Vault                 │    one.
-                       │
-On this computer       │    [↻ Check again]
- Programs              │
- Schedules             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Scripts               │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.         │
- Logs                  │  │ Open the free-server check on the web:                                                    │
- Tunnels               │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1                          │
- Notes                 │  │ [c Copy link] [r QR code]                                                                 │
- AI                    │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- VMs                   │
-                       │
-                       │  Questions
-                       │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-                       │  ▸ What does First project mean?
-                       │  ▸ How do People and Access rules work together?
-Account                │  ▸ What can I do in a project shared with me?
- Plans & Billing       │  ▸ Why is a project marked “Not in this realm”?
- Referrals             │  ▸ Who can open my computer's programs?
- Keys and tokens       │  ▸ How does the firewall work, and what does No internet block?
- API                   │  ▸ How do I use a computer as a proxy, and what is an exit?
- Notifications      26 │  ▸ How do I use my own domain for a web address?
- Account               │  ▸ How do I get a shell on my computer?
-                       │  ▸ What is the difference between a snapshot and a zip backup?
+ Domains               │  ── Complete the check for your free server ─────────────────────────────────────────────────█
+ Board                 │  We're adding free servers. Complete a short check to get in line for one.                   █
+ Demo                  │                                                                                              █
+ Vault                 │  [↻ Check again]                                                                             █
+                       │                                                                                              █
+On this computer       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Programs              │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.        │█
+ Schedules             │  │ Open the free-server check on the web:                                                   │█
+ Scripts               │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1                         │█
+ Logs                  │  │ [c Copy link] [r QR code]                                                                │█
+ Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Notes                 │                                                                                              █
+ AI                    │  Prefer a paid server?                                                                       █
+ VMs                   │                                                                                              █
+                       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+                       │                                                                                              █
+                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+                       │  │ Shared plan                        · Plus │  │ Bare metal             · Instant delivery │█
+                       │  │ Your own Computers+Bots on a shared       │  │ A whole machine for you alone.            │█
+                       │  │ machine.                                  │  │ From $29.90 / month                       │█
+Account                │  │ From $10 / month                          │  │ For 30 days, paid from your wallet        │█
+ Plans & Billing       │  │ Paid monthly from your wallet             │  │ [Rent a whole machine]                    │█
+ Referrals             │  │ [Get a shared plan]                       │  │ Cores                                   4 │█
+ Keys and tokens       │  │ vCPU cores                              3 │  │ Memory                              32 GB │█
+ API                   │  │ Memory                               6 GB │  │ Disk                        2x 480 GB SSD │▀
+ Notifications      26 │  │ Disk                                75 GB │  │ Location                   CA Beauharnois │
+ Account               │  │ Computers                        Up to 12 │  │                                           │
+                       │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
  + Rent servers        │
  Guide                 │
  Support             2 │
-                       │
-hub.example.test       │
+                       │  Questions
+hub.example.test       │  ▸ What does a new computer come with?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Domains › ada.dev
  ada.dev  ● Active
  Auto-renews Nov 25, 2026
   Overview   DNS   Point at a computer   Orders   Transfer
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- Website                                                                      █
- www.ada.dev points to atlas.                                                 █
- Change destination                                                           █
+ Website      www.ada.dev points to atlas. · Change destination ›             █
+ DNS records  Published · Manage DNS ›                                        █
+ Email        Get email at this domain. · Set up email ›                      █
+ Bots         Connect a Bot’s web app. · Open Bots ›                          █
                                                                               █
- DNS records                                                                  █
- Published                                                                    █
- Manage DNS
+ ── Renewal · Nameservers ────────────────────────────────────────────────────█
+                                                                              █
+ Renewal                                                     [↻ Renew now] [⋯]█
+ Auto-renew     On · renews Nov 25, 2026                                      █
+ Renews early   35 days before it expires                                     █
+ Renewal price  $16.99 a year                                                 █
+ Your wallet    Covers the next renewal
 
- @ Email
- Get email at this domain.
- Set up email
+ Nameservers                                              [Change nameservers]
+ Managed by  Hoody DNS
 
- Bots
- Connect a Bot’s web app.
- Open Bots
- ── Renewal · Nameservers ────────────────────────────────────────────────────
-
+ ── Owner · Registration ─────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

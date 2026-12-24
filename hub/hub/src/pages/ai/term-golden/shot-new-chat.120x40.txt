@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ▌Chats   Agents   Automations   Knowledge   Settings
  Computers             │
  Files                 │
@@ -12,15 +12,15 @@
 On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Programs              │  │ Ask anything, or describe a task…                                                         │
  Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Scripts               │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                  [Send ↵]
- Logs                  │  Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+ Scripts               │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]            [Send ↵]
+ Logs                  │  Enter send · Alt+Enter or Ctrl+J new line · / commands · PgUp scroll
  Tunnels               │
  Notes                 │  ┌────────────────────────────┐ ┌─────────────────────────────┐ ┌────────────────────────────┐
-▌AI                    │  │                            │ │                             │ │                            │
+▌AI    Waiting for you │  │                            │ │                             │ │                            │
  VMs                   │  │   ✓                        │ │   ✦                     →   │ │   →                        │
                        │  │   Work on this computer    │ │   Just chat                 │ │   Work in a folder         │
-                       │  │   Start with the General   │ │   Start a chat with the     │ │   Pick a project folder:   │
-                       │  │   agent on atlas.          │ │   Just chat agent.          │ │   its chats, edits and     │
+                       │  │   Give the agent a task    │ │   Ask questions and get     │ │   Pick a project folder:   │
+                       │  │   on atlas.                │ │   answers.                  │ │   its chats, edits and     │
                        │  │                            │ │                             │ │   repository in one        │
                        │  │                            │ │                             │ │   place.                   │
                        │  │                            │ │                             │ │                            │
@@ -29,7 +29,7 @@ Account                │  └────────────────�
  Referrals             │  │                                                                                           │
  Keys and tokens       │  │   Do it every day                                                                         │
  API                   │  │   Ask your agent on atlas: "Schedule every morning at 8, check my backups and tell me     │
- Notifications      26 │  │   if one failed". Or keep a TODO.                                                         │
+ Notifications      26 │  │   if one failed".                                                                         │
  Account               │  │   Ask the agent New TODO                                                                  │
                        │  │                                                                                           │
  + Rent servers        │  └───────────────────────────────────────────────────────────────────────────────────────────┘

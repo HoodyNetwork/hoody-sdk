@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ still-river-falcon-42.link.example                                                   [× Close]
+ Computers             │ This page shows it as soon as it's ready.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ https://still-river-falcon-42.link.example/  [copy]
+▌Domains               │
+ Board                 │ ● Getting ready
+ Demo                  │
+ Vault                 │ Computer
+                       │ │ ● atlas ▾
+On atlas ▾             │
+ Programs              │ What it opens
+ Schedules             │ │ Another app, by port ▾
+ Scripts               │
+ Logs                  │ Port the app listens on
+ Tunnels               │ │ 8001
+ Notes                 │
+ AI    Waiting for you │ [ ] The app serves HTTPS itself
+ VMs                   │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ This address
+                       │
+                       │ [Turn off] [Take off this computer] [Delete]
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ No changes yet.                                                                [Close]   Save
+ Page shortcuts paused

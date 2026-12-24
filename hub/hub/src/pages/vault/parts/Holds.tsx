@@ -1,7 +1,7 @@
 // The vault's held changes: one status row (in detail) or banner (at page level) per change that may have gone
 // through, in every partition. A held PUT has Check again (a fresh read of its own partition, by its write id);
 // a held DELETE or Clear has only the warned Stop tracking (a read cannot prove them).
-import { ConfirmDialog, OutcomeBanner, Row, RowNote, Stack, StatusPill, TextButton, useStrings } from '@kit';
+import { Button, ConfirmDialog, OutcomeBanner, Row, RowNote, Stack, StatusPill, useStrings } from '@kit';
 import { useState } from 'react';
 import { checkHold, dismissHold, type CheckResult, type VaultHold } from '../data';
 import strings from '../strings.en.json';
@@ -69,13 +69,11 @@ function HoldItem({ hold, nameOf, compact }: { hold: VaultHold; nameOf: (partiti
           <Row gap={2} wrap align="center">
             <StatusPill tone="warn">{title}</StatusPill>
             {hold.own && id.op === 'put' && (
-              <TextButton onPress={() => void check()} isDisabled={checking}>
+              <Button variant="ghost" size="sm" onPress={() => void check()} isDisabled={checking}>
                 {checking ? t('hold.checking') : t('hold.checkAgain')}
-              </TextButton>
+              </Button>
             )}
-            {hold.own && (
-              <TextButton onPress={() => setAsking(true)}>{t('hold.stopTracking')}</TextButton>
-            )}
+            {hold.own && <Button variant="ghost" size="sm" onPress={() => setAsking(true)}>{t('hold.stopTracking')}</Button>}
           </Row>
           {/* What the held change means stays on screen (never behind a tip): its body, or that another tab holds it. */}
           <RowNote>{hold.own ? (extra ? `${base} ${extra}` : base) : t('hold.elsewhere')}</RowNote>

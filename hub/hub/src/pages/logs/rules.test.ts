@@ -734,6 +734,18 @@ describe('Changes and account export drains: paged, at most 8 pages', () => {
     expect(lost.res).toMatchObject({ partial: true, stop: 'cancelled' });
     expect(lost.sends.length).toBe(1);
   });
+
+  test('account: an answer that looked at only the newest entries makes a drain read to its end partial; false or no field (an older API) says nothing', async () => {
+    const answer = (metadata?: unknown) => () => ({ data: ev(3), ...(metadata ? { metadata } : {}) });
+    // The number is total_cap, never total (a filter's matches only); an answer without it: 100,000.
+    expect((await run('account', answer({ total: 3, total_capped: true, total_cap: 50_000 }))).res).toEqual({ rows: 3, partial: true, stop: 'done', newestOnly: 50_000 });
+    expect((await run('account', answer({ total: 3, total_capped: true }))).res).toEqual({ rows: 3, partial: true, stop: 'done', newestOnly: 100_000 });
+    // Said by the first of two pages only: it stays.
+    const two = await run('account', (q) => (String(q.page) === '1' ? { data: ev(100), metadata: { total: 103, total_capped: true, total_cap: 50_000 } } : { data: ev(3, 100), metadata: { total: 103, total_capped: false } }));
+    expect(two.res).toEqual({ rows: 103, partial: true, stop: 'done', newestOnly: 50_000 });
+    expect((await run('account', answer({ total: 3, total_capped: false }))).res).toEqual({ rows: 3, partial: false, stop: 'done' });
+    expect((await run('account', answer())).res).toEqual({ rows: 3, partial: false, stop: 'done' });
+  });
 });
 
 // ── smart features ─────────────────────────────────────────────────────

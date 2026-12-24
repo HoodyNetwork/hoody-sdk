@@ -1,4 +1,4 @@
-// welcome.test.tsx: the panel is named "Agent" (the agent program's own app is "the Agent app",
+// welcome.test.tsx: the panel is named "Agent" (the agent program is "the agent" and has no app of its own,
 // so the two never read alike), and its first-use view carries one warm note with Ways to connect, dismissible,
 // remembered per browser (localStorage in try/catch; a refusing browser hides it for this page only).
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { useStrings } from '@kit';
+import modes from '@kit/agent/ApprovalMode.strings.en.json';
 import { ShellDataProvider, type ShellData } from '../shell/context';
 import { PagesProvider } from '../shell/pageLinks';
 import { FirstUse } from './AskPanel';
@@ -43,12 +44,14 @@ describe('the panel is called Agent', () => {
     expect(S['ask.firstTitle']).toBe('Your agent on {{computer}}');
   });
   it('no shown string names the panel "Ask" (verbs in prompts the person sends are not names)', () => {
-    const named = Object.entries(S).filter(([k, v]) => /\bAsk\b/.test(v) && !/^ask\.s\.[A-Za-z]+\.p$/.test(k) && k !== 'ask.tool.ask');
+    // The approval modes are named as the Approvals menu writes them ("Ask every time"): a mode's name, never the panel's.
+    const modeless = (v: string) => [modes['am.state.always'], modes['am.opt.default']].reduce((s, name) => s.replaceAll(name, ''), v);
+    const named = Object.entries(S).filter(([k, v]) => /\bAsk\b/.test(modeless(v)) &&!/^ask\.s\.[A-Za-z]+\.p$/.test(k) && k !== 'ask.tool.ask');
     expect(named).toEqual([]);
   });
-  it('the agent program is always "the Agent app", so it never reads as this panel', () => {
-    const bare = Object.entries(S).filter(([, v]) => /\bthe Agent\b(?! app)/.test(v));
-    expect(bare).toEqual([]);
+  it('no string says "the Agent" or "the Agent app": the program has no app, and it never reads as this panel', () => {
+    const named = Object.entries(S).filter(([, v]) => /\bthe Agent\b/.test(v));
+    expect(named).toEqual([]);
   });
 });
 

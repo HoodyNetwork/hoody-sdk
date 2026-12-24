@@ -52,14 +52,13 @@ describe('Keep email for: a shorter time asks first', () => {
   });
 
   it('what counts as shorter: any number below what is kept now (No limit, the plan default, or a number)', () => {
-    expect(retentionShortens('none', 365, null)).toBe(true);
-    expect(retentionShortens(90, 30, null)).toBe(true);
-    expect(retentionShortens(90, 90, null)).toBe(false);
-    expect(retentionShortens(30, 90, null)).toBe(false);
-    // On the plan's default: the plan's own days, or no limit when the plan sets none.
-    expect(retentionShortens(null, 30, null)).toBe(true);
-    expect(retentionShortens(null, 365, 365)).toBe(false);
-    expect(retentionShortens(null, 180, 365)).toBe(true);
+    expect(retentionShortens('none', 365)).toBe(true);
+    expect(retentionShortens(90, 30)).toBe(true);
+    expect(retentionShortens(90, 90)).toBe(false);
+    expect(retentionShortens(30, 90)).toBe(false);
+    // On the plan's default, any number: the plan can keep email longer by now than the page has read.
+    expect(retentionShortens(null, 30)).toBe(true);
+    expect(retentionShortens(null, 365)).toBe(true);
   });
 });
 

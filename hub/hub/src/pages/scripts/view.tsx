@@ -1,12 +1,12 @@
 // The scripts page: a list/detail layout. The list is a DataTable of every script on every ready computer; the
 // selection (computer handle ~ path) and the tab live in the URL, so Back and deep links work. New script is a
 // wizard of steps, one URL per draft (new/Flow.tsx).
-import { AgentHint, ComputerRequired, ComputerReads, EmptyState, ErrorState, ListDetailPage, useGo, usePageShortcuts, useSearchParam, useStrings, useSubPath, type PageHeaderProps } from '@kit';
+import { AgentHint, ComputerRequired, ComputerReads, EmptyState, ErrorState, LinkedComputerPage, ListDetailPage, useGo, useLinkedComputer, usePageShortcuts, useSearchParam, useStrings, useSubPath, type PageHeaderProps } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { EXEC_DEFAULT, useAgentScopeFacts } from '@core';
 import { ExecFolderProvider, useExclusive, useExec, useHeldDeletes, useHeldWrites, useOverview, useScriptsTarget } from './data';
 import { Building, openBuild, openChange, useBuildSource, useBuilds } from './parts/Building';
-import { execOf, itemId, newKeyEnabled } from './logic';
+import { execOf, itemId, lifecycleOf, newKeyEnabled } from './logic';
 import { useRunScript } from './parts/runScript';
 import { DeletedDrawer } from './parts/DeletedDrawer';
 import { pageFaq } from './faq';
@@ -21,7 +21,12 @@ import s from './parts/parts.module.css';
 import strings from './strings.en.json';
 
 export default function ScriptsPage() {
+  const t = useStrings(strings);
   const { exec } = useExec();
+  // A link that names its computer shows that computer's scripts, or says why not: the script's own key fits any computer of its handle.
+  // The list's own Computer filter (parts/List.tsx) keeps its pick in the same parameter, as the handle.
+  const link = useLinkedComputer({ handleFilters: true });
+  if (link) return <LinkedComputerPage link={link} header={{ title: t('title') }} />;
   // Every part reads the folder the page shows from here (the per-script reads, New script).
   return (
     <ExecFolderProvider value={exec}>
@@ -124,10 +129,14 @@ function ScriptsPageIn() {
   const noneReady = !overview.isPending && !overview.error && !computers.some((c) => c.state === 'on' && !c.err);
   const silent = noneReady ? computers.filter((c) => c.state === 'on' && c.err) : [];
   if (noneReady && !silent.length) {
+    const down = computers.find((c) => c.state !== 'on');
     return (
       <div className={s.page}>
         <ComputerRequired
-          state={computers.some((c) => c.state !== 'on') ? 'stopped' : 'none'}
+          state={down ? 'stopped' : 'none'}
+          lifecycle={down && lifecycleOf(down)}
+          name={down?.name}
+          {...(down ? { computerId: down.id } : {})}
           header={{ title: t('title'), subtitle: t('subtitle') }}
           top={heldBanner ? <>{heldBanner}{building()}</> : building()}
         />

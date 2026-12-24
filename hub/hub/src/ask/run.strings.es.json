@@ -1,0 +1,18 @@
+{
+  "run.on": "El flujo de trabajo {{name}} está en ejecución",
+  "run.step": "Flujo de trabajo {{name}} · {{step}}",
+  "run.stepOf": "Flujo de trabajo {{name}} · paso {{n}} de {{total}}: {{step}}",
+  "run.completed": "El flujo de trabajo {{name}} ha finalizado",
+  "run.completedIn": "El flujo de trabajo {{name}} ha finalizado en {{time}}",
+  "run.failed": "El flujo de trabajo {{name}} falló",
+  "run.failedAfter": "El flujo de trabajo {{name}} falló después de {{time}}",
+  "run.cancelled": "El flujo de trabajo {{name}} se detuvo",
+  "run.cancelledAfter": "El flujo de trabajo {{name}} se detuvo después de {{time}}",
+  "run.ended": "El flujo de trabajo {{name}} ya no está en ejecución",
+  "run.now": "Ejecutando {{name}}",
+  "run.nowOf": "Ejecutando {{name}}, paso {{n}} de {{total}}",
+  "run.open": "Abrir la ejecución",
+  "run.output": "Salida",
+  "flow.saved": "El flujo de trabajo {{name}} está guardado",
+  "flow.open": "Abrir el flujo de trabajo"
+}

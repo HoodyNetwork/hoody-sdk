@@ -103,7 +103,7 @@ describe('New Bot: Anthropic in the model chooser on a computer with Claude Code
     expect(within(d).getByRole('radio', { name: new RegExp(`^${S['ps.how.key']}`) })).toBeChecked();
     expect(within(d).getByLabelText(/Anthropic API key/)).toBeInTheDocument();
     // What a Bot can do with the account is said on its card: it runs through Claude Code on the Bot's computer, signed out there.
-    expect(account).toHaveAccessibleName(`${mcStrings['mc.account.claude']} ${mcStrings['mc.via.claude'].replace('{{computer}}', 'cinder')}\n${mcStrings['mc.account.signedOut']}`);
+    await waitFor(() => expect(account).toHaveAccessibleName(`${mcStrings['mc.account.claude']} ${mcStrings['mc.account.sign.claude']}\n${mcStrings['mc.via.claude']}`), SLOW);
     await userEvent.click(account);
     // A way to the AI page exists: a button, not words naming the place.
     expect(within(d).queryByText(S['plan.where']!)).toBeNull();

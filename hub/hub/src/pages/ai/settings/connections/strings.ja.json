@@ -4,7 +4,7 @@
   "place": "アカウントの対象範囲",
   "place.realm": "このレルム",
   "place.global": "グローバル",
-  "place.globalOff": "共有アクセスは「グローバル」には適用されません。",
+  "place.globalOff": "このセッションからは「グローバル」にアクセスできません。",
   "place.globalOk": "「グローバル」はレルム外のフォルダーが対象です。",
   "place.globalNote": "レルム外のフォルダーで使うアカウントです。",
   "place.inRealm": "このレルム",

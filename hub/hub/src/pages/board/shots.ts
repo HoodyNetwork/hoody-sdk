@@ -85,7 +85,7 @@ export default [
   { name: 'browser-form', click: 'Add a program', act: [...pick('atlas', 'Browser'), { click: 'role=row[name=/^New browser with options/]' }, { waitFor: 'role=button[name=/^Start browser-/]' }], extra: ['768-dark'] },
   { name: 'browser-form-network', click: 'Add a program', act: [...pick('atlas', 'Browser'), { click: 'role=row[name=/^New browser with options/]' }, { click: 'role=button[name=/^Network/]' }, { waitFor: 'role=textbox[name="Proxy address"]' }] },
   { name: 'browser-devtools', state: 'browserUp', path: '/open/atlas.00a1/browser-1', act: [{ waitFor: 'css=iframe[title="browser-1 on atlas"]' }, { click: 'role=button[name="Tile menu"]' }, { click: 'role=menuitem[name="DevTools…"]' }, { waitFor: 'role=button[name="Open DevTools"]' }], extra: ['768-dark'] },
-  { name: 'menu-keep', act: [{ click: 'css=button[aria-haspopup]:has-text("Boards"), button[aria-haspopup]:has-text("Main") >> nth=0' }, { waitFor: 'role=menuitemcheckbox[name="Keep frames loaded on other pages"]' }] },
+  { name: 'menu-keep', act: [{ click: 'css=button[aria-haspopup]:has-text("Boards"), button[aria-haspopup]:has-text("Main") >> nth=0' }, { waitFor: 'role=menuitemcheckbox[name="Keep tiles loaded on other pages"]' }] },
   // Boards ▾ open (every Board, New Board, the open Board's rows; a tray on a phone).
   { name: 'boards-menu', act: [{ click: 'css=button[aria-haspopup]:has-text("Boards"), button[aria-haspopup]:has-text("Main") >> nth=0' }, { waitFor: 'role=menuitem[name=/^New Board/]' }] },
   { name: 'program-view-no-match', path: '/open/nowhere.0000/terminal-1', waitForText: "This program link doesn't match a computer here." },

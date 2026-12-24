@@ -62,6 +62,25 @@ export function refreshServerNames(account: string | null): Promise<void> {
   });
 }
 
+// The reads that say how a computer stands: the lists, one computer, and the pages' own copies of them.
+const standingReads = [
+  sourceReads('computers', ['computers', 'accountComputers', 'projectComputerList']),
+  sourceReads('bots', 'computers'),
+  sourceReads('realms', 'computers'),
+  sourceReads('scripts', 'containers'),
+];
+const standingRoute = /^GET (realm|base) \/(computers(\/:id)?|projects\/:pid\/computers)$/;
+
+/** A computer's state changed by itself (it finished starting): the lists that answered before `since` are read again, once.
+ *  Only those on screen send a request; a list that already answered after it is left alone. */
+export function refreshComputerLists(account: string | null, since: number): Promise<void> {
+  if (!account || snapshot().account !== account) return Promise.resolve();
+  return invalidateAfterChange(({ queryKey: k, state }) => {
+    if (k[0] !== 'hub' || k[1] !== account || state.dataUpdatedAt >= since) return false;
+    return k[4] === 'src' ? standingReads.some((matches) => matches(k)) : typeof k[4] === 'string' && standingRoute.test(k[4]);
+  });
+}
+
 export function serverNameChanged(account: string | null) {
   if (!account || snapshot().account !== account) return;
   try {

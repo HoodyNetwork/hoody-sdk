@@ -1,16 +1,16 @@
  Get a computer                                                       [× Close]
  ──────────────────────────────────────────────────────────────────────────────
-   Virtual machine                 [□ off]
-   Gives the computer /dev/kvm,
-   so you can run VMs inside it.
-   Only on servers allowed to run
-   VMs: rented bare-metal
-   servers.
+   /ramdisk is fast storage in memory. A restart of its server
+   empties it.
+
+   Virtual machine                                                    [□ off]
+   Gives the computer /dev/kvm, so you can run VMs inside it. Only
+   on servers allowed to run VMs: rented bare-metal servers.
 
 
    ── Access ─────────────────────────────────────────────────────────────────
 
-   SSH key                         │
+   SSH key                         │                                          ▄
    Paste a public key to connect                                              █
    from your own SSH client.                                                  █
                                    Optional: Hoody Terminal opens in your     █

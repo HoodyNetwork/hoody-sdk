@@ -1,0 +1,47 @@
+// The New key form in the terminal (parts/LinkDrawers.tsx, drawn by the kit's terminal Drawer and RadioGroup): it starts on
+// "Can only chat", and on "Full access" with the reason only where the computer's agent is known to refuse such a key.
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+import '../../../../term/env/router-globals';
+import { CoreQueryProvider, bootFixtureCore } from '@core';
+import '@app/fixtures';
+import { bump } from '@core/ctx';
+import { beginTermSession, type TermSession } from '../../../../term/env/session';
+import { drawTest } from '../../../../term/prim/testing';
+import { Box, FocusRoot } from '../../../../term/prim';
+import { KeyDrawer } from '../LinkDrawers';
+import type { KeyAccessCap } from '../../data';
+import words from './Access.strings.en.json';
+
+let session: TermSession | null = null;
+beforeEach(() => { session = beginTermSession(); bootFixtureCore({}); });
+afterEach(() => { bump('signout'); session?.end(); session = null; });
+
+const idle = {
+  run: async () => ({ outcome: 'done' as const }), outcome: 'idle', data: undefined, code: undefined, details: undefined, idem: undefined, running: false,
+  readBack: async () => false, dismiss: () => undefined, held: () => undefined, dismissShown: async () => true, reset: () => undefined,
+} as never;
+
+/** The form as one line of words: a sentence may wrap anywhere. */
+async function draw(cap: KeyAccessCap): Promise<string> {
+  const t = await drawTest(
+    <CoreQueryProvider><FocusRoot><Box width={120} height={60}><KeyDrawer open linkId="L1" onClose={() => undefined} editing={null} rights accessCap={cap} mint={idle} edit={idle} /></Box></FocusRoot></CoreQueryProvider>,
+    { width: 120, height: 60 },
+  );
+  const frame = await t.settle();
+  t.renderer.destroy();
+  return frame.replace(/[│┃▌]/g, ' ').replace(/\s+/g, ' ');
+}
+
+test('an agent known to be too old: the form starts on full access and says why', async () => {
+  const f = await draw(false);
+  expect(f).toContain(words['full.agentOld']);
+  expect(f).not.toContain(words['chat.note']);
+});
+
+test('an agent that takes such keys, did not answer yet or could not be asked: it starts on chat', async () => {
+  for (const cap of [true, undefined, null]) {
+    const f = await draw(cap);
+    expect(f, String(cap)).toContain(words['chat.note']);
+    expect(f, String(cap)).not.toContain(words['full.agentOld']);
+  }
+});

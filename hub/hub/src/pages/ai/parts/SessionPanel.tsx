@@ -8,6 +8,8 @@
 // (`fusion`): a chat does not switch to one here. New agent under the agent picker opens New agent on the Agents page in the chat's realm
 // (chatNewAgentLink against the realm the Agents page reads now, aiRealm.ts: the realm goes along when it is another; not offered when
 // no link can name it). Inside the tab, after its own sections, the chat's own automatic-review and helpers settings (ChatSettings).
+// Those pages (Agents, Models & keys) act on the TOP BAR's computer: New agent and the provider jumps are offered only for a chat on
+// it (`onTop`); a chat on another computer keeps its own reads and switches here, without them.
 import { useSyncExternalStore } from 'react';
 import { agent, useRealms, type Target } from '@core';
 import { useAiRealm } from '../aiRealm';
@@ -21,6 +23,8 @@ import { ChatSettings } from './ChatSettings';
 export interface SessionPanelProps {
   /** The computer whose agent runs the chat. */
   target: Target;
+  /** The chat runs on the top bar's computer (the one the Agents and Models & keys pages act on). */
+  onTop: boolean;
   session: string;
   /** The computer's and the realm's names as the header shows them. */
   computer: string;
@@ -39,7 +43,7 @@ export interface SessionPanelProps {
 const none = () => () => undefined;
 const nothing = () => null;
 
-export function SessionPanel({ target, session, computer, realm, realmId, source, approval, setYolo, modelFocus }: SessionPanelProps) {
+export function SessionPanel({ target, onTop, session, computer, realm, realmId, source, approval, setYolo, modelFocus }: SessionPanelProps) {
   // Drawn again whenever the chat's facts move (asleep → awake), so the tab reads the table afresh.
   useSyncExternalStore(source ? source.subscribe : none, source ? source.snapshot : nothing);
   const { names: agents } = useSessionAgents(target, realmId);
@@ -47,12 +51,12 @@ export function SessionPanel({ target, session, computer, realm, realmId, source
   // The approvals' Strict option ends its Why with the tab's question (the kit cannot read a page's FAQ).
   const { byId } = pageFaq(useStrings(strings));
   const setUp = (m: ModelChoice) => go(m.providerId === agent.CLAUDE ? links.section('claude') : links.connect(m.providerId));
-  // The chat's computer is the current one (the tab mounts only there), so the Agents page reads the realm aiRealm decides.
+  // For a chat on the top bar's computer, the Agents page reads the realm aiRealm decides there; another computer's chat gets no link.
   const pageRealm = useAiRealm();
   const realmPin = useRealms().pinned;
-  const newAgentHref = chatNewAgentLink(realmId, pageRealm.deciding ? '' : pageRealm.realm, realmPin !== null);
+  const newAgentHref = onTop ? chatNewAgentLink(realmId, pageRealm.deciding ? '' : pageRealm.realm, realmPin !== null) : '';
   // The chat's own automatic-review and helpers settings: only for the open chat (its capability table and its key), drawn inside
   // the tab, after its own sections.
   const own = source ? <ChatSettings target={target} session={session} realm={realmId} source={source} /> : undefined;
-  return <SessionTab target={target} session={session} computer={computer} realm={realm} realmId={realmId} modelFocus={modelFocus} claudeCode onSetup={setUp} onProviders={() => go(links.connect())} strictFaq={byId.strictApprovals} {...(newAgentHref ? { onNewAgent: () => go(newAgentHref) } : {})} {...(agents !== undefined ? { agents } : {})} {...(source ? { chat: source } : {})} {...(approval ? { approval } : {})} {...(setYolo ? { setYolo } : {})} {...(own ? { extra: own } : {})} />;
+  return <SessionTab target={target} session={session} computer={computer} realm={realm} realmId={realmId} modelFocus={modelFocus} claudeCode {...(onTop ? { onSetup: setUp, onProviders: () => go(links.connect()) } : { setupElsewhere: computer })} strictFaq={byId.strictApprovals} {...(newAgentHref ? { onNewAgent: () => go(newAgentHref) } : {})} {...(agents !== undefined ? { agents } : {})} {...(source ? { chat: source } : {})} {...(approval ? { approval } : {})} {...(setYolo ? { setYolo } : {})} {...(own ? { extra: own } : {})} />;
 }

@@ -109,7 +109,10 @@ export const loadingStates = ['loading'];
 ```
 
 The gate draws such a state after 3 s and does not fail it as unsettled; if it settles, it fails as `loading-settled`
-(take it out of the list). A page run still going after 30 min is stopped and reported as `timeout`.
+(take it out of the list). A page run still going at its cap is stopped and reported as `timeout`. The cap is 30 min, or
+4 s for each frame file the page stores when that is longer (`pageCapMs` in `scripts/term/goldens.ts`; computers,
+with about 890 frames, gets about 59 min). The message says whether the page had drawn its first frame. Test:
+`scripts/term/goldens-cap.term.test.ts`.
 
 ### What is never a golden
 

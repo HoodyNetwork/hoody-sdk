@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Bots  Esc
+
+ Chief 19 days ago [Copy]
+ Starting both now on atlas. The size scan needs one more approval, below.
+ ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐
+ │  Allow this action?  Use a tool                                           │
+ │                                                                           │
+ │ Run a command on atlas: sudo find / -xdev -type f -size +100M -printf "%s │
+ │ %p\n" | sort -rn | head -20                                               │
+ │ Applies to this call only.                                                │
+ │ [Deny n]  [Allow once y]  Add a reason                                    │
+ └───────────────────────────────────────────────────────────────────────────┘
+
+ ◷ Waiting for you                                                      [Stop]
+ ! 1 task needs approval · 1 working
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ Message the Bot                                                           │
+ └───────────────────────────────────────────────────────────────────────────┘▄
+                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ Sending a message declines the Bot's approval request.                       █
+                                                                              █
+                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

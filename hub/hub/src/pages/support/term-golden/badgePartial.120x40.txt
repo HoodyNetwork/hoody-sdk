@@ -6,17 +6,17 @@
  Email               3 │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
  Domains               │  7 tickets  [↻ Refresh]  View options ▾
  Board                 │
- Demo                  │    Subject                                          Last message  Status
- Vault                 │  ▌•• Computer will not start after resize             9 days ago  ! Waiting for you
-                       │      Invoice shows the wrong country                  9 days ago  ◷ Waiting for support
-On atlas ▾             │    • Refund for the October charge                    9 days ago  · Closed
- Programs              │      How do I add a domain?                           9 days ago  · Closed
- Schedules             │      Old question about bots                          9 days ago  · Closed for good
- Scripts               │      <b>bold</b> **subject**                          9 days ago  ◷ Waiting for support
- Logs                  │      A ticket with many messages                      9 days ago  ◷ Waiting for support
+ Demo                  │     Subject                               Category      Last message  Status
+ Vault                 │  ▌• Computer will not start after resize  Computers       9 days ago  ! Waiting for you
+                       │     Invoice shows the wrong country       Billing         9 days ago  ◷ Waiting for support
+On atlas ▾             │   • Refund for the October charge         Billing         9 days ago  · Closed
+ Programs              │     How do I add a domain?                Networking      9 days ago  · Closed
+ Schedules             │     Old question about bots               Bots            9 days ago  · Closed for good
+ Scripts               │     <b>bold</b> **subject**               Bug report      9 days ago  ◷ Waiting for support
+ Logs                  │     A ticket with many messages           AI              9 days ago  ◷ Waiting for support
  Tunnels               │
  Notes                 │
- AI                    │  Questions
+ AI    Waiting for you │  Questions
  VMs                   │  ▸ What should I never put in a ticket?
                        │  ▸ Why does my message look plain?
                        │  ▸ Why is there a limit on tickets?

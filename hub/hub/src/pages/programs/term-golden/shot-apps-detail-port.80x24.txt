@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
- Open WebUI  ✗ Port in use                                   [+ Launch an app]█
-                                                                              █
- │ ! Open WebUI is already open, or something else is using its address.      █
-                                                                              █
- Opens in                                                                  Web█
- ─────────────────────────────────────────────────────────────────────────────█
- Started                                                        40 minutes ago█
- ─────────────────────────────────────────────────────────────────────────────█
- Source                                                               Registry█
- ─────────────────────────────────────────────────────────────────────────────█
- Handle                                                      b8c9…b8c9  ⧉ copy█
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
-                                                                       ⧉ copy █
-  $ open-webui serve --port 18080                                             █
-                                                                              █
- ─────────────────────────────────────────────────────────────────────────────
+ Open WebUI  ✗ Port in use                                    [+ Launch an app]
+ │ ! Open WebUI is already open, or something else is using its address.
 
- Remove from this list           [Remove]
+ Opens in  Web
+ Started   40 minutes ago
+ Source    Registry
+ Handle    b8c9…b8c9  [copy]
+
+                                                                        [copy]
+  $ open-webui serve --port 18080
+
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Remove from this list                                                [Remove]
+ Only this row goes. Nothing on the computer changes.
+
+
+
+
  ──────────────────────────────────────────────────────────────────────────────
                                                                  See open apps
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

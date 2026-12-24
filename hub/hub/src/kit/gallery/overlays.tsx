@@ -26,7 +26,7 @@ import ms from '../overlays/Menu.module.css';
 import overlayStrings from '../overlays/strings.en.json';
 import { PopoverAnchorSpecimen } from '../overlays/PopoverAnchorSpecimen';
 import { StatusLine } from '../states/StatusLine';
-import { StatusLinePieces } from './statusLine';
+import { ActivityLinePieces, StatusLinePieces } from './statusLine';
 import { HUB_LANGUAGES, HUB_SOURCE_LANGUAGE, languageName } from '../lang';
 import { LanguageMenu } from '../pickers/LanguageMenu';
 import { PickerPanel } from '../pickers/PickerPanel';
@@ -256,6 +256,7 @@ export function OverlaysTab() {
       </Panel>
       {/* Toasts beside a phone tray: fire some, then open a menu at 390 px. */}
       <StatusLinePieces />
+      <ActivityLinePieces />
       <Panel title={t('sec.toasts')} description={t('sec.toastsDesc')}>
         <Row wrap gap={2}>
           <Button onPress={() => showToast({ title: t('toast.timed'), tone: 'info' }, 60_000)}>{t('btn.toastTimed')}</Button>

@@ -1,5 +1,5 @@
-// Grid tracks the compat runtime got wrong: each case is the page's real structure
-// with the page's own stylesheet (the CSS translator's table at 120 columns).
+// Grid tracks the compat runtime got wrong: each case is a page's structure, with the page's own stylesheet
+// (the CSS translator's table at 120 columns) or with its rules written here (ownRules.ts).
 //
 // | # | Web behaviour | Test |
 // |---|---|---|
@@ -8,17 +8,17 @@
 // | 1c | An item that is display: none takes no track (Guide Connect: a hidden select made the panel wrap into the 22-cell rail track) | 'a hidden item takes no track' |
 // | 2 | A `max-content` column lines up across the grid's rows (Scripts "Your script so far": a `<dl>` whose values started at different x) | 'a content-sized column lines up across rows' |
 // | 3 | `repeat(auto-fit, minmax(L, 1fr))` puts items side by side while they fit (Scripts "Or start another way": two option cards stacked with blank rows between) | 'auto-fit cards sit side by side' |
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeEach, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { drawTest } from '../prim/testing';
 import { Box, FocusRoot } from '../prim';
 import { setStyleTable } from '../jsx/style';
 import { installStyleTable } from '../../../scripts/term/style-table';
-import r from '../../pages/referrals/parts/parts.module.css';
 import f from '../../pages/scripts/new/Flow.module.css';
 import gd from '../../pages/guide/parts/guide.module.css';
+import { ownRules } from './ownRules';
 
-beforeAll(() => installStyleTable(120));
+beforeEach(() => installStyleTable(120));
 afterAll(() => setStyleTable(null));
 
 async function frame(node: ReactNode, width = 90, height = 16): Promise<string[]> {
@@ -31,7 +31,17 @@ async function frame(node: ReactNode, width = 90, height = 16): Promise<string[]
 const rowOf = (rows: string[], word: string): number => rows.findIndex((x) => x.includes(word));
 
 const LINK = 'https://api.hoody.com/auth/signup?ref=maya-builds';
-const codeRow = (code: string, tag: string) => (
+/** Three tracks (18 cells, the rest, 22 cells) whose every item spans them all. */
+const spanning = () => ownRules(`
+  .links { display: flex; flex-direction: column; min-width: 0; }
+  .codes, .create { display: grid; grid-template-columns: 144px minmax(0, 1fr) 176px; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+  .row { display: flex; flex-direction: column; grid-column: 1 / -1; min-width: 0; }
+  .code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .mono, .link, .form { min-width: 0; }
+  .create > * { grid-column: 1 / -1; }
+`);
+type Rules = ReturnType<typeof ownRules>;
+const codeRow = (r: Rules, code: string, tag: string) => (
   <li className={r.row} key={code}>
     <span className={r.code}><span className={r.mono}>{code}</span><span>{tag}</span></span>
     <span className={r.link}>{`${LINK}#${code}`}</span>
@@ -39,7 +49,8 @@ const codeRow = (code: string, tag: string) => (
 );
 
 test('a spanning item takes the whole row', async () => {
-  for (const items of [[codeRow('maya-builds', 'Your own')], [codeRow('maya-builds', 'Your own'), codeRow('k7m2q9xa', 'Main')]]) {
+  const r = spanning();
+  for (const items of [[codeRow(r, 'maya-builds', 'Your own')], [codeRow(r, 'maya-builds', 'Your own'), codeRow(r, 'k7m2q9xa', 'Main')]]) {
     const rows = await frame(<div className={r.links}><ul className={r.codes}>{items}</ul></div>);
     // The link is drawn whole on one line (it fits in 90 cells), and the code keeps its tag beside it.
     for (const it of items) {
@@ -50,17 +61,19 @@ test('a spanning item takes the whole row', async () => {
   }
 });
 
-function CodeRow({ code, tag }: { code: string; tag: string }): ReactNode {
-  return codeRow(code, tag);
+function CodeRow({ r, code, tag }: { r: Rules; code: string; tag: string }): ReactNode {
+  return codeRow(r, code, tag);
 }
 
 test('a spanning component item takes the whole row', async () => {
-  const rows = await frame(<div className={r.links}><ul className={r.codes}><CodeRow code="maya-builds" tag="Your own" /></ul></div>);
+  const r = spanning();
+  const rows = await frame(<div className={r.links}><ul className={r.codes}><CodeRow r={r} code="maya-builds" tag="Your own" /></ul></div>);
   expect(rowOf(rows, `${LINK}#maya-builds`)).toBeGreaterThan(-1);
   expect(rows[rowOf(rows, 'maya-builds')]).toContain('maya-builds Your own');
 });
 
 test('a span handed down by the grid (.create > *) takes the whole row', async () => {
+  const r = spanning();
   const rows = await frame(<div className={r.links}><div className={r.create}><div className={r.form}><span>{LINK}</span></div></div></div>);
   expect(rowOf(rows, LINK)).toBeGreaterThan(-1);
 });

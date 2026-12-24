@@ -1,11 +1,8 @@
 // Vitest: Home claims no progress it did not read. The setup panel lists what setup does without marking any stage
-// done or in progress, a milestone whose read failed says "Could not check" (never "Checking"), and the strings file
-// holds no word that nothing draws.
+// done or in progress, and the strings file holds no word that nothing draws.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, renderPage, screen, within } from '@app/testing';
-import { stepsFrom } from './logic';
+import { renderPage, screen, within } from '@app/testing';
 import page from './page';
-import { FirstStepsBody } from './parts/FirstSteps';
 import strings from './strings.en.json';
 import './testWaits';
 
@@ -38,29 +35,10 @@ describe('home: the setup panel', () => {
   });
 });
 
-describe('home: first steps', () => {
-  it('a milestone whose read failed is unknown and says so; one still being read says Checking', () => {
-    expect(stepsFrom({ computer: true, key: null }, { key: true })).toEqual([
-      { id: 'computer', done: true, unknown: false },
-      { id: 'key', done: false, unknown: true, failed: true },
-    ]);
-    expect(stepsFrom({ computer: true, key: null })[1]).toEqual({ id: 'key', done: false, unknown: true });
-    // A fact that is known is never "failed", whatever the last read did.
-    expect(stepsFrom({ computer: true, key: true }, { key: true })[1]).toEqual({ id: 'key', done: true, unknown: false });
-  });
-
-  it('the row of a failed read shows "Could not check", not "Checking"', () => {
-    render(<FirstStepsBody steps={stepsFrom({ computer: true, key: null }, { key: true })} tries={[]} />);
-    expect(screen.getByText(strings['steps.unread'])).toBeVisible();
-    expect(strings['steps.unread']).toBe('Could not check');
-    expect(screen.queryByText(strings['steps.checking'])).toBeNull();
-  });
-});
-
 describe('home: strings', () => {
   it('holds no key that nothing draws', () => {
     const words = strings as Record<string, string>;
-    const gone = ['context.label', 'context.none', 'action.retryNow', 'action.openLastAgent', 'action.viewAll', 'action.viewAllOf', 'pick.state.running', 'pick.state.stopped', 'widget.loading', 'context.realm', 'context.computer', 'context.server', 'widget.refreshing', 'widget.count', 'steps.allDone'];
+    const gone = ['context.label', 'context.none', 'action.retryNow', 'action.openLastAgent', 'action.viewAll', 'action.viewAllOf', 'pick.state.running', 'pick.state.stopped', 'widget.loading', 'context.realm', 'context.computer', 'context.server', 'widget.refreshing', 'widget.count', 'steps.allDone', 'steps.title', 'steps.key', 'steps.try', 'steps.hide'];
     for (const key of gone) expect(words[key], key).toBeUndefined();
   });
 });

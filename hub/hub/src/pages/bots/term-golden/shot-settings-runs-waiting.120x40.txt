@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -14,9 +14,9 @@ On atlas ▾             │ │ Guardrails and limits     │     models take o
  Schedules             │ │                           │   ┌─────────────────────────────────────────────────────────┐  █
  Scripts               │ │ Advanced                  │   │                                                         │  █
  Logs                  │                             │   │         Current                   Hoody AI · Included   │  █
- Tunnels               │                             │   │         Hoody Free                                      │  █
+ Tunnels               │                             │   │         Hoody Free ▂▄___                                │  █
  Notes                 │                             │   │                                                         │  █
- AI                    │                             │   └─────────────────────────────────────────────────────────┘  █
+ AI    Waiting for you │                             │   └─────────────────────────────────────────────────────────┘  █
  VMs                   │                             │                                                                █
                        │                             │   │ ▸ Do the Bot's helpers use this      [Helpers' models ›]   █
                        │                             │   │   model?                                                   █
@@ -24,17 +24,17 @@ On atlas ▾             │ │ Guardrails and limits     │     models take o
                        │                             │   Ready to use                                 Showing 5 of 5  █
                        │                             │                                                                █
                        │                             │   │ / Search models and providers                              █
-Account                │                             │                                                                █
- Plans & Billing       │                             │    ( ) Agent's default                                         █
- Referrals             │                             │        Uses the agent's configured model, also when that cha…  █
+Account                │                             │                                                                ▀
+ Plans & Billing       │                             │    ( ) Agent's default
+ Referrals             │                             │        Uses the agent's configured model, also when that cha…
  Keys and tokens       │                             │
  API                   │                             │    H Hoody AI                                        Included
- Notifications      26 │                             │    (•) Hoody Free Current · Recommended
+ Notifications      26 │                             │    (•) Hoody Free ▂▄___ Current · Recommended
  Account               │                             │    ( ) Hoody Fast
                        │                             │
- + Rent servers        │                             │    G Google                         Your key · Can't tell yet
- Guide                 │                             │    ( ) Gemini 3 Pro
- Support             2 │                             │        Can't tell if it runs here
-                       │                             │
-hub.example.test       │                             │    Ensembles
+ + Rent servers        │                             │   Use your own account
+ Guide                 │                             │   ┌───────────────────────────┐ ┌───────────────────────────┐
+ Support             2 │                             │   │ ( ) Claude account        │ │ ( ) OpenAI account        │
+                       │                             │   │     Signed in with Claude │ │     Sign in with ChatGPT  │
+hub.example.test       │                             │   │     via Claude Code       │ │     OpenAI models         │
  Page shortcuts paused

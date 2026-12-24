@@ -1,14 +1,11 @@
- ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Schedules  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
  poll.sh  · No results for this one
  Hand-written · read-only here
-
  To change it, edit the crontab on the computer.
 
- Schedule                                                       Every 7 minutes
- ──────────────────────────────────────────────────────────────────────────────
- Next run                                                            Can't tell
- ──────────────────────────────────────────────────────────────────────────────
+ Schedule  Every 7 minutes
+ Next run  Can't tell
 
 
  History
@@ -17,8 +14,11 @@
 
  Advanced
  The saved command, with the secrets we recognise hidden.
- Cron expression                                             */7 * * * * ⧉ copy
- ──────────────────────────────────────────────────────────────────────────────
+ Cron expression  */7 * * * * [copy]
  [Show the command]
+
+
+
+
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

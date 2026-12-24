@@ -1,0 +1,11 @@
+{
+  "output": "Çıktı",
+  "step": "{{step}} çıktısı",
+  "empty": "Boş",
+  "none": "Bu çalıştırma için kaydedilmiş çıktı yok.",
+  "cut": "Bu çıktının yalnızca bir bölümü saklandı.",
+  "left": "Bu adımın çıktısı saklanmadı.",
+  "took": "{{time}} sürdü",
+  "needs": "İşlem gerekli",
+  "needsTip": "Sohbeti yanıtınızı bekliyor. Yanıtlamak için sohbeti açın."
+}

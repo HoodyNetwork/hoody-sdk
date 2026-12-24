@@ -16,7 +16,7 @@ On atlas ▾             │
 ▌Logs                  │    08:59:02 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.35 BR    58 ms█
  Tunnels               │    08:58:33 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.22 DE    21 ms█
  Notes                 │    08:58:04 ● OK                Visits  GET 200 Files: opened /upload                                                                               93.184.216.9 ZA    464 ms█
- AI                    │    08:57:35 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.246 GB  427 ms█
+ AI    Waiting for you │    08:57:35 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.246 GB  427 ms█
  VMs                   │    08:57:06 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.233 SG  390 ms█
                        │    08:56:37 ● Not found         Visits  DELETE 404 Agent: tried to remove /health                                                                   93.184.216.220 FR  353 ms█
                        │    08:56:08 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.207 IN  316 ms█

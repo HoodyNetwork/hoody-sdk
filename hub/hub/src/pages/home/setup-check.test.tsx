@@ -228,10 +228,12 @@ describe('home: the free-server check', () => {
     await renderPage(page, { state: kind, realm: 'all', rules: counting() });
     await screen.findByText(strings[`setup.${kind}.title`]);
     const panel = panelOf(kind)!;
-    expect(within(panel).queryAllByRole('button')).toHaveLength(0);
-    const plansPrefix = strings['setup.waiting.plansFrom'].split('{{price}}')[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const withoutPrice = (panel.textContent ?? '').replace(new RegExp(`${plansPrefix}[^/]+/mo`, 'g'), '');
-    expect(withoutPrice).not.toMatch(/\d/);
+    // Pause of the moving line over the paid servers aside: it stops the motion and nothing else.
+    expect(within(panel).queryAllByRole('button').filter((b) => !b.closest('[data-included]'))).toHaveLength(0);
+    // The paid servers aside: their prices and sizes are figures, never a time or a place in line.
+    const said = panel.cloneNode(true) as HTMLElement;
+    said.querySelector('[data-offers]')?.remove();
+    expect(said.textContent).not.toMatch(/\d/);
   });
 
   it('a claim refused because the check is now needed: one send, then the check card, no failure line', async () => {

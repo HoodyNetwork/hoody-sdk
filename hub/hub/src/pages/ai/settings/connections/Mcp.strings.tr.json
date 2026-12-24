@@ -137,6 +137,7 @@
   "problem.env_key": "Ortam değişkeni adlarında harf, rakam ve alt çizgi kullanın. Ad rakamla başlayamaz.",
   "problem.header_key": "Üstbilgi adlarında harf, rakam ve kısa çizgi kullanın.",
   "problem.header_reserved": "Accept, Content-Type, Last-Event-ID ve Mcp- ile başlayan tüm üstbilgileri ajan ayarlar. Bu üstbilgiyi kaldırın.",
+  "problem.unadded": "“Değer adı” veya “Değer” alanına yazdığınız henüz eklenmedi. İki alanı da doldurup “Değer ekle” düğmesine basın veya iki alanı da boşaltın.",
   "problem.duplicate_key": "Her ad yalnızca bir kez kullanılabilir.",
   "allRealms": "MCP sunucularını görmek için üstteki grup menüsünden bir grup seçin. Telefonda grup karesine dokunun.",
   "noComputer": "MCP sunucularını görmek için üst çubuktan bir bilgisayar seçin.",

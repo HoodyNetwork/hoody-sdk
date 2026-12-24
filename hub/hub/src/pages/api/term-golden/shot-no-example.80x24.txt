@@ -1,21 +1,21 @@
- ≡  ▐━┓ HOODY  Connect agents and tools    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Connect agents and too…  !  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Connect agents and tools  Esc
  MKCOL /{path}
  Create directory
-
  ── About this endpoint ───────────────────────────────────────────────────────
- Operation ID                                     files_createDirectory  ⧉ copy
- ──────────────────────────────────────────────────────────────────────────────
- Service                                                                  Files
- ──────────────────────────────────────────────────────────────────────────────
- Docs                           https://docs.hoody.com/api/files/directories/ ⇗
- ──────────────────────────────────────────────────────────────────────────────
+ Operation ID    files_createDirectory  [copy]
+ Service         Files
+ Docs            https://docs.hoody.com/api/files/directories/ ⇗
+ Authorisation   A program on your computer. Its proxy permissions decide
+                 access; never send it your token.
+ How to call it  No example for this request's shape: see the docs.
 
- Authorisation  A program on your computer. Its proxy permissions decide
-                access; never send it your token.
- ──────────────────────────────────────────────────────────────────────────────
- How to call it              No example for this request's shape: see the docs.
- ──────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
 
 
 

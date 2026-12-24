@@ -9,6 +9,7 @@ import { accessRoutes, egressRoutes } from './data';
 import { resetSnapshotTakes, snapshotReceipts, snapshotRules } from './snapshots/fixtures';
 import { filesRules } from './snapshots/files-fixtures';
 import { shareRules, storageRules } from '../files/fixtures.links';
+import { marketRules, plansRule } from '../onboarding/fixtures.links';
 import { kvmSetRoute } from '../vms/fixtures.links';
 import { featureRoute } from './features';
 import { firewallFixtureRules } from './parts/Firewall.fixtures';
@@ -289,12 +290,14 @@ const aliasRows = [{ id: 'al1', alias: 'shop', url: 'https://shop.example.test',
 // Use your own domain: the HTTPS state of the domains pointed at an alias (GET /proxy/aliases/:id/custom-domains) and the
 // ask to check one again. `list`: 'rows' (the three below), 'empty', 'old' (an API without the route: 404) or 'fail'.
 // 'forbidden' (403). `check`: how the next check answers. `checks` records every ask (alias, domain).
+// Each last_attempt_at lies before the fixture clock (scripts/term/clock.ts GOLDEN_NOW, Nov 11 2026 09:00 UTC); each
+// retry_at and not_after lies after it on purpose (FUTURE_OK in scripts/term/fixture-dates.term.test.ts).
 export const DOMAIN_ROWS = [
-  { domain: 'app.example.com', state: 'ok', reason_code: 'https_ready', retry_at: null, not_after: '2027-03-01T00:00:00Z', last_attempt_at: '2026-12-01T09:00:00Z', can_check_again: false },
-  { domain: 'shop.example.net', state: 'backoff', reason_code: 'weekly_limit', retry_at: '2026-12-08T10:00:00Z', not_after: null, last_attempt_at: '2026-12-05T08:00:00Z', can_check_again: false },
-  { domain: 'docs.example.org', state: 'pending', reason_code: 'setting_up', retry_at: null, not_after: null, last_attempt_at: '2026-12-05T09:30:00Z', can_check_again: true },
-  { domain: 'blog.example.com', state: 'failed', reason_code: 'cloudflare_proxy', retry_at: null, not_after: null, last_attempt_at: '2026-12-05T09:40:00Z', can_check_again: true },
-  { domain: 'www.example.org', state: 'pending', reason_code: 'cname_not_here', retry_at: null, not_after: null, last_attempt_at: '2026-12-05T09:45:00Z', can_check_again: false },
+  { domain: 'app.example.com', state: 'ok', reason_code: 'https_ready', retry_at: null, not_after: '2027-03-01T00:00:00Z', last_attempt_at: '2026-11-07T08:00:00Z', can_check_again: false },
+  { domain: 'shop.example.net', state: 'backoff', reason_code: 'weekly_limit', retry_at: '2026-12-08T10:00:00Z', not_after: null, last_attempt_at: '2026-11-11T07:00:00Z', can_check_again: false },
+  { domain: 'docs.example.org', state: 'pending', reason_code: 'setting_up', retry_at: null, not_after: null, last_attempt_at: '2026-11-11T08:30:00Z', can_check_again: true },
+  { domain: 'blog.example.com', state: 'failed', reason_code: 'cloudflare_proxy', retry_at: null, not_after: null, last_attempt_at: '2026-11-11T08:40:00Z', can_check_again: true },
+  { domain: 'www.example.org', state: 'pending', reason_code: 'cname_not_here', retry_at: null, not_after: null, last_attempt_at: '2026-11-11T08:45:00Z', can_check_again: false },
 ];
 export const domainServer: { list: 'rows' | 'empty' | 'old' | 'fail' | 'forbidden'; check: 'started' | 'idle' | 'soon' | 'wait' | 'lost' | 'fail'; checks: { alias: string; domain: unknown }[] } = { list: 'rows', check: 'started', checks: [] };
 export function resetDomainServer(): void {
@@ -369,7 +372,7 @@ const withRoom = (used: number, max: number) =>
 const statsOf = (id: string) => {
   const u = usage[id];
   if (!u) return ok({ data: null });
-  return ok({ data: { started_at: u.started ?? null, processes: u.processes ?? null, cpu: { usage_percent: u.cpu }, memory: { usage: (u.mem?.used ?? 0) * GB, total: (u.mem?.total ?? 0) * GB }, disk: { root: { usage: (u.disk?.used ?? 0) * DISK_GB, total: (u.disk?.total ?? 0) * DISK_GB } } } });
+  return ok({ data: { started_at: u.started ?? null, processes: u.processes ?? null, cpu: { usage_percent: 3.2, current_usage_percent: u.cpu }, memory: { usage: (u.mem?.used ?? 0) * GB, total: (u.mem?.total ?? 0) * GB }, disk: { root: { usage: (u.disk?.used ?? 0) * DISK_GB, total: (u.disk?.total ?? 0) * DISK_GB } } } });
 };
 
 type Mut = 'lifecycle' | 'rename' | 'setColour' | 'setRealms' | 'setSshKey' | 'copy' | 'remove' | 'removeBase' | 'create' | 'execute' | 'programStart' | 'programStop' | 'programRestart' | 'programBoot' | 'aliasCreate' | 'aliasRemove' | 'aliasEdit' | 'redeem' | 'retrySetup' | 'projectCreate' | 'projectUpdate' | 'projectRemove' | 'displayStop' | 'desktopEnd' | 'feature' | 'kvmSet';
@@ -1249,7 +1252,8 @@ const reads = (o: Opts = {}): FixtureRule[] => [
  *  and replace the free-server zero state (core's setup state reads the subscriptions). */
 const base = (o: Opts = {}, over: Partial<Record<Mut, FixtureAnswer>> = {}): FixtureRule[] => {
   const p = o.computers?.length === 0 && !o.subs ? { ...o, subs: { rows: [] } } : o;
-  return [...reads(p), ...mutations(over, p)];
+  // With no computer the zero state may show the two paid offers: what is on sale, after the page's own answers.
+  return [...reads(p), ...mutations(over, p), ...(o.computers?.length === 0 ? [plansRule(), ...marketRules()] : [])];
 };
 /** The reason the API writes on a computer whose server was reinstalled (the API's own text). */
 const REINSTALLED = 'The server this computer ran on was reinstalled. Its files are gone.';
@@ -1279,6 +1283,8 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   paidBoughtLater: { path: '?get=1' },
   paidLaterOverFree: { path: '?get=1' },
   serversError: { path: '/servers' },
+  emptyNoServer: { path: '/servers' },
+  emptyNoProject: { path: '/projects' },
   projectExpired: { path: '/projects' },
   projectOnlyExpired: { path: '/projects' },
   projectOutsideOnlyDown: { path: '/projects' },
@@ -1394,6 +1400,10 @@ export function defaultRules(w: DefaultWorld, rows: readonly Computer[] = comput
 }
 const CEDAR = computers.find((c) => c.name === 'cedar')!.id;
 
+/** Each named-servers state's names back to its first ones (resetFixtureServer): the states are built once, at module
+ *  load, and one process draws many sessions (the golden runner draws each shot at 80x24, then 120x40). */
+const namedResets: (() => void)[] = [];
+
 function namedServers(mode: 'save' | 'taken' | 'stale' | 'lost' | 'recover' | 'old' | 'rtl' | 'limited'): FixtureRule[] {
   const { denver, detroit, falkenstein, helsinki } = W.serverNames;
   const old = mode === 'old';
@@ -1426,6 +1436,16 @@ function namedServers(mode: 'save' | 'taken' | 'stale' | 'lost' | 'recover' | 'o
       city: paid.place, country: 'US', specs: { cpu_cores: paid.cpu, ram_gb: paid.ram } } };
   const versions = new Map([[paid, '102030405060708090a0b0c0'], [free, '102030405060708090a0b0c2'], [metal, '102030405060708090a0b0c3']]);
   let changes = 0;
+  // A saved rename changes these names and versions in place; a new session starts from the ones above
+  // (resetFixtureServer), else the next golden size opens already renamed and its Save name stays disabled.
+  const first = { names: [paid, free, metal].map((v) => [v, v.displayName] as const), versions: [...versions], paid: design.server_display_name };
+  namedResets.push(() => {
+    changes = 0;
+    for (const [v, name] of first.names) v.displayName = name;
+    versions.clear();
+    for (const [v, revision] of first.versions) versions.set(v, revision);
+    rows[1]!.server_display_name = design.server_display_name = design.server!.display_name = first.paid;
+  });
   return [
     reply(routes.servers, () => ok({ data: rentals(placed) })),
     reply(serverDetailRoutes.one, (r) => {
@@ -1478,6 +1498,9 @@ export default defineFixtures({
     defaultSwitch: [...defaultRules({ defaultId: CEDAR }), ...base()],
     /** No computer yet: the account's free-tier / invite / retry offer. */
     empty: base({ computers: [], zero: 'invite' }),
+    /** The same account seen on Servers and on Projects: no server, no plan, no project. */
+    emptyNoServer: base({ computers: [], zero: 'invite', servers: [], subs: { rows: [] }, realmProjects: [] }),
+    emptyNoProject: base({ computers: [], zero: 'invite', servers: [], subs: { rows: [] }, realmProjects: [] }),
     emptyProvisioning: base({ computers: [], zero: 'provisioning' }),
     /** No computer and no setup record (claim reason none): the create offer, never "being prepared". */
     emptyNone: base({ computers: [], zero: 'empty' }),
@@ -1722,6 +1745,15 @@ export default defineFixtures({
     cardsRealms: base({ computers: computers.map((c) => (c.name === 'atlas' ? { ...c, realm_ids: W.realms.map((r) => r.id) } : c.name === 'fjord' ? { ...c, realm_ids: [] } : c)) }),
     // Every computer has access rules, so each card's footer carries the longest access word ("Has access rules").
     cardsLongAccess: base({ computers: computers.map((c) => ({ ...c, has_proxy_permissions: true, proxy_permissions_scope: 'both' as const })) }),
+    // Long words on a card and a row: a long computer name, a long place and server name, and the two longest states a
+    // person meets (a status the Hub does not know, and a computer whose server ended).
+    cardsLongNames: base({ computers: computers.map((c, i) => (i > 1 ? c : {
+      ...c,
+      name: i ? 'warehouse-nightly-report-builder-eu' : 'customer-portal-staging-frankfurt-02',
+      server_id: `7${i}12233445566778899aabbc`, server_name: `n-long-${i}`, server_display_name: 'Warehouse and nightly builds Frankfurt',
+      server: { ...c.server, id: `7${i}12233445566778899aabbc`, display_name: 'Warehouse and nightly builds Frankfurt', city: 'Frankfurt am Main', country: 'DE', country_name: 'Germany' },
+      ...(i ? { status: 'stopped', server_expired: true } : { status: 'migrating_elsewhere' }),
+    })) }),
     useRulesApplied: base({ projectRules: 'rulesIp', freshScope: 'both', own: 'applied' }),
     useRulesDefault: base({ projectRules: 'rulesIp', freshScope: 'both', own: 'default' }),
     useRulesMissing: base({ projectRules: 'rulesIp', freshScope: 'project', own: 'missing' }),
@@ -2086,4 +2118,5 @@ export function resetFixtureServer(): void {
   listReads.n = 0;
   memberLate.land = false;
   countServer.holdNext = 0;
+  for (const reset of namedResets) reset();
 }

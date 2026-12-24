@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  ▸ Can I see a key's secret again?
  Tunnels               │  ▸ What is an API key for?
  Notes                 │  ▸ Which realms does a key work in?
- AI                    │  ▸ What can a key do, and what does Full mean?
+ AI    Waiting for you │  ▸ What can a key do, and what does Full mean?
  VMs                   │  ▸ When does a key stop working, and can I limit where it works from?
                        │  ▸ How does the SSH key work?
                        │  ▸ What does sharing a realm give someone?

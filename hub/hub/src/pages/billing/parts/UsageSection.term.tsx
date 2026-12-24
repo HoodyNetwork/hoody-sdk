@@ -70,8 +70,8 @@ export const UsageSection: typeof Web.UsageSection = ({ t, banned }) => {
     [usage.data, subs.data, plans.data, kinds.data, kinds.placements],
   );
 
-  // The card's foot action, as the web's: Upgrade for a plan with a bigger version, else Get more AI (a plan, then a
-  // bare-metal machine), else none.
+  // The card's foot action, as the web's: Upgrade for a plan with a bigger version, else See plans or See bare metal, else
+  // none.
   const more = (r: UsageRow) => {
     if (r.sub && r.upPlan) {
       return (
@@ -96,8 +96,8 @@ export const UsageSection: typeof Web.UsageSection = ({ t, banned }) => {
     }
     if (r.bareNext && market) {
       return (
-        <Button size="sm" onPress={market.open} aria-label={t('aiu.bare')}>
-          {t('aiu.more')}
+        <Button size="sm" onPress={market.open} aria-label={t('aiu.bareNamed')}>
+          {t('aiu.bare')}
         </Button>
       );
     }

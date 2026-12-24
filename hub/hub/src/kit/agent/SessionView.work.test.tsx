@@ -44,18 +44,51 @@ describe('SessionView working bar', () => {
     expect(within(bar()!).queryByText('npm test')).toBeNull();
     r.unmount();
     render(<SessionView source={source(snap({ blocks: [user, { k: 'reply', key: 'r', text: 'So', streaming: true, final: false, cost: null, at: null }] }))} size="l" />);
-    expect(screen.getByRole('status')).toHaveTextContent(strings['sv.work.writing']);
+    // Copy on the person's message has a status line of its own, empty until it is pressed.
+    expect(screen.getAllByRole('status').map((el) => el.textContent).filter(Boolean)).toEqual([strings['sv.work.writing']]);
+  });
+
+  it("the host's own words stand for the whole run: through a step, through text and while it thinks, with no count of the agent's steps", () => {
+    const on = 'Running nightly-check, step 2 of 3';
+    const writing: ConvBlock = { k: 'reply', key: 'r', text: 'So', streaming: true, final: false, cost: null, at: null };
+    const r = render(<SessionView source={source(snap({ work: 'thinking', workOn: on, blocks: [user, running] }))} size="l" />);
+    const says = () => {
+      expect(within(bar()!).getByRole('status').textContent).toBe(on);
+      expect(bar()!.querySelector('[data-work-steps]')).toBeNull();
+    };
+    says();
+    r.rerender(<SessionView source={source(snap({ work: 'thinking', workOn: on, blocks: [user, running, writing] }))} size="l" />);
+    says();
+    r.rerender(<SessionView source={source(snap({ work: 'thinking', workOn: on }))} size="l" />);
+    says();
+    r.unmount();
+    // Without them the agent's own steps are counted again.
+    render(<SessionView source={source(snap({ work: 'thinking', blocks: [user, running] }))} size="l" />);
+    expect(bar()!.querySelector('[data-work-steps]')).not.toBeNull();
+  });
+
+  it("compacting, a Stop on its way and a waiting card come before the host's own words", () => {
+    const on = 'Running nightly-check, step 2 of 3';
+    const r = render(<SessionView source={source(snap({ work: 'compacting', workOn: on }))} size="l" />);
+    expect(within(bar()!).queryByText(on)).toBeNull();
+    r.unmount();
+    const w = render(<SessionView source={source(snap({ work: 'thinking', workOn: on }))} size="l" stop={{ busy: true, onPress: vi.fn() }} />);
+    expect(within(bar()!).getByText(strings['sv.work.stopping'])).toBeTruthy();
+    w.unmount();
+    render(<SessionView source={source(snap({ work: 'thinking', workOn: on, gates: [gate] }, { gate: 'confirm' }))} size="l" />);
+    expect(screen.queryByText(on)).toBeNull();
   });
 
   it("the host's Stop sits in the bar; a Stop on its way says Stopping and refuses a second press", () => {
     const onPress = vi.fn();
     const r = render(<SessionView source={source(snap())} size="l" stop={{ busy: false, onPress }} />);
-    fireEvent.click(within(bar()!).getByRole('button', { name: strings['sv.work.stop'] }));
+    fireEvent.click(within(bar()!).getByRole('button', { name: strings['sv.work.stopName'] }));
     expect(onPress).toHaveBeenCalledTimes(1);
     r.rerender(<SessionView source={source(snap())} size="l" stop={{ busy: true, onPress }} />);
     expect(within(bar()!).getByText(strings['sv.work.stopping'])).toBeTruthy();
     const stop = within(bar()!).getByRole('button', { name: new RegExp(strings['sv.work.stop']) });
     expect(stop.getAttribute('aria-disabled')).toBe('true');
+    expect(stop.className, 'the word stays readable: the dots stand after it, not over it').not.toMatch(/busyOver/);
     fireEvent.click(stop);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -70,7 +103,7 @@ describe('SessionView working bar', () => {
 
   it('a host that hands a Stop always gets a bar to hold it, even for a snapshot that reads idle', () => {
     render(<SessionView source={source(snap({ saved: { at: 1 } }))} size="l" stop={{ busy: false, onPress: vi.fn() }} />);
-    expect(within(bar()!).getByRole('button', { name: strings['sv.work.stop'] })).toBeTruthy();
+    expect(within(bar()!).getByRole('button', { name: strings['sv.work.stopName'] })).toBeTruthy();
   });
 
   it("catching up says so with its reason, from the host's own word, though the facts read loading", () => {
@@ -84,7 +117,70 @@ describe('SessionView working bar', () => {
     const onPress = vi.fn();
     render(<SessionView source={source(snap({ gates: [gate] }, { gate: 'confirm' }))} size="l" stop={{ busy: false, onPress }} />);
     expect(within(bar()!).getByText(strings['sv.work.waiting'])).toBeTruthy();
-    expect(within(bar()!).getByRole('button', { name: strings['sv.work.stop'] })).toBeTruthy();
+    expect(within(bar()!).getByRole('button', { name: strings['sv.work.stopName'] })).toBeTruthy();
+  });
+
+  it('a Stop is on its way while a gate waits: its card takes no answer, not even a click aimed before; a Stop that failed or has no answer gives it back, and an answer goes once', () => {
+    const decide = vi.fn(() => Promise.resolve({ k: 'done' as const }));
+    let s = snap({ gates: [gate] }, { gate: 'confirm' });
+    const src = { ...source(s), snapshot: () => s, send: vi.fn(), decide, canDismiss: () => false } as unknown as ConversationSource;
+    const onPress = vi.fn();
+    const at = (stop: { busy: boolean; unknown?: boolean }) => <SessionView source={src} size="l" stop={{ ...stop, onPress }} />;
+    const allow = () => screen.getByRole('button', { name: /^Allow once/ }) as HTMLButtonElement;
+    const locked = () => allow().disabled || allow().getAttribute('aria-disabled') === 'true';
+    const r = render(at({ busy: false }));
+    expect(locked()).toBe(false);
+    const aimed = allow();
+    r.rerender(at({ busy: true }));
+    expect(locked()).toBe(true);
+    fireEvent.click(aimed);
+    fireEvent.keyDown(aimed, { key: 'y' });
+    fireEvent.click(allow());
+    expect(decide).not.toHaveBeenCalled();
+    // No answer to the Stop: the choices are back.
+    r.rerender(at({ busy: true, unknown: true }));
+    expect(locked()).toBe(false);
+    // It failed: the same.
+    r.rerender(at({ busy: true }));
+    r.rerender(at({ busy: false }));
+    expect(locked()).toBe(false);
+    fireEvent.keyDown(allow(), { key: 'y' });
+    expect(decide).toHaveBeenCalledTimes(1);
+    // That answer is on its way, then lost: neither state sends it again.
+    s = { ...s, gates: [{ ...gate, decision: 'sending' }] };
+    r.rerender(<SessionView source={{ ...src }} size="l" stop={{ busy: false, onPress }} />);
+    fireEvent.keyDown(allow(), { key: 'y' });
+    fireEvent.click(allow());
+    s = { ...s, gates: [{ ...gate, decision: 'unknown' }] };
+    r.rerender(<SessionView source={{ ...src }} size="l" stop={{ busy: false, onPress }} />);
+    expect(screen.queryByRole('button', { name: /^Allow once/ })).toBeNull();
+    expect(decide).toHaveBeenCalledTimes(1);
+  });
+
+  it('the source says the turn is stopping (a Stop from another view of the chat, or one whose answer is late): the card takes no answer', () => {
+    const decide = vi.fn(() => Promise.resolve({ k: 'done' as const }));
+    const s = snap({ gates: [gate], activity: { phase: 'stopping' } }, { gate: 'confirm' });
+    const src = { ...source(s), send: vi.fn(), decide, canDismiss: () => false } as unknown as ConversationSource;
+    for (const stop of [{ busy: false }, { busy: true, unknown: true }]) {
+      const r = render(<SessionView source={src} size="l" stop={{ ...stop, onPress: vi.fn() }} />);
+      const allow = screen.getByRole('button', { name: /^Allow once/ }) as HTMLButtonElement;
+      expect(allow.disabled || allow.getAttribute('aria-disabled') === 'true').toBe(true);
+      fireEvent.click(allow);
+      fireEvent.keyDown(allow, { key: 'y' });
+      r.unmount();
+    }
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it("a helper's request outlives the turn: while the turn is being stopped it is still answered", () => {
+    const decide = vi.fn(() => Promise.resolve({ k: 'done' as const }));
+    const s = snap({ gates: [{ ...gate, helper: true, helperName: 'scout' }], activity: { phase: 'stopping' } }, { gate: 'confirm' });
+    const src = { ...source(s), send: vi.fn(), decide, canDismiss: () => false } as unknown as ConversationSource;
+    render(<SessionView source={src} size="l" stop={{ busy: true, onPress: vi.fn() }} />);
+    const allow = screen.getByRole('button', { name: /^Allow once/ }) as HTMLButtonElement;
+    expect(allow.disabled || allow.getAttribute('aria-disabled') === 'true').toBe(false);
+    fireEvent.keyDown(allow, { key: 'y' });
+    expect(decide).toHaveBeenCalledTimes(1);
   });
 
   it('two waiting gates: the Needs-you bar carries Stop and the working bar stays away', () => {
@@ -93,7 +189,7 @@ describe('SessionView working bar', () => {
     render(<SessionView source={source(snap({ gates: [gate, second] }, { gate: 'confirm' }))} size="l" stop={{ busy: false, onPress }} />);
     expect(bar()).toBeNull();
     const needs = document.querySelector<HTMLElement>('[data-needs-bar]')!;
-    fireEvent.click(within(needs).getByRole('button', { name: strings['sv.work.stop'] }));
+    fireEvent.click(within(needs).getByRole('button', { name: strings['sv.work.stopName'] }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 

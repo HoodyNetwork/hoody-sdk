@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect Anthropic
  Files                 │ On atlas
@@ -16,13 +16,13 @@ On atlas ▾             │
  Logs                  │
  Tunnels               │
  Notes                 │
-▌AI                    │     Setting up Claude Code
+▌AI    Waiting for you │     Setting up Claude Code
  VMs                   │     The sign-in command is running in a terminal on the computer. Open the sign-in page, sign
                        │     in, then paste the code Claude gives you; Open outside the Hub shows the terminal. This
                        │     page sees when you are signed in.
                        │
                        │     ▸ Sign-in link
-                       │      Open sign-in page  ⧉ Copy link
+                       │      Open sign-in page  [Copy link]
                        │     Paste the code
 Account                │     ┃
  Plans & Billing       │     [Send code]
@@ -37,4 +37,4 @@ Account                │     ┃
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                [Back]  [Close]
- Page shortcuts paused
+ Typing · page shortcuts paused

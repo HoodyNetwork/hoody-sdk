@@ -83,9 +83,26 @@ const detail = scenarios('DetailPage', loose(DetailPage), {
   ignored: {
     accent: "the computer's colour is any hex; a terminal draws only theme tokens (approximation, listed in the report)",
     menuLabel: "the ⋯ menu's spoken name; the terminal ⋯ keeps the menu's default name",
+    titleWraps: 'the web cuts a long title unless this is set; the terminal title always takes the lines it needs',
+    asideLabel: "the facts rail's landmark name for a screen reader; the terminal draws the rail with no landmark",
   },
   unsupported: { tabParam: 'the query key name only; the tab switch itself is the case below' },
   cases: [
+    {
+      name: 'onSelectQuestions picks and orders the questions the page draws',
+      props: (s) => ({
+        header: { title: 'atlas' },
+        faq: { items: [
+          { id: 'what', q: 'What is a computer?', a: 'A machine of yours.' }, { id: 'stop', q: 'How do I stop it?', a: 'Press Stop.' },
+          { id: 'cost', q: 'What does it cost?', a: 'See Billing.' }, { id: 'size', q: 'How big is it?', a: 'See Specs.' },
+        ] },
+        onSelectQuestions: s.fn('onSelectQuestions', () => ['cost', 'stop', 'what']),
+      }),
+      mount: (C, p) => atRoute(() => h(C, p as never)),
+      // In the order written, Tab from "cost" would go to "size" or round to "what", never to "stop".
+      steps: [{ focus: { role: 'button', name: 'What does it cost?' } }, { key: 'tab' }],
+      expect: { focused: { role: 'button', name: 'How do I stop it?' }, nodes: [{ target: { role: 'button', name: 'What is a computer?' } }, { target: { role: 'button', name: 'How big is it?' }, absent: true }] },
+    },
     {
       name: 'tabs: choosing one shows its panel and marks it selected',
       props: () => ({ header: { title: 'atlas' } }),
@@ -101,7 +118,11 @@ const detail = scenarios('DetailPage', loose(DetailPage), {
 });
 
 const dashboard = scenarios('DashboardPage', loose(DashboardPage), {
-  ignored: { flow: "'dense' packing would move a widget above one written before it; the terminal keeps reading and Tab order one (approximation)" },
+  ignored: {
+    flow: "'dense' packing would move a widget above one written before it; the terminal keeps reading and Tab order one (approximation)",
+    centered: "look only: the web caps the page's column at 1440 px and centres it; the terminal caps the page at 200 columns, at the start edge",
+    columns: "look only: a theme's cap on the web grid's tracks; the terminal lays its cards out by its own width (dashTracks)",
+  },
   unsupported: {},
   cases: [
     {
@@ -122,6 +143,8 @@ const widget = scenarios('Widget', loose(Widget), {
   ignored: {
     size: 'read for the look only: the tracks a card spans inside a DashboardPage (a width; nothing to press or observe)',
     tall: 'look only: the web card stops capping its height; a terminal card is always as high as its content',
+    lead: "look only: a larger title with the description at the end of its line; a terminal has one size of text and draws the description under the title",
+    footprint: "look only: a theme's fixed span and body height on the web grid (footprint.ts); a terminal card spans by `size` and is as high as its content",
   },
   unsupported: {},
   cases: [

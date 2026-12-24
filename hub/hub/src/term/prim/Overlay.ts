@@ -27,7 +27,7 @@
 // the context. Pinned by Overlay.opaque.term.test.tsx ('mono scrim hides what is beneath').
 //
 // A trapping layer may also be entered from outside (the toast stack, which never takes focus by itself): useEnteredKeys.
-import { createElement, Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { createElement, Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { createPortal, AppContext, useAppContext } from '@opentui/react';
 import { InputRenderable, KeyEvent, RGBA, type BoxRenderable, type CliRenderer, type Renderable } from '@opentui/core';
 import { Box } from './Box';
@@ -212,6 +212,10 @@ class LayerKeys {
 interface Entry {
   id: number;
   trap: boolean;
+  /** Its place in the stack: 0 any layer, 1 the lock screen, 2 what may be answered over the lock screen (LayerProps.level). */
+  level: number;
+  /** An entered surface (useEnteredKeys), not a layer over the page: a click beside it goes on to what it hits. */
+  surface?: boolean;
   keys: LayerKeys;
   panel: RefObject<BoxRenderable | null>;
   /** Esc reaching a tip (non-trapping) layer: the interceptor closes it. Trapping layers handle Esc inside. */
@@ -221,8 +225,9 @@ interface Entry {
   /** The layer scope's arrival guard (arrival.ts): asked before `pre`, which would otherwise act on the Enter that
    *  opened the layer (a dialog's "Enter in a field presses the primary"). */
   held: RefObject<((k: KeyEvent) => boolean) | undefined>;
-  /** The engine's focused renderable when the layer opened, given back on close. */
-  saved: Renderable | null;
+  /** What gets the engine's focus back on close: the renderable that had it when the layer opened, and those a closing layer
+   *  under or over this one left to it. */
+  saved: Renderable[];
 }
 
 interface Stack {
@@ -302,51 +307,100 @@ function useStack(): Stack | null {
   return renderer ? stackOf(renderer) : null;
 }
 
-/** Registers a layer in the stack while `open`. */
-function useEntry(open: boolean, trap: boolean, onEscape: (() => void) | undefined, pre?: (k: KeyEvent, inField: boolean) => boolean): Entry {
+/** Registers a layer in the stack while `open`: on top of the others, but never above a higher level. Whatever opens while the
+ *  Hub is locked (a dialog a timer opens, the Ask pane an approval enters, its sheet when the window gets narrower) is under
+ *  the lock screen: not drawn over it, and without its keys. */
+function useEntry(open: boolean, trap: boolean, onEscape: (() => void) | undefined, pre?: (k: KeyEvent, inField: boolean) => boolean, level = 0): Entry {
   const stack = useStack();
   const ref = useRef<Entry | null>(null);
-  if (!ref.current) ref.current = { id: nextEntry++, trap, keys: new LayerKeys(), panel: { current: null }, escape: { current: undefined }, pre: { current: undefined }, held: { current: undefined }, saved: null };
+  if (!ref.current) ref.current = { id: nextEntry++, trap, level, keys: new LayerKeys(), panel: { current: null }, escape: { current: undefined }, pre: { current: undefined }, held: { current: undefined }, saved: [] };
   const e = ref.current;
   e.trap = trap;
   e.escape.current = trap ? undefined : onEscape;
   e.pre.current = pre;
   useLayoutEffect(() => {
     if (!open || !stack) return;
-    e.saved = stack.renderer.currentFocusedRenderable;
+    const had = stack.renderer.currentFocusedRenderable;
+    e.saved = had ? [had] : [];
     // A tip (no focus of its own; the page's focus root stays active under it): who took the engine focus from the saved
     // renderable while it was open. A renderable in the tip: the engine already holds it when the saved one hears
     // "blurred". The page: its field lost the focus (Tab moved on, the field's `focused` went false), so the engine holds
     // nothing or a renderable outside the tip; then the close gives it no focus back (a button the focus moved to would
     // read Enter as typed in that field). A trapping layer is left as it was: the page field's blur there is its root
-    // going inactive under the layer, and the close gives it back.
+    // going inactive under the layer, and the close gives it back; so is a tip that was pinned meanwhile and takes the keys.
     let dropped = false;
     const onBlurred = (): void => {
+      if (e.trap) return;
       const now = stack.renderer.currentFocusedRenderable;
       dropped = now === null || !inside(now, e.panel.current);
     };
-    const watched = !e.trap && e.saved?.focused ? e.saved : null;
+    const watched = !e.trap && had?.focused ? had : null;
     watched?.once('blurred', onBlurred);
-    stack.entries.push(e);
+    let at = stack.entries.length;
+    while (at > 0 && stack.entries[at - 1]!.level > e.level) at--;
+    stack.entries.splice(at, 0, e);
     emitChange(stack);
     return () => {
       const i = stack.entries.indexOf(e);
       if (i >= 0) stack.entries.splice(i, 1);
       emitChange(stack);
       const saved = e.saved;
-      e.saved = null;
+      e.saved = [];
       // After the layer's own renderables are gone (their blur leaves nothing focused), the field the page had focused
       // gets the engine's focus back, unless the page took it from that field while the layer was open. The blur can come
       // in the same commit as this close, after it: the listener stays until the timer, which removes it on every path.
       setTimeout(() => {
         watched?.off('blurred', onBlurred);
-        if (dropped) return;
+        // Another layer still takes the keys over a field (this one closed under the lock screen, the lock screen went from
+        // over it, or it gave way to another dialog): the field stays without the focus, and the lowest such layer gives it
+        // back when it closes, beside what it has to give back already (the lock screen: the page's field and a drawer's).
+        // Asked before who has the focus now: a field of such a layer may have it already. Of two fields equally high, the one
+        // that had the focus when this layer opened: the other can stand in a surface that was left meanwhile (the Ask pane).
+        let free: { field: Renderable; own: number } | null = null;
+        for (const field of saved) {
+          if (field.isDestroyed || (dropped && field === had)) continue;
+          const own = stack.entries.findLastIndex((x) => x.panel.current !== null && inside(field, x.panel.current));
+          const over = stack.entries.slice(own + 1).find((x) => x.trap);
+          if (over) {
+            if (!over.saved.includes(field)) over.saved.push(field);
+          } else if (!free || own > free.own) free = { field, own };
+        }
         const now = stack.renderer.currentFocusedRenderable;
-        if (saved && !saved.isDestroyed && (now === null || now.isDestroyed || inside(now, e.panel.current))) saved.focus();
+        if (!free || !(now === null || now.isDestroyed || inside(now, e.panel.current))) return;
+        free.field.focus();
       }, 0);
     };
   }, [open, stack, e]);
+  // An open tip that starts to take the keys (an InfoTip pinned by Enter), or stops: told as an opening is, or whatever
+  // counts the trapping layers (the top bar's hint, the page's focus scope) goes on as if the page still had the keys.
+  const told = useRef(trap);
+  useLayoutEffect(() => {
+    if (told.current === trap) return;
+    told.current = trap;
+    if (open && stack) emitChange(stack);
+  }, [trap, open, stack]);
   return e;
+}
+
+/** Tells a trapping surface's own scope that the last trapping layer over it closed (the command palette over the Ask pane, a
+ *  confirm over a dialog). Its scope stays active under them, so without this the keys would land where the focus was left,
+ *  a choice that allows included (focus.ts onlyByPerson). */
+function useKeysBack(entry: Entry, open: boolean, ctl: RefObject<FocusControl | null>): void {
+  const stack = useStack();
+  useLayoutEffect(() => {
+    if (!open || !stack) return;
+    let covered = false;
+    const l = (): void => {
+      const at = stack.entries.indexOf(entry);
+      if (at < 0) return;
+      const now = stack.entries.some((e, i) => i > at && e.trap);
+      if (covered && !now) ctl.current?.keysBack();
+      covered = now;
+    };
+    l();
+    stack.listeners.add(l);
+    return () => void stack.listeners.delete(l);
+  }, [open, stack, entry, ctl]);
 }
 
 /**
@@ -366,6 +420,36 @@ export function useLayerCount(o: { trapping?: boolean } = {}): number {
   }, [stack]);
   if (!stack) return 0;
   return o.trapping ? stack.entries.filter((e) => e.trap).length : stack.entries.length;
+}
+
+/** Asks at the moment of the call whether a layer that takes the keys stands over the page (an entered surface does not count).
+ *  Not a value of the last render: a layer can open in the same commit as what asks. */
+export function useCoveredNow(): () => boolean {
+  const stack = useStack();
+  return useCallback(() => stack?.entries.some((e) => e.trap && !e.surface) === true, [stack]);
+}
+
+/** Whether the lock screen is open: what is drawn above every layer without being one (the notices) is not drawn then. */
+export function useLockOpen(): boolean {
+  const stack = useStack();
+  // Read again after subscribing: a Hub that starts locked opens the lock screen in the same commit.
+  return useSyncExternalStore(
+    useCallback((l: () => void) => { stack?.listeners.add(l); return () => void stack?.listeners.delete(l); }, [stack]),
+    () => stack?.entries.some((e) => e.level === 1) === true,
+  );
+}
+
+/** No scope under the lock screen keeps its focus on a guarded action (focus.ts keysBack): the page's by the lock screen itself, a
+ *  layer's and an entered surface's by this. Asked when it opens, and again when it closes: the focus can be given back under it
+ *  (the window gets narrower and the Ask pane hands the page its own). */
+function useNoGuardedUnderLock(ctl: RefObject<FocusControl | null>): void {
+  const lock = useLockOpen();
+  useLayoutEffect(() => {
+    if (!lock) return;
+    const drop = (): void => ctl.current?.keysBack();
+    drop();
+    return drop;
+  }, [lock, ctl]);
 }
 
 /** Test probe: the key source of the top trapping layer (what gets the keys), or null when none is open. */
@@ -401,6 +485,9 @@ export interface LayerProps {
    */
   kind: LayerKind;
   place: Place;
+  /** 'lock': the lock screen, above every plain layer whichever opens first. 'overLock': may be read and answered over it (the
+   *  quit question, the too small screen). Left out: a plain layer. */
+  level?: 'lock' | 'overLock';
   /** Esc while this is the top layer. Omit to make Esc do nothing (a busy dialog says why itself). */
   onEscape?: () => void;
   /** A press outside the panel (modal: on the scrim). */
@@ -497,7 +584,7 @@ export function Layer(p: LayerProps): ReactElement | null {
 function OpenLayer(p: LayerProps): ReactElement | null {
   const { renderer } = useAppContext();
   const trap = p.kind !== 'tip';
-  const entry = useEntry(p.open, trap, p.onEscape, p.onKeyFirst);
+  const entry = useEntry(p.open, trap, p.onEscape, p.onKeyFirst, p.level === 'overLock' ? 2 : p.level === 'lock' ? 1 : 0);
   const { width: cols, height: rows } = useTerminalDimensions();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   // The content's own height (never clipped by the panel's room): an anchored panel flips by what it would need.
@@ -505,6 +592,8 @@ function OpenLayer(p: LayerProps): ReactElement | null {
   const [settled, setSettled] = useState(false);
   const depth = useLayerIndex(entry, p.open);
   const ctl = useRef<FocusControl | null>(null);
+  useKeysBack(entry, p.open && trap, ctl);
+  useNoGuardedUnderLock(ctl);
   entry.held.current = (k) => ctl.current?.heldBack(k) === true;
   const rest = useRef<{ focus(): void } | null>(null);
   // The layer's opening focus. A trapping layer never opens with nothing focused while it has a stop ('none' only lets
@@ -634,14 +723,15 @@ function OpenLayer(p: LayerProps): ReactElement | null {
   const watcher = p.place.at === 'anchor' && typeof p.place.anchor === 'function'
     ? createElement(Box, { key: 'anchor-watch', width: 0, height: 0, boxRef: watchRef, raw: { position: 'absolute', top: 0, left: 0 } })
     : null;
-  return portalToRoot(createElement(ReversedRow, { value: false }, ...under, panel, titleStrip, watcher), renderer.root);
+  return portalInto(createElement(ReversedRow, { value: false }, ...under, panel, titleStrip, watcher), renderer.root);
 }
 
-/** A portal into the renderer's root, typed as the element it renders as. @opentui/react declares createPortal's result as
- *  react-reconciler's own ReactPortal (no `type` or `props`), which does not overlap React's ReactElement, so a direct
- *  cast is a type error; React draws the portal like any element. The one cast, here. */
-function portalToRoot(children: ReactNode, root: unknown): ReactElement {
-  return createPortal(children, root, null) as unknown as ReactElement;
+/** A portal into a drawn node (the renderer's root, a popover's footer box), typed as the element it renders as.
+ *  @opentui/react declares createPortal's result as react-reconciler's own ReactPortal (no `type` or `props`), which does
+ *  not overlap React's ReactElement, so a direct cast is a type error; React draws the portal like any element. The one
+ *  cast, here. */
+export function portalInto(children: ReactNode, node: Renderable): ReactElement {
+  return createPortal(children, node, null) as unknown as ReactElement;
 }
 
 /** The layer's place in the stack (its z). */
@@ -655,7 +745,8 @@ function useLayerIndex(entry: Entry, open: boolean): number {
     return () => void stack.listeners.delete(l);
   }, [stack, open]);
   const i = stack ? stack.entries.indexOf(entry) : -1;
-  return i < 0 ? (stack?.entries.length ?? 0) : i;
+  // Not in the stack yet: where it will go in (under a higher level), so its first frame is not drawn over the lock screen.
+  return i < 0 ? (stack?.entries.filter((e) => e.level <= entry.level).length ?? 0) : i;
 }
 
 /**
@@ -671,23 +762,30 @@ export function OverlayHost({ children }: { children?: ReactNode }): ReactElemen
 /**
  * Keys for a surface that is drawn all the time but takes keys only while entered (the toast stack): a trapping entry
  * pushed while `active`, with its own FocusRoot; entering puts the focus on its first control (as a layer's 'first').
- * Returns the provider to wrap the surface's controls in.
+ * `keep` true: entered because one of its controls took the focus (a click), so the focus stays where it is, on a field that
+ * click opened too. Returns the provider to wrap the surface's controls in.
  */
-export function useEnteredKeys(active: boolean, onEscape: () => void, onEdge?: (by: 1 | -1) => boolean): { wrap: (children: ReactNode) => ReactElement; panel: RefObject<BoxRenderable | null> } {
+export function useEnteredKeys(active: boolean, onEscape: () => void, onEdge?: (by: 1 | -1) => boolean, keep?: RefObject<boolean>): { wrap: (children: ReactNode) => ReactElement; panel: RefObject<BoxRenderable | null> } {
   const { renderer } = useAppContext();
   const entry = useEntry(active, true, undefined);
+  entry.surface = true;
   const keySource = useMemo(() => ({ keyHandler: entry.keys as unknown as never, renderer }), [entry, renderer]);
   const esc = useRef(onEscape);
   esc.current = onEscape;
   const edge = useRef(onEdge);
   edge.current = onEdge;
   const ctl = useRef<FocusControl | null>(null);
+  useKeysBack(entry, active, ctl);
+  useNoGuardedUnderLock(ctl);
   useEffect(() => {
     if (!active) return;
     // Entering (F6) is asked for: it always lands on the first stop, whatever the scope held before (no autoFocus here).
-    const id = setTimeout(() => { if (ctl.current) ctl.current.focusFirst(); else entry.keys.emit(syntheticTab(false)); }, 0);
+    const id = setTimeout(() => {
+      if (keep?.current && ctl.current && ctl.current.current() !== null) return;
+      if (ctl.current) ctl.current.focusFirst(); else entry.keys.emit(syntheticTab(false));
+    }, 0);
     return () => clearTimeout(id);
-  }, [active, entry]);
+  }, [active, entry, keep]);
   return {
     panel: entry.panel,
     wrap: (children) => createElement(AppContext.Provider, { value: keySource }, createElement(FocusRoot, { onEdge: (by: 1 | -1) => edge.current?.(by) === true }, createElement(ScopeCtl, { into: ctl }), children, createElement(EscKey, { onEscape: () => esc.current() }))),
@@ -698,7 +796,7 @@ export function useEnteredKeys(active: boolean, onEscape: () => void, onEdge?: (
 export function Above({ children }: { children?: ReactNode }): ReactElement | null {
   const { renderer } = useAppContext();
   if (!renderer) return null;
-  return portalToRoot(createElement(Fragment, null, children), renderer.root);
+  return portalInto(createElement(Fragment, null, children), renderer.root);
 }
 
 /** The z of things above every layer (the toast stack). */

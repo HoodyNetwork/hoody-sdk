@@ -1,14 +1,54 @@
-// The Activity log's follow rule values, shared by the web scroll (activityScroll.ts) and its terminal sibling.
+// The Activity log's follow rule values, shared by the web scroll (activityScroll.ts) and its terminal sibling. Whose move a scroll
+// was, and whether the log follows the end after it: readerScroll.ts.
 import type { MutableRefObject } from 'react';
+import { seenOf, type ScrollSeen } from './readerScroll';
 
 /** How near the end counts as the end: about one line of text (the kit's follow rule, kit/agent/SessionView.tsx FOLLOW_LINE). */
 export const FOLLOW_LINE = 24;
 
-export const noteSeen = (last: MutableRefObject<{ top: number; height: number }>, sc: HTMLElement) => {
-  last.current = { top: sc.scrollTop, height: sc.scrollHeight };
+export const noteSeen = (last: MutableRefObject<ScrollSeen>, sc: HTMLElement) => {
+  last.current = seenOf(sc);
 };
-export const atEnd = (sc: HTMLElement) => sc.scrollHeight - sc.clientHeight - sc.scrollTop <= FOLLOW_LINE;
+/** noteSeen for a scroll heard: a move up of a pixel or less (rounding, or the reader's own) is not noted, so several of them
+ *  add up to a move of the reader's. */
+export const noteHeard = (last: MutableRefObject<ScrollSeen>, sc: HTMLElement) => {
+  const now = seenOf(sc);
+  const upBy = last.current.top - now.top;
+  if (upBy > 0 && upBy <= 1 && now.height === last.current.height && now.client === last.current.client) return;
+  last.current = now;
+};
+const left = (sc: HTMLElement) => sc.scrollHeight - sc.clientHeight - sc.scrollTop;
+export const atEnd = (sc: HTMLElement) => left(sc) <= FOLLOW_LINE;
+/** Right on the end, not only near it. */
+export const onEnd = (sc: HTMLElement) => left(sc) <= 1;
 export const toEnd = (sc: HTMLElement) => {
   sc.scrollTop = sc.scrollHeight - sc.clientHeight;
 };
 export const SHOW_GAP = 8;
+
+/** The log's head (the task filter, the Archive) over a long thread: `in` it shows, `out` it has gone, `off` it is not shown
+ *  and never was (a thread opened at its end), so nothing fades then. */
+export type HeadShown = 'in' | 'out' | 'off';
+/** Whether the head shows. At the thread's start it stands in its own place, always; further down it comes when the reader
+ *  moves back up and goes when they move down, or at the end. A change of size (null) leaves it as it is, and the log's own
+ *  move to its end (`own`, a thread that opens) takes it away without a fade.
+ *  `room`: the head's own height; until that much is scrolled away it is still in its place. */
+export function headShown(was: HeadShown | null, at: { top: number; room: number; end: boolean }, moved: HeadMove): HeadShown {
+  if (at.top <= at.room || (!at.end && (moved === 'up' || (moved === null && was === 'in')))) return 'in';
+  if (was === 'in') return moved === 'own' ? 'off' : 'out';
+  return was ?? 'off';
+}
+export type HeadMove = 'up' | 'down' | 'own' | null;
+
+/** Whether the waiting card is on screen, so that the dock names it no second time. `room` is what the dock's own "Waiting for
+ *  you" bar takes now: the question is always about the screen WITHOUT the bar. Counted with it, a bar once shown kept a card
+ *  from fitting that fits without it, and stayed. Gone, the bar lets the log down by its room, less what is left below the
+ *  reader (`below`). A card taller than the space counts while it fills that space from its start (where Show puts it). */
+export function cardSeen(card: { top: number; bottom: number }, space: { top: number; bottom: number }, room = 0, below = 0): boolean {
+  const down = Math.min(room, Math.max(0, room - below));
+  const top = card.top + down;
+  const bottom = card.bottom + down;
+  const end = space.bottom + room;
+  if (bottom - top <= end - space.top) return top >= space.top - 1 && bottom <= end + 1;
+  return top >= space.top - 1 && top <= space.top + SHOW_GAP + 1 && bottom >= end - 1;
+}

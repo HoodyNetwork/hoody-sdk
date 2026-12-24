@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Use with your agent                                                                  [× Close]
  Computers             │ Hoody Agent, or any agent with the Hoody skill, can write scripts on
  Files                 │ your computer. Each .ts or .js file in the scripts folder answers at its
@@ -15,8 +15,8 @@ On atlas ▾             │ (•) Hoody Agent                                  
 ▌Scripts               │     Connect once in Set up, then copy and paste.                                             █
  Logs                  │                                                                                              █
  Tunnels               │ Acts on                                                                                      █
- Notes                 │ Computer  atlas c0a7…00a1 ⧉                     Realm     ■ Personal f1f1…f1f1 ⧉             █
- AI                    │                                                                                              █
+ Notes                 │ Computer  atlas c0a7…00a1 [copy]                Realm     ■ Personal f1f1…f1f1 [copy]        █
+ AI    Waiting for you │                                                                                              █
  VMs                   │ Choose a task                                                                                █
                        │                                                                                              █
                        │ Write a script with me                                                                       █

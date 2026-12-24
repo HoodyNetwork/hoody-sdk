@@ -16,7 +16,7 @@ On atlas ▾             │      C Customer feedback                    Project
  Logs                  │      I Index review                         Work                             19 hours ago   ⋯█
  Tunnels               │      W Weekly plan                          Personal                            yesterday   ⋯█
 ▌Notes                 │      D Deploy checklist                     Projects                            yesterday   ⋯█
- AI                    │      R Reading list                         Work                                yesterday   ⋯█
+ AI    Waiting for you │      R Reading list                         Work                                yesterday   ⋯█
  VMs                   │                                                                                              █
                        │  ▾ borealis · 10  Open Notes ⇗                                                               █
                        │      L Launch timeline                      Work                           10 minutes ago   ⋯█

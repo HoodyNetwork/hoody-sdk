@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing     ! Wallet $1,234,567.89  Low · 1 unpaid server   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -10,15 +10,15 @@
  │   $1,234,567.89                    │  │ T Tokyo Workshop                  │
  │                                    │  │   Rental ends Nov 14, 2026        │
  │                                    │  │                                   │
- │   Use your balance for servers     │  │ S Swift Otter                     │
- │   and renewals.                    │  │   Renews Nov 22, 2026             │
- │   Referral credit $123,456.40 ·    │  │                                   │
- │   spent first on servers           │  │ Manage servers and renewals       │
- │   Owed $98,765.00 (paid from new   │  └───────────────────────────────────┘
- │   Referral credit)                 │
- │   Referrals                        │
- │   What these amounts are           │
- │   Review AI usage                  │
- │                                    │
- │   Reservation history              │
+ │   Pays for servers and domains.    │  │ S Swift Otter                     │
+ │   Bonus and Referral credit        │  │   Renews Nov 22, 2026             │
+ │   normally pay for servers only.   │  │                                   │
+ │   Referral credit $123,456.40 ·    │  │ Manage servers and renewals       │
+ │   spent first on servers           │  │                                   │
+ │   Owed $98,765.00 (paid from new   │  │                                   │
+ │   Referral credit)                 │  │                                   │
+ │   Referrals                        │  │                                   │
+ │   What these amounts are           │  │                                   │
+ │   Review AI usage                  │  │                                   │
+ │                                    │  │                                   │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -16,7 +16,7 @@ On atlas ▾             │    Notes couldn't be read on 4 computers.
  Logs                  │
  Tunnels               │
 ▌Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

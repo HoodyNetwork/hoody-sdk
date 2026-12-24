@@ -58,7 +58,7 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
                 <bdi>{friendlyName({ path: d.path })}</bdi>
                 <Row gap={1} align="center" wrap>
                   <RowNote><code className={s.mono}>{addressText(d.path)}</code></RowNote>
-                  <ComputerLink handle={c.handle} name={c.name} />
+                  <ComputerLink id={c.id} name={c.name} />
                   <RowNote>
                     <When at={d.retainedUntil} text={t('deleted.until', { when: formatRelative(d.retainedUntil) })} />
                     {taken(c, d.path) ? ` · ${t('deleted.exists')}` : null}

@@ -69,5 +69,19 @@
   "provided.reason.paused": "En pausa",
   "provided.reason.retired": "Ya no se ofrece",
   "provided.reason.unavailable": "No disponible aquí",
-  "provided.reason.other": "No disponible"
+  "provided.reason.other": "No disponible",
+  "tip.pending_proof": "Hoody todavía no encontró el registro DNS que demuestra que este dominio es tuyo.",
+  "tip.verified": "La propiedad está verificada, pero la configuración del correo aún no está terminada.",
+  "tip.active": "Hoody encontró todos los registros DNS que el correo necesita en este dominio.",
+  "tip.failing": "La última revisión de los registros DNS falló, así que el correo podría dejar de llegar.",
+  "tip.review": "El Soporte de Hoody está revisando este dominio. Por ahora no tienes que hacer nada.",
+  "tip.lost": "Otra persona demostró que este dominio es suyo, así que sus direcciones quedaron retiradas.",
+  "tip.suspended": "El Soporte de Hoody pausó este dominio. Por ahora sus direcciones no pueden recibir ni enviar correo.",
+  "tip.other": "El Hub no reconoce el estado actual de este dominio.",
+  "reduced.proveTitle": "Verificación de tu dominio",
+  "reduced.title": "Detalles de configuración del dominio",
+  "reduced.prove": "Demuestras que {{domain}} es tuyo agregando un registro DNS. Los pasos y los registros se ven con un inicio de sesión de toda tu cuenta, no de un solo reino.",
+  "reduced.where": "Esta sesión abarca un solo reino. Los pasos de configuración y los registros DNS de este dominio se ven con un inicio de sesión de toda tu cuenta.",
+  "reduced.proveAll": "Demuestras que {{domain}} es tuyo agregando un registro DNS. Los pasos y los registros se ven en la vista Todos los reinos.",
+  "reduced.whereAll": "Esta vista muestra un solo reino. Los pasos de configuración y los registros DNS de este dominio se ven en la vista Todos los reinos."
 }

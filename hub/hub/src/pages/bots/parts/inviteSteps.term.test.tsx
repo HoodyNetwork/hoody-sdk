@@ -25,6 +25,13 @@ const right = (n: SemNode): number => n.box[0] + n.box[2];
 for (const [cols, rows] of [[80, 24], [120, 40], [200, 50]] as const)
   test(`chat apps People ${cols}x${rows}: the invite steps keep to their box`, async () => {
     s = await renderPage({ page: 'bots', fx: 'channelPairing', path: `/bots?${SEL}&tab=apps&app=ch-tg`, cols, rows, settleMs: 3000 });
+    if (cols < 100) {
+      // The sections stand behind a button that names the current one.
+      await until('Setup ▾');
+      const at80 = s.frame.split('\n');
+      const row = at80.findIndex((l) => l.includes('Setup ▾'));
+      await s.click(at80[row]!.indexOf('Setup ▾') + 1, row);
+    }
     await until('People');
     const fr = s.frame.split('\n');
     const y = fr.findIndex((l) => /\bPeople\b/.test(l));

@@ -1,24 +1,24 @@
  Buy ada-labs.shop                                                    [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- Term (unavailable)                                                           █
+   You buy                                                                    █
+   ada-labs.shop                                                              █
+   Includes Hoody DNS for records and pointing.                               █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+ How many years?                                                              █
+                                                                              █
  │ 1 year ▾                                                                   █
                                                                               █
  [x] Renew automatically from my wallet, 35 days before it expires            █
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
- Owner                                                                        █
- Use accurate details and an email you can check. You may need to confirm     █
- ownership.                                                                   █
-                                                                              █
- Registered to                                                                █
- │ Personal: Ada Example, a**@example.com ▾                                   █
+ Who will own it?                                                             ▀
+ Use accurate details and an email you can check. You may need to confirm
+ ownership.
 
- ─────────────────────────────────────────────────────────────────────────────
- Price
- Includes Hoody DNS for records and pointing.
+ Registered to
+ │ Personal: Ada Example, a**@example.com ▾
 
- Due when you register                     $2.99
-                                           Normally $39.99, until Dec 21, 2026
- ─────────────────────────────────────────────────────────────────────────────
+   You pay now                                                         $2.99
  ──────────────────────────────────────────────────────────────────────────────
- Accept the agreement first.                          [Cancel]   Buy for $2.99
+ Accept the agreement first.            [Cancel]   Buy ada-labs.shop for $2.99

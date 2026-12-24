@@ -59,6 +59,13 @@ describe('files pageFaq', () => {
     expect(a).toContain(`up to ${link}`);
   });
 
+  it('a terminal\'s limits answer is the same but for the size of one file (its bound: term/jsx/filePick.term.test.tsx)', () => {
+    const term = pageFaq(t as never, true);
+    expect(term.items.map((i) => i.id)).toEqual([...IDS]);
+    expect(term.byId.limits.a).toBe(byId.limits.a.replace('10 GiB a file', '1 GiB a file from a terminal'));
+    expect(term.items.slice(0, -1)).toEqual(items.slice(0, -1));
+  });
+
   it('the storage answer names every hand-made service of the Add storage picker, by its picker name', () => {
     const own = PROVIDERS.filter((p) => !p.label);
     expect(own.length).toBeGreaterThanOrEqual(11);

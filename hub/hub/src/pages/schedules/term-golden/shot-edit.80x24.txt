@@ -1,24 +1,23 @@
  Edit Nightly backup                                                  [× Close]
  Runs a command on a timer.
  ──────────────────────────────────────────────────────────────────────────────
- Name                                                                         █
- ┃ Nightly backup                                                             █
-                                                                              █
- Command                                                                      █
- │ Unchanged                                                                  █
- Leave empty to keep the current command.                                     █
- ─────────────────────────────────────────────────────────────────────────────█
- When                                                                         █
-                                                                              █
- Runs                                                         Time            █
- │ Every day ▾                                                │ 02:00         █
-                                                                              █
- Next runs                                                                    █
- Every day at 02:00 Times are in the computer's time zone.                    █
- in 9 hours                                                              02:00█
- ─────────────────────────────────────────────────────────────────────────────█
- in 2 days                                                       Oct 25, 02:00█
- ─────────────────────────────────────────────────────────────────────────────█
- in 3 days                                                       Oct 26, 02:00
- ─────────────────────────────────────────────────────────────────────────────
- in 4 days                                                       Oct 27, 02:00
+ Name
+ ┃ Nightly backup
+
+ Command
+ │ Unchanged
+ Leave empty to keep the current command.
+ ──────────────────────────────────────────────────────────────────────────────
+ When
+
+ Runs                                                          Time
+ │ Every day ▾                                                 │ 02:00
+
+ Next runs
+ Times are in the computer's time zone.
+ Every day at 02:00
+ in 9 hours  02:00
+ in 2 days   Oct 25, 02:00
+ in 3 days   Oct 26, 02:00
+ in 4 days   Oct 27, 02:00
+ in 5 days   Oct 28, 02:00

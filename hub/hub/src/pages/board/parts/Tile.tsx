@@ -46,8 +46,8 @@
 //     or no account: the frame without clipboard-read (Frame.tsx FRAME_ALLOW_SHARED). A port, script or web tile never
 //     reads it.
 import { botKeyOf, computerColor, useOwnProject } from '@core';
-import { ActionMenu, Band, Button, ComputerMark, ConfirmDialog, CopyButton, IconButton, LinkButton, Outcome, Popover, RealmChip, Tooltip, cx, pressClasses, useContributions, useMedia, type IconName, type MenuEntry } from '@kit';
-import { lazy, Suspense, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react';
+import { ActionMenu, Band, Button, ComputerMark, ConfirmDialog, CopyButton, IconButton, lazyPanel, LinkButton, Outcome, Popover, RealmChip, Tooltip, cx, pressClasses, useContributions, useMedia, type IconName, type MenuEntry } from '@kit';
+import { Suspense, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { useT, type T } from './text';
 import s from './board.module.css';
 import { Frame, type FrameHandle, type FrameState } from './Frame';
@@ -61,7 +61,7 @@ import { framedHere, hostOf } from './outside';
 import { isBotTile, isPortTile, isProgramTile, isRetiredTile, isUrlTile, tileComputer, type BotTile, type ConvRef } from '../model/boards';
 import { loadLauncher, useLaunchHeld, type AnyTile, type HoldComputer, type Placement } from '../../apps/links';
 
-const TileHold = lazy(() => loadLauncher().then((m) => ({ default: m.TileHold })));
+const TileHold = lazyPanel(() => loadLauncher(), 'TileHold', { fallback: <div className={s.skeleton} aria-hidden="true"><i /><i /><i /></div> });
 
 /** A tile's frame, or the apps launcher's hold around it while a launch sits at its place (useLaunchHeld is
  *  synchronous and needs no launcher chunk, so a plain tile's frame mounts at once; only a held tile waits on the
@@ -69,11 +69,9 @@ const TileHold = lazy(() => loadLauncher().then((m) => ({ default: m.TileHold })
 function LaunchGate({ computer, tile, onPlaced, children }: { computer: HoldComputer | null | undefined; tile: AnyTile | null | undefined; onPlaced: TileProps['onLaunchPlaced']; children: ReactNode }) {
   if (!useLaunchHeld(computer, tile)) return <>{children}</>;
   return (
-    <Suspense fallback={<div className={s.skeleton} aria-hidden="true"><i /><i /><i /></div>}>
-      <TileHold computer={computer ?? null} tile={tile ?? null} onPlaced={onPlaced}>
-        {children}
-      </TileHold>
-    </Suspense>
+    <TileHold computer={computer ?? null} tile={tile ?? null} onPlaced={onPlaced}>
+      {children}
+    </TileHold>
   );
 }
 
@@ -172,7 +170,13 @@ export function Tile(p: TileProps) {
   const t = useT();
   const coarse = useMedia('(pointer: coarse)');
   const head = useRef<HTMLDivElement>(null);
+  // Whether this tile's new conversation box held text not sent. It goes with the box (another computer, a card in its place): said, never silently.
+  const typed = useRef(false);
   const { info } = p;
+  // A place on the Board keeps its Tile when another tile moves in: the note is the old tile's, not this one's.
+  const box = info.newConv ? `${info.tile?.tid ?? ''}|${info.newConv.computer}|${info.newConv.realm}` : '';
+  const typedIn = useRef(box);
+  if (typedIn.current !== box) { typedIn.current = box; typed.current = false; }
   // A live Bot tile has no frame: the Bots page's view is its body (loaded once drawn; Reload remounts it).
   const botLive = info.state === 'live' && isBotTile(info.tile);
   // A live conversation tile has no frame either: its body is the conversation itself (ConvTile), or the composer that
@@ -247,7 +251,7 @@ export function Tile(p: TileProps) {
           <ActionMenu plain items={p.menu} label={t('tile.menu')} size="sm" placement="bottom end" isOpen={p.menuOpen} onOpenChange={p.onMenuOpen} />
         </span>
       </div>
-      <div className={s.body}>{body(p, live, t, own)}</div>
+      <div className={s.body}>{body(p, live, t, own, typed)}</div>
     </div>
   );
 }
@@ -270,10 +274,12 @@ function OptionsButton({ p, t }: { p: TileProps; t: T }) {
   );
 }
 
-function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode {
+function body(p: TileProps, live: boolean, t: T, own: boolean | null, typed: RefObject<boolean>): ReactNode {
   const { info } = p;
   const vars = { name: info.name, computer: info.computerName };
-  const card = (title: string, text: string, actions: ReactNode, icon: IconName = 'computer') => <TileCard icon={icon} title={title} body={text} actions={actions} />;
+  // Any card in place of a new conversation's box with text in it says that the text is gone.
+  const lost = info.newConv && typed.current ? `${t('newConv.lost')} ` : '';
+  const card = (title: string, text: string, actions: ReactNode, icon: IconName = 'computer') => <TileCard icon={icon} title={title} body={lost + text} actions={actions} />;
   // The Agent app a Board kept from before: never framed; the card offers a conversation instead, or removing the tile.
   if (isRetiredTile(info.tile)) {
     return card(t('tile.retiredTitle'), t('tile.retiredBody', vars), (
@@ -378,7 +384,8 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode
   if (live && info.conv && info.computer) {
     return (
       <>
-        <ConvTile key={p.reloadKey} ref={p.frameRef} conv={info.conv} computer={info.computer} inside={p.inside} hidden={p.hidden}
+        {/* Its computer's id in the key: what is typed or attached here never goes on to another computer (a tile from before may find one). */}
+        <ConvTile key={`${p.reloadKey}|${info.computer.id}`} ref={p.frameRef} conv={info.conv} computer={info.computer} inside={p.inside} hidden={p.hidden}
           fallback={card(t('tile.convUnavailableTitle'), t('tile.convUnavailableBody'), info.shareUrl ? <LinkButton href={info.shareUrl} variant="secondary" iconEnd="external">{t('tile.openInAi')}</LinkButton> : null, 'info')} />
         {pw?.pending && pw.heldOp && <HeldCard power={pw} name={info.name} actions={null} t={t} band heldFrom={p.heldFrom} />}
       </>
@@ -389,7 +396,7 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode
     // No way to turn it into the chat's tile (a Tile drawn outside the Board's view): a card, nothing to send from.
     return (
       <>
-        {p.onOpenedConv ? <NewConvTile key={p.reloadKey} ref={p.frameRef} computer={info.computer} realm={info.newConv.realm} onOpened={p.onOpenedConv} /> : card(t('tile.convUnavailableTitle'), t('tile.convUnavailableBody'), null, 'info')}
+        {p.onOpenedConv ? <NewConvTile key={`${p.reloadKey}|${info.computer.id}`} ref={p.frameRef} computer={info.computer} realm={info.newConv.realm} onOpened={p.onOpenedConv} typed={typed} /> : card(t('tile.convUnavailableTitle'), t('tile.convUnavailableBody'), null, 'info')}
         {pw?.pending && pw.heldOp && <HeldCard power={pw} name={info.name} actions={null} t={t} band heldFrom={p.heldFrom} />}
       </>
     );
@@ -443,7 +450,13 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode
       if (raw === 'suspended') return card(t('tile.suspendedTitle', vars), t('tile.suspendedBody'), <>{openComputers}{p.cardActions}</>, 'warn');
       return card(t('tile.attentionTitle', vars), t('tile.attentionBody'), <>{openComputers}{p.cardActions}</>, 'warn');
     case 'gone':
-      return card(info.computer ? t('tile.goneTitle', vars) : t('tile.goneTitleNoName'), t('tile.goneBody'), p.cardActions);
+      return card(
+        info.why === 'unsure' ? t('tile.unsureTitle')
+          : info.why === 'renamed' ? t('tile.renamedTitle')
+            : info.computer ? t('tile.goneTitle', vars) : t('tile.goneTitleNoName'),
+        info.why === 'unsure' ? t('tile.unsureBody') : info.why === 'renamed' ? t('tile.renamedBody') : t('tile.goneBody'),
+        p.cardActions,
+      );
     case 'unknown':
       return card(t('tile.unknownTitle', vars), t('tile.unknownBody'), (
         <>

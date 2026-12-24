@@ -203,6 +203,19 @@ describe('the Ask conversation provider', () => {
     expect(end).toHaveBeenCalledTimes(1);
   });
 
+  it('a deleted chat is forgotten on its own computer, not on another one whose name and last characters are the same', async () => {
+    w = world();
+    const { askConversations } = await import('./source');
+    const { Conversations } = await import('./conversation');
+    const twin = { ...AT, id: 'd1b71500000000000000' + AT.id.slice(-4) };
+    expect(computerHandle(twin)).toBe(HANDLE);
+    askConversations.open(ACCOUNT, ref(), AT)!.release();
+    askConversations.open(ACCOUNT, ref(), twin)!.release();
+    const forget = vi.spyOn(Conversations.prototype, 'forget');
+    askConversations.forget!(ref(), ACCOUNT, twin.id);
+    expect(forget.mock.calls).toEqual([[ACCOUNT, twin.id, REALM, 'sess-1']]);
+  });
+
   it('names the shown computer only when it is the reference\'s own; a directory-resolved chat keeps its handle', async () => {
     w = world();
     const R = await import('./registry');

@@ -14,7 +14,7 @@
  (•) Only my IP                                                               █
      Computers without rules of their own open only from the address you use  █
      now. Computers with rules of their own inherit this group.               █
-     SG 203.0.113.7 · Singapore ⧉ copy (i)                                    █
+     SG 203.0.113.7 · Singapore [copy] (i)                                    █
      IPv4 only. If your IP changes, you lose access to the programs.          █
  ( ) Only these IPs                                                           █
      Computers without rules of their own open only from the addresses you    █

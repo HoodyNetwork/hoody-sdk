@@ -64,6 +64,7 @@
   "count_other": "{{count}} entrées",
   "noMatch": "Aucune connexion ne correspond",
   "access.line": "Toute personne qui possède l’adresse peut l’ouvrir, sauf si les réglages d’accès de cet ordinateur l’en empêchent.",
+  "access.who": "Qui a accès",
   "access.settings": "Réglages d’accès",
   "access.keys": "Clés",
   "pull.line": "Les programmes de cet ordinateur utilisent cette adresse privée pour accéder au service sur votre appareil.",

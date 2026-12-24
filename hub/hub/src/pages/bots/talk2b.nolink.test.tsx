@@ -33,8 +33,10 @@ const NAME = "Read deploy log: open the task's chat";
 async function taskRows() {
   await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
   const log = within(await screen.findByRole('list', { name: S['activity.title'] }));
-  // "· on atlas" is the place the delegate join adds; the fixture's own text ("started on atlas.") has no such mark.
-  const rows = await log.findAllByText(/· on atlas/);
+  // "· on atlas" is the place the delegate join adds; the fixture's own text ("started on atlas.") has no such mark. The
+  // row's head ("<kind> · <title> · on atlas") holds the place in an element of its own (read on the web it is smaller and
+  // muted): match the head by its whole text.
+  const rows = await log.findAllByText((_, el) => !!el && String(el.className).split(' ').includes('runtimeHead') && /· on atlas$/.test(el.textContent ?? ''));
   return { log, rows };
 }
 

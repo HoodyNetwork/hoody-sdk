@@ -16,7 +16,7 @@ On atlas ▾             │  ▌ [ ] Image photo-001.jpg                 180 KB
  Logs                  │    [ ] Image photo-005.jpg                 212 KB  Oct 23, 2025, 2:13 AM    Image          ⋯██
  Tunnels               │    [ ] Image photo-006.jpg                 220 KB  Oct 23, 2025, 1:13 AM    Image          ⋯██
  Notes                 │    [ ] Image photo-007.jpg                 228 KB  Oct 23, 2025, 12:13 AM   Image          ⋯██
- AI                    │    [ ] Image photo-008.jpg                 235 KB  Oct 22, 2025, 11:13 PM   Image          ⋯██
+ AI    Waiting for you │    [ ] Image photo-008.jpg                 235 KB  Oct 22, 2025, 11:13 PM   Image          ⋯██
  VMs                   │    [ ] Image photo-009.jpg                 243 KB  Oct 22, 2025, 10:13 PM   Image          ⋯██
                        │    [ ] Image photo-010.jpg                 251 KB  Oct 22, 2025, 9:13 PM    Image          ⋯██
                        │    [ ] Image photo-011.jpg                 259 KB  Oct 22, 2025, 8:13 PM    Image          ⋯██

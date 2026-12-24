@@ -9,7 +9,7 @@
    ▸ Details                                                                  █
                                                                               █
          We couldn’t check Free plan availability.                            █
-         [View shared plans] [Bare metal] [Add funds]                         █
+         [View shared plans]  Bare metal  Add funds                           █
          Adding funds tops up your wallet. Choose a server separately.        █
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█

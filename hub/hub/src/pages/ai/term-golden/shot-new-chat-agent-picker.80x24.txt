@@ -1,24 +1,24 @@
 ┌─ Choose an agent ────────────────────────────────────────────────────────────┐
-│ ┃                                                                          █ │
-│ ┃  On atlas. New chats remember your choice. Agents run by Hoody are       █ │
-│ ┃  hidden.                                                                 █ │
-│ ┃                                                                          █ │
-│ ┃  Manage agents                                                           █ │
-│ ┃                                                                          █ │
-│ ┃/ Search agents       Filters ▾                      3 agents  [↻ Refresh]█ │
-│ ┃▾ Start here · 1                                                            │
-│ ┃  (•)   Work on this computer                                               │
-│ ┃        Default · Current · Can act · The everyday working agent            │
-│ ┃▾ Built in · 1                                                              │
+│                                                                            █ │
+│   On atlas. New chats remember your choice. Agents run by Hoody are        █ │
+│   hidden.                                                                  █ │
+│                                                                            █ │
+│   Manage agents                                                            █ │
+│                                                                              │
+│ / Search agents       Filters ▾                       3 agents  [↻ Refresh]  │
+│ ▾ Start here · 1                                                             │
+│   (•)   Work on this computer                                                │
+│ ──────────────────────────────────────────────────────────────────────────── │
+│ In use for this chat now.                               [Cancel]  Use agent  │
 └──────────────────────────────────────────────────────────────────────────────┘
- [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]  [Send ↵] █
-                                                                               █
+ [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]     █
+ [Send ↵]                                                                      ▀
+
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
  │                       │ │                       │ │                       │
  │   ✓                   │ │   ✦               →   │ │   →                   │
  │   Work on this        │ │   Just chat           │ │   Work in a folder    │
- │   computer            │ │   Start a chat with   │ │   Pick a project      │
- │   Start with the      │ │   the Just chat       │ │   folder: its         │
- │   General agent on    │ │   agent.              │ │   chats, edits and    │
- │   atlas.              │ │                       │ │   repository in one   │
+ │   computer            │ │   Ask questions and   │ │   Pick a project      │
+ │   Give the agent a    │ │   get answers.        │ │   folder: its         │
+ │   task on atlas.      │ │                       │ │   chats, edits and    │
  Page shortcuts paused

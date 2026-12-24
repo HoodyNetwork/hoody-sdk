@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notifications                                                    Mark all read
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Notifications
  Messages about your account: computers, rentals, sign-in and keys.
   Inbox 4   Notices   Get notified
  ━━━━━━━━━─────────────────────────────────────────────────────────────────────
  / Search               Filters ▾
- 4 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]
+ 8 notices  [Show oldest first]  [Mark all read (4)]  [↻ Refresh]
  View options ▾
- ▌• Hoody is on X                          6 minutes ago   [Follow @Hoody_AI] ⋯
-     From Hoody   Follow @Hoody_AI for new releases, fresh server stock and
-    soft-launch deals: https://x.com/Hoody_AI.
-  • The Hoody SDK is open source           30 minutes ago   [Hoody on GitHub] ⋯
-     From Hoody   The SDK, the hoody command and the Hub are open source. Read
-    the code, open an issue or follow what we build next.
-  • Server stock update on Telegram        1 hour ago     [Hoody on Telegram] ⋯
-     From Hoody   New servers in Frankfurt and Amsterdam this week. The full
-    list is in our announcement: https://t.me/hoody/5
-  • Hoody SDK and CLI 1.0.2                1 hour ago         [Release notes] ⋯
-     From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody
-    command and the Hub in one package.
-
-
-
+ ▾ Today · 4                                                                  █
+ ▌•   Hoody is on X                       6 minutes ago   [Follow @Hoody_AI] ⋯█
+       From Hoody   Follow @Hoody_AI for new releases, fresh server stock and █
+      soft-launch deals: https://x.com/Hoody_AI.                              █
+  •   The Hoody SDK is open source        30 minutes ago   [Hoody on GitHub] ⋯█
+       From Hoody   The SDK, the hoody command and the Hub are open source.   █
+      Read the code, open an issue or follow what we build next.              █
+  •   Server stock update on Telegram     1 hour ago     [Hoody on Telegram] ⋯█
+       From Hoody   New servers in Frankfurt and Amsterdam this week. The full█
+      list is in our announcement: https://t.me/hoody/5                       █
+  •   Hoody SDK and CLI 1.0.2             1 hour ago         [Release notes] ⋯░
+       From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the   ░
+      hoody command and the Hub in one package.                               ░
+ ▾ Earlier · 4                                                                ░
+      Server rental confirmed             20 days ago           [Open Servers]░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

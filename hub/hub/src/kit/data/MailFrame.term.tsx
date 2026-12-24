@@ -7,7 +7,8 @@ import { Handoff } from '../states/Handoff';
 import { useStrings } from '../strings';
 import strings from './MailFrame.strings.en.json';
 
-export type { MailFrameProps } from './MailFrame';
+export type { MailFrameProps, MailFramePhase } from './MailFrame';
+export { fitHeight } from './MailFrame.pure';
 
 /** Terminal MailFrame — lay out the folder, message list and reading panes. */
 export const MailFrame: typeof Web.MailFrame = ({ text, plain }) => {

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Schedules  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
  Nightly backup  ✓ Worked                                                  [⋯]█
  Command                                                                      █
+ ✗ Timed out · Today 02:00                                          See output█
+   restic: Timed out after 30 s waiting for the repository lock               █
                                                                               █
- ✗ Timed out Today 02:00 See output                                           █
- restic: Timed out after 30 s waiting for the repository lock                 █
+ Schedule  Every day at 02:00                                                 █
                                                                               █
- Schedule                                                   Every day at 02:00█
- ─────────────────────────────────────────────────────────────────────────────█
-
- Status                          [■ on ]
-
-
+ Status                              [■ on ]                                  █
+                                                                              █
+                                                                              █
  Next 5 runs
  Times are in the computer's time zone.
- in 9 hours                                                              02:00
- ─────────────────────────────────────────────────────────────────────────────
- in 2 days                                                       Oct 25, 02:00
- ─────────────────────────────────────────────────────────────────────────────
- in 3 days                                                       Oct 26, 02:00
+ in 9 hours  02:00
+ in 2 days   Oct 25, 02:00
+ in 3 days   Oct 26, 02:00
+ in 4 days   Oct 27, 02:00
+ in 5 days   Oct 28, 02:00
+
+
  ──────────────────────────────────────────────────────────────────────────────
                                                               [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

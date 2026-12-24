@@ -1,6 +1,4 @@
-// The shell's long lists (palette, realm, computer, account and page menus): their window, rows and pointer targets
-// are the live Hub's. A window that keeps one height while it scrolls, and reaching the rows out of view by the
-// pointer (a wheel, a click on "↑ more" or "↓ more", KD-M9), are STRUCTURAL-TODO "keys/pointer".
+// The shell's long lists (palette, realm, computer, account and page menus): their window, rows and pointer targets.
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { FocusRoot } from '../prim';
@@ -20,8 +18,8 @@ function MenuHost({ n }: { n: number }) {
 }
 
 // The row under the pointer is the row drawn there: a window that keeps one height by drawing a line for "↑ more"
-// over a row would run another row than the live Hub.
-test('15 realms at 80x24: PageDown, then a click on the first row below "↑ more" runs r1, as on the live Hub', async () => {
+// over a row would run another row than the one seen.
+test('15 realms at 80x24: PageDown, then a click on the first row below "↑ more" runs r1', async () => {
   ran = [];
   t = await drawTest(<FocusRoot><MenuHost n={15} /></FocusRoot>, { width: 80, height: 24 });
   await t.settle();
@@ -40,13 +38,12 @@ test('15 realms at 80x24: PageDown, then a click on the first row below "↑ mor
   expect(ran, f).toEqual(['r1']);
 });
 
-test.todo('keys/pointer: a long list keeps one height and "↓ more" one line wherever it is scrolled');
-test.todo('keys/pointer: "↓ more" clicked: the active row moves past the window, and the list follows it');
-test.todo('keys/pointer: three wheel turns in one read move three rows');
-test.todo('keys/pointer: a sideways wheel moves nothing');
-test.todo('keys/pointer: a menu at 80x24: "↓ more" clicked twice at one place picks nothing (the second click is "↓ more" again)');
-test.todo('keys/pointer: 15 realms at 80x24: "↓ more" clicked until the end, then again where it was, picks nothing');
-test.todo('keys/pointer: 15 realms: back up with "↑ more" until the top, then again where it was, picks nothing');
-// Burst class (STRUCTURAL-TODO "burst class"): keys read at once run on the last drawn menu, as on the live Hub.
-test.todo('burst class: a menu: wheel turns and Enter in one read run the row the wheel reached');
-test.todo('burst class: a menu: Down, Enter and Enter in one read run the row once');
+test.todo('a long list keeps one height and "↓ more" one line wherever it is scrolled');
+test.todo('"↓ more" clicked: the active row moves past the window, and the list follows it');
+test.todo('three wheel turns in one read move three rows');
+test.todo('a sideways wheel moves nothing');
+test.todo('a menu at 80x24: "↓ more" clicked twice at one place picks nothing (the second click is "↓ more" again)');
+test.todo('15 realms at 80x24: "↓ more" clicked until the end, then again where it was, picks nothing');
+test.todo('15 realms: back up with "↑ more" until the top, then again where it was, picks nothing');
+test.todo('a menu: wheel turns and Enter in one read run the row the wheel reached');
+test.todo('a menu: Down, Enter and Enter in one read run the row once');

@@ -11,30 +11,30 @@
                        │  │   $0.00                                                                                  │█
 On this computer       │  │                                                                                          │█
  Programs              │  │                                                                                          │█
- Schedules             │  │   Use your balance for servers and renewals.                                             │█
- Scripts               │  │   Review AI usage Reservation history                                                    │█
- Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Tunnels               │                                                                                              █
+ Schedules             │  │   Pays for servers and domains. Bonus and Referral credit normally pay for servers       │█
+ Scripts               │  │   only.                                                                                  │█
+ Logs                  │  │   Review AI usage Your reservations                                                      │█
+ Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Notes                 │                                                                                              █
- AI                    │  Your servers                                                                                █
- VMs                   │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │  Your servers                                                                                █
+                       │                                                                                              █
                        │  No servers to manage                                                                        █
                        │  The Free plan isn’t available for your account or region right now. Paid plans are          █
                        │  available.                                                                                  █
-                       │  [View shared plans] [Bare metal] [Add funds]                                                █
+                       │  [View shared plans]  Bare metal  Add funds                                                  █
                        │  Adding funds tops up your wallet. Choose a server separately.                               █
-                       │  Your reservations                                                                           █
-Account                │                                                                                              █
+Account                │  Your reservations                                                                           █
 ▌Plans & Billing       │                                                                                              █
- Referrals             │  AI usage & limits                                                                           █
- Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
- API                   │                                                                                              █
- Notifications      26 │  · No server allowance to show yet.                                                          ▀
- Account               │    AI allowance is shown for each server you own.
-                       │    [↻ Refresh usage]
- + Rent servers        │
+ Referrals             │                                                                                              █
+ Keys and tokens       │  AI usage & limits                                                                           █
+ API                   │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
+ Notifications      26 │
+ Account               │  · No server allowance to show yet.
+                       │    AI allowance is shown for each server you own.
+ + Rent servers        │    [↻ Refresh usage]
  Guide                 │
- Support             2 │  Questions
-                       │  ▸ How does adding funds work?
-hub.example.test       │  ▸ What does "Stop tracking" do?
+ Support             2 │
+                       │  Questions
+hub.example.test       │  ▸ How does adding funds work?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

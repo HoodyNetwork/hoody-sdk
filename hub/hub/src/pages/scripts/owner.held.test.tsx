@@ -186,6 +186,15 @@ describe('above the tabs: what the person can do now', () => {
     expect(w.order.filter((x) => x === 'signIn')).toHaveLength(1);
   });
 
+  it('a computer that is not the person\'s own: only its owner can sign the agent in, and nothing about an access key', async () => {
+    w.signIn = async () => ({ kind: 'notAllowed', reason: 'notOwner' });
+    render(<Held comp={comp(OUT)} onChanged={() => undefined} />);
+    await userEvent.click(screen.getByRole('button', { name: S['owner.signIn'] }));
+    expect(await screen.findByText(S['owner.notOwner']!.replace('{{computer}}', 'atlas'))).toBeTruthy();
+    expect(screen.queryByText(/access key/)).toBeNull();
+    expect(screen.queryByRole('button', { name: S['owner.signIn'] })).toBeNull();
+  });
+
   it('a proven sign-in the page does not show yet is the agent\'s word, with a Check again that only reads', async () => {
     const onChanged = vi.fn();
     render(<Held comp={comp(OUT)} onChanged={onChanged} />);

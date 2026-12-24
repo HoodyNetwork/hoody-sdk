@@ -103,6 +103,9 @@
   "hidden_other": "{{count}} éléments de ce dossier ne peuvent pas être affichés.",
   "empty.title": "Ce dossier est vide.",
   "empty.hidden": "Aucun élément affichable ici.",
+  "empty.home": "Le dossier personnel est vide.",
+  "empty.homeStart": "Pour commencer, importez des fichiers ou créez un dossier. Les dossiers du système se trouvent à la racine.",
+  "empty.homeRead": "Rien n’est encore enregistré ici. Les dossiers du système se trouvent à la racine.",
   "action.open": "Ouvrir",
   "action.up": "Dossier parent",
   "action.parent": "Dossier parent",
@@ -205,7 +208,7 @@
   "preview.notText": "Ce fichier n’est pas un fichier texte. Aucun aperçu n’est donc disponible ici. Téléchargez-le pour le consulter.",
   "preview.gone": "Ce fichier n’existe plus.",
   "preview.failed": "Impossible de charger l’aperçu",
-  "preview.failedBody": "L’ordinateur ne l’a pas envoyé en entier.",
+  "preview.refused": "Les paramètres d’accès de cet ordinateur ou les autorisations du fichier lui-même bloquent le Hub.",
   "preview.actionOff": "{{action}} est désactivé : {{why}}",
   "preview.viewEditOff": "{{view}} et {{edit}} sont désactivés : {{why}}",
   "preview.ways": "Autres façons d’ouvrir le fichier",
@@ -272,5 +275,6 @@
   "faq.storageUploadWait.a": "Ils restent sur cet ordinateur jusqu’à ce qu’ils parviennent au stockage. Si leur envoi s’arrête, ils restent sous Envois en attente dans l’onglet Stockage jusqu’à ce que vous les envoyiez, les téléchargiez ou les abandonniez. Le bouton Envoyer transmet chaque fichier complet au stockage et remplace la copie qui s’y trouve, même si celle-ci a été modifiée depuis. Les fichiers incomplets restent sur l’ordinateur. Si vous fermez un dossier de stockage ou retirez un stockage, les fichiers pas encore envoyés restent sur cet ordinateur.",
   "faq.limits.q": "Quelle quantité puis-je importer, copier ou télécharger à la fois ?",
   "faq.limits.a": "Chaque import accepte jusqu’à 5 000 fichiers et 50 GiB au total, avec un maximum de 10 GiB par fichier. Chaque copie ou déplacement vers l’autre volet accepte jusqu’à 100 éléments, dont au plus 5 dossiers à copier. Un téléchargement depuis un lien est limité à 100 GiB et 12 heures. La recherche examine jusqu’à 50 000 éléments. Impossible pour le moment d’ouvrir ici les dossiers à plus de 8 niveaux de profondeur.",
+  "faq.limits.a.terminal": "Chaque import accepte jusqu’à 5 000 fichiers et 50 GiB au total, avec un maximum de 1 GiB par fichier depuis un terminal. Chaque copie ou déplacement vers l’autre volet accepte jusqu’à 100 éléments, dont au plus 5 dossiers à copier. Un téléchargement depuis un lien est limité à 100 GiB et 12 heures. La recherche examine jusqu’à 50 000 éléments. Impossible pour le moment d’ouvrir ici les dossiers à plus de 8 niveaux de profondeur.",
   "bar.notListed": "Ce dossier ne figure pas dans la liste. Aucun ajout n’est possible ici."
 }

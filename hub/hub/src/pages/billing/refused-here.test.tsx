@@ -23,12 +23,12 @@ describe('refusedHere', () => {
   });
   it('Plans: the offer state under a key session names it and offers no retry', () => {
     render(<ErrorState size="sm" title="Couldn't load the offer." error={TOKEN} onRetry={refusedHere(TOKEN) ? undefined : () => {}} />);
-    expect(document.body.textContent).toContain('Signed in with an access token');
+    expect(document.body.textContent).toContain("An access key can't do this in the Hub.");
     expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
   });
   it('Bare metal: the market state under a key session has no "try again" line and no retry', () => {
     render(<ErrorState title="The market could not be loaded" error={TOKEN} />);
-    expect(document.body.textContent).toContain('Signed in with an access token');
+    expect(document.body.textContent).toContain("An access key can't do this in the Hub.");
     expect(document.body.textContent).not.toMatch(/try again/i);
   });
 });

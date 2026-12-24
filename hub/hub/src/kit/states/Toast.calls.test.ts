@@ -329,7 +329,7 @@ const QUIET: Record<string, string> = {
   'pages/computers/firstPick.ts|said.current': `${NO_PLACE} The Get a computer drawer has closed; the top bar shows the new current computer.`,
   'pages/billing/parts/ExtendDialog.tsx|ext.done|ext.doneCharged': `Two cases. A send that went through closes the Extend rental dialog (${NO_PLACE}): the new end shows as the server's Paid until in Computers > Servers, and the wallet shows the charge. An earlier send that another tab's newer send replaced is said while the dialog stays open on that newer one: the place the dialog has belongs to the newer send's outcome, and its Rental ends shows the new end.`,
   'pages/computers/parts/DefaultSwitch.tsx|mkdef.done': `Two cases, both also shown in place. The Make default confirm closes on a done switch (${NO_PLACE}): the Default badge moves to the computer in the list and the detail head. In the guided delete the dialog stays open and reads again right after: its own text then says the computer is no longer the default (gdel.after).`,
-  'pages/computers/firstPick.ts|first.ready': `${NO_PLACE} The Get a computer drawer has closed; its Make current is a choice, not an Undo.`,
+  'pages/computers/firstPick.ts|first.ready': `Two cases. ${NO_PLACE} The Get a computer drawer has closed. The first computer is current at once and the top bar shows it; any later one is offered with Make current, a choice, not an Undo.`,
   'pages/computers/parts/CreateDrawer.tsx|create.sshNotInstalled': `${NO_PLACE} The create drawer closes on done; the computer was made without its SSH key and the toast says where to add one.`,
   'pages/logs/view.tsx|v.cleared': NO_PLACE,
   'pages/files/ReadActions.tsx|ask.whichComputer': `${NO_PLACE} A chat link's ask was dropped unacted: nothing opened, so there is nothing on screen to show it.`,
@@ -487,6 +487,7 @@ const QUIET: Record<string, string> = {
   "pages/mail/parts/Forwarding.tsx|fwd.destSent": `${NO_PLACE} The add drawer closed as the confirmation was requested; the new address's row says only "Waiting for confirmation", so the toast names the address it was requested for and what to do if none arrives (the API answers the same when it holds one back). Requesting it cannot be undone.`,
   "pages/mail/parts/Forwarding.tsx|fwd.resent": 'The row stays "Waiting for confirmation" and its menu closed, so nothing on screen shows that another confirmation was requested (its last-sent time is a narrow-screen column); the toast names the address and what to do if none arrives (the API answers the same when it holds one back). Requesting it cannot be undone.',
   "pages/mail/parts/MailList.tsx|bulk.none": `${NO_PLACE} Nothing was sent: the selected conversations hold no email in this folder now, so no row changes.`,
+  "pages/mail/parts/MailList.tsx|bulk.stopped": 'Several batches, and one did not go through: the rows show each email as it is now, never how many were changed, not changed or not confirmed (many are not on screen). Marking read or moving has its own way back in the list, so there is no Undo.',
   "pages/mail/parts/MailList.tsx|bulk.partial": 'The emails the API did not change stay in the list as they were, so no row shows that they failed; the toast counts them and names their subjects.',
   "pages/mail/parts/MailboxSettings.tsx|export.downloadCli": `${NO_PLACE} A host with no file saving (the terminal Hub): nothing downloads, and the toast says where to get the export.`,
   "pages/mail/parts/MailboxSettings.tsx|export.downloadFailed": `${NO_PLACE} The host refused to save the file (too large here, no file saving): nothing was downloaded, and the export row is unchanged.`,
@@ -514,6 +515,7 @@ const SHARED: Record<string, number> = {
   'quiet:kit/agent/ForkMenu.tsx|tm.wholeRefused': 2,
   'quiet:pages/board/parts/BoardView.tsx|add.full': 2,
   'quiet:pages/board/parts/BoardView.tsx|notice.updating': 2,
+  'quiet:pages/computers/firstPick.ts|first.ready': 2,
   'quiet:pages/computers/parts/DefaultSwitch.tsx|mkdef.done': 2,
   'quiet:pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)': 2,
   'quiet:pages/keys/parts/KeysTab.tsx|done.deleted': 3,
@@ -1468,8 +1470,6 @@ const SUBJECT_OK: Record<string, string> = {
     "Names the email the person checked (this email) and that it was sent.",
   "pages/mail/parts/Compose.tsx|compose.filterOffDone":
     "Names the outgoing filter of this mailbox and that it is off, and that this email can be sent again.",
-  "pages/mail/parts/Compose.tsx|compose.filterOffFailed":
-    "Names the outgoing filter and that it was not turned off.",
   "pages/mail/parts/Reader.tsx|reader.markedUnread":
     "Names the email on screen (Email) and that it is unread again.",
   "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)#reader.moved.inbox":
@@ -1491,7 +1491,9 @@ const SUBJECT_OK: Record<string, string> = {
   "pages/mail/parts/Reader.tsx|report.movedBlocked":
     "Names what was done (Sender blocked) and where the email is now (Spam).",
   "pages/mail/parts/MailList.tsx|bulk.failed":
-    "Names the selected emails (these emails) and that they were not changed.",
+    "Names the emails the press was for (these emails: the selected ones, or after Mark all read the unread ones of the folder) and that they were not changed.",
+  "pages/support/view.tsx|markAll.failed":
+    "Names the unread tickets the press was for (every ticket) and that not all of them are marked read.",
   "pages/mail/parts/MailList.tsx|bulk.none":
     "Names the selected conversations and that they hold no email in this folder.",
   "pages/mail/parts/MailList.tsx|bulk.threadIncomplete":
@@ -1784,6 +1786,7 @@ const COPY_SHARED: Record<string, number> = {
   "subject_ok:pages/board/parts/BoardView.tsx|notice.updating": 2,
   "subject_ok:pages/scripts/parts/runScript.ts|run.failed": 3,
   'copy_review:pages/mail/parts/common.tsx|title': 2,
+  'subject_ok:pages/mail/parts/MailList.tsx|bulk.failed': 2,
   'subject_ok:pages/mail/parts/MailList.tsx|bulk.none': 2,
   'subject_ok:pages/mail/parts/MailboxSettings.tsx|export.downloadFailed': 2,
   'subject_ok:pages/mail/parts/Reader.tsx|reader.downloadFailed': 2,

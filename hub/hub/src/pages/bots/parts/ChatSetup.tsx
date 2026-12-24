@@ -5,7 +5,7 @@
 // the token fields): this file only lays the track out and sends nothing.
 import { type ReactNode } from 'react';
 import { CHAT_SLOTS, ChatNames, CodeLine, Facts, StepList, Tag, Track, TrackStep, Verdict, VerdictMark, Why, useStrings, type StepListGroup } from '@kit';
-import { botAddress, groupMode, nextStep, pairingMinutes, setupSteps, type SetupStep, type SetupStepId } from '../chatFlow';
+import { botAddress, groupMode, nextStep, onOtherComputer, pairingMinutes, setupSteps, type SetupStep, type SetupStepId } from '../chatFlow';
 import { homeInForce, type Channel } from '../data';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
@@ -35,7 +35,7 @@ function verdictLine(t: T, c: Channel, steps: readonly SetupStep[]): ReactNode {
   if (has('webhook', 'blocking')) return marked(t('setup.verdict.webhook'), t('setup.mark.webhook'), 'danger');
   if (c.state === 'auth_failed') return marked(t('setup.verdict.token'), t('setup.mark.token'), 'danger');
   // A paused app answers nothing, whatever else is done; only starting is "connecting"; any other state is named as it is.
-  if (c.state === 'paused') return marked(t('setup.verdict.paused'), t('setup.mark.paused'), 'warn');
+  if (c.state === 'paused') return marked(t('setup.verdict.paused'), t(onOtherComputer(c) ? 'setup.mark.elsewhere' : 'setup.mark.paused'), 'warn');
   if (has('token', 'todo')) return t('setup.verdict.connecting');
   if (has('token', 'unknown'))
     return (

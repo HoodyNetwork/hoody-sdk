@@ -15,6 +15,7 @@ import { resetChanges } from './changes';
 import { resetChatAttention } from './chat-attention.pure';
 import { resetCommerce } from './commerce';
 import { resetComputer } from './computer';
+import { resetComputerOpened } from './computerOpened';
 import { resetRouting } from './routing';
 import { cryptIdleForTests, resetCryptForTests } from './cryptStore';
 import { resetCore } from './ctx';
@@ -55,6 +56,7 @@ export function resetCoreSteps(crypt: Vault | null = null): void {
     resetRouting,
     resetChanges,
     resetPrefs,
+    resetComputerOpened,
     resetLifecycle,
     resetLeave,
     resetNotifications,

@@ -16,7 +16,7 @@ On atlas ▾             │  Screen: 9 problems ! Problem                      
 ▌Logs                  │    ── Today ──                                                                                                                                                               █
  Tunnels               │  ▌ 08:59:49 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.148 AU  295 ms█
  Notes                 │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.135 BR  258 ms█
- AI                    │    08:59:27 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.122 DE  221 ms█
+ AI    Waiting for you │    08:59:27 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.122 DE  221 ms█
  VMs                   │    08:59:16 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.109 ZA  184 ms█
                        │    08:59:05 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.96 GB   147 ms░
                        │    08:58:54 ● OK                Visits  GET 200 Files: opened /share/ada                                                                            93.184.216.83      110 ms░

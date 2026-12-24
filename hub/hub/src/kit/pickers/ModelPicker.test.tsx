@@ -168,6 +168,18 @@ describe('ModelPicker', () => {
     expect(seen).toEqual([]);
   });
 
+  it('...and when its providers are set up on another computer (the chat\'s own), the reason says to pick that one first', async () => {
+    const seen: string[] = [];
+    render(<Host seen={seen} setupElsewhere="cedar" />);
+    await search('gpt');
+    const row = screen.getByRole('radio', { name: /GPT X/ });
+    expect(row).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('To use this, pick cedar in the top bar and connect OpenAI on the AI page')).toBeInTheDocument();
+    expect(screen.queryByText('Connect OpenAI on the AI page to use this')).toBeNull();
+    await userEvent.click(row);
+    expect(seen).toEqual([]);
+  });
+
   it('a search by provider name finds its models that need setup, with or without a setup step', async () => {
     const models = [...CAT, M('mimo2/flash', 'Flash Two', 'Xiaomi MiMo', 'needs_key')];
     const { unmount } = render(<Host models={models} />);

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Connect agents and tools    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Connect agents and too…  !  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Connect agents and tools  Esc
  GET /api/v1/auth/tokens
  List auth tokens
-
  ── How to call it ────────────────────────────────────────────────────────────
  (•) cURL  ( ) JavaScript  ( ) Python (requests)  ( ) CLI
-  cURL example                                                          ⧉ copy
+  cURL example                                                          [copy]
   curl -X GET 'https://api.hoody.com/api/v1/auth/tokens' \
     -H "Authorization: Bearer $HOODY_TOKEN"
  ── About this endpoint ────────────────────────────────────── [Create a key] ─
- Operation ID                                        api_listAuthTokens  ⧉ copy
- ──────────────────────────────────────────────────────────────────────────────
- Service                                                            Account API
- ──────────────────────────────────────────────────────────────────────────────
- Docs                                 https://docs.hoody.com/api/auth-tokens/ ⇗
- ──────────────────────────────────────────────────────────────────────────────
-
+ Operation ID   api_listAuthTokens  [copy]
+ Service        Account API
+ Docs           https://docs.hoody.com/api/auth-tokens/ ⇗
  Authorisation  Set HOODY_TOKEN to a key from Keys and tokens. Grant only the
                 rights this call needs.
- ──────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

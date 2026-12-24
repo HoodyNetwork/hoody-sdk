@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-3);
+  gap: var(--sp-2) var(--sp-3); /* wrapped buttons sit a full step under the sentence, as in a Band */
   min-inline-size: 0;
 }
 
@@ -32,7 +32,7 @@
   display: none;
 }
 
-.words > strong {
+.words > span > strong {
   margin-inline-end: var(--sp-2);
   font-weight: var(--fw-medium);
 }

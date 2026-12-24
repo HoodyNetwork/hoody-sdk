@@ -9,7 +9,7 @@ import { sourceOf, type DataItem } from './logic';
 export type LinkPage = 'computers' | 'bots' | 'scripts' | 'programs';
 export interface RowLink { id: string; label: 'lk.computer' | 'lk.bots' | 'lk.programs' | 'lk.script'; page: LinkPage; path: string }
 
-/** `handle` is the computer's URL handle (name and the last four of its id); `script` the script the list is showing, when one is. */
+/** `handle` is the computer as a link names it (core computerSel); `script` the script the list is showing, when one is. */
 export function rowLinks(it: DataItem, ctx: { handle: string; script?: string | null }): RowLink[] {
   const out: RowLink[] = [{ id: 'computer', label: 'lk.computer', page: 'computers', path: computersLinks.item(ctx.handle) }];
   const src = sourceOf(it);

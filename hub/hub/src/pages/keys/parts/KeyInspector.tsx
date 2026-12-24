@@ -31,10 +31,10 @@ import {
   type RealmColor,
 } from '@kit';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRealms as useShellRealm } from "@core";
+import { hostEnv, useRealms as useShellRealm } from "@core";
 import { links as computers } from "../../computers/links";
 import { links as programs } from "../../programs/links";
-import { fullRights, heldGroups, leafOf, rightKind } from "../logic";
+import { fullRights, heldGroups, leafOf } from "../logic";
 import { links as keys } from "../links";
 import strings from "../strings.en.json";
 import type { Catalogue, Key, Realm } from "../types";
@@ -47,6 +47,7 @@ import {
   realmName,
   rightName,
 } from "./words";
+import { HeldRights } from "./HeldRights";
 import { keyMark } from "./KeyMark";
 import { DismissButton } from "./Dismiss";
 import type { Elsewhere } from "../data";
@@ -265,7 +266,9 @@ export function KeyInspector({
         lineage.children.map((x) => x.name || t("unnamed")).join(" · ")
       ),
     });
-  const flags = [k.delegates && t("insp.canMake"), k.vault && t("insp.vault"), k.events && t("insp.events")].filter(Boolean) as string[];
+  // Events is named here only when Rights, below, does not list it: a Full key, or rights that did not load.
+  const eventsHere = k.events && !listed?.includes("resources.events");
+  const flags = [k.delegates && t("insp.canMake"), k.vault && t("insp.vault"), eventsHere && rightName(t, "resources.events")].filter(Boolean) as string[];
   if (flags.length) facts.push({ label: t("insp.flags"), value: flags.join(" · ") });
 
   const offWhy = !editable ? t("band.readonly") : onCopy && !copyOk ? t("copy.notHere") : undefined;
@@ -318,7 +321,7 @@ export function KeyInspector({
         ]}
         menuLabel={t("insp.more", { name })}
       />
-      <div className={s.insp}>
+      <div className={s.insp} data-parts="">
         {(k.state !== "active" || offWhy) && (
           <Verdict framed={false} label={t("insp.verdict")} {...(offWhy ? { next: offWhy } : {})}>
             {unconfirmed ? t("insp.now.unknown") : t(`insp.now.${k.state}`)}
@@ -355,9 +358,14 @@ export function KeyInspector({
             />
           </div>
         )}
-        <SubSection title={t("insp.details")}>
+        {/* On the web the pane's title, the key's name, already names these lines: the first part takes no title of its own. */}
+        {hostEnv().browserPage === true ? (
           <Facts items={facts} columns={1} layout="spec" label={t("insp.details")} />
-        </SubSection>
+        ) : (
+          <SubSection title={t("insp.details")}>
+            <Facts items={facts} columns={1} layout="spec" label={t("insp.details")} />
+          </SubSection>
+        )}
         <SubSection
           title={t("insp.rights")}
           description={
@@ -379,14 +387,7 @@ export function KeyInspector({
                 const countLabel = g.paths.length === g.of ? t("insp.markFull") : t("insp.groupOf", { n: g.paths.length, of: g.of });
                 return (
                   <Disclosure key={g.key} title={areaLabel} description={countLabel} defaultExpanded={rightsGroups.length <= 3}>
-                    <ul className={s.heldList}>
-                      {g.paths.map((p) => (
-                        <li key={p}>
-                          <bdi>{rightName(t, p)}</bdi>
-                          <RowNote>{rightKind(p) === "read" ? t("insp.markRead") : t("insp.markWrite")}</RowNote>
-                        </li>
-                      ))}
-                    </ul>
+                    <HeldRights paths={g.paths} />
                   </Disclosure>
                 );
               })}

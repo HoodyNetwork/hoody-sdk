@@ -1,6 +1,6 @@
 // Fake-API states of the Tunnels page for hub:dev, hub:shots, tests and specs: core-format rules over the routes the
 // page declares. The computer is the fixture world's current one (atlas). Addresses use documentation ranges.
-import { answers, defineFixtures, fixtureSession, programRoutes, reply, type FixtureAnswer, type FixtureRule } from '@core';
+import { answers, containersRoute, defineFixtures, fixtureSession, fixtureWorld, programRoutes, reply, type FixtureAnswer, type FixtureRule } from '@core';
 import { routes } from './routes';
 
 const S1 = 'S-4f2a9c1e-7b3d-4e21-9a55-0c1d2e3f4a51';
@@ -84,9 +84,15 @@ const disconnecting = (answer: (id: string) => FixtureAnswer, closes: boolean, f
 // More rows than one page (50): one session sharing 60 web addresses.
 const many: Sess[] = [{ sessionId: S1, peerAddr: '203.0.113.42:51234', streams: 12, max: 1024, expose: Array.from({ length: 60 }, (_, i) => ({ bindId: i + 1, computerPort: 3000 + i })), pull: [] }];
 
+/** The computer list with atlas (the one shown) in this state, as the API names it. */
+const atlasIs = (status: string): FixtureRule => reply(containersRoute, answers.ok({ data: { computers: fixtureWorld.computers.map((c) => (c.name === 'atlas' ? { ...c, status } : c)) } }));
+
 export default defineFixtures({
   default: 'two',
   states: {
+    // The computer itself does not run: it is being made, or it failed.
+    'computer-starting': [atlasIs('creating'), ...live(two)],
+    'computer-failed': [atlasIs('failed'), ...live(two)],
     // Two sessions, two PULL listeners on port 5432 at different loopback addresses, a PULL listener on 127.0.0.1:6379,
     // and a listener waiting for a session that reconnects.
     two: live(two, { orphans: 1, extra: held }),

@@ -12,13 +12,15 @@
 //   move the cursor there (a page change, Back).
 // - Groups are named by their header's text; the header itself is drawn, not read (the group carries its name).
 import { gutterText } from '@term/kit';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { providers } from '@core';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './ModelListbox';
 import { Box, Text, type Focusable, type Key } from '../../term/prim';
 import { focusInk } from '../../term/prim/FocusInk';
 import { textOf } from '../../term/prim/semantics';
 import { Button } from '../controls/Button';
 import { domKey } from '../forms/termField';
+import { SpeedBars } from '../widgets/SpeedBars';
 import { optionId, specHash } from './modelListboxIds';
 import { StopBox } from './termStop';
 
@@ -38,6 +40,7 @@ function Row({ o, handle, tabStop, onKey, onPick, onFocus, onBlur }: {
   const name = [o.label, ...(o.tags ?? [])].join(' ');
   const description = [o.state, o.hint, o.facts].filter(Boolean).join(' ') || undefined;
   const warn = o.tone === 'warn';
+  const speedId = useId();
   return (
     <StopBox
       handle={handle}
@@ -45,13 +48,14 @@ function Row({ o, handle, tabStop, onKey, onPick, onFocus, onBlur }: {
       onPress={onPick}
       onKey={onKey}
       onFocusChange={(f) => { if (f) onFocus(); else onBlur?.(); }}
-      sem={{ role: 'option', name, selected: o.selected, ...(off ? { disabled: true } : {}), ...(description ? { description } : {}) }}
+      sem={{ role: 'option', name, selected: o.selected, ...(off ? { disabled: true } : {}), ...(description ? { description } : {}), ...(o.spec === providers.FREE ? { describedBy: speedId } : {}) }}
     >
       {(focused) => (
         <>
           <Box dir="row" gap={1} shrink={0} sem={{ hidden: true }}>
             <Text colour={off ? 'faint' : 'ink'} {...focusInk(focused)}>{gutterText(focused ? 'cursor' : 'none')}{o.selected ? '(•)' : '( )'}</Text>
             <Text truncate colour={off ? 'faint' : 'ink'} {...focusInk(focused)} bold={o.selected}>{o.label}</Text>
+            <SpeedBars spec={o.spec} wordsId={speedId} />
             {o.tags?.length ? <Text colour="muted" shrink={0}>{o.tags.join(' · ')}</Text> : null}
             {o.facts ? <Box dir="row" grow={1} justify="end" shrink={0}><Text colour="muted">{o.facts}</Text></Box> : null}
           </Box>

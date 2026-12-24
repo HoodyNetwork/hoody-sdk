@@ -46,7 +46,7 @@ import { ModelBrowser, type ModelBrowserProps, type OtherWayOrAi, type SetupRequ
 import { ModelPickBody, type PickExtras } from './ModelPickBody';
 import { howOf, midSentence, modelLabel, providerLabel, startSentence, type FallbackRow } from './modelViews';
 import { usePickerFocus } from './pickerFocus.web';
-import { memberOf, useDevice, type Memberships } from './Memberships';
+import { memberOf, offered, useDevice, type Member, type Memberships } from './Memberships';
 import { useClaudePlan } from './claudePlan';
 import { ProviderSetup, type PlanWay } from './ProviderSetup';
 import { scopeKey, type Attempt, type AttemptResult, type ModelCatalogue } from './useModelCatalogue';
@@ -75,6 +75,8 @@ export interface ModelChooserProps {
   accounts?: Memberships;
   /** The Bot chooser's existing scoped read can distinguish a signed-out account from a missing setup. */
   accountRealm?: string | null;
+  /** Opened by "use your own account": the account cards come into view. */
+  startAt?: 'accounts';
   /** A persistent summary and actions above the browser in a settings panel. */
   header?: ModelBrowserProps['header'];
   /** Id prefix for every control. */
@@ -165,7 +167,7 @@ export function ModelChooser(p: ModelChooserProps) {
   const key = scopeKey(scope);
   const word = t('mc.provider');
   const catv = ev && ev.catalogue.state === 'ok' ? ev.catalogue.value.cat : null;
-  const claudePlan = !!p.accounts?.claude || p.hasClaudePlan === true;
+  const claudePlan = offered(p.accounts?.claude) || p.hasClaudePlan === true;
 
   const row = p.computer?.row ?? null;
   const rowKey = row ? `${row.project_id ?? ''}|${row.id}|${row.server_name ?? ''}` : '';
@@ -448,19 +450,28 @@ export function ModelChooser(p: ModelChooserProps) {
 
   // Account setup uses the same handoff and unsaved-changes guard as provider setup.
   // The provider's device flow is independent of support for delegated agents on this computer.
+  const stateFor = (id: Member): Memberships[Member] => {
+    const given = p.accounts?.[id];
+    if (!given || given === 'checking' || given === 'unavailable') return given;
+    return report[id] === 'signedIn' || report[id] === 'signedOut' ? report[id] : given;
+  };
   const accounts: Memberships | undefined = p.accounts || p.accountRealm !== undefined ? {
     ...p.accounts,
-    chatgpt: api && scope && !catv?.byId.openai?.custom ? {
-      api,
-      device: p.accounts?.inheritOnly ? false : device,
+    // Always a card, also before the computer answers: only a list that takes no provider model at all (inheritOnly), or
+    // someone's own endpoint that calls itself openai, has none.
+    chatgpt: !p.accounts?.inheritOnly && !catv?.byId.openai?.custom ? {
+      api: scope ? api : null,
+      device: api && scope ? device : 'checking',
       onSignIn: () => openStep({ provider: 'openai', intent: 'browse' }),
       onModels: () => chooseModel('openai'),
       refresh: () => cat?.retry(),
       retryDevice: () => setDeviceRetry((n) => n + 1),
     } : undefined,
     // A delegated model list alone establishes readiness, not login. Keep the caller's availability gates.
-    claude: p.accounts?.claude && (report.claude === 'signedIn' || report.claude === 'signedOut' ? report.claude : p.accounts.claude),
-    antigravity: p.accounts?.antigravity && (report.antigravity === 'signedIn' || report.antigravity === 'signedOut' ? report.antigravity : p.accounts.antigravity),
+    claude: stateFor('claude'),
+    antigravity: stateFor('antigravity'),
+    // An agent too old for the account still takes the provider's key, where this list takes provider models.
+    onKey: p.accounts?.inheritOnly ? undefined : (id) => openStep({ provider: id === 'claude' ? 'anthropic' : 'google', intent: 'browse' }),
     onChoose: p.accounts?.onChoose && ((id) => {
       if (holding || blocked || p.isDisabled) return;
       endStep();
@@ -552,7 +563,7 @@ export function ModelChooser(p: ModelChooserProps) {
               signin={how === 'openrouter'}
               endpoint={how === 'endpoint'}
               plan={plan}
-              membership={member && how !== 'endpoint' && accounts?.[member] ? { member, accounts, locked: blocked || !!p.isDisabled } : undefined}
+              membership={member && how !== 'endpoint' && accounts && offered(accounts[member]) ? { member, accounts, locked: blocked || !!p.isDisabled } : undefined}
               onConnected={() => connected(step.n)}
               onBack={endStep}
               onLock={(l) => setKeyHold((h) => (l ? (h?.n === n ? h : { n, how }) : h?.n === n ? null : h))}
@@ -599,6 +610,7 @@ export function ModelChooser(p: ModelChooserProps) {
     facts: p.facts,
     setup: setupNode,
     openProvider,
+    startAt: p.startAt,
   };
 
   return (

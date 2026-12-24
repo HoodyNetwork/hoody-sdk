@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Your request is under review ────────────────────────────────────────────────────────────█
- Email               3 │  The Hoody team is reviewing your request for a free server. You’ll see                      █
- Domains               │  the decision here.                                                                          █
- Board                 │                                                                                              █
- Demo                  │  To add details for the review, write to us from Support.                                    █
+ Bots                  │  ── Start here ──────────────────────────────────────────────────────────────── 0 of 3 done ─█
+ Email               3 │  1 Claim your server                                                                         █
+ Domains               │    In progress                                                                               █
+ Board                 │  2 Open your computer  After your server is there                                            █
+ Demo                  │  3 Make your first Bot  The last step                                                        █
  Vault                 │                                                                                              █
-                       │  [Check again] [Open Support]                                                                █
-On this computer       │                                                                                              █
- Programs              │  Choose a shared plan to get started, or rent a whole server with bare                       █
- Schedules             │  metal.                                                                                      █
- Scripts               │  [View shared plans] [Bare metal] [Add funds]                                                █
- Logs                  │  Adding funds tops up your wallet. Choose a server separately.                               █
- Tunnels               │                                                                                              █
- Notes                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
- AI                    │  Your own computers in the cloud, each with an                                       [× Hide]█
- VMs                   │  AI agent. Reach them from anywhere.                                                         █
+                       │  ── Your request is under review ────────────────────────────────────────────────────────────█
+On this computer       │  The Hoody team is reviewing your request for a free server. You’ll see                      █
+ Programs              │  the decision here.                                                                          █
+ Schedules             │                                                                                              █
+ Scripts               │  To add details for the review, write to us from Support.                                    █
+ Logs                  │                                                                                              █
+ Tunnels               │  [Check again] [Open Support]                                                                █
+ Notes                 │                                                                                              █
+ AI                    │  Prefer a paid server?                                                                       █
+ VMs                   │                                                                                              █
+                       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
                        │                                                                                              █
-                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
-                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
-                       │                                                                                              █
-                       │  Open-source SDK and CLI                                                                     █
-                       │                                                                                              █
-Account                │  [Star on GitHub]                                                                            █
- Plans & Billing       │                                                                                              █
- Referrals             │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Keys and tokens       │  HOW HOODY FITS TOGETHER                                                                     █
- API                   │                                                                                              █
- Notifications      26 │  1. Realms                                                                                   █
- Account               │     Separate spaces for work, a client or a project. The menu at the top picks one.
-                       │
- + Rent servers        │  2. Computers
- Guide                 │     Real Linux machines that you own, each with its own address.
- Support             2 │
-                       │  3. On each computer
-hub.example.test       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+                       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
+                       │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █
+                       │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │
+                       │  ┃ shared machine.                 ┃  │ From $29.90 / month             │
+Account                │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │
+ Plans & Billing       │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │
+ Referrals             │  ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │
+ Keys and tokens       │  ┃ vCPU cores                    3 ┃  │ Cores                         4 │
+ API                   │  ┃ Memory                     6 GB ┃  │ Memory                    32 GB │
+ Notifications      26 │  ┃ Disk                      75 GB ┃  │ Disk              2x 480 GB SSD │
+ Account               │  ┃ Computers              Up to 12 ┃  │ Location         CA Beauharnois │
+                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └─────────────────────────────────┘
+ + Rent servers        │
+ Guide                 │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │  Your own computers in the cloud, each with an                                       [× Hide]
+                       │  AI agent. Reach them from anywhere.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

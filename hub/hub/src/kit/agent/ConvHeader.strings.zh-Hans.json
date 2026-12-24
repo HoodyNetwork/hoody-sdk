@@ -14,5 +14,9 @@
   "head.change": "更改",
   "head.model": "模型：{{name}}。更改模型或推理强度",
   "head.model.unnamed": "Hoody AI",
-  "head.meta": "此聊天的运行位置"
+  "head.meta": "此聊天的运行位置",
+  "head.computerState.running": "，运行中",
+  "head.computerState.stopped": "，已停止",
+  "head.computerState.starting": "，正在启动",
+  "head.computerState.attention": "，需要处理"
 }

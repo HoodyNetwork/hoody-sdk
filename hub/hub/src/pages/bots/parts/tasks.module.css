@@ -1,0 +1,33 @@
+/* The open task's view (TaskView): layout only, the look is the kit's (Facts, SubSection, SessionView). Kit tokens only;
+   logical properties; no viewport rules. */
+
+/* The open task: its facts, then the conversation taking the rest of the drawer's height (one scroller, the conversation's). */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+/* The live conversation: it takes the height left and scrolls itself. */
+.conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 16rem;
+  overflow: hidden;
+}
+
+/* A focus listener only (it notes typing); its child lays out as the view's own. */
+.live {
+  display: contents;
+}
+
+.opening {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 8rem;
+}

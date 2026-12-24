@@ -17,7 +17,8 @@ export function AgentSection({ value, onChange, error }: AgentSectionProps) {
   if (web) {
     return (
       <SettingGroup variant="field">
-        <SettingRow label={t('ag.row')} help={t('ag.help')}>
+        {/* Both facts stand under the label: the narrow day field has no room for a description of its own. */}
+        <SettingRow label={t('ag.row')} help={`${t('ag.rowHelp')} ${t('ag.help')}`}>
           <Row gap={2} align="center">
             <TextField
               aria-label={t('ag.days')}

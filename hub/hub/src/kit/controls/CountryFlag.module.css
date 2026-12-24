@@ -22,5 +22,13 @@
 .text {
   min-inline-size: 0;
   overflow: hidden;
+  padding-block: var(--label-pad);
   text-overflow: ellipsis;
+  text-box: var(--label-box);
+}
+
+/* Several lines stay at the flag's side, also when the text runs against the page (a Latin name in an Arabic Hub). */
+.label:dir(rtl) > .text:dir(ltr),
+.label:dir(ltr) > .text:dir(rtl) {
+  text-align: end;
 }

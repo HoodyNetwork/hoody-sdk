@@ -4,6 +4,7 @@
 // way says where a Claude plan works, and its setup leaves for the AI page as every leave does (a route for the CLI, never
 // a URL). Without the offer: the key alone, as before.
 import { handoff, providers, type Handoff } from '@core';
+import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { useMemo } from 'react';
@@ -46,7 +47,7 @@ function Host(p: Partial<ModelChooserProps> & { claude?: boolean }) {
 
 let t: TestTerm | null = null;
 beforeEach(() => { went.length = 0; startFixtureMode(); });
-afterEach(() => { t?.renderer.destroy(); t = null; });
+afterEach(() => { t?.renderer.destroy(); t = null; resetCore(); }); // signed out for the next file (one process)
 
 const tree = () => semanticsOf(t!.renderer as unknown as SemRoot);
 const wait = async (until: (f: string) => boolean) => {

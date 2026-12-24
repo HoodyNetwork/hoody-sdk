@@ -1,7 +1,7 @@
 // Home widget "Bots": the Bots that need you first, then the busiest, in 32 px rows with a status
 // pill, and Review on a Bot that waits. Empty and failing bodies are one line with one action. A row names its
 // computer (and realm) when the name alone would not say which Bot it is (botDisplayName).
-import { Button, EmptyState, ErrorState, ComputerReads, Skeleton, TextButton, WidgetList, WidgetRow, useGo, useStrings } from '@kit';
+import { Button, EmptyState, ErrorState, ComputerReads, Skeleton, TextButton, WidgetList, WidgetRow, compactFootprint, useCardFootprint, useGo, useStrings } from '@kit';
 import { useBots, useComputers } from './data';
 import { botDisplayName, widgetRows } from './logic';
 import { links } from './links';
@@ -13,11 +13,13 @@ export default function BotsWidget() {
   const go = useGo();
   const bots = useBots();
   const computers = useComputers();
+  const compact = compactFootprint(useCardFootprint());
   // Only the Bots read gates the body: a computers read still running (or one that never ends) leaves a row its computer
   // name to come, never hidden behind the skeleton (botDisplayName names an unnamed computer by its id's last four).
   if (bots.isError && !bots.data) return <ErrorState size="compact" title={t('widget.error')} error={bots.error} onRetry={() => void computers.refetch()} />;
   const all = bots.data ?? [];
-  const rows = widgetRows(all, 5);
+  // A theme's xs footprint draws the compact form: the one Bot that needs you first (with its Review), from the same read.
+  const rows = widgetRows(all, compact ? 1 : 5);
   const nameOf = (id: string) => computers.data?.find((c) => c.id === id)?.name;
   const label = (r: (typeof all)[number]) => {
     const d = botDisplayName(r, all, nameOf);
@@ -34,7 +36,7 @@ export default function BotsWidget() {
   }]} />;
   if (bots.isPending || (!rows.length && computers.data?.some((c) => c.reading))) return <Skeleton variant="widget" />;
   if (rows.length === 0)
-    return <EmptyState size="compact" icon="bot" title={t('widget.empty')} action={<TextButton onPress={() => go(links.newBot())}>{t('action.new')}</TextButton>} />;
+    return <EmptyState size="compact" icon="hoody-bots" title={t('widget.empty')} action={<TextButton onPress={() => go(links.newBot())}>{t('action.new')}</TextButton>} />;
   return (
     <>
       {notice}

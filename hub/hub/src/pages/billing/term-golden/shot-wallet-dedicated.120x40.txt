@@ -11,21 +11,21 @@
                        │  │   $120.00                                 │  │ T Tokyo Workshop                          │█
 On atlas ▾             │  │                                           │  │   Rental ends Nov 14, 2026                │█
  Programs              │  │                                           │  │                                           │█
- Schedules             │  │   Use your balance for servers and        │  │ Manage servers and renewals               │█
- Scripts               │  │   renewals.                               │  └───────────────────────────────────────────┘█
- Logs                  │  │   Review AI usage Reservation history     │                                               █
- Tunnels               │  └───────────────────────────────────────────┘                                               █
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │  Your servers                                                                                █
-                       │  Dedicated servers don’t auto-renew. Choose Extend rental before the end date to pay from    █
-                       │  your wallet. Adding funds alone won’t extend it.                                            █
+ Schedules             │  │   Pays for servers and domains. Bonus     │  │ Manage servers and renewals               │█
+ Scripts               │  │   and Referral credit normally pay for    │  │                                           │█
+ Logs                  │  │   servers only.                           │  │                                           │█
+ Tunnels               │  │   Review AI usage Your reservations       │  │                                           │█
+ Notes                 │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
+ AI    Waiting for you │                                                                                              █
+ VMs                   │                                                                                              █
+                       │  Your servers                                                                                █
+                       │  Bare-metal servers end on the date shown unless you choose Extend rental. Adding funds alone█
+                       │  doesn't extend them.                                                                        █
                        │                                                                                              █
                        │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
                        │                                                                                              █
-                       │    JP Tokyo Workshop                                         ● Manual renewal [Extend rental]█
-Account                │    Dedicated server (bare metal) · Tokyo · Rental ends Nov 14, 2026                          █
-▌Plans & Billing       │     · Up to $35.00 for 30 more days
+Account                │    JP Tokyo Workshop                                         ● Manual renewal [Extend rental]█
+▌Plans & Billing       │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days
  Referrals             │
  Keys and tokens       │
  API                   │
@@ -34,7 +34,7 @@ Account                │    Dedicated server (bare metal) · Tokyo · Rental e
                        │
  + Rent servers        │                                                         1 server  [↻ Refresh]  View options ▾
  Guide                 │
- Support             2 │    T Tokyo Workshop · Dedicated server
+ Support             2 │    T Tokyo Workshop · Bare metal
                        │    Can't read this server right now. Try again in a minute.
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -12,29 +12,29 @@
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
  Programs              │
  Schedules             │  Claude Code on this computer
- Scripts               │  Signed in to Claude Code and                                                             ▄
- Logs                  │  verified                                                                                 █
- Tunnels               │                                                                                           █
- Notes                 │  Use Claude Code                 [Go back to my models]                                   █
-▌AI                    │  New chats use Claude Code                                                                █
- VMs                   │                                                                                           █
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                           ▀
-                       │  Sign-in on other computers      [Copy sign-in…]
-                       │  Copy Claude Code's sign-in
-                       │  from a computer where it works
-                       │  to another computer of this
-Account                │  realm.
- Plans & Billing       │
- Referrals             │  Settings on other computers     [Copy settings…]
- Keys and tokens       │  Copy Claude Code's settings,
- API                   │  agents, commands and skills to
- Notifications      26 │  another computer of this
- Account               │  realm. Sign-ins and chats are
-                       │  never copied.
+ Scripts               │  Signed in to Claude Code and verified                                                    ▄
+ Logs                  │                                                                                           █
+ Tunnels               │  Use Claude Code                                                   [Go back to my models] █
+ Notes                 │  New chats use Claude Code                                                                █
+▌AI    Waiting for you │                                                                                           █
+ VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                           █
+                       │  Sign-in on other computers                                               [Copy sign-in…] █
+                       │  Copy Claude Code's sign-in from a computer where it works to another
+                       │  computer of this realm.
+                       │
+                       │  Settings on other computers                                             [Copy settings…]
+Account                │  Copy Claude Code's settings, agents, commands and skills to another
+ Plans & Billing       │  computer of this realm. Sign-ins and chats are never copied.
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
+ Account               │  Use your own Antigravity sign-in on this computer.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
  + Rent servers        │
- Guide                 │
- Support             2 │
-                       │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
-hub.example.test       │  Use your own Antigravity sign-in on this computer.
+ Guide                 │  Antigravity
+ Support             2 │  Antigravity is not available on this computer
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

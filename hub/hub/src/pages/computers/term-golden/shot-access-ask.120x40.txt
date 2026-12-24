@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Ask the Agent about access to atlas                                                  [× Close]
 ▌Computers             │ Starts a new conversation with the Agent on atlas. The answer shows in
  Files                 │ the Agent panel.
@@ -9,14 +9,14 @@
  Demo                  │ Explain who can open atlas
  Vault                 │ The Agent explains who can open this computer's programs and from where, what is blocked, and
                        │ anything risky. It changes nothing.
-On atlas ▾             │ ▸ Exact instructions sent with it                                                       ⧉ copy
+On atlas ▾             │ ▸ Exact instructions sent with it                                                       [copy]
  Programs              │
  Schedules             │
  Scripts               │ What the Agent reads
- Logs                  │  ▸ How access rules combine                                                            ⧉ copy
- Tunnels               │  ▸ atlas: access rules                                                                 ⧉ copy
+ Logs                  │  ▸ How access rules combine                                                            [copy]
+ Tunnels               │  ▸ atlas: access rules                                                                 [copy]
  Notes                 │ Passwords and keys are left out and ids are masked.
- AI                    │
+ AI    Waiting for you │
  VMs                   │ Tell the Agent what you want
                        │ │
                        │

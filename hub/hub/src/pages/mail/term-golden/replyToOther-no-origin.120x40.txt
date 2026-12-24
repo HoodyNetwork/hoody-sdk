@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Email                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Email                                  ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Reply                                                                                [× Close]
  Computers             │ Goes to the address the sender chose for replies.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │ help@acme.example.test                             
  Logs                  │ Subject (read only)                                                                          █
  Tunnels               │ │ Re: Your invoice for October                                                               █
  Notes                 │                                                                                              █
- AI                    │ Message                                                                                      █
+ AI    Waiting for you │ Message                                                                                      █
  VMs                   │ │ Write your message…                                                                        █
                        │                                                                                              █
                        │                                                                                              █
@@ -24,7 +24,7 @@ On atlas ▾             │ help@acme.example.test                             
                        │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █
-                       │                                                                                              ▀
+                       │                                                                                              █
                        │
 Account                │
  Plans & Billing       │

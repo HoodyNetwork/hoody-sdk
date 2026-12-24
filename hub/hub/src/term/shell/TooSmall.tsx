@@ -27,6 +27,7 @@ export function TooSmall({ onQuit }: { onQuit: () => void }) {
     <Layer
       open={width < MIN_COLS || height < MIN_ROWS}
       kind="modal"
+      level="overLock"
       place={{ at: 'full' }}
       frame="none"
       padX={1}

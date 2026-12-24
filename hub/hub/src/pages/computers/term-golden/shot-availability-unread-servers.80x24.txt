@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
- Computers                               [Use with your agent]   Browse market
+ Computers                               [Use with your agent]   Rent a server
  Your servers and subscriptions, and how many computers run on each.
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
  · No servers                                                                 █
  We couldn’t check Free plan availability.                                    █
- [View shared plans] [Bare metal] [Add funds]                                 █
+ [View shared plans]  Bare metal  Add funds                                   █
  Adding funds tops up your wallet. Choose a server separately.                █
  Try again                                                                    █
                                                                               █
@@ -13,7 +13,7 @@
  ▸ What does a new computer come with?                                        █
  ▸ What are realms and projects?                                              █
  ▸ What does First project mean?                                              █
- ▸ How do People and Access rules work together?                              █
+ ▸ How do I let somebody else use a computer?                                 █
  ▸ What can I do in a project shared with me?                                 █
  ▸ Why is a project marked “Not in this realm”?                               █
  ▸ Who can open my computer's programs?                                       █

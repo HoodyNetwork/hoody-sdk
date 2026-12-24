@@ -10,31 +10,31 @@
  Vault                 │  17 endings  [□ off] Cheapest first [Sort by]  [↻ Refresh]  View options ▾                    █
                        │                                                                                               █
 On atlas ▾             │  ▾ Popular endings · 6                                                                      █ █
- Programs              │  ▌   .com                                                                                   █ █
+ Programs              │  ▌   .com                                                                      1 to 10 years█ █
  Schedules             │      Register $18.99  Renew $18.99                                                          █ █
  Scripts               │      After expiry $18.99 ⓘ  Restore Not offered ⓘ                                           █ █
  Logs                  │                                                                                             █ █
- Tunnels               │      .net                                                                                   █ █
+ Tunnels               │      .net                                                                      1 to 10 years█ █
  Notes                 │      Register $19.99  Renew $19.99                                                          █ █
- AI                    │      After expiry $19.99 ⓘ  Restore Not offered ⓘ                                           █ █
+ AI    Waiting for you │      After expiry $19.99 ⓘ  Restore Not offered ⓘ                                           █ █
  VMs                   │                                                                                             █ █
-                       │      .org                                                                                   █ █
+                       │      .org                                                                      1 to 10 years█ █
                        │      Register $17.99  Renew $17.99                                                          █ █
                        │      After expiry $17.99 ⓘ  Restore Not offered ⓘ                                           █ █
                        │                                                                                             █ █
-                       │      .dev                                                                                   █ █
+                       │      .dev                                                                      1 to 10 years█ █
                        │      Register $16.99  Renew $16.99                                                          ░ █
 Account                │      After expiry $16.99 ⓘ  Restore Not offered ⓘ                                           ░ █
  Plans & Billing       │                                                                                             ░ █
- Referrals             │      .app                                                                                   ░ █
+ Referrals             │      .app                                                                      1 to 10 years░ █
  Keys and tokens       │      Register $19.99  Renew $19.99                                                          ░ █
  API                   │      After expiry $19.99 ⓘ  Restore Not offered ⓘ                                           ░ █
  Notifications      26 │                                                                                             ░ █
- Account               │      .ai                                                                                    ░ █
+ Account               │      .ai                                                                       2 to 10 years░ █
                        │      Register $69.99  Renew $69.99                                                          ░ █
  + Rent servers        │      After expiry $69.99 ⓘ  Restore Not offered ⓘ                                           ░ █
  Guide                 │                                                                                             ░
  Support             2 │  ▾ More endings · 11                                                                        ░
-                       │      .page                                                                                  ░
+                       │      .page                                                                     1 to 10 years░
 hub.example.test       │      Register $12.99  Renew $12.99                                                          ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

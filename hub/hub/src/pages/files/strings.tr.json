@@ -101,6 +101,9 @@
   "hidden_other": "Buradaki {{count}} öğe gösterilemiyor.",
   "empty.title": "Bu klasör boş.",
   "empty.hidden": "Buradaki hiçbir öğe gösterilemiyor.",
+  "empty.home": "Ana klasör boş.",
+  "empty.homeStart": "Başlamak için dosya yükleyin veya yeni bir klasör oluşturun. Sistem klasörleri kök klasördedir.",
+  "empty.homeRead": "Burada henüz kayıtlı bir şey yok. Sistem klasörleri kök klasördedir.",
   "action.open": "Aç",
   "action.up": "Üst klasöre çık",
   "action.parent": "Üst klasöre çık",
@@ -201,7 +204,7 @@
   "preview.notText": "Bu bir metin dosyası olmadığı için burada önizlenemez. Görmek için dosyayı indirin.",
   "preview.gone": "Bu dosya artık yok.",
   "preview.failed": "Önizleme yüklenemedi",
-  "preview.failedBody": "Bilgisayar tamamını göndermedi.",
+  "preview.refused": "Bu bilgisayarın erişim ayarları veya dosyanın kendi izinleri Hub'ı engelliyor.",
   "preview.actionOff": "{{action}} kapalı: {{why}}",
   "preview.viewEditOff": "{{view}} ve {{edit}} kapalı: {{why}}",
   "preview.ways": "Diğer açma seçenekleri",
@@ -266,5 +269,6 @@
   "faq.storageUploadWait.a": "Dosyalar depolama alanına ulaşana kadar bu bilgisayarda tutulur. Yüklemesi duran dosyalar, gönderilene, indirilene veya bilgisayardan silinene kadar Depolama sekmesindeki Yüklenmeyi bekleyenler bölümünde kalır. Gönder düğmesi, eksiksiz dosyaların tümünü depolama alanına gönderir ve sonradan değişmiş olanlar dahil oradaki kopyaların üzerine yazar. Eksik dosyalar yerinde kalır. Depolama klasörünü kapattığınızda veya depolama alanını kaldırdığınızda henüz yüklenmeyen dosyalar bu bilgisayarda kalır.",
   "faq.limits.q": "Tek seferde ne kadar yükleyebilir, kopyalayabilir veya indirebilirim?",
   "faq.limits.a": "Tek yüklemede en fazla 5.000 dosya ve toplam 50 GiB yüklenebilir. Dosya başına sınır 10 GiB'dır. Diğer bölmeye tek seferde en fazla 100 öğe kopyalanabilir veya taşınabilir. Kopyalanan öğelerin en fazla 5'i klasör olabilir. Bağlantıdan indirme, en fazla 100 GiB ve 12 saatle sınırlıdır. Arama en fazla 50.000 öğeyi tarar. 8 düzeyden daha derindeki klasörler henüz burada açılamaz.",
+  "faq.limits.a.terminal": "Tek yüklemede en fazla 5.000 dosya ve toplam 50 GiB yüklenebilir. Terminalden yüklerken dosya başına sınır 1 GiB'dır. Diğer bölmeye tek seferde en fazla 100 öğe kopyalanabilir veya taşınabilir. Kopyalanan öğelerin en fazla 5'i klasör olabilir. Bağlantıdan indirme, en fazla 100 GiB ve 12 saatle sınırlıdır. Arama en fazla 50.000 öğeyi tarar. 8 düzeyden daha derindeki klasörler henüz burada açılamaz.",
   "bar.notListed": "Bu klasör listelenmediği için buradan içine bir şey eklenemez."
 }

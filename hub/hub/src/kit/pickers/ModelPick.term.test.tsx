@@ -2,6 +2,7 @@
 // once and tells the host it is done, Cancel only asks the host, and a disabled panel cannot commit. The panel mounts
 // the chooser, which binds to the signed-in context: the fixture session gives it one (no network).
 import { providers } from '@core';
+import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -15,7 +16,7 @@ const FREE: PickDraft = { spec: 'hoody-ai/hoody-free', thinking: '' };
 
 let t: TestTerm | null = null;
 beforeEach(() => { startFixtureMode(); });
-afterEach(() => { t?.renderer.destroy(); t = null; });
+afterEach(() => { t?.renderer.destroy(); t = null; resetCore(); }); // signed out for the next file (one process)
 
 const calls = { commit: [] as PickDraft[], done: 0, cancel: 0 };
 const tree = () => semanticsOf(t!.renderer as unknown as SemRoot);

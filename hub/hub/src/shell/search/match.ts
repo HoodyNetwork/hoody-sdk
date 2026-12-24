@@ -21,7 +21,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ['passcode', 'pin', 'lock', 'unlock'],
   ['key', 'token', 'secret', 'credential'],
   ['password', 'passphrase'],
-  ['signin', 'login', 'logon'],
+  ['signin', 'login', 'logon', 'signedin'],
   ['signout', 'logout', 'logoff'],
   ['computer', 'server', 'machine', 'vm', 'container'],
   ['delete', 'remove', 'erase', 'wipe'],

@@ -7,14 +7,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PHONE_QUERY, tierOfWidth } from './grid/shellGrid';
 
 const read = (f: string) => readFileSync(join(import.meta.dirname, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rule = (css: string, sel: string) => new RegExp(`(?:^|\\})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 const shell = read('AppShell.module.css');
 const bar = read('TopBar.module.css');
-const tsx = read('AppShell.tsx');
+const ctl = read('controller.ts');
 
-/** The shell's phone layout, as AppShell.tsx's `phone` reads it. */
+/** The shell's phone layout, as the shell controller's `phone` reads it. */
 const PHONE = '@media (width < 768px)';
 /** The body of every PHONE block, brace-matched, each led by a '}' so `rule` finds its first rule too. */
 const phoneBlocks = (css: string): string[] => {
@@ -59,8 +60,13 @@ describe('scrollbar room: the content and the top bar keep the same', () => {
 });
 
 describe('scrollbar room on a phone-width window: neither box keeps it', () => {
-  it('the width is the shell\'s own phone layout, the one AppShell.tsx reads', () => {
-    expect(tsx).toMatch(/const phone = useMedia\('\(width < 768px\)'\);/);
+  it('the width is the shell\'s own phone layout, the one the shell controller reads', () => {
+    // The phone query is the ShellGrid's phone edge (grid/shellGrid.ts PHONE_QUERY), the one the shell
+    // controller's `phone` and the renderer's phone tier read; the CSS phone blocks use the same text.
+    expect(`@media ${PHONE_QUERY}`).toBe(PHONE);
+    expect(tierOfWidth(767)).toBe('phone');
+    expect(tierOfWidth(768)).toBe('tablet');
+    expect(ctl).toMatch(/const phone = useMedia\(PHONE_QUERY\);/);
     expect(phoneBlocks(shell).length).toBeGreaterThan(0);
     expect(phoneBlocks(bar).length).toBeGreaterThan(0);
   });

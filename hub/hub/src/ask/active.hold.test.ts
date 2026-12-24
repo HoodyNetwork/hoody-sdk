@@ -26,6 +26,7 @@ function fake(init: Partial<Snapshot> = {}, sid = 'S') {
   const subs = new Set<() => void>();
   const put = (p: Partial<Snapshot>) => { s = { ...s, ...p }; for (const f of [...subs]) f(); };
   const eng = {
+    slot: { computer: 'c0a71500000000000000a1b2' },
     getSnapshot: () => s,
     subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
     activation: () => ({ journal: true, ref: { computer: 'c', realm: REF.realm, sid, target: TARGET }, strict: false }),

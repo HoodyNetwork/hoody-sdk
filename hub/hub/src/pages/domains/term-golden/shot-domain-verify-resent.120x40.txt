@@ -10,31 +10,31 @@
  Vault                 │
                        │   Overview   DNS   Point at a computer   Orders   Transfer
 On atlas ▾             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Programs              │  Website                                                                                     █
- Schedules             │  Connect www.acme-storefront.com to a computer.                                              █
- Scripts               │  Point to a computer                                                                         █
- Logs                  │                                                                                              █
- Tunnels               │  DNS records                                                                                 █
- Notes                 │  Published                                                                                   █
- AI                    │  Manage DNS                                                                                  █
- VMs                   │                                                                                              █
-                       │  @ Email                                                                                     █
-                       │  Get email at this domain.                                                                   █
-                       │  Set up email                                                                                █
+ Programs              │  Website      Connect www.acme-storefront.com to a computer. · Point to a computer ›         █
+ Schedules             │  DNS records  Published · Manage DNS ›                                                       █
+ Scripts               │  Email        Get email at this domain. · Set up email ›                                     █
+ Logs                  │  Bots         Connect a Bot’s web app. · Open Bots ›                                         █
+ Tunnels               │                                                                                              █
+ Notes                 │  ── Renewal · Nameservers ───────────────────────────────────────────────────────────────────█
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Renewal                                                                    [↻ Renew now] [⋯]█
+                       │  Auto-renew     On · renews Dec 4, 2026          Renewal price  $18.99 a year                █
+                       │  Renews early   35 days before it expires        Your wallet    Covers the next renewal      █
                        │                                                                                              █
-                       │  Bots                                                                                        █
-                       │  Connect a Bot’s web app.                                                                    █
-Account                │  Open Bots                                                                                   █
- Plans & Billing       │  ── Renewal · Nameservers ───────────────────────────────────────────────────────────────────▀
- Referrals             │
- Keys and tokens       │  Renewal                                                                    [↻ Renew now] [⋯]
- API                   │  Auto-renew            On · renews Dec 4, 2026   Renewal price                  $18.99 a year
- Notifications      26 │  ─────────────────────────────────────────────   ────────────────────────────────────────────
- Account               │  Renews early        35 days before it expires   Your wallet          Covers the next renewal
-                       │  ─────────────────────────────────────────────   ────────────────────────────────────────────
- + Rent servers        │
- Guide                 │  Nameservers                                                             [Change nameservers]
- Support             2 │  Managed by                          Hoody DNS
-                       │  ─────────────────────────────────────────────
-hub.example.test       │
+                       │  Nameservers                                                             [Change nameservers]█
+                       │  Managed by  Hoody DNS                                                                       █
+                       │                                                                                              █
+Account                │                                                                                              █
+ Plans & Billing       │  ── Owner · Registration ────────────────────────────────────────────────────────────────────█
+ Referrals             │                                                                                              █
+ Keys and tokens       │  Owner                                                                 [✎ Update address] [⋯]█
+ API                   │  The registry asks the owner to confirm their email once.                                    █
+ Notifications      26 │                                                                                              █
+ Account               │  Name         Ada Example                        Country      CA Canada                      █
+                       │  Owner email  ● Waiting for you                                                              █
+ + Rent servers        │                                                                                              █
+ Guide                 │  Registration                                                                             [⋯]█
+ Support             2 │  Registered on     Jan 8, 2026                   Transfer lock     On                        █
+                       │  Expires           Jan 8, 2027                   Domain ID         d000…0002  [copy]         █
+hub.example.test       │  Registered under  Your name
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

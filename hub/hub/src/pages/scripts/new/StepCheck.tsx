@@ -3,7 +3,7 @@
 // folder, and its verdict is held with {hash, compId, exec}: any change to them drops it at once, and only a verdict
 // that holds for the current snapshot unlocks Continue. A check with no answer is "could not be checked", never ready.
 // Ideas are rendered by the agent from their fields, so the Hub has no bytes to check: Check says so.
-import { AnatomySection, Band, Button, CodeEditor, ComputerLink, Disclosure, Facts, InlineActions, ItemList, ProblemList, SubSection, TextButton, Verdict, VerdictMark, useStrings, type CodeEditorHandle, type Fact } from '@kit';
+import { AnatomySection, Band, Button, CodeEditor, ComputerLink, Disclosure, Facts, InlineActions, ItemList, ProblemList, Row, SubSection, Verdict, VerdictMark, useStrings, type CodeEditorHandle, type Fact } from '@kit';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useBoundSends, type Binding } from '../data';
 import { changesOf, header, usesOf, verdictOf, type ErrorLine } from '../logic';
@@ -219,7 +219,9 @@ export function StepCheck(p: StepCheckProps) {
               ...(asked ? [{ label: t('flow.check.youAsked'), value: <span id={askId} className={longAsk && !more ? f.clamp2 : undefined}>{p.description}</span> }] : []),
             ] satisfies Fact[]}
           />
-          {asked && longAsk ? <TextButton aria-controls={askId} aria-expanded={more} onPress={() => setMore((x) => !x)}>{t(more ? 'flow.check.less' : 'flow.check.more')}</TextButton> : null}
+          {asked && longAsk ? (
+            <Row><Button variant="ghost" size="sm" aria-controls={askId} aria-expanded={more} onPress={() => setMore((x) => !x)}>{t(more ? 'flow.check.less' : 'flow.check.more')}</Button></Row>
+          ) : null}
         </SubSection>
       ) : null}
 

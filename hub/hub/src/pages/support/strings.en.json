@@ -213,5 +213,7 @@
   "count_one": "{{count}} ticket",
   "count_other": "{{count}} tickets",
   "countMore_one": "{{count}} loaded, more to load",
-  "countMore_other": "{{count}} loaded, more to load"
+  "countMore_other": "{{count}} loaded, more to load",
+  "markAll.failed": "Couldn't mark every ticket read",
+  "markAll.every": "Mark every ticket read"
 }

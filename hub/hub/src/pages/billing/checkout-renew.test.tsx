@@ -12,7 +12,7 @@ const timeout = { timeout: 20000 };
 const open = async (path: string, state?: string) => {
   await renderPage(page, { path: `/billing${path}`, ...(state ? { state } : {}) });
   const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByRole('button', { name: /Confirm/ }, timeout);
+  await within(dialog).findByRole('button', { name: /^(Confirm|Buy )/ }, timeout);
   return dialog;
 };
 // The box's name is its label, with its sentence (the label holds both).

@@ -138,6 +138,7 @@
   "problem.env_key": "Los nombres de las variables de entorno pueden incluir letras, números y guiones bajos. No pueden empezar con un número.",
   "problem.header_key": "Los nombres de encabezado pueden incluir letras, números y guiones.",
   "problem.header_reserved": "El propio agente define Accept, Content-Type, Last-Event-ID y todos los encabezados que empiezan por Mcp-. Quita ese encabezado.",
+  "problem.unadded": "Lo que escribiste en Nombre del valor o Valor aún no se agregó. Completa ambos campos y pulsa Agregar valor, o vacía ambos.",
   "problem.duplicate_key": "Cada nombre se puede usar una sola vez.",
   "allRealms": "Elige un reino en el menú superior para ver sus servidores MCP. En un teléfono, toca el recuadro de reinos.",
   "noComputer": "Elige una computadora en la barra superior para ver sus servidores MCP.",

@@ -92,28 +92,49 @@ export function matchesFilters(r: Row, q: Record<string, string>): boolean {
   return true;
 }
 
-/** The logs read over an in-memory table (ids ascending). */
-export function fakeLogsDb(rows: Row[], retention = { hours: 168, maxRows: 50000, maxBytes: 100_000_000 }) {
+/** The logs read over an in-memory table (ids ascending). `searchRows`: how many stored rows one text search (`path`,
+ *  `botUrl`) may look at before it ends early and answers `incomplete`; absent, every read is finished and no such
+ *  field is sent (a logs service without the bound). */
+export function fakeLogsDb(rows: Row[], retention = { hours: 168, maxRows: 50000, maxBytes: 100_000_000 }, searchRows?: number) {
   const db = {
     rows: rows.slice(),
     retention: { ...retention },
     reads: [] as Record<string, string>[],
+    /** The rows a text search reaches before its bound, in reading order, and how many it leaves; null: it reaches all. */
+    reach(q: Record<string, string>): { rows: Row[]; left: number } | null {
+      if (searchRows === undefined || !(q.path || q.botUrl)) return null;
+      const up = q.afterId !== undefined;
+      const inRange = db.rows.filter((r) => (up ? r.id > Number(q.afterId) : q.beforeId === undefined || r.id < Number(q.beforeId))
+        && (!q.sinceMs || r.tsMs >= Number(q.sinceMs)) && (!q.untilMs || r.tsMs <= Number(q.untilMs)));
+      if (!up) inRange.reverse();
+      return inRange.length > searchRows ? { rows: inRange.slice(0, searchRows), left: inRange.length - searchRows } : null;
+    },
     answer(path: string) {
       const q = query(path);
       db.reads.push(q);
       const limit = Math.min(1000, Number(q.limit || 100));
       const m = db.rows.filter((r) => matchesFilters(r, q));
+      const cut = db.reach(q);
+      if (cut) {
+        const found = cut.rows.filter((r) => matchesFilters(r, q));
+        const page = found.slice(0, limit);
+        const at = page.length === limit ? page[page.length - 1] : cut.rows[cut.rows.length - 1];
+        return { ...db.reply(page, found.length + cut.left, limit), incomplete: true, continueId: (at as Row).id };
+      }
       let entries: Row[];
       if (q.afterId !== undefined) entries = m.filter((r) => r.id > Number(q.afterId)).slice(0, limit);
       else if (q.beforeId !== undefined) entries = m.filter((r) => r.id < Number(q.beforeId)).reverse().slice(0, limit);
       else entries = m.slice().reverse().slice(0, limit);
+      return db.reply(entries, m.length, limit);
+    },
+    reply(entries: Row[], total: number, limit: number) {
       // getWatermarks: the scope's largest id and oldest stored row, whatever the predicates;
       // an empty scope is newestId null and retained null.
       const oldest = db.rows[0];
       const newest = db.rows.length ? (db.rows[db.rows.length - 1] as Row).id : null;
       return {
         entries: entries.map((r) => ({ ...r, tsIso: r.tsIso || new Date(r.tsMs).toISOString() })),
-        total: m.length, limit, offset: 0,
+        total, limit, offset: 0,
         newestId: newest,
         retained: oldest ? { oldestId: oldest.id, oldestTsMs: oldest.tsMs } : null,
         retention: { ...db.retention },
@@ -123,7 +144,8 @@ export function fakeLogsDb(rows: Row[], retention = { hours: 168, maxRows: 50000
     stats(path: string) {
       const q = query(path);
       db.reads.push(q);
-      const m = db.rows.filter((r) => matchesFilters(r, q));
+      const cut = db.reach(q);
+      const m = (cut ? cut.rows.slice().reverse() : db.rows).filter((r) => matchesFilters(r, q));
       const byLevel: Record<string, number> = {};
       const byStatusClass: Record<string, number> = {};
       const width = Math.max(1, Number(q.bucketMs || 60000));
@@ -143,7 +165,7 @@ export function fakeLogsDb(rows: Row[], retention = { hours: 168, maxRows: 50000
       const last = untilIndex(q, start, width, m);
       const list = [];
       for (let i = 0; i <= last; i++) list.push(buckets.get(i) || { startMs: start + i * width, byLevel: {}, byStatusClass: {} });
-      return { features: ['filters2', 'beforeId', 'buckets', 'retention'], total: m.length, byLevel, byStatusClass, buckets: list, retention: { ...db.retention } };
+      return { features: ['filters2', 'beforeId', 'buckets', 'retention'], total: m.length, byLevel, byStatusClass, buckets: list, retention: { ...db.retention }, ...(cut ? { incomplete: true } : {}) };
     },
     /** Row pruning: deletes the n smallest ids. */
     pruneRows(n: number) { db.rows.splice(0, n); },

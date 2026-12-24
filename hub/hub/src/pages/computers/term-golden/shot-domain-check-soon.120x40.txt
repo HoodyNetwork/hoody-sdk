@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Use your own domain for shop                                                         [× Close]
 ▌Computers             │ Open this alias at an address on a domain you own, such as
  Files                 │ app.example.com.
@@ -8,33 +8,33 @@
  Board                 │ HTTPS for your domains                                                                       █
  Demo                  │ app.example.com ✓ HTTPS ready                                                                █
  Vault                 │ shop.example.net ! Waiting                                                                   █
-                       │   Weekly certificate limit reached for this domain's provider. You can check again after Dec…█
-On atlas ▾             │ docs.example.org i Setting up                                                   [Check again]█
- Programs              │   Setting up HTTPS… Checked a moment ago. Try again in a few minutes.                        █
- Schedules             │ blog.example.com ! Action needed                                                [Check again]█
- Scripts               │   Cloudflare proxy is on — switch it to DNS only (grey cloud)                                █
- Logs                  │ www.example.org ! Action needed                                                              █
- Tunnels               │   CNAME is not pointing here yet                                                             █
- Notes                 │                                                                                              █
- AI                    │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- VMs                   │ │ THE ROUTE                                                                                 │█
+                       │   Weekly certificate limit reached for this domain's provider. You can check again after Dec █
+On atlas ▾             │   8, 2026, 10:00 AM, or use a domain you registered yourself.                                █
+ Programs              │ docs.example.org i Setting up                                                   [Check again]█
+ Schedules             │   Setting up HTTPS… Checked a moment ago. Try again in a few minutes.                        █
+ Scripts               │ blog.example.com ! Action needed                                                [Check again]█
+ Logs                  │   Cloudflare proxy is on — switch it to DNS only (grey cloud)                                █
+ Tunnels               │ www.example.org ! Action needed                                                              █
+ Notes                 │   CNAME is not pointing here yet                                                             █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+                       │ │ THE ROUTE                                                                                 │█
                        │ │ One CNAME record sends your domain to this alias.                                         │█
                        │ │ The Hub can't read your DNS. The HTTPS status above shows what                            │█
                        │ │ our server sees.                                                                          │█
-                       │ │ Type                                                                                CNAME │█
-                       │ │ ───────────────────────────────────────────────────────────────────────────────────────── │█
-                       │ │ Name                              The address you want, such as app (for app.example.com) │█
-Account                │ │ ───────────────────────────────────────────────────────────────────────────────────────── │█
- Plans & Billing       │ │ Access      The computer's access rules still apply at your domain, just as at the alias. │█
- Referrals             │ │ ───────────────────────────────────────────────────────────────────────────────────────── │█
- Keys and tokens       │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
- API                   │                                                                                              ▀
- Notifications      26 │ 01  Where you manage your DNS, add a CNAME record that points to shop.example.test ⧉ copy
- Account               │     Use a name under your domain, such as app.example.com. Most DNS companies don't allow
-                       │     this kind of record on the bare domain (example.com).
- + Rent servers        │ 02  Turn off any proxy or CNAME flattening for this record
- Guide                 │     A proxy is often shown as an orange cloud. With either one left on, your domain can't
- Support             2 │     find the alias.
+                       │ │ Type    CNAME                                                                             │█
+                       │ │ Name    The address you want, such as app (for app.example.com)                           │█
+Account                │ │ Access  The computer's access rules still apply at your domain, just as at the alias.     │█
+ Plans & Billing       │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ Referrals             │                                                                                              █
+ Keys and tokens       │ 01  Where you manage your DNS, add a CNAME record that points to shop.example.test [copy]    █
+ API                   │     Use a name under your domain, such as app.example.com. Most DNS companies don't allow    █
+ Notifications      26 │     this kind of record on the bare domain (example.com).                                    ▀
+ Account               │ 02  Turn off any proxy or CNAME flattening for this record
+                       │     A proxy is often shown as an orange cloud. With either one left on, your domain can't
+ + Rent servers        │     find the alias.
+ Guide                 │ 03  Wait for DNS, then open your address
+ Support             2 │     DNS changes take from a few minutes to a few hours to reach everyone. HTTPS is set up for
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]
  Page shortcuts paused

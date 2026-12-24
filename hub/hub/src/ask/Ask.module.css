@@ -163,14 +163,20 @@
   gap: var(--sp-2);
 }
 
+/* The bubble and its Copy beside it (kit MessageCopy): the bubble always leaves the icon's width free. */
+.userRow {
+  position: relative;
+  min-inline-size: 0;
+  max-inline-size: calc(100% - var(--icon-hit));
+}
+
 .user {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  max-inline-size: 100%;
   padding: var(--sp-2) var(--sp-3);
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--hx-card);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -199,6 +205,14 @@
 .hooksText { margin: 0; }
 
 .outcome { margin: 0; }
+
+/* A workflow run's line: the sentence and the way to the run. */
+.runLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
 
 .errorActions {
   display: flex;

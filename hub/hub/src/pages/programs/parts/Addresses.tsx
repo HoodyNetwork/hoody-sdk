@@ -185,7 +185,7 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
   const shownRuns = addressPort !== null && (range ? parts.get(addressPort)?.state === 'running' : row.state === 'running');
 
   return (
-    <AnatomySection id="ports" title={t('detail.ports')} state={{ kind: 'ready' }} {...(description ? { description } : {})} {...(start ? { actions: { primary: start } } : {})} notices={notices} flush>
+    <AnatomySection id="ports" title={t('detail.ports')} state={{ kind: 'ready' }} {...(description ? { description } : {})} {...(start ? { actions: { primary: start } } : {})} notices={notices}>
       <ItemList label={t('detail.portsOf', { name: nameText })} items={items} />
       {capped && (
         <Row gap={2} align="center">

@@ -5,3 +5,18 @@
   justify-content: center;
   padding: var(--sp-1) var(--conv-inset, var(--sp-4)) var(--sp-2);
 }
+
+/* In a dock that sets its own gaps: at the column's start, no inset; the hairline above ends the transcript. */
+.flush {
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.rule {
+  padding-block-start: var(--sp-2);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+@media (forced-colors: active) {
+  .rule { border-block-start-color: CanvasText; }
+}

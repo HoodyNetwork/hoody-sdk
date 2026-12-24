@@ -1,20 +1,20 @@
- ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Scripts  Esc
  Weather lookup  ● Working                                                  [⋯]
  /weather  ·  atlas
-     ┌────────────────────────────────────────────────────────────────────┐
-  Ove│ Make a public link                                           Esc × │
- ━━━━│ ────────────────────────────────────────────────────────────────── │────
- Last│ weather.ts                                                         │gs]
-  Cal│ Anyone who has the link can run this script without signing in.    │
-  412│                                                                    │
- ▃▇▅▃│ Link name                                                          │
-     │ ┃ misty-pine-wakoas8h20qfx79b               [Suggest another name] │
-     │ 3 to 61 lowercase letters, numbers and dashes, not starting or     │   ▄
- Sche│ ending with a dash. The random ending keeps the address from being │le]█
- Runs│ guessed. A short name of your own can be found by anyone who tries │it.█
- ────│ it.                                                                │───█
-     │                                                                    │   █
+  Ove┌────────────────────────────────────────────────────────────────────┐
+ ━━━━│ Make a public link                                           Esc × │────
+     │ ────────────────────────────────────────────────────────────────── │
+     │ weather.ts                                                         │
+ Last│ Anyone who has the link can run this script without signing in.    │gs]
+  Cal│                                                                    │
+  412│ Link name                                                          │   █
+ ▃▇▅▃│ ┃ misty-pine-wakoas8h20qfx79b               [Suggest another name] │   █
+     │ 3 to 61 lowercase letters, numbers and dashes, not starting or     │   █
+     │ ending with a dash. The random ending keeps the address from being │   █
+ Sche│ guessed. A short name of your own can be found by anyone who tries │le]█
+ Runs│ it.                                                                │   █
+     │                                                                    │
      │                                              [Cancel]   Make link  │
  Publ└────────────────────────────────────────────────────────────────────┘
  A link anyone can open, without signing in, that runs this script.

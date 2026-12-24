@@ -547,6 +547,23 @@ describe('storage tab', () => {
     expect(screen.queryByRole('button', { name: strings.start })).toBeNull();
   });
 
+  it.each([
+    // The shared words of ComputerRequired (this folder imports no shell strings: imports.test.ts).
+    ['creating', {}, 'atlas is starting'],
+    ['failed', {}, 'atlas failed'],
+    ['deleting', {}, 'atlas was deleted or is being deleted'],
+    ['host_reinstalled', {}, "atlas can't run any more"],
+    // As the API answers a computer whose server ended: its status reads stopped, only the mark says more.
+    ['stopped', { server_expired: true }, 'atlas has expired'],
+  ] as const)('a %s computer (%j) is not said to be stopped, and offers no Start', async (status, more, title) => {
+    boot({ seed: seed() });
+    render(routed(<QueryClientProvider client={queryClient}><StorageTab computer={{ ...C, status, ...more }} canWrite onStart={vi.fn()} /></QueryClientProvider>));
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.queryByText(strings['notRunning.title'])).toBeNull();
+    expect(screen.queryByText(strings.notRunning)).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.start })).toBeNull();
+  });
+
   it("the glance shows the computer's own disk only when the page gives it (usage on), and Can't tell when it cannot say", async () => {
     boot({ seed: seed() });
     const view = (disk?: { used: number; total: number } | null) => render(routed(<QueryClientProvider client={queryClient}><StorageTab computer={C} canWrite {...(disk === undefined ? {} : { disk })} /></QueryClientProvider>));

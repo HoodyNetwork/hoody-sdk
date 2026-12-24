@@ -6,6 +6,7 @@ import type { PageAllow } from '@app/conformance/allow';
 // passes, so drop its row when convenient). Delete the file when it is empty.
 export const allow: PageAllow = {
   'literal.hubText': {
+    'github/GitHubPane.tsx': [1, 'hold.take.label: the kit\'s own takeOver word (useHoldWords), a fixed Hub string'],
     'launch/openWith/OpenWith.tsx': [2, 'Open with rows: a template\'s name from the reviewed table (templates.ts, fixed Hub strings), once; the In this browser actions: each label is the Files page\'s own t(\'action.*\') string (ReadActions browserOf)'],
   },
   'std.classicLink': {

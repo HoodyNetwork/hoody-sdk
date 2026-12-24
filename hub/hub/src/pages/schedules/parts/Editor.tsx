@@ -408,16 +408,14 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
             // When the expression field already shows the error, omit a duplicate preview error band.
             exprError ? null : <RowNote>{shown.text}</RowNote>
           ) : (
-            <SubSection title={t('pv.runs')}>
+            // Whose clock the times are on stands under the title, as in the inspector.
+            <SubSection title={t('pv.runs')} {...(shown?.kind === 'runs' && !shown.never ? { description: kit === 'curl' ? t('tip.zoneUtc') : offsetKnown ? t('tip.zoneSystem') : t('pv.zoneMine') } : {})}>
               {shown?.kind === 'runs' ? (
                 shown.never ? (
                   <RowNote>{t('pv.never')}</RowNote>
                 ) : (
                   <Stack gap={1}>
-                    <Row gap={1} wrap>
-                      <RowNote>{meaning ?? t('pv.runsLead')}</RowNote>
-                      <RowNote>{kit === 'curl' ? t('tip.zoneUtc') : offsetKnown ? t('tip.zoneSystem') : t('pv.zoneMine')}</RowNote>
-                    </Row>
+                    <RowNote>{meaning ?? t('pv.runsLead')}</RowNote>
                     <Facts
                       label={t('pv.runs')}
                       layout="spec"

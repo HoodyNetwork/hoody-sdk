@@ -43,6 +43,9 @@ export interface SettingRowProps {
   align?: 'start';
   /** The id of the control the label names (a native input); kit fields carry their own label. */
   htmlFor?: string;
+  /** The id the label's words take: for the row's own button when its words do not say what they act on ("Turn off"),
+   *  which then points here with aria-describedby. */
+  labelId?: string;
   /** The settle outcome of this setting's last change (instant-apply controls). */
   outcome?: OutcomeInput;
   /** The rejection of the last change: its mapped words and Details on the outcome line. */
@@ -82,7 +85,7 @@ export function SettingRow(props: SettingRowProps) {
   return <LegacyRow {...props} />;
 }
 
-function LegacyRow({ label, help, code, info, children, wide, htmlFor, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', className, ...rest }: SettingRowProps) {
+function LegacyRow({ label, help, code, info, children, wide, htmlFor, labelId, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', className, ...rest }: SettingRowProps) {
   const parent = useFormState();
   const o = useOutcome(outcome);
   const doneShown = useDoneFlash(o);
@@ -94,7 +97,8 @@ function LegacyRow({ label, help, code, info, children, wide, htmlFor, outcome, 
   usePendingToast(o, onCheck, true, facts);
   const t = useStrings(strings);
   const locked = parent.locked || isUnknown(o) || pending;
-  const nameId = useId();
+  const ownId = useId();
+  const nameId = labelId ?? ownId;
   const helpId = useId();
   // Ids go on the name and help only for a caller that wires them (a function child); other rows render as before.
   const wired = typeof children === 'function';
@@ -112,11 +116,11 @@ function LegacyRow({ label, help, code, info, children, wide, htmlFor, outcome, 
         <div className={s.label}>
           <InfoLine tip={info} subject={plainText(label)}>
             {htmlFor ? (
-              <label id={wired ? nameId : undefined} className={cx(s.name, tone === 'danger' && s.danger)} htmlFor={htmlFor}>
+              <label id={wired || labelId ? nameId : undefined} className={cx(s.name, tone === 'danger' && s.danger)} htmlFor={htmlFor}>
                 {label}
               </label>
             ) : (
-              <span id={wired ? nameId : undefined} className={cx(s.name, tone === 'danger' && s.danger)}>
+              <span id={wired || labelId ? nameId : undefined} className={cx(s.name, tone === 'danger' && s.danger)}>
                 {label}
               </span>
             )}

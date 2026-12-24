@@ -3,10 +3,13 @@
 // again, checked twice, or a purchase's read-back runs): the first FIND_AUTO names by themselves, then one batch per Load
 // more. A name being checked shows at once as "Checking…"; a refused batch stops the search (its names "Not checked
 // yet", the batch behind it never sent) until Try again; a batch that couldn't be checked at all pauses it. A name typed
-// alone before the endings are read is never sent as typed; with no ending on sale it is not sent at all.
+// alone before the endings are read is never sent as typed; with no ending on sale it is not sent at all. Endings to
+// check: Suggested (the default) or Cheapest first year (every ending on sale by its first-year price, lowest first); a
+// change starts one new check of a name typed alone and sends nothing otherwise; Check, Enter or Refresh pressed again
+// while the same check is out sends nothing, and neither does an edit that leaves the names as they were.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { reply, type FixtureAnswer, type FixtureRequest } from '@core';
+import { localSetting, reply, type FixtureAnswer, type FixtureRequest } from '@core';
 import { bump } from '@core/ctx';
 import { buyReads, invalidate } from './data';
 import { resetFixtureServer } from './fixtures';
@@ -409,7 +412,7 @@ describe('a name typed without its ending, counted request by request', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada.shop' }, { timeout: 20000 });
     const agree = within(dialog).getByRole('checkbox', { name: new RegExp(`^${strings['buy.agree'].slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }) as HTMLInputElement;
     await user.click(agree);
-    const buy = () => within(dialog).getAllByRole('button', { name: /^Buy for/ }).at(-1)!;
+    const buy = () => within(dialog).getAllByRole('button', { name: /^Buy \S+ for/ }).at(-1)!;
     await waitFor(() => expect(isOff(buy())).toBe(false), { timeout: 10000 });
     // The re-check reaches ada.shop: Taken now. The form stays (the box still ticked), Buy is off.
     hold = false;
@@ -727,5 +730,625 @@ describe('a name typed alone before the endings are read', () => {
     await waitFor(() => expect(c.sent.length).toBeGreaterThanOrEqual(1), { timeout: 10000 });
     expect(c.sent[0]).toEqual(under('ada', 0, 10));
     await waitFor(() => expect(screen.queryByText(strings['find.endingsFailed'])).toBeNull());
+  }, 60_000);
+});
+
+/** Fourteen endings at their own prices (four with a first-year discount, one of them a popular ending). */
+const priced = (t: string, register: number, renew = register, discount?: number) => ({
+  ...tld(t), register_cents: register, renew_cents: renew,
+  first_year_discount: discount === undefined ? null : { register_cents: discount, list_register_cents: register, ends_at: '2099-06-01T00:00:00.000Z' },
+});
+const PRICED = ok({ items: [
+  priced('com', 1899), priced('net', 1999), priced('org', 1799), priced('dev', 1699), priced('xyz', 1499, 1499, 199),
+  priced('shop', 3999, 3999, 299), priced('cc', 1599), priced('me', 2299), priced('tech', 4999, 4999, 799), priced('site', 2999),
+  priced('page', 1299), priced('ai', 6999), priced('blog', 2799), priced('tv', 3799),
+] });
+/** Their order under Cheapest first year: the first year as charged, lowest first. */
+const CHEAP = ['xyz', 'shop', 'tech', 'page', 'cc', 'dev', 'org', 'com', 'net', 'me', 'blog', 'site', 'tv', 'ai'];
+const cheap = (label: string, from: number, to: number) => CHEAP.slice(from, to).map((e) => `${label}.${e}`);
+const radio = (key: 'find.endings.suggested' | 'find.endings.cheapest') => screen.getByRole('radio', { name: strings[key] });
+
+describe('Endings to check: Suggested or Cheapest first year', () => {
+  it('opens on Suggested; a change with an empty box sends nothing; Cheapest checks the ten lowest first years in one request, then the rest', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = userEvent.setup();
+    expect(radio('find.endings.suggested')).toBeChecked();
+    expect(screen.getByText(strings['find.help'])).toBeTruthy();
+    await user.click(radio('find.endings.cheapest'));
+    expect(radio('find.endings.cheapest')).toBeChecked();
+    await pause(700);
+    expect(c.sent).toHaveLength(0);
+    await typeAndCheck('ada', user);
+    await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    expect(c.sent).toEqual([cheap('ada', 0, 10)]);
+    // The help under the choice says what a change does now.
+    expect(screen.getByText(strings['find.endings.change'])).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: LOAD_MORE }));
+    await screen.findByText(say('find.allCheckedName', { name: 'ada' }), undefined, { timeout: 10000 });
+    expect(c.sent).toEqual([cheap('ada', 0, 10), cheap('ada', 10, 14)]);
+    expect(live.most).toBe(1);
+  }, 60_000);
+
+  it('a change with a name typed alone ends that search and starts one new check; the choice already made sends nothing', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = await typeAndCheck('ada');
+    await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
+    expect(c.sent[0]![0]).toBe('ada.com');
+    await screen.findByText(say('find.more_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    await user.click(radio('find.endings.cheapest'));
+    await waitFor(() => expect(c.sent).toHaveLength(2), { timeout: 10000 });
+    expect(c.sent[1]).toEqual(cheap('ada', 0, 10));
+    await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    await user.click(radio('find.endings.cheapest'));
+    await pause(800);
+    expect(c.sent).toHaveLength(2);
+    // Back to Suggested: one check again, in the suggested order.
+    await user.click(radio('find.endings.suggested'));
+    await waitFor(() => expect(c.sent).toHaveLength(3), { timeout: 10000 });
+    expect(c.sent[2]).toEqual(c.sent[0]);
+    expect(live.most).toBe(1);
+  }, 60_000);
+
+  it('a change while a check is out aborts it and sends the new one only after it, never two at once', async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    const c = checks(async (_names, n) => {
+      if (n === 1) await held;
+      return undefined;
+    });
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = await typeAndCheck('ada');
+    await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
+    await user.click(radio('find.endings.cheapest'));
+    await waitFor(() => expect(c.sent).toHaveLength(2), { timeout: 10000 });
+    expect(live.aborted).toBe(1);
+    expect(c.sent[1]).toEqual(cheap('ada', 0, 10));
+    release();
+    await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    expect(live.most).toBe(1);
+  }, 60_000);
+
+  it('full domains only: the choice is off and says they are checked as typed; a name typed alone turns it on again', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = await typeAndCheck('ada.dev bo.page');
+    await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
+    expect(c.sent[0]).toEqual(['ada.dev', 'bo.page']);
+    expect(radio('find.endings.cheapest')).toBeDisabled();
+    expect(screen.getByText(strings['find.endings.fullOnly'])).toBeTruthy();
+    await typeAndCheck('ada.dev bo', user);
+    await waitFor(() => expect(radio('find.endings.cheapest')).not.toBeDisabled());
+    expect(screen.getByText(strings['find.endings.change'])).toBeTruthy();
+  }, 60_000);
+
+  it('while the check is out one line says how many names go together; Check pressed again (or Enter) sends nothing', async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    const c = checks(async (_names, n) => {
+      if (n === 1) await held;
+      return undefined;
+    });
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = await typeAndCheck('ada');
+    expect(await screen.findByText(say('find.checkBatch_other', { count: 10 }), undefined, { timeout: 10000 })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: strings['find.check'] }));
+    await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), '{Enter}');
+    await pause(700);
+    expect(c.sent).toHaveLength(1);
+    expect(live.aborted).toBe(0);
+    release();
+    await screen.findByText(say('find.more_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    expect(screen.queryByText(say('find.checkBatch_other', { count: 10 }))).toBeNull();
+    // Answered, the same Check reads them again (one request).
+    await user.click(screen.getByRole('button', { name: strings['find.check'] }));
+    await waitFor(() => expect(c.sent).toHaveLength(2), { timeout: 10000 });
+    expect(c.sent[1]).toEqual(c.sent[0]);
+  }, 60_000);
+
+  it('results under Cheapest first year: available names by the first year they answer with, then available without a price, then the rest', async () => {
+    const price = (register: number, discount?: number) => ({
+      register_cents: register, renew_cents: register, currency: 'USD',
+      first_year_discount: discount === undefined ? null : { register_cents: discount, list_register_cents: register, ends_at: '2099-06-01T00:00:00.000Z' },
+    });
+    const answers: Record<string, unknown> = {
+      'ada.page': { status: 'available', price: price(1299, 99) },
+      'ada.com': { status: 'available', price: price(1899) },
+      'ada.shop': { status: 'available', price: price(3999, 299) },
+      'ada.tech': { status: 'available', price: null },
+    };
+    const c = checks((names) => ok({ items: names.map((name) => ({ name, modes: ['own_name'], ...(answers[name] as object ?? { status: 'taken', price: null, modes: [] }) })) }));
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = userEvent.setup();
+    await user.click(radio('find.endings.cheapest'));
+    await typeAndCheck('ada', user);
+    await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    const order = rowNames().map((n) => n.replace(/^.*?(ada\.\w+).*$/, '$1'));
+    expect(order).toEqual(['ada.page', 'ada.shop', 'ada.com', 'ada.tech', 'ada.xyz', 'ada.cc', 'ada.dev', 'ada.org', 'ada.net', 'ada.me']);
+  }, 60_000);
+
+  it('a sort picked in View options (by name) gives way to the new choice\'s own order when the choice changes', async () => {
+    const c = checks((names) => ok({ items: names.map((name) => ({ name, status: 'available', modes: ['own_name'], price: { register_cents: name === 'ada.page' ? 99 : 1999, renew_cents: 1999, currency: 'USD', first_year_discount: null } })) }));
+    await renderPage(page, { path: '/domains/new?sort=name', rules: [reply(routes.tlds, () => PRICED), c.rule] as never });
+    await ready();
+    const user = await typeAndCheck('ada');
+    await screen.findByText(say('find.more_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    const names = () => rowNames().map((n) => n.replace(/^.*?(ada\.\w+).*$/, '$1'));
+    // By name, as the address asks.
+    expect(names()).toEqual([...names()].sort());
+    await user.click(radio('find.endings.cheapest'));
+    await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    // The lowest first year first (.page at $0.99), then the others in the order they were checked.
+    expect(names()).toEqual(['ada.page', ...cheap('ada', 0, 10).filter((n) => n !== 'ada.page')]);
+  }, 60_000);
+
+  it('a sort left in the address gives way to a choice made with an empty box: the search opens by price', async () => {
+    const c = checks((names) => ok({ items: names.map((name) => ({ name, status: 'available', modes: ['own_name'], price: { register_cents: name === 'ada.page' ? 99 : 1999, renew_cents: 1999, currency: 'USD', first_year_discount: null } })) }));
+    await renderPage(page, { path: '/domains/new?sort=name', rules: [reply(routes.tlds, () => PRICED), c.rule] as never });
+    await ready();
+    const user = userEvent.setup();
+    await user.click(radio('find.endings.cheapest'));
+    await pause(500);
+    expect(c.sent).toHaveLength(0);
+    await typeAndCheck('ada', user);
+    await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    const names = rowNames().map((n) => n.replace(/^.*?(ada\.\w+).*$/, '$1'));
+    expect(names).toEqual(['ada.page', ...cheap('ada', 0, 10).filter((n) => n !== 'ada.page')]);
+  }, 60_000);
+
+  it('Refresh while the check is out keeps it (nothing sent, nothing aborted); answered, Refresh reads it again', async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    const c = checks(async (_names, n) => {
+      if (n === 1) await held;
+      return undefined;
+    });
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = await typeAndCheck('ada');
+    await screen.findByText(say('find.checkBatch_other', { count: 10 }), undefined, { timeout: 10000 });
+    await user.click(screen.getByRole('button', { name: /Refresh/ }));
+    await user.click(screen.getByRole('button', { name: /Refresh/ }));
+    await pause(500);
+    expect(c.sent).toHaveLength(1);
+    expect(live.aborted).toBe(0);
+    release();
+    await screen.findByText(say('find.more_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    await user.click(screen.getByRole('button', { name: /Refresh/ }));
+    await waitFor(() => expect(c.sent).toHaveLength(2), { timeout: 10000 });
+    expect(c.sent[1]).toEqual(c.sent[0]);
+    expect(live.most).toBe(1);
+  }, 60_000);
+
+  it('an edit that leaves the names as they were (a space, a capital) keeps the search shown and sends nothing', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = await typeAndCheck('ada');
+    const note = say('find.more_other', { count: 10, total: 14 });
+    await screen.findByText(note, undefined, { timeout: 10000 });
+    const box = screen.getByRole('textbox', { name: strings['find.names'] });
+    await user.type(box, ' ');
+    await user.type(box, 'A', { initialSelectionStart: 0, initialSelectionEnd: 1 });
+    expect(box).toHaveValue('Ada ');
+    await pause(700);
+    expect(c.sent).toHaveLength(1);
+    expect(screen.getByText(note)).toBeTruthy();
+  }, 60_000);
+
+  it('a longer least term shows beside a renewal not known yet, which says so (never a zero)', async () => {
+    const LEAST = ok({ items: [priced('com', 1899), { ...priced('page', 1299), min_years: 2 }] });
+    const c = checks((names) => ok({ items: names.map((name) => ({ name, status: 'available', modes: ['own_name'], price: { register_cents: 1299, renew_cents: null, currency: 'USD', first_year_discount: null } })) }));
+    await open([reply(routes.tlds, () => LEAST), c.rule]);
+    await typeAndCheck('ada.page');
+    expect(await screen.findByText(say('find.minimum_other', { count: 2 }), undefined, { timeout: 10000 })).toBeTruthy();
+    expect(screen.getByText(strings['price.renewUnknown'])).toBeTruthy();
+  }, 60_000);
+
+  it('the endings cannot be read: a name typed alone says so without Check too; replaced, only the new name is checked', async () => {
+    const c = checks();
+    let up = false;
+    await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => (up ? catalogue : broken)), c.rule] });
+    const user = await typeAndCheck('ada');
+    expect(await screen.findByText(strings['find.endingsFailed'], undefined, { timeout: 20000 })).toBeTruthy();
+    const box = screen.getByRole('textbox', { name: strings['find.names'] });
+    await user.clear(box);
+    await user.type(box, 'byron');
+    expect(await screen.findByText(strings['find.endingsFailed'], undefined, { timeout: 10000 })).toBeTruthy();
+    await pause(600);
+    expect(c.sent).toHaveLength(0);
+    up = true;
+    await user.click(screen.getByRole('button', { name: strings.tryAgain }));
+    await waitFor(() => expect(c.sent.length).toBeGreaterThanOrEqual(1), { timeout: 10000 });
+    await pause(600);
+    expect(c.sent).toEqual([under('byron', 0, 10)]);
+  }, 60_000);
+
+  it('a full name typed while the endings cannot be read is checked after the pause, as typed (it needs none)', async () => {
+    const c = checks();
+    await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => broken), c.rule] });
+    const box = await screen.findByRole('textbox', { name: strings['find.names'] }, { timeout: 20000 });
+    await userEvent.setup().type(box, 'ada.dev');
+    await waitFor(() => expect(c.sent).toEqual([['ada.dev']]), { timeout: 10000 });
+    expect(screen.queryByText(strings['find.endingsFailed'])).toBeNull();
+  }, 60_000);
+
+  it('another account, realm or generation drops the search shown; the names left in the box are not sent again', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = userEvent.setup();
+    await user.click(radio('find.endings.cheapest'));
+    await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), 'ada');
+    await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    expect(c.sent).toHaveLength(1);
+    await act(async () => {
+      bump('switch');
+    });
+    await pause(900);
+    expect(c.sent).toHaveLength(1);
+    expect(radio('find.endings.suggested')).toBeChecked();
+  }, 60_000);
+
+  it('too many names: the choice stays on, and a change keeps the field\'s message and sends nothing', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const many = say('find.problem.many', { max: 10 });
+    const user = await typeAndCheck(Array.from({ length: 11 }, (_, i) => `n${i}`).join(' '));
+    expect(await screen.findByText(many, undefined, { timeout: 10000 })).toBeTruthy();
+    await user.click(radio('find.endings.cheapest'));
+    await pause(700);
+    expect(screen.getByText(many)).toBeTruthy();
+    expect(c.sent).toHaveLength(0);
+    await typeAndCheck(Array.from({ length: 11 }, (_, i) => `n${i}.com`).join(' '), user);
+    expect(await screen.findByText(many, undefined, { timeout: 10000 })).toBeTruthy();
+    expect(radio('find.endings.suggested')).not.toBeDisabled();
+    expect(c.sent).toHaveLength(0);
+  }, 60_000);
+
+  it('no ending on sale, a name typed alone beside a full one: the line says why it was left out, also while the full name is out', async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    const c = checks(async (_names, n) => {
+      if (n === 1) await held;
+      return undefined;
+    });
+    await open([reply(routes.tlds, () => ok({ items: [] })), c.rule]);
+    await typeAndCheck('ada ada.dev');
+    await waitFor(() => expect(c.sent).toEqual([['ada.dev']]), { timeout: 10000 });
+    expect(await screen.findByText(strings['find.noEndings'], undefined, { timeout: 10000 })).toBeTruthy();
+    expect(screen.queryByText(say('find.checkBatch_one', { count: 1 }))).toBeNull();
+    release();
+  }, 60_000);
+
+  it('Check more endings pressed from the keyboard for the last endings hands the focus to Results', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = await typeAndCheck('ada');
+    await screen.findByText(say('find.more_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
+    screen.getByRole('button', { name: LOAD_MORE }).focus();
+    await user.keyboard('{Enter}');
+    await screen.findByText(say('find.allCheckedName', { name: 'ada' }), undefined, { timeout: 10000 });
+    expect(c.sent).toHaveLength(2);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: strings['find.results'] }));
+  }, 60_000);
+
+  it('Check more endings pressed from the keyboard and refused: Results takes the focus; so does Try again when its band goes', async () => {
+    const c = checks((_names, n) => (n === 2 ? broken : undefined));
+    await open([reply(routes.tlds, () => catalogue), c.rule]);
+    const user = await typeAndCheck('ada');
+    await checkedUnder(10);
+    screen.getByRole('button', { name: LOAD_MORE }).focus();
+    await user.keyboard('{Enter}');
+    const heading = () => screen.getByRole('heading', { name: strings['find.results'] });
+    await waitFor(() => expect(screen.getByRole('button', { name: strings.tryAgain })).toBeTruthy(), { timeout: 10000 });
+    await waitFor(() => expect(document.activeElement).toBe(heading()), { timeout: 5000 });
+    screen.getByRole('button', { name: strings.tryAgain }).focus();
+    await user.keyboard('{Enter}');
+    await checkedUnder(20);
+    expect(document.activeElement).toBe(heading());
+    expect(c.sent).toHaveLength(3);
+  }, 60_000);
+
+  it('with the renewal column hidden, an answer without a first-year price still shows its renewal and its least term', async () => {
+    const prefs = localSetting('hub.v3.table.domains-results');
+    try {
+      const LEAST = ok({ items: [priced('com', 1899), { ...priced('page', 1299), min_years: 2 }] });
+      const c = checks((names) => ok({ items: names.map((name) => ({ name, status: 'available', modes: ['own_name'], price: { register_cents: null, renew_cents: 1499, currency: 'USD', first_year_discount: null } })) }));
+      await open([reply(routes.tlds, () => LEAST), c.rule]);
+      // The results table reads its remembered view when it first shows (after the page started afresh).
+      prefs.set(JSON.stringify({ hidden: ['then'] }));
+      await typeAndCheck('ada.page');
+      expect(await screen.findByText(say('find.minimum_other', { count: 2 }), undefined, { timeout: 10000 })).toBeTruthy();
+      expect(screen.queryByText(strings['price.thenLabel'])).toBeNull();
+      expect(screen.getByText(say('price.renewsAt', { price: '$14.99' }))).toBeTruthy();
+      expect(screen.getAllByText(strings.notYet).length).toBeGreaterThan(0);
+    } finally {
+      prefs.set(null);
+    }
+  }, 60_000);
+
+  /** The fourteen endings, and .zz on offer at $0.01 (list price the dearest) until `ms` after the catalogue is served. */
+  const endingSoon = (ms: number) => {
+    let served = 0;
+    const rule = reply(routes.tlds, () => {
+      served = Date.now();
+      const zz = { ...priced('zz', 9999), first_year_discount: { register_cents: 1, list_register_cents: 9999, ends_at: new Date(served + ms).toISOString() } };
+      return ok({ items: [...(PRICED.body as { data: { items: unknown[] } }).data.items, zz] });
+    });
+    return { rule, endsIn: () => Math.max(0, served + ms - Date.now()) };
+  };
+
+  it('an offer that ends while the page is open: the cards drop it when it ends, and the next search ranks by the list price', async () => {
+    const soon = endingSoon(8000);
+    const c = checks();
+    await open([soon.rule, c.rule]);
+    const user = userEvent.setup();
+    await user.click(radio('find.endings.cheapest'));
+    expect(await screen.findByText('.zz', undefined, { timeout: 10000 })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('.zz')).toBeNull(), { timeout: soon.endsIn() + 5000 });
+    await typeAndCheck('ada', user);
+    await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
+    expect(c.sent[0]).toEqual(cheap('ada', 0, 10));
+  }, 60_000);
+
+  it('Check pressed again while the check is out keeps it even when the ranking changed since (an offer ended)', async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    const soon = endingSoon(8000);
+    const c = checks(async (_names, n) => {
+      if (n === 1) await held;
+      return undefined;
+    });
+    await open([soon.rule, c.rule]);
+    const user = userEvent.setup();
+    await user.click(radio('find.endings.cheapest'));
+    await typeAndCheck('ada', user);
+    await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
+    expect(c.sent[0]![0]).toBe('ada.zz');
+    await pause(soon.endsIn() + 300);
+    await user.click(screen.getByRole('button', { name: strings['find.check'] }));
+    await pause(700);
+    expect(c.sent).toHaveLength(1);
+    expect(live.aborted).toBe(0);
+    release();
+    await screen.findByText(say('find.cheapMore_other', { count: 10, total: 15 }), undefined, { timeout: 10000 });
+  }, 60_000);
+
+  it('a price link (Add funds return) whose name is taken now is used up: the link and its checkout choices leave the address; a new name is checked after the pause', async () => {
+    const c = checks((names) => (names.includes('ada.com') ? ok({ items: [{ name: 'ada.com', status: 'taken', price: null, modes: [] }] }) : undefined));
+    const r = await renderPage(page, { path: '/domains/new?quote=ada.com&co=3-0-w0-personal-0001', rules: [reply(routes.tlds, () => catalogue), c.rule] as never });
+    await ready();
+    await waitFor(() => expect(c.sent).toEqual([['ada.com']]), { timeout: 10000 });
+    expect((await screen.findAllByText(strings['check.status.taken'], undefined, { timeout: 10000 })).length).toBeGreaterThan(0);
+    await waitFor(() => expect(r.router.state.location.search).toEqual({}), { timeout: 10000 });
+    // Its answer stays shown.
+    expect(screen.getAllByText(strings['check.status.taken']).length).toBeGreaterThan(0);
+    const box = screen.getByRole('textbox', { name: strings['find.names'] });
+    const user = userEvent.setup();
+    await user.clear(box);
+    await user.type(box, 'byron');
+    await waitFor(() => expect(c.sent).toHaveLength(2), { timeout: 10000 });
+    expect(c.sent[1]).toEqual(under('byron', 0, 10));
+  }, 60_000);
+
+  it('a name half typed ("my-") is not sent by itself; Check still sends it as typed', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), 'my-');
+    await pause(700);
+    expect(c.sent).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: strings['find.check'] }));
+    await waitFor(() => expect(c.sent).toEqual([['my-']]), { timeout: 10000 });
+  }, 60_000);
+
+  it('eleven names typed and never sent: a change of the choice says why nothing is checked', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), Array.from({ length: 11 }, (_, i) => `n${i}`).join(' '));
+    await user.click(radio('find.endings.cheapest'));
+    expect(await screen.findByText(say('find.problem.many', { max: 10 }), undefined, { timeout: 10000 })).toBeTruthy();
+    // The help under the choice promises no check either.
+    expect(screen.queryByText(strings['find.endings.change'])).toBeNull();
+    await pause(700);
+    expect(c.sent).toHaveLength(0);
+    // Eleven full names, never sent: the same.
+    await user.click(radio('find.endings.suggested'));
+    const box = screen.getByRole('textbox', { name: strings['find.names'] });
+    await user.clear(box);
+    await user.type(box, Array.from({ length: 11 }, (_, i) => `n${i}.com`).join(' '));
+    await user.click(radio('find.endings.cheapest'));
+    expect(await screen.findByText(say('find.problem.many', { max: 10 }), undefined, { timeout: 10000 })).toBeTruthy();
+    expect(c.sent).toHaveLength(0);
+  }, 60_000);
+
+  it('Check more endings pressed from the keyboard, then the focus moved on: a refusal later leaves the focus where the person put it', async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    const c = checks(async (_names, n) => {
+      if (n === 2) {
+        await held;
+        return broken;
+      }
+      return undefined;
+    });
+    await open([reply(routes.tlds, () => catalogue), c.rule]);
+    const user = await typeAndCheck('ada');
+    await checkedUnder(10);
+    screen.getByRole('button', { name: LOAD_MORE }).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(c.sent).toHaveLength(2), { timeout: 10000 });
+    // A click on the page (nothing focusable there): the focus goes to the page itself, where the person put it.
+    await user.click(document.body);
+    release();
+    await waitFor(() => expect(screen.getByRole('button', { name: strings.tryAgain })).toBeTruthy(), { timeout: 10000 });
+    await pause(300);
+    expect(document.activeElement).not.toBe(screen.getByRole('heading', { name: strings['find.results'] }));
+  }, 60_000);
+
+  /** "ada" checked, Check more endings pressed with Enter, its batch held until `release`, then refused. */
+  async function keyedMoreHeld() {
+    let release: () => void = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    const c = checks(async (_names, n) => {
+      if (n === 2) {
+        await held;
+        return broken;
+      }
+      return undefined;
+    });
+    await open([reply(routes.tlds, () => catalogue), c.rule]);
+    const user = await typeAndCheck('ada');
+    await checkedUnder(10);
+    screen.getByRole('button', { name: LOAD_MORE }).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(c.sent).toHaveLength(2), { timeout: 10000 });
+    return { user, release: () => release() };
+  }
+
+  it('Check more endings pressed from the keyboard, then the focus left it by the keyboard (no pointer): a refusal later leaves the focus on the page', async () => {
+    const { release } = await keyedMoreHeld();
+    const more = screen.getByRole('button', { name: LOAD_MORE });
+    expect(document.activeElement).toBe(more);
+    act(() => more.blur());
+    expect(document.activeElement).toBe(document.body);
+    release();
+    await waitFor(() => expect(screen.getByRole('button', { name: strings.tryAgain })).toBeTruthy(), { timeout: 10000 });
+    await pause(300);
+    expect(document.activeElement).toBe(document.body);
+  }, 60_000);
+
+  it('Check more endings pressed from the keyboard, then the window lost the focus (the button kept it): the refusal still hands the focus to Results', async () => {
+    const { release } = await keyedMoreHeld();
+    const more = screen.getByRole('button', { name: LOAD_MORE });
+    // As a browser does when the person switches windows: the button is told it lost the focus, and still holds it.
+    act(() => {
+      more.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    });
+    await pause(50);
+    expect(document.activeElement).toBe(more);
+    release();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: strings['find.results'] })), { timeout: 10000 });
+  }, 60_000);
+
+  it('Check more endings pressed from the keyboard, then a checkout opened and closed from the keyboard: a refusal later leaves the focus where the checkout returned it', async () => {
+    const { user, release } = await keyedMoreHeld();
+    const row = screen.getByText('ada.com').closest('tr') as HTMLElement;
+    const price = within(row).getByRole('button', { name: strings['find.seePrice'] });
+    price.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('dialog', { name: 'Buy ada.com' }, { timeout: 20000 });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Buy ada.com' })).toBeNull(), { timeout: 10000 });
+    await waitFor(() => expect(document.activeElement).toBe(price), { timeout: 5000 });
+    release();
+    await waitFor(() => expect(screen.getByRole('button', { name: strings.tryAgain })).toBeTruthy(), { timeout: 10000 });
+    await pause(300);
+    expect(document.activeElement).toBe(price);
+  }, 60_000);
+
+  /** The choices an Add funds return carries: three years, no auto-renew, no privacy, a saved contact. */
+  const CO = '3-0-w0-personal-0001';
+  const autoRenew = (dialog: HTMLElement) => within(dialog).getByRole('checkbox', { name: new RegExp(`^${strings['buy.renewal.auto'].split('{{')[0]}`) }) as HTMLInputElement;
+  /** A price return (Add funds) for ada.com refused; Find a domain opened again and byron.dev checked; then Back (the
+   *  return's address, its choices included, over the byron.dev answers) and See the price of byron.dev. */
+  async function priceOverRefusedReturn() {
+    const c = checks((names) => (names.includes('ada.com') ? broken : undefined));
+    const r = await renderPage(page, { path: `/domains/new?quote=ada.com&co=${CO}`, rules: [reply(routes.tlds, () => catalogue), c.rule] as never });
+    await ready();
+    await waitFor(() => expect(c.sent).toEqual([['ada.com']]), { timeout: 10000 });
+    await screen.findByRole('button', { name: strings.tryAgain }, { timeout: 10000 });
+    // The refused link keeps its choices (Try again may still open its checkout).
+    expect(r.router.state.location.search).toEqual({ quote: 'ada.com', co: CO });
+    await act(async () => {
+      await r.router.navigate({ href: '/domains/new' } as never);
+    });
+    const user = await typeAndCheck('byron.dev');
+    const price = () => within(screen.getByText('byron.dev').closest('tr') as HTMLElement).getByRole('button', { name: strings['find.seePrice'] });
+    await waitFor(() => expect(price()).toBeTruthy(), { timeout: 10000 });
+    await act(async () => {
+      r.router.history.back();
+    });
+    await waitFor(() => expect(r.router.state.location.search).toEqual({ quote: 'ada.com', co: CO }), { timeout: 10000 });
+    await user.click(price());
+    const dialog = await screen.findByRole('dialog', { name: 'Buy byron.dev' }, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
+    return { r, user, dialog };
+  }
+
+  it('a refused price return brought back by Back over another search: another name\'s checkout opens with its own defaults; closing it brings the return back with its choices', async () => {
+    const { r, user, dialog } = await priceOverRefusedReturn();
+    expect(r.router.state.location.search).toEqual({ quote: 'byron.dev' });
+    // The defaults (auto-renew on), never the return's choices (off).
+    expect(autoRenew(dialog).checked).toBe(true);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Buy byron.dev' })).toBeNull(), { timeout: 10000 });
+    await waitFor(() => expect(r.router.state.location.search).toEqual({ quote: 'ada.com', co: CO }), { timeout: 10000 });
+  }, 60_000);
+
+  it('a checkout opened over a refused price return: the order it places opens, though closing it brought the return back', async () => {
+    const { r, user, dialog } = await priceOverRefusedReturn();
+    await user.click(within(dialog).getByRole('checkbox', { name: new RegExp(`^${strings['buy.agree'].slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }));
+    const buy = () => within(dialog).getAllByRole('button', { name: /^Buy \S+ for/ }).at(-1)!;
+    await waitFor(() => expect(isOff(buy())).toBe(false), { timeout: 10000 });
+    await user.click(buy());
+    await waitFor(() => expect(r.router.state.location.pathname).toMatch(/^\/domains\/(orders\/|byron\.dev)/), { timeout: 20000 });
+  }, 60_000);
+
+  it('a second price link on one visit carrying the same choices for another name: its checkout takes them', async () => {
+    const c = checks((names) => (names.includes('ada.com') ? broken : undefined));
+    const r = await renderPage(page, { path: `/domains/new?quote=ada.com&co=${CO}`, rules: [reply(routes.tlds, () => catalogue), c.rule] as never });
+    await ready();
+    await waitFor(() => expect(c.sent).toEqual([['ada.com']]), { timeout: 10000 });
+    await screen.findByRole('button', { name: strings.tryAgain }, { timeout: 10000 });
+    await act(async () => {
+      await r.router.navigate({ href: '/domains/new' } as never);
+    });
+    await typeAndCheck('byron.dev');
+    await waitFor(() => expect(within(screen.getByText('byron.dev').closest('tr') as HTMLElement).getByRole('button', { name: strings['find.seePrice'] })).toBeTruthy(), { timeout: 10000 });
+    await act(async () => {
+      await r.router.navigate({ href: `/domains/new?quote=byron.dev&co=${CO}` } as never);
+    });
+    const dialog = await screen.findByRole('dialog', { name: 'Buy byron.dev' }, { timeout: 20000 });
+    await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
+    expect(autoRenew(dialog).checked).toBe(false);
+  }, 60_000);
+
+  it('checkout choices with an empty price link (`?quote=`) leave the address', async () => {
+    const c = checks();
+    const r = await renderPage(page, { path: `/domains/new?quote=&co=${CO}`, rules: [reply(routes.tlds, () => catalogue), c.rule] as never });
+    await ready();
+    await waitFor(() => expect((r.router.state.location.search as Record<string, string | undefined>).co).toBeUndefined(), { timeout: 10000 });
+    expect(c.sent).toHaveLength(0);
+  }, 60_000);
+
+  it('a name typed alone waiting for the endings keeps the field free: replaced by a full name, only that name is checked', async () => {
+    const c = checks();
+    let release: (a: FixtureAnswer) => void = () => {};
+    const later = new Promise<FixtureAnswer>((r) => { release = r; });
+    await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => later), c.rule] });
+    const user = await typeAndCheck('ada');
+    const box = screen.getByRole('textbox', { name: strings['find.names'] });
+    expect(box).not.toBeDisabled();
+    await user.clear(box);
+    await user.type(box, 'byron.dev');
+    await waitFor(() => expect(c.sent).toEqual([['byron.dev']]), { timeout: 10000 });
+    release(catalogue);
+    await pause(700);
+    expect(c.sent).toEqual([['byron.dev']]);
+  }, 60_000);
+
+  it('a name half typed beside a name alone: the help under the choice promises no check until it is whole', async () => {
+    const c = checks();
+    await open([reply(routes.tlds, () => PRICED), c.rule]);
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), 'ada my-');
+    expect(screen.getByText(strings['find.help'])).toBeTruthy();
+    await user.click(radio('find.endings.cheapest'));
+    await pause(700);
+    expect(c.sent).toHaveLength(0);
+    await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), 'shop');
+    expect(screen.getByText(strings['find.endings.change'])).toBeTruthy();
+    await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
   }, 60_000);
 });

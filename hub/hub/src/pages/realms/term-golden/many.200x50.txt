@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │         New realm
+ Home                  │  New realm
  Computers             │  A separate space in your account, with its own computers, keys and
  Files                 │  settings.
  Bots                  │
@@ -16,7 +16,7 @@ On atlas ▾             │  │ Shown in the realm menu on every device.      
  Logs                  │  │ Kept on this device only.                                                                                                                                                 │
  Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Notes                 │
- AI                    │  Questions
+ AI    Waiting for you │  Questions
  VMs                   │  ▸ What is a realm?
                        │  ▸ What is in a new realm?
                        │  ▸ Does adding a computer here take it out of its other realms?
@@ -37,13 +37,13 @@ On atlas ▾             │  │ Shown in the realm menu on every device.      
 Account                │
  Plans & Billing       │
  Referrals             │
- Keys and tokens       │  ┌ Your choices ────────────────────────────┐
- API                   │  │ Name                      Not chosen yet │
- Notifications      26 │  │ ──────────────────────────────────────── │
- Account               │  │ Colour                            ██ Red │
-                       │  │ ──────────────────────────────────────── │
- + Rent servers        │  │ Computers   None: the realm starts empty │
- Guide                 │  │ ──────────────────────────────────────── │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │  ┌ Your choices ────────────────────────────┐
+                       │  │ Name       Not chosen yet                │
+ + Rent servers        │  │ Colour     ██ Red                        │
+ Guide                 │  │ Computers  None: the realm starts empty  │
  Support             2 │  └──────────────────────────────────────────┘
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                                                                                             [Cancel]   Next →

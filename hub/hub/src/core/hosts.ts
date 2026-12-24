@@ -79,6 +79,11 @@ function portUrlOn(d: string, project: Target['project'] | null | undefined, con
  *  domain this Hub uses (fixture builds: also portAddress's cloud.example stand-in). Null for anything else: another
  *  scheme, a host that only begins like one, another domain, no URL at all. The one reader of that host format. */
 export function computerOfPortUrl(url: string): string | null {
+  return programOfPortUrl(url)?.computer ?? null;
+}
+
+/** The same reader with the program's label too (`terminal`, `desktop`, `http`, …): what the address opens. */
+export function programOfPortUrl(url: string): { computer: string; program: string } | null {
   let u: URL;
   try { u = new URL(url); } catch { return null; }
   if (u.protocol !== 'https:' || u.port !== '' || u.username !== '' || u.password !== '') return null;
@@ -90,7 +95,7 @@ export function computerOfPortUrl(url: string): string | null {
   const terminal = m[2] === 'terminal' || m[2] === 't';
   if (port < (terminal ? 0 : 1) || port > 65535 || String(port) !== m[3]) return null;
   const domains = [proxyDomain(), ...(__HUB_FIXTURES__ ? ['cloud.example'] : [])].filter((d) => d !== '').map((d) => d.toLowerCase());
-  return domains.includes(m[4]!) ? m[1]! : null;
+  return domains.includes(m[4]!) ? { computer: m[1]!, program: m[2]! } : null;
 }
 
 /** Resolves the agent base address for a target. */

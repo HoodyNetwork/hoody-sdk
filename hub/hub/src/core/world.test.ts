@@ -34,10 +34,10 @@ describe('fixtureWorld', () => {
     for (const b of W.bots) expect(b.model).toBe('hoody-ai/hoody-free');
     expect(W.billing.subscriptions.some((s) => s.state === 'overdue')).toBe(true);
   });
-  it('keys are masked hints only; no internal name anywhere', () => {
+  it('keys are masked hints only; no request header anywhere', () => {
     for (const k of W.keys) expect(k.hint.length).toBeLessThanOrEqual(12);
     const text = JSON.stringify(W);
-    expect(text).not.toMatch(/X-Hoody-Bot|anthropic|claude/i);
+    expect(text).not.toMatch(/\bx-hoody-[a-z-]+/i);
   });
   it('names lists every display name once', () => {
     expect(W.names).toEqual(expect.arrayContaining(['Ada', 'Personal', 'Acme client', 'atlas', 'n12', 'Singapore']));

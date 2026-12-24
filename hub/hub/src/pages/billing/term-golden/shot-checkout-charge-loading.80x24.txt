@@ -1,22 +1,22 @@
  Buy a plan                                                           [× Close]
  Plus · $10.00 / month
  ──────────────────────────────────────────────────────────────────────────────
-   Vivid Hawk
-    stays as it is.
-
-
- Location (unavailable)
- │ Automatic (best available) ▾                                               █
- Right now that is Frankfurt, Germany. The location is set when you confirm.  █
+ (•) Automatic
+     Right now that is Frankfurt, Germany. The location is set when you
+     confirm.
+ ( ) DE Frankfurt, Germany
+ ( ) FI Helsinki, Finland
+ ( ) SG Singapore                                                             ▄
+ ( ) US New York, United States (unavailable)                             Full█
                                                                               █
- Charged now                                                            $10.00█
- Wallet balance                                                         $42.50█
+   You pay now                                                        $10.00  █
+   Plus in Frankfurt, Germany (Automatic)                                     █
+   Renews on Dec 11, 2026 at $10.00 a month from your wallet.                 █
+                                                                              █
+   Wallet balance now                                                 $42.50  █
+   Wallet balance after                                               $32.50  █
                                                                               █
  ▸ What you get                                                               █
-                                                                              █
- Renews on Dec 11, 2026 at $10.00 a month from your wallet.                   █
- If a renewal isn't paid, the server is stopped and kept 7 days, then         █
- permanently deleted.                                                         █
                                                                               █
  [x] I understand this purchase is not eligible for a customer-requested      █
      refund, and I agree to the Terms of Service and Privacy Policy.          █

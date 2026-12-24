@@ -114,11 +114,21 @@ async function fill(dlg: HTMLElement, o: { name?: string; command?: string }) {
   if (o.command !== undefined) await userEvent.type(within(dlg).getByRole('textbox', { name: /^Command/ }), o.command);
 }
 
-// The drawer's top text says what each of its two buttons does.
+// The drawer's top text says what the form is for; the two choice cards say what the one button then does: Add program
+// keeps it, Run now starts it once.
 describe('New program: top text', () => {
-  it('says what Add program and Run now do', async () => {
+  it('says what the form is for, and each choice says what Add program and Run now do', async () => {
     const { dlg } = await openDrawer();
-    expect(within(dlg).getByText('Add program keeps it. Run now starts it once.')).toBeInTheDocument();
+    const card = (name: RegExp) => within(dlg).getByRole('radio', { name }).closest('label');
+    expect(within(dlg).getByText('Runs a command of yours on this computer, in the background.')).toBeInTheDocument();
+    expect(card(/^Keep it/)).toHaveTextContent('Saved on this computer. Start it when you like, or with the computer.');
+    expect(card(/^Run once/)).toHaveTextContent("Starts now and isn't kept. After it ends, its result stays readable for 10 minutes.");
+    expect(within(dlg).getByRole('radio', { name: /^Keep it/ })).toBeChecked();
+    expect(within(dlg).getByRole('button', { name: 'Add program' })).toBeInTheDocument();
+    expect(within(dlg).queryByRole('button', { name: 'Run now' })).toBeNull();
+    await userEvent.click(within(dlg).getByRole('radio', { name: /^Run once/ }));
+    expect(within(dlg).getByRole('button', { name: 'Run now' })).toBeInTheDocument();
+    expect(within(dlg).queryByRole('button', { name: 'Add program' })).toBeNull();
   });
 });
 

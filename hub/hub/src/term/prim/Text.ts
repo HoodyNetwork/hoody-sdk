@@ -5,7 +5,7 @@ import { el, TextAttributes } from './otui';
 import { colour, fill, ground, isTermDefault, paintsGround, plainInk, textColour, type Colour } from './tokens';
 import { safeLinkUrl } from './safe';
 import { useSem, type Sem } from './semantics';
-import { useFocusInkCtx } from './FocusInk';
+import { focusInk, useFocusInkCtx } from './FocusInk';
 import { useDefaultInk } from './DefaultInk';
 import { cellWidth, cutCells } from './TableCells';
 import { isSwatch, reversesRow, useReversed } from './ReverseRow';
@@ -35,7 +35,8 @@ export interface TextProps {
   children?: ReactNode;
 }
 
-const InText = createContext(false);
+/** true under a Text; 'plate' under one drawn as a focused control's words (the pair focusInk gives, whoever set it). */
+const InText = createContext<boolean | 'plate'>(false);
 /** Under a OneLine: 'cut' (each Text cuts itself) or 'clip' (Texts lie unwrapped on one line, the box around cuts). */
 const OneLineCtx = createContext<false | 'cut' | 'clip'>(false);
 
@@ -63,7 +64,7 @@ let joinRoot: ((children: ReactNode) => ReactNode) | null = null;
 /** Configures how the renderer joins adjacent text children. */
 export function setTextChildrenJoin(fn: ((children: ReactNode) => ReactNode) | null): void { joinRoot = fn; }
 /** True under a Text: children there must be inline. */
-export const useInText = (): boolean => useContext(InText);
+export const useInText = (): boolean => useContext(InText) !== false;
 
 function attrs(p: TextProps): number {
   return (p.bold ? TextAttributes.BOLD : 0) | (p.dim ? TextAttributes.DIM : 0) | (p.italic ? TextAttributes.ITALIC : 0)
@@ -188,6 +189,13 @@ function TextBody(p: TextProps & { /** RichCut's uncut lines. */ nowrap?: boolea
   // A Text naming no colour takes the DefaultInk around it (a nested span inherits from its Text as before).
   if (base && !inside && p.colour === undefined) p = { ...p, colour: base };
   if (ink && !inside) p = { ...p, ...ink };
+  // A span in a focused control's words (a tab's count, a status in a note's trigger, a tag on its own ground) takes
+  // that control's pair, ground included: its own colour is made for the page's grounds, and on the focus plate it is
+  // 1.0 to 1.3:1 (the words were gone exactly while the person stood on them). A colour sample keeps its colour: a
+  // FieldSwatch is no Text, and full blocks alone are one (isSwatch).
+  const plated = useContext(InText) === 'plate';
+  if (plated && !isSwatch(plainOf(p.children))) p = { ...p, ...focusInk(true), dim: false };
+  const onPlate = !inside && p.bg === 'focus' && p.colour === 'bg';
   // The current row where no ground is painted (ReverseRow.ts): words on the row, or on `selected` themselves, take
   // reverse video; words on a plate of their own (a tag, the focus paint) and a swatch keep their colours. The words
   // are drawn in the text colour whatever they name: a tinted word reversed is a tinted block in the band (a green
@@ -225,7 +233,7 @@ function TextBody(p: TextProps & { /** RichCut's uncut lines. */ nowrap?: boolea
   const kids = style.link ? el('span', { link: style.link }, children) : children;
   delete style.link;
   style.ref = semRef;
-  return createElement(InText.Provider, { value: true }, el('text', style, kids));
+  return createElement(InText.Provider, { value: onPlate ? 'plate' : true }, el('text', style, kids));
 }
 
 /** A line break inside a Text. */

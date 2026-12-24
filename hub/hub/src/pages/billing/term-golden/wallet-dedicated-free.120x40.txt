@@ -11,30 +11,30 @@
                        │  │   $0.01                                   │  │ S Swift Hound                             │█
 On atlas ▾             │  │                                           │  │   Rental ends Nov 14, 2026                │█
  Programs              │  │                                           │  │                                           │█
- Schedules             │  │   Use your balance for servers and        │  │ Manage servers and renewals               │█
- Scripts               │  │   renewals.                               │  └───────────────────────────────────────────┘█
- Logs                  │  │   Review AI usage Reservation history     │                                               █
- Tunnels               │  └───────────────────────────────────────────┘                                               █
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │  Your servers                                                                                █
-                       │  Dedicated servers don’t auto-renew. Choose Extend rental before the end date to pay from    █
-                       │  your wallet. Adding funds alone won’t extend it.                                            █
-                       │                                                                                              █
+ Schedules             │  │   Pays for servers and domains. Bonus     │  │ Manage servers and renewals               │█
+ Scripts               │  │   and Referral credit normally pay for    │  │                                           │█
+ Logs                  │  │   servers only.                           │  │                                           │█
+ Tunnels               │  │   Review AI usage Your reservations       │  │                                           │█
+ Notes                 │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
+ AI    Waiting for you │                                                                                              █
+ VMs                   │                                                                                              █
+                       │  Your servers                                                                                █
+                       │  Bare-metal servers end on the date shown unless you choose Extend rental. Adding funds alone█
+                       │  doesn't extend them.                                                                        ▀
+                       │
                        │  / Search                   Filters ▾                                  2 servers  [↻ Refresh]
                        │
-                       │    SG Swift Hound                                            ● Manual renewal [Extend rental]
-Account                │    Dedicated server (bare metal) · Singapore · Rental ends Nov 14, 2026
-▌Plans & Billing       │     · Up to $35.00 for 30 more days · Add $34.99 to cover the full extension price.
- Referrals             │
- Keys and tokens       │    DE Neon Jackal                                            ● Free
- API                   │    Frankfurt · $0 · No renewal needed
- Notifications      26 │
+Account                │    SG Swift Hound                                            ● Manual renewal [Extend rental]
+▌Plans & Billing       │    Bare metal · Singapore · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days
+ Referrals             │     · Add $34.99 to cover the full extension price.
+ Keys and tokens       │
+ API                   │    DE Neon Jackal                                            ● Free
+ Notifications      26 │    Frankfurt · $0 · No renewal needed
  Account               │
                        │
- + Rent servers        │  AI usage & limits
- Guide                 │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- Support             2 │
-                       │                                                        2 servers  [↻ Refresh]  View options ▾
-hub.example.test       │
+ + Rent servers        │
+ Guide                 │  AI usage & limits
+ Support             2 │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+                       │
+hub.example.test       │                                                        2 servers  [↻ Refresh]  View options ▾
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

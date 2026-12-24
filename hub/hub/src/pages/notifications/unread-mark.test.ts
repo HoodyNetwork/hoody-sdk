@@ -1,6 +1,5 @@
-// Vitest: how the Inbox tells unread from read. An unread row carries the table's ink row mark (the edge bar and wash
-// the kit draws) and still announces "Unread" as a named image; a read row has neither and its title and message take
-// the quiet text class (its sheet rules: margins.css.test.ts). A row's icon says what the notice is about; on a notice
+// Vitest: how the Inbox tells unread from read, as every message list does (kit MessageRows): an unread row has a dot
+// that says "Unread" and a bold title; a read row has neither. A row's icon says what the notice is about; on a notice
 // the platform marked a warning or an error it takes that level's tone, quiet once read.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore } from '@core';
@@ -10,6 +9,8 @@ import page from './page';
 import strings from './strings.en.json';
 
 const dataRows = (table: HTMLElement) => Array.from(table.querySelectorAll<HTMLElement>('tr[data-row-id]'));
+/** How the row's title reads: 'unread' (bold) or 'read' (quiet), the kit message row's own word for it. */
+const look = (row: HTMLElement) => row.querySelector('[data-message-title]')?.getAttribute('data-message-title');
 
 describe('Inbox unread mark', () => {
   beforeEach(() => {
@@ -17,26 +18,32 @@ describe('Inbox unread mark', () => {
     resetFixtureServer();
   });
 
-  it('every unread row has a quiet unread dot beside its title and no full-row wash', async () => {
-    await renderPage(page);
+  it('every unread row has a dot and a bold title, and no full-row wash', async () => {
+    await renderPage(page, { path: '/notifications?box=unread' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     await waitFor(() => expect(dataRows(table).length).toBeGreaterThan(0));
     for (const row of dataRows(table)) {
       expect(row.hasAttribute('data-mark')).toBe(false);
       expect(within(row).getAllByText(strings.unreadDot)).toHaveLength(1);
-      expect(row.querySelector('[data-read-text]')).toBeNull();
+      expect(look(row)).toBe('unread');
     }
   });
 
-  it('a read row has no unread dot and its title and message are quiet', async () => {
+  it('a read row has no dot and its title is quiet', async () => {
     await renderPage(page, { path: '/notifications?box=archive' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     await waitFor(() => expect(dataRows(table).length).toBeGreaterThan(0));
     for (const row of dataRows(table)) {
       expect(row.hasAttribute('data-mark')).toBe(false);
       expect(within(row).queryByText(strings.unreadDot)).toBeNull();
-      expect(row.querySelectorAll('[data-read-text]').length).toBeGreaterThanOrEqual(1);
+      expect(look(row)).toBe('read');
     }
+  });
+
+  it('with no filter the list holds both, each with its own look', async () => {
+    await renderPage(page, { state: 'feed' });
+    const table = await screen.findByRole('table', {}, { timeout: 8000 });
+    await waitFor(() => expect(dataRows(table).map(look)).toEqual(expect.arrayContaining(['unread', 'read'])));
   });
 
   // The kind icons of the rows that show their level (the word beside the title: Error, Warning).
@@ -55,7 +62,7 @@ describe('Inbox unread mark', () => {
   });
 
   it('an unread row\'s error or warning mark keeps the full tone', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/notifications?box=unread' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     const marks = () => sevMarks(table);
     await waitFor(() => expect(marks().length).toBeGreaterThan(0));

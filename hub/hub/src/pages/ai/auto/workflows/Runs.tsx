@@ -2,7 +2,7 @@
 // beside the workflow list. The listing is the page's one read (Workflows' useRuns, shared down). A run row names its chat
 // and the step it is on; a running run keeps its chat open while this page is open (runsData.ts), up to 8 chats, and the
 // page says so and says when it does not.
-// A run's detail reads its steps (getWorkflowRun) and offers Cancel (running) and Resume (failed or
+// A run's detail reads its steps (getWorkflowRun) and offers Stop run (running; the agent's word is cancel) and Resume (failed or
 // cancelled, not yet resumed, in its own chat), each behind a confirm and sent once (runActions.ts). Once its own chat
 // refused the Resume for its state, Resume in a new chat makes a chat in the run's place and resumes there (newChat.ts):
 // the Resume leaves only after the create's own answer proved that chat. A detail's actions
@@ -10,21 +10,26 @@
 // the page shows another, nothing is sent or read from it. An action's store is kept per place and run for the page's
 // life, so a lost answer stays unsure when the detail is closed and opened again, and is never sent again from here.
 import {
-  ActionBar, Band, Checkbox, ConfirmDialog, DataTable, DetailBody, DetailHeader, Facts, FaqLink, Link, ListDetailPage, Outcome,
-  SegmentedControl, SrOnly, Stack, StatusPill, Tag, TextButton, Widget, When, createColumnHelper, leases,
-  useDataView, useGo, useStrings, type LeaseHandle, type LeaseManager, type LeaseRef, type Tone,
+  ActionBar, Band, Checkbox, ConfirmDialog, DataTable, DetailBody, DetailHeader, EmptyState, Facts, FaqLink, Link, LinkButton, ListDetailPage, Outcome,
+  RowNote, SegmentedControl, SrOnly, Stack, StatusPill, SubSection, Tag, TextButton, When, createColumnHelper, formatDateTime, formatNumber, hideSecrets, leases,
+  useDataView, useGo, useStrings, type LeaseHandle, type LeaseManager, type LeaseRef, type SectionState, type Tone, type Translate,
 } from '@kit';
 import { capture, useCore, useCurrentComputer, type Ctx } from '@core';
+import { isRealmId } from '@core/pure';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { pageFaq } from '../../faq';
 import { links } from '../../links';
 import aiStrings from '../../strings.en.json';
 import { scopeOf } from './createAttempts';
 import { createActionStore, runActionApi, storeOffers, type ActionApi, type ActionKind, type ActionStore, type ActionView } from './runActions';
-import { RUNS_FAST_MS, resumable, runsOf, type Pins, type Run, type RunDetail as Detail, type RunState, type RunStep } from './runs';
+import { RUNS_FAST_MS, agentGone, resumable, runsOf, type Pins, type Run, type RunDetail as Detail, type RunState, type RunStep } from './runs';
 import { adoptResumeHold, dropResumeHold, refOf, type RunsRead } from './runsData';
 import { createNewChatStore, liveNewChatIo, newChatFits, type NewChatIo, type NewChatStore, type NewChatView } from './newChat';
+import { NeedsPill, RunResult, StepOutput, stepOpens } from './RunResult';
+import { needsYou, type Waiting } from './waiting';
+import resultStrings from './RunResult.strings.en.json';
 import strings from './Runs.strings.en.json';
+import flowStrings from './strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 export type ChatHref = (sid: string, realm: string) => string;
@@ -33,6 +38,8 @@ const TONE: Record<RunState, Tone> = { running: 'ok', completed: 'neutral', fail
 const usd = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** How many of a workflow's runs its detail lists. */
 export const SECTION_RUNS = 10;
+/** The runs and steps tables draw their own states (loading, failed, empty). */
+const READY: SectionState = { kind: 'ready' };
 
 function stateWord(t: T, st: RunState): string {
   switch (st) {
@@ -47,13 +54,14 @@ function stateWord(t: T, st: RunState): string {
   }
 }
 const pill = (t: T, st: RunState) => (
-  <StatusPill tone={TONE[st]} dot={st === 'running'}>
+  <StatusPill tone={TONE[st]} dot>
     {stateWord(t, st)}
   </StatusPill>
 );
 /** A row's state. A run whose last step's outcome is unknown keeps its word, in the warning tone with the warning mark;
- *  a press says what that means (the detail's sentence) and a screen reader hears it with the state. */
-const stateCell = (t: T, r: Run) => (r.unknownOutcome ? (
+ *  a press says what that means (the detail's sentence) and a screen reader hears it with the state. A running run whose
+ *  chat waits for an approval or an answer reads "Needs you" (waiting.ts). */
+const stateCell = (t: T, r: Run, waiting: Waiting | undefined) => (needsYou(r, waiting) ? <NeedsPill /> : r.unknownOutcome ? (
   <>
     <StatusPill tone="warn" icon="warn" tip={t('unknown.note')}>
       {stateWord(t, r.state)}
@@ -64,11 +72,11 @@ const stateCell = (t: T, r: Run) => (r.unknownOutcome ? (
 const when = (ms: number) => <When at={ms} />;
 const costText = (t: T, r: Run) => (r.cost === null ? t('cost.none') : r.cost < 0.01 ? t('cost.small') : usd.format(r.cost));
 
-/** The chat as a link, or its short id when the page has no link to a chat. */
-function ChatLink({ run, chatHref, t }: { run: Run; chatHref?: ChatHref; t: T }) {
+/** The chat as a link ("Answer" when it waits for the person), or its short id when the page has no link to a chat. */
+function ChatLink({ run, chatHref, needs, t }: { run: Run; chatHref?: ChatHref; needs?: boolean; t: T }) {
   return chatHref ? (
-    <Link variant="plain" href={chatHref(run.sid, run.realm)}>
-      {t('chat')}
+    <Link variant="nav" href={chatHref(run.sid, run.realm)}>
+      {needs ? t('answer') : t('chat')}
     </Link>
   ) : (
     <Tag>{t('chat.none', { id: run.sid.slice(0, 8) })}</Tag>
@@ -93,14 +101,14 @@ export function RunsViewSwitch() {
 const col = createColumnHelper<Run>();
 
 /** The columns of a runs table: the section lists one workflow (no workflow, no cost), All runs lists every run. */
-function runColumns(t: T, chatHref: ChatHref | undefined, all: boolean) {
+function runColumns(t: T, chatHref: ChatHref | undefined, all: boolean, waiting: Waiting | undefined) {
   return [
     ...(all ? [col.accessor('workflow', { header: t('col.workflow'), meta: { pinned: true, list: 'primary' } })] : []),
-    col.accessor('state', { header: t('col.state'), meta: { width: '140px', priority: 1, ...(all ? {} : { pinned: true, list: 'primary' as const }) }, cell: (c) => stateCell(t, c.row.original) }),
+    col.accessor('state', { header: t('col.state'), meta: { width: '140px', priority: 1, ...(all ? {} : { pinned: true, list: 'primary' as const }) }, cell: (c) => stateCell(t, c.row.original, waiting) }),
     col.accessor('step', { header: t('col.step'), meta: { minWidth: 140, priority: 3 }, cell: (c) => c.getValue() ?? '' }),
     col.accessor('startedAt', { header: t('col.started'), meta: { width: '140px', priority: 2 }, cell: (c) => when(c.getValue()) }),
     ...(all ? [col.accessor((r) => r.cost ?? 0, { id: 'cost', header: t('col.cost'), meta: { width: '110px', priority: 4 }, cell: (c) => costText(t, c.row.original) })] : []),
-    col.display({ id: 'chat', header: t('col.chat'), meta: { width: '120px', priority: 2 }, cell: (c) => <ChatLink run={c.row.original} chatHref={chatHref} t={t} /> }),
+    col.display({ id: 'chat', header: t('col.chat'), meta: { width: '120px', priority: 2 }, cell: (c) => <ChatLink run={c.row.original} chatHref={chatHref} needs={needsYou(c.row.original, waiting)} t={t} /> }),
   ];
 }
 
@@ -117,10 +125,11 @@ export function RunsSection({ workflow, realm, runs, chatHref }: RunsSectionProp
   const t = useStrings(strings);
   const mine = useMemo(() => (runs.list ? runsOf(runs.list.runs, workflow, realm) : undefined), [runs.list, workflow, realm]);
   const rows = useMemo(() => mine?.slice(0, SECTION_RUNS), [mine]);
-  const columns = useMemo(() => runColumns(t, chatHref, false), [t, chatHref]);
+  const { waiting } = runs;
+  const columns = useMemo(() => runColumns(t, chatHref, false, waiting), [t, chatHref, waiting]);
   const go = useGo();
   return (
-    <Widget title={t('head')}>
+    <SubSection id="wf-runs" title={t('head')} state={READY}>
       <DataTable
         bare
         fill={false}
@@ -134,10 +143,11 @@ export function RunsSection({ workflow, realm, runs, chatHref }: RunsSectionProp
         onRetry={runs.refetch}
         onRowAction={(r) => go(`${links.workflows}?view=runs&runsel=${encodeURIComponent(r.id)}`)}
         noViewMenu
+        empty={<EmptyState size="compact" icon="scripts" title={t('none.here')} />}
       />
-      {mine && mine.length > SECTION_RUNS && <Tag>{t('newest', { n: SECTION_RUNS, total: mine.length })}</Tag>}
+      {mine && mine.length > SECTION_RUNS && <RowNote>{t('newest', { n: SECTION_RUNS, total: mine.length })}</RowNote>}
       {runs.list && runs.list.skipped > 0 && <Tag tone="warn">{t('skipped', { count: runs.list.skipped })}</Tag>}
-    </Widget>
+    </SubSection>
   );
 }
 
@@ -145,20 +155,28 @@ export interface AllRunsProps {
   runs: RunsRead;
   pins: Pins;
   chatHref?: ChatHref;
+  /** The head's New workflow, as on the workflow list: both views keep one head. */
+  primary?: { label: string; icon: 'plus'; onPress: () => void };
+  /** The realm the workflow list reads (RunDetail). */
+  flowsRealm?: string;
+  /** The head's size, the same as on the workflow list. */
+  headSize?: 'md' | 'sm';
 }
 
 /** Every run on the computer in the realm shown, with the run's facts beside it. */
-export function AllRuns({ runs, pins, chatHref }: AllRunsProps) {
+export function AllRuns({ runs, pins, chatHref, primary, flowsRealm, headSize = 'md' }: AllRunsProps) {
   const t = useStrings(strings);
+  const tr = useStrings(resultStrings);
   const { byId } = pageFaq(useStrings(aiStrings));
   const rows = runs.list?.runs;
-  const columns = useMemo(() => runColumns(t, chatHref, true), [t, chatHref]);
+  const { waiting } = runs;
+  const columns = useMemo(() => runColumns(t, chatHref, true, waiting), [t, chatHref, waiting]);
   const view = useDataView<Run>({
     rows: rows as Run[] | undefined,
     columns,
     getRowId: (r) => r.id,
     search: (r) => [r.workflow, r.step ?? ''],
-    filters: [{ id: 'state', label: t('filter.state'), value: (r) => r.state, options: (['running', 'completed', 'failed', 'cancelled'] as const).map((v) => ({ value: v, label: stateWord(t, v) })) }],
+    filters: [{ id: 'state', label: t('filter.state'), value: (r) => (needsYou(r, waiting) ? 'needs' : r.state), options: [{ value: 'needs', label: tr('needs') }, ...(['running', 'completed', 'failed', 'cancelled'] as const).map((v) => ({ value: v, label: stateWord(t, v) }))] }],
     sort: '-startedAt',
     pageSize: 50,
     isLoading: runs.isPending,
@@ -166,21 +184,17 @@ export function AllRuns({ runs, pins, chatHref }: AllRunsProps) {
     param: 'run',
   });
   const current = rows?.find((r) => r.id === view.activeId);
-  // A row menu's Cancel run or Resume opens the run's detail and its confirm there (one place sends). The menu offers
+  // A row menu's Stop run or Resume opens the run's detail and its confirm there (one place sends). The menu offers
   // what the detail would: the listing may be older than the run's store (an accepted or unsure action).
   const [ask, setAsk] = useState<{ id: string; kind: ActionKind } | null>(null);
   useCore();
   useSyncExternalStore(subscribeActionStores, storesVersion, storesVersion);
   const place = capture();
   const rowMenu = (r: Run) => rowMenuKinds(r, rows ?? [], scopeOf(place, r.realm)).map((kind) => (kind === 'cancel'
-    ? { id: 'run-cancel', label: t('act.cancel'), opens: true, tone: 'danger' as const, onAction: () => { setAsk({ id: r.id, kind: 'cancel' }); view.open(r.id); } }
+    ? { id: 'run-cancel', label: t('act.cancel'), icon: 'stop' as const, opens: true, onAction: () => { setAsk({ id: r.id, kind: 'cancel' }); view.open(r.id); } }
     : { id: 'run-resume', label: t('act.resume'), opens: true, onAction: () => { setAsk({ id: r.id, kind: 'resume' }); view.open(r.id); } }));
-  const kept = pins.pinned.length;
-  const header = {
-    title: t('title'),
-    actions: <RunsViewSwitch />,
-    meta: kept > 0 ? <Tag>{t('kept', { count: kept })}</Tag> : undefined,
-  };
+  // (quiet beside an open run, whose own action is the screen's accent)
+  const header = { title: t('title'), subtitle: t('desc'), size: headSize, actions: <RunsViewSwitch />, ...(primary ? { primary, primaryQuiet: view.activeId !== undefined } : {}) };
   return (
     <ListDetailPage
       mode="side"
@@ -210,11 +224,12 @@ export function AllRuns({ runs, pins, chatHref }: AllRunsProps) {
           noViewMenu
           countLabel={(n) => t('count', { count: n })}
           noMatch={t('noMatch')}
+          empty={<EmptyState icon="scripts" title={t('none.title')} body={t('none.body')} />}
         />
       }
       detail={
         view.activeId === undefined ? null : current ? (
-          <RunDetail key={current.id} run={current} runs={rows ?? []} chatHref={chatHref} onChanged={runs.refetch} ask={ask?.id === current.id ? ask.kind : null} onAsked={() => setAsk(null)} />
+          <RunDetail key={current.id} run={current} runs={rows ?? []} {...(flowsRealm ? { flowsRealm } : {})} waiting={waiting} chatHref={chatHref} onChanged={runs.refetch} ask={ask?.id === current.id ? ask.kind : null} onAsked={() => setAsk(null)} />
         ) : rows ? (
           <Band size="table">{t('d.notFound')}</Band>
         ) : null
@@ -272,19 +287,30 @@ const CHAT_STATE: ReadonlySet<string> = new Set(['busy', 'gone', 'policy', 'unhe
 const stepCol = createColumnHelper<RunStep>();
 /** A Resume attempt's hold on its run's chat (RunDetail). */
 interface Hold { readonly h: LeaseHandle; readonly ref: LeaseRef; known: readonly string[]; sent: boolean; handed: boolean }
-const secs = (ms: number) => (ms / 1000).toFixed(ms < 10_000 ? 1 : 0);
+/** How long something ran, in the words of the workflow's own times: "42 s", "5 min", "2 hours 5 min". */
+function tookWords(tw: Translate<typeof flowStrings>, ms: number): string {
+  const sec = Math.round(ms / 1000);
+  if (sec < 60) return tw('wf.sec', { n: sec });
+  const min = Math.round(sec / 60);
+  if (min < 60) return tw('wf.min', { n: min });
+  const rest = min % 60;
+  return [tw('wf.hour', { count: Math.floor(min / 60) }), ...(rest ? [tw('wf.min', { n: rest })] : [])].join(' ');
+}
+/** How long a step ran: below ten seconds with one decimal; '' when not known. */
+const stepTime = (t: T, tw: Translate<typeof flowStrings>, ms: number | null) => (ms === null ? '' : ms < 10_000 ? t('step.secs', { n: (ms / 1000).toFixed(1) }) : tookWords(tw, ms));
 function stepPill(t: T, st: RunStep) {
-  return st.ok ? <StatusPill tone="ok">{t('step.ok')}</StatusPill>
+  // (neutral, as a finished run: green is what runs now)
+  return st.ok ? <StatusPill tone="neutral" dot>{t('step.ok')}</StatusPill>
     : st.timedOut ? <StatusPill tone="warn">{t('step.timedOut')}</StatusPill>
     : <StatusPill tone="danger">{t('step.failed')}</StatusPill>;
 }
-function stepColumns(t: T) {
+function stepColumns(t: T, tw: Translate<typeof flowStrings>) {
   return [
     stepCol.accessor('id', { header: t('step.col.id'), meta: { pinned: true, list: 'primary' }, cell: (c) => c.getValue() }),
     stepCol.accessor('ok', { header: t('step.col.result'), meta: { width: '120px', priority: 1 }, cell: (c) => stepPill(t, c.row.original) }),
-    stepCol.accessor((st) => st.ms ?? 0, { id: 'ms', header: t('step.col.time'), meta: { width: '90px', priority: 2 }, cell: (c) => (c.row.original.ms === null ? '' : t('step.secs', { n: secs(c.row.original.ms) })) }),
-    stepCol.display({ id: 'tokens', header: t('step.col.tokens'), meta: { width: '150px', priority: 3 }, cell: (c) => (c.row.original.inTok === null && c.row.original.outTok === null ? '' : t('step.tokens', { in: c.row.original.inTok ?? 0, out: c.row.original.outTok ?? 0 })) }),
-    stepCol.accessor((st) => st.error ?? '', { id: 'error', header: t('step.col.error'), meta: { minWidth: 160, priority: 4 }, cell: (c) => c.getValue() }),
+    stepCol.accessor((st) => st.ms ?? 0, { id: 'ms', header: t('step.col.time'), meta: { width: '140px', priority: 2 }, cell: (c) => stepTime(t, tw, c.row.original.ms) }),
+    stepCol.display({ id: 'tokens', header: t('step.col.tokens'), meta: { width: '190px', priority: 3 }, cell: (c) => (c.row.original.inTok === null && c.row.original.outTok === null ? '' : t('step.tokens', { in: formatNumber(c.row.original.inTok ?? 0), out: formatNumber(c.row.original.outTok ?? 0) })) }),
+    stepCol.accessor((st) => st.error ?? '', { id: 'error', header: t('step.col.error'), meta: { minWidth: 160, priority: 4 }, cell: (c) => hideSecrets(c.getValue()) }),
   ];
 }
 
@@ -292,6 +318,10 @@ export interface RunDetailProps {
   run: Run;
   /** The listing the run is in: Resume is offered only while no run resumed from it is running or completed. */
   runs: readonly Run[];
+  /** The realm the workflow list reads (absent: the realm shown), for the link to the run's workflow. */
+  flowsRealm?: string;
+  /** The chats that wait for the person (the list's read): the run then reads "Needs you". */
+  waiting?: Waiting;
   chatHref?: ChatHref;
   /** Tests: the calls and the lease manager. */
   /** An action may have changed the listing: read it again. */
@@ -307,9 +337,21 @@ export interface RunDetailProps {
   newChatIo?: NewChatIo;
 }
 
+/** The run's workflow on the workflow list, which reads one realm (`page`): a run of another realm takes its realm along and the shell
+ *  switches. '' when no link can say it (a Global run while the list reads a realm): a workflow of the same name there is another one. */
+function workflowLink(r: Run, page: string): string {
+  const q = new URLSearchParams({ sel: r.workflow });
+  if (r.realm !== page) {
+    if (!isRealmId(r.realm)) return '';
+    q.set('open_realm', r.realm);
+  }
+  return `${links.workflows}?${q.toString()}`;
+}
+
 /** One run: its facts, its steps, and Cancel or Resume. */
-export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, makeApi, manager, adopt = adoptResumeHold, newChatIo }: RunDetailProps) {
+export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChanged, ask, onAsked, makeApi, manager, adopt = adoptResumeHold, newChatIo }: RunDetailProps) {
   const t = useStrings(strings);
+  const tw = useStrings(flowStrings);
   const { byId } = pageFaq(useStrings(aiStrings));
   // The place the detail opened on: its actions belong to it. Calls go only while the page still shows it.
   const [opened] = useState(() => { const c = capture(); return { scope: scopeOf(c, r.realm), page: c.realm }; });
@@ -452,32 +494,52 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
     ? { consequences: [t('unknown.note'), t('ack.again')], confirmDisabled: !ticked, confirmDisabledReason: t('ack.tickFirst') }
     : {};
   const ackTick = needsAck ? <Checkbox label={t('ack.tick')} isSelected={ticked} onChange={setTicked} /> : undefined;
+  const going = r.state === 'running';
+  const needs = needsYou(r, waiting);
+  // While it runs, the step it is on; once it is over, the last one it was on.
+  const at = going ? r.step : r.lastStep ?? r.step;
+  const older = r.resumedFrom ? runs.find((x) => x.id === r.resumedFrom) : undefined;
+  const gone = agentGone(r);
+  const flow = workflowLink(r, flowsRealm ?? opened.page);
   const facts = [
     { label: t('d.chat'), value: <ChatLink run={r} chatHref={chatHref} t={t} /> },
-    ...(r.step ? [{ label: t('d.step'), value: <bdi>{r.step}</bdi> }] : []),
+    { label: t('col.workflow'), value: flow ? <Link variant="nav" href={flow}><bdi>{r.workflow}</bdi></Link> : <bdi>{r.workflow}</bdi> },
+    ...(at ? [{ label: going ? t('d.step') : t('d.last'), value: <bdi>{at}</bdi> }] : []),
     { label: t('d.started'), value: when(r.startedAt) },
-    ...(r.finishedAt !== null ? [{ label: t('d.finished'), value: when(r.finishedAt) }] : []),
+    ...(r.finishedAt !== null ? [{ label: t('d.finished'), value: <>{when(r.finishedAt)}{r.finishedAt - r.startedAt >= 1000 ? ` · ${t('d.took', { time: tookWords(tw, r.finishedAt - r.startedAt) })}` : ''}</> }] : []),
     { label: t('d.cost'), value: costText(t, r) },
-    ...(r.resumedFrom ? [{ label: t('d.resumed'), value: t('d.resumedId', { id: r.resumedFrom.slice(0, 8) }) }] : []),
+    ...(r.resumedFrom ? [{ label: t('d.resumed'), value: older
+      ? <Link variant="nav" href={`${links.workflows}?view=runs&runsel=${encodeURIComponent(older.id)}`}>{formatDateTime(older.startedAt)}</Link>
+      : t('d.resumedId', { id: r.resumedFrom.slice(0, 8) }) }] : []),
     ...(r.cwd ? [{ label: t('d.folder'), value: <bdi>{r.cwd}</bdi>, wide: true }] : []),
-    ...(r.lastStep && r.state !== 'running' ? [{ label: t('d.last'), value: <bdi>{r.lastStep}</bdi> }] : []),
-    ...(r.error ? [{ label: t('d.error'), value: <bdi>{r.error}</bdi>, wide: true }] : []),
+    // Of a run its agent went away from the band says it; beside an unknown outcome, whose band says something else, the fact does.
+    ...(gone && r.unknownOutcome ? [{ label: t('d.error'), value: t('lost.note'), wide: true }]
+      : r.error && !gone ? [{ label: t('d.error'), value: <bdi>{hideSecrets(r.error)}</bdi>, wide: true }] : []),
   ];
-  const cancel = { id: 'run-cancel', label: t('act.cancel'), opens: 'dialog' as const, tone: 'danger' as const, onPress: () => setAsking('cancel') };
+  const lost = gone && !r.unknownOutcome;
+  // Quiet, as a Bot's Stop: a stopped run can be resumed.
+  const cancel = { id: 'run-cancel', label: t('act.cancel'), icon: 'stop' as const, opens: 'dialog' as const, dismiss: true, onPress: () => setAsking('cancel') };
   const resume = { id: 'run-resume', label: t('act.resume'), opens: 'dialog' as const, onPress: () => setAsking('resume') };
   const newChat = { id: 'run-resume-new-chat', label: t('act.newChat'), opens: 'dialog' as const, onPress: () => setNewAsk(true) };
-  // The one action is the bar's primary, so it never folds into ⋯ on a phone.
-  const actions = canCancel ? <ActionBar label={t('act.label')} primary={cancel} />
+  // The one action never folds into ⋯ on a phone: a bar without a primary keeps its first action, and Resume is the bar's primary.
+  const actions = canCancel ? <ActionBar label={t('act.label')} secondary={[cancel]} />
     : canNewChat ? <ActionBar label={t('act.label')} primary={newChat} secondary={[resume]} />
     : canResume ? <ActionBar label={t('act.label')} primary={resume} />
     : undefined;
-  const stepCols = useMemo(() => stepColumns(t), [t]);
+  const stepCols = useMemo(() => stepColumns(t, tw), [t, tw]);
   return (
     <div>
-      <DetailHeader title={r.workflow} status={pill(t, r.state)} actions={actions} />
+      <DetailHeader title={r.workflow} status={needs ? <NeedsPill /> : pill(t, r.state)} actions={actions} />
       <DetailBody>
         <Stack gap={4}>
           {moved ? <Band tone="warn" size="table" /* noDetails: nothing was sent; the words say what changed */>{t('moved')}</Band> : null}
+          {needs && !moved ? (
+            // It only opens the chat: the answer is given there, on the chat's own card.
+            <Band tone="warn" size="table" actions={chatHref ? <LinkButton variant="primary" size="sm" href={chatHref(r.sid, r.realm)} aria-label={t('answer.go')}>{t('answer')}</LinkButton> : undefined} /* noDetails: the chat holds what it asks */>
+              {t('answer.note')}
+            </Band>
+          ) : null}
+          {lost ? <Band tone="warn" size="table" /* noDetails: the agent kept no reason */>{canResume ? `${t('lost.note')} ${t('lost.resume')}` : t('lost.note')}</Band> : null}
           {r.unknownOutcome ? (
             <Band tone="warn" size="table" actions={<FaqLink item={byId.workflowUnknown}>{t('unknown.more')}</FaqLink>} /* noDetails: the run's own record; the words say what to do */>
               {t('unknown.note')}
@@ -486,7 +548,8 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
           <NewChatOutcome t={t} v={cv} store={chats} />
           <ActionOutcome t={t} v={v} store={store} here={here} chat={<ChatLink run={r} chatHref={chatHref} t={t} />} chatOf={chatHref ? (sid) => chatHref(sid, r.realm) : undefined} />
           <Facts items={facts} layout="spec" featured={0} />
-          <Widget title={t('d.steps')}>
+          {steps && steps !== 'gone' ? <RunResult d={steps} /> : null}
+          <SubSection id="wf-run-steps" title={t('d.steps')} state={READY}>
             {steps === 'gone' ? <Band size="table">{t('steps.gone')}</Band>
               : steps === null ? <Band tone="warn" size="table" /* noDetails: the read failed; nothing came back */>{t('steps.failed')}</Band>
               : steps !== undefined && steps.steps.length === 0 ? <Band size="table">{t('steps.none')}</Band>
@@ -498,12 +561,14 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
                   label={t('d.steps')}
                   data={steps?.steps as RunStep[] | undefined}
                   columns={stepCols}
-                  getRowId={(st) => st.id}
+                  // A loop or a retry lists a step once per attempt: a row is its place, not the step's name.
+                  getRowId={(st) => `${steps?.steps.indexOf(st)}:${st.id}`}
+                  {...(steps?.steps.some(stepOpens) ? { renderExpanded: (st: RunStep) => <StepOutput st={st} took={stepTime(t, tw, st.ms)} />, canExpand: stepOpens } : {})}
                   isLoading={steps === undefined && !moved}
                   noViewMenu
                 />
               )}
-          </Widget>
+          </SubSection>
         </Stack>
       </DetailBody>
       <ConfirmDialog
@@ -512,8 +577,8 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
         overlayId="ai-workflow-run-cancel"
         title={t('cancel.title', { name: r.workflow })}
         body={t('cancel.body')}
+        confirmIcon="stop"
         confirmLabel={t('cancel.confirm')}
-        tone="danger"
         onConfirm={() => { if (cancelShown) send('cancel'); }}
       />
       <ConfirmDialog

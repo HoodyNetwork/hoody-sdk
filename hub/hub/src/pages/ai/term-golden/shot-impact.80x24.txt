@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
@@ -10,15 +10,15 @@
  The │ │   for AI helper and tasks on atlas       OpenAI   │              │   █
  ────│ │   O GPT-5                                         │              │───
      │ │                                                   │              │
- AI h│ └───────────────────────────────────────────────────┘              │ge]
+ AI h│ └───────────────────────────────────────────────────┘              │e]
  The │                                                                    │
- ever│ • Your AI helper and tasks switch to this model.                   │
- comp│ • Bots with their own model keep it: release-notes.                │
-     │ • Agents with their own model keep it: reviewer.                   │
- Bots│ • Use of this model is billed to your OpenAI account.              │ge]
- Bots│                                                                    │
-     │                                         [Cancel]   Use this model  │
- ── A└────────────────────────────────────────────────────────────────────┘───
- The AI providers this computer can use, and how each one connects.
+ work│ • Your AI helper and tasks switch to this model.                   │
+     │ • Bots with their own model keep it: release-notes.                │
+ Bots│ • Agents with their own model keep it: reviewer.                   │e]
+ Bots│ • Use of this model is billed to your OpenAI account.              │
+     │                                                                    │
+ ── A│                                         [Cancel]   Use this model  │───
+ The └────────────────────────────────────────────────────────────────────┘
  / Search                                              2 accounts  [↻ Refresh]
+   Provider                   How it connects         Status
  Page shortcuts paused

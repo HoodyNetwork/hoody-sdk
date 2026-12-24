@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing                                    Wallet $120.00   Add funds
  Manage your servers, check your balance and track AI usage.
   Plans   Bare metal   Wallet & usage   Documents
@@ -9,8 +9,9 @@
  │   $120.00                                                                 │█
  │                                                                           │█
  │                                                                           │█
- │   Use your balance for servers and renewals.                              │█
- │   Review AI usage Reservation history                                     │
+ │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
+ │   for servers only.                                                       │
+ │   Review AI usage Your reservations                                       │
  └───────────────────────────────────────────────────────────────────────────┘
 
 
@@ -19,6 +20,5 @@
  / Search               Filters ▾                        1 server  [↻ Refresh]
    US Vivid Hawk                                                        ● Free
    Ashburn · $0 · No renewal needed
-
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

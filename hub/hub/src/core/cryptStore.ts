@@ -63,11 +63,16 @@
 //     uses are never touched (this store cannot tell their layout from its own).
 //   - Rotation: at each new sign-in (a session id the vault has not rotated for) the account gets a new base key.
 //     Every value that opens is resealed under it, then the vault's active key is switched, then every other key is
-//     deleted. A crash at any step leaves every value under a key that still exists; the next open finishes the job
-//     (reseals what is left under the active key, then deletes the rest). A rotation that could not read every
-//     stored document, or could not reseal every value that opens, deletes no key. Writes and rotations of an
-//     account run one at a time across tabs (the host env's locks: Web Locks on the web, the mount session's lock
-//     table in the terminal; a host without them opens no account: defaults show).
+//     deleted. A page that ends at any step leaves every value under a key that still exists; the next open finishes the
+//     job (reseals what is left, then deletes the rest). A rotation that could not list or read every stored document,
+//     or that leaves any value under another key the vault holds (it did not open, or could not be resealed), deletes no
+//     key: every later open tries again, on a key left unused before it makes another, so keys never pile up. A value
+//     that never opens though its key is held holds rotation up until it is set again or removed, a pref document in a
+//     newer layout for as long as it is stored. Not covered: a browser killed after the keys were deleted but before it
+//     saved the resealed values to disk brings back values without their key. Writes and rotations of an account run
+//     one at a time across tabs (the host env's locks: Web Locks on the web, the mount session's lock table in the
+//     terminal; a host without them opens no account: defaults show). Changes of a stored document are also one at a
+//     time across accounts (inDocs, which names the exceptions), since one document holds every account's entries.
 //   - forgetThisBrowser() deletes the account's keys: every saved value of the account on this browser stops opening
 //     at once. The next open starts a new key; values set after that are readable again. Other tabs hear it
 //     (BroadcastChannel) and drop their keys and values; the vault's forget epoch changes too, so a tab that missed
@@ -278,6 +283,10 @@ function leafIn(d: Doc | null, uid: string, part: string): unknown {
   return isPlainRecord(v) && own(v, part) ? v[part] : undefined;
 }
 
+/** One account's whole entry in a key's document, as text, to see whether it changed (undefined: none). Another account's
+ *  entry changing meanwhile is not this one's change: writeLeaves reads the document again and keeps it. */
+const entryText = (key: string, uid: string): string | undefined => JSON.stringify(leafIn(readDoc(key), uid, ''));
+
 /**
  * Writes leaves of one account into a key's document. A user's write ('user') works as kit-io's put(): the entry
  * becomes the newest, the caps evict the least recently written, and a foreign layout is replaced (a newer one never
@@ -321,20 +330,47 @@ function writeLeaves(key: string, uid: string, leaves: ReadonlyArray<{ part: str
   } catch { return false; }
 }
 
+/** Registered documents that never hold a sealed value but carry a version of their own above 1 (script-asks.ts, with a
+ *  draft): read as a newer pref layout, one would stop every rotation for as long as it is stored. */
+const NOT_PREFS: ReadonlySet<string> = new Set(['hub.v3.script-asks']);
+
+/** How many walks storedKeys() takes at most before it says the listing is not stable. */
+const LISTING_WALKS = 6;
+/** Every key stored now. The store offers only key(i), so an item removed or added elsewhere during a walk shifts the
+ *  later positions and that walk can skip a key: the keys are walked until two walks in a row agree, each with no gap
+ *  and the length unchanged around it. stable is false when they never do (the last walk's keys then). Throws when the
+ *  browser refuses the listing. */
+function storedKeys(b: Pick<Storage, 'length' | 'key'>): { keys: string[]; stable: boolean } {
+  let keys: string[] = [], last: string | null = null;
+  for (let walk = 0; walk < LISTING_WALKS; walk++) {
+    const n = b.length;
+    let whole = true;
+    keys = [];
+    for (let i = 0; i < n; i++) { const k = b.key(i); if (k === null) whole = false; else keys.push(k); }
+    const seen = whole && b.length === n ? JSON.stringify(keys) : null;
+    if (seen !== null && seen === last) return { keys, stable: true };
+    last = seen;
+  }
+  return { keys, stable: false };
+}
+
 /**
  * Every sealed leaf of an account in the registered documents of this browser. complete is false when any of it
- * could not be read (no storage, a refused listing or read, a registry that cannot answer): rotation then deletes no
- * key, since a value it did not see would lose its key. A key the registry does not know is skipped: every value is
- * written under a registered key (cryptPartitioned refuses others) and the registry is shared.js's fixed list, so
- * only a key dropped from it could hold one, and nothing reads that key any more. A foreign layout is not ours to read.
+ * could not be read (no storage, a refused or unstable listing, a refused read, a registry that cannot answer): rotation
+ * then deletes no key, since a value it did not see would lose its key. The pref keys this page declared, and those in
+ * `declared` (the account's vault record), are read by name whatever a listing leaves out. A key the registry does not know
+ * is skipped: every value is written under a registered key (cryptPartitioned refuses others) and the registry is
+ * shared.js's fixed list, so only a key dropped from it could hold one, and nothing reads that key any more. A foreign
+ * layout is not ours to read, nor is a document of NOT_PREFS.
  */
-function sealedLeaves(uid: string): { leaves: Array<{ key: string; part: string; leaf: unknown }>; complete: boolean } {
+function sealedLeaves(uid: string, declared: Readonly<Record<string, boolean>> = {}): { leaves: Array<{ key: string; part: string; leaf: unknown }>; complete: boolean } {
   const b = box(), out: Array<{ key: string; part: string; leaf: unknown }> = [];
   if (!b) return { leaves: out, complete: false };
-  const keys: string[] = [];
-  try { for (let i = 0; i < b.length; i++) { const k = b.key(i); if (k !== null) keys.push(k); } } catch { return { leaves: out, complete: false }; }
-  let complete = true;
-  for (const key of keys) {
+  let listed: { keys: string[]; stable: boolean };
+  try { listed = storedKeys(b); } catch { return { leaves: out, complete: false }; }
+  let complete = listed.stable;
+  for (const key of new Set([...listed.keys, ...declaredKeys.keys(), ...Object.keys(declared)])) {
+    if (NOT_PREFS.has(key)) continue;
     let reg: unknown = null;
     try { reg = storageEntry('local', key); } catch { complete = false; continue; }
     if (!reg) continue;
@@ -374,6 +410,30 @@ function exclusive<T>(uid: string, fn: () => Promise<T>): Promise<T> {
   return p;
 }
 
+// A settings key is one stored document with every account's entries, and each write reads it, changes some of it and
+// stores it whole: two tabs doing that at once (of two accounts too, whose exclusive() locks differ) would put back an
+// older copy of the other's entries, sealed under a key a rotation has deleted since. Each such step therefore runs under
+// one more lock, the same for all accounts. It is held for the step only, never for a vault read or a seal, and is always
+// asked for inside exclusive() (never the other way round), so the two cannot wait for each other.
+// Not under it, so these can still put back an older copy: the removal of an account's plaintext when its session ends or
+// is suspended (dropAccountPlaintext: the page may leave before a lock is granted; it stores the rest of the document
+// again), remove() (it answers at once; no page uses it), shared.js's sign-out purge and local-wipe.ts (they remove whole
+// keys), and a tab still running an older Hub.
+const DOCS_LOCK = 'hoody-hub-crypt-docs';
+/** How long a step waits for its turn before it counts as refused. */
+const DOCS_DEADLINE_MS = 2000;
+/** Runs `step` (synchronous) when no other tab changes a settings document. `refused` when the lock is not granted
+ *  within DOCS_DEADLINE_MS or not at all: the step has not run then, and never does later. */
+async function inDocs<T>(step: () => T, refused: T): Promise<T> {
+  let locks: HostLocks | null;
+  try { locks = hostEnv().locks; } catch { locks = null; }
+  if (!locks || typeof locks.request !== 'function') return tabLocks ? step() : refused;
+  let over = false, ran: { answer: T } | null = null;
+  const settled = (): T => { const r = ran as { answer: T } | null; return r ? r.answer : refused; }; // a step may answer null
+  try { await withDeadline(locks.request(DOCS_LOCK, {}, () => { if (!over) ran = { answer: step() }; }), DOCS_DEADLINE_MS); } catch { over = true; }
+  return settled();
+}
+
 // ---- keys ----
 
 const slotKeys = new Map<string, Promise<CryptoKey>>();
@@ -393,21 +453,27 @@ async function openLeaf(bases: Map<string, CryptoKey>, s: E.Slot, leaf: unknown)
 }
 
 /**
- * Reseals every leaf of the account that opens and is not under `target`, one document write per key. False when a
- * write was refused: nothing is switched or deleted then, so every value keeps a key that exists.
+ * Reseals every leaf of the account that is not under `target`, one document write per key. False, before anything is
+ * written, when the scan is not complete or a value whose key is held here does not open. False too when a write was
+ * refused, or when a last scan is not complete or still finds a value under another key held here (its document could
+ * not be read again, or it was stored after the first scan). The caller deletes no key then, so every value keeps the
+ * key it has. A value under a key the vault no longer holds has no key to lose.
  */
-async function consolidate(uid: string, bases: Map<string, CryptoKey>, target: string): Promise<boolean> {
+async function consolidate(uid: string, bases: Map<string, CryptoKey>, target: string, declared: Readonly<Record<string, boolean>> = {}): Promise<boolean> {
   const base = bases.get(target);
   if (!base) return false;
   const byKey = new Map<string, Array<{ part: string; leaf: unknown; was: string }>>();
-  const scan = sealedLeaves(uid);
+  const scan = sealedLeaves(uid, declared);
   if (!scan.complete) return false; // something unseen might need a key we would delete
   for (const l of scan.leaves) {
     const env = E.asEnvelope(l.leaf);
     if (!env || env.k === target) continue;
     const s: E.Slot = { account: uid, part: l.part, key: l.key };
     const opened = await openLeaf(bases, s, l.leaf);
-    if (!opened) continue; // already unreadable: it stays so
+    if (!opened) {
+      if (bases.has(env.k)) return false; // its key must stay: moving the others would be done again at every open
+      continue; // its key is gone already
+    }
     const fresh = await E.seal(await slotKey(base, target, s), s, target, opened.text);
     let list = byKey.get(l.key);
     if (!list) byKey.set(l.key, list = []);
@@ -416,10 +482,20 @@ async function consolidate(uid: string, bases: Map<string, CryptoKey>, target: s
   let ok = true;
   for (const [key, leaves] of byKey) {
     // Only leaves still stored as read: one removed or replaced meanwhile (this tab's remove()) stays as it is now.
-    const d = readDoc(key), still = leaves.filter((l) => JSON.stringify(leafIn(d, uid, l.part)) === l.was);
-    if (still.length && !writeLeaves(key, uid, still, 'upkeep')) ok = false;
+    const storeResealed = (): boolean => {
+      const d = readDoc(key), still = leaves.filter((l) => JSON.stringify(leafIn(d, uid, l.part)) === l.was);
+      return !still.length || writeLeaves(key, uid, still, 'upkeep');
+    };
+    const moved = await inDocs<boolean | null>(storeResealed, null);
+    if (!moved) ok = false;
+    if (moved === null) break; // no turn: no key is deleted now, and with another tab stuck each would wait its whole deadline
   }
-  return ok;
+  if (!ok) return false;
+  const last = sealedLeaves(uid, declared);
+  return last.complete && last.leaves.every((l) => {
+    const env = E.asEnvelope(l.leaf);
+    return !env || env.k === target || !bases.has(env.k);
+  });
 }
 
 // ---- opening an account ----
@@ -709,17 +785,27 @@ async function load(a: Account): Promise<void> {
     const usable = rec.active !== null && bases.has(rec.active);
     const rotate = usable && sidHash !== null && rec.signIn !== sidHash;
     const stray = [...bases.keys()].some((id) => id !== rec.active);
-    let target: string | null = null;
+    let target: string | null = null, signIn = rec.signIn;
     if (!usable || rotate) {
-      target = E.newKeyId();
-      const base = await E.newBaseKey();
-      await v.putKey(a.uid, target, base);
-      bases.set(target, base);
+      // A key an unfinished open left and no stored value uses is as good as a new one and is taken before another is
+      // made, so keys never pile up: one is made only when stored values use every spare. While the scan is not
+      // complete any held key is taken. Spare keys that values use are not cleaned up first, and a finished rotation is
+      // recorded for this sign-in whichever key it took, so none follows in the same one: the browser may not have saved
+      // the moved values to disk yet when their key is deleted.
+      const scan = sealedLeaves(a.uid, rec.declared), used = new Set(scan.leaves.map((l) => E.asEnvelope(l.leaf)?.k));
+      target = [...bases.keys()].find((id) => id !== rec.active && (!scan.complete || !used.has(id))) ?? null;
+      signIn = sidHash;
+      if (target === null) {
+        target = E.newKeyId();
+        const base = await E.newBaseKey();
+        await v.putKey(a.uid, target, base);
+        bases.set(target, base);
+      }
     } else if (stray) target = rec.active;
     if (target !== null) {
-      const ok = await consolidate(a.uid, bases, target);
+      const ok = await consolidate(a.uid, bases, target, rec.declared);
       if (ok || !usable) {
-        rec = { ...rec, active: target, signIn: target !== rec.active ? sidHash : rec.signIn };
+        rec = { ...rec, active: target, signIn };
         await v.putAccount(rec);
         if (ok) {
           const old = [...bases.keys()].some((id) => id !== target);
@@ -737,7 +823,7 @@ async function load(a: Account): Promise<void> {
   });
   if (!live(a)) { a.phase = 'closed'; return; }
   // Decrypt everything of the account now, so the first render reads opened values.
-  for (const l of sealedLeaves(a.uid).leaves) {
+  for (const l of sealedLeaves(a.uid, a.rec?.declared).leaves) {
     const s: E.Slot = { account: a.uid, part: l.part, key: l.key };
     const opened = await openLeaf(a.bases, s, l.leaf);
     if (!live(a)) { a.phase = 'closed'; return; }
@@ -860,7 +946,17 @@ export async function forgetThisBrowser(): Promise<boolean> {
       // (storage refused the write) and the keys stay too, and Forget says it failed: forgetting them anyway would
       // let the next open seal that plaintext under the new key.
       let left = false;
-      for (const [key, parted] of Object.entries({ ...(rec.declared ?? {}), ...Object.fromEntries(declaredKeys) })) if (!dropPlaintext(key, a.uid, parted)) left = true;
+      for (const [key, parted] of Object.entries({ ...(rec.declared ?? {}), ...Object.fromEntries(declaredKeys) })) {
+        // A turn is waited for only where there is something to remove (dropPlaintext writes nothing elsewhere), and one
+        // refused turn ends it: Forget has failed then, and each further key would wait its whole deadline.
+        // A read the browser refused is not "nothing there": it counts as left.
+        const f = readKey(key);
+        if (f.state === 'failed') { left = true; continue; }
+        if (f.state !== 'doc' || !plaintextIn(f.doc, a.uid, parted)) continue;
+        const gone = await inDocs<boolean | null>(() => dropPlaintext(key, a.uid, parted), null);
+        if (!gone) left = true;
+        if (gone === null) break;
+      }
       if (left) throw new Error('PLAINTEXT_LEFT');
       // Keys deleted and a new epoch in one transaction: a tab that opened the account before this stores nothing
       // more, even under the next key; an interrupted Forget changes nothing more.
@@ -989,15 +1085,18 @@ function scheduleMigrate(a: Account, key: string, parted: boolean): void {
       let leaves: Array<{ part: string; leaf: unknown; text: string }> = [];
       const done = await exclusive(a.uid, async () => {
         if (!live(a)) return null;
-        const before = JSON.stringify(readDoc(key));
+        const before = entryText(key, a.uid);
         const active = await currentActive(a); // also learns keys another tab migrated meanwhile
         if (!live(a)) return null;
         if (a.migrated.has(key)) return 'migrated';
         if (!active) return false;
         leaves = await sealedWrite(a, active, key, parted, null);
         if (!live(a)) return null;
-        if (JSON.stringify(readDoc(key)) !== before) return null; // changed meanwhile: the next read retries
-        if (leaves.length && !writeLeaves(key, a.uid, leaves, 'upkeep')) return false;
+        const put = await inDocs<boolean | null>(() => {
+          if (!live(a) || entryText(key, a.uid) !== before) return null; // changed meanwhile: the next read retries
+          return !leaves.length || writeLeaves(key, a.uid, leaves, 'upkeep');
+        }, false);
+        if (put !== true) return put;
         await markMigrated(a, key, parted);
         return true;
       }).catch(() => false as const);
@@ -1115,9 +1214,12 @@ function persist(a: Account, key: string, parted: boolean, purge: boolean, part:
             if (live(a) && taken && (!e || e.dirty === seq)) { const f = unverified(a); cache.set(id, { sealed: checked, value: f ? null : taken.value, locked: taken.locked || f, conflict: true }); notify(key); }
             return true;
           }
-          if (stale() || JSON.stringify(leafIn(readDoc(key), a.uid, part) ?? null) !== JSON.stringify(checked === null ? null : JSON.parse(checked))) return false;
-          if (!writeLeaves(key, a.uid, leaves, 'user')) return false;
-          if (live(a)) {
+          // The store and this page's copy change in one step: a set() in between would be made against the old state.
+          const put = await inDocs<'stored' | 'refused' | 'superseded'>(() => {
+            if (latest.get(wid) !== seq) return 'superseded'; // or retired
+            if (stale() || JSON.stringify(leafIn(readDoc(key), a.uid, part) ?? null) !== JSON.stringify(checked === null ? null : JSON.parse(checked))) return 'refused';
+            if (!writeLeaves(key, a.uid, leaves, 'user')) return 'refused';
+            if (!live(a)) return 'stored';
             const e = cache.get(id);
             let filled = !!(e && e.unsaved);
             for (const l of leaves) {
@@ -1137,7 +1239,10 @@ function persist(a: Account, key: string, parted: boolean, purge: boolean, part:
             }
             if (e && e.dirty === seq) { delete e.dirty; e.unsaved = false; e.locked = false; filled = true; } // 'saving' ends
             if (filled) notify(key);
-          }
+            return 'stored';
+          }, 'refused');
+          if (put === 'superseded') return true;
+          if (put === 'refused') return false;
           await markMigrated(a, key, parted).catch(() => {});
           return true;
         });
@@ -1247,10 +1352,10 @@ function sealAtSignOut(a: Account): void {
           for (const [key, parted] of declaredKeys) {
             if (!sealing.has(uid)) return; // past the deadline: endPlaintext deals with the rest
             if (!keptKeys.has(key) || !hasPlaintext(key, uid, parted)) continue;
-            const before = JSON.stringify(readDoc(key));
+            const before = entryText(key, uid);
             const leaves = (await sealedWrite(a, active, key, parted, null)).filter((l) => !latest.has(uid + '\n' + key + '\n' + l.part));
-            if (!leaves.length || !sealing.has(uid) || JSON.stringify(readDoc(key)) !== before) continue;
-            writeLeaves(key, uid, leaves, 'upkeep');
+            if (!leaves.length) continue;
+            await inDocs(() => sealing.has(uid) && entryText(key, uid) === before && writeLeaves(key, uid, leaves, 'upkeep'), false);
           }
         }), SEAL_DEADLINE_MS);
       }

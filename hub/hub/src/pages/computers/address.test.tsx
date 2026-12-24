@@ -12,8 +12,8 @@ const address = (port: number) => `https://${atlas?.project_id}-${atlas?.id}-htt
 const masked = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
 const ALIAS = 'https://shop.example.test';
 
-// A program row names its program in the list; its address button says only the scheme and bullets.
-const terminalAddress = () => within(screen.getByText(strings['program.terminal']).closest('li') as HTMLElement).getByRole('button', { name: /^https:\/\/••••/ });
+// A program row opens its program; it shows the address masked, outside the button's name (Copy takes it whole).
+const terminalRow = () => within(screen.getByText(strings['program.terminal']).closest('li') as HTMLElement).getByRole('button', { name: new RegExp(`^${strings['program.terminal']}\\s*${strings['use.newTab']}`) });
 
 let written: string[] = [];
 beforeEach(() => {
@@ -70,21 +70,20 @@ describe('computers: addresses through the shared AddressField', () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
     await screen.findByRole('heading', { name: strings['connect.links'] }, { timeout: 8000 });
     expect(document.body.textContent ?? '').not.toContain(atlas.id);
-    // The programs with a page show only scheme and bullets; the ones used from code (no page to open) show
-    // the masked text form, as a stopped computer's rows do.
-    expect(document.querySelector('section#connect-links')?.textContent ?? '').not.toContain(masked(atlas.id));
-    expect(terminalAddress()).toBeInTheDocument();
+    // Each program's row shows its address in the masked form, beside what a press on it does.
+    expect(document.querySelector('section#connect-links')?.textContent ?? '').toContain(masked(atlas.id));
+    expect(terminalRow()).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: `Copy ${strings['program.terminal']}` }));
     await waitFor(() => expect(written).toEqual([`https://${atlas.project_id}-${atlas.id}-terminal-1.${atlas.server_name}.fixture.invalid`]));
   });
 
-  it('Connect: a click on a running computer\'s program address opens it in a new tab, with no href in the page', async () => {
+  it('Connect: a click on a running computer\'s program row opens it in a new tab, with no href in the page', async () => {
     if (!atlas) throw new Error('no atlas');
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
     await screen.findByRole('heading', { name: strings['connect.links'] }, { timeout: 8000 });
-    await userEvent.click(terminalAddress());
-    expect(open).toHaveBeenLastCalledWith(`https://${atlas.project_id}-${atlas.id}-terminal-1.${atlas.server_name}.fixture.invalid`, '_blank', 'noopener');
+    await userEvent.click(terminalRow());
+    expect(open).toHaveBeenLastCalledWith(`https://${atlas.project_id}-${atlas.id}-terminal-1.${atlas.server_name}.fixture.invalid`, '_blank', 'noopener,noreferrer');
     expect(document.querySelector('a[href*="terminal-1"]')).toBeNull();
   });
 

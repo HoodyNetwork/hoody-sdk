@@ -54,16 +54,16 @@ export function SpendingSection() {
   const summaryLine = [table ? t('spend.note', { total: money(table.total) }) : '', creditLine].filter(Boolean).join(' · ');
   return (
     <Stack>
-      {/* The period on the controls line; recorded total and credit share one summary line beside it. */}
+      {/* The period on the controls line; recorded total and credit are the table's own note. */}
       <Toolbar
         start={<SegmentedControl label={t('spend.period')} param="period" items={PERIODS.map((p) => ({ id: p.id, label: t(`spend.p.${p.key}` as never) }))} />}
-        notice={summaryLine}
       />
       <DataTable
         fill={false}
         label={t('spend.title')}
         columns={columns}
         view={view}
+        toolbarNote={summaryLine || undefined}
         onRefresh={() => void spend.refetch()}
         countLabel={(n) => t('count.model', { count: n })}
         onRetry={() => void spend.refetch()}

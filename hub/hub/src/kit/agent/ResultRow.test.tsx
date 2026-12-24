@@ -1,5 +1,5 @@
 // Vitest: under a finished reply, what the turn made. A site only from the reply's own
-// link to a running web port of yours (Open in a new tab, ⋯ Copy and Put on Board); "N files changed" with Review only when the
+// link to a running web port of yours (Open in a new tab, ⋯ Copy and Put on Board); "N files changed" with Show edits only when the
 // turn's edit tools changed files. Nothing while the reply streams. The Edits tab shows each file's change, text only, a key in it
 // hidden, and Open in Files; a write's content is never shown.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -41,6 +41,17 @@ describe('ResultRow', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /Board/ }));
     expect(openHub).toHaveBeenCalledWith('/board?add=x');
   });
+  it('a link with a sign-in value: Open takes the whole address; the value is nowhere in the page', () => {
+    const url = `${port(3000)}/app?token=demo&page=2`;
+    render(<LinkHost value={hostOf()}><ResultRow text={`Running at [preview](${url}) now.`} /></LinkHost>);
+    const row = document.querySelector('[data-result-site]') as HTMLElement;
+    const win = vi.spyOn(window, 'open').mockReturnValue(null);
+    fireEvent.click(within(row).getByRole('button', { name: /in a new tab/ }));
+    expect(win).toHaveBeenCalledWith(url, '_blank', 'noopener,noreferrer');
+    fireEvent.click(within(row).getByRole('button', { name: /More/i }));
+    expect(screen.getByRole('menuitem', { name: /Copy/ })).toBeTruthy();
+    expect(document.body.innerHTML).not.toContain('demo');
+  });
   it('no site is guessed: no link, a stopped computer, another site, or no host', () => {
     const none = (text: string, host: LinkHostValue | null) => {
       const { container, unmount } = render(<LinkHost value={host}><ResultRow text={text} /></LinkHost>);
@@ -52,15 +63,17 @@ describe('ResultRow', () => {
     none('See https://example.com/docs.', hostOf());
     none(`It ran at ${port(3000)}.`, null);
   });
-  it('the files count, and Review only where the chat has Details', () => {
+  it('the files count, and Show edits only where the chat has Details', () => {
     const onReview = vi.fn();
     const { rerender } = render(<ResultRow text="Done." files={3} onReview={onReview} />);
     expect(screen.getByText('3 files changed')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Review the 3 changed files in Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show edits in Details: 3 files changed' }));
     expect(onReview).toHaveBeenCalledTimes(1);
+    rerender(<ResultRow text="Done." files={1} onReview={onReview} />);
+    expect(screen.getByRole('button', { name: 'Show edits in Details: 1 file changed' })).toBeTruthy();
     rerender(<ResultRow text="Done." files={1} />);
     expect(screen.getByText('1 file changed')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Review/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Show edits/ })).toBeNull();
   });
 });
 
@@ -127,7 +140,7 @@ describe('the Edits tab', () => {
   });
 });
 
-describe('Review in a ConversationView', () => {
+describe('Show edits in a ConversationView', () => {
   it('opens Details on Edits, the host’s Details state followed', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
@@ -140,7 +153,7 @@ describe('Review in a ConversationView', () => {
     };
     render(<Frame />);
     expect(screen.queryByRole('tab', { name: 'Edits' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Review the 2 changed files in Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show edits in Details: 2 files changed' }));
     expect(screen.getByRole('tab', { name: 'Edits' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('src/app.ts')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Activity' }));

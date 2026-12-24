@@ -2,23 +2,23 @@
  Welcome, Ada                                                [i What is Hoody?]
  ■ All realms
 
+ ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
+ 1 Claim your server                                                          █
+ 2 Open your computer  After your server is there                             █
+ 3 Make your first Bot  The last step                                         █
  ── Your free server is on hold ──────────────────────────────────────────────█
  You recently changed your email address. Check again once the change can     █
  no longer be undone.                                                         █
                                                                               █
- [Check again]                                                                █
-                                                                              █
- Choose a shared plan to get started, or rent a whole server with bare        █
- metal.                                                                       █
- [View shared plans] [Bare metal] [Add funds]                                 █
- Adding funds tops up your wallet. Choose a server separately.                █
- ─────────────────────────────────────────────────────────────────────────────█
- HOW HOODY FITS TOGETHER                                                      █
+ [Check again]
 
- 1. Realms
-    Separate spaces for work, a client or a project. The menu at the top picks
-    one.
+ Prefer a paid server?
 
- 2. Computers
-    Real Linux machines that you own, each with its own address.
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses
+
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐
+ ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │
+ ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │
+ ┃ shared machine.                 ┃  │ From $29.90 / month             │
+ ┃ From $10 / month                ┃  │ For 30 days, paid from your     │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

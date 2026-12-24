@@ -1,7 +1,7 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings                                         █
  Computers             │   Skills   Instructions  ▌Memory                                                              █
- Files                 │  Memory                                                                                       █
+ Files                 │  Memory                                                                     [Manage memory ▾] █
  Bots                  │  What agents learned while working on atlas. Agents recall it when it                         █
  Email               3 │  fits the task.                                                                               █
  Domains               │                                                                                               █
@@ -9,32 +9,32 @@
  Demo                  │  (•) Realm Personal  ( ) Global                                                               █
  Vault                 │  │ i Realm Personal · stored on atlas (this realm's memory host) · memory on    Hide details  █
                        │                                                                                               █
-On atlas ▾             │    ── Memory on or off ────────────────────────────────────────────────────────────────────   █
+On atlas ▾             │    ────────────────────────────────────────────────────────────────────────────────────────   █
  Programs              │                                                                                               █
- Schedules             │    Agents remember what they       [■ on ]                                                    █
- Scripts               │    learn in realm Personal                                                                    █
- Logs                  │    Turns memory on or off for                                                                 █
- Tunnels               │    every agent in realm Personal                                                              █
- Notes                 │    on atlas. What is stored                                                                   █
-▌AI                    │    stays.                                                                                     █
+ Schedules             │    Agents remember what they learn in realm Personal                               [■ on ]    █
+ Scripts               │    Turns memory on or off for every agent in realm Personal on atlas. What is                 █
+ Logs                  │    stored stays.                                                                              █
+ Tunnels               │                                                                                               █
+ Notes                 │                                                                                               █
+▌AI    Waiting for you │                                                                                               █
  VMs                   │                                                                                               █
-                       │                                                                                               █
-                       │                                                                                               █
-                       │                                                                                               █
                        │    Memory hosts                                                                               █
-                       │    State                                     Leader: this computer keeps the realm’s memory   █
-                       │    ────────────────────────────────────────────────────────────────────────────────────────   █
-Account                │    Computers                                           atlas · this computer · current host   █
- Plans & Billing       │    ────────────────────────────────────────────────────────────────────────────────────────   ▀
- Referrals             │
- Keys and tokens       │
- API                   │    Stored in realm Personal
- Notifications      26 │    Store totals count every version of a memory and include the realm-wide space; project
- Account               │    numbers count current memories only.
-                       │
- + Rent servers        │    Projects                                  3   Observations                             0
- Guide                 │    ───────────────────────────────────────────   ──────────────────────────────────────────
- Support             2 │    Memories, all                             2   Sessions                                 3
-                       │    versions                                      ──────────────────────────────────────────
-hub.example.test       │    ───────────────────────────────────────────   Graph nodes                             10
+                       │    State      Leader: this computer keeps the realm’s memory                                  █
+                       │    Computers  atlas · this computer · current host                                            █
+                       │                                                                                               █
+                       │                                                                                               █
+                       │    Stored in realm Personal                                                                   █
+Account                │    Store totals count every version of a memory and include the realm-wide space; project     █
+ Plans & Billing       │    numbers count current memories only.                                                       █
+ Referrals             │                                                                                               █
+ Keys and tokens       │    Projects                3                     Observations            0                    █
+ API                   │    Memories, all versions  2                     Sessions                3                    █
+ Notifications      26 │    Lessons                 2                     Graph nodes             10                   █
+ Account               │    Slots                   1                                                                  █
+                       │                                                                                               █
+ + Rent servers        │                                                                                               ▀
+ Guide                 │  / Search projects                                                    3 projects  [↻ Refresh]
+ Support             2 │
+                       │    Project                                  Memories ↓   Lessons   Observations Updated
+hub.example.test       │    shop                                              2         1              0 15 days ago
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

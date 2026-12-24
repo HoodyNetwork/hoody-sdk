@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │  ▸ How do I see or copy a value?
  Tunnels               │  ▸ What does "Encrypt with a password" do?
  Notes                 │  ▸ What can I put in a name and a value?
- AI                    │  ▸ What is metadata?
+ AI    Waiting for you │  ▸ What is metadata?
  VMs                   │  ▸ What does Export vault do?
                        │
                        │

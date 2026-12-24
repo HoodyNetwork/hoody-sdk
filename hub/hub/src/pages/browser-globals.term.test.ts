@@ -34,14 +34,24 @@ const KNOWN: Readonly<Record<string, number>> = {
   'ai/auto/workflows/NewAsk.tsx': 2,
   'ai/parts/Default.tsx': 1,
   'ai/parts/Pane.tsx': 3,
+  // Its effect returns in a terminal before openRowIn, the one place that reads them.
+  'ai/parts/openRowKept.ts': 2,
   'apps/launch/FindPane.tsx': 7,
+  // Behind its own terminal return (the terminal draws the table alone, with no row handlers).
+  'apps/launch/LaunchList.tsx': 2,
+  // Not a global: a billing document in a field named `document`.
+  'billing/documents/logic.ts': 1,
   'billing/parts/Funds.tsx': 1,
+  // Its focus effect returns in a terminal first; the other two return on OVERVIEW_FIRST (overviewOrder.term: false).
+  'billing/servers/View.tsx': 8,
+  // The wallet landing's effect returns in a terminal first.
+  'billing/view.tsx': 6,
   'billing/widget.tsx': 1,
   'board/broadcast/Broadcast.tsx': 17,
   'board/broadcast/useBroadcast.ts': 1,
   'board/options/Panel.tsx': 2,
   'board/options/Rows.tsx': 1,
-  'board/parts/Chips.tsx': 1,
+  'board/parts/Chips.tsx': 4,
   'board/parts/ConvTile.tsx': 1,
   'board/parts/Frame.tsx': 1,
   // useMoreBelow: its effect returns on `hostEnv().browserPage !== true` before the observers and the frame calls.
@@ -50,17 +60,32 @@ const KNOWN: Readonly<Record<string, number>> = {
   'board/parts/Picker.tsx': 7,
   'board/parts/Strip.tsx': 17,
   'board/parts/formFocus.ts': 3,
-  'bots/parts/BotPane.tsx': 4,
+  // Web board only (imported by BoardView.tsx and Chips.tsx; the terminal draws BoardView.term).
+  'board/parts/layoutWatch.ts': 9,
+  'board/parts/outOfView.ts': 17,
+  // revealControl returns in a terminal first, and so does the effect that gives the chat box the keyboard back (`web`).
+  'bots/parts/ActivityTab.tsx': 3,
+  'bots/parts/BotPane.tsx': 1,
+  // Its focus effect returns in a terminal first.
+  'bots/parts/SettingsDrawer.tsx': 2,
   'bots/tileState.ts': 3,
   'bots/voice/session.ts': 1,
   'computers/parts/ConnectProxy.tsx': 1,
   'files/rowdrag.ts': 5,
+  // The app-install events: the whole block runs on a browser page only.
+  'home/page.ts': 2,
   'home/parts/focus.ts': 2,
   'keys/parts/KeyFields.tsx': 1,
   'keys/parts/MintPanels.tsx': 1,
   'keys/parts/words.ts': 1,
+  // barNeed (and its lineShare) measures for useRowFit, which measures elements on the web only.
+  'logs/view.tsx': 2,
+  // Two sit behind a terminal check just above; the reveal of a sent reply follows an inline reply, and replyInline
+  // (Compose.tsx) allows those in a browser page only.
+  'mail/parts/Reader.tsx': 4,
+  // The framed Hub's own-tab link: a terminal is never framed.
+  'mail/widget.tsx': 1,
   'scripts/parts/TestTab.tsx': 2,
-  'tunnels/view.tsx': 2,
 };
 
 function walk(dir: string, out: string[], kits?: string[]): string[] {

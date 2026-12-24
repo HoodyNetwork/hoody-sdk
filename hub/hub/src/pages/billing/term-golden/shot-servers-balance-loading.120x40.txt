@@ -9,25 +9,25 @@
  Demo                  │  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
  Vault                 │
                        │  / Search servers           Filters ▾                                  12 servers  [↻ Refresh]
-On atlas ▾             │  Whole machines for you alone, from $30/month. Share your specs
+On atlas ▾             │  Whole machines for you alone, from $29.90/month. [Share your specs]
  Programs              │
- Schedules             │    Processor               Cores / threads Location         RAM                         From
- Scripts               │  ▌ AMD Ryzen 9 5950X               16 / 32 DE Falkenstein   128 GB DDR4 ECC  $69 for 30 days █
+ Schedules             │    Processor               Cores Location       RAM    Disk                             From
+ Scripts               │  ▌ AMD Ryzen 9 5950X     16 / 32 DE Falkenstein 128 GB 2 × 512 GB NVMe       $69 for 30 days █
  Logs                  │    ✓ Featured ! 2 left                                                                       █
- Tunnels               │    Intel Core i5-13500               4 / 8 SG Singapore     32 GB DDR4 ECC   $30 for 30 days █
- Notes                 │    AMD Ryzen 7 5700X                8 / 16 DE Falkenstein   64 GB DDR4 ECC   $34 for 30 days █
- AI                    │    AMD Ryzen 7 3700X                8 / 16 DE Falkenstein   64 GB DDR4 ECC   $39 for 30 days █
- VMs                   │    Intel Xeon Gold 6226R           12 / 24 US Ashburn       96 GB DDR4 ECC   $79 for 30 days █
-                       │    Intel Xeon E-2288G               8 / 16 SG Singapore     64 GB DDR4 ECC   $89 for 30 days █
-                       │    AMD Ryzen 9 7950X               16 / 32 JP Tokyo         128 GB DDR5     $119 for 30 days █
+ Tunnels               │    Intel Core i5-13500     4 / 8 SG Singapore   32 GB  500 GB NVMe        $29.90 for 30 days █
+ Notes                 │    AMD Ryzen 7 5700X      8 / 16 DE Falkenstein 64 GB  2 × 500 GB NVMe       $34 for 30 days █
+ AI    Waiting for you │    AMD Ryzen 7 3700X      8 / 16 DE Falkenstein 64 GB  512 GB NVMe           $39 for 30 days █
+ VMs                   │    Intel Xeon Gold 6226R 12 / 24 US Ashburn     96 GB  1 TB NVMe             $79 for 30 days █
+                       │    Intel Xeon E-2288G     8 / 16 SG Singapore   64 GB  2 × 480 GB SSD        $89 for 30 days █
+                       │    AMD Ryzen 9 7950X     16 / 32 JP Tokyo       128 GB 2 × 1 TB NVMe        $119 for 30 days █
                        │    ! 3 left                                                                                  █
-                       │    AMD EPYC 7502P                  32 / 64 JP Tokyo         256 GB DDR4 ECC $228 for 30 days █
-                       │    ! 1 left                                                                                  █
-                       │    Intel Xeon E-2386G               6 / 12 SG Singapore     64 GB            $83 for 30 days █
+                       │    AMD EPYC 7502P        32 / 64 JP Tokyo       256 GB 3.84 TB NVMe +       $228 for 30 days █
+                       │    ! 1 left                                            16 TB HDD                             █
+                       │    Intel Xeon E-2386G     6 / 12 SG Singapore   64 GB  1 TB NVMe             $83 for 30 days █
 Account                │    · Pre-order ! 2 left                                                                      █
-▌Plans & Billing       │    AMD EPYC 7443P                  24 / 48 DE Frankfurt     256 GB          $178 for 30 days █
+▌Plans & Billing       │    AMD EPYC 7443P        24 / 48 DE Frankfurt   256 GB 2 × 1.92 TB NVMe     $178 for 30 days █
  Referrals             │    · Pre-order                                                                               ░
- Keys and tokens       │    AMD EPYC 9354P                  32 / 64 US Ashburn       512 GB          $358 for 30 days ░
+ Keys and tokens       │    AMD EPYC 9354P        32 / 64 US Ashburn     512 GB 4 × 1.92 TB NVMe     $358 for 30 days ░
  API                   │
  Notifications      26 │  Only yours                                      No default computer limit
  Account               │  No other tenants on the machine                 By default, as many as it holds

@@ -98,7 +98,7 @@
 .prose .codeWrap {
   padding: var(--sp-2);
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--hx-card);
 }
 
@@ -120,6 +120,97 @@
 .prose > .hr { margin-block: var(--sp-4); }   /* below it too: collapses with the next block's --sp-3, and holds when last */
 .prose > .hr:first-child { margin-block-start: 0; }
 .prose > .caret { margin-block-start: 0; }
+
+/* The reading presentation (Prose presentation="reply" | "sent": the Bot chat on the web). Prose keeps a reading measure
+   (about 75 characters of body text); tables, code and files take the whole column. A heading is never smaller than the
+   body: `###` and deeper are the body's own size in its strong weight, with --sp-5 of pause above and --sp-2 to what it
+   heads (a heading right under a heading: --sp-2, the later rule). List items stand --sp-2 apart. The measure is the
+   kit's --measure, three quarters of it, in the body's own ch. */
+.proseReading {
+  --reading-measure: calc(var(--measure) * 0.75);
+}
+
+/* A link, a code block's Copy or its fold lies over the message's own Copy (.msgCopy), whose press area on touch reaches into
+   the words: a tap on it is its own. */
+.proseReading :is(a, button) {
+  position: relative;
+  z-index: calc(var(--z-raised) + 1);
+}
+
+.proseReading > :is(.p, .h, .list, .quote) { max-inline-size: var(--reading-measure); }
+.proseReading > * + .h { margin-block-start: var(--sp-5); }
+.proseReading > .h + * { margin-block-start: var(--sp-2); }
+.proseReading .list > li + li { margin-block-start: var(--sp-2); }
+
+/* No paragraph ends on a lone word when the browser can avoid it; a heading's lines come out even. Authored line breaks,
+   long paths and code wrap as before (the wrap style only picks among the same break opportunities). */
+.proseReading .p,
+.proseReading .list > li { text-wrap-style: pretty; }
+.proseReading .h { text-wrap-style: balance; }
+
+/* `###` and deeper: the look's own heading face (--t-group: a mono look keeps its mono headings) at the body's size. */
+.proseReading .h3 {
+  font-size: inherit;
+  font-weight: var(--fw-semibold);
+  line-height: inherit;
+}
+
+/* Code: the CodeBlock is the frame (no second frame around it), as wide as the column. */
+.proseReading .codeWrap {
+  align-items: stretch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Tables: the column's width, text that wraps at word ends, rules between rows only, no stripes; number columns at the end
+   edge in tabular figures (ReadingTable). A table wider than the column scrolls in its own region. */
+.proseReading .table {
+  inline-size: 100%;
+  overflow-wrap: break-word;
+}
+
+.proseReading .table th,
+.proseReading .table td {
+  padding: var(--sp-2) var(--sp-3);
+  border-inline: 0;
+  white-space: normal;
+}
+
+.proseReading .table tbody tr:nth-child(even) { background: transparent; }
+
+/* A text cell, its header too, wraps between words and breaks a word only when nothing else fits. `break-word` keeps a
+   whole word in the table's least width (`anywhere` did not: a 6-column table on a phone squeezed every column to a
+   letter, "Descri|ption"), so a table wider than the column overflows into its scroll region instead. A number is never
+   broken. */
+.proseReading .cellContent {
+  inline-size: auto;
+  max-inline-size: none;
+  overflow-wrap: break-word;
+}
+
+.proseReading .num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.proseReading .num > .cellContent { overflow-wrap: normal; }
+
+/* The person's own message: a quiet plate (the fill, a hairline frame) as wide as its text, up to the measure. */
+.proseSent {
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card); /* a plate: a content container's corner (tokens.css corner roles) */
+  background: var(--hx-fill);
+  color: var(--hx-ink);
+}
+
+@media (forced-colors: active) {
+  .proseSent { border-color: CanvasText; }
+}
 
 @keyframes caretBlink {
   50% { opacity: 0.2; }
@@ -145,7 +236,49 @@
   }
 }
 
+/* On touch, where the foot always shows, Copy's lines start on the edge of the text above, not in the middle of its 44 px press.
+   --sp-half is the empty rim: the button's border and the icon's own. */
+@media (pointer: coarse) {
+  .replyFoot > button:first-child { justify-content: flex-start; }
+  .replyFoot > button:first-child svg { margin-inline-start: calc(-1 * var(--sp-half)); }
+}
+
 .replyMeta { font-variant-numeric: tabular-nums; }
+
+/* Copy on one message (MessageCopy): the foot's icon, in room the conversation already has. The button is centred on its box, so
+   a coarse pointer's taller press area reaches out evenly and the glyph stays where it is. */
+.msgCopy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--icon-hit);
+}
+
+/* Over the message after it: on touch the press area reaches into its first line, and a later message would take those taps. */
+.msgCopy_under {
+  position: absolute;
+  z-index: var(--z-raised);
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  block-size: var(--sp-7);
+}
+
+.msgCopy_beside {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 100%;
+}
+
+/* As tall as the sender's name (--t-body-strong), whatever the place's own line is (a dialog's is taller): the press area
+   reaches past it, the line does not grow. */
+.msgCopy_line {
+  flex: none;
+  block-size: var(--lh-box-body);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-copy-host]:not(:hover, :focus-within) .msgCopy > button { opacity: 0; }
+}
 
 /* ---- cards ---- */
 
@@ -158,7 +291,7 @@
   padding: var(--sp-3) var(--sp-4);
   border: var(--bw) solid var(--hx-panel-line);
   border-inline-start: var(--bw-notice) solid var(--hx-acc-edge);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   background: var(--hx-card);
   animation: cardRise var(--dur-enter) var(--ease-out);
 }
@@ -347,6 +480,9 @@
   font: var(--t-small);
 }
 
+/* The same row under a card's buttons (who holds the approvals). */
+.holdRow { margin-block-start: var(--sp-3); }
+
 .cardUnknown {
   display: flex;
   flex-wrap: wrap;
@@ -374,7 +510,14 @@
 }
 
 .decided > span { min-inline-size: 0; overflow-wrap: anywhere; }
-.decided > svg { flex: none; align-self: center; color: var(--hx-muted-text); }
+
+/* The mark sits on the middle of the first text line, at any text size: the row is taller than its line, and may wrap. */
+.decided > svg {
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: calc((1lh - var(--icon-sm)) / 2);
+  color: var(--hx-muted-text);
+}
 .decided:is([data-decision=once], [data-decision=session]) > svg { color: var(--hx-ok); }
 .decided[data-decision=deny] > svg { color: var(--hx-danger-text); }
 .decidedWhat { color: var(--hx-ink); }

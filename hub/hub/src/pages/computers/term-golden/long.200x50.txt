@@ -16,7 +16,7 @@ On atlas ▾             │     █ Personal  · SG Swift Otter · Singapore ·
  Logs                  │                                                                                                                                                                             ██
  Tunnels               │    █ cedar · Home base                                                                                                                                          ● Stopped  ⋯░█
  Notes                 │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                                                                                                 ░█
- AI                    │                                                                                                                                                                             ░█
+ AI    Waiting for you │                                                                                                                                                                             ░█
  VMs                   │    █ dune · Experiments                                                                                                                                         ● Starting ⋯░█
                        │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                    ░█
                        │                                                                                                                                                                             ░█
@@ -45,6 +45,6 @@ Account                │                                                      
  + Rent servers        │  ▸ What does a new computer come with?
  Guide                 │  ▸ What are realms and projects?
  Support             2 │  ▸ What does First project mean?
-                       │  ▸ How do People and Access rules work together?
+                       │  ▸ How do I let somebody else use a computer?
 hub.example.test       │  ▸ What can I do in a project shared with me?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

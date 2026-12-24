@@ -8,17 +8,17 @@
  │   separately.                                                              █
  │   View shared plans  Bare metal  Add funds  Try again                      █
  ── Storage ──────────────────────────────────────────────────────────────────█
- Account storage                                              unknown of 10 GB
- ─────────────────────────────────────────────────────────────────────────────
- Fast-reading space                                500 MB of 500 MB ██████████
- ─────────────────────────────────────────────────────────────────────────────
-
- Recent mail kept ready to open. Being full is normal.
+ Account storage     unknown of 10 GB                                         █
+ Fast-reading space                                500 MB of 500 MB ███████████
+                                                                              █
+ Recent mail kept ready to open. Being full is normal.                        █
  ── Addresses ────────────────────────────────────────────────────────────────
  Mailboxes                                                   0 of 1 ░░░░░░░░░░
- ─────────────────────────────────────────────────────────────────────────────
  Names on Hoody domains                                      0 of 1 ░░░░░░░░░░
- ─────────────────────────────────────────────────────────────────────────────
  Aliases                                                               Custom
                                                            4 of 100 █░░░░░░░░░
+ Throwaways                                               61 of 300 ██░░░░░░░░
+ Throwaways today                                          2 of 100 █░░░░░░░░░
+ Custom domains          Not included
+ ── Automation ───────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

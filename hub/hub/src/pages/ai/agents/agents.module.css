@@ -36,14 +36,7 @@
   font: var(--t-small);
 }
 
-.groupHead {
-  margin: 0;
-  color: var(--hx-muted);
-  font: var(--t-label);
-  text-transform: uppercase;
-}
-
-.advisory ul {
+.advisory {
   margin: 0;
   padding-inline-start: var(--sp-5);
   font: var(--t-small);

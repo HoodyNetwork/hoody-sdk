@@ -14,5 +14,9 @@
   "head.change": "変更",
   "head.model": "モデル：{{name}}。モデルや思考レベルを変更",
   "head.model.unnamed": "Hoody AI",
-  "head.meta": "このチャットの実行場所"
+  "head.meta": "このチャットの実行場所",
+  "head.computerState.running": "、実行中",
+  "head.computerState.stopped": "、停止中",
+  "head.computerState.starting": "、起動中",
+  "head.computerState.attention": "、要確認"
 }

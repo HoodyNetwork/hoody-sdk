@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ Lab
 
- ── Enter your invite code ───────────────────────────────────────────────────█
- An invite code lets you request the Free plan. You can buy a server          █
- without a code.                                                              █
-                                                                              █
- Invite code                                                                  █
- │ ___________________________________________  Redeem code                   █
-                                                                              █
- Choose a shared plan to get started, or rent a whole server with bare        █
- metal.                                                                       █
- [View shared plans] [Bare metal] [Add funds]
- Adding funds tops up your wallet. Choose a server separately.
- ─────────────────────────────────────────────────────────────────────────────
- Your own computers in the cloud, each with an                        [× Hide]
- AI agent. Reach them from anywhere.
+ ── Start here ───────────────────────────────────────────────── 0 of 3 done ─█
+ 1 Claim your server                                                          █
+   Choose below how to get it.                                                █
+ 2 Open your computer  After your server is there                             █
+ 3 Make your first Bot  The last step                                         █
+ ── Get your own computers and Bots ──────────────────────────────────────────█
+ Pick a shared plan, or a whole machine for you alone.
 
- ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
- https://hub.example.test/auth/home?realm=f3f3…f3f3#/onboarding
+ Linux desktop · Terminal · Files · Bots · AI · Web addresses
 
- Open-source SDK and CLI
+ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐
+ ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │
+ ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │
+ ┃ shared machine.                 ┃  │ From $29.90 / month             │
+ ┃ From $10 / month                ┃  │ For 30 days, paid from your     │
+ ┃ Paid monthly from your wallet   ┃  │ wallet                          │
+ ┃  Get a shared plan              ┃  │ [Rent a whole machine]          │
+ ┃ vCPU cores                    3 ┃  │ Cores                         4 │
+ ┃ Memory                     6 GB ┃  │ Memory                    32 GB │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,18 @@
+{
+  "run.on": "工作流 {{name}} 正在运行",
+  "run.step": "工作流 {{name}} · {{step}}",
+  "run.stepOf": "工作流 {{name}} · 第 {{n}} 步，共 {{total}} 步：{{step}}",
+  "run.completed": "工作流 {{name}} 已完成",
+  "run.completedIn": "工作流 {{name}} 已完成，用时 {{time}}",
+  "run.failed": "工作流 {{name}} 失败",
+  "run.failedAfter": "工作流 {{name}} 运行 {{time}} 后失败",
+  "run.cancelled": "工作流 {{name}} 已停止",
+  "run.cancelledAfter": "工作流 {{name}} 运行 {{time}} 后已停止",
+  "run.ended": "工作流 {{name}} 已不再运行",
+  "run.now": "正在运行 {{name}}",
+  "run.nowOf": "正在运行 {{name}}，第 {{n}} 步，共 {{total}} 步",
+  "run.open": "打开这次运行",
+  "run.output": "输出",
+  "flow.saved": "工作流 {{name}} 已保存",
+  "flow.open": "打开工作流"
+}

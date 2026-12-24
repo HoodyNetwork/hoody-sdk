@@ -10,13 +10,13 @@
  Vault                 │  ── Spending ─────────────────────────────────────────────────────────────────────────────
                        │  What each model has cost, as this computer recorded it.
 On atlas ▾             │  (•) 7 days  ( ) 30 days  ( ) All time
- Programs              │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
- Schedules             │
- Scripts               │  / Search                                                            5 models  [↻ Refresh]
+ Programs              │
+ Schedules             │  / Search                                                            5 models  [↻ Refresh]
+ Scripts               │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
  Logs                  │
  Tunnels               │      Model                Provider             Calls      Success          Recorded cost
  Notes                 │      Hoody Free           Hoody AI               412          99%       No cost recorded
-▌AI                    │      GPT-5                OpenAI                  63          97%                  $4.82
+▌AI    Waiting for you │      GPT-5                OpenAI                  63          97%                  $4.82
  VMs                   │      GPT-5 mini           OpenAI                 130         100%            Under $0.01
                        │
                        │  ▾ Other models · 2

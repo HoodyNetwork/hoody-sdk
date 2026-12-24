@@ -1,15 +1,17 @@
-// The command-line and gateway folds on Connect are numbered steps (kit StepList) whose commands each
+// The command line and hoody.com, the two other ways in on Connect, are numbered steps (kit StepList) whose commands each
 // have their own Copy (kit CodeLine); Run's temporary terminal is a kit section (title, description, body).
 // The steps are checked by behaviour too: each Copy copies its own command, the commands and links follow
 // the platform, and the terminal section keeps its controls (open, Board, the question's link).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { cliCommand, platformHosts } from '@kit';
+import { cliCommand, maskId, platformHosts } from '@kit';
+import { computers } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
 
+const ATLAS = computers.find((c) => c.name === 'atlas')!.id;
+
 const steps = (name: string) => screen.getByRole('group', { name });
-const fold = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 
 let written: string[] = [];
 beforeEach(() => {
@@ -21,24 +23,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('computers: Connect and Run as kit sections, the SSH folds as steps', () => {
-  it('the command-line fold is two numbered steps and the gateway fold one, each Copy copying its own command', async () => {
+describe('computers: Connect and Run as kit sections, the other ways in as steps', () => {
+  it('the command line is three numbered steps and hoody.com one, each Copy copying its own command', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
     await screen.findByRole('heading', { name: strings['connect.links'] }, { timeout: 8000 });
 
-    await userEvent.click(fold(strings['ssh.cli.title']));
     const cli = steps(strings['ssh.cli.title']);
     expect(within(cli).getByText('1')).toBeInTheDocument();
     expect(within(cli).getByText('2')).toBeInTheDocument();
+    // The last step opens this computer: its id is masked on screen and copied whole.
+    expect(within(cli).getByText('3')).toBeInTheDocument();
+    expect(cli.textContent).toContain(`hoody shell ${maskId(ATLAS)}`);
+    expect(cli.textContent).not.toContain(ATLAS);
     expect(cli.textContent).toContain('curl -fsSL https://install.hoody.com | sh');
     expect(cli.textContent).toContain(cliCommand('login', platformHosts('api.hoody.com')));
     await userEvent.click(within(cli).getByRole('button', { name: strings['ssh.cli.installCopy'] }));
     await userEvent.click(within(cli).getByRole('button', { name: strings['ssh.cli.loginCopy'] }));
-    await waitFor(() => expect(written).toEqual(['curl -fsSL https://install.hoody.com | sh', cliCommand('login', platformHosts('api.hoody.com'))]));
+    await userEvent.click(within(cli).getByRole('button', { name: strings['ssh.cli.shellCopy'] }));
+    await waitFor(() => expect(written).toEqual(['curl -fsSL https://install.hoody.com | sh', cliCommand('login', platformHosts('api.hoody.com')), `hoody shell ${ATLAS}`]));
     expect(within(cli).getByRole('link', { name: new RegExp(`^${strings['ssh.cli.from']}`) })).toHaveAttribute('href', 'https://install.hoody.com');
     expect(within(cli).getByRole('link', { name: new RegExp(`^${strings['ssh.cli.sdk']}`) })).toHaveAttribute('href', 'https://sdk.hoody.com');
 
-    await userEvent.click(fold(strings['ssh.gateway.title']));
     const gw = steps(strings['ssh.gateway.title']);
     expect(gw.textContent).toContain('ssh hoody.com');
     await userEvent.click(within(gw).getByRole('button', { name: strings['ssh.gateway.copy'] }));
@@ -50,11 +55,11 @@ describe('computers: Connect and Run as kit sections, the SSH folds as steps', (
     vi.stubGlobal('location', { ...window.location, host: 'api.hoody.com', origin: 'https://api.hoody.com' });
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
     await screen.findByRole('heading', { name: strings['connect.links'] }, { timeout: 8000 });
-    await userEvent.click(fold(strings['ssh.cli.title']));
     const cli = steps(strings['ssh.cli.title']);
     await userEvent.click(within(cli).getByRole('button', { name: strings['ssh.cli.installCopy'] }));
     await userEvent.click(within(cli).getByRole('button', { name: strings['ssh.cli.loginCopy'] }));
-    await waitFor(() => expect(written).toEqual(['curl -fsSL https://install.hoody.com | sh', cliCommand('login', platformHosts('api.hoody.com'))]));
+    await userEvent.click(within(cli).getByRole('button', { name: strings['ssh.cli.shellCopy'] }));
+    await waitFor(() => expect(written).toEqual(['curl -fsSL https://install.hoody.com | sh', cliCommand('login', platformHosts('api.hoody.com')), cliCommand(`shell ${ATLAS}`, platformHosts('api.hoody.com'))]));
     expect(within(cli).getByRole('link', { name: new RegExp(`^${strings['ssh.cli.from']}`) })).toHaveAttribute('href', 'https://install.hoody.com');
     expect(within(cli).getByRole('link', { name: new RegExp(`^${strings['ssh.cli.sdk']}`) })).toHaveAttribute('href', 'https://sdk.hoody.com');
   }, 40000);

@@ -8,5 +8,8 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "sameAsDefault": [
+    "addressesOldApi"
+  ],
   "untranslatable": 0
 }

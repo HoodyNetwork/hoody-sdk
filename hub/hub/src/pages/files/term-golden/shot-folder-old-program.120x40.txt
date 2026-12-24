@@ -16,7 +16,7 @@ On atlas ▾             │    The files program sent an answer the Hub can't r
  Logs                  │
  Tunnels               │  Questions
  Notes                 │  ▸ How do I open a computer's files on my own device?
- AI                    │  ▸ How do I mount the files on Linux without a desktop?
+ AI    Waiting for you │  ▸ How do I mount the files on Linux without a desktop?
  VMs                   │  ▸ Can I mount from the command line or from my code?
                        │  ▸ What do I need to use a computer's files from my PC?
                        │  ▸ How do I put a folder from my PC into a computer?

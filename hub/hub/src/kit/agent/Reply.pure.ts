@@ -1,7 +1,7 @@
 // Reply.pure.ts: the reply's pure parts, shared by the web Reply.tsx and the terminal Reply.term.tsx: which links of a reply
 // get a mark, which paths are actionable, and the site a finished reply points at (the result row).
 import { markOf, MARKS_MAX, type LinkHostValue, type Mark } from './linkHost';
-import { parseMd, type Inline, type MdBlock } from './md';
+import { parseMd, plain, type Inline, type MdBlock } from './md';
 import { PATHS_MAX } from './paths';
 
 /** Every inline node of the blocks, in reading order. */
@@ -63,4 +63,25 @@ export function siteMark(text: string, host: LinkHostValue | null): Mark | null 
     if (m.kind === 'port' && m.open?.k === 'tab' && m.owner?.k === 'own' && m.owner.state === 'running') last = m;
   }
   return last;
+}
+
+/** A plain number as a table cell writes it: a sign, digits (grouped by thousands with commas, or not), a decimal part, a
+ *  percent sign. "218,346", "-3.5", "12%"; never "28 MB", "v2", "1.2.3" or an empty cell. */
+const NUMBER_CELL = /^[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?$/;
+
+/** Which columns of a table hold numbers (the reading presentation sets them to the end edge in tabular figures): a column
+ *  whose body has at least one non-empty cell and only plain numbers in its non-empty cells. The cells' text is shown as
+ *  written either way. */
+export function numericColumns(b: Extract<MdBlock, { k: 'table' }>): readonly boolean[] {
+  return b.head.map((_, j) => {
+    let seen = false;
+    for (const r of b.rows) {
+      const cell = r[j];
+      const text = cell ? plain(cell).trim() : '';
+      if (text === '') continue;
+      if (!NUMBER_CELL.test(text)) return false;
+      seen = true;
+    }
+    return seen;
+  });
 }

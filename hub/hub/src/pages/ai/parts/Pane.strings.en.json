@@ -53,7 +53,7 @@
   "group.yesterday": "Yesterday",
   "group.week": "Last 7 days",
   "group.older": "Older",
-  "group.needsCover": "Covers chats this agent's web gateway holds: chats opened in the Hub or another web client. Chats running only in the terminal app are not listed.",
+  "group.needsCover": "Covers chats this agent's web gateway holds: chats opened in the Hub or another web client.",
   "group.needsMore": "And more waiting · ",
   "group.needsMoreShow": "Show more waiting",
   "group.needsUnknown": "Waiting chats could not be checked · ",

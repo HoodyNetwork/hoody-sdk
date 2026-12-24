@@ -11,14 +11,14 @@
  Name                            ┃ a!                 [Suggest another name]  █
  Leave this blank to use the     ✗ Use 3 to 100 letters, numbers, dashes or   █
  suggested name.                   underscores.                               █
-                                                                              ▀
+                                                                              █
  Colour                          (•) ██ Coral  ( ) ██ Turquoise
                                  ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream
                                  ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
                                  Hex code
                                  │ #FF6B6B                      ████
 
- Where it runs                       SG Singapore · 16 dedicated cores · 64 G…
- Your computers on this server   (•)
+ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64…
+ Your computers on this server        Swift Otter
  ──────────────────────────────────────────────────────────────────────────────
  Check the computer name                                [Cancel]  Get computer

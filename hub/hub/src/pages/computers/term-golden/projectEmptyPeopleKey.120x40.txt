@@ -16,7 +16,7 @@ On atlas ▾             │    servers.                     │  it.           
  Logs                  │    █   Acme client · 3 computers › · Not shown with an access key
  Tunnels               │     · Not shown with an access key
  Notes                 │
- AI                    │    █ Experiments›                                                                            ⋯
+ AI    Waiting for you │    █ Experiments›                                                                            ⋯
  VMs                   │    █   Lab · 0 computers · Not shown with an access key · Not shown with an access key
                        │
                        │    █ Home base›  First project                                                               ⋯
@@ -28,7 +28,7 @@ Account                │  Questions
  Plans & Billing       │  ▸ What does a new computer come with?
  Referrals             │  ▸ What are realms and projects?
  Keys and tokens       │  ▸ What does First project mean?
- API                   │  ▸ How do People and Access rules work together?
+ API                   │  ▸ How do I let somebody else use a computer?
  Notifications         │  ▸ What can I do in a project shared with me?
  Account               │  ▸ Why is a project marked “Not in this realm”?
                        │  ▸ Who can open my computer's programs?

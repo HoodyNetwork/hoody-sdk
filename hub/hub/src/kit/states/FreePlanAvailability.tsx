@@ -3,7 +3,7 @@ import { isFramed, useCan, useSetupState } from '@core';
 import { usePageLink } from '../../shell/pageLinks';
 import { useInShell, useShellData } from '../../shell/context';
 import { LinkButton } from '../controls/Button';
-import { TextButton } from '../controls/Link';
+import { Link, TextButton } from '../controls/Link';
 import { RowNote } from '../data/Display';
 import { Row, Stack } from '../layouts/Stack';
 import { useContainerNarrow } from '../media';
@@ -66,16 +66,19 @@ function Choices({ mode, title, home, compact, destinations, here, onRefresh }: 
   const recovery = mode === 'replacing' || mode === 'paidReserved' || mode === 'owned' || mode === 'preparing' || mode === 'paidSetup';
   const message = mode === 'choices' ? null : t(`availability.${mode}`);
   const explain = links ? t('availability.choice') : t('availability.noLinks');
-  const buttons = links && <>
-    {recovery ? <LinkButton variant="secondary" href={mode === 'paidReserved' ? links.reservations : links.subscriptions}>
-      {t(mode === 'paidReserved' ? 'availability.reservations' : 'availability.servers')}
-    </LinkButton> : <>
-      {plans && here !== 'plans' && <LinkButton variant={compact ? 'secondary' : 'primary'} href={links.plans}>{t('availability.plans')}</LinkButton>}
-      {metal && here !== 'servers' && <LinkButton variant="secondary" href={links.servers}>{t('availability.metal')}</LinkButton>}
-      {here !== 'funds' && <LinkButton variant="secondary" href={links.funds}>{t('availability.funds')}</LinkButton>}
-    </>}
-  </>;
-  const actions = buttons && (narrow ? <Stack gap={2}>{buttons}</Stack> : <Row gap={2} wrap>{buttons}</Row>);
+  // One button: the first way this account has (the shared plans, else bare metal, else funds). The other ways are links
+  // beside it, never a row of framed buttons that all ask for the press.
+  const ways = !links ? [] : recovery
+    ? [mode === 'paidReserved' ? { href: links.reservations, label: t('availability.reservations') } : { href: links.subscriptions, label: t('availability.servers') }]
+    : [
+      ...(plans && here !== 'plans' ? [{ href: links.plans, label: t('availability.plans') }] : []),
+      ...(metal && here !== 'servers' ? [{ href: links.servers, label: t('availability.metal') }] : []),
+      ...(here !== 'funds' ? [{ href: links.funds, label: t('availability.funds') }] : []),
+    ];
+  const [main, ...others] = ways;
+  const button = main && <LinkButton variant={compact || recovery ? 'secondary' : 'primary'} href={main.href}>{main.label}</LinkButton>;
+  const rest = others.map((w) => <Link key={w.href} variant="nav" href={w.href}>{w.label}</Link>);
+  const actions = button && (narrow && rest.length > 0 ? <Stack gap={2}>{button}<Row gap={4} wrap>{rest}</Row></Stack> : <Row gap={4} wrap>{button}{rest}</Row>);
   const retry = onRefresh && (mode === 'unknown' || recovery) && <TextButton onPress={() => void Promise.resolve(onRefresh()).catch(() => undefined)}>{t(mode === 'unknown' ? 'availability.retry' : 'availability.refresh')}</TextButton>;
   const note = !recovery && links && here !== 'funds' ? t('availability.wallet') : undefined;
   if (compact) return <Stack gap={2}>

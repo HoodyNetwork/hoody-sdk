@@ -147,7 +147,9 @@ export function ControlRow({ focused, invalid, disabled, children }: { focused: 
   const c: Colour = invalid ? 'danger' : focused ? 'focus' : disabled ? 'line' : 'lineStrong';
   return (
     <Box dir="row" shrink={1} grow={1}>
-      <Text colour={c}>{focused || invalid ? '┃' : '│'}</Text>
+      {/* Never shrinks: in a row squeezed to its least, a shrinking rule went to no width and the field's text drew
+          over it (a shown secret's cut value in the Create drawer's variable row at 80 columns). */}
+      <Text colour={c} shrink={0}>{focused || invalid ? '┃' : '│'}</Text>
       {/* Shrinks with the row, so a truncating text inside it cuts with "…" (a picker trigger giving way). */}
       <Box dir="row" grow={1} shrink={1} minWidth={0} gap={1} pad={{ left: 1 }}>
         {children}

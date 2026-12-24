@@ -3,7 +3,9 @@
 // the choice isn't remembered). The theme key is hub_theme_v1 and the look key hub_look_v1, which fouc.js reads
 // before the first paint. The Ask dock's state lives in @kit/ask (pages open it too).
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_LOOK, lookOf, type LookName } from './looks';
+import { themePreviewLive } from '@core/themeApply';
+import { BASE_LOOK, DEFAULT_LOOK, lookOf, type LookName } from './looks';
+import { isResetLoad } from './resetLoad';
 
 /** The theme drawn (data-hx-theme). */
 export type Theme = 'light' | 'dark';
@@ -56,18 +58,33 @@ function read(): Prefs {
     /* defaults */
   }
   const choice = savedChoice();
-  return { collapsed, theme: drawn(choice), choice, look: savedLook() };
+  // A reset load (?hub-theme=default, shell/resetLoad.ts) draws the default look, whatever is saved; nothing is stored.
+  return { collapsed, theme: drawn(choice), choice, look: isResetLoad() ? DEFAULT_LOOK : savedLook() };
 }
 
-let prefs: Prefs = typeof window === 'undefined' ? { collapsed: undefined, theme: 'light', choice: 'system', look: DEFAULT_LOOK } : read();
+let prefs: Prefs = { collapsed: undefined, theme: 'light', choice: 'system', look: DEFAULT_LOOK };
+// No read at module load: app/main.tsx settles the reset flag first, then startPrefs (or the first
+// subscriber) reads the saved preferences once.
+let loaded = typeof window === 'undefined';
+// The device's scheme at page load (a media query, no stored choice): a System choice starts from it, so the first
+// subscriber's catch-up (watchDevice) still draws a switch made between the page load and that read.
+const loadScheme: Theme | null = typeof window === 'undefined' ? null : deviceTheme();
+function ensure(): Prefs {
+  if (!loaded) {
+    loaded = true;
+    prefs = read();
+    if (prefs.choice === 'system' && loadScheme) prefs.theme = loadScheme;
+  }
+  return prefs;
+}
 // A fixture's ?theme= (main.tsx): drawn as given, the device's scheme not followed, nothing saved.
 let pinned = false;
 const listeners = new Set<() => void>();
 
-/** The look on <html>: data-hx-look names it; the default sets none (the Hub as it always was). */
+/** The look on <html>: data-hx-look names it; the base look (hoody: kit/tokens.css alone) sets none. */
 function drawLook(): void {
   const root = document.documentElement;
-  if (prefs.look === DEFAULT_LOOK) root.removeAttribute('data-hx-look');
+  if (prefs.look === BASE_LOOK) root.removeAttribute('data-hx-look');
   else root.setAttribute('data-hx-look', prefs.look);
 }
 
@@ -78,7 +95,9 @@ function draw(): void {
 }
 
 function commit(next: Partial<Pick<Prefs, 'collapsed' | 'choice' | 'look'>>): void {
-  prefs = { ...prefs, ...next };
+  // While a theme preview draws, no preference changes (core/themeApply.ts): a look only tried leaves no trace.
+  if (themePreviewLive()) return;
+  prefs = { ...ensure(), ...next };
   if (next.choice) prefs.theme = drawn(next.choice);
   try {
     // A look pick writes the look key only: another tab's sidebar choice in KEY is left as it is.
@@ -116,6 +135,7 @@ function watchDevice(): void {
 }
 
 function subscribe(l: () => void): () => void {
+  ensure();
   watchDevice();
   listeners.add(l);
   return () => listeners.delete(l);
@@ -123,12 +143,14 @@ function subscribe(l: () => void): () => void {
 
 /** Draws the chosen theme now (fixtures mode, where fouc.js has not run). */
 export function applyTheme(): void {
+  ensure();
   watchDevice();
   draw();
 }
 /** Draws the saved look now, whatever fouc.js drew before the first paint: a cached fouc.js older than this bundle
  *  leaves out a look its own list did not have yet, and the Style rows would show that look checked over the default. */
 export function applyLook(): void {
+  ensure();
   drawLook();
 }
 /** The page's first draw of the preferences, before anything renders (app/main.tsx). Fixtures mode takes the theme from
@@ -144,13 +166,13 @@ export function startPrefs({ fixtures, theme }: { fixtures: boolean; theme: stri
  *  and nothing is saved, until the person picks a theme. */
 export function pinTheme(theme: Theme): void {
   pinned = true;
-  prefs = { ...prefs, theme };
+  prefs = { ...ensure(), theme };
   draw();
 }
 
 /** Follows the shell preferences for the current tab. */
 export function useShellPrefs() {
-  const p = useSyncExternalStore(subscribe, () => prefs, () => prefs);
+  const p = useSyncExternalStore(subscribe, ensure, () => prefs);
   return {
     ...p,
     setCollapsed: (collapsed: boolean) => commit({ collapsed }),

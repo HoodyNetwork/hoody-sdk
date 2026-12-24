@@ -38,7 +38,6 @@
   "empty.title": "Tidak ada loop di {{computer}}",
   "empty.body": "Mulai loop dari chat untuk mengulang perintah di sana sesuai jadwal.",
   "error.title": "Gagal membaca loop",
-  "error.body": "Agen di {{computer}} tidak merespons. Coba lagi.",
   "d.prompt": "Perintah",
   "d.started": "Dimulai",
   "d.lastRun": "Eksekusi terakhir",

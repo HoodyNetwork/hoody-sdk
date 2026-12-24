@@ -8,7 +8,7 @@
  Board                 │  │   This script changed since you opened it.
  Demo                  │  │   [Load the saved version]                                                                █
  Vault                 │                                                                                              █
-                       │  ⧉ copy                                                                                      █
+                       │  [copy]                                                                                      █
 On atlas ▾             │  Script code                                                                                 █
  Programs              │  │ // @label Weather lookup                                                                  █
  Schedules             │    // @description Current weather for a city.                                               █
@@ -16,7 +16,7 @@ On atlas ▾             │  Script code                                       
  Logs                  │      const city = new URL(request.url).searchParams.get("city") ?? "Singapore";              █
  Tunnels               │      const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);       █
  Notes                 │      return Response.json(await res.json());                                                 █
- AI                    │    }                                                                                         █
+ AI    Waiting for you │    }                                                                                         █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █

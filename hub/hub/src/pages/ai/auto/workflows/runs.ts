@@ -209,10 +209,40 @@ export interface RunStep {
   readonly outTok: number | null;
   /** A failed step's error preview, one line, bounded like the run's. */
   readonly error: string | null;
+  /** What the step wrote, as the agent kept it (an excerpt it scrubbed); absent when it wrote or kept nothing. */
+  readonly output?: string;
+  /** The agent kept only part of it (or none: then `output` is absent). */
+  readonly outputCut?: true;
 }
 export interface RunDetail {
   readonly run: Run;
   readonly steps: readonly RunStep[];
+  /** What the run produced: a finished run's own output, and the outputs its workflow names. */
+  readonly output?: string;
+  readonly outputCut?: true;
+  readonly outputs?: readonly { readonly name: string; readonly value: string }[];
+  readonly outputsCut?: true;
+}
+
+/** A longer output than the agent keeps is not one of its own: only this much is shown. */
+const OUTPUT_MAX = 64 * 1024;
+const OUTPUTS_MAX = 100;
+/** `output` + `output_truncated` of a run or a step; BAD when either has another shape. */
+function outputOf(o: Rec): { output?: string; outputCut?: true } | typeof BAD {
+  const text = field(o, 'output', isStr), cut = field(o, 'output_truncated', isBool);
+  if (text === BAD || cut === BAD) return BAD;
+  const long = text !== undefined && text.length > OUTPUT_MAX;
+  return { ...(text !== undefined && text.trim() !== '' ? { output: long ? text.slice(0, OUTPUT_MAX) : text } : {}), ...(cut === true || long ? { outputCut: true as const } : {}) };
+}
+function outputsOf(o: Rec): { outputs?: { name: string; value: string }[]; outputsCut?: true } | typeof BAD {
+  const cut = field(o, 'outputs_truncated', isBool);
+  if (cut === BAD) return BAD;
+  const r = 'outputs' in o && o.outputs !== null ? rec(o.outputs) : {};
+  if (!r) return BAD;
+  const all = Object.entries(r);
+  if (!all.every(([, v]) => isStr(v))) return BAD;
+  const kept = all.slice(0, OUTPUTS_MAX).map(([name, v]) => ({ name: cleanAlertText(name, NAME_MAX), value: (v as string).slice(0, OUTPUT_MAX) }));
+  return { ...(kept.length ? { outputs: kept } : {}), ...(cut === true || kept.length < all.length || all.some(([, v]) => (v as string).length > OUTPUT_MAX) ? { outputsCut: true as const } : {}) };
 }
 
 const nz = (n: number | undefined): number | null => (n === undefined || n === 0 ? null : n);
@@ -233,10 +263,13 @@ export function parseRunDetail(raw: unknown): RunDetail | null {
     const timed = field(s, 'timed_out', (v): v is boolean => typeof v === 'boolean');
     const ms = field(s, 'duration_ms', isCount), inTok = field(s, 'input_tokens', isCount), outTok = field(s, 'output_tokens', isCount);
     const error = one(field(s, 'error', isStr), ERROR_MAX);
-    if (timed === BAD || ms === BAD || inTok === BAD || outTok === BAD || error === BAD) return null;
-    steps.push({ id: s.step_id, ok: s.success, timedOut: timed === true, ms: nz(ms), inTok: nz(inTok), outTok: nz(outTok), error });
+    const wrote = outputOf(s);
+    if (timed === BAD || ms === BAD || inTok === BAD || outTok === BAD || error === BAD || wrote === BAD) return null;
+    steps.push({ id: s.step_id, ok: s.success, timedOut: timed === true, ms: nz(ms), inTok: nz(inTok), outTok: nz(outTok), error, ...wrote });
   }
-  return { run, steps };
+  const result = outputOf(o), named = outputsOf(o);
+  if (result === BAD || named === BAD) return null;
+  return { run, steps, ...result, ...named };
 }
 
 /** A failed or cancelled run the agent will resume: no resume of it is running or completed (the agent's own rule; a
@@ -256,6 +289,13 @@ export function claimOnly(r: Run): boolean {
  *  steps that were never saved, or none (the claim is saved before the chat's last checks). */
 export function cutShort(r: Run): boolean {
   return (r.state === 'failed' || r.state === 'cancelled') && r.finishedAt === null && r.step === null && r.lastStep === null;
+}
+
+/** What the agent writes as the error of a run it finds still marked running after a restart (its workflow registry, on loading the history). */
+export const GONE_ERROR = 'run never finished (the daemon running it is gone)';
+/** A run its agent went away from: failed with no finish time, and no error but the agent's own words for just that. */
+export function agentGone(r: Run): boolean {
+  return r.state === 'failed' && r.finishedAt === null && (r.error === null || r.error === GONE_ERROR);
 }
 
 /** A run resumed from another that ended before any step started: its chat dropped or refused the queued resume (the

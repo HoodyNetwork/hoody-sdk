@@ -26,12 +26,12 @@ test('refusedHere: the Hub\'s own unsent refusals only', () => {
 test('Plans: the offer state under a key session names it and offers no retry', async () => {
   const f = await draw(<ErrorState size="sm" title="Couldn't load the offer." error={TOKEN} onRetry={refusedHere(TOKEN) ? undefined : () => {}} />);
   expect(f).toContain("Couldn't load the offer.");
-  expect(f.replace(/\s+/g, ' ')).toContain('Signed in with an access token');
+  expect(f.replace(/\s+/g, ' ')).toContain("An access key can't do this in the Hub.");
   expect(f).not.toContain('Try again');
 });
 
 test('Bare metal: the market state under a key session has no "try again" line and no retry', async () => {
   const f = await draw(<ErrorState title="The market could not be loaded" error={TOKEN} />);
-  expect(f.replace(/\s+/g, ' ')).toContain('Signed in with an access token');
+  expect(f.replace(/\s+/g, ' ')).toContain("An access key can't do this in the Hub.");
   expect(f).not.toMatch(/try again/i);
 });

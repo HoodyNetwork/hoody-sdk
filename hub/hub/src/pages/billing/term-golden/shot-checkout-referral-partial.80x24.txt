@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
  Plus · $10.00 / month
  ──────────────────────────────────────────────────────────────────────────────
+   You buy                                                                    █
+   Plus                                                                       █
+   You’re adding a separate server. Your free server Vivid Hawk stays as it   █
+   is.                                                                        █
                                                                               █
-   Your purchase                                                 Charged now  █
-   Plus                                                          $10.00       █
-   You’re adding a separate server.                                           █
-                                                                              █
-   Your free server                                                           █
-   Vivid Hawk                                                                 █
-    stays as it is.                                                           █
-                                                                              █
-                                                                              █
- Location                                                                     █
- │ Automatic (best available) ▾                                               █
- Right now that is Frankfurt, Germany. The location is set when you confirm.  ▀
+ Where should your server be?                                                 █
+ The location can't be changed later.                                         █
+ (•) Automatic                                                                █
+     Right now that is Frankfurt, Germany. The location is set when you       █
+     confirm.                                                                 █
+ ( ) DE Frankfurt, Germany                                                    █
+ ( ) FI Helsinki, Finland                                                     █
+ ( ) SG Singapore                                                             ▀
+ ( ) US New York, United States (unavailable)                             Full
 
- Charged now                                                            $10.00
- Wallet balance                                                          $5.00
- Referral credit (used first)                                            $4.00
- ! Short by                                                              $1.00
-   [Add funds]
+   You pay now                                                        $10.00
+   Plus in Frankfurt, Germany (Automatic)
+   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
+
  ──────────────────────────────────────────────────────────────────────────────
-                                                   [Cancel]   Confirm purchase
+ Add $1.00 to your wallet first.                [Cancel]   Buy Plus for $10.00

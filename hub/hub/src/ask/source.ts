@@ -6,11 +6,11 @@
 import { CHAT_SESSION_PAGE, computerHandle } from '@core';
 import { makeT } from '@kit';
 import { chatTitle } from '@kit/ask';
-import { can, type CapFacts } from '@kit/agent/capability';
+import { can, gateBlockOf, type CapFacts } from '@kit/agent/capability';
 import type { ConversationProvider, ConvListAnswer, ConvListRow } from '@kit/agent/conversations';
-import type { ConvActivity, ConvBlock, ConvMeta, ConvRef, ConvSnapshot, ConversationSource, EditView, FileView, GateEntry, PendingRef, RowAction, Watch, WatchRank } from '@kit/agent/source';
+import type { ConvActivity, ConvBlock, ConvComputer, ConvMeta, ConvRef, ConvSnapshot, ConversationSource, EditView, FileView, GateEntry, PendingRef, RowAction, Watch, WatchRank } from '@kit/agent/source';
 // The pure hrefs, not ../pages/files/links: that re-exports Files components that load '@kit' (app/kitGraph.test.ts).
-import { chatLink, links as aiLinks } from '../pages/ai/links';
+import { chatLink, links as aiLinks, type ChatRef } from '../pages/ai/links';
 import { links as billingLinks } from '../pages/billing/links';
 import { links as filesLinks } from '../pages/files/hrefs';
 import { clean } from './code';
@@ -22,6 +22,7 @@ import type { AskEngine, CardView, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { forgetConversation, openRef, sessionsFor } from './registry';
 import { actionsOf, queuedWords, requestOf, retryFor, retryOutcome, retryWaits } from './rowActions';
+import { flowLine, runLine, runningWords, runsElsewhere } from './runLine';
 import strings from './strings.en.json';
 import { savedOf } from './saved';
 import { cacheAccount, forgetCached, readCached, removeEarlier } from './transcriptCache';
@@ -83,8 +84,11 @@ function failureLink(code: string): { link?: { label: string; href: string } } {
   return key === 'ask.noModel' || key === 'ask.tooLong' ? { link: { label: t('ask.openModels'), href: aiLinks.list } } : {};
 }
 
+/** The failure is the model's limit (a used-up plan or a busy minute): the page may offer another model for the conversation. */
+const limitOf = (code: string): { limit?: true } => (failureKey(code) === 'ask.rateLimited' ? { limit: true } : {});
+
 /** The engine's column as kit blocks. */
-export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?: number; gate?: boolean; switchHref?: string; retryChecking?: string; visitRunning?: boolean } = {}): ConvBlock[] {
+export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?: number; gate?: boolean; switchHref?: string; retryChecking?: string; visitRunning?: boolean; realm?: string; away?: boolean } = {}): ConvBlock[] {
   const out: ConvBlock[] = [];
   // The prompt a failed turn's Retry belongs to: the newest block's failure, as the dock's column judges it (rowActions.ts), unless the
   // failure says to wait (a rate limit).
@@ -109,10 +113,10 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
         if (!text) break;
         // While the turn waits on a decision nothing streams: no caret beside the text.
         // A saved marker is text, never proof of an outcome. Offer help only for the
-        // entire marker after a failed trail. Copy and turn actions use the original.
+        // entire marker after a failed trail (or one whose step a person refused). Copy and turn actions use the original.
         const previous = out.at(-1);
         const overflow = b.final && !b.streaming && !b.cut && b.turn !== undefined &&
-          previous?.k === 'steps' && previous.state === 'failed' &&
+          previous?.k === 'steps' && (previous.state === 'failed' || previous.state === 'denied') &&
           b.text === '[response failed: context_overflow]';
         out.push({ k: 'reply', key: b.key, text,
           ...(overflow ? { explanation: { text: failureWords('context_overflow'), ...failureLink('context_overflow') } } : {}),
@@ -124,6 +128,9 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
       case 'review': out.push({ k: 'review', key: b.key, review: b.review, ...(b.since !== null ? { since: b.since } : {}), ...(b.lost ? { lost: true as const } : {}) }); break;
       // The agent's summary of the earlier conversation: shown as replies are (secrets hidden), as a note of its own.
       case 'summary': { const text = shownReply(b.text); if (text) out.push({ k: 'summary', key: b.key, text }); break; }
+      // The runs page shows the top bar's computer and its address names none: a chat on another computer says the run without a link.
+      case 'run': { const { text, link } = runLine(b.run, ctx.realm); out.push({ k: 'line', key: b.key, tone: b.run.state === 'failed' ? 'bad' : 'muted', run: true, text, ...(link && !ctx.away ? { link } : {}) }); break; }
+      case 'flow': { const { text, link } = flowLine(b.name, ctx.realm); out.push({ k: 'line', key: b.key, tone: 'muted', text, ...(link && !ctx.away ? { link } : {}) }); break; }
       case 'notice': {
         const visitHelp = b.label === 'ask.visitHelp' || b.label === 'ask.visitOnly';
         if (visitHelp && ctx.visitRunning) break;
@@ -136,18 +143,20 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
         break;
       }
       case 'decided': out.push({ k: 'decided', key: b.key, d: { kind: b.d.kind, tool: b.d.tool, text: b.d.text, ...(b.d.answer !== undefined ? { answer: b.d.answer } : {}), ...(b.d.typed ? { typed: true as const } : {}), ...(b.d.more ? { more: b.d.more } : {}) } }); break;
-      case 'outcome':
+      case 'outcome': {
         if (b.state === 'completed') break;
+        const end = { state: b.state, code: b.code };
         if (b.state === 'failed') {
           const credit = failureKey(b.code) === 'ask.creditNeeded';
           const hoody = b.creditProvider === 'hoody';
-          out.push({ k: 'line', key: b.key, text: credit && !hoody ? t('ask.providerCreditNeeded') : failureWords(b.code, b.retryAt), tone: credit ? 'info' : 'bad',
+          out.push({ k: 'line', key: b.key, text: credit && !hoody ? t('ask.providerCreditNeeded') : failureWords(b.code, b.retryAt), tone: credit ? 'info' : 'bad', end, ...limitOf(b.code),
             ...(credit ? { credit: { switchHref: ctx.switchHref || aiLinks.list,
               ...(hoody ? { upgradeHref: billingLinks.plans } : { modelsHref: aiLinks.list }) } } : failureLink(b.code)) });
         }
-        else out.push({ k: 'line', key: b.key, text: t(b.state === 'cancelled' ? 'ask.o.cancelled' : 'ask.o.interrupted'), tone: 'muted' });
+        else out.push({ k: 'line', key: b.key, text: t(b.state === 'cancelled' ? 'ask.o.cancelled' : 'ask.o.interrupted'), tone: 'muted', end });
         break;
-      case 'error': out.push({ k: 'line', key: b.key, text: failureWords(b.code, b.retryAt), tone: 'bad', ...failureLink(b.code) }); break;
+      }
+      case 'error': out.push({ k: 'line', key: b.key, text: failureWords(b.code, b.retryAt), tone: 'bad', ...limitOf(b.code), ...failureLink(b.code) }); break;
       // Not known how the turn ended: the line offers Check again (recheck), which reads the conversation again and sends nothing.
       case 'unsure': out.push({ k: 'line', key: b.key, text: t('ask.o.unsure'), tone: 'info', recheck: true }); break;
       // A Stop whose answer was lost: the same Check again, which reads the turn's receipt (engine checkOutcome). Marked `stop`: the
@@ -161,7 +170,8 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
             kind: 'note', id: b.key, state: 'ok', verb: t('ask.hooksTitle'), summary: t('ask.hooksBody'),
           }];
         } else {
-          out.push({ k: 'line', key: b.key, text: t('ask.hooksBody'), tone: 'info' });
+          // The whole chat has no card (the dock draws one in place of this line), so the line carries the way there itself.
+          out.push({ k: 'line', key: b.key, text: t('ask.hooksBody'), tone: 'info', link: { label: t('ask.openHooks'), href: aiLinks.rules } });
         }
         heldTrail = undefined;
         break;
@@ -174,9 +184,22 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
   return out;
 }
 
+/** What the helper that call `id` started was asked to do, as its step says it: the agent's own id of a helper means nothing to a person. */
+function helperNameOf(conv: C.Conv | undefined, id: string | undefined): { helperName?: string } {
+  if (!conv || !id) return {};
+  // The turns this page watched, then the saved history (closed turns, and progress not closed yet).
+  const saved = conv.saved;
+  const steps = [
+    ...conv.turns.flatMap((t) => t.s.steps),
+    ...(saved ? [...saved.turns.flatMap((t) => t.s.steps), ...saved.progress.flatMap((b) => (b.k === 'trail' ? b.rows.flatMap((r) => (r.k === 'step' ? [r.step] : [])) : []))] : []),
+  ];
+  const step = steps.find((x) => x.id === id && x.summary.trim());
+  return step ? { helperName: step.summary } : {};
+}
+
 /** Each card names the gate it was drawn for (a decision never goes to a gate that replaced it). */
-export function gatesOf(cards: readonly CardView[]): GateEntry[] {
-  return cards.map((c) => ({ key: c.key, ...(c.declineRefused ? { declineRefused: c.declineRefused } : {}), ref: { id: c.gate.id, generation: c.gate.generation }, gate: c.gate, helper: c.helper, addressing: c.addressing, held: c.held, decision: c.decision }));
+export function gatesOf(cards: readonly CardView[], conv?: C.Conv): GateEntry[] {
+  return cards.map((c) => ({ key: c.key, ...(c.declineRefused ? { declineRefused: c.declineRefused } : {}), ref: { id: c.gate.id, generation: c.gate.generation }, gate: c.gate, helper: c.helper, ...helperNameOf(conv, c.helperCall), addressing: c.addressing, held: c.held, decision: c.decision }));
 }
 
 /** Whether the conversation can be read now. The engine says it can't in two ways: a blocked or ended phase, or a band
@@ -209,6 +232,17 @@ const BAND: Record<Exclude<NonNullable<Snapshot['band']>, null>['k'], { key: Key
  *  loading state: the status stays `reconnecting`, so the chat is still loading and unsure (factsOf, metaStatus). */
 export function showsReconnecting(s: Snapshot): boolean {
   return s.status === 'reconnecting' && s.streamBroke !== false;
+}
+
+/** The engine's word on the computer when it cannot serve the chat (kit ConvComputer), from its band or its blocked state: the
+ *  same facts reachLine words, as data, so a host can draw its own recovery without reading the line's text. A stream lost
+ *  mid-turn is the chat's (status `lost`), never the computer's. */
+export function computerOf(s: Snapshot): { computer?: ConvComputer } {
+  if (s.phase === 'ended') return {};
+  if (s.phase === 'blocked') return s.blocked?.key === 'ask.computerFailed' ? { computer: { k: 'failed' } } : {};
+  const k = s.band?.k;
+  if (k === 'stopped') return { computer: { k, ...(s.starting ? { starting: true as const } : s.band?.k === 'stopped' && s.band.refused ? { refused: true as const } : {}) } };
+  return k === 'starting' || k === 'provisioning' || k === 'unreachable' ? { computer: { k } } : {};
 }
 
 /** Explain why the selected computer cannot answer. */
@@ -251,7 +285,8 @@ export function factsOf(s: Snapshot): CapFacts {
     turn: !unsure && s.status !== null,
     gate: lead ? lead.gate.kind : 'none',
     ...(s.skipQuestion ? { skipQuestion: s.skipQuestion } : {}),
-    gateBlocked: !lead ? false : lead.gate.blocked === 'policy' ? 'policy' : lead.helper ? 'helper' : lead.addressing ? 'addressing' : lead.held ? 'held' : false,
+    ...(lead?.helper ? { helperOnly: true as const } : {}),
+    gateBlocked: lead ? gateBlockOf(lead) : false,
     decisionPending: s.decision.pending || s.decision.unknown,
     queued: false,
     children: false,
@@ -342,18 +377,22 @@ export function activityOf(s: Snapshot): { activity?: ConvActivity } {
   return p === 'sending' || p === 'catching_up' || p === 'reconnecting' || p === 'lost' || p === 'stopping' ? { activity: { phase: p } } : {};
 }
 
-/** What a running turn waits on when no step runs and no reply streams (the kit's working row reads it): the agent compacting the
- *  conversation, else the model. Only while the engine says the turn is working; every other phase has its own words. */
-export function workOf(s: Snapshot): { work?: 'compacting' | 'thinking' } {
+/** What a running turn is at, as the kit's working row reads it: the agent compacting the conversation, a workflow that runs in the
+ *  turn (named: the row says it for the whole run), else the model (said when no step runs and no reply streams). Only while the engine
+ *  says the turn is working; every other phase has its own words. */
+export function workOf(s: Snapshot): { work?: 'compacting' | 'thinking'; workOn?: string } {
   if (loadPhase(s) !== 'working') return {};
-  return { work: C.current(s.conv)?.s.compacting ? 'compacting' : 'thinking' };
+  const now = C.current(s.conv)?.s;
+  if (now?.compacting) return { work: 'compacting' };
+  const on = runningWords(now?.runs.at(-1)?.run);
+  return { work: 'thinking', ...(on ? { workOn: on } : {}) };
 }
 
 /** Project a single engine snapshot into the conversation view. */
-export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string | ConvRef): ConvSnapshot {
+export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string | ChatRef, away = false): ConvSnapshot {
   const handle = typeof at === 'string' ? at : at?.computer;
   const switchHref = at && typeof at !== 'string' ? chatLink(at, 'model') : undefined;
-  const blocks = blocksOf(C.blocks(s.conv, now), { createKey: s.createKey, now, gate: !!s.gate, switchHref,
+  const blocks = blocksOf(C.blocks(s.conv, now), { createKey: s.createKey, now, gate: !!s.gate, switchHref, away, ...(at && typeof at !== 'string' ? { realm: at.realm } : {}),
     retryChecking: s.retryChecking, visitRunning: s.status !== null || s.gates.length > 0 });
   if (s.conv.memory && !s.savedCuts) for (const block of blocks) if (block.k === 'reply') delete block.turn;
   const trim = blocks.find(b => b.key === 'ask.trimUnknown');
@@ -366,13 +405,15 @@ export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string |
   if (s.dormant) blocks.push({ k: 'line', key: 'dormant', text: t('ask.dormant'), tone: 'muted' });
   // A decision refused because the chat is marked bound elsewhere: one line says why the card stays (never "not kept").
   if (s.decision.elsewhere) blocks.push({ k: 'line', key: 'elsewhere', text: t('ask.chatElsewhere'), tone: 'info' });
+  // An answer whose record could not be stored was not sent and the card stays: said, or the press looks as if it did nothing.
+  else if (s.decision.notKept && s.gates.some((c) => c.decision === null)) blocks.push({ k: 'line', key: 'notKept', text: t('ask.notRemembered'), tone: 'bad' });
   return {
     facts: factsOf(s),
     ...activityOf(s),
     ...workOf(s),
     title: host.title?.trim() ? host.title : firstText(s.conv),
     blocks,
-    gates: gatesOf(s.gates),
+    gates: gatesOf(s.gates, s.conv),
     ...(s.conv.saved ? { historyVersion: s.conv.saved.version } : {}),
     ...(s.reviewsRev ? { reviewsRev: s.reviewsRev } : {}),
     ...(s.conv.gapTop ? { gapTop: true } : {}),
@@ -380,6 +421,7 @@ export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string |
     ...(turnConfirmed(s) ? { turnConfirmed: true as const } : {}),
     ...endedTurnOf(s.conv),
     meta: { computer: host.computer, realm: host.realm, ...(host.folder ? { folder: host.folder } : {}), status: metaStatus(s) },
+    ...computerOf(s),
     ...editsOf(s, host, handle),
     usage: s.usage ?? C.usageTurns(s.conv),
     usageRev: C.usageRev(s.conv),
@@ -395,7 +437,7 @@ export interface EngineSource extends ConversationSource {
 /** Follow an engine handle across swaps and release it when the consumer closes. */
 export function engineSource(handle: { current(): AskEngine; release(): void; onSwap?(fn: () => void): () => void; watch?(level: Watch, rank?: WatchRank): void }, ref: ConvRef, host: () => Host): EngineSource {
   const subs = new Set<() => void>();
-  let cache: { eng: AskEngine; snap: Snapshot; host: Host; view: ConvSnapshot } | null = null;
+  let cache: { eng: AskEngine; snap: Snapshot; host: Host; away: boolean; view: ConvSnapshot } | null = null;
   let stale = false;
   let released = false;
   let saved: { blocks: ConvBlock[]; at: number } | null = null;
@@ -404,9 +446,10 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
   const snapshot = (): ConvSnapshot => {
     const eng = handle.current();
     const s = eng.getSnapshot();
-    if (cache && !stale && cache.eng === eng && cache.snap === s) return cache.view;
+    const away = runsElsewhere(eng.slot?.computer);
+    if (cache && !stale && cache.eng === eng && cache.snap === s && cache.away === away) return cache.view;
     const h = host();
-    let view = convSnapshot(s, h, Date.now(), ref);
+    let view = convSnapshot(s, h, Date.now(), { ...ref, id: eng.slot.computer }, away);
     // A reachability failure is not an answer. A fresh empty record is.
     if (s.conv.observed || s.conv.saved || s.conv.rewritePending || s.phase === 'ended' ||
         (!s.conv.memory && s.phase === 'ready') || s.conv.turns.length || s.conv.loose.length || s.gates.length) {
@@ -418,7 +461,7 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
         facts: { ...view.facts, state: 'loading', completedTurns: 0 } };
     }
     if (older.length && s.phase !== 'ended') view = { ...view, older };
-    cache = { eng, snap: s, host: h, view };
+    cache = { eng, snap: s, host: h, away, view };
     stale = false;
     return cache.view;
   };
@@ -429,7 +472,7 @@ export function engineSource(handle: { current(): AskEngine; release(): void; on
     if (!answered) {
       if (c.transcript) {
         const record = savedOf(c.transcript, c.at);
-        const blocks = blocksOf(C.blocks({ ...C.emptyConv(ref.sid), saved: record }, c.at));
+        const blocks = blocksOf(C.blocks({ ...C.emptyConv(ref.sid), saved: record }, c.at), { realm: ref.realm, away: runsElsewhere(handle.current().slot?.computer) });
         for (const b of blocks) if (b.k === 'reply') delete b.turn;
         saved = { blocks, at: c.at };
       }
@@ -528,5 +571,5 @@ export const askConversations: ConversationProvider = {
     return walkSessions(read, computer, realm);
   },
   // A deleted chat's saved copy goes (and a copy of it still being written is never stored).
-  forget(chat, account) { forgetConversation(account ?? cacheAccount(), chat); void forgetCached(chat, undefined, account); },
+  forget(chat, account, id) { forgetConversation(account ?? cacheAccount(), chat, id); void forgetCached(chat, undefined, account); },
 };

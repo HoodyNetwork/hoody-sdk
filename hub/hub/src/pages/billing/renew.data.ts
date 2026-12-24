@@ -5,11 +5,11 @@
 // Why a held change: the switch is idempotent (it sets a value), but an answer that is lost may still have committed.
 // So the send is held (one lock per rental, across realm views), nothing is resent, Check again only reads the rentals,
 // and only a read that shows the value sent, or the person's warned Stop tracking, frees it.
-import { capture, commerce, coreSource, heldChanges, queryClient, sourceReads, useChangesVersion, type SourceTable } from '@core';
+import { capture, commerce, coreSource, defineRoute, heldChanges, queryClient, sourceReads, useChangesVersion, type SourceTable } from '@core';
 import { useCallback, useRef, useState } from 'react';
 import type { Held } from './data';
 import { type ExtendRental, rentalsOf } from './extend-logic';
-import { type MetalRenew, type RenewVars, renewAnswerOf, renewProves } from './renew-logic';
+import { type MetalRenew, type RenewVars, holdDaysOf, renewAnswerOf, renewProves } from './renew-logic';
 import type { Change } from './settle';
 
 const R = commerce.commerceRoutes;
@@ -17,6 +17,8 @@ const R = commerce.commerceRoutes;
 export const METAL_RENEW_LOCK = 'billing-metal-renew';
 /** Core's route (a money route: the terminal hands it to the web Hub). */
 export const metalRenewRoute = R.rentalAutoRenewRoute;
+/** One rental by its id. */
+export const rentalRoute = defineRoute({ method: 'GET', path: '/rentals/:id', scope: 'base' });
 
 const SERVER_ROWS = sourceReads('computers', ['servers', 'serverFacts']);
 const BILLING_ROWS = sourceReads('billing', ['kinds', 'extendRentals']);
@@ -35,6 +37,12 @@ const table: SourceTable = {
         if (!list) throw new Error('BAD_LIST');
         return list;
       },
+    },
+    // One rental's own answer: only it says how long the server is held after the rental ends (the list does not).
+    rentalHold: {
+      route: rentalRoute,
+      input: (id: string) => ({ params: { id } }),
+      select: (raw, id: string): number | null => holdDaysOf(raw, id),
     },
   },
   changes: {
@@ -64,6 +72,13 @@ const table: SourceTable = {
 // No keyed fixture answers: under the fixture transport the table's routes go to core's fixture rules (fixtures.ts
 // extendRules), so the held change, its read-back and Stop tracking run as they do live.
 const source = coreSource('billing', table);
+
+/** How many days a rental's server is held after it ends, before its data is deleted; null while not known (still
+ *  read, failed, or not said). Read only while `rental` is named. */
+export function useHoldDays(rental: string | null): number | null {
+  const q = source.useQuery<number | null, string>('rentalHold', rental ?? '', { enabled: rental !== null });
+  return rental !== null && !q.isError ? (q.data ?? null) : null;
+}
 
 /** The sends core holds for one rental now (a hold names its rental: lockKey). */
 export function renewHolds(rental: string): Held[] {

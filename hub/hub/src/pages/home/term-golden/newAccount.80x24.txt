@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY     ! AI, waiting for you  ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
  Good morning, Ada                              [i What is Hoody?]  [Customize]
- ■ Personal · ✓ atlas (Running) · SG Swift Otter
+ ■ All realms · ✓ atlas (Running) · SG Swift Otter
 
- ─────────────────────────────────────────────────────────────────────────────█
- │ Ask atlas to…                                                          Ask █
- [Install the popular coding agents] [↻ Keep my app running after restarts]   █
- [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]  █
- ── Your computer ─────────────────────────────────────────────── View all › ─█
- atlas ● Running · SG Swift Otter · Up 5d 0h                                  █
-                                                                              ▀
- Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
- Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
- Files ⇗     ⧉ copy [QR] [Put Files on Board]
- Browser ⇗   ⧉ copy [QR] [Put Browser on Board]
+ ── Start here ──────────────────────────────────────────── 1 of 3 done  [⋯] ─█
+ ✓ Claim your server  Swift Otter, Singapore                                  █
+ 2 Open your computer                                                         █
+   atlas is running. Open its terminal or its desktop. There is nothing to    █
+   install.                                                                   █
+    Open atlas   Open the terminal                                            █
+ 3 Make your first Bot  After you opened atlas
+ ─────────────────────────────────────────────────────────────────────────────
+ │ Ask atlas to…                                                         [Ask]
+ [Install the popular coding agents] [↻ Keep my app running after restarts]
+ [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]
+ ── Your computer ─────────────────────────────────────────────── View all › ─
+ atlas ● Running · SG Swift Otter · Up 5d 0h
 
- Programs: 10 running ! 4 need a look
- ── First steps ───────────────── [⋯] ─ ── Start something ───────────────────
- █████░░░░░ 1 of 2
-   You have a computer           ✓ Done New Bot             Open the Board
- · Make an API key                      Assistants that     Programs,
-                                        work on your        terminals and
- TRY NEXT                               computers           displays side by
+ Terminal ⇗  [copy] [QR] [Put Terminal on Board]
+ Desktop ⇗   [copy] [QR] [Put Desktop on Board]
+ Files ⇗     [copy] [QR] [Put Files on Board]
+ Browser ⇗   [copy] [QR] [Put Browser on Board]
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

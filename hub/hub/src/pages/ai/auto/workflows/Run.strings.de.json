@@ -1,5 +1,5 @@
 {
-  "run.menu": "Ausführen …",
+  "run.button": "Ausführen",
   "run.title": "{{name}} ausführen",
   "run.subtitle": "Auf {{computer}}. Die Ausführung öffnet einen neuen Chat. Die Modellaufrufe werden berechnet.",
   "run.problem": "Fülle das Feld {{name}} aus.",
@@ -9,7 +9,9 @@
   "run.out.sending": "{{name}} startet …",
   "run.out.started": "{{name}} wurde in einem neuen Chat gestartet. Rückfragen warten dort auf eine Antwort. Wenn niemand den Chat oder diese Seite geöffnet hat, kann die Ausführung etwa 5 Minuten nach Beginn der Wartezeit stoppen.",
   "run.out.picked": "Du hast diese Ausführung als die von dir gestartete markiert.",
+  "run.close": "Schließen",
   "run.open": "Chat öffnen",
+  "run.openRun": "Ausführung öffnen",
   "run.out.spendCap": "Ein Ausgabenlimit hat den Start verhindert oder die Datei mit den Ausgabenlimits des Agenten konnte nicht gelesen werden. Es wurde nichts gestartet und nichts ausgegeben.",
   "run.out.notFound": "{{name}} ist nicht mehr auf {{computer}}. Es wurde nichts gestartet.",
   "run.out.busy": "Der Agent war beschäftigt. Es wurde nichts gestartet. Du kannst es erneut versuchen.",

@@ -20,16 +20,14 @@
      "years": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 10,
-      "default": 1
+      "maximum": 10
      },
      "registration_mode": {
       "type": "string",
       "enum": [
        "own_name",
        "through_hoody"
-      ],
-      "default": "own_name"
+      ]
      },
      "contact_id": {
       "type": "string",
@@ -95,8 +93,7 @@
       "format": "date-time"
      },
      "save_contact": {
-      "type": "boolean",
-      "default": false
+      "type": "boolean"
      },
      "nameservers": {
       "type": "array",
@@ -108,8 +105,7 @@
       }
      },
      "auto_renew": {
-      "type": "boolean",
-      "default": true
+      "type": "boolean"
      },
      "renew_lead_days": {
       "type": "integer",
@@ -212,6 +208,14 @@
          },
          "refund_debt_paid_cents": {
           "type": "integer",
+          "nullable": true
+         },
+         "agreement_version": {
+          "type": "string",
+          "nullable": true
+         },
+         "agreement_url": {
+          "type": "string",
           "nullable": true
          },
          "created_at": {
@@ -387,6 +391,9 @@
              "can_cancel": {
               "type": "boolean"
              },
+             "can_withdraw": {
+              "type": "boolean"
+             },
              "sent_at": {
               "type": "string",
               "format": "date-time",
@@ -490,6 +497,9 @@
             "type": "boolean",
             "nullable": true
            },
+           "price_changed": {
+            "type": "boolean"
+           },
            "wallet_coverage": {
             "type": "string",
             "nullable": true,
@@ -532,6 +542,12 @@
             "nullable": true
            },
            "moved_away": {
+            "type": "boolean"
+           },
+           "registration_checking": {
+            "type": "boolean"
+           },
+           "owner_change_open": {
             "type": "boolean"
            }
           }
@@ -614,6 +630,16 @@
             "enum": [
              "redirect",
              "none"
+            ]
+           },
+           "apex_status": {
+            "type": "string",
+            "enum": [
+             "none",
+             "active",
+             "waiting_dns",
+             "unknown",
+             "unavailable"
             ]
            },
            "status": {
@@ -853,6 +879,9 @@
               "can_cancel": {
                "type": "boolean"
               },
+              "can_withdraw": {
+               "type": "boolean"
+              },
               "sent_at": {
                "type": "string",
                "format": "date-time",
@@ -956,6 +985,9 @@
              "type": "boolean",
              "nullable": true
             },
+            "price_changed": {
+             "type": "boolean"
+            },
             "wallet_coverage": {
              "type": "string",
              "nullable": true,
@@ -998,6 +1030,12 @@
              "nullable": true
             },
             "moved_away": {
+             "type": "boolean"
+            },
+            "registration_checking": {
+             "type": "boolean"
+            },
+            "owner_change_open": {
              "type": "boolean"
             }
            }
@@ -1080,6 +1118,16 @@
              "enum": [
               "redirect",
               "none"
+             ]
+            },
+            "apex_status": {
+             "type": "string",
+             "enum": [
+              "none",
+              "active",
+              "waiting_dns",
+              "unknown",
+              "unavailable"
              ]
             },
             "status": {
@@ -1173,6 +1221,9 @@
             "unchecked"
            ]
           },
+          "price_checked": {
+           "type": "boolean"
+          },
           "price": {
            "type": "object",
            "nullable": true,
@@ -1218,6 +1269,9 @@
              "through_hoody"
             ]
            }
+          },
+          "registration_open": {
+           "type": "boolean"
           }
          }
         }
@@ -1943,6 +1997,14 @@
            "type": "integer",
            "nullable": true
           },
+          "agreement_version": {
+           "type": "string",
+           "nullable": true
+          },
+          "agreement_url": {
+           "type": "string",
+           "nullable": true
+          },
           "created_at": {
            "type": "string",
            "format": "date-time"
@@ -2050,6 +2112,14 @@
         "type": "integer",
         "nullable": true
        },
+       "agreement_version": {
+        "type": "string",
+        "nullable": true
+       },
+       "agreement_url": {
+        "type": "string",
+        "nullable": true
+       },
        "created_at": {
         "type": "string",
         "format": "date-time"
@@ -2121,6 +2191,14 @@
      "data": {
       "type": "object",
       "properties": {
+       "agreement_version": {
+        "type": "string",
+        "nullable": true
+       },
+       "agreement_url": {
+        "type": "string",
+        "nullable": true
+       },
        "name": {
         "type": "string"
        },
@@ -2275,6 +2353,9 @@
           "max_years": {
            "type": "integer"
           },
+          "registration_open": {
+           "type": "boolean"
+          },
           "term_ceiling_years": {
            "type": "integer"
           },
@@ -2394,6 +2475,9 @@
        },
        "max_years": {
         "type": "integer"
+       },
+       "registration_open": {
+        "type": "boolean"
        },
        "term_ceiling_years": {
         "type": "integer"
@@ -2592,6 +2676,9 @@
            "can_cancel": {
             "type": "boolean"
            },
+           "can_withdraw": {
+            "type": "boolean"
+           },
            "sent_at": {
             "type": "string",
             "format": "date-time",
@@ -2695,6 +2782,9 @@
           "type": "boolean",
           "nullable": true
          },
+         "price_changed": {
+          "type": "boolean"
+         },
          "wallet_coverage": {
           "type": "string",
           "nullable": true,
@@ -2737,6 +2827,12 @@
           "nullable": true
          },
          "moved_away": {
+          "type": "boolean"
+         },
+         "registration_checking": {
+          "type": "boolean"
+         },
+         "owner_change_open": {
           "type": "boolean"
          }
         }
@@ -2819,6 +2915,16 @@
           "enum": [
            "redirect",
            "none"
+          ]
+         },
+         "apex_status": {
+          "type": "string",
+          "enum": [
+           "none",
+           "active",
+           "waiting_dns",
+           "unknown",
+           "unavailable"
           ]
          },
          "status": {
@@ -3084,6 +3190,9 @@
              "can_cancel": {
               "type": "boolean"
              },
+             "can_withdraw": {
+              "type": "boolean"
+             },
              "sent_at": {
               "type": "string",
               "format": "date-time",
@@ -3187,6 +3296,9 @@
             "type": "boolean",
             "nullable": true
            },
+           "price_changed": {
+            "type": "boolean"
+           },
            "wallet_coverage": {
             "type": "string",
             "nullable": true,
@@ -3229,6 +3341,12 @@
             "nullable": true
            },
            "moved_away": {
+            "type": "boolean"
+           },
+           "registration_checking": {
+            "type": "boolean"
+           },
+           "owner_change_open": {
             "type": "boolean"
            }
           }
@@ -3311,6 +3429,16 @@
             "enum": [
              "redirect",
              "none"
+            ]
+           },
+           "apex_status": {
+            "type": "string",
+            "enum": [
+             "none",
+             "active",
+             "waiting_dns",
+             "unknown",
+             "unavailable"
             ]
            },
            "status": {
@@ -3553,6 +3681,9 @@
              "can_cancel": {
               "type": "boolean"
              },
+             "can_withdraw": {
+              "type": "boolean"
+             },
              "sent_at": {
               "type": "string",
               "format": "date-time",
@@ -3656,6 +3787,9 @@
             "type": "boolean",
             "nullable": true
            },
+           "price_changed": {
+            "type": "boolean"
+           },
            "wallet_coverage": {
             "type": "string",
             "nullable": true,
@@ -3698,6 +3832,12 @@
             "nullable": true
            },
            "moved_away": {
+            "type": "boolean"
+           },
+           "registration_checking": {
+            "type": "boolean"
+           },
+           "owner_change_open": {
             "type": "boolean"
            }
           }
@@ -3780,6 +3920,16 @@
             "enum": [
              "redirect",
              "none"
+            ]
+           },
+           "apex_status": {
+            "type": "string",
+            "enum": [
+             "none",
+             "active",
+             "waiting_dns",
+             "unknown",
+             "unavailable"
             ]
            },
            "status": {
@@ -3872,6 +4022,38 @@
         "type": "string",
         "format": "date-time",
         "nullable": true
+       },
+       "publish_problem": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "code": {
+          "type": "string",
+          "enum": [
+           "zone_full",
+           "records_blocked",
+           "record_refused",
+           "record_unanswered"
+          ]
+         },
+         "message": {
+          "type": "string"
+         },
+         "records": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "type": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
        }
       }
      }
@@ -4098,6 +4280,38 @@
          "published",
          "failed"
         ]
+       },
+       "publish_problem": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "code": {
+          "type": "string",
+          "enum": [
+           "zone_full",
+           "records_blocked",
+           "record_refused",
+           "record_unanswered"
+          ]
+         },
+         "message": {
+          "type": "string"
+         },
+         "records": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "type": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
        }
       }
      }
@@ -4246,6 +4460,38 @@
          "published",
          "failed"
         ]
+       },
+       "publish_problem": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "code": {
+          "type": "string",
+          "enum": [
+           "zone_full",
+           "records_blocked",
+           "record_refused",
+           "record_unanswered"
+          ]
+         },
+         "message": {
+          "type": "string"
+         },
+         "records": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "type": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
        }
       }
      }
@@ -4394,6 +4640,38 @@
          "published",
          "failed"
         ]
+       },
+       "publish_problem": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "code": {
+          "type": "string",
+          "enum": [
+           "zone_full",
+           "records_blocked",
+           "record_refused",
+           "record_unanswered"
+          ]
+         },
+         "message": {
+          "type": "string"
+         },
+         "records": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "type": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
        }
       }
      }
@@ -4601,6 +4879,38 @@
          "published",
          "failed"
         ]
+       },
+       "publish_problem": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "code": {
+          "type": "string",
+          "enum": [
+           "zone_full",
+           "records_blocked",
+           "record_refused",
+           "record_unanswered"
+          ]
+         },
+         "message": {
+          "type": "string"
+         },
+         "records": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "type": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
        }
       }
      }
@@ -4640,6 +4950,38 @@
          "published",
          "failed"
         ]
+       },
+       "publish_problem": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "code": {
+          "type": "string",
+          "enum": [
+           "zone_full",
+           "records_blocked",
+           "record_refused",
+           "record_unanswered"
+          ]
+         },
+         "message": {
+          "type": "string"
+         },
+         "records": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "type": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
        }
       }
      }
@@ -4984,6 +5326,16 @@
            "none"
           ]
          },
+         "apex_status": {
+          "type": "string",
+          "enum": [
+           "none",
+           "active",
+           "waiting_dns",
+           "unknown",
+           "unavailable"
+          ]
+         },
          "status": {
           "type": "string",
           "enum": [
@@ -5112,6 +5464,14 @@
         "nullable": true
        },
        "country": {
+        "type": "string",
+        "nullable": true
+       },
+       "agreement_version": {
+        "type": "string",
+        "nullable": true
+       },
+       "agreement_url": {
         "type": "string",
         "nullable": true
        },
@@ -5334,8 +5694,7 @@
      "years": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 10,
-      "default": 1
+      "maximum": 10
      },
      "expected_expires_at": {
       "type": "string",
@@ -5422,6 +5781,14 @@
          },
          "refund_debt_paid_cents": {
           "type": "integer",
+          "nullable": true
+         },
+         "agreement_version": {
+          "type": "string",
+          "nullable": true
+         },
+         "agreement_url": {
+          "type": "string",
           "nullable": true
          },
          "created_at": {
@@ -5597,6 +5964,9 @@
              "can_cancel": {
               "type": "boolean"
              },
+             "can_withdraw": {
+              "type": "boolean"
+             },
              "sent_at": {
               "type": "string",
               "format": "date-time",
@@ -5700,6 +6070,9 @@
             "type": "boolean",
             "nullable": true
            },
+           "price_changed": {
+            "type": "boolean"
+           },
            "wallet_coverage": {
             "type": "string",
             "nullable": true,
@@ -5742,6 +6115,12 @@
             "nullable": true
            },
            "moved_away": {
+            "type": "boolean"
+           },
+           "registration_checking": {
+            "type": "boolean"
+           },
+           "owner_change_open": {
             "type": "boolean"
            }
           }
@@ -5824,6 +6203,16 @@
             "enum": [
              "redirect",
              "none"
+            ]
+           },
+           "apex_status": {
+            "type": "string",
+            "enum": [
+             "none",
+             "active",
+             "waiting_dns",
+             "unknown",
+             "unavailable"
             ]
            },
            "status": {
@@ -5941,6 +6330,9 @@
          "can_cancel": {
           "type": "boolean"
          },
+         "can_withdraw": {
+          "type": "boolean"
+         },
          "sent_at": {
           "type": "string",
           "format": "date-time",
@@ -5959,6 +6351,9 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 64
+    },
+    "withdraw_sent": {
+     "type": "boolean"
     }
    },
    "headers": {},
@@ -6160,6 +6555,9 @@
              "can_cancel": {
               "type": "boolean"
              },
+             "can_withdraw": {
+              "type": "boolean"
+             },
              "sent_at": {
               "type": "string",
               "format": "date-time",
@@ -6263,6 +6661,9 @@
             "type": "boolean",
             "nullable": true
            },
+           "price_changed": {
+            "type": "boolean"
+           },
            "wallet_coverage": {
             "type": "string",
             "nullable": true,
@@ -6305,6 +6706,12 @@
             "nullable": true
            },
            "moved_away": {
+            "type": "boolean"
+           },
+           "registration_checking": {
+            "type": "boolean"
+           },
+           "owner_change_open": {
             "type": "boolean"
            }
           }
@@ -6387,6 +6794,16 @@
             "enum": [
              "redirect",
              "none"
+            ]
+           },
+           "apex_status": {
+            "type": "string",
+            "enum": [
+             "none",
+             "active",
+             "waiting_dns",
+             "unknown",
+             "unavailable"
             ]
            },
            "status": {
@@ -6614,6 +7031,9 @@
              "can_cancel": {
               "type": "boolean"
              },
+             "can_withdraw": {
+              "type": "boolean"
+             },
              "sent_at": {
               "type": "string",
               "format": "date-time",
@@ -6717,6 +7137,9 @@
             "type": "boolean",
             "nullable": true
            },
+           "price_changed": {
+            "type": "boolean"
+           },
            "wallet_coverage": {
             "type": "string",
             "nullable": true,
@@ -6759,6 +7182,12 @@
             "nullable": true
            },
            "moved_away": {
+            "type": "boolean"
+           },
+           "registration_checking": {
+            "type": "boolean"
+           },
+           "owner_change_open": {
             "type": "boolean"
            }
           }
@@ -6841,6 +7270,16 @@
             "enum": [
              "redirect",
              "none"
+            ]
+           },
+           "apex_status": {
+            "type": "string",
+            "enum": [
+             "none",
+             "active",
+             "waiting_dns",
+             "unknown",
+             "unavailable"
             ]
            },
            "status": {
@@ -6926,6 +7365,16 @@
           "enum": [
            "redirect",
            "none"
+          ]
+         },
+         "apex_status": {
+          "type": "string",
+          "enum": [
+           "none",
+           "active",
+           "waiting_dns",
+           "unknown",
+           "unavailable"
           ]
          },
          "status": {
@@ -7230,6 +7679,9 @@
              "can_cancel": {
               "type": "boolean"
              },
+             "can_withdraw": {
+              "type": "boolean"
+             },
              "sent_at": {
               "type": "string",
               "format": "date-time",
@@ -7333,6 +7785,9 @@
             "type": "boolean",
             "nullable": true
            },
+           "price_changed": {
+            "type": "boolean"
+           },
            "wallet_coverage": {
             "type": "string",
             "nullable": true,
@@ -7375,6 +7830,12 @@
             "nullable": true
            },
            "moved_away": {
+            "type": "boolean"
+           },
+           "registration_checking": {
+            "type": "boolean"
+           },
+           "owner_change_open": {
             "type": "boolean"
            }
           }
@@ -7457,6 +7918,16 @@
             "enum": [
              "redirect",
              "none"
+            ]
+           },
+           "apex_status": {
+            "type": "string",
+            "enum": [
+             "none",
+             "active",
+             "waiting_dns",
+             "unknown",
+             "unavailable"
             ]
            },
            "status": {
@@ -7697,6 +8168,9 @@
              "can_cancel": {
               "type": "boolean"
              },
+             "can_withdraw": {
+              "type": "boolean"
+             },
              "sent_at": {
               "type": "string",
               "format": "date-time",
@@ -7800,6 +8274,9 @@
             "type": "boolean",
             "nullable": true
            },
+           "price_changed": {
+            "type": "boolean"
+           },
            "wallet_coverage": {
             "type": "string",
             "nullable": true,
@@ -7842,6 +8319,12 @@
             "nullable": true
            },
            "moved_away": {
+            "type": "boolean"
+           },
+           "registration_checking": {
+            "type": "boolean"
+           },
+           "owner_change_open": {
             "type": "boolean"
            }
           }
@@ -7924,6 +8407,16 @@
             "enum": [
              "redirect",
              "none"
+            ]
+           },
+           "apex_status": {
+            "type": "string",
+            "enum": [
+             "none",
+             "active",
+             "waiting_dns",
+             "unknown",
+             "unavailable"
             ]
            },
            "status": {

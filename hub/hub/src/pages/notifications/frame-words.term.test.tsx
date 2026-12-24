@@ -6,7 +6,7 @@
 // | 2 | A notice whose message holds an address | the address is drawn once, in the sentence; the control under it is named by its site and path |
 // | 3 | A list that shows only its newest | the line under the pager says how older ones show |
 // | 4 | An open notice, one pane | no Mark all read above the notice; with two panes it stays |
-// | 5 | The "Needs you" filter | "10 of 26 unread" and "Mark the whole Inbox read" (no count on the button) |
+// | 5 | The "Needs you" filter | "Mark the whole Inbox read (26)"; with "Unread" too, "10 of 26 unread" |
 // | 6 | The Inbox while its list loads | the Inbox tab shows the count the shell has |
 // | 7 | An open server notice at 80x24 | compact facts with no Server row, "Hoody · date" over each message, no "Message" label; the thread and Reply are in sight |
 // | 8 | The Notices table at 120x40 | no title is cut; a missing server name is one short word |
@@ -61,8 +61,8 @@ test('a message with an address: drawn once, and the control under it is named b
 }, 240_000);
 
 test('the newest only: the toolbar states the cap and offers older ones', async () => {
-  const frame = await draw({ fx: 'capped' }, '26 of 312 unread · newest shown');
-  expect(frame).toContain('26 of 312 unread · newest shown');
+  const frame = await draw({ fx: 'capped' }, '66 of 352 notices · newest shown');
+  expect(frame).toContain(`${strings.readAllInbox} (312)`);
   expect(frame).toContain(strings['order.oldest']);
 }, 240_000);
 
@@ -77,16 +77,16 @@ test('an open notice in one pane has no Mark all read above it; with two panes i
   expect(two).toContain(strings.readAll);
 }, 240_000);
 
-test('a filter: the count says of how many, and Mark all read names the whole Inbox', async () => {
+test('a filter: Mark all read names the whole Inbox and its number; without one it is the plain words', async () => {
   const frame = await draw({ path: '/notifications?look=1' }, 'Computer atlas stopped');
-  expect(frame).toContain('10 of 26 unread');
-  expect(frame).toContain(strings.readAllInbox);
-  expect(frame).not.toMatch(/Mark all \d/);
+  expect(frame).toContain(`${strings.readAllInbox} (26)`);
+  s!.close(); s = null;
+  const unread = await draw({ path: '/notifications?box=unread&look=1' }, 'Computer atlas stopped');
+  expect(unread).toContain('10 of 26 unread');
   s!.close(); s = null;
   const plain = await draw({}, 'Computer atlas stopped');
-  expect(plain).toContain('26 unread');
-  expect(plain).not.toContain(' of 26 unread');
-  expect(plain).toContain(strings.readAll);
+  expect(plain).toContain('66 notices');
+  expect(plain).toContain(`${strings.readAll} (26)`);
 }, 240_000);
 
 test('while the list loads the Inbox tab shows the count the shell has', async () => {

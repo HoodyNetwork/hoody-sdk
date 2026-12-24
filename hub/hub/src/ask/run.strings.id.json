@@ -1,0 +1,18 @@
+{
+  "run.on": "Alur kerja {{name}} sedang berjalan",
+  "run.step": "Alur kerja {{name}} · {{step}}",
+  "run.stepOf": "Alur kerja {{name}} · langkah {{n}} dari {{total}}: {{step}}",
+  "run.completed": "Alur kerja {{name}} selesai",
+  "run.completedIn": "Alur kerja {{name}} selesai dalam {{time}}",
+  "run.failed": "Alur kerja {{name}} gagal",
+  "run.failedAfter": "Alur kerja {{name}} gagal setelah {{time}}",
+  "run.cancelled": "Alur kerja {{name}} dihentikan",
+  "run.cancelledAfter": "Alur kerja {{name}} dihentikan setelah {{time}}",
+  "run.ended": "Alur kerja {{name}} tidak lagi berjalan",
+  "run.now": "Menjalankan {{name}}",
+  "run.nowOf": "Menjalankan {{name}}, langkah {{n}} dari {{total}}",
+  "run.open": "Buka eksekusi",
+  "run.output": "Keluaran",
+  "flow.saved": "Alur kerja {{name}} tersimpan",
+  "flow.open": "Buka alur kerja"
+}

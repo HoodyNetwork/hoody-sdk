@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing           ! Wallet $250.00  Low · 1 unpaid server   Add funds
  Open a reservation for delivery details and a receipt.
   Plans   Bare metal   Wallet & usage   Documents
@@ -8,7 +8,7 @@
  · No reservations yet
    When you reserve a server, its delivery status
    and receipt will appear here.
-   [Browse servers]
+   [Rent a server]
 
 
 

@@ -16,7 +16,7 @@ On atlas ▾             │    in 20 hours               ! POST hooks.example.o
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

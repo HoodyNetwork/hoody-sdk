@@ -32,7 +32,17 @@ describe('the Bot gate card (kit GateCard)', () => {
     expect(deny).toBeGreaterThan(once);
     expect(screen.getByRole('button', { name: K['agent.addReason'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: new RegExp(K['agent.allowSession']) })).toBeNull();
-    expect(screen.getByText(S['gate.why'])).toBeInTheDocument();
+    expect(screen.getByText(S['allow.gateWhy'])).toBeInTheDocument();
+  });
+
+  it('while the connection is away the choices wait and say why; nothing is sent from a press or a key', async () => {
+    const c = change();
+    render(<GateCard bot={bot(gate('confirm'))} change={c} unavailable={S['gate.offline']} />);
+    expect(screen.getByText(S['gate.offline'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${K['agent.deny']}`) }));
+    await userEvent.keyboard('y');
+    expect(c.run).not.toHaveBeenCalled();
   });
 
   it('Allow once sends one approval with no reason', async () => {
@@ -69,7 +79,7 @@ describe('the Bot gate card (kit GateCard)', () => {
   it('a question takes a typed answer and has no why line', async () => {
     const c = change();
     render(<GateCard bot={bot(gate('question', 'Which branch?'))} change={c} />);
-    expect(screen.queryByText(S['gate.why'])).toBeNull();
+    expect(screen.queryByText(S['allow.gateWhy'])).toBeNull();
     const send = screen.getByRole('button', { name: new RegExp(`^${K['agent.sendAnswer']}`) });
     expect(send).toBeDisabled();
     await userEvent.type(screen.getByRole('textbox', { name: K['agent.somethingElseField'] }), 'release');
@@ -87,7 +97,7 @@ describe('the Bot gate card (kit GateCard)', () => {
     expect(screen.getByText(K['agent.decisionUnknown'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) })).toBeNull();
     expect(screen.queryByRole('button', { name: new RegExp(`^${K['agent.deny']}`) })).toBeNull();
-    expect(screen.queryByText(S['gate.why'])).toBeNull();
+    expect(screen.queryByText(S['allow.gateWhy'])).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: K['agent.checkAgain'] }));
     expect(c.readBack).toHaveBeenCalledTimes(1);
     await userEvent.keyboard('y');
@@ -198,11 +208,18 @@ describe('characters a reader cannot see in the summary', () => {
 
 describe('where the page puts the keyboard (focusGate)', () => {
   const link = 'See [the plan](https://example.com/plan) first.';
-  it('an approval with a link in its summary: Allow once, never the link', () => {
-    const { container } = render(<GateCard bot={bot(gate('confirm', link))} change={change()} />);
+  it('an approval: the card itself, never the link or a button; typed words send nothing, y on a button does', async () => {
+    const c = change();
+    const { container } = render(<GateCard bot={bot(gate('confirm', link))} change={c} />);
     expect(screen.getByRole('link', { name: 'the plan' })).toBeInTheDocument();
     focusGate(container as HTMLElement);
-    expect(screen.getByRole('button', { name: new RegExp(`^${K['agent.allowOnce']}`) })).toHaveFocus();
+    expect(screen.getByRole('region', { name: K['agent.needsApproval'] })).toHaveFocus();
+    await userEvent.keyboard('yes, but not now{Enter}');
+    expect(c.run).not.toHaveBeenCalled();
+    screen.getByRole('button', { name: new RegExp(`^${K['agent.deny']}`) }).focus();
+    await userEvent.keyboard('y');
+    expect(c.run).toHaveBeenCalledTimes(1);
+    expect(c.run).toHaveBeenCalledWith({ approve: true });
   });
 
   it('a question with a link in its summary: the answer field, never the link', () => {
@@ -211,11 +228,12 @@ describe('where the page puts the keyboard (focusGate)', () => {
     expect(screen.getByRole('textbox', { name: K['agent.somethingElseField'] })).toHaveFocus();
   });
 
-  it('a decision that may have gone through: its Check again, never the link', () => {
+  it('a decision that may have gone through: the card itself, never the link', () => {
     const c = change({ outcome: 'pending' } as Partial<Change<{ replayed: boolean }, Vars>>);
     const { container } = render(<GateCard bot={bot(gate('confirm', link))} change={c} />);
     focusGate(container as HTMLElement);
-    expect(screen.getByRole('button', { name: K['agent.checkAgain'] })).toHaveFocus();
+    expect(screen.getByRole('button', { name: K['agent.checkAgain'] })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: K['agent.needsApproval'] })).toHaveFocus();
   });
 });
 

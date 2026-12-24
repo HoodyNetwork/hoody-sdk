@@ -16,7 +16,7 @@ On atlas ▾             │  Agent: 9 problems ! Problem                       
 ▌Logs                  │    Time     Result              From    What happened                                    Took
  Tunnels               │    ── Today ──                                                                               █
  Notes                 │  ▌ 08:59:49 ● OK                Visits  GET 200 Terminal: opened /session/resize       295 ms█
- AI                    │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session              258 ms░
+ AI    Waiting for you │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session              258 ms░
  VMs                   │    08:59:27 ● OK                Visits  DELETE 200 Agent: removed /health              221 ms░
                        │    08:59:16 ● OK                Visits  PUT 200 Browser: changed /tab/1                184 ms░
                        │    08:59:05 ● OK                Visits  POST 200 Screen: sent /input                   147 ms░

@@ -59,6 +59,7 @@
   "count_other": "{{count}} Einträge",
   "noMatch": "Keine passende Verbindung",
   "access.line": "Wer die Adresse hat, kann sie öffnen, sofern die Zugriffseinstellungen dieses Computers nichts anderes festlegen.",
+  "access.who": "Wer Zugriff hat",
   "access.settings": "Zugriffseinstellungen",
   "access.keys": "Schlüssel",
   "pull.line": "Programme auf diesem Computer erreichen den Dienst auf deinem Gerät unter dieser privaten Adresse.",

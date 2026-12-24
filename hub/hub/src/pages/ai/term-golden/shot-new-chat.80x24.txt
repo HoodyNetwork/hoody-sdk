@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  ▌Chats   Agents   Automations   Knowledge   Settings                          █
                                                                                █
                                                                                █
@@ -11,14 +11,14 @@
  ┌───────────────────────────────────────────────────────────────────────────┐ █
  │ Ask anything, or describe a task…                                         │ █
  └───────────────────────────────────────────────────────────────────────────┘ █
- [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]  [Send ↵] █
- Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files ·
- PgUp scroll
+ [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]     █
+ [Send ↵]
+ Enter send · Alt+Enter or Ctrl+J new line · / commands · PgUp scroll
 
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
  │                       │ │                       │ │                       │
  │   ✓                   │ │   ✦               →   │ │   →                   │
  │   Work on this        │ │   Just chat           │ │   Work in a folder    │
- │   computer            │ │   Start a chat with   │ │   Pick a project      │
- │   Start with the      │ │   the Just chat       │ │   folder: its         │
+ │   computer            │ │   Ask questions and   │ │   Pick a project      │
+ │   Give the agent a    │ │   get answers.        │ │   folder: its         │
  Typing · Esc leaves the field · Ctrl+K commands

@@ -3,7 +3,7 @@
 // known. A conversation's email this mailbox sent says who it went to in "In this conversation".
 // Fixture (fixtures.ts SENT_RECIPIENTS): m0012 one recipient, m0023 three of five, m0034 Bcc only, m0045 null.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { MB_MAIN } from './fixtures';
 import { parseMessage, parseRecipients, recipientParts } from './logic';
 import page from './page';
@@ -38,8 +38,12 @@ describe('recipients, read from the API', () => {
 });
 
 describe('the Sent list', () => {
+  /** The columns belong to Table view; a list row says who in its second line (ux1core.narrow.test.tsx). */
+  const tableView = async () => userEvent.click(await screen.findByRole('switch', { name: strings['list.table'] }, WAIT));
+
   it('its first column is To, with the first recipient, +N, Bcc: and an empty cell when not known', async () => {
     await renderPage(page, { path: '/mail?box=sent' });
+    await tableView();
     expect(await screen.findByRole('columnheader', { name: new RegExp(`^${strings['col.to']}`) }, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: new RegExp(`^${strings['col.from']}`) })).toBeNull();
     await waitFor(() => expect(rowWith('billing@acme.example.test')).toBeDefined(), WAIT);
@@ -78,8 +82,11 @@ describe('the Sent list', () => {
 
   it('the Inbox still shows who mail is from', async () => {
     await renderPage(page, { path: '/mail?group=0' });
-    expect(await screen.findByRole('columnheader', { name: new RegExp(`^${strings['col.from']}`) }, WAIT)).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: new RegExp(`^${strings['col.to']}$`) })).toBeNull();
+    await tableView();
+    const from = await screen.findByRole('columnheader', { name: new RegExp(`^${strings['col.from']}`) }, WAIT);
+    // The Inbox's To (which own address it reached) comes once the addresses are read, and stands after From.
+    const to = await screen.findByRole('columnheader', { name: new RegExp(`^${strings['col.to']}$`) }, WAIT);
+    expect(from.compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
@@ -88,7 +95,9 @@ describe('In this conversation', () => {
     // t0006: m0011 (received, newest: open) and m0012 (sent to billing@acme.example.test).
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0006` });
     await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-    const who = strings['reader.sentTo'].replace('{{who}}', 'billing@acme.example.test');
-    expect(await screen.findByRole('button', { name: new RegExp(who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }, WAIT)).toBeInTheDocument();
+    // A sent email in a conversation reads "me to …", never as a sender of its own.
+    const who = strings['reader.meTo'].replace('{{who}}', 'billing@acme.example.test');
+    const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
+    expect(await within(list).findByText(who, undefined, WAIT)).toBeInTheDocument();
   });
 });

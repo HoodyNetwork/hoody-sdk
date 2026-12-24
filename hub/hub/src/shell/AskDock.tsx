@@ -17,7 +17,7 @@ import { DOCK_MAX, DOCK_MIN, useAskDock } from "@kit/ask";
 import { cx, IconButton } from "@kit/controls/Button";
 import { EmptyState } from "@kit/states/States";
 import { useStrings } from "@kit/strings";
-import { useShellData } from "./context";
+import { shownStateOf, useShellData } from "./context";
 import { IS_MAC } from "./TopBar";
 import strings from "./strings.en.json";
 import s from "./AskDock.module.css";
@@ -165,7 +165,7 @@ export function AskDock({ width, max = DOCK_MAX, sheet = false, onNew, recent, c
                     ·
                   </span>
                   <span
-                    className={cx(s.live, computer.running && s.liveOn)}
+                    className={cx(s.live, shownStateOf(computer) === "running" && s.liveOn)}
                     aria-hidden="true"
                   />
                   <span className={s.computerName}>{computer.name}</span>

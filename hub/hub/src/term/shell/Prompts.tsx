@@ -14,12 +14,12 @@
 //   field, since the passcode still opens the lock; a passcode turned off in another Hub leaves only its message (the
 //   field could only fail); the wait and the tries-left warning read the stored record, never an `out` one.
 // The web's SignOutConfirm and LeaveConfirm (switch questions) draw as they are, on the kit's ConfirmDialog sibling.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { leaveCount, noteLossesConfirmed, switchLosses, useLeaveCount } from '@core';
 import { checkPasscode, forgetHere, lockView, MAX_TRIES, useLocked, useLockVersion, type CheckResult } from '@core/shell';
 import { useStrings } from '@kit/strings';
 import shellStrings from '../../shell/strings.en.json';
-import { Box, Mark, markSizeFor, Text, useTerminalSize } from '../prim';
+import { Box, Mark, markSizeFor, Text, useFocusControl, useTerminalSize } from '../prim';
 import { Layer } from '../prim/Overlay';
 import { useRenderer } from '../prim/engine';
 import { hubKey } from './hubKey';
@@ -66,6 +66,7 @@ export function QuitPrompt({ open, onStay, onLeave }: { open: boolean; onStay: (
       width={64}
       top="fifth"
       tone="danger"
+      overLock
       onClose={onStay}
       footer={tt('leave.keys')}
       onKey={(k) => {
@@ -101,6 +102,14 @@ const LOCK_ROWS = 23;
 /** The lock screen, full screen over the app while core is locked. Nothing behind it gets a key. */
 export function TermLock() {
   const locked = useLocked();
+  // The page under it: an approval's button does not keep the focus for the first Enter after the passcode, nor get it back while
+  // locked (Overlay.ts useNoGuardedUnderLock, the same for the layers).
+  const page = useFocusControl();
+  useLayoutEffect(() => {
+    if (!locked) return;
+    page.keysBack();
+    return () => page.keysBack();
+  }, [locked, page]);
   useLockVersion();
   const term = useTerminalSize();
   const t = useStrings(shellStrings);
@@ -221,6 +230,7 @@ export function TermLock() {
     <Layer
       open
       kind="modal"
+      level="lock"
       place={{ at: 'full' }}
       frameTitle={t('lock.screen.title')}
       padX={2}

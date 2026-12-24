@@ -1,4 +1,4 @@
-// What the shell's controls are in the semantics tree (KD-M15): the palette's and menus' rows were plain boxes (no
+// What the shell's controls are in the semantics tree: the palette's and menus' rows were plain boxes (no
 // role, no state), the sidebar's rows were buttons named with the current mark and the count ("▌Keys and tokens",
 // "Notifications 26"), and the narrow top bar's page-list trigger was named by its glyph ("≡"). Now: a searchbox and
 // a listbox of options (the active one selected, the current choice checked), sidebar rows named by the page with
@@ -7,10 +7,7 @@ import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { queryAllByRole, semanticsOf, type SemNode } from '../prim/semantics';
 import tsh from './strings.en.json';
-import shellStrings from '../../shell/strings.en.json';
 import { closeMenu, openMenu } from './menus-store';
-
-const tt = (k: keyof typeof shellStrings): string => shellStrings[k];
 
 setDefaultTimeout(120_000);
 
@@ -38,10 +35,10 @@ test('the computer menu: each option named by its computer, its running state as
   await s.settle();
   openMenu('computer');
   const f = await s.settle();
-  expect(f, f).toContain(tt('top.computerTipRunning'));
-  const options = queryAllByRole(tree(), 'option', {}).filter((o) => /(^|· )(Running|Not running)( ·|$)/.test(o.description ?? ''));
+  expect(f, f).toContain('Running');
+  const options = queryAllByRole(tree(), 'option', {}).filter((o) => /(^|· )(Running|Stopped|Paused|Starting|Failed)$/.test(o.description ?? ''));
   expect(options.length, JSON.stringify(queryAllByRole(tree(), 'option', {}))).toBeGreaterThan(0);
-  for (const o of options) expect(o.name).not.toMatch(/Running|Not running|●|○/);
+  for (const o of options) expect(o.name).not.toMatch(/Running|Stopped|●|○/);
 });
 
 test('the sidebar: rows named by the page, the current one marked current', async () => {

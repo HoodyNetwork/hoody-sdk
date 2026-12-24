@@ -9,7 +9,7 @@
 // The From field says that what a shared mailbox sends counts toward its owner's limits. And a new email's Attach files
 // waits until the mailbox it goes from is settled.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { reply, WORLD_NOW } from '@core';
 import { MB_MAIN, MB_SHARED, tierItems, world } from './fixtures';
 import page from './page';
@@ -181,15 +181,21 @@ describe('a free server\'s plan editor on a mailbox shared with them', () => {
 
 describe('a new email\'s Attach files', () => {
   it('waits until the account read names the mailbox the email goes from', async () => {
-    const slowAccount = reply(routes.account, {
-      status: 200, delayMs: 2500,
-      body: { statusCode: 200, message: 'OK', data: { state: 'active', subdomain: null, subdomain_catch_all: false, default_mailbox_id: MB_MAIN, sending_state: 'ok', holds: [], subdomain_changed_at: null, created_at: 1_700_000_000 } },
+    let open!: () => void;
+    const gate = new Promise<void>((r) => { open = r; });
+    const slowAccount = reply(routes.account, async () => {
+      await gate;
+      return {
+        status: 200,
+        body: { statusCode: 200, message: 'OK', data: { state: 'active', subdomain: null, subdomain_catch_all: false, default_mailbox_id: MB_MAIN, sending_state: 'ok', holds: [], subdomain_changed_at: null, created_at: 1_700_000_000 } },
+      };
     });
     await renderPage(page, { rules: [slowAccount, ...world()], path: '/mail?new=1' });
     const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
     const attach = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['attach.add']) })[0]!;
     await waitFor(() => expect(within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!.textContent).toContain('@'), WAIT);
     expect(isOn(attach())).toBe(false);
+    await act(async () => { open(); await gate; });
     await waitFor(() => expect(isOn(attach())).toBe(true), WAIT);
   });
 });

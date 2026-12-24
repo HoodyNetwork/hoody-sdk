@@ -8,15 +8,15 @@
  Board                 │     Usage               │   [Open Inbox]
  Demo                  │                         │
  Vault                 │   Inboxes               │
-                       │   Aada@hoody.email2     │
-On atlas ▾             │   Awork@ada.hoody.ema…  │
- Programs              │   Oorders@hoodymail.t…  │
+                       │   A ada@hoody.email  2  │
+On atlas ▾             │   A work@ada.hoody.… 1  │
+ Programs              │   O orders@hoodymail.…  │
  Schedules             │                         │
  Scripts               │                         │
  Logs                  │                         │
  Tunnels               │                         │
  Notes                 │                         │
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │
                        │                         │
                        │                         │

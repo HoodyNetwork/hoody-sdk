@@ -12,7 +12,7 @@ export function scanRenderedText(keys: string[], root?: Element): string[] {
   // segments whose first segment is a prefix some strings file uses (nav., col., action., …),
   // and whose last segment is not a domain or file ending (install.hoody.com, page.ts).
   const prefixes = new Set(keys.map((k) => k.split('.')[0]));
-  const NOT_KEY_END = /^(com|net|org|io|dev|app|network|icu|cloud|ai|sh|ts|tsx|js|mjs|json|md|css|html|png|svg|txt|log|yaml|yml|toml|env|db|sqlite)$/;
+  const NOT_KEY_END = /^(com|net|org|io|dev|app|network|cloud|ai|sh|ts|tsx|js|mjs|json|md|css|html|png|svg|txt|log|yaml|yml|toml|env|db|sqlite)$/;
   const keyShaped = (t: string) => {
     if (!/^[a-z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9_-]*)+$/.test(t)) return false;
     const parts = t.split('.');

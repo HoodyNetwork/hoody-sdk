@@ -1,10 +1,13 @@
 // Phone navigation shares the sidebar's counts. AI shows activity or a waiting dot.
-// More signals unread items on pages outside the four visible tabs.
+// More signals unread items on pages outside the visible tabs. The tabs, their marks and whether More is drawn come
+// from the nav (navDoc.ts; FULL's by default).
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
+import { useMemo } from 'react';
 import { useAskDock } from '@kit/ask';
 import { useAskActivityLabel, useAskWaiting } from '../ask';
 import { cx } from '@kit/controls/Button';
 import { Icon, type IconName } from '@kit/icons';
+import { hubLanguage } from '@kit/lang';
 import { usePathname } from '@kit/nav';
 import type { PageManifest } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
@@ -13,11 +16,13 @@ import { warmAsk } from './askWarm';
 import { countText, useShellData } from './context';
 import { CountMark } from './CountMark';
 import { unreadCounted, useSharedNavTotals } from './navCount';
+import { fullShellNav, labelText, type ShellNav } from './navDoc';
+import { useBarTabs } from './tabCut';
 import { preloadPage } from './preload';
 import strings from './strings.en.json';
 import s from './BottomNav.module.css';
 
-/** The page manifest supplies each visible tab's translated label and path. */
+/** FULL's tabs (navDoc.ts TODAY_TABS, pinned equal); the page manifest supplies each visible tab's translated label and path. */
 export const BOTTOM_TABS: readonly { id: string; icon: IconName }[] = [
   { id: 'home', icon: 'hoody-overview' },
   { id: 'ai', icon: 'hoody-ai' },
@@ -28,7 +33,7 @@ export const BOTTOM_TABS: readonly { id: string; icon: IconName }[] = [
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`) || (base === '/home' && (path === '/' || path === ''));
 
 /** `inert`: behind the open phone More drawer (its scrim covers the bar): out of Tab order and of the accessibility tree. */
-export function BottomNav({ pages, onMore, moreOpen, className, inert = false }: { pages: readonly PageManifest[]; onMore: () => void; moreOpen: boolean; className?: string; inert?: boolean }) {
+export function BottomNav({ pages, nav = fullShellNav(), onMore, moreOpen, className, inert = false }: { pages: readonly PageManifest[]; nav?: ShellNav; onMore: () => void; moreOpen: boolean; className?: string; inert?: boolean }) {
   const t = useStrings(strings);
   const path = usePathname();
   const ask = useAskDock();
@@ -40,20 +45,27 @@ export function BottomNav({ pages, onMore, moreOpen, className, inert = false }:
   const { botsWaiting, botsWaitingAtLeast } = useShellData();
   const waiting = botsWaiting ?? 0;
   const atLeast = !!botsWaitingAtLeast;
-  const tabs = BOTTOM_TABS.flatMap((tab) => {
-    const p = pages.find((x) => x.id === tab.id);
-    return p ? [{ ...tab, page: p, path: p.path, text: makeT(p.strings)(p.nav?.label ?? p.title) }] : [];
-  });
+  const lang = hubLanguage();
+  // The tabs that fit now (tabCut.ts); the ones cut are in the drawer.
+  const bar = useBarTabs(nav, pages);
+  const tabs = useMemo(
+    () => bar.map(({ page: p, label, icon }) => ({ id: p.id, icon, page: p, path: p.path, text: labelText(label, lang) ?? makeT(p.strings)(p.nav?.label ?? p.title) })),
+    [bar, lang],
+  );
   const onTab = tabs.some((tab) => under(path, tab.path));
+  // marks: "none" draws no count; Bots "none" no waiting count on its tab; counts "dot" the dot in place of the number.
+  const counts = nav.marks.counts;
+  const botsCount = nav.marks.bots !== 'none' && counts !== 'none';
   // The pages behind More that count unread items: any such count above 0 lights More's dot.
-  const behindMore = unreadCounted(pages).filter((p) => !BOTTOM_TABS.some((tab) => tab.id === p.id));
+  const behindMore = useMemo(() => unreadCounted(pages).filter((p) => !tabs.some((tab) => tab.id === p.id)), [pages, tabs]);
   const { totals, probes } = useSharedNavTotals(behindMore);
-  const moreCounts = behindMore.some((p) => (totals[p.id] ?? 0) > 0);
+  const moreCounts = counts !== 'none' && behindMore.some((p) => (totals[p.id] ?? 0) > 0);
   return (
-    <nav className={cx(s.bar, className)} aria-label={t('bottom.label')} hidden={ask.isOpen} inert={inert}>
+    <nav className={cx(s.bar, className)} data-hub-tabbar="" aria-label={t('bottom.label')} hidden={ask.isOpen} inert={inert}>
       {tabs.map((tab) => {
         const current = !ask.isOpen && !moreOpen && under(path, tab.path);
-        const needs = tab.id === 'bots' && waiting > 0;
+        const needs = botsCount && tab.id === 'bots' && waiting > 0;
+        const needsDot = needs && counts === 'dot';
         const count = countText(waiting, atLeast);
         // The running count takes priority over the waiting dot.
         const ai = tab.id === 'ai';
@@ -88,24 +100,27 @@ export function BottomNav({ pages, onMore, moreOpen, className, inert = false }:
           >
             <span className={s.icon}>
               <Icon name={tab.icon} />
-              {needs && <CountMark n={waiting} capped={atLeast} tone="accent" className={s.count} />}
+              {needs && !needsDot && <CountMark n={waiting} capped={atLeast} tone="accent" className={s.count} />}
+              {needsDot && <span className={s.dot} aria-hidden="true" />}
               {aiRunning > 0 && <CountMark n={aiRunning} tone="accent" className={s.count} />}
               {aiWaiting && <span className={s.dot} aria-hidden="true" />}
             </span>
             {/* reason: a space between the badge and the label, so the text tools read is "2 Bots", not "2Bots" */}
-            {(needs || aiRunning > 0) && ' '}
+            {((needs && !needsDot) || aiRunning > 0) && ' '}
             <span className={s.label}>{tab.text}</span>
           </AriaLink>
         );
       })}
       {probes}
-      <AriaButton className={cx(s.tab, (moreOpen || (!onTab && !ask.isOpen)) && s.current)} aria-expanded={moreOpen} aria-label={moreCounts ? t('bottom.moreUnread') : undefined} onPress={onMore}>
-        <span className={s.icon}>
-          <Icon name="menu" />
-          {moreCounts && <span className={cx(s.dot, s.dotCount)} aria-hidden="true" />}
-        </span>
-        <span className={s.label}>{t('bottom.more')}</span>
-      </AriaButton>
+      {nav.more !== 'none' && (
+        <AriaButton className={cx(s.tab, (moreOpen || (!onTab && !ask.isOpen)) && s.current)} aria-expanded={moreOpen} aria-label={moreCounts ? t('bottom.moreUnread') : undefined} onPress={onMore}>
+          <span className={s.icon}>
+            <Icon name="menu" />
+            {moreCounts && <span className={cx(s.dot, s.dotCount)} aria-hidden="true" />}
+          </span>
+          <span className={s.label}>{t('bottom.more')}</span>
+        </AriaButton>
+      )}
     </nav>
   );
 }

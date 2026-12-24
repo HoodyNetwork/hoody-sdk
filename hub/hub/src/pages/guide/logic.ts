@@ -1,7 +1,7 @@
 // Pure functions of the guide page (no React, no I/O): the door table, template filling, address
 // building and masking, section navigation, and the stored-state parser.
 import { cliCommand, currentPlatformHosts, platformText, type CodeLine, type PlatformHosts } from '@kit';
-import type { ComputerState } from '@core';
+import type { ComputerShownState } from '@core';
 import { KIT_PROGRAMS, type KitProgramKey } from '../computers/links';
 
 // ── Sections ───────────────────────────────────────────────────────────────────────
@@ -51,8 +51,10 @@ export interface GuideComputer {
   /** Server display name, e.g. "n12 Singapore". */
   serverName?: string;
   flag?: string;
-  /** Its status in core's four buckets (computerState): never only running or not. */
-  state: ComputerState;
+  /** Its state as every computer row shows it (core computerShownState): never only running or not. */
+  state: ComputerShownState;
+  /** Its own colour, as the API keeps it (the kit normalises it). */
+  color?: string;
   /** SSH host name of the computer, when it has one. */
   ssh?: string;
 }

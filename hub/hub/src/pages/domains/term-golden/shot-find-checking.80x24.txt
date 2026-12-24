@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Find a domain
  Check up to 10 names at once, separated by commas or spaces. Prices are
  per year, in US dollars.
@@ -9,16 +9,16 @@
                                                                               █
    │ ada-studio                                                       Check   █
                                                                               █
-   Enter a name without an ending to compare options.                         █
-                                                                              █
-                                                                              █
- Results                                                                      ▀
- Price and availability are checked again when you register.
+   Endings to check                                                           █
+   (•) Suggested  ( ) Cheapest first year                                     █
+   Changing this starts a new check. Names you type with an ending are        ▀
+   checked as typed.
+
+
+ Results
+ Checking 10 names together. This can take up to 15 seconds.
+
  Filters ▾                               10 names  [↻ Refresh]  View options ▾
    ada-studio.studio                                               ● Checking…
-
-   ada-studio.com                                                  ● Checking…
-
-   ada-studio.net                                                  ● Checking…
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

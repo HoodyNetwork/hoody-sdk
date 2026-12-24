@@ -1,0 +1,17 @@
+{
+  "table.buy": "Satın aldığınız",
+  "table.item": "{{plan}}, ayrı bir sunucu",
+  "table.pay": "Ödeyeceğiniz",
+  "table.month": "Her ay {{amount}}",
+  "table.each_one": "Bugünkü fiyatla {{count}} ayda bir {{amount}}",
+  "table.each_other": "Bugünkü fiyatla {{count}} ayda bir {{amount}}",
+  "table.eachYear": "Bugünkü fiyatla yılda bir {{amount}}",
+  "table.fromWallet": "{{price}}, cüzdanınızdan",
+  "table.wallet": "Cüzdan bakiyesi",
+  "table.now": "Şimdi {{now}}",
+  "table.nowAfter": "Şimdi {{now}}, sonra {{after}}",
+  "table.nowShort": "Şimdi {{now}}, eksik {{short}}",
+  "table.credit": "Davet kredisi",
+  "table.creditFirst": "{{amount}}, önce kullanılır",
+  "table.short": "Eksik tutar"
+}

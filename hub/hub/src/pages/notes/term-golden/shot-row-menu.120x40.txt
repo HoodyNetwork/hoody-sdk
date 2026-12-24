@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Notes                                                     [Use with your agent]   + New note
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
@@ -10,13 +10,13 @@
  Vault                 │  ▌   W Weekly plan                          Work                           12 minutes ago    ⋯
                        │      D Deploy checklist                     Wo┌──────────────────────────────────────────────┐
 On atlas ▾             │      R Reading list                         Pe│▌ →  Show details                             │
- Programs              │      M Meeting notes: storefront review     Wo│  ⇗  Open in a new tab                        │
+ Programs              │      M Meeting notes: storefront review     Wo│  ⇗  Open outside the Hub                     │
  Schedules             │      T Trip ideas                           Pe│──────────────────────────────────────────────│
  Scripts               │      B Backup schedule                      Pr│     Copy link                                │
  Logs                  │                                               │     Copy read-only link                      │
  Tunnels               │  ▾ borealis · 4  Open Notes ⇗                 │     Copy for an agent                        │
 ▌Notes                 │      S Staging release notes                Wo│     Put on Board                             │
- AI                    │      C Customer feedback                    Wo│  ↓  Download Markdown                        │
+ AI    Waiting for you │      C Customer feedback                    Wo│  ↓  Download Markdown                        │
  VMs                   │      L Launch timeline                      Pr│       The terminal can't save a file. Open   │
                        │      O Open questions                       Wo│       the note outside the Hub to download   │
                        │                                               │       it.                                    │

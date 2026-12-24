@@ -10,9 +10,17 @@ import strings from './strings.en.json';
 
 const WAIT = { timeout: 8000 };
 
+/** The pane's own header: the nearest one outside the conversation (each email has its own inside it). */
+async function readerHeader(): Promise<HTMLElement> {
+  const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
+  let head: Element | undefined;
+  for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
+  return head as HTMLElement;
+}
+
 async function openReport(): Promise<HTMLElement> {
-  const replyBtn = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-  await userEvent.click(within(replyBtn.closest('header')!).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+  await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+  await userEvent.click(within(await readerHeader()).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['report.title']) }, WAIT));
   return (await screen.findByText(strings['report.body'], undefined, WAIT)).closest('[role="alertdialog"], [role="dialog"]') as HTMLElement;
 }

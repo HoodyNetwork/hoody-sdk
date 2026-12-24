@@ -8,7 +8,7 @@
  Board                 │  ──────────────────────────━━━━━━━━━━━━━━━━───────────────────────────────────────────────────
  Demo                  │
  Vault                 │  @ Email
-                       │  A few are also emailed.
+                       │  Many are also emailed.
 On atlas ▾             │  Which notices are emailed
  Programs              │
  Schedules             │
@@ -16,7 +16,7 @@ On atlas ▾             │  Which notices are emailed
  Logs                  │  Alerts are optional, and they are turned on in the Hub on the web.
  Tunnels               │  ⇗ Alerts are a browser feature: they show only while the Hub is open in a browser tab, so
  Notes                 │  a terminal cannot show them. (on your Hub's web address)
- AI                    │  [c Copy link]
+ AI    Waiting for you │  [c Copy link]
  VMs                   │  /auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notifications/learn#browser
                        │
                        │
@@ -24,7 +24,7 @@ On atlas ▾             │  Which notices are emailed
                        │  The Hub works in your phone’s browser. The bell and the Inbox can show new notices while
                        │  the Hub is open and in front.
                        │  Browser alerts depend on your phone’s browser. A test alert, where offered above, shows
-                       │  what yours does.                                                                         █
+                       │  what yours does.                                                                         ▄
                        │  iPhone and iPad Android                                                                  █
 Account                │                                                                                           █
  Plans & Billing       │                                                                                           █

@@ -12,11 +12,7 @@ import { describe, expect, it } from 'vitest';
 const PAGES = __dirname;
 const OWN_NOTICE = /\bbackground(?:-color)?\s*:\s*var\(--hx-warn-t\)|\bborder(?:-inline-start|-block-start|-left)?\s*:[^;{}]*\bsolid\s+var\(--hx-warn-fill\)/g;
 
-const KNOWN: Record<string, number> = {
-  'billing/parts/parts.module.css': 2,
-  'home/parts/home.module.css': 1, // the Needs-you title beside its lines keeps its own bar
-  'keys/parts/keys.module.css': 1,
-};
+const KNOWN: Record<string, number> = {};
 
 function sheets(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

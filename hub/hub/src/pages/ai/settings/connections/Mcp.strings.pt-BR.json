@@ -138,6 +138,7 @@
   "problem.env_key": "Os nomes das variáveis de ambiente usam letras, números e sublinhados e não começam com número.",
   "problem.header_key": "Os nomes dos cabeçalhos usam letras, números e hífens.",
   "problem.header_reserved": "O próprio agente define Accept, Content-Type, Last-Event-ID e todos os cabeçalhos que começam com Mcp-. Remova esse cabeçalho.",
+  "problem.unadded": "O que você digitou em Nome do valor ou Valor ainda não foi adicionado. Preencha os dois campos e pressione Adicionar valor ou esvazie os dois.",
   "problem.duplicate_key": "Cada nome só pode ser usado uma vez.",
   "allRealms": "Escolha um realm no menu superior (no celular, toque no quadrado do realm) para ver os servidores MCP dele.",
   "noComputer": "Escolha um computador na barra superior para ver os servidores MCP dele.",

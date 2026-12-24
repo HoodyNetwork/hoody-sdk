@@ -10,7 +10,7 @@
   "empty.title": "아직 서버가 없어요",
   "empty.plans": "서버 요금제 보기",
   "truncated": "내 서버 중 일부만 표시해요. 전체 서버는 “지갑 및 사용량”에서 확인하세요.",
-  "wallet": "사용량 및 요금제",
+  "wallet": "지갑 및 사용량",
   "credit.title": "AI 크레딧",
   "credit.label": "AI 크레딧 충전",
   "credit.help": "AI 크레딧을 별도로 구매할 수 있도록 준비 중이에요. 그전까지는 서버별 제공량으로 AI를 이용할 수 있어요.",

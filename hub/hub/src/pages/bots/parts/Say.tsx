@@ -10,18 +10,22 @@
 // a read of the Bot made after the send answered that shows the message's turn over (no turn running, or another turn, and
 // nothing queued; a read missing those facts shows nothing); or a thread row that names the message as answered (message_ids).
 // While the Bot's own approval waits, a message declines it (the agent does so when a person writes): the composer says so before Send.
+// Offline (the browser says so), Send waits and says why; the words stay editable.
 import { Band, Composer, OutcomeBanner, RowNote, formatBytes, useStrings, useWipeOn, type ComposerNote } from '@kit';
 import { attach } from '@ask/io';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useSay, type BotView, type LogRow, type SayAnswer, type SayCheck, type SayDropped } from '../data';
 import { FILE_COUNT, allowedFile, attachmentBytes, fileRefusalOf, kindCap, messageFits, messageFitsBytes, type FilePolicy, type LeadFiles } from '../files.logic';
 import { prepareFile, type DraftFile, type FileRefusal } from '../files.read';
 import { TASK_MESSAGE_MAX } from '../logic';
+import { useSayDraft } from '../sayDrafts';
 import strings from '../strings.en.json';
 import { useTalkSlots } from '../voice/TalkHost';
 import { voiceWords } from '../voice/voiceWords';
 import { useChatBoxSlot } from './chatBox';
 import { HeldFiles } from './FileCards';
+import { useOpeningFocus } from './openingFocus';
+import { useOnline } from './useBotActivity';
 import s from './pane.module.css';
 
 interface Props {
@@ -38,6 +42,11 @@ interface Props {
   onReadView?: () => void;
   /** Talk's "Open voice settings" (TalkBar, voice not ready). */
   onOpenVoiceSettings?: () => void;
+  /** The last refresh of the Bot failed: a request it waits on now may not be shown, and any message ends it. Send waits, said so,
+   *  and Talk ends and waits; the draft and its files stay. */
+  stale?: boolean;
+  /** The key of the Bot whose opening is over (useOpeningFocus): any other Bot was just opened, and its box takes the keyboard. */
+  openingOver?: MutableRefObject<string>;
 }
 
 type Shown = { t: 'answer'; answer: SayAnswer | null } | { t: 'failed'; error: unknown; code?: string; status?: number; details?: unknown }
@@ -84,11 +93,12 @@ export function fileFailureWords(t: T, f: { code?: string; status?: number; deta
  *  ([stop], [gone]) never count, whenever they reach the page. */
 export const answeredIn = (rows: readonly LogRow[] | undefined, id: string): boolean => rows?.some((r) => r.messageIds?.includes(id) === true) ?? false;
 
-export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView, onOpenVoiceSettings }: Props) {
+export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView, onOpenVoiceSettings, stale = false, openingOver }: Props) {
   const t = useStrings(strings);
   const say = useSay(botKey);
-  const talk = useTalkSlots(bot, botKey, rows, onReadView ?? noop, onOpenVoiceSettings ?? noop);
-  const [text, setText] = useState('');
+  const online = useOnline();
+  const talk = useTalkSlots(bot, botKey, rows, onReadView ?? noop, onOpenVoiceSettings ?? noop, stale);
+  const { text, setText, unsure, arrived } = useSayDraft(botKey, bot.uid);
   const [files, setFiles] = useState<DraftFile[]>([]);
   const [refusals, setRefusals] = useState<{ name: string; reason: FileRefusal }[]>([]);
   const [reading, setReading] = useState(false);
@@ -140,6 +150,7 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // The tab's Jump to newest puts the keyboard in this box (ActivityTab), under the newest content.
   useChatBoxSlot(() => inputRef.current?.focus({ preventScroll: true }));
+  useOpeningFocus(inputRef, botKey, openingOver, !!bot.gate);
   const [shown, setShown] = useState<Shown>(null);
   const clean = text.trim();
   // Characters, as the kit's counter and the words count them; the body budget (bytes) is messageFits' own check.
@@ -154,12 +165,11 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
     : files.length > policy.max_files_per_message ? t('files.whyCount')
     : files.some((f) => !allowedFile(f.kind, policy) || f.manifest.size > kindCap(f.kind, policy)) ? t('files.whyPolicy')
     : !messageFitsBytes(clean, filesBytes) ? t('files.whyBody') : undefined;
-  const whyNot = locked ? t('say.whyHeld') : reading ? t('files.reading') : tooLong ? t('say.whyLong') : fileProblem
+  // Offline (the browser says so) before out of date, which it causes: the person can write, and Send says why it waits.
+  const whyNot = locked ? t('say.whyHeld') : !online ? t('say.whyOffline') : stale ? t('bot.stale') : reading ? t('files.reading') : tooLong ? t('say.whyLong') : fileProblem
     ?? (clean === '' && files.length === 0 ? t('say.whyEmpty') : undefined);
   // The draft stays editable while a message is sending or held (kit Composer), so a finished send clears the box only while it
-  // still holds the words that were sent: anything typed since is kept.
-  const sentRef = useRef('');
-  const clearSent = () => setText((cur) => (cur.trim() === sentRef.current ? '' : cur));
+  // still holds the words that were sent: anything typed since is kept (sayDrafts `arrived`, also when the Bot was closed meanwhile).
   // When the send answered (a done send or a found message refreshes the Bot's read first, so any read stamped later was asked
   // for after the Bot had the message).
   const sentAt = useRef<number | null>(null);
@@ -190,7 +200,6 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
     // The line of the message before stays while this one is on its way: this send's own outcome replaces it. Taking it away here
     // and drawing it again on the answer made the box jump down and up on every message sent while the Bot worked.
     setShown((cur) => (cur?.t === 'answer' ? cur : null));
-    sentRef.current = clean;
     sentAt.current = null;
     try {
       const r = await (files.length ? say.send(clean, wires, files.map((f) => f.manifest)) : say.send(clean));
@@ -202,8 +211,9 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
           setFiles([]);
           setRefusals([]);
         }
+        if (r.outcome === 'pending') unsure(clean);
         if (r.outcome === 'done') {
-          clearSent();
+          arrived(clean);
           answered(data);
         } else if (r.outcome === 'failed') setShown({ t: 'failed', error: r, code: r.code, status: r.status, details: r.details });
         else if (r.outcome !== 'pending') setShown({ t: 'notSent' });
@@ -215,7 +225,7 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
   const check = async () => {
     const r = await say.check();
     if (r.t === 'found') {
-      clearSent();
+      arrived();
       // Found later: the thread may already hold its answer, which names it.
       answered(r.answer);
     } else if (r.t === 'dropped' && !r.held) setShown({ t: 'dropped', dropped: r.dropped });
@@ -237,7 +247,12 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
     ...(fileProblem ? [{ key: 'file-policy', text: fileProblem, warn: true, describes: true }] : []),
     ...talk.notes,
   ];
-  const gateNote = bot.gate ? t(bot.gate.type === 'question' ? 'say.skipsQuestion' : 'say.declines') : null;
+  // A card that arrived while the person was writing held their first send back (kit gateSend): said in place of the standing note.
+  const gateId = bot.gate ? `${bot.gate.id}~${bot.gate.generation}` : null;
+  const [heldFor, setHeldFor] = useState<string | null>(null);
+  const held = gateId !== null && heldFor === gateId;
+  const gateNote = !bot.gate ? null
+    : bot.gate.type === 'question' ? t(held ? 'say.heldQuestion' : 'say.skipsQuestion') : t(held ? 'say.heldDeclines' : 'say.declines');
   const gateNoteId = useId();
   useEffect(() => {
     const el = inputRef.current;
@@ -281,7 +296,9 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
         label={t('say.label')}
         max={TASK_MESSAGE_MAX}
         canSend={whyNot === undefined}
-        onSend={() => void send()}
+        onSend={() => { setHeldFor(null); void send(); }}
+        gateId={gateId}
+        onGateHeld={setHeldFor}
         sendWhy={whyNot}
         sendQuiet={!!bot.gate}
         notes={notes}
@@ -303,7 +320,7 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView,
         inline
         flush
       />
-      {gateNote && <div id={gateNoteId}><RowNote>{gateNote}</RowNote></div>}
+      {gateNote && <div id={gateNoteId} role="status" /* it stands under the box, where the kit's own note has no place; says what Send does to the waiting request, or that Send was held back for it */><RowNote>{gateNote}</RowNote></div>}
     </div>
   );
 }

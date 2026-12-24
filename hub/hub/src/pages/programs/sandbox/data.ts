@@ -19,7 +19,7 @@ import { api, capture, defineMutation, defineQuery, heldChanges, useCore, type H
 import { useSyncExternalStore } from 'react';
 import { fingerprint, readHost, restricts, type HostSupport, type SandboxBlock } from './block';
 import { factsOf, type ProgramFacts } from './form';
-import { readStatus, type SandboxStatus } from './model';
+import { isRunningHint, readStatus, type SandboxStatus } from './model';
 import { sandboxRoutes as routes } from './routes';
 
 const IDX = 1;
@@ -265,13 +265,13 @@ function identityOf(h: HeldChange): SaveIdentity | null {
 export type CheckVerdict = 'applied' | 'savedNotApplied' | 'storedUnconfirmed' | 'unknown' | 'readFailed';
 
 /** What a fresh status proves about a send that carried `sentFp` over `beforeFp`. The stored block equal to the
- *  sent one proves it was saved; whether it is applied is what the status shows (no problem, firewall not
+ *  sent one proves it was saved; whether it is applied is what the status shows (no problem but a running hint, firewall not
  *  degraded, and a restricting block has a revision). A re-apply (sentFp === beforeFp) stored nothing new, and no
  *  status field reports the installed definition (`rev` is computed from validation, by the daemon's
  *  status read), so a status never proves it: 'storedUnconfirmed' keeps it held until the person dismisses it. */
 export function proofOf(status: SandboxStatus, sentFp: string, beforeFp: string): Exclude<CheckVerdict, 'readFailed'> {
   if (fingerprint(status.configured) !== sentFp) return 'unknown';
-  const applied = status.problems.length === 0 && status.firewall !== 'degraded' && (!restricts(status.configured) || status.rev !== null);
+  const applied = status.problems.every(isRunningHint) && status.firewall !== 'degraded' && (!restricts(status.configured) || status.rev !== null);
   if (sentFp === beforeFp) return 'storedUnconfirmed';
   return applied ? 'applied' : 'savedNotApplied';
 }

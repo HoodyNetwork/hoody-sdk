@@ -20,17 +20,34 @@ export interface ChatHeadProps {
   /** The link's computer handle and realm (the chat's own reference, not the top bar's). */
   computer: string;
   realm: string;
+  /** The chat's computer by name, once the host found it (any computer, not only the top bar's). */
+  name?: string;
+  /** The host found the chat's computer and it is the top bar's (useChatComputer `here`): the top bar's list may name it. Never
+   *  from the handle alone (a refused or not yet found computer borrows nothing from the top bar's). */
+  onTop?: boolean;
+  /** The chat's title and folder as the host read them on its own computer (null / '': not read). */
+  title?: string | null;
+  folder?: string;
 }
 
-export function ChatHead({ sid, computer, realm }: ChatHeadProps) {
+/** The computer name a handle carries (name.last4, core computerHandle): what the person named it, without the id letters. A
+ *  text that is not a handle is shown as it is. */
+function nameOfHandle(handle: string): string {
+  const dot = handle.lastIndexOf('.');
+  return dot >= 1 && handle.length - dot - 1 === 4 ? handle.slice(0, dot) : handle;
+}
+
+export function ChatHead({ sid, computer, realm, name: found, onTop = false, title, folder }: ChatHeadProps) {
   const t = useStrings(strings);
   const c = useAiChats();
   const realmName = useRealmName();
   const narrow = useContainerNarrow(PANE_MIN_PAGE);
-  // Only the list of the same computer can name the chat; another computer's chat shows its reference alone.
-  const here = !!c && c.handle !== '' && c.handle === computer;
-  const row = here ? c.chats.rows?.find((r) => r.key === keyOf(realm, sid)) : undefined;
-  const name = here ? c.computerName : computer;
+  // The top bar's list names a chat of its own computer once the host found it there; another computer's chat is named by
+  // what the host read on it, else by the name its reference carries (the handle without its id letters).
+  const row = onTop && c ? c.chats.rows?.find((r) => r.key === keyOf(realm, sid)) : undefined;
+  const name = found || nameOfHandle(computer);
+  const shown = row?.title || title || t('row.untitled');
+  const cwd = row?.cwd || folder || '';
   return (
     <header className={s.chatHead}>
       {narrow && (
@@ -38,10 +55,10 @@ export function ChatHead({ sid, computer, realm }: ChatHeadProps) {
           {t('main.back')}
         </Link>
       )}
-      <h2>{row?.title || t('row.untitled')}</h2>
+      <h2>{shown}</h2>
       <span className={s.chatMeta}>
         {whereLine(t, name, realmName(realm))}
-        {row?.cwd ? ` · ${row.cwd}` : ''}
+        {cwd ? ` · ${cwd}` : ''}
       </span>
     </header>
   );

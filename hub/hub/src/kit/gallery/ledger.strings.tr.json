@@ -31,5 +31,6 @@
   "cards.recipeBody": "Betik, sayfayı her saat kontrol eder ve değiştiğinde size bildirir.",
   "cards.open": "Aç",
   "cards.docs": "Dokümanlar",
-  "cards.try": "Dene"
+  "cards.try": "Dene",
+  "rows.label": "Gidilecek yerler"
 }

@@ -297,7 +297,7 @@ describe('small flow fixes', () => {
 
   it('catch-all on a working domain with several mailboxes starts on the default mailbox', async () => {
     await renderPage(page, { path: `/mail/domains/${ID}`, rules: [domainRule({ state: 'active', mx: 'ok', dkim: 'ok' })] });
-    const sw = await screen.findByRole('switch', { name: new RegExp(strings['domain.catchAll']) }, WAIT);
+    const sw = await screen.findByRole('switch', { name: (n) => n.includes(strings['domain.catchAll']) }, WAIT);
     await waitFor(() => expect(isOff(sw)).toBe(false), WAIT);
     expect(screen.queryByText(strings['domain.catchAllPick'])).toBeNull();
     cleanup();

@@ -1,9 +1,11 @@
 // Terminal SettingGroup / GroupRow / SettingSwitch: setting rows as label + help | value | action cluster.
-// - Wide rows (the row has room for a SETTING_LABEL_CELLS label column plus a usable value) put the three side by side;
+// - Wide rows (the row has room for a SETTING_LABEL_CELLS label column plus a usable value) put the three side by side,
+//   the label column wider where there is room (labelCells); a row without a value gives its label the whole line;
 //   a narrow row stacks as the web's narrow row: label and help, then the value with the actions at the end of its
 //   line (under it when even that has no room); a switch row has its switch at the end of the label's line and its
 //   actions under the help. Judged per row
-//   from its laid-out width (useBoxSize). A field group's row also stacks when its value does not fit beside the
+//   from its laid-out width (useBoxSize). A switch or an action at the row's end keeps one clear cell after it where no
+//   card frame stands around the row: the page's scroll bar is drawn right at that end. A field group's row also stacks when its value does not fit beside the
 //   label at the value's own width (a field with a worded suffix in a drawer); a value that fits stays beside it.
 // - The group is a card (kit CardFrame): its title in the top border; a titled rule on a narrow pane or inside
 //   another card or a layer (the web's --sg-* custom properties have no terminal meaning). A danger group gets its
@@ -17,7 +19,7 @@ import type * as Web from './SettingGroup';
 import { Box, Text, useBoxSize, useFocusControl, useFocusWithin, useKeys, type Colour } from '../../term/prim';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { Button } from '../controls/Button';
-import { CardFrame } from '@term/kit';
+import { CardFrame, FRAME_MIN_COLS, useInCard, usePaneSize } from '@term/kit';
 import { isUnknown } from '../outcome';
 import { InfoLine, plainText } from '../overlays/InfoTip';
 import { FormStateProvider, useFormState } from './lock';
@@ -30,11 +32,26 @@ import strings from './forms.strings.en.json';
 export type { SettingGroupVariant, SettingGroupProps, SettingReveal, SettingReset, SettingIds, GroupRowProps, SettingSwitchProps } from './SettingGroup';
 export { SETTING_LABEL_FLOOR, actionsGoUnder, dataAttrs, fieldLineShort, fieldTrackShort, labelTrackShort } from './SettingGroup.pure';
 
-/** The label column in cells (the web's 220 px track). */
+/** The label column in cells (the web's 220 px track): the least it is beside a value. */
 const SETTING_LABEL_CELLS = 30;
-/** A row narrower than this stacks (label column + gap + a usable 24-cell value). */
+/** Where a row has more room than its value needs, the label column takes the larger share of it, up to a comfortable
+ *  line of help: 30 cells broke one sentence of help into five or six lines beside an empty value column. The same
+ *  width for every row of a group, so the values keep one column. A field group starts later and stops earlier, its
+ *  fields want the room: up to its widest label column a value and its actions keep 52 cells. A row that needs more than
+ *  that leaves (`taken`: the gap, the field's own width and the actions) gives it back, down to the least. */
+const LABEL_WIDENS_ABOVE = 70;
+const LABEL_CELLS_MAX = 46;
+const FIELD_LABEL_WIDENS_ABOVE = 84;
+const FIELD_LABEL_CELLS_MAX = 42;
+const labelCells = (width: number | null, fieldGroup: boolean, taken: number): number => {
+  if (width === null) return SETTING_LABEL_CELLS;
+  if (!fieldGroup) return Math.min(LABEL_CELLS_MAX, SETTING_LABEL_CELLS + Math.floor(Math.max(0, width - LABEL_WIDENS_ABOVE) * 0.6));
+  return Math.max(SETTING_LABEL_CELLS, Math.min(FIELD_LABEL_CELLS_MAX, SETTING_LABEL_CELLS + Math.max(0, width - FIELD_LABEL_WIDENS_ABOVE), width - taken));
+};
+/** A row narrower than this stacks (label column + gap + a usable value). */
 const ROW_GAP = 2;
-const STACK_BELOW = SETTING_LABEL_CELLS + ROW_GAP + 24;
+const VALUE_USABLE = 24;
+const STACK_BELOW = SETTING_LABEL_CELLS + ROW_GAP + VALUE_USABLE;
 /** The least a value keeps between the label column and the row's actions. A long action squeezes the value (the
  *  rows of a group keep one value column), but never below this: then the row stacks (60 columns: "The / chat's /
  *  model" one word a line in 8 cells beside [Change model]). */
@@ -98,7 +115,13 @@ export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, childre
   const [size, onSize] = useBoxSize();
   // The cluster's own width (it never shrinks; stacked, it sits in a row of its own so it is not stretched).
   const [clusterSize, onCluster] = useBoxSize();
-  const beside = hasAction && clusterSize !== null ? clusterSize.width + ROW_GAP : 0;
+  // One clear cell after a switch or an action at the row's end, so it never touches the scroll bar ("[□ off]█"). A
+  // framed card has that cell inside its frame; an open one keeps none (CardFrame: its words wrap at the page's width),
+  // so only the end control gives one up. The same whether the bar shows or not, so the row never changes with the bar.
+  const inCard = useInCard();
+  const { cols: paneCols } = usePaneSize();
+  const endAir = inCard && paneCols >= FRAME_MIN_COLS ? 0 : 1;
+  const beside = hasAction && clusterSize !== null ? clusterSize.width + ROW_GAP + endAir : 0;
   // A field group's value is laid beside the label at its own width (it never shrinks there, it may grow): when that
   // is wider than the room the label column leaves, the row stacks rather than squeeze the field ("[Sugges" at the
   // card's edge, New Bot and Get a computer at 80 columns). A value that fits stays beside its label (billing's "Plans
@@ -118,8 +141,13 @@ export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, childre
   const valueLine = stacked && hasValue && showActions && !control && size !== null && size.width >= VALUE_BESIDE_MIN + beside;
   const lockState = locked === parent.locked ? parent : { ...parent, locked };
 
+  // A row without a value (a switch, a row of actions) has no value column to keep: its label and help take the whole
+  // line up to the switch or the actions at the row's end.
+  const labelFills = !stacked && !hasValue;
+  // Words wrap and never say that they need more (`own` is a field's): a value keeps the usable width at least.
+  const taken = ROW_GAP + Math.max(own ?? 0, hasValue ? VALUE_USABLE : 0) + beside;
   const name = (
-    <Box dir="column" shrink={0} {...(stacked ? {} : { width: SETTING_LABEL_CELLS })}>
+    <Box dir="column" {...(labelFills ? { grow: 1, shrink: 1, minWidth: 0 } : { shrink: 0, ...(stacked ? {} : { width: labelCells(size?.width ?? null, fieldGroup, taken) }) })}>
       <InfoLine tip={info} subject={plainText(label)}>
         <Words id={nameId} bold colour={tone === 'danger' ? 'danger' : 'ink'}>{label}</Words>
       </InfoLine>
@@ -199,7 +227,9 @@ export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, childre
   // The line holding the value and the cluster: beside the label it takes the room after the label column; stacked
   // it is the value's line (a row, the actions at its end by the value's first line in a field group, centred
   // elsewhere, as the web's rows) or a column (the actions under the value).
-  const lineProps = !stacked
+  const lineProps = labelFills
+    ? { dir: 'row' as const, shrink: 0 }
+    : !stacked
     ? { dir: 'row' as const, grow: 1, shrink: 1, minWidth: 0, gap: ROW_GAP }
     : valueLine
       ? { dir: 'row' as const, shrink: 0, gap: ROW_GAP, justify: 'between' as const, align: fieldGroup ? 'start' as const : 'center' as const }
@@ -208,7 +238,7 @@ export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, childre
     <Box {...lineProps}>
       <FormStateProvider value={lockState}>
         {hasValue ? cell : null}
-        {cluster ? <Box dir="row" shrink={0}>{cluster}</Box> : null}
+        {cluster ? <Box dir="row" shrink={0} pad={{ right: endAir }}>{cluster}</Box> : null}
       </FormStateProvider>
     </Box>
   );
@@ -217,7 +247,7 @@ export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, childre
       {stacked ? (
         <Box dir="column" shrink={0} gap={0}>
           {switchRow && control ? (
-            <Box dir="row" shrink={0} gap={ROW_GAP} justify="between" align="start">
+            <Box dir="row" shrink={0} gap={ROW_GAP} justify="between" align="start" pad={{ right: endAir }}>
               <Box dir="column" grow={1} shrink={1} minWidth={0}>{name}</Box>
               <FormStateProvider value={lockState}>{ctl()}</FormStateProvider>
             </Box>

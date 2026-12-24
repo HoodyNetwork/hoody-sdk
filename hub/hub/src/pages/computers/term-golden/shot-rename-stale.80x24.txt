@@ -1,0 +1,24 @@
+ Denver Studio                                                        [× Close]
+ Denver · Shared hardware
+ ──────────────────────────────────────────────────────────────────────────────
+ This server                                                                  █
+ Room for ┌──────────────────────────────────────────────────────────┐        █
+          │ Rename server                                      Esc × │        █
+ ── Comput│ ──────────────────────────────────────────────────────── │────────█
+ █████████│ Use up to 48 characters. Changing the name leaves      █ │░ 1 of 8█
+ █ design │ addresses and connections unchanged.                   █ │        █
+          │                                                        █ │        █
+ ── About │ ✗ This didn't go through                               █ │────────█
+ [Rename] │ The name changed elsewhere. Review the current name and█ │        █
+ Technical│ save again if you still want this change.              █ │c [copy]█
+ Server ID│                                                        █ │        ▀
+ Plan     │ Details                                                █ │
+ Place    │                                                        █ │
+ Kind     │ Current name  Denver Studio                            █ │
+ Allowed t│                                                        █ │
+          │ Display name                                             │
+ ── Plan l│ │ Denver Lab                                             │────────
+ What the │ ↓ PgDn                                                   │
+ vCPU    6│                                    [Cancel]   Save name  │
+ Memory  1└──────────────────────────────────────────────────────────┘
+ Disk    80 GB

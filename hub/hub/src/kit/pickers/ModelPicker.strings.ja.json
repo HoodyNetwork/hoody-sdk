@@ -10,6 +10,7 @@
   "mp.state.unknown": "判定できません",
   "mp.setup": "使うには{{provider}}を設定",
   "mp.setupNone": "使うにはAIページで{{provider}}を接続",
+  "mp.setupNoneOn": "使うには上部のバーで{{computer}}を選び、AIページで{{provider}}を接続",
   "mp.current": "現在",
   "mp.default": "このコンピューターの既定値",
   "mp.recommended": "推奨",

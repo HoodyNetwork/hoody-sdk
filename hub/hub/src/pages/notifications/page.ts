@@ -24,7 +24,7 @@ export default definePage({
       id: 'archive',
       label: 'cmd.archive',
       to: '/notifications?box=archive',
-      keywords: ['read', 'old'],
+      keywords: ['read', 'old', 'archive'],
     },
     {
       id: 'learn',

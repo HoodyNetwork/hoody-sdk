@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Computers                            ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                            ◆ All realms ▾  ● atlas ▾  [A]
  Home                  │   Computers   Servers   Projects
 ▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG Swift Otter · Singapore · Home base
+ Domains               │  SG Swift Otter · Singapore · Home base · Created 2 months ago
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-                       │          Connect ›
-On atlas ▾             │
- Programs              │
- Schedules             │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
- Scripts               │   Programs                    1 of 3 running ›  [Access of atlas: Has access rules]
- Logs                  │  ◷ Backups                      See the list ›  Who can open its programs
- Tunnels               │   Addresses                    1 of your own ›  Access rules apply
- Notes                 │   Files                        Open in Files ›  Permissions
- AI                    │   Schedules              Commands on a timer ›   SSH key
- VMs                   │   Logs                        What it logged ›   SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026 █
-                       │   Bots                     Bots working here ›  Replace on Connect                           █
-                       │   Board                    Pin it to a board ›                                               █
-                       │   SSH keys                 All your SSH keys ›                                               █
-                       │                                                 ── Where it runs ────────────────────────────█
-                       │                                                 Server                  SG Swift Otter ⧉ copy█
-                       │  ── Features ─────────────────────────────────  ─────────────────────────────────────────────█
-Account                │  What this computer has, on or off. Some can    Kind                               Bare metal█
- Plans & Billing       │  be changed here.                               ─────────────────────────────────────────────█
- Referrals             │  ── Software ─────────────────────────────────  Location                         SG Singapore█
- Keys and tokens       │                                                 ─────────────────────────────────────────────▀
- API                   │  Hoody Kit                                      Datacenter                            SIN-DC1
- Notifications      26 │  Terminal, files, desktop, browser, editor and  ─────────────────────────────────────────────
- Account               │  the Hoody agent. Chosen when the computer was  Paid un┌─ What no realm means ────────────────┐
-                       │  made; it can't be changed after.               ───────│ atlas is in no realm, so it is       │
- + Rent servers        │  ● On                                           Project│ listed only when All realms is       │
- Guide                 │                                                 ───────│ chosen. A key limited to a realm     │
- Support             2 │  Developer kit                                  Colour │ can't see or manage it.              │
-                       │  Node.js, Bun, Rust, Go, TypeScript and         ───────└──────────────────────────────────────┘
-hub.example.test       │  linters. Chosen when the computer was made;    Realms  [What no realm means] Not in a realm
+                       │    CPU          4 dedicated cores
+On atlas ▾             │    Memory       8 GB
+ Programs              │    Disk         200 GB                                                                       ▄
+ Schedules             │    SSH command  ssh atlas.ssh.cloud.example [copy]                                           █
+ Scripts               │    SSH key      Set [Manage key]                                                             █
+ Logs                  │                                                                                              █
+ Tunnels               │    Turn on Show usage to read CPU, memory and disk.                                          █
+ Notes                 │    Your computers on this server share its cores, memory and disk.                           █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │                                                                                              █
+                       │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────█
+                       │   Programs                                      [Access of atlas: Has access rules]          █
+                       │   1 of 3 running ›                              Who can open its programs                    █
+                       │   Addresses                                     Access rules apply                           █
+                       │   1 of your own ›                               Permissions                                  █
+                       │  atlas in the Hub                                SSH key                                     ▀
+Account                │   Files   Schedules   Logs   Bots   Board        SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026
+ Plans & Billing       │   SSH keys                                      Replace on Connect
+ Referrals             │
+ Keys and tokens       │
+ API                   │  ── Features ─────────────────────────────────  ── Where it runs ────────────────────────────
+ Notifications      26 │  What this computer has, on or off. Hoody Kit   Server      SG Swift Otter [copy]
+ Account               │  and Developer kit can only be chosen when it   Kind   ┌─ What no realm means ────────────────┐
+                       │  is made.                                       Locatio│ atlas is in no realm, so it is       │
+ + Rent servers        │  ── Software ─────────────────────────────────  Datacen│ listed only when All realms is       │
+ Guide                 │                                                 Paid un│ chosen. A key limited to a realm     │
+ Support             2 │  Hoody Kit                                      Project│ can't see or manage it.              │
+                       │  Terminal, files, desktop, browser, editor and  Colour └──────────────────────────────────────┘
+hub.example.test       │  the Hoody agent.                               Realms                  [What no realm means]
  Page shortcuts paused

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Programs                                                                [Use with your agent]
+ Computers             │  Open ports and aliases on atlas
+ Files                 │   Running programs   Apps   Ports & aliases
+ Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
+ Board                 │  Every port a program listens on. Web ports get an address you can open                      █
+ Demo                  │  or share.                                                                                   █
+ Vault                 │    Port             Program         Kind         Address                   Aliases           █
+                       │  ▌ 3000             node             Web         Open port 3000            shop-front       ⋯█
+On atlas ▾             │    4100             hoody-notes      Web         Open port 4100            —                ⋯█
+▌Programs              │                      Hoody Kit                                                               █
+ Schedules             │    5432             postgres         Other       No web address            —                 █
+ Scripts               │    8001             node             Web         Open port 8001            api-two          ⋯█
+ Logs                  │    8501             streamlit        Web         Open port 8501            —                ⋯█
+ Tunnels               │    9229             node             Local only  Only inside atlas         —                 █
+ Notes                 │  2 ports Hoody uses itself are not shown.                                                    █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ── Free addresses ─────────────────────────────────────────────────── [Get a free address] ─█
+                       │  Short names that each open one app or script, free with your plan. HTTPS                    █
+                       │  is included.                                                                                █
+                       │    Address                             Opens                         State                   █
+                       │    corner-bakery.link.example          node, port 3000               ● Live                 ⋯▀
+                       │    still-river-falcon-42.link.example  node, port 8001               ● Getting ready        ⋯
+                       │                                        This page shows it as soon
+Account                │                                        as it's ready.
+ Plans & Billing       │    team-dashboard.link.example         App on port 8443              ● Moving               ⋯
+ Referrals             │                                        Moving to atlas. It opens on
+ Keys and tokens       │                                        cedar until atlas is ready.
+ API                   │    summer-menu.link.example            node, port 3000               ● Off                  ⋯
+ Notifications      26 │                                        You turned it off.
+ Account               │    login-helper.link.example           node, port 3000               ✗ Stopped by Hoody     ⋯
+                       │                                        Hoody stopped this address:
+ + Rent servers        │                                        It looked like a sign-in
+ Guide                 │                                        page of another company.
+ Support             2 │  Used in your plan: 7 of 25. Changes left: 21.
+                       │
+hub.example.test       │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

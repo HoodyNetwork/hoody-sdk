@@ -16,7 +16,7 @@ On atlas ▾             │  Agent: 45 problems ! Problem                      
 ▌Logs                  │    Time     Result              From    What happened                                    Took
  Tunnels               │    ── Today ──                                                                               █
  Notes                 │  ▌ 08:59:58 ● OK                Visits  POST 200 Screen: sent /input                   195 ms█
- AI                    │    08:59:56 ● OK                Visits  GET 200 Files: opened /download/backup.tar.gz  158 ms░
+ AI    Waiting for you │    08:59:56 ● OK                Visits  GET 200 Files: opened /download/backup.tar.gz  158 ms░
  VMs                   │    08:59:54 ● OK                Visits  GET 200 Terminal: opened /session/resize       121 ms░
                        │    08:59:52 ● Too many requests Visits  GET 429 Terminal: tried to open /session        84 ms░
                        │    08:59:50 ● Not found         Visits  DELETE 404 Agent: tried to remove /health       47 ms░

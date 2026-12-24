@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Waiting for you                                                        [■ Stop] [⋯]█
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
+▌Bots                  │                                                                                              █
+ Email               3 │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐  █
+ Domains               │    │  Allow this action?  Use a tool                                                      │  █
+ Board                 │    │                                                                                      │  █
+ Demo                  │    │ Run a command that changes files in the shop repository: npm install && npm run      │  █
+ Vault                 │    │ build                                                                                │  █
+                       │    │ Applies to this call only.                                                           │  █
+On atlas ▾             │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
+ Programs              │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Schedules             │                                                                                              █
+ Scripts               │   Messages   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys                 █
+ Logs                  │  ─────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────█
+ Tunnels               │                                                                                              █
+ Notes                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │      Bot address ● Link on                                                 [Copy address]    ▀
+                       │      https://chief-shop-bot.hoody.bot
+                       │
+                       │
+                       │      1 Turn the link on        2 Create a key for each           3 Share the address for
+                       │        ✓ Done                    person or program                 their tool
+                       │                                  ✓ 2 active keys                   Choose an address
+Account                │
+ Plans & Billing       │
+ Referrals             │      Keys      ██░░░░░░░░ 3 of 20
+ Keys and tokens       │      Visitors  On: anyone with a key can use this Bot
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─
+ + Rent servers        │    Each key can be paused or revoked separately.
+ Guide                 │    ! 2 keys have full access, and nobody has chosen that yet. The work    Limit all  Choose
+ Support             2 │      they start can run commands and change files on your computer, often
+                       │      without asking you.
+hub.example.test       │      website widget   Active Full access  Any IP  Never expires                           ⋯
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -38,7 +38,6 @@
   "empty.title": "{{computer}}にループがありません",
   "empty.body": "チャットからループを開始すると、設定した間隔でプロンプトを繰り返します。",
   "error.title": "ループを読み取れませんでした",
-  "error.body": "{{computer}}上のエージェントが応答しませんでした。再試行してください。",
   "d.prompt": "プロンプト",
   "d.started": "開始日時",
   "d.lastRun": "前回の実行",

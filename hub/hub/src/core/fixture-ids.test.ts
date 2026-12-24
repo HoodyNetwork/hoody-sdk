@@ -10,7 +10,7 @@ import '../app/fixtures';
 // index.ts is the fixture-adding barrel; the live barrel is index.live.ts (checked here) and index.ts is checked below.
 const LIVE = import.meta.glob<string>(['./index.live.ts', './shell.ts', './transport.ts', './fixture-seam.ts', '../app/pages.ts'], { eager: true, query: '?raw', import: 'default' });
 const INDEX = import.meta.glob<string>(['./index.ts'], { eager: true, query: '?raw', import: 'default' });
-const FIXTURE_IMPORT = /from '(\.\/(world|fixtures|fixture-boot|index\.fixtures|run-open\/fixtureKits|listing-facts\.samples)|@kit\/gallery\/[^']*|\.\.\/pages\/demo\/[^']*|\.\/fixtures|@app\/fixtures)'/;
+const FIXTURE_IMPORT = /from '(\.\/(world|fixtures|fixtures\.approver|fixture-boot|index\.fixtures|run-open\/fixtureKits|listing-facts\.samples)|@kit\/gallery\/[^']*|\.\.\/pages\/demo\/[^']*|\.\/fixtures|@app\/fixtures)'/;
 
 describe('live modules import no fixture module', () => {
   it.each(Object.keys(LIVE))('%s', (f) => {

@@ -4,37 +4,37 @@
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │
- Board                 │  ! Your free server is on hold after your email change
- Demo                  │    You changed your email address recently. You can check again 7 days
- Vault                 │    after your email change.
-                       │
-On this computer       │    [Go to Home]  [↻ Check again]
- Programs              │
- Schedules             │  Choose a shared plan to get started, or rent a whole server with bare metal.
- Scripts               │  [View shared plans] [Bare metal] [Add funds]
- Logs                  │  Adding funds tops up your wallet. Choose a server separately.
- Tunnels               │
- Notes                 │
- AI                    │  Questions
- VMs                   │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-                       │  ▸ What does First project mean?
-                       │  ▸ How do People and Access rules work together?
-                       │  ▸ What can I do in a project shared with me?
-                       │  ▸ Why is a project marked “Not in this realm”?
+ Domains               │  ── Your free server is on hold after your email change ─────────────────────────────────────█
+ Board                 │  You changed your email address recently. You can check again 7 days after your email change.█
+ Demo                  │                                                                                              █
+ Vault                 │  [Go to Home] [↻ Check again]                                                                █
+                       │                                                                                              █
+On this computer       │  Prefer a paid server?                                                                       █
+ Programs              │                                                                                              █
+ Schedules             │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+ Scripts               │                                                                                              █
+ Logs                  │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐█
+ Tunnels               │  ┃ Shared plan                        · Plus ┃  │ Bare metal             · Instant delivery │█
+ Notes                 │  ┃ Your own Computers+Bots on a shared       ┃  │ A whole machine for you alone.            │█
+ AI                    │  ┃ machine.                                  ┃  │ From $29.90 / month                       │█
+ VMs                   │  ┃ From $10 / month                          ┃  │ For 30 days, paid from your wallet        │█
+                       │  ┃ Paid monthly from your wallet             ┃  │ [Rent a whole machine]                    │█
+                       │  ┃  Get a shared plan                        ┃  │ Cores                                   4 │█
+                       │  ┃ vCPU cores                              3 ┃  │ Memory                              32 GB │█
+                       │  ┃ Memory                               6 GB ┃  │ Disk                        2x 480 GB SSD │█
+                       │  ┃ Disk                                75 GB ┃  │ Location                   CA Beauharnois │█
+                       │  ┃ Computers                        Up to 12 ┃  │                                           │█
+Account                │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘█
+ Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │  Questions                                                                                   █
+ Notifications      26 │  ▸ What does a new computer come with?                                                       █
+ Account               │  ▸ What are realms and projects?                                                             █
+                       │  ▸ What does First project mean?                                                             █
+ + Rent servers        │  ▸ How do I let somebody else use a computer?                                                █
+ Guide                 │  ▸ What can I do in a project shared with me?
+ Support             2 │  ▸ Why is a project marked “Not in this realm”?
                        │  ▸ Who can open my computer's programs?
-Account                │  ▸ How does the firewall work, and what does No internet block?
- Plans & Billing       │  ▸ How do I use a computer as a proxy, and what is an exit?
- Referrals             │  ▸ How do I use my own domain for a web address?
- Keys and tokens       │  ▸ How do I get a shell on my computer?
- API                   │  ▸ What is the difference between a snapshot and a zip backup?
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support             2 │
-                       │
-hub.example.test       │
+hub.example.test       │  ▸ How does the firewall work, and what does No internet block?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

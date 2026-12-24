@@ -133,7 +133,7 @@ describe('catch-all on a working domain', () => {
       next_cursor: null,
     }));
     await renderPage(page, { path: `/mail/domains/${ID}`, rules: [working, one] });
-    const sw = await screen.findByRole('switch', { name: new RegExp(strings['domain.catchAll']) }, WAIT);
+    const sw = await screen.findByRole('switch', { name: (n) => n.includes(strings['domain.catchAll']) }, WAIT);
     await waitFor(() => expect(isOff(sw)).toBe(false), WAIT);
     expect(screen.queryByText(strings['domain.catchAllPick'])).toBeNull();
     cleanup();

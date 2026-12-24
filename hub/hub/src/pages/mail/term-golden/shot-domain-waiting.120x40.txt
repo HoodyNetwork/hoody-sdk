@@ -9,32 +9,32 @@
  Demo                  │     Usage               │ │ domain is refused.                                              │█
  Vault                 │                         │ │ Next: step 1, Prove it's yours.                                 │█
                        │   Inboxes               │ │ ───────────────────── ──────────────────── ──────────────────── │█
-On atlas ▾             │   Aada@hoody.email2     │ └─────────────────────────────────────────────────────────────────┘█
- Programs              │   Awork@ada.hoody.ema…  │ ┌─────────────────────────────────────────────────────────────────┐█
- Schedules             │   Oorders@hoodymail.t…  │ │ Prove it's yours                                                │█
+On atlas ▾             │   A ada@hoody.email  2  │ └─────────────────────────────────────────────────────────────────┘█
+ Programs              │   A work@ada.hoody.… 1  │ ┌─────────────────────────────────────────────────────────────────┐█
+ Schedules             │   O orders@hoodymail.…  │ │ Prove it's yours                                                │█
  Scripts               │                         │ │ Add this TXT record in your DNS provider's settings, then press │█
  Logs                  │                         │ │ Check now. Changes can take a few minutes.                      │█
  Tunnels               │                         │ │                                                                 │█
  Notes                 │                         │ │ It proves the domain is yours.                                  │█
- AI                    │                         │ │                                                                 │█
+ AI    Waiting for you │                         │ │                                                                 │█
  VMs                   │                         │ │ ● TXT not found yet                                             │█
-                       │                         │ │ Type                                                        TXT │█
-                       │                         │ │ ─────────────────────────────────────────────────────────────── │█
+                       │                         │ │ Type  TXT                                                       │█
                        │                         │ │ Name                                                            │█
-                       │                         │ │ _hoody.shop.example.test                                 ⧉ copy │█
+                       │                         │ │ _hoody.shop.example.test                                 [copy] │█
                        │                         │ │ Value                                                           │█
-                       │                         │ │ hoody-verify=7f3c9a1e                                    ⧉ copy │█
-Account                │                         │ └─────────────────────────────────────────────────────────────────┘█
- Plans & Billing       │                         │  2  Sign email
- Referrals             │                         │  3  Receive email
- Keys and tokens       │                         │ If your DNS provider adds .shop.example.test itself, leave it off
- API                   │                         │ the name (@ is the domain).
- Notifications      26 │                         │
- Account               │                         │ Help with these records
-                       │                         │ ▸ In what order do I add them?
- + Rent servers        │                         │ ▸ Does email for this domain arrive somewhere else today?
- Guide                 │                         │ ▸ How do I know it worked?
- Support             2 │                         │ ▸ Why does a record read not found?
-                       │                         │ ▸ Can I remove the records later?
-hub.example.test       │                         │ │ i Removing this domain is offered in All       [Show all realms]
+                       │                         │ │ hoody-verify=7f3c9a1e                                    [copy] │█
+                       │                         │ └─────────────────────────────────────────────────────────────────┘█
+Account                │                         │  2  Sign email                                                     █
+ Plans & Billing       │                         │  3  Receive email                                                  █
+ Referrals             │                         │ If your DNS provider adds .shop.example.test itself, leave it off
+ Keys and tokens       │                         │ the name (@ is the domain).
+ API                   │                         │
+ Notifications      26 │                         │ Help with these records
+ Account               │                         │ ▸ In what order do I add them?
+                       │                         │ ▸ Does email for this domain arrive somewhere else today?
+ + Rent servers        │                         │ ▸ How do I know it worked?
+ Guide                 │                         │ ▸ Why does a record read not found?
+ Support             2 │                         │ ▸ Can I remove the records later?
+                       │                         │ │ i Removing this domain is offered in All       [Show all realms]
+hub.example.test       │                         │ │   realms, as its mailboxes can be in any
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

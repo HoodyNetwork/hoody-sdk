@@ -28,6 +28,7 @@
 // hold is out and no sending save is pending.
 import * as A from '@ask/io';
 import type { AgentIO, StreamHandlers } from '@ask/io';
+import type { ApproverHandle, ApproverManager, ApproverPhase, ApproverRef } from '@kit';
 import { INSTALLER_AGENT, INSTALLER_CAP, parseRepo, promptFor, repoLine, resultOf, type Repo, type Result } from '../github';
 
 export const DEFAULT_MODEL = 'hoody-ai/hoody-free';
@@ -81,6 +82,9 @@ export interface Snapshot {
   checking: boolean;
   steps: readonly A.Step[];
   gate: A.Gate | null;
+  /** The shown approval needs the chat's approver lease: how this page stands with it (`held`: it can be decided here). Null: it
+   *  needs none. */
+  approvals: ApproverPhase | null;
   /** A decision for the shown gate is out (or its answer was lost and is being read back). */
   deciding: boolean;
   /** Something of the run was handed to the agent (the create, or anything after it): never "nothing was sent". */
@@ -206,6 +210,9 @@ export interface RunInput {
   realm: string;
   model?: string;
   admit: Admit;
+  /** The page's approver leases, for an approval the agent takes only with the chat's lease (someone set that chat to ask every
+   *  time). Absent: such an approval cannot be decided here. */
+  approvals?: { manager: Pick<ApproverManager, 'open' | 'state' | 'takeOver' | 'subscribe'>; target: ApproverRef['target'] };
 }
 
 type Settled = A.Settled;
@@ -318,15 +325,42 @@ export class GitHubRun {
     const t = this.st.terminal;
     return {
       phase: this.phase, block: this.block, unknown: this.unknown, checking: this.checking,
-      steps: this.st.steps, gate: this.st.gate, deciding: !!this.st.decision || this.recovering(), onceOnly: this.st.onceOnly, sent: this.sent, result: this.result,
+      steps: this.st.steps, gate: this.st.gate, approvals: this.approvalsNow(), deciding: !!this.st.decision || this.recovering(), onceOnly: this.st.onceOnly, sent: this.sent, result: this.result,
       effects: !!t && t.state !== 'completed' && t.effects !== false, code: t?.code || this.st.error?.code || '',
       held: !!this.hold,
     };
   }
   private publish(): void {
+    this.syncApprovals();
     this.snap = this.build();
     for (const fn of this.listeners) fn();
   }
+  // ---- the approver lease ----
+  /** This run's handle on its chat's lease, open only while an approval that needs it waits. */
+  private lease: { h: ApproverHandle; ref: ApproverRef; off: () => void } | null = null;
+  private needsLease(): boolean { const x = this.st.gate; return !!x && x.kind === 'confirm' && x.leaseRequired && !this.st.terminal; }
+  private syncApprovals(): void {
+    const a = this.input.approvals;
+    if (!this.needsLease() || !this.sid || !a) return this.dropApprovals();
+    if (this.lease) return;
+    const ref: ApproverRef = { computer: this.input.computer, realm: this.realm, sid: this.sid, target: a.target };
+    const h = a.manager.open(ref, { strict: true });
+    this.lease = { h, ref, off: a.manager.subscribe(() => { if (this.lease?.h === h && this.approvalsNow() !== this.snap.approvals) this.publish(); }) };
+  }
+  private dropApprovals(): void {
+    const l = this.lease;
+    this.lease = null;
+    if (l) { l.off(); l.h.close(); }
+  }
+  private approvalsNow(): ApproverPhase | null {
+    if (!this.needsLease()) return null;
+    return this.lease && this.input.approvals ? this.input.approvals.manager.state(this.lease.ref).phase : 'none';
+  }
+  /** Asks for the chat's approvals again; the answer says whether this page holds them now. */
+  takeApprovals = async (): Promise<boolean> => {
+    const l = this.lease;
+    return !!l && (await this.input.approvals!.manager.takeOver(l.ref)).phase === 'held';
+  };
   private live(g: number): boolean { return g === this.gen && this.io.alive(); }
   private later(fn: () => void, ms: number): unknown {
     const id = this.clock.set(() => { this.timers.delete(id); fn(); }, ms);
@@ -430,6 +464,7 @@ export class GitHubRun {
     this.timers.clear();
     this.es?.close();
     this.es = null;
+    this.dropApprovals();
   }
 
   // ---- start: preflight, then the create ----
@@ -831,7 +866,11 @@ export class GitHubRun {
     const rid = A.newRequestId(this.clock.random(12));
     const body = A.confirmBody(gate, choice, rid);
     if (!rid || !body) return false;
-    return this.sendDecision('confirm', rid, gate, (t) => this.io.confirm(this.sid as string, body, this.realm, [t]));
+    return this.sendDecision('confirm', rid, gate, (t) => {
+      // The lease's ticket is made as the decision leaves, and only while this page holds the lease.
+      const l = gate.leaseRequired ? this.lease?.h.decide(A.leaseRoutes.confirm) ?? null : null;
+      return this.io.confirm(this.sid as string, l?.lease_generation !== undefined ? { ...body, lease_generation: l.lease_generation } : body, this.realm, l ? [t, l.ticket] : [t]);
+    });
   }
   /** value: the answer to a single question, or {questionId: answer} for a batch (every question). */
   answer(value: string | Readonly<Record<string, string>>, seen: { id: string; generation: number }): boolean {
@@ -843,10 +882,11 @@ export class GitHubRun {
     return this.sendDecision('answer', rid, gate, (t) => this.io.answer(this.sid as string, body, this.realm, [t]));
   }
   /** The shown gate, when this page may decide it: the turn not over, no decision out, the gate the person saw, and
-   *  not one the Hub cannot decide (an approver lease needed, or unreadable: those go to the Agent). */
+   *  not one the Hub cannot decide (a View request, or unreadable), nor one whose approver lease this page does not hold. */
   private decidable(seen: { id: string; generation: number }): A.Gate | null {
     const gate = this.st.gate;
     if (!gate || !this.sid || this.st.terminal || this.st.decision || this.recovering() || gate.invalid || gate.blocked) return null;
+    if (gate.kind === 'confirm' && gate.leaseRequired && this.approvalsNow() !== 'held') return null;
     return gate.id === seen.id && gate.generation === seen.generation ? gate : null;
   }
   /** A decision is stored (the hold's meta `d`, sending) before the door admits it; a refused save sends nothing and the gate

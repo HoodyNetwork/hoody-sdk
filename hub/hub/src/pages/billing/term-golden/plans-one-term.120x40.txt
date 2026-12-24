@@ -9,32 +9,32 @@
  Demo                  │
  Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                   █
                        │                                                                                              █
-On atlas ▾             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Programs              │  │ ✦ Recommended · 2 on this plan                                                           │█
- Schedules             │  │ Plus                                                                                     │█
- Scripts               │  │ $8.33 / month                                                                            │█
- Logs                  │  │ $100.00 billed yearly                                                                    │
- Tunnels               │  │ $10.00 2 months free Save $20.00                                                         │
- Notes                 │  │                                                                                          │
- AI                    │  │                      │                      │                     │                      │
- VMs                   │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
-                       │  │ vCPU                 │ Memory               │ Disk                │ Network              │
-                       │  │                      │                      │                     │                      │
-                       │  │                                                                                          │
-                       │  │ Host a site or keep a bot running.                                                       │
-                       │  │ Up to 12 computers                                                                       │
-                       │  │ @ 10 mailboxes · 50 emails a day                                                         │
-Account                │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
-▌Plans & Billing       │  │ ✦ Included Hoody AI                                                                      │
- Referrals             │  │ 25 Bot URLs to share your Bots                                                           │
- Keys and tokens       │  │ 50 custom URLs for sites and domains                                                     │
- API                   │  │ 25 snapshots per computer                                                                │
- Notifications      26 │  │ DE FI SG 3 locations                                                                     │
- Account               │  │                                                                                          │
-                       │  │ Best rate per computer if you use all the slots.                                         │
- + Rent servers        │  │                                                                                          │
- Guide                 │  │                                                                           Choose Plus →  │
- Support             2 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+On atlas ▾             │  Available in Germany, Finland, Singapore · Choose in checkout                               █
+ Programs              │  Plus  ✦ Recommended · 2 on this plan                         $8.33 / month   Choose Plus →  █
+ Schedules             │    $100.00 billed yearly  Usually $10.00 · 2 months free · Save $20.00                       █
+ Scripts               │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
+ Logs                  │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
+ Tunnels               │    Host a site or keep a bot running.                                                        █
+ Notes                 │    Best rate per computer if you use all the slots.                                          █
+ AI    Waiting for you │    ▸ Everything in Plus                                                                      █
+ VMs                   │
+                       │  ───────────────────────────────────────────────────────────────────────────────────────────
+                       │  Pro  Shared server · 2 on this plan                          $20.83 / month  [Choose Pro →]
+                       │    $250.00 billed yearly  Usually $25.00 · 2 months free · Save $50.00
+                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+                       │    Build larger projects in parallel.
+Account                │    ▸ Everything in Pro
+▌Plans & Billing       │
+ Referrals             │  ───────────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │  Bare metal                                              From $29.90/mo  [Browse machines →]
+ Notifications      26 │    ▸ Your own physical server  Instant delivery
+ Account               │
+                       │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free.          About Free
+ + Rent servers        │   @ 3 mailboxes @hoody.email · 5 emails a day
+ Guide                 │
+ Support             2 │  Without a server: 1 mailbox @hoody.email · receive only
                        │
-hub.example.test       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+hub.example.test       │  Included with every plan
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

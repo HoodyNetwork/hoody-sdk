@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │         New realm
+ Home                  │  New realm
  Computers             │  A separate space in your account, with its own computers, keys and
  Files                 │  settings.
  Bots                  │
@@ -10,13 +10,13 @@
  Vault                 │  The name and colour it shows in the realm menu.
                        │  Name
 On atlas ▾             │  │ ___________________________________________________________________________________________
- Programs              │  Couldn't check if this name is free. Try again Details
+ Programs              │  Couldn't check if this name is free. [Try again] Details
  Schedules             │  Colour
  Scripts               │  [✓ █ Red] [█ Orange] [█ Green] [█ Teal] [█ Blue] [█ Purple] [█ Pink]
  Logs                  │  Kept on this device only.
  Tunnels               │
  Notes                 │
- AI                    │  Questions
+ AI    Waiting for you │  Questions
  VMs                   │  ▸ What is a realm?
                        │  ▸ What is in a new realm?
                        │  ▸ Does adding a computer here take it out of its other realms?

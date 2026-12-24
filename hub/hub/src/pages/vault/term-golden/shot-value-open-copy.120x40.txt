@@ -1,24 +1,24 @@
- ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Vault                                  ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  ‹ Vault  Esc
- Computers             │  db-password                                                      ⧉ copy [✎ Replace value] [⋯]
+ Computers             │  db-password                                                      [copy] [✎ Replace value] [⋯]
  Files                 │
- Bots                  │
- Email               3 │  About this entry
- Domains               │  Belongs to                           Personal   Updated                           19 days ago
- Board                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Demo                  │  Size                                    251 B   Created                           22 days ago
-▌Vault                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Bots                  │  Password
+ Email               3 │  ┃
+ Domains               │  Encrypted: its password never leaves this device.
+ Board                 │  [Open and copy] [Cancel]
+ Demo                  │
+▌Vault                 │  ▸ Encrypted form
                        │
-On atlas ▾             │  Encryption                      Encrypted
+On atlas ▾             │  ▸ How is the value read, and what about encrypted values?
  Programs              │
- Schedules             │  Password
- Scripts               │  ┃
- Logs                  │  Encrypted: its password never leaves this device.
- Tunnels               │  [Open and copy] [Cancel]
+ Schedules             │
+ Scripts               │  About this entry
+ Logs                  │  Belongs to  Personal                            Updated     19 days ago
+ Tunnels               │  Size        251 B                               Created     22 days ago
  Notes                 │
- AI                    │  ▸ Encrypted form
+ AI    Waiting for you │  Encryption                                   Encrypted
  VMs                   │
-                       │  ▸ How is the value read, and what about encrypted values?
+                       │
                        │
                        │
                        │
@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Typing · Esc leaves the field · Ctrl+K commands

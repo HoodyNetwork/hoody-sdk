@@ -41,6 +41,8 @@ interface LaidNode {
   plainText?: string;
   lineInfo?: { lineWidthCols?: number[] };
   virtualLineCount?: number;
+  /** False on a hidden box: it is not laid out, and its numbers are those of its last layout. */
+  visible?: boolean;
   _overflow?: string;
   /** Its own width option (a number when the box was given one). */
   _width?: unknown;
@@ -123,6 +125,9 @@ export function clipStateOf(box: LaidNode): { marks: ClipMark[]; dropped: boolea
   // reported 10, market RAM; a tag that had given way was not counted, schedules Name 31 or 36), and the column's want
   // never depends on the widths the table passed through.
   const walk = (n: LaidNode, r: number, b: number, own: number, need: number): void => {
+    // A hidden part draws nothing, but keeps the place and size it had when it was last shown: read as words past the
+    // edge, it put a "…" over the last letter of what stands before it (a tunnel's address before its empty "seen").
+    if (n.visible === false) return;
     if (typeof n.plainText === 'string') {
       if (!n.plainText.trim() || n.y + n.height <= box.y) return;
       if (n.y >= bottom) {

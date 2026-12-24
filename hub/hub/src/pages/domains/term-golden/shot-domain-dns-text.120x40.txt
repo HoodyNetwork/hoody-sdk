@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Edit records as text                                                                 [× Close]
  Computers             │ Your own records for ada.dev, one per line.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,14 +16,14 @@ On atlas ▾             │   api AAAA 2001:db8::10
  Logs                  │
  Tunnels               │
  Notes                 │
- AI                    │ Name, [TTL], type, value; @ is ada.dev. Removing a line deletes it.
+ AI    Waiting for you │ Name, [TTL], type, value; @ is ada.dev. Removing a line deletes it.
  VMs                   │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ To delete                            0 records   Stay as they are                    7 records
-                       │ ──────────────────────────────────────────────   ─────────────────────────────────────────────
-                       │ To add                               0 records   Locked (Point at a        1 record, unchanged
-                       │ ──────────────────────────────────────────────   computer, Email)
-                       │ New cache time                       0 records   ─────────────────────────────────────────────
-                       │ ──────────────────────────────────────────────
+                       │ To delete               0 records                Stay as they are        7 records
+                       │ To add                  0 records                Locked (Point at a      1 record, unchanged
+                       │ New cache time          0 records                computer, Email)
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │

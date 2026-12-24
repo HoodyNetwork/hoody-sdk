@@ -1,12 +1,12 @@
- ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
  http-server  ● Running                                    + Launch an app  [⋯]
-
  ── At a glance ───────────────────────────────────────────────────────────────
- Kind                                                         Temporary program
- ──────────────────────────────────────────────────────────────────────────────
- Ends                                                  in 40 minutes (09:40 AM)
- ──────────────────────────────────────────────────────────────────────────────
+ Kind  Temporary program
+ Ends  in 40 minutes (09:40 AM)
+
+
+
 
 
 

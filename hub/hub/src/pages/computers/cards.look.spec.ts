@@ -1,26 +1,33 @@
 // Playwright: the Computers cards as drawn, in both themes. Each card is an article on a
-// 420 px grid, its name clamped to 2 lines (never an ellipsis on one), its head, body and footer greys and its state tags
-// (the kit StatusPill) are the tokens' (light also checks the spec's literal values), and its frame is the kit CutFrame: one 1 px path with a
+// 420 px grid, its name clamped to 2 lines (never an ellipsis on one). Its colours are the tokens', read in the theme
+// (the card: head and body the card colour, the footer the table head grey, a state the kit StatusPill's
+// dot and word in its tone), each a real colour. Its frame is the kit CutFrame: one 1 px path with a
 // 16 px slanted bottom-right corner, drawn to the card's own size at 1350 and 2400 px (continuous: the path meets every
-// edge of the card). Every footer button shows its whole word. At 390 the cards fill the width without a sideways scroll. Computed styles need a real browser.
+// edge of the card). Every footer button shows its whole word. At 390 the cards fill the width without a sideways
+// scroll, and every footer control lies inside its card, clear of the cut corner, and takes a press at its middle and
+// its corners. Computed styles need a real browser.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 import { choosePresentation } from '@app/e2e-toolbar';
 
-// The state tags are the kit StatusPill (a mono caps tag): ok and bad tones of the one tone map.
-const LIGHT = { head: 'rgb(233, 233, 233)', body: 'rgb(243, 243, 243)', headBad: 'rgb(240, 224, 220)', runBg: 'rgb(214, 248, 226)', failBg: 'rgb(255, 224, 218)', failInk: 'rgb(183, 25, 2)' };
-
-/** A token's colour as the browser resolves it in the current theme. */
-async function token(page: Page, name: string) {
-  return page.evaluate((n) => {
+/** A token's colour as the browser resolves it in the current theme, as a background or as a text colour. */
+async function token(page: Page, name: string, as: 'background' | 'color' = 'background') {
+  return page.evaluate(([n, prop]) => {
     const d = document.createElement('div');
-    d.style.setProperty('background', `var(${n})`);
+    d.style.setProperty(prop, `var(${n})`);
     document.body.append(d);
-    const v = getComputedStyle(d).backgroundColor;
+    const v = prop === 'color' ? getComputedStyle(d).color : getComputedStyle(d).backgroundColor;
     d.remove();
     return v;
-  }, name);
+  }, [name, as] as const);
 }
+
+/** A colour's alpha (1 for rgb()). A token the theme does not define resolves to transparent on both sides of an
+ *  equality, so each expected colour must also be a real one. */
+const alpha = (c: string) => {
+  const p = /rgba?\(([^)]*)\)/.exec(c)?.[1]?.split(/[\s,/]+/).filter(Boolean) ?? [];
+  return p.length > 3 ? parseFloat(p[3]!) : c === 'transparent' ? 0 : 1;
+};
 
 const cards = (page: Page) => page.getByRole('table', { name: 'Computers' }).locator('article');
 const card = (page: Page, name: string) => page.getByRole('article', { name, exact: true });
@@ -75,25 +82,33 @@ for (const theme of ['light', 'dark'] as const) {
         expect(clamp.ws).not.toBe('nowrap');
         expect(clamp.title).toBe('atlas');
 
-        // Greys and tags are the tokens'.
+        // Colours are the tokens' (on the card the footer is the table head grey, not the head's colour; a state
+        // is the kit StatusPill's dot and word, on no plate), each read in this theme and each a real colour. The values
+        // themselves belong to tokens.css.
+        const want = {
+          head: await token(page, '--hx-cc-head'),
+          foot: await token(page, '--hx-table-head-bg'),
+          body: await token(page, '--hx-cc-body'),
+          okDot: await token(page, '--hx-tag-ok-dot'),
+          okInk: await token(page, '--hx-tag-ok-ink', 'color'),
+          headBad: await token(page, '--hx-cc-head-bad'),
+          badDot: await token(page, '--hx-tag-bad-dot'),
+          badInk: await token(page, '--hx-tag-bad-ink', 'color'),
+        };
+        for (const [k, v] of Object.entries(want)) expect(alpha(v), `${k} (${v}): a real colour`).toBeGreaterThan(0);
         const run = card(page, 'atlas');
-        expect(await bg(part(run, 'head'))).toBe(await token(page, '--hx-cc-head'));
-        expect(await bg(part(run, 'foot'))).toBe(await token(page, '--hx-cc-head'));
-        expect(await bg(inner(run))).toBe(await token(page, '--hx-cc-body'));
-        expect(await bg(run.locator('[data-tone="run"] > span'))).toBe(await token(page, '--hx-tag-ok-bg'));
+        expect(await bg(part(run, 'head')), 'the head: the card colour').toBe(want.head);
+        expect(await bg(part(run, 'foot')), 'the footer: the table head grey').toBe(want.foot);
+        expect(await bg(inner(run)), 'the body: the card colour').toBe(want.body);
+        const ok = run.locator('[data-tone="run"] > span');
+        expect(await bg(ok.locator(':scope > span[aria-hidden="true"]').first()), 'a running state\'s dot').toBe(want.okDot);
+        expect(await ok.evaluate((e) => getComputedStyle(e).color), 'a running state\'s word').toBe(want.okInk);
         const bad = card(page, 'ember');
         expect(await bad.getAttribute('data-bad')).toBe('');
-        expect(await bg(part(bad, 'head'))).toBe(await token(page, '--hx-cc-head-bad'));
+        expect(await bg(part(bad, 'head')), 'a failed card\'s head').toBe(want.headBad);
         const fail = bad.locator('[data-tone="fail"] > span');
-        expect(await bg(fail)).toBe(await token(page, '--hx-tag-bad-bg'));
-        if (theme === 'light') {
-          expect(await bg(part(run, 'head'))).toBe(LIGHT.head);
-          expect(await bg(inner(run))).toBe(LIGHT.body);
-          expect(await bg(part(bad, 'head'))).toBe(LIGHT.headBad);
-          expect(await bg(run.locator('[data-tone="run"] > span'))).toBe(LIGHT.runBg);
-          expect(await bg(fail)).toBe(LIGHT.failBg);
-          expect(await fail.evaluate((e) => getComputedStyle(e).color)).toBe(LIGHT.failInk);
-        }
+        expect(await bg(fail.locator(':scope > span[aria-hidden="true"]').first()), 'a failed state\'s dot').toBe(want.badDot);
+        expect(await fail.evaluate((e) => getComputedStyle(e).color), 'a failed state\'s word').toBe(want.badInk);
 
         // The frame on every card: the svg covers the card, the path is the card's own outline with the 16 px cut, and the
         // content is clipped to the same corner.
@@ -133,8 +148,13 @@ for (const theme of ['light', 'dark'] as const) {
     });
   }
 
-  // On a phone every footer control of a failed, stopped and paused card, with the long
-  // access wording, sits inside the visible (clipped) card and takes a press: the footer wraps instead of clipping.
+  // On a phone every footer control of a failed, stopped and paused card, with the long access wording, sits inside the
+  // visible (clipped) card and takes a press: the footer wraps instead of clipping. Inside: within the clipped inner box
+  // on all four sides, and clear of CutFrame's cut corner. The cut takes the bottom right along a 45° line 16 px from
+  // the corner, so a control is clear when its own bottom-right point is at least 16 px from the box's, counted along
+  // the two edges together. Since 12-15 the footer's padding is 8 px down and the card's pad across, so a control may
+  // end 8 px above the bottom: it is the card's inline pad that keeps the last one off the cut. Takes a press: the
+  // topmost element at its middle and just inside each corner (inside its own rounding) is the control.
   test.describe(`card footers on a phone at 390 (${theme})`, () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -152,12 +172,22 @@ for (const theme of ['light', 'dark'] as const) {
             const art = el.closest('article')!;
             const box = (art.firstElementChild as HTMLElement).getBoundingClientRect(); // the clipped inner box
             const r = el.getBoundingClientRect();
-            const inside = r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom - 16 + 0.5;
-            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-            return { inside, pressable: !!hit && (hit === el || el.contains(hit)), w: r.width, h: r.height };
+            const inside = r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
+            const clearOfCut = box.right - r.right + (box.bottom - r.bottom) >= 16 - 0.5;
+            const cs = getComputedStyle(el);
+            const round = Math.max(...[cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map((v) => parseFloat(v) || 0));
+            const k = 1 + Math.min(round, r.height / 2) * 0.3; // just inside a corner's rounding (1 - cos 45° < 0.3)
+            const points: [number, number][] = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + k, r.top + k], [r.right - k, r.top + k], [r.left + k, r.bottom - k], [r.right - k, r.bottom - k]];
+            const missed = points.find(([x, y]) => {
+              const hit = document.elementFromPoint(x, y);
+              return !hit || !(hit === el || el.contains(hit));
+            });
+            const at = missed && document.elementFromPoint(missed[0], missed[1]);
+            return { inside, clearOfCut, missed: missed ? `at ${Math.round(missed[0])},${Math.round(missed[1])}: ${at ? `${at.tagName}.${at.getAttribute('class')}` : 'outside the window'}` : '', w: r.width, h: r.height, box: [r.left, r.top, r.right, r.bottom].map(Math.round).join(',') };
           });
-          expect(res.inside, `${name}: a footer control lies outside the card`).toBe(true);
-          expect(res.pressable, `${name}: a footer control is covered`).toBe(true);
+          expect(res.inside, `${name}: a footer control (${res.box}) inside the card`).toBe(true);
+          expect(res.clearOfCut, `${name}: a footer control (${res.box}) clear of the cut corner`).toBe(true);
+          expect(res.missed, `${name}: a footer control (${res.box}) takes a press at its middle and its corners`).toBe('');
           expect(res.h).toBeGreaterThanOrEqual(32);
         }
         expect(await wordsWhole(c)).toBe(true);

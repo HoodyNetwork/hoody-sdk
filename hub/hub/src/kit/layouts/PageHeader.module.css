@@ -191,11 +191,11 @@
   }
 }
 
-/* appearance="display": a feature page's title, larger and calmer (Oxanium semibold, a touch tighter, using the dashboard scale), the subtitle at 15 px a step further down; on one line (from 600 px) the actions and
-   the ⋯ sit level with the end of the title block instead of its first line. */
+/* appearance="display": a feature page's head: the title at the page title's size, the subtitle at 15 px a step further
+   down; on one line (from 600 px) the actions and the ⋯ sit level with the end of the title block instead of its first line. */
 .display:not(.sm) .title {
-  font: var(--t-display);
-  letter-spacing: var(--tracking-title);
+  font: var(--t-title);
+  letter-spacing: var(--tracking-head);
 }
 
 /* Its subtitle is never clamped: at 15 px the longer translations need a third line, and a cut sentence loses words. */
@@ -405,7 +405,12 @@
     box-shadow var(--dur-press) var(--ease-out),
     padding var(--dur-enter) var(--ease-out),
     gap var(--dur-enter) var(--ease-out);
-  border-radius: var(--r-0);
+  border-radius: var(--r-action);
+}
+
+/* The primary one is cut at its bottom end, where the slant replaces the curve (Button.module.css .primary). */
+.fab > button[data-variant='primary'] {
+  border-end-end-radius: 0;
 }
 
 .fab > button > [data-btn-label] {
@@ -563,6 +568,12 @@
     justify-content: flex-start;
   }
 
+  /* A borderless one that starts the actions' line starts with its words, in line with the title and the text above it
+     (Button.module.css --words-start). */
+  .row > .actions > [data-variant='ghost'][data-words]:first-child {
+    --words-start: 1;
+  }
+
   /* With a HeaderReadout the actions take their own whole line, from the start side, and keep one row: the plate shares
      it with the primary (it takes the room the button leaves), and its note spans the header's width under them. */
   .row > .actions:has(> [data-header-readout]) {
@@ -585,5 +596,10 @@
   .crumbBack[data-focus-visible] {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);
+  }
+
+  /* No plate, so no cut: the primary one's cut corner takes its other corners' radius again. */
+  .fab > button[data-variant='primary'] {
+    border-end-end-radius: var(--r-action);
   }
 }

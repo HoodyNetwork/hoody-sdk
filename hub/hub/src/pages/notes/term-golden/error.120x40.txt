@@ -16,7 +16,7 @@ On this computer       │    [Try again]
  Logs                  │
  Tunnels               │
 ▌Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

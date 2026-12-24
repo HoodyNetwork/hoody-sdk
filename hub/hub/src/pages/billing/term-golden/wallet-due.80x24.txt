@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing
  ! Wallet $0.01  Low · Renewal $10.00 on Nov 13, 2026   Add funds
  Manage your servers, check your balance and track AI usage.
@@ -9,16 +9,16 @@
  │    Available balance               │  │                                   │█
  │   $0.01                            │  │   Swift Otter                     │█
  │                                    │  │ S Renews monthly on Nov 13, 2026  │█
- │                                    │  │   ($10.00)                        │▀
- │   Use your balance for servers     │  │                                   │
- │   and renewals.                    │  │ Manage servers and renewals       │
- │   Review AI usage                  │  └───────────────────────────────────┘
- │                                    │
- │   Reservation history              │
- └────────────────────────────────────┘
+ │                                    │  │   ($10.00)                        │
+ │   Pays for servers and domains.    │  │                                   │
+ │   Bonus and Referral credit        │  │ Manage servers and renewals       │
+ │   normally pay for servers only.   │  │                                   │
+ │   Review AI usage                  │  │                                   │
+ │                                    │  │                                   │
+ │   Your reservations                │  │                                   │
+ └────────────────────────────────────┘  └───────────────────────────────────┘
 
 
  Your servers
- Turning on plan auto-renew is free. At renewal we use referral credit, then
- your wallet balance. If it’s off or funds run short, the server stops.
+ Auto-renew is free to turn on. With it on, a plan renews from your wallet,
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

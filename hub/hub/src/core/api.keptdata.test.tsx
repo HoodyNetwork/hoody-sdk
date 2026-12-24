@@ -211,15 +211,21 @@ describe('keepDataOn: what a refusal keeps', () => {
 });
 
 describe('keepDataOn: the one list of routes that keep refusal data', () => {
-  // Every source file of the Hub, read as text: `keepDataOn` is declared in three files (the mail routes, on at most the nine
-  // routes the Email page needs; the domains routes listed below and the rename refusal reason); any other mention is the core that
-  // implements it and the tests that pin it.
+  // Every source file of the Hub, read as text: `keepDataOn` is declared in five files (the mail routes, on at most the nine
+  // routes the Email page needs; the domains routes and the two free address routes listed below, the rename refusal reason and
+  // the account theme change); any other mention is the core that implements it and the tests that pin it.
   const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../**/*.spec.ts', '!../core/routes.ts', '!../core/api.ts', '!../core/source.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   const ALLOWED = ['send', 'reply', 'forward', 'destinationAdd', 'domainRemove', 'subdomainSet', 'subdomainRemove', 'mailboxAdd', 'addressAdd'];
 
-  it('only mail, domains and the server detail routes declare it', () => {
+  it('only mail, domains, the free addresses, the server detail and the account theme routes declare it', () => {
     const users = Object.entries(sources).filter(([, text]) => /\bkeepDataOn\b/.test(text)).map(([p]) => p.replace(/^\.\.\//, ''));
-    expect(users.sort()).toEqual(['pages/computers/parts/ServerDetail.data.ts', 'pages/domains/routes.ts', 'pages/mail/routes.ts']);
+    expect(users.sort()).toEqual(['pages/computers/parts/ServerDetail.data.ts', 'pages/domains/addresses/routes.ts', 'pages/domains/routes.ts', 'pages/mail/routes.ts', 'shell/themeSwitch.ts']);
+  });
+
+  it('the account theme change keeps the stored theme and its revision', () => {
+    const text = sources['../shell/themeSwitch.ts'] ?? '';
+    expect(text.match(/\bkeepDataOn\b/g)).toHaveLength(1);
+    expect(text).toContain("keepDataOn: { HUB_THEME_CHANGED: { ready: 'word', rev: 'count' } }");
   });
 
   it('server rename keeps only the bounded policy reason', () => {
@@ -244,6 +250,20 @@ describe('keepDataOn: the one list of routes that keep refusal data', () => {
       transferCodeCancel: "{ DOMAIN_OPERATION_IN_PROGRESS: { reason: 'word' } }",
       whoisPrivacy: "{ DOMAIN_ACTION_NOT_OFFERED: { reason: 'word' } }",
     });
+  });
+
+  it('the free address routes, on exactly create and update, keep the change limit reached and when the next change is possible, and on create the plan an address needs', () => {
+    const text = sources['../pages/domains/addresses/routes.ts'] ?? '';
+    expect(text.match(/\bkeepDataOn\b/g)).toHaveLength(2);
+    const defs = text.split(/\n(?=  [A-Za-z]+: defineRoute\()/).filter((d) => /\bkeepDataOn\b/.test(d));
+    // The whole line, so that a field or a code added anywhere on it shows.
+    const declared = Object.fromEntries(defs.map((d) => [/^\s*([A-Za-z]+):/.exec(d)![1], /keepDataOn:\s*([^\n]*)/.exec(d)?.[1]]));
+    expect(declared).toEqual({
+      create: "{ ADDRESS_CHANGE_LIMIT: WAIT, ADDRESS_PLAN_REQUIRED: { min_plan: 'key' } },",
+      update: '{ ADDRESS_CHANGE_LIMIT: WAIT },',
+    });
+    // Both name the same fields through one constant.
+    expect(/\bconst WAIT = ([^\n]*)/.exec(text)?.[1]).toBe("{ limit: 'key', max: 'count', retry_at: 'time' } as const;");
   });
 
   it('on exactly send, reply, forward, destinationAdd, domainRemove, subdomainSet, subdomainRemove, mailboxAdd and addressAdd, each with its code and fields', () => {

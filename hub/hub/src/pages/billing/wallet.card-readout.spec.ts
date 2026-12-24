@@ -91,7 +91,7 @@ for (const theme of ['light', 'dark'] as const) {
       await open(page, width, theme);
       const l = await look(page);
       expect(l.labelContrast).toBeGreaterThanOrEqual(4.5);
-      expect(l.balance).toBe('28px/32px');
+      expect(l.balance).toBe('28px/34px');
       expect(l.order, 'label above balance').toBe(true);
       expect(l.cut, 'nothing in the wallet card is cut').toEqual([]);
       await noSideScroll(page);
@@ -121,7 +121,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(card.locator('[data-referral]')).toContainText('$123,456.40');
       await expect(card.locator('[data-owed]')).toContainText('$98,765.00');
       const l = await look(page);
-      expect(l.balance).toBe('28px/32px');
+      expect(l.balance).toBe('28px/34px');
       expect(l.cut, 'nothing in the wallet card is cut').toEqual([]);
       const fits = await card.evaluate((c) => {
         const b = c.querySelector<HTMLElement>('[data-balance]')!;

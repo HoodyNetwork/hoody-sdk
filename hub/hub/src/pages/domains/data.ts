@@ -8,9 +8,11 @@
 //     version it was made against (If-Match), so a second write while the first is unknown would only be refused.
 //   - Point and unpoint share 'domains.point', keyed by the domain.
 //   - Contacts share 'domains.contact', keyed by the contact (a new contact by 'new').
-//   - A purchase: 'domains.buy' keyed by the name and the press (each press its own lock, so the retry of a held buy, the
-//     same key and the same choices, is not refused while the try it repeats is held); a renewal: 'domains.renew' keyed by
-//     the domain and the press; auto-renew: 'domains.renewal' keyed by the domain (one setting change at a time).
+//   - A purchase: 'domains.buy' keyed by the name, a renewal: 'domains.renew' keyed by the domain: one order of a thing at a
+//     time, whichever tab or panel pressed (core refuses the second unsent). Only the retry of a held one, the same key and
+//     the same choices, has a lock of its own (`resend`: named by the hold it repeats, so one at a time too), so it is not
+//     refused while the try it repeats is held: however often it leaves, the API answers its key with the first order. Auto-renew: 'domains.renewal' keyed by the domain (one
+//     setting change at a time).
 //
 // Money (register, renew): the idempotency key rides in the body and is the page's, made once per checkout (data
 // below: BuyVars.key) and kept with a held send (its identity), so a send whose answer was lost is sent again only with
@@ -29,13 +31,13 @@
 //   - a purchase: the name's own row shows (a row that was not there at the press: `before`); a renewal: the domain's
 //     expiry is no longer the one it was sent against; auto-renew: the domain shows the sent setting.
 import {
-  SourceError, api, capture, coreSource, downloadApi, errorInfo, meRoute, mintSecret, newKey, outcomeOf, useChangesVersion, useCore, type Ctx, type HeldRow, type HeldSecret, type SourceResult,
+  SourceError, api, capture, coreSource, downloadApi, errorInfo, meRoute, mintSecret, newKey, outcomeOf, sendingChanges, useChangesVersion, useCore, type Ctx, type HeldRow, type HeldSecret, type SourceResult,
   type SourceTable,
 } from '@core';
 import { hash53 } from '@core/pure';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  contactBody, dataOf, ownRecords, parseAccepted, parseAutoRenew, parseCheck, parseContacts, parseDnsList, parseDnsWrite, parseDomain, parseDomainPage, parseLimits, parseOrder, parseOrderPage,
+  agreementUrlOf, contactBody, dataOf, ownRecords, parseAccepted, parseAutoRenew, parseCheck, parseContacts, parseDnsList, parseDnsWrite, parseDomain, parseDomainPage, parseLimits, parseOrder, parseOrderPage,
   addYearsUtc, parseLockAnswer, parseNameserversAnswer, parsePointAnswer, parseQuote, parseRegistrant, parseRegistrantAnswer, parseRegistrantChange, parseRegistrantRules, parseTlds, parsePrivacyDefault, parseTransferRequestAnswer, parseVerification,
   parseWhoisPrivacyAnswer, registerBody, renewBody, requestPending,
   canonicalRecord, isChecked, recordKey, recordLine, recordStateKey, type ApexMode, type CheckResult, type Contact, type ContactFields, type DnsList, type Domain, type DomainPage, type Limits, type Order, type OrderPage,
@@ -43,6 +45,7 @@ import {
 } from './logic';
 import type { EndingContactRules } from './contactChecks';
 import { routes } from './routes';
+import { uniqueById, walkBreak } from './walk';
 
 /** What a proof read says about a held change (core's verdict). */
 type ReadVerdict = 'applied' | 'not_applied' | undefined;
@@ -152,8 +155,9 @@ export interface BuyVars {
   readonly maxCents: number;
   /** The checkout's idempotency key (logic isBuyKey): the same for every send of these same choices. */
   readonly key: string;
-  /** This press (a new one each press): its own lock. */
-  readonly press: string;
+  /** Only on the retry of a held send (its key and choices again): the hold it repeats, which names this retry's lock.
+   *  Two tabs that repeat the same one share it, so core sends one of them; a retry of a retry has another. */
+  readonly resend?: string;
   /** The ids of the account's rows of this name before the press (null: not known, so no read can prove the buy). */
   readonly before: readonly string[] | null;
   /** WHOIS privacy as chosen (always sent; undefined only when repeating a held send that was made without it). */
@@ -168,7 +172,8 @@ export interface RenewVars {
   readonly expected: string;
   readonly maxCents: number;
   readonly key: string;
-  readonly press: string;
+  /** As BuyVars.resend. */
+  readonly resend?: string;
   /** The domain row it is sent for (its proof reads only that row). */
   readonly domainId?: string;
 }
@@ -366,8 +371,10 @@ const buyProves = (identity: unknown, answers: readonly (readonly unknown[])[]):
   if (!id || id.before === null) return undefined;
   // A row of this name the account did not have at the press, made with this press's choices: the order was made (its
   // outcome is on the order). A new row with other choices (another session's purchase of the name) proves nothing.
-  return domainsOf(answers, 0, id.n).some((d) => !id.before!.includes(d.id) && madeAsSent(id, d)) ? 'applied' : undefined;
+  return domainsOf(answers, 0, id.n).some((d) => buyMade(id, d)) ? 'applied' : undefined;
 };
+/** This row of the name is what this purchase made. */
+export const buyMade = (id: BuyIdent, d: Domain): boolean => id.before !== null && !id.before.includes(d.id) && madeAsSent(id, d);
 /** A new row shows the choices this purchase was sent with, as far as the read says them: its auto-renew, its WHOIS
  *  privacy, and (once registered) an expiry its registration day plus the years sent (a day's slack either way). */
 function madeAsSent(id: BuyIdent, d: Domain): boolean {
@@ -491,6 +498,7 @@ export const table = {
       input: (name: string) => ({ params: { domain: name } }),
       select: (raw: unknown, name: string): RegistrantRead => ({
         domain: name, registrant: must(parseRegistrant(dataOf(raw)), 'registrant'), rules: parseRegistrantRules(dataOf(raw)), latestChange: parseRegistrantChange(dataOf(raw)),
+        agreementUrl: agreementUrlOf(dataOf(raw)),
       }),
     },
     /** Whether the account has a password: a transfer code and a change of the owner ask for it then. */
@@ -520,7 +528,7 @@ export const table = {
       // that fails can never stop that proof (the checkout reads those again itself once the order is made: buyReads).
       reads: ['nameRow'],
       lock: 'domains.buy',
-      lockKey: (v: BuyVars) => ({ n: v.name, p: v.press }),
+      lockKey: (v: BuyVars) => ({ n: v.name, ...(v.resend ? { p: v.resend } : {}) }),
       identity: (v: BuyVars): BuyIdent => ({
         n: v.name, op: 'buy', key: v.key, y: v.years, max: v.maxCents, ar: v.autoRenew, c: v.owner.kind === 'saved' ? v.owner.id : 'new',
         u: v.owner.kind === 'saved' ? (v.owner.updatedAt ?? null) : null, before: v.before,
@@ -534,7 +542,7 @@ export const table = {
       select: (raw: unknown) => parseAccepted(dataOf(raw)),
       reads: ['domain', 'domains', 'orders'],
       lock: 'domains.renew',
-      lockKey: (v: RenewVars) => ({ d: v.domain, p: v.press }),
+      lockKey: (v: RenewVars) => ({ d: v.domain, ...(v.resend ? { p: v.resend } : {}) }),
       identity: (v: RenewVars): RenewIdent => ({ d: v.domain, op: 'renew', key: v.key, y: v.years, max: v.maxCents, exp: v.expected, ...rowOf(v) }),
       proves: renewProves,
     },
@@ -760,6 +768,9 @@ export interface Write<V, T = unknown> {
   readonly running: boolean;
   /** This change's sends core holds now (any mount, reload or tab), oldest first. */
   readonly held: readonly HeldRow[];
+  /** This change's sends that are out now (any mount or tab, also from before a reload): what each was sent with, and
+   *  whether it left from this tab. */
+  readonly sending: readonly { readonly identity: unknown; readonly here: boolean }[];
   /** Check again: re-reads what shows the change; a proof frees the hold, anything else keeps it. Only reads. */
   check(row?: HeldRow): Promise<boolean>;
   readonly checking: boolean;
@@ -802,7 +813,40 @@ export function useWrite<V, T = unknown>(key: WriteKey): Write<V, T> {
     await mref.current.dismissHeld(row);
   }, []);
   const settle = useCallback((row: HeldRow) => mref.current.settleHeld(row), []);
-  return { run, running, held: m.held(), check, checking, stop, settle };
+  const sending = sendingChanges(table.changes[key].lock).filter((s) => s.attributed);
+  return { run, running, held: m.held(), sending, check, checking, stop, settle };
+}
+
+/** BuyVars.resend of the retry of this held send: the send itself (core's hold without its outcome part), the same in
+ *  every tab. */
+export const resendOf = (h: HeldRow): string => h.hold.split('~')[0]!;
+
+/** An order that this panel did not press and that is out now: pressed in another tab (a held one repeated there too: its
+ *  key may be one this panel sent first), or here before the panel was closed or the page loaded again. `onEnded`: it was
+ *  answered while this panel looked on, and only a read can tell its result. `onLost`: its answer was lost, or its tab was
+ *  closed or crashed (core holds it once its last sign of life is SENDING_STALE_MS, two minutes, old), so it is held: it is
+ *  checked here once by itself, and its band with Check again stands until it is known. `mine`: a key this panel sent.
+ *  Both are called before the page is drawn without it (a layout effect), so its button is never on in between. */
+export function useSentElsewhere<I extends { readonly key: string }>(
+  write: Pick<Write<never>, 'running' | 'held' | 'sending'>, match: (identity: unknown) => boolean, mine: (key: string) => boolean,
+  on: { onEnded: (i: I) => void; onLost: (h: HeldRow) => void },
+): I | null {
+  const found = write.running ? undefined : write.sending.find((s) => match(s.identity) && !(s.here && mine((s.identity as I).key)));
+  const out = (found?.identity as I | undefined) ?? null;
+  const held = write.held.find((h) => match(h.identity));
+  const was = useRef<I | null>(null);
+  useLayoutEffect(() => {
+    if (out) {
+      was.current = out;
+      return;
+    }
+    const left = was.current;
+    was.current = null;
+    if (left && held) on.onLost(held);
+    else if (left) on.onEnded(left);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the send leaves
+  }, [out, held === undefined]);
+  return out;
 }
 
 /** The most list pages read in a row (LIST_LIMIT each): past it the list says it shows only the first ones. */
@@ -844,20 +888,7 @@ export function useDomains() {
     },
   };
 }
-/** Where a cursor walk no longer matches its pages: the first i whose page's next is read and differs from cursors[i]. */
-export function walkBreak(cursors: readonly string[], nexts: readonly (string | null | undefined)[]): number | null {
-  for (let i = 0; i < cursors.length; i++) {
-    const n = nexts[i];
-    if (n === undefined) return null;
-    if (cursors[i] !== n) return i;
-  }
-  return null;
-}
-/** A list read over several pages, each row once (a row that moved between pages while they were read is not doubled). */
-function uniqueById<T extends { readonly id: string }>(items: readonly T[]): T[] {
-  const seen = new Set<string>();
-  return items.filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)));
-}
+export { walkBreak };
 /** Read these keys again now (all params). */
 export const invalidate = (keys?: readonly string[]) => source.invalidate(keys);
 /** What a purchase that was made (answered, or proved by a read) changes on the page: the account's domains, orders,
@@ -1089,6 +1120,8 @@ export interface RegistrantRead {
   readonly domain: string; readonly registrant: RegistrantFull; readonly rules: EndingContactRules | null;
   /** The domain's latest owner-detail change and where it stands (an address change being confirmed ends with it). */
   readonly latestChange?: RegistrantChange | null;
+  /** Where the registration agreement a new legal owner accepts can be read (null: the read names no address). */
+  readonly agreementUrl?: string | null;
 }
 export const useRegistrant = (name: string, enabled = true) => source.useQuery<RegistrantRead, string>('registrant', name, { enabled: enabled && name !== '' });
 export const useMe = () => source.useQuery<{ hasPassword: boolean | null }>('me');

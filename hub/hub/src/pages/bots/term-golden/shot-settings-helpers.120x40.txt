@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -9,32 +9,32 @@
  Demo                  │ │ Voice                     │   models. Leave at least one option on.                        █
  Vault                 │ │ The helpers it starts     │   ───────────────────────────────────────────────────────────  █
                        │ │▌Helpers                   │                                                                █
-On atlas ▾             │ │ Guardrails and limits     │   Model for new helpers           Use the agent’s    [Change]  █
+On atlas ▾             │ │ Guardrails and limits     │   Model for new helpers           Use the agent’s   [Change]   █
  Programs              │ │                           │   Choosing an account or a model  model                        █
  Schedules             │ │                           │   also allows it for new                                       █
  Scripts               │ │ Advanced                  │   helpers. For new helpers after                               █
  Logs                  │                             │   you save. Helpers at work keep                               █
  Tunnels               │                             │   theirs. The Bot learns of the                                █
- Notes                 │                             │   change in its next message.
- AI                    │                             │
- VMs                   │                             │   Included and API-key models     [■ on ]
-                       │                             │   Run tasks with models
-                       │                             │   available on this computer.
+ Notes                 │                             │   change in its next message.                                  ▀
+ AI    Waiting for you │                             │
+ VMs                   │                             │   Included and API-key models                        [■ on ]
+                       │                             │   Run tasks with models available on this computer.
                        │                             │
-                       │                             │   Allow accounts                  [■ on ]
-                       │                             │   Let helpers use a Claude or
-                       │                             │   Google account where
-Account                │                             │   available.
+                       │                             │   Allow accounts                                     [■ on ]
+                       │                             │   Let helpers use a Claude or Google account where
+                       │                             │   available.
+                       │                             │
+Account                │                             │   ── Claude account ─────────────────────────────────────────
  Plans & Billing       │                             │
- Referrals             │                             │   ── Claude account ─────────────────────────────────────────
- Keys and tokens       │                             │
- API                   │                             │   Claude Code model
- Notifications      26 │                             │   Claude Code helpers run on the model you pick here. How
- Account               │                             │   hard Claude Code helpers think follows this computer's
-                       │                             │   Claude Code setting.
- + Rent servers        │                             │   │ This computer's Claude Code default ▾
- Guide                 │                             │
- Support             2 │                             │   ── Hoody model settings ───────────────────────────────────
+ Referrals             │                             │   Claude Code model
+ Keys and tokens       │                             │   Claude Code helpers run on the model you pick here. How
+ API                   │                             │   hard Claude Code helpers think follows this computer's
+ Notifications      26 │                             │   Claude Code setting.
+ Account               │                             │   │ This computer's Claude Code default ▾
                        │                             │
-hub.example.test       │                             │   Model from the AI page          [Open the AI page ›]
+ + Rent servers        │                             │   ── Hoody model settings ───────────────────────────────────
+ Guide                 │                             │
+ Support             2 │                             │   Model from the AI page          [Open the AI page ›]
+                       │                             │   Hoody-model helpers run on the
+hub.example.test       │                             │   AI helper's model, now Hoody
  Page shortcuts paused

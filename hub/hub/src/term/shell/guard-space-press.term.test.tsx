@@ -1,6 +1,5 @@
-// The typing guard holds a stray word back from the shortcuts only (prim/focus.ts dispatch, as on the live Hub): Space
-// after a stray letter still presses the focused row, and a control focused since gets its keys. Holding the rest of
-// the word back from the row's own letters too is STRUCTURAL-TODO "keys/pointer".
+// The typing guard (prim/focus.ts dispatch) and the focused control: Space after a stray letter still presses the
+// focused row, and a control focused since gets its keys.
 import { afterEach, expect, test } from 'bun:test';
 import { useRef } from 'react';
 import { drawTest, type TestTerm } from '../prim/testing';
@@ -64,5 +63,3 @@ test('a control focused after the stray letter gets its keys', async () => {
   await t!.settle();
   expect(typed).toBe('ok');
 });
-
-test.todo('keys/pointer: the rest of a word typed at the row never runs its letters');

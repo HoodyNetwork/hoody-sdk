@@ -571,7 +571,8 @@ export function act(n: SemNode, action: SemAction, arg?: string, o: { force?: bo
   const cx = x + Math.max(0, Math.floor((w - 1) / 2));
   const cy = y + Math.max(0, Math.floor((h - 1) / 2));
   // Focus by the call a click makes; a node that offers no focus (disabled) is clicked instead, as a person would try.
-  const focus = () => { if (n.actions.includes('focus')) live.rec?.imp.focus?.focus(); else { mouse(input, 0, cx, cy, false); mouse(input, 0, cx, cy, true); } };
+  // `pointer`, not `focus()`: code cannot put the focus on a guarded action (focus.ts onlyByPerson), a person can.
+  const focus = () => { const f = live.rec?.imp.focus; if (n.actions.includes('focus')) { if (f?.pointer) f.pointer(); else f?.focus(); } else { mouse(input, 0, cx, cy, false); mouse(input, 0, cx, cy, true); } };
   switch (action) {
     case 'focus': focus(); return;
     case 'press': if (n.actions.includes('focus')) focus(); send(input, n.role === 'checkbox' || n.role === 'switch' || n.role === 'radio' || n.role === 'menuitemcheckbox' || n.role === 'menuitemradio' ? ' ' : '\r'); return;

@@ -7,7 +7,7 @@
  Domains               │
  Board                 │  AI chats run on a computer.
  Demo                  │  We couldn’t check Free plan availability.
- Vault                 │  [View shared plans] [Bare metal] [Add funds]
+ Vault                 │  [View shared plans]  Bare metal  Add funds
                        │  Adding funds tops up your wallet. Choose a server separately.
 On this computer       │  Try again
  Programs              │

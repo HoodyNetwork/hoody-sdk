@@ -53,9 +53,11 @@ function useNoticeColumns() {
         header: t('an.col.server'),
         meta: { width: '160px', size: 'fit', fitText: (n: AbuseNotice) => n.serverLabel ?? t('an.serverShort'), priority: 1, list: 'meta' },
       }),
+      // The pill's room beside its word: the web's frame, dot and gaps; in the terminal its mark and a space (2 cells of
+      // 8 px). Any more is taken from the title there.
       col.accessor('status', {
         header: t('an.col.status'),
-        meta: { width: '112px', size: 'fit', fitText: (n: AbuseNotice) => t(n.status === 'open' ? 'an.status.open' : 'an.status.resolved'), fitPad: 54, priority: 1, list: 'meta' },
+        meta: { width: '112px', size: 'fit', fitText: (n: AbuseNotice) => t(n.status === 'open' ? 'an.status.open' : 'an.status.resolved'), fitPad: web ? 54 : 16, priority: 1, list: 'meta' },
         cell: (c) => <NoticeStatus status={c.getValue()} />,
       }),
       col.accessor('updatedAt', {

@@ -1605,7 +1605,7 @@ describe('menu and row actions have one entry per id (std.kitDuplicates)', () =>
 // Lint-flip guards. The design lint rules fail; a rule that cannot fit a file gets
 // an entry in app/conformance/exceptions.ts (scripts/lint/exceptions.cjs); app/conformance.lintflip.test.ts runs the
 // configs. Here: the list's own shape, no inline disable of a hub/ rule, chat names through the ChatNames slot, and no
-// internal request header in any strings value.
+// request header in any strings value.
 const { EXCEPTABLE, UI } = createRequire(import.meta.url)('../../scripts/lint/exceptions.cjs') as { EXCEPTABLE: Set<string>; UI: string[] };
 /** A ui.* rule id in a comment: every id the detector's ui family has (exceptions.cjs UI), so a new ui rule is covered when it lands.
  * Ids are regex-escaped; a following `.word` (a file name such as ui.rawUrl.tsx) is no mention; an empty list matches nothing. */
@@ -1661,8 +1661,8 @@ function commentsOf(text: string, css: boolean, file: string): Array<{ body: str
 }
 /** A strings value that names Telegram, Slack or Discord in words once the ChatNames slot placeholders are removed. */
 const chatNameHit = (value: string): boolean => /\b(?:telegram|slack|discord)\b/i.test(value.replace(/\{\{\s*(?:telegram|slack|discord)\s*\}\}/gi, ''));
-/** The internal request-header prefix (core/world.test.ts); the AI tab names its products, so those stay out. */
-const publicTextHit = (value: string): boolean => /X-Hoody-Bot/i.test(value);
+/** A request header's name (core/world.test.ts): plain words never need one. The AI tab names its products, so those stay out. */
+const publicTextHit = (value: string): boolean => /\bx-hoody-[a-z-]+/i.test(value);
 const stringValues = (json: unknown): string[] =>
   typeof json === 'string' ? [json] : json && typeof json === 'object' ? Object.values(json).flatMap(stringValues) : [];
 
@@ -1775,17 +1775,17 @@ describe('chat names come with their logo', () => {
   });
 });
 
-describe('no internal header in strings', () => {
-  it('finds the internal header prefix, not the products', () => {
-    for (const v of ['X-Hoody-Bot-Uid', 'x-hoody-bot']) expect(publicTextHit(v), v).toBe(true);
+describe('no request header in strings', () => {
+  it('finds a header name, not the products', () => {
+    for (const v of ['X-Hoody-Example', 'send x-hoody-example-id']) expect(publicTextHit(v), v).toBe(true);
     for (const v of ['Claude Code', 'Anthropic']) expect(publicTextHit(v), v).toBe(false);
   });
-  it('no strings value names an internal header', () => {
+  it('no strings value names a request header', () => {
     const hits = new Map<string, string[]>();
     for (const [f, text] of Object.entries(read((x) => x.endsWith('.en.json')))) {
       const bad = stringValues(JSON.parse(text)).filter(publicTextHit);
       if (bad.length) hits.set(f, bad);
     }
-    ratchet(hits, new Set<string>(), 'public text names no internal header: reword the value');
+    ratchet(hits, new Set<string>(), 'plain words name no request header: reword the value');
   });
 });

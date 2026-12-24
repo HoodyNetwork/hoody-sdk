@@ -1,22 +1,24 @@
  Support chat                                                         [× Close]
  Telegram
  ──────────────────────────────────────────────────────────────────────────────
-
-   Chat ap┌──────────────────────────────────────────────────────────┐Chats ▾
-          │ Approve testgroup?                                 Esc × │
- │ Setup  │ ──────────────────────────────────────────────────────── │
- │ People │ Everyone in the group can read the Bot's replies there.  │
- │▌Chats  │                                                          │
- │ Setting│                                [Cancel]   Approve group  │
-          └──────────────────────────────────────────────────────────┘
-   ── Chats ─────────────────────────────────────────────────────────────────
-   A private chat shows here when someone writes to the Bot; a group, when
-   it asks to join.
-   ! In groups the Bot sees only commands and replies to its     [How to fix]
-     messages.
-   ▌ testgroup ● Asks to be approved…                             [Approve] ⋯
-     Support chat  Home chat  ● Approved…                                   ⋯
-     Home chat
-     Ana ● Approved…                                                        ⋯
-
-   ▸ Add the Bot to a group
+                                                                              █
+   Chat ap┌──────────────────────────────────────────────────────────┐hats ▾  █
+          │ Approve testgroup?                                 Esc × │        █
+          │ ──────────────────────────────────────────────────────── │        █
+   ── Chat│ Everyone in the group can read the Bot's replies there.  │──────  █
+   A priva│                                                          │when    █
+   it asks│                                [Cancel]   Approve group  │        █
+   ! In gr└──────────────────────────────────────────────────────────┘o fix]  █
+     messages.                                                                █
+   ▌ testgroup                                                   [Approve] ⋯  █
+     ● Asks to be approved · Group                                            █
+      · Approve it here or in your private chat with the Bot. Until then the  █
+        Bot does not read this group.                                         █
+      · Sees only commands and replies to it while privacy is on (unless the  █
+        Bot is an admin of this group).                                       █
+     Support chat                                                          ⋯  █
+     ● Approved · Home chat · Group                                           █
+      · Sees only commands and replies to it while privacy is on (unless the  █
+        Bot is an admin of this group).
+     Ana                                                                   ⋯
+     ● Approved · Direct message

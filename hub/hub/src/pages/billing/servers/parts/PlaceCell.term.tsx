@@ -4,6 +4,9 @@ import { InfoTip, countryFlag } from '@kit';
 import { Box, Text } from '@term/prim';
 import type * as Web from './PlaceCell';
 
+/** The terminal measures the cell's own characters: the flag needs no pad (PlaceCell.tsx placeFitPad). */
+export const placeFitPad: typeof Web.placeFitPad = () => 0;
+
 export const placeCell: typeof Web.placeCell = ({ code, country, text, tip }) => {
   const flag = countryFlag(code);
   return !flag && !text ? null : (

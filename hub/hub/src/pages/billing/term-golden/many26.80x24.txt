@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing           ! Wallet $42.50  Low · 8 unpaid servers  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
@@ -14,11 +14,11 @@
  │   5 more servers are held
  (•) Buy a new server  ( ) Upgrade a server 16  Manage servers and renewals   ▀
 
- ┌───────────────────────────────────────────────────────────────────────────┐
- │ ✦ Recommended · 8 on this plan                                            │
- │ Plus                                                                      │
- │ $10 / month                                                               │
- │ Paid monthly from your wallet                                             │
- │                                                                           │
- │                  │                  │                  │                  │
+ Available in Germany, Finland, Singapore · Choose in checkout
+ Plus  ✦ Recommended · 8 on this plan            $10 / month   Choose Plus →
+   3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps
+   Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day
+   Host a site or keep a bot running.
+   The lowest monthly rate among these plans.
+   ▸ Everything in Plus
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

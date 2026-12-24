@@ -1,5 +1,9 @@
 {
-  "keys": "Enter 보내기 · Alt+Enter 또는 Ctrl+J 줄바꿈 · / 명령어 · @ 파일 · PgUp 스크롤",
+  "keys.send": "Enter 보내기",
+  "keys.newLine": "Alt+Enter 또는 Ctrl+J 줄바꿈",
+  "keys.commands": "/ 명령어",
+  "keys.files": "@ 파일",
+  "keys.scroll": "PgUp 스크롤",
   "attach": "파일 첨부",
   "pathLabel": "파일 경로:",
   "remove": "제거",

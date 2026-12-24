@@ -1,4 +1,4 @@
-// Vitest: Billing > Documents when an answer does not come back (C9). A save, an invoice made for a purchase and a
+// Vitest: Billing > Documents when an answer does not come back. A save, an invoice made for a purchase and a
 // replacement each stay on the view as "may have gone through" with Check again (reads only: never a second send) and a
 // warned Stop tracking that frees exactly that send; while one is held its action is off with the reason. A read that
 // shows the change frees it: the details at the next revision with this save's reference, the purchase naming its

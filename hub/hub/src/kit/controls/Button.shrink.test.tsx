@@ -33,8 +33,9 @@ describe('Button shrink', () => {
     expect(body('.shrink')).toBe('min-inline-size: 0; max-inline-size: 100%;');
     // The words minimum is :where (0,0,0): one class outweighs it in any order.
     expect(css).toMatch(/:where\(\.button:not\(\.iconOnly, \.bubble\)\) \{\s*min-inline-size: max-content;/);
-    // The label still cuts with an ellipsis; icons and the glyph keep their box.
-    expect(body('.label')).toBe('overflow: hidden; text-overflow: ellipsis;');
+    // The label still cuts with an ellipsis, trimmed to its capitals and padded back (kit/base.css --label-box, always
+    // with --label-pad); icons and the glyph keep their box.
+    expect(body('.label')).toBe('overflow: hidden; padding-block: var(--label-pad); text-overflow: ellipsis; text-box: var(--label-box);');
     expect(body('.shrink > :not(.label)')).toBe('flex: none;');
     // The coarse touch floor is on the label, and no shrink rule lowers it.
     const shrinkRules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((r) => /\.shrink\b/.test(r[1]!));

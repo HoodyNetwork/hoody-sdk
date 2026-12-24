@@ -4,13 +4,13 @@
  Files                 │   Inbox 2   Notices   Get notified
  Bots                  │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
  Email                 │
- Domains               │  / Search                   Filters ▾
- Board                 │  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
- Demo                  │
+ Domains               │  / Search                   Filters ▾         [Show oldest first]  [↻ Refresh]  View options ▾
+ Board                 │
+ Demo                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 On this computer       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Programs              │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │

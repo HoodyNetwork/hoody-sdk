@@ -19,7 +19,7 @@ import { PaneSeparator, usePaneWidth } from '@kit/layouts/PaneSeparator';
 import { useStrings } from '@kit/strings';
 import { Box, FocusRegion, PaneSize, Text, useFocusControl, useFocusable, useFocusedNode, useKeys, type FocusControl, type FocusId } from '../prim';
 import type { BoxRenderable } from '../prim/otui';
-import { Layer, useEnteredKeys, useGlobalKey, useLayerCount } from '../prim/Overlay';
+import { Layer, useEnteredKeys, useCoveredNow, useGlobalKey, useLayerCount } from '../prim/Overlay';
 import { useKeyHint } from '../prim/hintScope';
 import { hubKey } from './hubKey';
 import type { ShellKeymap } from './keymap';
@@ -186,7 +186,12 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
   const saved = useRef<FocusId | null>(null);
   // How the pane was last entered through its door: 1 Tab or F6 (its first stop), -1 Shift-Tab (its last), 0 otherwise.
   const entryBy = useRef<1 | -1 | 0>(0);
+  // Entered because a control of the pane took the focus (a click, a card that arrived): it stays there.
+  const byFocus = useRef(false);
+  // Every way out of the pane: how it was entered counts for that one entry only, never for the next.
+  const left = (): void => { setEntered(false); byFocus.current = false; entryBy.current = 0; };
   const layers = useLayerCount();
+  const coveredNow = useCoveredNow();
   const ownLayer = dock.isOpen && (pane ? entered : true);
 
   const door = useRef<Door | null>(null);
@@ -196,7 +201,7 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
     if (!pane) { dock.close(); return; }
     saved.current = ctl.current?.current() ?? null;
     ctl.current?.blur();
-    setEntered(false);
+    left();
     backToPage();
   };
   // Entered by Tab or F6 (the door has the page scope's focus): back to the control the person came from; when that one
@@ -209,7 +214,8 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
     if (p.current() !== null && p.current() !== d.id()) return;
     const last = d.lastPage();
     if (last !== null) p.restore(last);
-    if (p.current() === d.id()) p.moveFocus(-1);
+    // Given back, not a Tab of the person's: the same rule as for any focus given back (focus.ts onlyByPerson).
+    if (p.current() === d.id()) { p.moveFocus(-1); p.restore(p.current()); }
   };
   // Tab past the pane's last stop, or F6: out to the next area of the page scope, as if from the pane's place.
   const out = (by: 1 | -1, region = false): boolean => {
@@ -217,12 +223,12 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
     if (!pane || !p) return false;
     saved.current = ctl.current?.current() ?? null;
     ctl.current?.blur();
-    setEntered(false);
+    left();
     door.current?.focus();
     if (by === 1 || region) p.moveRegion(by); else p.moveFocus(-1);
     return true;
   };
-  const { wrap, panel } = useEnteredKeys(dock.isOpen && pane && entered, leave, (by) => out(by));
+  const { wrap, panel } = useEnteredKeys(dock.isOpen && pane && entered, leave, (by) => out(by), byFocus);
 
   // Opened (any entry), or a sheet that became a pane while open: focus goes in.
   const wasOpen = useRef(false);
@@ -235,7 +241,7 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
     // The pane went (closed, or the screen got too narrow for it) while its door had the page scope's focus: the door
     // is gone with it, and the focus goes back to the page.
     if (!dock.isOpen || !pane) { backToPage(); door.current = null; }
-    if (!dock.isOpen) { setEntered(false); saved.current = null; return; }
+    if (!dock.isOpen) { left(); saved.current = null; return; }
     if (opened || toPane) setEntered(true);
   }, [dock.isOpen, pane]);
 
@@ -248,8 +254,9 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
     // nothing focused yet, look again (a few short turns), so the first key after opening is the composer's. A panel
     // slower than those turns is not waited for by time: its mount (panelMounts) runs this again.
     let id: ReturnType<typeof setTimeout>;
-    const go = (left: number): void => {
+    const go = (tries: number): void => {
       const c = ctl.current;
+      if (byFocus.current) { byFocus.current = false; entryBy.current = 0; if (c && c.current() !== null) { saved.current = null; return; } }
       // Entered by Shift-Tab: the pane's last stop (from nothing, one Shift-Tab is the last stop of the scope).
       if (c && entryBy.current === -1) { entryBy.current = 0; c.blur(); c.moveFocus(-1); if (c.current() !== null) return; }
       if (c && entryBy.current === 1) { entryBy.current = 0; if (c.focusFirst(body.current) || c.focusFirst()) return; }
@@ -259,14 +266,14 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
         if (!c.focusFirst(body.current)) c.focusFirst();
         if (c.current() !== null) return;
       }
-      if (left > 0) id = setTimeout(() => go(left - 1), 30);
+      if (tries > 0) id = setTimeout(() => go(tries - 1), 30);
     };
     id = setTimeout(() => go(10), 0);
     return () => clearTimeout(id);
   }, [live, pane, panelMounts]);
 
   // A click on the page while the dock has the keys: back to the page (its click already moved the page's focus).
-  pageFocus.current = (id) => { if (pane && entered && id !== null) { ctl.current?.blur(); setEntered(false); } };
+  pageFocus.current = (id) => { if (pane && entered && id !== null) { ctl.current?.blur(); left(); } };
 
   // Alt+J: open (and enter), enter an open pane the person had left, or close from inside; not under a dialog, a menu or
   // the lock screen. Before, Alt+J from the page closed a pane that was open but left: only a click got back in.
@@ -285,7 +292,14 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
       <CtlInto into={ctl} />
       <DockHint pane={pane} />
       <ShellChords keymap={keymap} />
-      {pane && <EnterOnFocus entered={entered} enter={() => setEntered(true)} />}
+      {/* What took the focus keeps it: not the control the person left the pane from (an approval's Allow once). Under a layer (a
+          dialog, the command search, the lock screen) nothing enters: the pane's keys would go above it. */}
+      {pane && <EnterOnFocus entered={entered} enter={() => {
+        if (coveredNow() || isLocked()) { ctl.current?.blur(); return; }
+        saved.current = ctl.current?.current() ?? null;
+        byFocus.current = true;
+        setEntered(true);
+      }} />}
       {pane && <RegionKeys out={(by, region) => { out(by, region); }} />}
       <Box dir="row" grow={1} shrink={1} minWidth={0}>
         {pane && <PaneSeparator value={px} range={RANGE} onChange={setPx} dir={-1} label={tt('dock.resize')} />}

@@ -22,8 +22,8 @@ const CHIPS = ['agents', 'online', 'running', 'backup', 'bot'] as const;
 
 /** `state`: the named computer's state when Home knows it. A computer that is not running cannot answer yet: the card
  *  says so in one line, leaves out the starter that asks what is running, and its submit is not the page's primary
- *  (the Your computer card's Start or Resume is, when it shows). */
-export function AskStrip({ name, bare, state, fleet }: { name: string; fleet?: readonly HomeComputer[]; bare?: boolean; state?: 'running' | 'starting' | 'stopped' | 'down' }) {
+ *  (the Your computer card's Start or Resume is, when it shows). `quiet`: the Start here card holds the page's primary. */
+export function AskStrip({ name, bare, state, fleet, quiet = false }: { name: string; fleet?: readonly HomeComputer[]; bare?: boolean; quiet?: boolean; state?: 'running' | 'starting' | 'stopped' | 'down' }) {
   const t = useStrings(strings);
   const open = useAskPrefill();
   const dock = useAskDock();
@@ -112,7 +112,7 @@ export function AskStrip({ name, bare, state, fleet }: { name: string; fleet?: r
           <div className={s.askField}>
             <TextField description={!up && named ? t(state === 'starting' ? 'ask.state.starting' : state === 'stopped' ? 'ask.state.stopped' : 'ask.state.down', { name }) : undefined} aria-label={named ? t('ask.label', { name }) : t('ask.labelNoName')} placeholder={named ? t('ask.placeholder', { name }) : t('ask.placeholderNoName')} value={text} onChange={setText} inputRef={inputRef} />
           </div>
-          <Button type="submit" variant={up ? 'primary' : 'secondary'} size="toolbar" className={s.askBtn}>
+          <Button type="submit" variant={up && !quiet ? 'primary' : 'secondary'} size="toolbar" className={s.askBtn}>
             {t('ask.submit')}
           </Button>
         </div>

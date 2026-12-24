@@ -25,6 +25,7 @@ import * as C from './conv';
 import { shellJobsIO, type ShellJobsIO } from './data';
 import { targetOf, type AskEngine, type CardView, type Slot, type Snapshot, type StartOutcome } from './engine';
 import type * as F from './fork';
+import { ON_HOODY_CAP } from './fork';
 import { currentAccount, type Entry } from './journal';
 import * as L from './logic';
 import { engineFor, openRef, subscribeAll, subscribeUnsettled, unsettledSends } from './registry';
@@ -40,7 +41,8 @@ export const WAIT_MS = 20_000;
 
 /** The pieces the adapter reads, so a test can supply fakes. Defaults are the page's own. */
 export interface ActiveDeps {
-  approvers: Pick<ReturnType<typeof approvers>, 'state' | 'subscribe'>;
+  /** `takeOver`: asks for the lease again (approvals.take); a fake without it never gets one that way. */
+  approvers: Pick<ReturnType<typeof approvers>, 'state' | 'subscribe'> & Partial<Pick<ReturnType<typeof approvers>, 'takeOver'>>;
   /** `forget`: try a lease again after `gone` (a chat that was asleep is awake again); a fake without it never retries. */
   leases: Pick<ReturnType<typeof leases>, 'track' | 'state' | 'subscribe'> & Partial<Pick<ReturnType<typeof leases>, 'forget'>>;
   pending(handle: string): readonly Entry[];
@@ -670,6 +672,10 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
     },
     // Check again on a line whose turn outcome could not be told: the engine reads the turn list and transcript again (a read only).
     recheckOutcome: () => { eng().checkOutcome(); },
+    // The chat's stopped computer, started in place (the dock's Start: one start at a time, a lost answer read back from the
+    // computer's row); and the computer and its agent read again from the start (the dock's Try again on an unreachable agent).
+    startComputer: () => { eng().startComputer(); },
+    reopen: () => { eng().open(); },
     // A review a person asked for: its Stop is the cancel of the task that records it (a turn's own review stops with the turn).
     stopReview: (taskId: string) => eng().stopRequestedReview(taskId),
     checkReview: () => { void eng().checkRequestedReview(); },
@@ -740,13 +746,14 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
       return settled ? (w.cancel(), settled) : w.p;
     },
     fork: async (o?: { turn: number; pin?: number }): Promise<ForkOutcome> => forkOutcome(await eng().fork(o ?? null)),
+    continueOnHoody: async (): Promise<ForkOutcome> => forkOutcome(await eng().fork(null, 'llm')),
     checkFork: async (k1: string): Promise<ForkOutcome> => forkOutcome(await eng().checkFork(k1)),
     hideFork: (k1: string): Promise<boolean> => eng().hideFork(k1),
     forks: (): readonly ForkRowView[] | null => {
       const sid = eng().record?.s ?? null;
       const rows = eng().forkRows();
       if (!rows || !sid) return rows ? [] : null;
-      return rows.filter((x) => x.parent === sid).map((x) => ({ k1: x.k1, parent: x.parent, turn: x.turn, bad: x.bad, hidden: x.hidden, mine: x.mine }));
+      return rows.filter((x) => x.parent === sid).map((x) => ({ k1: x.k1, parent: x.parent, turn: x.turn, ...(x.hoody ? { hoody: true as const } : {}), bad: x.bad, hidden: x.hidden, mine: x.mine }));
     },
     resend,
     retry,
@@ -782,10 +789,20 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
   const active = activateSource({ read, ops, readiness, onReadiness, unsettled });
   return {
     ...active,
+    // Offered only once the agent names it: without the name every press would end at "your agent is too old".
+    get continueOnHoody() { return L.capOn(eng().getSnapshot().version, ON_HOODY_CAP) ? active.continueOnHoody : undefined; },
     validateTrim: read.validateTrim, stopTrackingTrim: read.stopTrackingTrim, refreshHistory: read.refreshHistory,
     removeEarlier: read.removeEarlier,
     // activateSource asks the table alone; the adapter's own refusals come first here too.
-    can: (a) => refusedHere(a) ?? active.can(a),
+    can: (a, g) => refusedHere(a) ?? active.can(a, g),
+    // The Strict chat's approver lease, by its phase only: the lease itself never leaves its manager.
+    approvals: {
+      phase: () => { const r = eng().activation().ref; return released || !r ? 'none' : deps.approvers.state(r).phase; },
+      async take() {
+        const r = eng().activation().ref;
+        return !released && !!r && (await deps.approvers.takeOver?.(r))?.phase === 'held';
+      },
+    },
     // The account's usage-limit reading, straight from the engine's snapshot: activateSource's ops carry
     // only the actions it gates, so this rides beside them. The source's subscribe tells a surface when it moved.
     rateLimit(): RateLimitReading | null {

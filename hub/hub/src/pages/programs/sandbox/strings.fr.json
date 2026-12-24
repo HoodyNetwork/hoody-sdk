@@ -235,7 +235,7 @@
   "sb.err.tmpNeedsPrivate": "Activez le dossier temporaire dédié pour en définir la taille.",
   "np.new": "Nouveau programme",
   "np.title": "Nouveau programme",
-  "np.sub": "« Ajouter un programme » enregistre le programme. « Exécuter maintenant » le lance une seule fois.",
+  "np.sub": "Exécute une commande de votre choix sur cet ordinateur, en arrière-plan.",
   "np.mode": "Mode d’exécution",
   "np.mode.keep": "Conserver",
   "np.mode.keep.d": "Le programme est enregistré sur cet ordinateur. Démarrez-le quand vous le souhaitez ou au démarrage de l’ordinateur.",

@@ -8,7 +8,7 @@
 // model, which holds the same way), and Change model stays off while it is held; Stop tracking (a text button under the
 // row's outcome, after a warning) lets it go. The reasoning effort is its own row below (Effort.tsx), held the same way
 // under its own sender.
-import { Button, ConfirmDialog, Drawer, ModelChooser, SettingRow, useClaudePlan, useGo, useModelCatalogue, useShellData, useStrings } from '@kit';
+import { Button, ConfirmDialog, Drawer, ModelChooser, Row, SettingRow, SpeedBars, useClaudePlan, useGo, useModelCatalogue, useShellData, useStrings } from '@kit';
 import { providers } from '@core';
 import { useMemo, useState } from 'react';
 import type { ModelApi } from '../flows-default';
@@ -152,7 +152,7 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
         }
       >
         {/* The spec is an id, shown in code type as the overview showed it (a data leaf, never explanation text). */}
-        {agent.model ? <code>{idText(agent.model)}</code> : t('ov.modelInherits')}
+        {agent.model ? <Row gap={1}><code>{idText(agent.model)}</code><SpeedBars spec={agent.model} onOwn={canChange ? () => setOpen(true) : undefined} /></Row> : t('ov.modelInherits')}
       </SettingRow>
       <Drawer
         resizeKey="ai-agent-model"

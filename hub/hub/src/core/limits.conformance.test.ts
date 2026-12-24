@@ -197,11 +197,15 @@ function pickIn<T>(m: Map<string, T[]>, env: Env, file: string, key: string, any
   return all && all.length === 1 ? all[0] : undefined;
 }
 
+/** `x` of `String(x)`: a query value written as text is the number it holds. */
+const stringOf = (x: ts.Expression): ts.Expression | undefined =>
+  ts.isCallExpression(x) && ts.isIdentifier(x.expression) && x.expression.text === 'String' && x.arguments.length === 1 ? x.arguments[0] : undefined;
+
 /** True when the expression is text in JavaScript (a string or template, or a + with one, or a const that is): `+` on it concatenates. */
 function isStringy(e: ts.Expression, file: string, env: Env, depth = 0): boolean {
   if (depth > 12) return false;
   const x = unwrap(e);
-  if (ts.isStringLiteralLike(x) || ts.isTemplateExpression(x)) return true;
+  if (ts.isStringLiteralLike(x) || ts.isTemplateExpression(x) || stringOf(x)) return true;
   if (ts.isBinaryExpression(x) && x.operatorToken.kind === ts.SyntaxKind.PlusToken) return isStringy(x.left, file, env, depth + 1) || isStringy(x.right, file, env, depth + 1);
   if (ts.isIdentifier(x)) { const d = pickIn(env.consts, env, file, x.text); return d ? isStringy(d.e, d.file, env, depth + 1) : false; }
   if (ts.isConditionalExpression(x)) return isStringy(x.whenTrue, file, env, depth + 1) || isStringy(x.whenFalse, file, env, depth + 1);
@@ -244,6 +248,8 @@ function fold(e: ts.Expression | undefined, file: string, env: Env, depth = 0): 
   }
   if (ts.isCallExpression(x)) {
     const callee = x.expression;
+    const text = stringOf(x);
+    if (text) return fold(text, file, env, depth + 1);
     if (ts.isIdentifier(callee) && callee.text === 'clamp' && x.arguments.length === 3) return fold(x.arguments[2], file, env, depth + 1);
     if (ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) && callee.expression.text === 'Math' && callee.name.text === 'min') {
       const vs = x.arguments.map((a) => fold(a, file, env, depth + 1)).filter((v): v is number => v !== undefined);
@@ -409,6 +415,15 @@ function callPath(n: ts.Node, file: string, env: Env): string | null {
   return null;
 }
 
+/** Inside a read's `select`, beside its `route`: an object there is the answer as the page keeps it, never what is asked. */
+function inSelect(n: ts.Node): boolean {
+  for (let p: ts.Node | undefined = n.parent; p && !ts.isSourceFile(p); p = p.parent) {
+    if (!(ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p)) || name(p.name) !== 'select' || !ts.isObjectLiteralExpression(p.parent)) continue;
+    if (p.parent.properties.some((q) => name(q.name) === 'route')) return true;
+  }
+  return false;
+}
+
 function scan(files: Record<string, string>, specs: readonly Spec[]): Scan {
   const limits = maxima(specs);
   const env: Env = { consts: new Map(), routes: new Map(), imports: new Map(), imported: new Map(), files: new Set(Object.keys(files)) };
@@ -425,7 +440,7 @@ function scan(files: Record<string, string>, specs: readonly Spec[]): Scan {
       // A. limit: N, or the shorthand `{ limit }`, in an object literal (a route's query)
       const prop = ts.isPropertyAssignment(n) || ts.isShorthandPropertyAssignment(n) ? n : null;
       const key = prop ? name(prop.name) : null;
-      if (prop && key && PARAMS.includes(key) && ts.isObjectLiteralExpression(n.parent)) {
+      if (prop && key && PARAMS.includes(key) && ts.isObjectLiteralExpression(n.parent) && !inSelect(n)) {
         const value = fold(ts.isPropertyAssignment(prop) ? prop.initializer : prop.name, file, env) ?? null;
         const r = nearestRoute(n, file, env);
         const cp = r ? null : callPath(n, file, env);
@@ -516,8 +531,24 @@ const UNROUTED: Record<string, string[]> = {
   // the Relations read, through memory.graph (its route is in data.ts, handed the limit in a read object): GRAPH_CHUNK 500 at first, and
   // Read more adds GRAPH_CHUNK up to GRAPH_MAX 5000, the agent's cap; GET /memory/graph publishes no maximum
   'src/pages/ai/knowledge/memory/Relations.tsx limit': ['?', '?'],
-  // the models read's route is core's shared providers.providerRoutes.models, out of the scan's reach; GET /models publishes no maximum
-  'src/pages/bots/data.ts limit': ['500'],
+  // a checkbox group's prop (how many boxes may be ticked), not a request
+  'src/kit/forms/fields.term.tsx limit': ['?'],
+  // 500: the models read's route is core's shared providers.providerRoutes.models, out of the scan's reach; GET /models publishes no
+  // maximum. '?': how long (ms) an answer about a Bot's address stays fresh, handed to clockAnswer (bots/logic.ts), not a request
+  'src/pages/bots/data.ts limit': ['500', '?'],
+  // Past purchases: PAGE 20, handed to the docPurchases read, which bounds it at LIST_MAX 100 where the scan judges it
+  'src/pages/billing/documents/DocumentsView.tsx limit': ['20'],
+  // listQuery: the documents list's page size (both views hand it PAGE 20), bounded here at LIST_MAX 100, the GET /wallet/invoices maximum
+  'src/pages/billing/documents/logic.ts limit': ['100'],
+  // whichPermission: one row of GET /bot-peers (maximum 100), asked only to see whether the account may read them
+  'src/pages/bots/peers.helper.ts limit': ['1'],
+  // keepDataOn: the refusal's own `limit` field (which limit was reached) and how it is kept, not a request
+  'src/pages/domains/routes.ts limit': ['?'],
+  // WAIT: how the same refusal field is kept for a free address's change limit, not a request
+  'src/pages/domains/addresses/routes.ts limit': ['?'],
+  // limitOf: marks a failed answer as the model's own limit (used-up plan, busy minute), not a request
+  'src/ask/source.ts limit': ['?'],
+  'src/pages/mail/routes.ts limit': ['?', '?', '?', '?'],
   // Open with's launcher probe: the Apps page's run search through data.ts searchRoute (an alias the scan cannot follow);
   // GET /api/v1/run/search publishes no maximum, and 20 is below the 50 the Apps page's own (routed) search sends
   'src/pages/apps/launch/openWith/probes.ts limit': ['20'],
@@ -527,8 +558,8 @@ const UNROUTED: Record<string, string[]> = {
   'src/pages/logs/rules.ts limit': ['500', '500', '?', '?', '?', '?'],
   // call('runs' | name) by route name: PAGE = 200, the cron runs and entries maximum is 200
   'src/pages/schedules/live.ts limit': ['200', '200'],
-  // speechUsageLine's display numbers (today's text-to-speech and transcription allowances), not a request
-  'src/pages/bots/logic.ts limit': ['?', '?'],
+  // speechUsageLine's display numbers (today's text-to-speech and transcription allowances) and clockAnswer's freshness in ms, not a request
+  'src/pages/bots/logic.ts limit': ['?', '?', '?'],
   // the ListParams handed to supportTable's 'list' read (LIST_LIMIT 20, COUNT_LIMIT 50); its input clamps every size to
   // PAGE_MAX 50, the GET /support/tickets maximum, which the scan judges there. The terminal pure split moved the list
   // hook (LIST_LIMIT) into data.pure.ts; the count hook (COUNT_LIMIT) stayed in data.ts.
@@ -649,6 +680,20 @@ describe('the scan itself', () => {
     expect(run("export const q = '/computers?limit=2e2';")).toEqual([expect.stringContaining('cannot be read')]);
     expect(run(list + "api(list, { query: { limit: '10' + '1' } });")).toEqual([expect.stringContaining('cannot be read')]);
     expect(run(list + "declare const external: object; const Q = { ...external }; api(list, { query: { limit: Q.limit } });")).toEqual([expect.stringContaining('cannot be read')]);
+  });
+  it('reads String(n) as the number it sends, and text again in a sum', () => {
+    expect(run(list + "const MAX = 200; api(list, { query: { limit: String(MAX) } });")).toEqual([expect.stringContaining('limit 200 on GET')]);
+    expect(run(list + "const MAX = 100; api(list, { query: { limit: String(MAX) } });")).toEqual([]);
+    expect(run(list + "declare const n: number; const MAX = 101; api(list, { query: { limit: String(Math.min(n, MAX)) } });")).toEqual([expect.stringContaining('limit 101 on GET')]);
+    expect(run(list + "declare const n: number; api(list, { query: { limit: String(n) } });")).toEqual([expect.stringContaining('cannot be read')]);
+    expect(run(list + "api(list, { query: { limit: String(10) + 1 } });")).toEqual([expect.stringContaining('cannot be read')]);
+  });
+  it('a limit in the answer a read keeps (its select) is no request; the same read\'s input still is', () => {
+    const read = (size: number) => `export const a = { r: { route: list, input: () => ({ query: { limit: ${size} } }), select: (raw: any) => { const limit = raw.limit; return { limit }; } } };`;
+    expect(run(list + read(100))).toEqual([]);
+    expect(run(list + read(200))).toEqual([expect.stringContaining('limit 200 on GET')]);
+    // A `select` with no route beside it is an ordinary property: what is in it is judged as before.
+    expect(run(list + "api(list, { select: { limit: 200 } });")).toEqual([expect.stringContaining('limit 200 on GET')]);
   });
   it('lists a limit it cannot tie to a route (the UNROUTED net), but not a routed one, a page, or a count', () => {
     const un = (body: string) => scan({ '../pages/x/data.ts': hdr + body }, [tiny]).unrouted;

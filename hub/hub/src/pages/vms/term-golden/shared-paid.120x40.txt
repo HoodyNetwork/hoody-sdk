@@ -16,22 +16,22 @@ On atlas ▾             │    computers can run them.
  Logs                  │  VMs need a bare-metal server, with KVM on for the computer.
  Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Notes                 │
- AI                    │  Run VMs on this computer        Off
-▌VMs                   │  Shared servers cannot run VMs,
-                       │  so KVM cannot be turned on
-                       │  here.
+ AI    Waiting for you │  Run VMs on this computer                     Off
+▌VMs                   │  Shared servers cannot run VMs, so KVM
+                       │  cannot be turned on here.
                        │
                        │
                        │
                        │
-Account                │  Questions
- Plans & Billing       │  ▸ What is a VM?
- Referrals             │  ▸ Why can't my computer run VMs?
- Keys and tokens       │  ▸ How do I see a VM's screen?
- API                   │  ▸ How do I install Windows?
- Notifications      26 │  ▸ How do I reach a website that runs in a VM?
- Account               │  ▸ Why did my VM stop or not start?
-                       │  ▸ Is the console line a terminal?
+                       │  Questions
+Account                │  ▸ What is a VM?
+ Plans & Billing       │  ▸ Why can't my computer run VMs?
+ Referrals             │  ▸ How do I see a VM's screen?
+ Keys and tokens       │  ▸ How do I install Windows?
+ API                   │  ▸ How do I reach a website that runs in a VM?
+ Notifications      26 │  ▸ Why did my VM stop or not start?
+ Account               │  ▸ Is the console line a terminal?
+                       │
  + Rent servers        │
  Guide                 │
  Support             2 │

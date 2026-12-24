@@ -13,7 +13,7 @@
 // it sends and settles it from the engine's answer; while either surface holds one, the switch sends nothing and says
 // why, and a change that may have gone through offers Check again (one read, nothing resent).
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Button, Composer as KitComposer, ConfirmDialog, IconButton, TextButton, composerPlain, formatBytes, formatNumber, queuedIsCommand, queuedOf, setQueued, useQueuedSend, useStrings, type ComposerNote } from '@kit';
+import { Button, Composer as KitComposer, ConfirmDialog, IconButton, TextButton, composerPlain, formatBytes, formatNumber, queuedIsCommand, queuedOf, setQueued, useHeldQuestion, useQueuedSend, useStrings, type ComposerNote } from '@kit';
 import { checkApprovalAttempt, takeApprovalAttempt, useApprovalAttempt } from '@kit/agent/useApproval';
 import type { Target } from '@core';
 import * as A from './attach';
@@ -133,10 +133,13 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
   const [shotChat, setShotChat] = useState({ sid: sidNow, n: 0 });
   if (shotChat.sid !== sidNow) setShotChat({ sid: sidNow, n: shotChat.sid === '' ? shotChat.n : shotChat.n + 1 });
   const shotTarget = useMemo(() => (shotServer ? targetOf(shotProject, shotComputer, shotServer) : null), [shotProject, shotComputer, shotServer]);
+  // The question a send would skip: one that arrived while the person was writing holds the first send back (a queued message skips none).
+  const heldQ = useHeldQuestion(qKey, !waits && snap.skipQuestion && snap.gate?.kind === 'question' ? `${snap.gate.id}~${snap.gate.generation}` : null);
   const send = (anyway = false) => {
     if (!canSend) return;
     if (waits) { setQueued(qKey, 'on'); return; }
     setQueued(qKey, null);
+    heldQ.sent();
     if (eng.send(plain, anyway)) setDraft('');
   };
   const dup = snap.dup && snap.dup.text === plain ? snap.dup : null;
@@ -147,7 +150,7 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
   const shown = eng.autoShown();
   const notes: ComposerNote[] = [];
   if (note) notes.push({ key: 'note', text: note, end: <IconButton icon="x" size="sm" label={t('ask.dismiss')} onPress={onDismissNote} /> });
-  if (dup) notes.push({ key: 'dup', text: t(dup.earlier ? 'ask.dupEarlier' : 'ask.dupSame'), warn: true, status: true, end: <TextButton onPress={() => send(true)}>{t('ask.sendAnyway')}</TextButton> });
+  if (dup) notes.push({ key: 'dup', text: t(dup.earlier ? 'ask.dupEarlier' : 'ask.dupSame'), warn: true, status: true, sends: { label: t('ask.sendAnyway'), onPress: () => send(true) } });
   if (snap.needLogin && route === 'create') notes.push({ key: 'login', text: t('ask.signInNote') });
   // An unsettled change (from here or Details) speaks for the switch: its own "may not have changed" is the same fact.
   if (held?.kind === 'pending') notes.push({ key: 'autoHeld', text: t('ask.autoMaybe'), warn: true, status: true, end: <TextButton onPress={checkHeld}>{t('ask.checkAgain')}</TextButton> });
@@ -179,12 +182,14 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
   else if (queued === 'left' || queued === 'gone') notes.push({ key: 'queued', text: t('ask.queuedNext.left'), warn: true, status: true, end: unqueue });
   else if (queued) notes.push({ key: 'queued', text: [t('ask.queuedNext.kept'), queued.no], warn: true, status: true, end: unqueue });
   else if (waits && canGo) notes.push({ key: 'queueHint', text: t(snap.gate ? 'ask.queuedNext.hintGate' : 'ask.queuedNext.hint'), describes: true });
+  else if (heldQ.note) notes.push(heldQ.note);
   else if (!waits && !followBlocked && snap.skipQuestion && snap.gate?.kind === 'question' && snap.sendable && more && !freshHeld && !attWhy) {
     notes.push({ key: 'skipQuestion', text: t(snap.skipQuestion === 'turn_end' ? 'ask.skipTurnEnd' : 'ask.skipQuestion'), describes: true, consequence: true });
   } else if ((running || snap.gate) && plain.trim() && !followBlocked && !waits && (snap.gate || more)) {
     const key = snap.gate ? (snap.gate.kind === 'question' ? 'ask.afterQuestionNote' : 'ask.afterGateNote') : 'ask.followUp';
     notes.push({ key, text: t(key), describes: true });
   }
+  if (queued && heldQ.note) notes.push(heldQ.note);
   if (attWhy) notes.push({ key: 'attWhy', text: t(attWhy as 'ask.attImgLater'), warn: attWhy !== 'ask.attReading', status: true });
   return (
     <>
@@ -196,6 +201,8 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
       max={MAX_TEXT}
       canSend={canSend}
       onSend={() => send(false)}
+      gateId={heldQ.gateId}
+      onGateHeld={heldQ.onGateHeld}
       sendWhy={why || (waits && queued === 'on' ? t('ask.queuedNext.sendWhy') : '')}
       sendQuiet={!!snap.gate || !canSend}
       notes={notes}

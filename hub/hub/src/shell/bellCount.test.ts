@@ -34,6 +34,17 @@ describe('the bell count', () => {
     expect(r).toContain('box-shadow: 0 0 0 var(--bw) var(--hx-card);');
   });
 
+  // The badge trims its line to the digits and pads it alike above and below (CountBadge.module.css). That works on a
+  // block box only: as a flex box the count stood too high in its mark.
+  it('leaves the digits to the badge, which centres them: a line as tall as the mark, and no flex box', () => {
+    const r = rule(css, '.count > *,\n.bellCount > *');
+    expect(r).toContain('font: var(--fw-bold) var(--fs-xs)/var(--icon-sm) var(--font-head);');
+    expect(r).not.toMatch(/display:|align-items:|text-box:|padding-block/);
+    const badge = read('../kit/controls/CountBadge.module.css');
+    expect(badge).toContain('text-box: var(--label-box);');
+    expect(badge).toMatch(/padding:\s*var\(--label-pad\)/);
+  });
+
   it('the sidebar count is not moved', () => {
     expect(read('Sidebar.tsx').replace(/\s+/g, ' ')).toContain('className={s.count} />');
   });

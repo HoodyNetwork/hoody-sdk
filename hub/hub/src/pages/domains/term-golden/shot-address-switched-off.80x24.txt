@@ -1,0 +1,24 @@
+ summer-menu.link.example                                             [× Close]
+ Addresses on link.example are switched off by Hoody for now. It
+ stays off until you turn it on.
+ ──────────────────────────────────────────────────────────────────────────────
+ https://summer-menu.link.example/  [copy]                                    █
+                                                                              █
+ ● Off                                                                        █
+                                                                              █
+ Computer                                                                     █
+ │ ● atlas ▾                                                                  █
+                                                                              █
+ What it opens (unavailable)                                                  █
+ │ Another app, by port ▾                                                     █
+                                                                              █
+ Port the app listens on (unavailable)                                        █
+ │ 3000                                                                       █
+                                                                              █
+ [ ] The app serves HTTPS itself                                              █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+ This address                                                                 █
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Addresses on this domain are switched off for now.             [Close]   Save

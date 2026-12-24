@@ -2,7 +2,8 @@
 // - --pane-inset is always a length: SettingGroup rows compute their inset with it, and a bare `0` would make that
 //   whole declaration invalid (rows with no inset at all).
 // - Every surface publisher sets the four --sg-* properties; a flush body gives the rows back --pad-card; the detail
-//   pane's phone rule (frameless) resets the frame properties, so a group there is framed again.
+//   pane gives them its own inset (the title's line); its phone rule (frameless) resets the frame properties and gives
+//   back --pad-card, so a group there is framed again with the card's inset.
 // - The subgrid fallback gives each row the group's own template.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
@@ -39,7 +40,7 @@ const SG = ['--sg-bw', '--sg-fill', '--sg-pad', '--sg-pane'];
 const PUBLISHERS: ReadonlyArray<readonly [string, string, string]> = [
   ['kit/layouts/Layouts.module.css', '.settingsSection', '0px'],
   ['kit/layouts/Layouts.module.css', '.panelBody', '0px'],
-  ['kit/layouts/ListDetailPage.module.css', '.detail', 'var(--pad-card)'],
+  ['kit/layouts/ListDetailPage.module.css', '.detail', 'var(--pane-inset)'],
   ['kit/overlays/Drawer.module.css', '.body', '0px'],
   ['kit/overlays/Dialog.module.css', '.modal', '0px'],
 ];
@@ -69,6 +70,8 @@ export function publisherProblems(files: Files): string[] {
   // The pane's phone rule (frameless below 600 px of content) frames a group again.
   const phone = declsOf(files, 'kit/layouts/ListDetailPage.module.css', '.detail', /@container content \(width < 600px\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g);
   for (const p of ['--sg-bw', '--sg-fill']) if (phone.find((d) => d.prop === p)?.value.trim() !== 'initial') out.push(`.detail phone: ${p} not reset`);
+  const phonePad = phone.find((d) => d.prop === '--sg-pad')?.value.trim();
+  if (phonePad !== 'var(--pad-card)') out.push(`.detail phone: --sg-pad ${phonePad ?? 'missing'}`);
   return out;
 }
 
@@ -140,7 +143,8 @@ describe('SettingGroup CSS contracts', () => {
       expect(publisherProblems(swap('kit/overlays/Drawer.module.css', '--sg-fill: transparent;', '--sg-fill: var(--card-body);'))).toHaveLength(1);
       expect(publisherProblems(swap('kit/layouts/Layouts.module.css', /\.flush \{\n  --sg-pad: var\(--pad-card\);/, '.flush {\n  --sg-pad: 0px;'))).toEqual(['.flush: --sg-pad 0px']);
       expect(publisherProblems(swap('kit/layouts/ListDetailPage.module.css', '--sg-bw: initial;', '--sg-bw: 0px;'))).toEqual(['.detail phone: --sg-bw not reset']);
-      expect(publisherProblems(swap('kit/layouts/ListDetailPage.module.css', '--sg-pad: var(--pad-card);', '--sg-pad: 0px;'))).toHaveLength(1);
+      expect(publisherProblems(swap('kit/layouts/ListDetailPage.module.css', '--sg-pad: var(--pane-inset);', '--sg-pad: 0px;'))).toEqual(['kit/layouts/ListDetailPage.module.css .detail: --sg-pad 0px, wants var(--pane-inset)']);
+      expect(publisherProblems(swap('kit/layouts/ListDetailPage.module.css', '--sg-pad: var(--pad-card);', ''))).toEqual(['.detail phone: --sg-pad missing']);
       // A publisher that leaves out --sg-pane.
       expect(publisherProblems(swap('kit/overlays/Dialog.module.css', /\.modal \{([^}]*?)--sg-pane: 0px;\n/, '.modal {$1'))).toEqual(['kit/overlays/Dialog.module.css .modal: no --sg-pane']);
     });

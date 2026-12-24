@@ -223,5 +223,7 @@
   "count_other": "{{count}} tickets",
   "countMore_one": "{{count}} cargado, hay más para cargar",
   "countMore_many": "{{count}} cargados, hay más para cargar",
-  "countMore_other": "{{count}} cargados, hay más para cargar"
+  "countMore_other": "{{count}} cargados, hay más para cargar",
+  "markAll.failed": "No se pudieron marcar todos los tickets como leídos",
+  "markAll.every": "Marcar todos los tickets como leídos"
 }

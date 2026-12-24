@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]
  ‹ Bots  Esc
- Chief  ● Idle                                        [Settings] [Details] [⋯]█
+ Chief  ! 1 task needs approval · 1 working           [Settings] [Details] [⋯]█
  SG atlas [Where this Bot lives┌─────────────────────────────────────────────┐█
-                               │▌    Copy address                            │█
-  Messages   Tasks · 2   Chat a│     Copy Bot ID                             │█
- ━━━━━━━━━━────────────────────│     Open computer                           │█
-                               │     Logs                                    │█
-  ● Up to date  [ ] Hide task u│─────────────────────────────────────────────│█
+  Messages   Tasks · 2   Chat a│▌    Copy address                            │█
+ ━━━━━━━━━━────────────────────│     Copy Bot ID                             │█
+                               │     Open computer                           │█
+ [ ] Hide task updates         │     Logs                                    │█
+                               │─────────────────────────────────────────────│█
                                │  ↻  Restart the conversation                │
                                │  ×  Clear the conversation                  │
-                               │     Delete the archive                      │
-                       Can you │─────────────────────────────────────────────│
-                               │     Delete this Bot…                        │
-  Chief 19 days ago            └─────────────────────────────────────────────┘
-  I opened a task to read the deploy log. It is working on it now.
+                        Can you│     Delete the archive                      │
+                               │─────────────────────────────────────────────│
+ Chief 19 days ago [Copy]      │     Delete this Bot…                        │
+ I opened a task to read the de└─────────────────────────────────────────────┘
 
-  │ i Update ·  Read deploy log  · on atlas                      19 days ago
-  ┌─────────────────────────────────────────────────────────────────────────┐
-  │ Message the Bot                                                         │
-  └─────────────────────────────────────────────────────────────────────────┘
-                                   Write a message first.  [⇗ Talk]  [Send ↵]
+
+ ! 1 task needs approval · 1 working
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ Message the Bot                                                           │
+ └───────────────────────────────────────────────────────────────────────────┘
+                                    Write a message first.  [⇗ Talk]  [Send ↵]
 
  Page shortcuts paused

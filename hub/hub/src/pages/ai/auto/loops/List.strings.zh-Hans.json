@@ -38,7 +38,6 @@
   "empty.title": "{{computer}} 上暂无循环",
   "empty.body": "在聊天中启动循环，即可在该聊天中定时重复发送同一条提示词。",
   "error.title": "无法读取循环",
-  "error.body": "{{computer}} 上的智能体未响应。重试。",
   "d.prompt": "提示词",
   "d.started": "启动时间",
   "d.lastRun": "上次运行",

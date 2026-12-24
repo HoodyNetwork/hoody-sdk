@@ -17,7 +17,7 @@ import { hostEnv, maskAddress } from '@core';
 import { useMemo, useState } from 'react';
 import { DriveSection, MountDialog } from '../Mount';
 import { filesAddress, useCanChange, type FilesComputer, type FilesComputers } from '../data';
-import { mountFolderName, mountPathOk, paneComputer, panesOf, partsOf } from '../logic';
+import { mountFolderName, mountPathOk, paneNamed, panesOf, partsOf } from '../logic';
 import mountStrings from '../Mount.strings.en.json';
 import strings from './pc.strings.en.json';
 
@@ -54,7 +54,7 @@ export function PcPanel({ computers }: { computers: FilesComputers }) {
   const search = useSearch();
   const canChange = useCanChange();
   const [wayParam, setWay] = useSearchParam('way');
-  const c = paneComputer(computers.rows ?? [], panesOf(search).a);
+  const c = paneNamed(computers, panesOf(search).a);
   const wayOptions = useMemo(
     () => WAYS.map((w) => ({ value: w, label: t(`way.${w}`, { name: c?.name ?? '' }), description: t(`way.${w}.what`, { name: c?.name ?? '' }) })),
     [t, c?.name],

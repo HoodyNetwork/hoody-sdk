@@ -1,5 +1,5 @@
-// The terminal Inbox tells unread from read at a glance, as the web's row edge does: every row of the inbox (all unread
-// in the fixture) draws the kit's row mark "•" after the cursor bar; no row of the archive (all read) does.
+// The terminal Inbox tells unread from read at a glance, as the web's dot does: every row of the filter "Unread" draws
+// the kit's row mark "•" after the cursor bar; no row of the filter "Read" does.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 
@@ -12,8 +12,8 @@ const rowLines = (frame: string) => frame.split('\n').filter((l) => TITLE.test(l
 
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   // Catches the rows' mark dropped in the terminal: an unread row looked like a read one.
-  test(`${cols}x${rows}: every inbox row is marked unread, no archive row is`, async () => {
-    s = await renderPage({ page: 'notifications', cols, rows });
+  test(`${cols}x${rows}: every unread row is marked, no read row is`, async () => {
+    s = await renderPage({ page: 'notifications', cols, rows, path: '/notifications?box=unread' });
     const inbox = rowLines(await s.settle());
     expect(inbox.length).toBeGreaterThan(2);
     for (const l of inbox) expect(l).toContain('•');

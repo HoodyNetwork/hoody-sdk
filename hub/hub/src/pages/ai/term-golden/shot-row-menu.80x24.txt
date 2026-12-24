@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
@@ -6,13 +6,13 @@
  atlas uses Hoody Free for everything.
   Default model   Accounts   Claude Code   Antigravity    4 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
-                                                                              ▄
- AI helper and tasks             Hoody Free  Included                 [Change]█
- The model for chat and                                                       ▀
- everyday work on this
- computer.
+ ─────────────────────────────────────────────────────────────────────────────▄
+                                                                              █
+ AI helper and tasks                 Hoody Free ▂▄___  Included      [Change] ▀
+ The model for chat and everyday
+ work on this computer.
 
- Bots                            Hoody Free  Included                 [Change]
+ Bots                                Hoody Free ▂▄___  Included      [Change]
  Bots follow the default.
                                                       ┌──────────────────────┐
  ── Accounts ─────────────────────────────────────────│▌    Replace key      │

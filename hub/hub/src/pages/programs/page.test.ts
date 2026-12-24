@@ -253,12 +253,25 @@ describe('programs page', () => {
 
   it('explains a stopped computer (the one the shell has selected)', async () => {
     await renderPage(page);
+    const cedar = fixtureWorld.computers.find((c) => c.name === 'cedar');
+    if (cedar?.status !== 'stopped') throw new Error('no stopped cedar');
+    act(() => {
+      chooseComputer({ id: cedar.id, project_id: cedar.project_id, status: cedar.status });
+    });
+    expect(await screen.findByText(strings['st.title.stopped'])).toBeInTheDocument();
+    expect(screen.getByText(/cedar is not running/)).toBeInTheDocument();
+  });
+
+  it('a paused computer is called paused, not stopped, and is to be resumed', async () => {
+    await renderPage(page);
     const fjord = fixtureWorld.computers.find((c) => c.name === 'fjord');
-    if (!fjord) throw new Error('no fjord');
+    if (fjord?.status !== 'paused') throw new Error('no paused fjord');
     act(() => {
       chooseComputer({ id: fjord.id, project_id: fjord.project_id, status: fjord.status });
     });
-    expect(await screen.findByText(strings['st.title.stopped'])).toBeInTheDocument();
-    expect(screen.getByText(/fjord is not running/)).toBeInTheDocument();
+    expect(await screen.findByText('fjord is paused')).toBeInTheDocument();
+    expect(screen.getByText(/^Resume it/)).toBeInTheDocument();
+    expect(screen.queryByText(strings['st.title.stopped'])).toBeNull();
+    expect(screen.queryByText(/is not running/)).toBeNull();
   });
 });

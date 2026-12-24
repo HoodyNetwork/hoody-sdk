@@ -4,7 +4,8 @@
 //
 //   Enter sends · Alt+Enter or Ctrl+J is a new line · Shift+Enter is a new line only where the terminal reports it
 //   (kitty keyboard protocol); a plain xterm sends Shift+Enter as Enter, so the hint names Alt+Enter.
-//   Esc closes a menu, then (with onEmptyEscape) leaves an empty draft. PgUp / PgDn scroll the conversation.
+//   Esc closes a menu, then (with onEmptyEscape) leaves an empty draft. PgUp / PgDn scroll the conversation, or an open
+//   menu that has rows.
 //
 // Files: a terminal has no file dialog and no clipboard images. A file is attached by its path: paste or type it into the
 // "Attach a file" line (+). Images attach the same way (by path). Pasting an image itself is not possible: a terminal
@@ -24,6 +25,7 @@ import { ErrorDetails } from '../states/ErrorDetails';
 import { formatNumber } from '../format';
 import { ActionMenu } from '../overlays/Menu';
 import { useStrings } from '../strings';
+import { GATE_SEND, useGateSend } from './gateSend';
 import { mentionAt, mentionInsert, mentionMatches, mentionSplit } from './mention';
 import { slashMatches, slashQuery, slashRunOf, type SlashCommand } from './slash';
 import { KeyLine } from './termKeyLine';
@@ -77,7 +79,7 @@ function RowButton({ label, onPress, disabled, busy, primary, why }: { label: st
   );
 }
 
-function Notes({ notes, hold }: { notes: readonly ComposerNote[]; hold: string | null }): ReactElement {
+function Notes({ notes, hold, maySend }: { notes: readonly ComposerNote[]; hold: string | null; maySend: () => boolean }): ReactElement {
   return (
     <>
       {notes.map((x) => (
@@ -90,7 +92,7 @@ function Notes({ notes, hold }: { notes: readonly ComposerNote[]; hold: string |
           {/* Send it now waits while Send does for the "/" list. */}
           {x.sends ? (
             <TextButton literal isDisabled={!!x.sends.isDisabled || hold !== null} disabledReason={hold ?? undefined}
-              onPress={() => { if (hold === null && !x.sends?.isDisabled) x.sends?.onPress(); }}>{x.sends.label}</TextButton>
+              onPress={() => { if (hold === null && !x.sends?.isDisabled && maySend()) x.sends?.onPress(); }}>{x.sends.label}</TextButton>
           ) : null}
         </Box>
       ))}
@@ -105,6 +107,12 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const { draft } = p;
   const ed = useRef<ComposeHandle | null>(null);
   const [focused, setFocused] = useState(false);
+  /** The rows the key line took when it was last drawn, and in which chat (`keepPlace`); null before the box ever had the focus. */
+  const [kept, setKept] = useState<{ of: string; rows: number } | null>(null);
+  const place = p.keepPlace;
+  const maySend = useGateSend({ gateId: p.gateId, onHeld: p.onGateHeld, writing: () => ed.current?.focused === true || focused || draft !== '' || p.attachments.length > 0 || p.notes.some((x) => x.sends !== undefined), separateMs: GATE_SEND.heldKeyMs });
+  /** The key before this send came from a key held down, where the terminal says so. */
+  const repeated = useRef(false);
   // 'input' listeners a host put on the handle (the dock's draft claim): told on every edit the person makes here
   // (typing, deleting, a paste into the text), never on a value the host writes, as a textarea's input event.
   const inputs = useRef(new Set<() => void>());
@@ -153,9 +161,9 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     const name = declined.current;
     if (name === null || composerPlain(draft) !== name) return;
     declined.current = null;
-    if (p.canSend) p.onSend();
-    else p.setDraft(name + ' ');
-  }, [draft, p]);
+    if (!p.canSend) p.setDraft(name + ' ');
+    else if (maySend()) p.onSend();
+  }, [draft, p, maySend]);
   // "@" menu
   const [caret, setCaret] = useState(draft.length);
   const [mentionShut, setMentionShut] = useState<number | null>(null);
@@ -238,14 +246,13 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const holdWhy = listHold ? t('agent.slashHold') : null;
   const openList = p.slash?.open;
   useEffect(() => { if (slashDraft) openList?.(); }, [slashDraft, openList]);
-  // The other ways to send the draft (the Send menu, a note's Send it now) wait by the same rule as Send.
-  const sendMenu = !p.sendMenu || holdWhy === null ? p.sendMenu
-    : p.sendMenu.map((i) => ({ ...i, isDisabled: true, disabledReason: holdWhy, onAction: () => {} }));
-  const send = () => {
+  // The other ways to send (the Send menu, a note's Send it now) wait by the same rules as Send.
+  const sendMenu = p.sendMenu?.map((i) => (holdWhy !== null ? { ...i, isDisabled: true, disabledReason: holdWhy, onAction: () => {} } : { ...i, onAction: () => { if (maySend()) i.onAction(); } }));
+  const send = (repeat = false) => {
     const host = hostCmd;
     if (host && host.cmd.run?.(host.args) !== false) { p.setDraft(''); setSlashOn(false); ed.current?.focus(); return; }
     if (listHold) return;
-    if (p.canSend) { p.onSend(); ed.current?.focus(); }
+    if (p.canSend) { if (maySend(repeat)) p.onSend(); ed.current?.focus(); }
   };
   // Files by path.
   const [attachOpen, setAttachOpen] = useState(false);
@@ -267,9 +274,17 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     setFileNote(refused.length ? refused.join(' ') : null);
     if (files.length) p.onAddFiles(files);
   };
-  const keys = (k: { name: string; shift?: boolean; ctrl?: boolean; meta?: boolean }): boolean => {
+  /** PgUp / PgDn in an open menu: a menu's height up or down, held at its ends; null: another key. */
+  const paged = (k: { name: string; shift?: boolean; ctrl?: boolean; meta?: boolean }, at: number, n: number): number | null => {
+    if ((k.name !== 'pagedown' && k.name !== 'pageup') || k.shift || k.ctrl || k.meta || n === 0) return null;
+    return Math.min(n - 1, Math.max(0, at + (k.name === 'pagedown' ? MENU_ROWS : -MENU_ROWS)));
+  };
+  const keys = (k: { name: string; shift?: boolean; ctrl?: boolean; meta?: boolean; repeated?: boolean }): boolean => {
+    repeated.current = k.repeated === true;
     if (slashShown) {
       if (k.name === 'escape') { setSlashOn(false); return true; }
+      const to = paged(k, active, matches.length);
+      if (to !== null) { setSlashAt(to); return true; }
       if ((k.name === 'down' || k.name === 'up') && !k.shift && !k.ctrl && !k.meta && matches.length > 0) {
         setSlashAt((active + (k.name === 'down' ? 1 : matches.length - 1)) % matches.length);
         return true;
@@ -278,6 +293,8 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     }
     if (mentionShown && token) {
       if (k.name === 'escape') { setMentionShut(token.start); return true; }
+      const to = paged(k, mActive, entries.length);
+      if (to !== null) { setMentionIdx(to); return true; }
       if ((k.name === 'down' || k.name === 'up') && !k.shift && !k.ctrl && !k.meta && entries.length > 0) {
         setMentionIdx((mActive + (k.name === 'down' ? 1 : entries.length - 1)) % entries.length);
         return true;
@@ -294,9 +311,12 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const live = isValidElement(p.talk);
   const counter = n >= Math.floor(p.max * COUNTER_SHARE) ? <Text colour={over ? 'danger' : 'muted'}>{(over ? '! ' : '') + t('agent.counter', { n: formatNumber(n), max: formatNumber(p.max) })}</Text> : null;
   const sendOff = (!p.canSend && !hostCmd) || listHold;
+  // "/" and "@" are named only while they open a list (an agent's pane or a Bot's chat may have neither): "/" in an empty box, "@"
+  // while the "/" list is not open. The Page keys scroll what is behind only while neither list is open.
+  const keyLine = <KeyLine line={[tt('keys.send'), tt('keys.newLine'), ...(p.slash && composerPlain(draft) === '' ? [tt('keys.commands')] : []), ...(p.mention && !slashShown && !live ? [tt('keys.files')] : []), ...(slashShown || mentionShown ? [] : [tt('keys.scroll')])].join(' · ')} />;
   return (
     <Box dir="column" shrink={0} {...(p.flush ? {} : { padX: 1 })}>
-      <Notes notes={p.notes} hold={holdWhy} />
+      <Notes notes={p.notes} hold={holdWhy} maySend={maySend} />
       {live ? p.captions : null}
       {slashShown ? <InlineMenu label={t('agent.slashList')} rows={slashRows} active={active} note={slashNote} onPick={(i) => pick(matches[i] as SlashCommand)} /> : null}
       {mentionShown ? <InlineMenu label={t('agent.mentionList')} rows={mentionRows} active={mActive} note={mentionNote} onPick={pickMention} /> : null}
@@ -316,7 +336,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
         <Compose
           value={draft}
           onChange={onDraft}
-          onSubmit={send}
+          onSubmit={() => send(repeated.current)}
           placeholder={p.placeholder}
           minLines={1}
           maxLines={8}
@@ -376,12 +396,16 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
           {p.sendWhy ? <Text colour="muted">{p.sendWhy}</Text> : null}
           {p.stop ? <RowButton label={'■ ' + t('agent.stop')} busy={p.stop.busy} onPress={p.stop.onPress} /> : null}
           {p.mic || null}
-          <RowButton label={t('agent.send') + ' ↵'} primary={!p.sendQuiet} disabled={sendOff} why={(holdWhy ?? p.sendWhy) || undefined} onPress={send} />
+          <RowButton label={t('agent.send') + ' ↵'} primary={!p.sendQuiet && !sendOff} disabled={sendOff} why={(holdWhy ?? p.sendWhy) || undefined} onPress={() => send()} />
           {sendMenu && sendMenu.length > 0 ? <ActionMenu items={sendMenu} icon="chevron-down" size="sm" placement="top end" label={t('agent.sendMenu')} /> : null}
           </Box>
         </Box>
       )}
-      {focused ? <KeyLine line={tt('keys')} /> : null}
+      {/* Drawn while the box has the focus. With `keepPlace` as many rows as it took stay empty when the box is left: the Tab order
+          goes by drawn row, so a box that moves sends Tab round between it and what stands beside it. */}
+      {focused ? (place === undefined ? keyLine
+        : <Box key={`keys ${place}`} dir="column" shrink={1} minWidth={0} onSize={(_, h) => { if (h > 0 && (kept?.of !== place || kept.rows !== h)) setKept({ of: place, rows: h }); }}>{keyLine}</Box>)
+        : place !== undefined && kept?.of === place ? <Box key="kept" height={kept.rows} shrink={1} /> : null}
       {p.below}
     </Box>
   );

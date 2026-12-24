@@ -6,8 +6,8 @@ import { SAMPLE_FACTS, answers, commerce, listingRules, reply, type FixtureRule 
 import type { CheckoutQuote, ListingPrices } from './checkout-logic';
 import { type Availability, type Balance, type Identity, type Listing, resetUnknownCheckouts, withPlanTerms, withSubTerms } from './data';
 import { rentalServers } from './inventory';
-import { metalRenewRoute } from './renew.data';
-import { day } from './logic';
+import { metalRenewRoute, rentalRoute } from './renew.data';
+import { day, isolate } from './logic';
 import { type MailPlans, parseMailPlans } from './mail-plans';
 import type { PaidRegion } from './plans-regions';
 import type { RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubsRead } from './types';
@@ -23,9 +23,13 @@ const isoMonths = (months: number, from?: string | null) => {
   return d.toISOString();
 };
 /** A quote line's values with its date read from an ISO moment through the page's own date format, when the line is
- *  drawn (a getter: the shot's language is set by then), so a fixture never shows a date in another style or the past. */
-const dated = <V extends Record<string, string | number>>(at: () => string, v: V): V & { date: string } =>
-  Object.defineProperty({ ...v }, 'date', { enumerable: true, get: () => day(at()) ?? '' }) as V & { date: string };
+ *  drawn (a getter: the shot's language is set by then), so a fixture never shows a date in another style or the past.
+ *  Its amounts go through the page's own isolate for the same reason: "$10.00" stays "$10.00" in an Arabic sentence. */
+const dated = <V extends Record<string, string | number>>(at: () => string, v: V): V & { date: string } => {
+  const out = Object.defineProperty({ ...v }, 'date', { enumerable: true, get: () => day(at()) ?? '' }) as V & { date: string };
+  for (const [k, x] of Object.entries(v)) if (typeof x === 'string' && x.startsWith('$')) Object.defineProperty(out, k, { enumerable: true, get: () => isolate(x) });
+  return out;
+};
 
 const S_N12 = '6612aa0b0c0d0e0f10111213';
 const S_FRA = '6612aa0b0c0d0e0f10111214';
@@ -332,7 +336,8 @@ const quoteBuy = q({
     { label: 'buy.chargeNow', cents: 1000, strong: true },
     { label: 'buy.wallet', cents: 4250 },
   ],
-  notes: [{ k: 'co.renewsFromWallet', v: dated(() => isoMonths(1), { price: '$10.00' }) }, { k: 'buy.hold', v: { days: 7 } }, { k: 'co.newServer' }],
+  // As checkout-live.ts makes them from the API's answer (its charge and paid_through), and nothing it does not say.
+  notes: [{ k: 'co.newServer' }, { k: 'co.renewsFromWallet', v: dated(() => isoMonths(1), { price: '$10.00' }) }],
 });
 
 const quotePay = q({
@@ -390,7 +395,7 @@ const listingPrices: ListingPrices = {
   'rent:l03': { '30': [17900, 4900], '90': [49900, 0] },
   'rent:l04': { '30': [8900, 0], '90': [24900, 0] },
   'rent:l05': { '30': [7900, 0], '90': [21900, 0], '180': [41900, 0] },
-  'rent:l06': { '30': [3000, 0], '90': [7900, 0] },
+  'rent:l06': { '30': [2990, 0], '90': [7900, 0] },
   'rent:l07': { '30': [11900, 0], '90': [32900, 0], '365': [119000, 0] },
   'rent:l08': { '30': [3400, 0], '90': [9400, 0] },
   'reserve:o01': { '30': [14900, 2900], '90': [41900, 0] },
@@ -405,6 +410,17 @@ export const REGIONS: PaidRegion[] = [
   { region: 'fi-hel', country: 'FI', city: 'Helsinki', available: true },
   { region: 'sg-sin', country: 'SG', city: 'Singapore', available: true },
   { region: 'us-nyc', country: 'US', city: 'New York', available: false },
+];
+const MANY_REGIONS: PaidRegion[] = [
+  ...REGIONS,
+  { region: 'ae-dxb', country: 'AE', city: 'Dubai', available: true },
+  { region: 'au-syd', country: 'AU', city: 'Sydney', available: true },
+  { region: 'ba-sjj', country: 'BA', city: 'Sarajevo', available: true },
+  { region: 'br-sao', country: 'BR', city: 'São Paulo', available: false },
+  { region: 'ca-bhs', country: 'CA', city: 'Beauharnois', available: true },
+  { region: 'gb-lon', country: 'GB', city: 'London', available: true },
+  { region: 'in-bom', country: 'IN', city: 'Mumbai', available: true },
+  { region: 'jp-tyo', country: 'JP', city: 'Tokyo', available: true },
 ];
 
 const quotes: FixtureState = {
@@ -567,6 +583,8 @@ interface ExtendFx {
   /** The price list as the API sends it (days → cents); null: none fixed; undefined: the field left out. */
   tiers?: Record<string, number> | null;
   mode?: ExtendMode;
+  /** The days the server is held after its rental ends (default 7); null: the API does not say. */
+  holdDays?: number | null;
   /** The API has dedicated auto-renew, with this state (RenewFx). */
   renew?: RenewFx;
 }
@@ -590,6 +608,12 @@ function extendRules(o: ExtendFx = {}): FixtureRule[] {
   const ash = { id: EXT_ASH, rental_end: iso(3650), status: 'active', server_id: EXT_ASH, is_free_tier: true, server: { id: EXT_ASH, name: 'ash-3', display_name: 'Vivid Hawk', city: 'Ashburn', country: 'US', is_vm: true } };
   return [
     reply(rentalsRoute, () => answers.ok({ statusCode: 200, data: o.pairOnly ? pair() : [n12(), ash, tokyo(o.renew)] })),
+    // One rental by its id: the only answer that says how long the server is held after the end (`holdDays`; null: an
+    // API that does not say).
+    reply(rentalRoute, (req) => {
+      const row = [n12(), ash, tokyo(o.renew)].find((r) => req.path.endsWith('/' + r.id));
+      return row ? answers.ok({ statusCode: 200, data: { ...row, ...(o.holdDays === null ? {} : { hold_days: o.holdDays ?? 7 }) } }) : answers.refused(404, 'RENTAL_NOT_FOUND');
+    }),
     reply(metalRenewRoute, (req) => {
       renewSent.push(req.body);
       const r = o.renew ?? {};
@@ -633,7 +657,8 @@ function extendRules(o: ExtendFx = {}): FixtureRule[] {
 
 const done = {
   outcome: 'done',
-  data: { chargedCents: 1000, at: iso(0), until: iso(30), readyBy: iso(1) },
+  // Paid until: the quote's own date (a calendar month), as the API answers both.
+  data: { chargedCents: 1000, at: iso(0), until: isoMonths(1), readyBy: iso(1) },
 } as const;
 
 const base: FixtureState = {
@@ -1126,7 +1151,7 @@ export default defineFixtures({
       usage: { data: { servers: [{ ...usage.servers![0]!, server: { id: TWIN2_SRV, name: 'twin-2' } }], truncated: false } },
     }),
     // A server already on the biggest plan (Large): no bigger plan, no suggestion, the market open, so its AI usage
-    // action is the bare-metal one ("Get more AI", named for bare metal).
+    // action is the bare-metal one ("See bare metal").
     'usage-bare-next': only({
       subs: { data: { subs: [...SUBS, BIG_SUB], partial: null } },
       usage: { data: { servers: [...usage.servers!, BIG_USAGE], truncated: false } },
@@ -1177,7 +1202,7 @@ export default defineFixtures({
     'wallet-long-amounts': only({ balance: { data: { general: '1234567.89', referral: '123456.40', owed: '98765.00' } } }),
     // Each also carries the quote the live drawer computes from that balance, for hub:dev and shots (the live tests
     // compute it: checkout-referral.test.tsx).
-    'checkout-referral-covers': only({ balance: { data: { general: '5.00', referral: '10.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1000, balanceCents: 1500, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 0 }, { label: 'buy.referral', cents: 1000 }], notes: quoteBuy.notes }) } }),
+    'checkout-referral-covers': only({ balance: { data: { general: '5.00', referral: '10.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1000, balanceCents: 1500, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 500 }, { label: 'buy.referral', cents: 1000 }], notes: quoteBuy.notes }) } }),
     'checkout-referral-partial': only({ balance: { data: { general: '5.00', referral: '4.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1000, balanceCents: 900, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 500 }, { label: 'buy.referral', cents: 400 }], notes: quoteBuy.notes }) } }),
     // The select keeps only D.CC amounts: a malformed Referral credit reaches the page as null and counts 0.
     'checkout-referral-malformed': only({ balance: { data: { general: '5.00', referral: null, owed: null } }, 'quote.buy': { data: q({ chargeCents: 1000, balanceCents: 500, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 500 }], notes: quoteBuy.notes }) } }),
@@ -1389,9 +1414,10 @@ export default defineFixtures({
     'send-setup-failed-noamount': only({
       confirm: { outcome: 'done', data: { chargedCents: null, at: iso(0), setupFailed: true, ref: 'sub_7Xk29Qa81f03' } },
     }),
+    // The lookup's answer carries a mark no screen shows, so a test can count the purchases apart from the lookups.
     'send-unknown': only({
       confirm: { outcome: 'pending' },
-      check: { outcome: 'pending' },
+      check: { outcome: 'pending', data: { ref: 'lookup' } },
     }),
     'send-unknown-resolves': only({
       confirm: { outcome: 'pending' },
@@ -1415,6 +1441,8 @@ export default defineFixtures({
     'send-notsent': only({ confirm: { outcome: 'not_sent' } }),
     'send-failed': SEND_FAIL('SOMETHING_ELSE', { ref: 'op_9Fq0Lm33zz71' }),
     'send-funds': SEND_FAIL('INSUFFICIENT_BALANCE', { balanceCents: 880 }),
+    // As the live API refuses a plan: the code alone, no newer balance.
+    'send-funds-bare': SEND_FAIL('INSUFFICIENT_BALANCE'),
     'send-requote': SEND_FAIL('CHARGE_EXCEEDS_MAX', { totalCents: 1400 }),
     'send-gone': SEND_FAIL('PLAN_NOT_AVAILABLE'),
     'send-limit': SEND_FAIL('PAID_SUBSERVER_LIMIT_REACHED'),
@@ -1427,6 +1455,9 @@ export default defineFixtures({
     'regions-error': only({ regions: { error: 'server' } }),
     'regions-all-full': only({ regions: { data: REGIONS.map((r) => ({ ...r, available: false })) } }),
     'regions-none': only({ regions: { data: [] } }),
+    'regions-one': only({ regions: { data: REGIONS.slice(0, 1) } }),
+    // Twelve locations, long city and country names among them: every one stays in view.
+    'regions-many': only({ regions: { data: MANY_REGIONS } }),
     'send-rate': SEND_FAIL('RATE_LIMITED'),
     // A reservation whose first payment is the renewal price (no setup fee).
     'reserve-no-setup': only({ prices: { data: { ...listingPrices, 'reserve:mkt_sin_m': { '30': [3500, 0], '90': [9900, 0], '180': [18900, 0] } } } }),
@@ -1439,8 +1470,16 @@ export default defineFixtures({
   }, 'many'),
 });
 
-/** States whose difference shows on the Wallet & usage tab rather than the default Plans tab. */
+/** States whose difference shows on another tab than the default Plans tab: Wallet & usage, Documents, and the Bare
+ *  metal list's own catalogues (servers/fixtures.ts: the sample catalogue and its price header). The terminal
+ *  draws no Disk column at 80 or 120 columns, so the three disks-line catalogues draw the sample catalogue's
+ *  frames: they keep a long, uncounted or kindless disks line from changing anything the terminal draws. */
 export const stateOpens: Readonly<Record<string, { path: string }>> = {
+  'servers-catalogue': { path: '?view=servers' },
+  'servers-other-terms': { path: '?view=servers' },
+  'servers-long-disk': { path: '?view=servers' },
+  'servers-uncounted-disk': { path: '?view=servers' },
+  'servers-kindless-disk': { path: '?view=servers' },
   'wallet-dedicated': { path: '?view=wallet' },
   'wallet-dedicated-free': { path: '?view=wallet' },
   'wallet-plan': { path: '?view=wallet' },

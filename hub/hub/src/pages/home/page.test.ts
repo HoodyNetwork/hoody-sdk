@@ -10,14 +10,11 @@ import {
   effectiveSetup,
   greetingKey,
   homeMode,
-  latchFacts,
   moveKey,
   parsePrefs,
-  progressOf,
   setHidden,
   shouldPoll,
   stepFocus,
-  stepsFrom,
 } from './logic';
 // The setup panel's 'provisioning' as it would show on a server signal of preparation: no read answers it today
 // (an owned free server alone reads 'empty'), so rows that test the panel force the answer.
@@ -29,6 +26,7 @@ vi.mock('@core', async (orig) => {
 });
 
 import page from './page';
+import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 import './testWaits';
 
@@ -37,8 +35,6 @@ const ov = (patch: Partial<Overview>): Overview => ({
   realm: { id: 'r', name: 'R', all: false },
   computers: [{ id: 'a', name: 'a', running: true, state: 'running', displayState: 'running', handle: 'a.a' }],
   pickedId: 'a',
-  facts: { computer: true, key: false },
-  checklistHidden: false,
   onboarding: false,
   introHidden: false,
   listWhole: true,
@@ -61,17 +57,6 @@ describe('home logic', () => {
     expect(homeMode(ov({ computers: [] }))).toBe('empty-realm');
     expect(homeMode(ov({ computers: [], accountEmpty: true }))).toBe('setup');
     expect(homeMode(ov({ computers: [], shared: true }))).toBe('shared-empty');
-  });
-
-  it('keeps a step ticked once seen true, and unknown is not "not done"', () => {
-    const after = latchFacts({ computer: true, key: false }, { computer: null, key: null });
-    expect(after.computer).toBe(true);
-    expect(after.key).toBeNull();
-    const steps = stepsFrom(after);
-    expect(steps.find((s) => s.id === 'key')?.unknown).toBe(true);
-    // An unknown step never shrinks the count into "all done": no count at all while one is unknown.
-    expect(progressOf(steps)).toBeNull();
-    expect(progressOf(stepsFrom({ computer: true, key: false }))).toEqual({ done: 1, total: 2 });
   });
 
   it('polls provisioning a bounded number of times, then reports it stalled', () => {
@@ -127,10 +112,10 @@ describe('home page', () => {
   afterEach(() => setAskForFixtures(false));
   const greeting = /Good (morning|afternoon|evening)/;
 
-  it('greets the user and shows the first steps while one is not done', async () => {
-    await renderPage(page, { state: 'newAccount' });
+  it('greets the user and shows Start here while a step is not done', async () => {
+    await renderPage(page, { state: 'newAccount', realm: 'all' });
     expect(await screen.findByRole('heading', { level: 1, name: greeting })).toBeInTheDocument();
-    expect(await screen.findByText(strings['steps.title'])).toBeInTheDocument();
+    expect(await screen.findByText(start.title)).toBeInTheDocument();
   });
 
   it('shows the Ask strip for the computer and links the context line', async () => {
@@ -153,8 +138,9 @@ describe('home page', () => {
   });
 
   it.each([
-    ['invite', 'setup.invite.title'],
-    ['inviteFailed', 'setup.inviteFailed.title'],
+    // The card is about the paid servers; the code's way in, and what is wrong with a code, stand under them.
+    ['invite', 'setup.invite.redeem'],
+    ['inviteFailed', 'setup.inviteFailed.fieldError'],
     ['capacity', 'setup.capacity.title'],
     ['mailbox', 'setup.mailbox.title'],
     ['expired', 'setup.expired.title'],
@@ -242,15 +228,15 @@ describe('home page', () => {
     expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent(/ is ready/);
   });
 
-  it('drops the first steps card once the account has a computer and an API key, with the Welcome open or not', async () => {
+  it('a returning account sees no Start here, with the Welcome open or not', async () => {
     const a = await renderPage(page, { state: 'allKeys' });
     await screen.findByText(strings['actions.title']);
-    expect(screen.queryByText(strings['steps.title'])).toBeNull();
+    expect(screen.queryByText(start.title)).toBeNull();
     a.unmount();
     // The Welcome is a short entry: it holds no step list of its own.
     await renderPage(page, { state: 'allKeys', path: '/home?intro=1' });
     await screen.findByText(strings['intro.lead']);
-    expect(screen.queryByText(strings['steps.title'])).toBeNull();
+    expect(screen.queryByText(start.title)).toBeNull();
   });
 
   it('opens Customize from the URL', async () => {

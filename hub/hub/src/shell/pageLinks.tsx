@@ -65,6 +65,12 @@ export function usePageVisible(id: string): boolean {
   return pages ? pages.some((p) => p.id === id) : true;
 }
 
+/** The manifests this load serves, or null outside AppShell (not known). For the theme designer's served set
+ *  (kit/theme/designer/ServedSync.tsx), which reads them and the pages' searchHide readers. */
+export function useServedPages(): readonly PageManifest[] | null {
+  return useContext(PagesCtx);
+}
+
 /** A predicate for "page `id` is served by this load" (every id outside AppShell). */
 export function usePagesServed(): (id: string) => boolean {
   const pages = useContext(PagesCtx);

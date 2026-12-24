@@ -60,7 +60,7 @@ export function approvalApi(target?: Target, realm?: string): ApprovalApi {
 /**
  * The one parser of the approval read: Approval, or null when the read failed, is malformed or
  * contradicts itself (the mode is then unknown). It checks every field read here against the agent's resource
- * (protocol.SessionApproval plus the gateway's flattened yolo): `mode` default|always and `locked` a boolean, both
+ * (the session's approval settings with `yolo` beside them): `mode` default|always and `locked` a boolean, both
  * always sent; `revision` a non-negative integer, else none (no change is then sent); `yolo` a boolean, else unknown.
  * YOLO armed under Strict is a contradiction (the agent disarms it there): unknown.
  */

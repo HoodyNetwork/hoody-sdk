@@ -8,7 +8,7 @@
 //   1. no R or F text is in a reply drawn as finished (neither streaming nor unfinished), nor in an exported answer not marked
 //      unfinished;
 //   2. no A text the page ever held is erased: it stays in the turn's text and is drawn (as the answer, or with the steps).
-// D and M text are free either way. A failure prints its seed and the delivery trace; the review scenarios are fixed seeds below.
+// D and M text are free either way. A failure prints its seed and the delivery trace; single sequences are written out below.
 import { describe, expect, it } from 'vitest';
 import type { ConvSnapshot } from '@kit';
 import { exportMarkdown, type ExportWords } from '../pages/ai/parts/exportMd.pure';
@@ -48,7 +48,7 @@ type Rng = ReturnType<typeof rng>;
 // ---- the agent's side: one turn ----
 
 /** A script builder: each helper appends what the agent sends for one model request. `errorFirst`: a refused response's error frame
- *  comes before its flush (the order of the agent after its pending change; the deployed one flushes first). */
+ *  comes before its flush (one agent order; in the other the flush comes first). */
 function writer(errorFirst = false) {
   const evs: Ev[] = [];
   let tok = 0, tool = 0, fu = 0, last = 0;
@@ -74,7 +74,7 @@ function writer(errorFirst = false) {
      *  its text is the verdict, and its chunks stay in the journal. */
     filtered(n: number) { last = evs.length; chunks('F', n); done(true); evs.push({ type: 'event.retry', data: { attempt: 1, max_retries: 1, wait_secs: 0, reason: L.FILTERED_RETRY } }); },
     /** An answer, then the agent continuing the turn on its own (a Stop hook or a nudge of a delegated lead): its notice says so, the
-     *  answer stands and a new response begins (the agent's pending change). */
+     *  answer stands and a new response begins. */
     continued(n: number) { last = evs.length; chunks('A', n); done(true); evs.push({ type: 'event.retry', data: { attempt: 0, max_retries: 0, wait_secs: 0, reason: 'continuing the turn' } }); },
     /** An answer cut at the output limit: it stands, and the agent asks for the rest. */
     outLimit(n: number) { last = evs.length; chunks('A', n); done(true); evs.push({ type: 'event.retry', data: { attempt: 1, max_retries: 1, wait_secs: 0, reason: OUTPUT_CONTINUE } }); },
@@ -99,7 +99,7 @@ function writer(errorFirst = false) {
       last = evs.length;
       chunks('A', n);
       done(true);
-      // (the refused request's own flush: after its error in the new order)
+      // (the refused request's own flush: after its error in the error-first order)
       if (errorFirst) { evs.push({ type: 'event.error', data: { code: 'refusal' } }); done(true); } else { done(true); evs.push({ type: 'event.error', data: { code: 'refusal' } }); }
       marker('[response failed: refusal]');
       evs.push({ type: 'event.agent_done', data: { outcome: 'failed', error_code: 'refusal' } });
@@ -110,7 +110,7 @@ function writer(errorFirst = false) {
     interrupted(n: number, refused: boolean) { last = evs.length; chunks(refused ? 'R' : 'A', n); return { turn_id: TURN, state: 'interrupted' }; },
     completed(n: number) { last = evs.length; chunks('A', n); done(true); evs.push({ type: 'event.agent_done', data: { outcome: 'completed' } }); return { turn_id: TURN, state: 'completed' }; },
     /** The provider refused the last response: its text stays in the journal, the error frame places it, the closing marker follows.
-     *  `delegated` (the new order only): a delegated lead's marker, then the error, then its batched flushes. */
+     *  `delegated` (the error-first order only): a delegated lead's marker, then the error, then its batched flushes. */
     refused(n: number, code: 'refusal' | 'content_filter', closing: boolean, delegated = false) {
       last = evs.length;
       chunks('R', n);
@@ -479,7 +479,7 @@ function report(p: Page, label: string): string {
   return `${label}\n  ${p.problems.join('\n  ')}\n  trace:\n    ${p.trace.join('\n    ')}`;
 }
 
-// ---- the review's scenarios, written out frame by frame ----
+// ---- single sequences, written out frame by frame ----
 
 type E = readonly [type: string, data: Record<string, unknown>];
 const A = (n: number): E => ['event.stream_chunk', { text: ` A${n}.` }];
@@ -567,7 +567,7 @@ describe('the turn reducer, its blocks and export, over generated deliveries', (
     return out.length ? out : ['none'];
   };
   /** Each class of failure over the seeds, its count, seeds and first trace ('' when none); a class `open` matches is left out
-   *  (a known open finding: it never hides another class). ASK_PROP_SHOW=1 leaves nothing out. */
+   *  (one known to be open: it never hides another class). ASK_PROP_SHOW=1 leaves nothing out. */
   const sweep = (o: Sweep, open?: RegExp, runs = 3000): string => {
     const RUNS = Number(process.env.ASK_PROP_RUNS) || runs;
     const found = new Map<string, { n: number; seeds: number[]; first: string; shapes: Map<string, number> }>();
@@ -594,18 +594,18 @@ describe('the turn reducer, its blocks and export, over generated deliveries', (
     expect(sweep({ filtered: true })).toBe('');
   });
   // The current daemon's other shapes, receipts read ahead of the stream, and no accepted text drawn twice (see randomScript).
-  // `it.fails` while the wave-5 review's findings on them are open; ASK_PROP_SHOW=1 runs it as a plain test, so its report shows
+  // `it.fails` while some of them still break an invariant; ASK_PROP_SHOW=1 runs it as a plain test, so its report shows
   // each class with the shapes its runs hold. Flipped to `it` when they are fixed.
-  (only.length ? it.skip : process.env.ASK_PROP_SHOW ? it : it.fails)('the same with the daemon shapes the wave-5 review names', () => {
+  (only.length ? it.skip : process.env.ASK_PROP_SHOW ? it : it.fails)("the same with the daemon's other shapes", () => {
     expect(sweep({ shapes: true })).toBe('');
   });
-  // The first sweep's turns in the agent's pending order: a refused response's error before its flush (native), a delegated lead's
+  // The first sweep's turns in the other order: a refused response's error before its flush (native), a delegated lead's
   // marker, error, then its flushes, a cancel's error before the attempt's flush. ASK_PROP_ERROR_FIRST=1 with ASK_PROP_SEEDS replays.
-  // A change to the Hub's drop rule for that agent's deploy keeps both this sweep and the first one green: each order is proven.
+  // A change to the Hub's drop rule keeps both this sweep and the first one green: each order is proven.
   (only.length ? it.skip : it)('the same with the error before the refused response\'s flush', () => {
     expect(sweep({ errorFirst: true })).toBe('');
   });
-  // The first sweep's turns with the agent continuing a turn on its own (its pending notice: attempt 0 of 0, "continuing the turn"),
+  // The first sweep's turns with the agent continuing a turn on its own (its notice: attempt 0 of 0, "continuing the turn"),
   // which ends the answer before it as an output-limit continuation does. ASK_PROP_CONTINUED=1 with ASK_PROP_SEEDS replays.
   (only.length ? it.skip : it)('the same with the agent continuing a turn on its own', () => {
     expect(sweep({ continued: true })).toBe('');
@@ -613,56 +613,56 @@ describe('the turn reducer, its blocks and export, over generated deliveries', (
   // Recovery as it really comes: long turns (filtered responses among them) with up to forty losses close together, replays with
   // their watermark, stale reads applied after more live frames (one lost past the watermark), recoveries that bring none of a stretch
   // back; and, at the end, what must be shown: a final answer received whole after a known boundary is finished and exported, and a
-  // turn received whole never says it could not check. ASK_PROP_RECOVERY=1 with ASK_PROP_SEEDS replays. `it.fails` while the
-  // wave-6 review's findings on recovery are open; ASK_PROP_SHOW=1 reports.
+  // turn received whole never says it could not check. ASK_PROP_RECOVERY=1 with ASK_PROP_SEEDS replays. `it.fails` while
+  // some of these recoveries still break an invariant; ASK_PROP_SHOW=1 reports.
   (only.length ? it.skip : process.env.ASK_PROP_SHOW ? it : it.fails)('recovery: stale and partial replays, many losses, what must be shown', () => {
     // (its turns are long: a thousand of them by default)
     expect(sweep({ recovery: true }, undefined, 1000)).toBe('');
   });
 });
 
-// The review's scenarios (wave 4 review, HIGH 1-4, MED 6-7), each the sequence it names. A case written `it.fails` holds a finding
+// Single sequences that are easy to get wrong, each the one its title names. A case written `it.fails` holds a fault
 // still open: it passes while the invariant breaks, and fails (to be flipped to `it`) once the fix lands.
-describe("the review's scenarios", () => {
+describe('single sequences, written out frame by frame', () => {
   const holds = (s: Story) => expect(report(s.p, 'problems')).toBe(report({ ...s.p, problems: [] } as unknown as Page, 'problems'));
 
-  it('HIGH 1: a cancelled receipt read in a recovery that does not cover the lost refusal publishes nothing refused', () => {
+  it('a cancelled receipt read in a recovery that does not cover the lost refusal publishes nothing refused', () => {
     const s = new Story().live(A(1), FLUSH, TOOL('t1'), RESULT('t1'), R(2), EMPTY).lost(ERROR, MARK(INTERRUPTED), DONE('cancelled')).blind();
     s.recover(9, { state: 'cancelled' });
     holds(s);
   });
 
-  it('HIGH 1: a cancelled receipt read before any text, then the refused response arriving late, publishes nothing refused', () => {
+  it('a cancelled receipt read before any text, then the refused response arriving late, publishes nothing refused', () => {
     const s = new Story().lagged().receipt('cancelled').live(R(1), EMPTY).lost(ERROR).live(MARK(INTERRUPTED), DONE('cancelled'));
     holds(s);
   });
 
-  it("HIGH 2: the agent's interruption marker after a refused response whose error a gap lost withholds that response", () => {
+  it("the agent's interruption marker after a refused response whose error a gap lost withholds that response", () => {
     const s = new Story().live(A(1), FLUSH, TOOL('t1'), RESULT('t1'), R(2), EMPTY).lost(ERROR).lagged().live(MARK(INTERRUPTED), DONE('cancelled')).receipt('cancelled');
     holds(s);
   });
 
-  it('HIGH 3: a refusal receipt read before another incarnation replays the response and its error keeps the first copy withheld', () => {
+  it('a refusal receipt read before another incarnation replays the response and its error keeps the first copy withheld', () => {
     const s = new Story().live(A(1), FLUSH, TOOL('t1'), RESULT('t1'), R(2), FLUSH).lost(ERROR, MARK('[response failed: refusal]'), DONE('failed', 'refusal')).blind().receipt('failed', 'refusal');
     // (the new incarnation's journal holds the turn from the refused response on)
     s.reattach('i2').lagged().backlog(R(2), ERROR, MARK('[response failed: refusal]')).boundary();
     holds(s);
   });
 
-  it('HIGH 4: a retired continuation after a replayed output-limit answer erases none of that answer, and leaves nothing of a later refusal', () => {
+  it('a retired continuation after a replayed output-limit answer erases none of that answer, and leaves nothing of a later refusal', () => {
     const s = new Story().backlog(A(1), A(2), CONTINUE).boundary()
       .live(['event.stream_done', { retired: true }], ['event.retry', { attempt: 1, max_retries: 3, wait_secs: 0, reason: 'overloaded' }])
       .live(R(3), R(4), R(5), FLUSH, ERROR, MARK('[response failed: refusal]'), DONE('failed', 'refusal')).receipt('failed', 'refusal');
     holds(s);
   });
 
-  it('MED 6: an overflowed journal on reattach, then an accepted continuation and a refused one, keeps the only copy of the answer', () => {
+  it('an overflowed journal on reattach, then an accepted continuation and a refused one, keeps the only copy of the answer', () => {
     const s = new Story().live(A(1), A(2)).reattach('i2');
     s.lagged().boundary().live(A(3), FLUSH, CONTINUE, R(4), FLUSH, ERROR, MARK('[response failed: refusal]'), DONE('failed', 'refusal')).receipt('failed', 'refusal');
     holds(s);
   });
 
-  it('MED 7: a replayed answer, its follow-up commitment and a refused second response keep the answer', () => {
+  it('a replayed answer, its follow-up commitment and a refused second response keep the answer', () => {
     const s = new Story().backlog(A(1), A(2), COMMIT('f1'), R(3), R(4), ERROR).boundary().live(MARK('[response failed: refusal]'), DONE('failed', 'refusal')).receipt('failed', 'refusal');
     holds(s);
   });
@@ -730,7 +730,7 @@ describe('a turn that ended with a lost stretch: withheld, then settled from the
 // the replay can carry (a tool call or its result, a retry, a commitment) starts a response; late text alone starts none; a stretch
 // whose only boundary was a flush (a replay never carries one) leaves the start unknown, so what a refusal there would take is
 // withheld, never cut; a stretch is decided only once all of it is known, in whatever order its pieces come. Each holds today (a guard
-// for the design pass), the seed-37 sequence included (a late accepting event raises the floor to where its stretch began).
+// for a later rework), the seed-37 sequence included (a late accepting event raises the floor to where its stretch began).
 describe('response starts across a lost stretch', () => {
   const holds = (s: Story) => expect(report(s.p, 'problems')).toBe(report({ ...s.p, problems: [] } as unknown as Page, 'problems'));
   const Fx = (n: number): E => ['event.stream_chunk', { text: ` F${n}.` }];

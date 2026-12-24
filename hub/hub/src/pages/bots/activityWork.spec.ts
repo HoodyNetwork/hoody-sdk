@@ -29,7 +29,8 @@ for (const width of [320, 390, 768, 1024, 1350]) {
 
     test('Details: Status shows the link, when it was last active and its identifier, not the state or the computer again', async ({ hubPage: page }) => {
       await gotoHub(page, `${BASE}&details=1`, { state: 'working' });
-      const panel = page.getByRole('complementary', { name: strings['rail.details'] });
+      // A side panel where the page has room for it, else a drawer (a dialog).
+      const panel = page.getByRole('complementary', { name: strings['rail.details'] }).or(page.getByRole('dialog', { name: strings['rail.details'] }));
       await expect(panel.getByRole('heading', { name: strings['rail.status'], exact: true })).toBeVisible();
       for (const k of ['rail.link', 'rail.lastActive', 'rail.id'] as const) await expect(panel.getByText(strings[k], { exact: true })).toBeVisible();
       await expect(panel.getByText('State', { exact: true })).toHaveCount(0);
@@ -45,7 +46,7 @@ for (const width of [320, 390, 768, 1024, 1350]) {
     test('Work: the section head, the table and Message on the task row', async ({ hubPage: page }) => {
       await gotoHub(page, `${BASE}&tab=work`);
       const region = page.getByRole('region', { name: strings['work.title'] });
-      await expect(region.getByText(strings['work.desc'])).toBeVisible();
+      await expect(region.getByText(strings['work.descOpen'])).toBeVisible();
       const row = page.getByRole('row').filter({ hasText: 'Read deploy log' });
       await expect(row).toBeVisible();
       // Message is the row's inline action at every width (a probe saw one direct button from 320 to 1350).

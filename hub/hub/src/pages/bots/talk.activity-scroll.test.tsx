@@ -3,7 +3,8 @@
 // they have scrolled up it never moves by itself and says so (Jump to newest, in the tab's dock); Load older keeps the row
 // they were reading where it was; a turn running with no reply text yet shows a working row. The geometry in a browser is
 // activity.scroll.spec.ts; here jsdom stands in a scroller with set heights.
-import { act, cleanup, render, renderPage, screen } from '@app/testing';
+import { act, cleanup, render, renderPage, screen, userEvent } from '@app/testing';
+import { GateCard } from '@kit';
 import { boot } from '@core/test/env';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -32,6 +33,8 @@ const ROW = 50;
 const CARD = 100;
 // Content that grows without a new row (the dock's bars, a late font), in px.
 let grown = 0;
+/** The scrolled box's own height. */
+let box = 400;
 let restore: (() => void) | null = null;
 function fakeLayout() {
   const proto = HTMLElement.prototype;
@@ -42,7 +45,7 @@ function fakeLayout() {
   const rows = (el: HTMLElement) => el.querySelectorAll('li[data-seq]').length;
   const cardH = (el: HTMLElement) => (el.querySelector('[data-card-end]') ? CARD : 0);
   Object.defineProperty(proto, 'scrollHeight', { configurable: true, get(this: HTMLElement) { return scroller(this) ? 100 + rows(this) * ROW + cardH(this) + grown : 0; } });
-  Object.defineProperty(proto, 'clientHeight', { configurable: true, get(this: HTMLElement) { return scroller(this) ? 400 : 0; } });
+  Object.defineProperty(proto, 'clientHeight', { configurable: true, get(this: HTMLElement) { return scroller(this) ? box : 0; } });
   proto.getBoundingClientRect = function (this: HTMLElement) {
     const sc = this.closest<HTMLElement>('[data-test-scroller]');
     if (scroller(this)) return new DOMRect(0, 0, 800, 400);
@@ -72,7 +75,7 @@ const sc = () => document.querySelector<HTMLElement>('[data-test-scroller]')!;
 beforeAll(async () => {
   await import('./view');
 }, 30000);
-beforeEach(() => { boot(); fakeLayout(); grown = 0; });
+beforeEach(() => { boot(); fakeLayout(); grown = 0; box = 400; });
 afterEach(() => { cleanup(); restore?.(); restore = null; });
 
 describe('the log in one scroll', () => {
@@ -129,6 +132,125 @@ describe('the log in one scroll', () => {
     expect(onBehind).not.toHaveBeenCalledWith(true);
   });
 
+  // Measured live on a phone (390 px): at Send the chat box changed height, the thread's own box grew and the browser clamped
+  // its scroll up by a few dozen px with no input from the reader; that read as leaving the end, and 5 of 6 sends were not
+  // followed. Only the reader's own scrolling (the wheel, a drag, a scrolling key, the scroll bar) or a long jump leaves it.
+  it('a short move up with no scrolling input (the box clamped as the chat box changed) is not leaving: the next row is followed', () => {
+    // The scrolling input heard by the tests before this one is seconds old here (the clock moved on), so it cannot count:
+    // on a loaded host the real clock may still be inside its window, and the test would fail now and then.
+    const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 5_000);
+    try {
+      const onBehind = vi.fn();
+      const r = render(<InScroller {...logProps} onLoadOlder={() => undefined} onBehind={onBehind} page={pageOf(1, 20)} />);
+      // Enter in the chat box and a tap on Send are input, but not scrolling input.
+      act(() => { document.body.appendChild(document.createElement('textarea')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+      act(() => { document.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })); });
+      // The box itself changes height as the chat box does, which is what moves the scroll.
+      box = 380;
+      sc().scrollTop = sc().scrollHeight - 400 - 60;
+      act(() => { sc().dispatchEvent(new Event('scroll')); });
+      r.rerender(<InScroller {...logProps} onLoadOlder={() => undefined} onBehind={onBehind} page={pageOf(1, 21)} />);
+      expect(sc().scrollTop).toBe(sc().scrollHeight - 380);
+      expect(onBehind).not.toHaveBeenCalledWith(true);
+    } finally {
+      now.mockRestore();
+      document.querySelector('textarea')?.remove();
+    }
+  });
+
+  // The middle button's autoscroll, a selection dragged past the top, a screen reader line by line: small steps, no input heard.
+  it.each([[5, 10], [50, 1], [1, 10], [2, 1]])('small steps up (%d of %d px) with no input heard and no size changed are the reader leaving: the next row is not followed', (steps, px) => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 5_000);
+    try {
+      const onBehind = vi.fn();
+      const r = render(<InScroller {...logProps} onLoadOlder={() => undefined} onBehind={onBehind} page={pageOf(1, 20)} />);
+      for (let i = 0; i < steps; i += 1) {
+        sc().scrollTop -= px;
+        act(() => { sc().dispatchEvent(new Event('scroll')); });
+      }
+      const at = sc().scrollTop;
+      r.rerender(<InScroller {...logProps} onLoadOlder={() => undefined} onBehind={onBehind} page={pageOf(1, 21)} />);
+      expect(sc().scrollTop).toBe(at);
+      expect(onBehind).toHaveBeenLastCalledWith(true);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it.each([
+    ['the wheel', () => new WheelEvent('wheel', { deltaY: -60, bubbles: true })],
+    ['a drag', () => new Event('touchmove', { bubbles: true })],
+    ['a scrolling key', () => new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true })],
+  ])('the same short move up after %s is the reader leaving: the next row is not followed', (_how, input) => {
+    const onBehind = vi.fn();
+    const r = render(<InScroller {...logProps} onLoadOlder={() => undefined} onBehind={onBehind} page={pageOf(1, 20)} />);
+    act(() => { sc().dispatchEvent(input()); });
+    const at = sc().scrollHeight - 400 - 60;
+    sc().scrollTop = at;
+    act(() => { sc().dispatchEvent(new Event('scroll')); });
+    r.rerender(<InScroller {...logProps} onLoadOlder={() => undefined} onBehind={onBehind} page={pageOf(1, 21)} />);
+    expect(sc().scrollTop).toBe(at);
+    expect(onBehind).toHaveBeenLastCalledWith(true);
+  });
+
+  // Keyboard and screen-reader moves are the reader's too: Tab (the browser scrolls the focused control into view), the arrows
+  // on a focused button (a button takes Space only), and the focus arriving on something in the thread.
+  const inThread = (tag: string) => {
+    const el = document.createElement(tag);
+    sc().appendChild(el);
+    return el;
+  };
+  it.each([
+    ['Tab', () => inThread('span').dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))],
+    ['ArrowUp on a focused button', () => inThread('button').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))],
+    ['the focus arriving in the thread', () => inThread('button').dispatchEvent(new FocusEvent('focusin', { bubbles: true }))],
+  ])('a short move up after %s is the reader leaving: the next row is not followed', (_how, fire) => {
+    const onBehind = vi.fn();
+    const r = render(<InScroller {...logProps} onLoadOlder={() => undefined} onBehind={onBehind} page={pageOf(1, 20)} />);
+    act(() => { fire(); });
+    const at = sc().scrollHeight - 400 - 60;
+    sc().scrollTop = at;
+    act(() => { sc().dispatchEvent(new Event('scroll')); });
+    r.rerender(<InScroller {...logProps} onLoadOlder={() => undefined} onBehind={onBehind} page={pageOf(1, 21)} />);
+    expect(sc().scrollTop).toBe(at);
+    expect(onBehind).toHaveBeenLastCalledWith(true);
+  });
+
+  it.each([
+    ['Tab among the chat box\'s controls', () => {
+      const dock = inThread('div');
+      dock.setAttribute('data-say-dock', '');
+      const ta = document.createElement('textarea');
+      dock.appendChild(ta);
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    }],
+    ['Space on a focused button (it presses)', () => inThread('button').dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))],
+  ])('a short move up after %s is not leaving: the next row is followed', (_how, fire) => {
+    // The input heard by the tests before this one is seconds old here (the clock moved on), so only this one's counts.
+    const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 5_000);
+    try {
+      const r = render(<InScroller {...logProps} onLoadOlder={() => undefined} page={pageOf(1, 20)} />);
+      act(() => { fire(); });
+      // The box is clamped as its height changes, right after the key: the key is no scrolling input, so the move is the box's.
+      box = 380;
+      sc().scrollTop = sc().scrollHeight - 400 - 60;
+      act(() => { sc().dispatchEvent(new Event('scroll')); });
+      r.rerender(<InScroller {...logProps} onLoadOlder={() => undefined} page={pageOf(1, 21)} />);
+      expect(sc().scrollTop).toBe(sc().scrollHeight - 380);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('a reply that ended is drawn without the caret and the "is replying" words until its row arrives', () => {
+    const r = render(<InScroller {...logProps} onLoadOlder={() => undefined} page={pageOf(1, 5)} tail="All done." botName="Chief" />);
+    const live = () => document.querySelector('[data-live-reply]')!;
+    expect(live()).toHaveTextContent(S['activity.replying'].replace('{{name}}', 'Chief'));
+    r.rerender(<InScroller {...logProps} onLoadOlder={() => undefined} page={pageOf(1, 5)} tail="All done." tailDone botName="Chief" />);
+    expect(live()).not.toHaveTextContent(S['activity.replying'].replace('{{name}}', 'Chief'));
+    expect(live().getAttribute('data-live-reply')).toBe('done');
+  });
+
   it('scrolled up, a new row moves nothing and the log says it is behind; Jump brings it to the end', () => {
     const onBehind = vi.fn();
     const jump: { current: (() => void) | null } = { current: null };
@@ -162,6 +284,20 @@ describe('the log in one scroll', () => {
 });
 
 describe('Load older while the reader moves', () => {
+  it.each([[10, false], [0, true]])('%d px off the end as the older rows come: followed after it: %s', (off, followed) => {
+    const r = render(<InScroller {...logProps} onLoadOlder={() => undefined} page={pageOf(11, 20)} />);
+    act(() => screen.getByRole('button', { name: S['activity.older'] }).click());
+    if (off > 0) {
+      sc().scrollTop -= off;
+      act(() => { sc().dispatchEvent(new Event('scroll')); });
+    }
+    r.rerender(<InScroller {...logProps} onLoadOlder={() => undefined} page={pageOf(1, 20)} />);
+    expect(sc().scrollTop).toBe(sc().scrollHeight - 400 - off);
+    const at = sc().scrollTop;
+    r.rerender(<InScroller {...logProps} onLoadOlder={() => undefined} page={pageOf(1, 21)} />);
+    expect(sc().scrollTop).toBe(followed ? sc().scrollHeight - 400 : at);
+  });
+
   it('a scroll made while the older rows are on their way is kept: the row stays where the reader left it', () => {
     const onLoadOlder = vi.fn();
     const r = render(<InScroller {...logProps} onLoadOlder={onLoadOlder} page={pageOf(11, 20)} />);
@@ -272,6 +408,17 @@ describe('the waiting card at the end of the thread', () => {
     sc().scrollTop = 0;
     act(() => { sc().dispatchEvent(new Event('scroll')); });
     expect(onCardSeen).toHaveBeenLastCalledWith(false);
+  });
+
+  it('Show puts the keyboard on the card itself: "yes, but" typed after it allows nothing', async () => {
+    const onDecide = vi.fn();
+    const show: { current: (() => void) | null } = { current: null };
+    const card = <GateCard gate={{ kind: 'confirm', risk: '', tool: 'delete_file', params: { path: 'a.txt' } }} pending={false} unknown={false} typing onDecide={onDecide} onAnswer={vi.fn()} onCheck={vi.fn()} />;
+    render(<InScroller {...logProps} onLoadOlder={() => undefined} showCardRef={show} card={card} page={pageOf(1, 20)} />);
+    act(() => { show.current!(); });
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: K['agent.needsApproval'] }));
+    await userEvent.keyboard('yes, but');
+    expect(onDecide).not.toHaveBeenCalled();
   });
 });
 

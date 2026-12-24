@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
  Order status  ✗ Failing                                                    [⋯]
  /orders/:id  ·  atlas
-
   Overview   Code   Test   Settings
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
                                                                               █
  Address pattern                                                              █
  People and programs call your script at this address.                        █
- https://atlas-exec-1.cloud.example.test/orders/:id ⧉ copy ⓘ
+ https://atlas-exec-1.cloud.example.test/orders/:id [copy] ⓘ                  ▀
 
- Computer                        atlas   Schedule                         None
- ─────────────────────────────────────   ─────────────────────────────────────
- File                   orders/[id].ts   Key                         Protected
- ─────────────────────────────────────   ─────────────────────────────────────
+ Computer  atlas                         Schedule  None
+ File      orders/[id].ts                Key       Protected
 
 
  Last 24 hours                                         [Open failures in Logs]
   Calls                     Failed                    Typical time
   1,290                     ✗ 61                      38 ms
+ ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃
+
+
  ──────────────────────────────────────────────────────────────────────────────
                                          [▷ Try it]  [✦ Fix with the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

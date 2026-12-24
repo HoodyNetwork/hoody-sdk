@@ -20,6 +20,9 @@ const logsView = (page: Page) => ({ param: '', box: page.getByRole('searchbox'),
 // Program output: one program's snapshot (the `program` key survives, no sort, page or cursor). Its root (the settle
 // hook's element) is the output block's parent; while the snapshot loads there is no output block, so a waiter waits.
 const programView = (page: Page) => ({ param: '', box: page.getByRole('searchbox'), kind: 'program' as const, root: page.getByLabel(strings['prog.title'], { exact: true }).locator('xpath=..') });
+// A window whose bar has room for the search field itself: on a narrower one the bar keeps one line and shows a Search
+// button that opens the field (view.tsx searchFit), and what is typed or reloaded is the same there.
+const roomForSearch = (page: Page) => page.setViewportSize({ width: 1800, height: 900 });
 // The pages this load serves, read from the main navigation rather than from the control under test.
 // The shell's main navigation (shell/strings.en.json nav.label); pages don't import shell strings.
 const navItem = (page: Page, id: string) => page.getByRole('navigation', { name: 'Main navigation' }).locator(`a[href$="/${id}"]`);
@@ -49,6 +52,7 @@ test('@filter @reload a source and how it went are kept in the URL through a rel
 });
 
 test('@search @no-match search narrows the list and a no-match offers Clear filters', async ({ page }) => {
+  await roomForSearch(page);
   await gotoHub(page, '/logs');
   const list = listOf(page);
   await expect(rowAt(list)).toBeVisible();
@@ -127,6 +131,7 @@ test('Live brings new rows in and holds them behind a pill while a row is open',
 });
 
 test('@filter @search @reload severity and search from a link are applied and shown; only the severity survives a reload', async ({ page }) => {
+  await roomForSearch(page);
   // The link brings the search with the source, the severity and a time cursor (a cursor view must keep one of at/before/after/cursor;
   // the cursor is 14 minutes back, where the fixture's burst of failed report.pdf downloads sits inside the 5-minute window);
   // the helper proves the search is adopted once, out of the URL, and gone after the reload while every kept key survives.
@@ -150,6 +155,7 @@ test('@filter @search @reload severity and search from a link are applied and sh
 });
 
 test('@search typing in the search box never writes q to the URL, and opening a row keeps the search', async ({ page }) => {
+  await roomForSearch(page);
   await gotoHub(page, '/logs?src=everything');
   const list = listOf(page);
   await expect(rowAt(list)).toBeVisible();
@@ -222,6 +228,7 @@ test('@page the around-a-time window keeps its cursor (at=) in the URL and a rel
 });
 
 test('@reload a filter and the time cursor survive a reload, the search does not', async ({ page }) => {
+  await roomForSearch(page);
   const at = Date.now() - 14 * 60_000;
   await expectLinkSearchDroppedOnReload(page, logsView(page), {
     text: 'report',
@@ -250,7 +257,7 @@ test('a bare Logs link opens the default view: the view lives in the URL only', 
 });
 
 test('@filter Clear all from a deep-linked program view resets computer and program params', async ({ page }) => {
-  await gotoHub(page, '/logs?computer=c0a7150000000000000000a1&program=2');
+  await gotoHub(page, '/logs?computer=atlas.0000000000a1&program=2');
   await page.getByRole('button', { name: strings['act.barMore'] }).click();
   await page.getByRole('menuitem', { name: RESET }).click();
   await expect(page).not.toHaveURL(/[?&](computer|program)=/);
@@ -323,13 +330,15 @@ test('@no-match an empty list says where entries come from and links there', asy
   }
 });
 
-test('@no-match a quiet window is the empty state; Clear filters from a computer link drops the computer too', async ({ page }) => {
+test('@no-match a quiet window is the empty state, with nothing to clear; a link to a computer that is not listed says so', async ({ page }) => {
   await gotoHub(page, '/logs?src=everything&win=24h', { state: 'empty' });
   await expect(page.getByText(/^Nothing happened/)).toBeVisible();
   await expect(page.getByRole('button', { name: strings.clear })).toHaveCount(0);
-  await gotoHub(page, '/logs?computer=c0a7150000000000000000a1&src=everything&win=24h', { state: 'empty' });
-  await page.getByRole('button', { name: strings.clear }).click();
-  await expect(page).not.toHaveURL(/[?&]computer=/);
+  // In the whole Hub this state has no computers either (the Computers page's own `empty` answers the list), so the link's computer is
+  // not there: said, never another one's logs. A quiet window behind a link that fits: link.quiet.test.tsx.
+  await gotoHub(page, '/logs?computer=atlas.0000000000a1&src=everything&win=24h', { state: 'empty' });
+  await expect(page.getByText(/^Couldn.t find this link.s computer/)).toBeVisible();
+  await expect(page.getByText(/^Nothing happened/)).toHaveCount(0);
 });
 
 test('Home and End jump to the ends of the list and Enter opens the active row', async ({ page }) => {

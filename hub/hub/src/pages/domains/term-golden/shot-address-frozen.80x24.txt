@@ -1,0 +1,24 @@
+ login-helper.link.example                                            [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ! Hoody stopped this address: It looked like a sign-in     Contact support █
+ │   page of another company.                                                 █
+                                                                              █
+ https://login-helper.link.example/  [copy]                                   █
+                                                                              █
+ ✗ Stopped by Hoody                                                           █
+                                                                              █
+ Computer                                                                     █
+ │ ● atlas ▾                                                                  █
+                                                                              █
+ What it opens (unavailable)                                                  █
+ │ Another app, by port ▾                                                     █
+                                                                              █
+ Port the app listens on (unavailable)                                        █
+ │ 3000                                                                       █
+                                                                              █
+ [ ] The app serves HTTPS itself                                              █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────
+ This address
+ ──────────────────────────────────────────────────────────────────────────────
+ Hoody stopped this address.                                    [Close]   Save

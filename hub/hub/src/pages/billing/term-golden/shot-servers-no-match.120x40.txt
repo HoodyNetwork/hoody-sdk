@@ -9,14 +9,14 @@
  Demo                  │  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
  Vault                 │
                        │  / Search servers           Filters (2) ▾                               0 servers  [↻ Refresh]
-On atlas ▾             │  Whole machines for you alone, from $30/month. Share your specs
+On atlas ▾             │  Whole machines for you alone, from $29.90/month. [Share your specs]
  Programs              │
  Schedules             │
  Scripts               │  · No servers match
  Logs                  │    [Clear filters]
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

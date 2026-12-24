@@ -126,6 +126,19 @@ export interface ComputersAll {
   readonly error: unknown;
   /** Page 1 has not answered yet. */
   readonly loading: boolean;
+  /** A page that has an answer is being read again (a stale answer refreshed, a retry): until it answers, its rows are the
+   *  earlier answer's, which the new one may change. A reader taking a computer from the list for the first time waits for
+   *  it (pages/ai chatComputer); the rows still show meanwhile. A read held back while offline counts too; a page past the
+   *  end of the list does not. */
+  readonly refreshing: boolean;
+  /** A read of a page the walk needs is held back (offline): it answers only once the connection is back. */
+  readonly paused: boolean;
+  /** The computers listed on a page that is unreadable for another of its rows. Never shown and never proof that a computer is
+   *  the only one; a reader looking for a second one counts them. */
+  readonly doubtful: readonly ComputerWire[];
+  /** The ids listed by the pages whose answer stands: read readably, not failed since and not being read again, nor any page before. A row that is not here is
+   *  only remembered (an earlier answer's, or kept from before): its computer may be gone. */
+  readonly listed: ReadonlySet<string>;
   /** Re-reads every page the walk needs now (never one past the end). */
   retry(): void;
 }
@@ -142,6 +155,11 @@ function readPage(r: unknown, page: number): ReturnType<typeof pageAt> {
   const p = pageAt(r, page);
   for (const row of p.rows) if (!isComputerRow(row)) throw { kind: 'unavailable', status: 0, code: 'BAD_LIST' };
   return p;
+}
+
+/** The computers among an unreadable page's rows; none when the answer holds no list. */
+function computersOf(r: unknown, page: number): ComputerWire[] {
+  try { return pageAt(r, page).rows.filter(isComputerRow); } catch { return []; }
 }
 
 /**
@@ -246,18 +264,27 @@ export function useComputersAll(o?: { enabled?: boolean; throughId?: string }): 
     const rows: ComputerWire[] = [];
     const seen = new Set<string>();
     let failed = false, error: unknown = undefined, more = false, last = false, capped = false, used = 0, any = false;
+    let refreshing = false, paused = false;
+    let doubtful: readonly ComputerWire[] = [];
+    const listed = new Set<string>();
+    // A page counts as standing only while every page before it does: a page 1 read again may end the list before it.
+    let stands = true;
     for (const n of pages) {
       const q = results[n - 1]!;
+      if (q.fetchStatus !== 'idle' && q.data !== undefined) refreshing = true;
+      if (q.fetchStatus === 'paused') paused = true;
       if (q.isError) { failed = true; error ??= q.error; }
       if (q.data === undefined) { if (!q.isError) more = n > 1 || q.isPending; break; }
       // Past the last whole walk's end and not answered since: not answered yet (it is being read again).
       if (wall && n > wall.last && !answeredSince(n)) { if (!q.isError) more = true; break; }
       let p: ReturnType<typeof pageAt>;
       // Unreadable: the walk stops here and fails, and asks for no later page.
-      try { p = readPage(q.data, n); } catch (e) { failed = true; error ??= e; break; }
+      try { p = readPage(q.data, n); } catch (e) { failed = true; error ??= e; doubtful = computersOf(q.data, n); break; }
       used = n;
       any = true;
       for (const r of p.rows) { const k = r.id as string; if (!seen.has(k)) { seen.add(k); rows.push(pick(r, since(n - 1))); } }
+      stands = stands && !q.isError && q.fetchStatus === 'idle';
+      if (stands) for (const r of p.rows) listed.add(r.id as string);
       if (p.complete) { last = true; break; }
       if (n === ALL_PAGES_MAX) capped = true;
     }
@@ -278,6 +305,10 @@ export function useComputersAll(o?: { enabled?: boolean; throughId?: string }): 
       failed,
       error,
       loading: results[0]!.isPending,
+      refreshing,
+      paused,
+      doubtful,
+      listed,
     };
     // Recomputed on the realm view, every page's answer itself (data and error identity) and its answer count.
     // eslint-disable-next-line react-hooks/exhaustive-deps

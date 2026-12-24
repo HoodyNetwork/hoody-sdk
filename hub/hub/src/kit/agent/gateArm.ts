@@ -5,7 +5,8 @@
 export const GATE_ARM = {
   /** How long a new card ignores presses. */
   ms: 600,
-  now: (): number => Date.now(),
+  /** Not the clock on the wall: that one can be set back while a card waits. */
+  now: (): number => performance.now(),
 };
 
 /** Whether a card that appeared at `since` takes a press now. */

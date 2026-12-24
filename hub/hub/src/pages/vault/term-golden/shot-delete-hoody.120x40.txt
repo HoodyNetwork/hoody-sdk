@@ -1,22 +1,22 @@
- ▐━┓ HOODY HUB            Vault                                ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Vault                                ◆ All realms ▾  ● atlas ▾  [A]
  Home                  │  ‹ Vault  Esc
- Computers             │  hoody.realm-aliases   Used by Hoody · read-only                                    ⧉ copy [⋯]
+ Computers             │  hoody.realm-aliases   Used by Hoody · read-only                                    [copy] [⋯]
  Files                 │
- Bots                  │
- Email               3 │  About this entry
- Domains               │  Belongs to                             Global   Updated                           19 days ago
- Board                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
- Demo                  │  Size┌──────────────────────────────────────────────────────────┐                  22 days ago
-▌Vault                 │  ────│ ! This entry belongs to Hoody                      Esc × │─────────────────────────────
-                       │      │ ──────────────────────────────────────────────────────── │
-On atlas ▾             │  Encr│ This entry holds your realm nicknames. Deleting it loses │
+ Bots                  │  Value
+ Email               3 │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
+ Domains               │  ▸ How is the value read, and what about encrypted values?
+ Board                 │
+ Demo                  │      ┌──────────────────────────────────────────────────────────┐
+▌Vault                 │  Abou│ ! This entry belongs to Hoody                      Esc × │
+                       │  Belo│ ──────────────────────────────────────────────────────── │ays ago
+On atlas ▾             │  Size│ This entry holds your realm nicknames. Deleting it loses │ays ago
  Programs              │      │ them: realms show their short ids again.                 │
- Schedules             │  Valu│                                                          │
- Scripts               │  │ ••│                                [Cancel]  [Delete anyway] │
- Logs                  │  ▸ Ho└──────────────────────────────────────────────────────────┘
+ Schedules             │  Encr│                                                          │pted
+ Scripts               │      │                                [Cancel]  [Delete anyway] │
+ Logs                  │      └──────────────────────────────────────────────────────────┘
  Tunnels               │
  Notes                 │
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

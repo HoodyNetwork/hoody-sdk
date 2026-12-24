@@ -4,7 +4,7 @@
  link.
  ▌Ask your agent  Connect  Skills  Build your own  Every link  Bots  Tools    █
   Try this  Realms  Topics  Keyboard  Look
- ── Ask your agent ───────── [Show the welcome again]  ✦ Open Agent (Alt+J)  ─
+ ── Ask your agent ───────────────── [What is Hoody?]  ✦ Open Agent (Alt+J)  ─
  Every computer comes with its own agent. Tell it what to build, watch
  its progress, and answer its questions in the Agent panel.
  Open a draft in Agent
@@ -12,12 +12,12 @@
 
  The Free plan isn’t available for your account or region right now. Paid
  plans are available.
- [View shared plans] [Bare metal] [Add funds]
+ [View shared plans]  Bare metal  Add funds
  Adding funds tops up your wallet. Choose a server separately.
 
  ── Connect ──────────────────────────────────────────────────────────────────
  Choose how to connect. Your AI tools can use your Hoody computers,
- terminals, displays, browsers and files.
+ terminals, desktops, browsers and files.
  ▌AI chats
   Coding agents   Paste this into an AI that can open links. It can guide
   CLI             you through connecting Hoody.

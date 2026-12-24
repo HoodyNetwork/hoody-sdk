@@ -52,7 +52,7 @@
   "group.yesterday": "어제",
   "group.week": "최근 7일",
   "group.older": "이전",
-  "group.needsCover": "이 에이전트의 웹 게이트웨이가 관리하는 채팅이 대상이에요. Hub나 다른 웹 클라이언트에서 연 채팅이 여기에 해당해요. 터미널 앱에서만 실행 중인 채팅은 목록에 표시되지 않아요.",
+  "group.needsCover": "이 에이전트의 웹 게이트웨이가 관리하는 채팅이 대상이에요. Hub나 다른 웹 클라이언트에서 연 채팅이 여기에 해당해요.",
   "group.needsMore": "대기 중인 채팅 더 있음 · ",
   "group.needsMoreShow": "대기 중인 채팅 더 보기",
   "group.needsUnknown": "대기 중인 채팅 확인 불가 · ",

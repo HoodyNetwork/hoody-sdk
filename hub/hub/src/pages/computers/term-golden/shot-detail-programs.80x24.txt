@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG Swift Otter · Singapore · Home base · █  Personal
-
- ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ ‹ 4   Desktop   Network   Run   Programs   Snapshots   Storage
  ───────────────────────────────━━━━━━━━━━─────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ ✓Running 1 web                                                            │█
- │ ✗Needs a look 1 worker                                                    │█
- │ Stopped 1 cron-sync                                                       │█
- │ System programs 3 All running                                             │█
- └───────────────────────────────────────────────────────────────────────────┘█
+ ✓ Running          1 · web                                                   █
+ ✗ Needs a look     1 · worker                                                █
+   Stopped          1 · cron-sync                                             █
+   System programs  3 · All running                                           █
  ── Programs ──────────────────────────── [+ New program…]  + Launch an app  ─█
  What keeps running in the background on atlas. Start, stop or restart a      █
  program, or read its logs.                                                   █
- / Search programs                                     6 programs  [↻ Refresh]▀
- ▾ Needs a look · 1
-         worker                                            ✗ Failed  [Start] ⋯
-         Starts at boot Logs ›
- ▾ Running · 1
+ / Search programs                                     6 programs  [↻ Refresh]█
+ ▾ Needs a look · 1                                                           █
+         worker                                            ✗ Failed  [Start] ⋯█
+         Starts at boot Logs ›                                                █
+ ▾ Running · 1                                                                █
+         web                                               ● Running         ⋯█
+         Up 3d 2h · Port 3000 · Starts at boot Logs ›                         █
+ ▾ Stopped · 1                                                                █
+         cron-sync                                         ● Stopped [Start] ⋯█
+         Not started at boot Logs ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

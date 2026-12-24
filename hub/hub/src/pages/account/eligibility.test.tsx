@@ -2,13 +2,15 @@
 // (the boot GET /users/auth/me, flipped in place by a 403 ACCOUNT_BANNED) counts as well as the page's own read: a
 // failed page read never makes a suspended account look ordinary, and a stale one never hides the core's flip.
 import { identity, setIdentity } from '@core/ctx';
-import { act, renderPage, screen } from '@app/testing';
+import { act, renderPage, screen, waitFor } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
 
 const S = strings;
 const flipBanned = (): void => act(() => setIdentity({ ...(identity() as NonNullable<ReturnType<typeof identity>>), banned: true }));
+/** A line of the Security card (password, two-step sign-in, passcode): it has a place, no heading. */
+const place = (id: string) => document.querySelector(`[data-place="${id}"]`);
 const sessions = () => screen.findByRole('heading', { name: S['s.title'] }, { timeout: 8000 });
 
 describe('account eligibility from the core identity', () => {
@@ -18,8 +20,8 @@ describe('account eligibility from the core identity', () => {
     flipBanned();
     expect(await screen.findByText(S['suspended.title'])).toBeInTheDocument();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(screen.queryByRole('heading', { name: S['lock.title'] })).toBeNull();
-    expect(screen.queryByRole('heading', { name: S['pw.title'] })).toBeNull();
+    expect(place('passcode')).toBeNull();
+    expect(place('password')).toBeNull();
   });
 
   it('page read failed, core says suspended: no passcode sheet from a link', async () => {
@@ -32,10 +34,12 @@ describe('account eligibility from the core identity', () => {
 
   it('page read says not suspended, core flipped to suspended: sessions only', async () => {
     await renderPage(page, { path: '/account' });
-    expect(await screen.findByRole('heading', { name: S['pw.title'] }, { timeout: 8000 })).toBeInTheDocument();
+    await waitFor(() => expect(place('password')).toHaveTextContent(S['pw.title']), { timeout: 8000 });
+    expect(place('two-step')).not.toBeNull();
+    expect(place('passcode')).not.toBeNull();
     flipBanned();
     expect(await screen.findByText(S['suspended.title'])).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: S['pw.title'] })).toBeNull();
+    for (const at of ['password', 'two-step', 'passcode']) expect(place(at), at).toBeNull();
   });
 
   it('page read failed and the core holds no identity: nothing is known, so no sheet opens', async () => {

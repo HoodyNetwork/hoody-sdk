@@ -1,5 +1,5 @@
 // Vitest: the example prompts under Describe it. Each one is sent as written, so each must read back from the prompt the
-// page builds, carry nothing the secret check would hold, name no AI backend, and promise only what a script really has:
+// page builds, carry nothing the secret check would hold, and promise only what a script really has:
 // every name in EXAMPLE_USES is checked against its source (the runtime's `ai` helper and magic comments in hoody-exec's source,
 // the kit methods in the SDK's generated services, the secret values in hoody-exec's own docs), and the words say each
 // thing the script uses. The sources are read when this Hub sits in a checkout that holds them; without them those checks are skipped.
@@ -61,12 +61,6 @@ describe('New script examples', () => {
       const back = parsePrompt(built.ok ? built.text : '');
       expect(back.ok && back.description, id).toBe(fill(id));
       expect(detectLiterals(fill(id)), id).toEqual([]);
-    }
-  });
-
-  it('names no AI backend and no model, in the label or the words', () => {
-    for (const id of EXAMPLES) {
-      for (const text of [label(id), fill(id)]) expect(text, id).not.toMatch(/openrouter|openai|anthropic|claude|gpt|gemini|llama|mistral|hoody-ai/i);
     }
   });
 

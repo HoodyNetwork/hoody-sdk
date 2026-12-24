@@ -56,7 +56,7 @@ describe('a framed table in a flush body', () => {
     expect(tsx.match(/data-flush=\{flush \? '' : undefined\}/g)?.length).toBe(2);
     // AnatomySection draws the same body class (Layouts.module.css .flush): one mark there too. No other file applies it.
     const section = readFileSync(join(import.meta.dirname, 'anatomy/Section.tsx'), 'utf8');
-    expect(section).toMatch(/lay\.panelBody, flush && lay\.flush, s\.body\)\} data-flush=\{flush \? '' : undefined\}/);
+    expect(section).toMatch(/lay\.panelBody, flush && lay\.flush, s\.body\)\} data-parts="" data-flush=\{flush \? '' : undefined\}/);
     const table = readFileSync(join(import.meta.dirname, '../data/DataTable.tsx'), 'utf8');
     expect(table).toMatch(/if \(!wrap\?\.closest\('\[data-flush\]'\)\) return;\s*const cs = getComputedStyle\(wrap\);/);
   });

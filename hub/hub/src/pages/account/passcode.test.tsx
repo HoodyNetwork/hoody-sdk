@@ -100,7 +100,16 @@ async function openDialog(): Promise<HTMLElement> {
     return d;
   });
 }
-const section = async () => (await screen.findByRole('heading', { name: S['lock.title'] }, { timeout: 8000 })).closest('section') ?? document.body;
+/** The Security card, once it draws the passcode's line. */
+const section = async (): Promise<HTMLElement> =>
+  waitFor(
+    () => {
+      const card = document.querySelector('[data-place="passcode"]')?.closest<HTMLElement>('[data-section="security"]');
+      if (!card) throw new Error('no passcode line');
+      return card;
+    },
+    { timeout: 8000 },
+  );
 const press = async (scope: HTMLElement, name: string) => userEvent.click(within(scope).getByRole('button', { name }));
 
 beforeEach(() => {
@@ -248,7 +257,8 @@ describe('passcode section', () => {
   it('a suspended account has no passcode section', async () => {
     await renderPage(page, { state: 'suspended' });
     await screen.findByText(S['suspended.title'], {}, { timeout: 8000 });
-    expect(screen.queryByRole('heading', { name: S['lock.title'] })).toBeNull();
+    expect(document.querySelector('[data-place="passcode"]')).toBeNull();
+    expect(screen.queryByText(S['lock.title'])).toBeNull();
   });
 });
 

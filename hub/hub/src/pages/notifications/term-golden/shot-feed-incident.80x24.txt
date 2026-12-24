@@ -1,15 +1,15 @@
- ≡  ▐━┓ HOODY  Notifications               ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Inbox   Notices   Get notified
- ━━━━━━━───────────────────────────────────────────────────────────────────────
+ ≡  ▐━┓ HOODY  Notifications  !            ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notifications  Esc
  Network incident in Frankfurt  ✗ Error
  From Hoody 12 minutes ago Read
-
  Computers on fra-7 may be unreachable. We are working on it.
 
  Follow it on https://status.hoody.com/incidents (unverified address: https://
  status.hoody.com.example.org/incidents).
  Open status.hoody.com/incidents
+
+
+
 
 
 

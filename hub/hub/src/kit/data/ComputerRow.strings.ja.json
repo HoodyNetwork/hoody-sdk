@@ -1,0 +1,11 @@
+{
+  "state.running": "稼働中",
+  "state.starting": "起動中",
+  "state.stopped": "停止中",
+  "state.paused": "一時停止中",
+  "state.failed": "失敗",
+  "state.unknown": "状態不明",
+  "state.expired": "期限切れ",
+  "state.gone": "利用不可",
+  "state.reinstalled": "サーバー再インストール済み"
+}

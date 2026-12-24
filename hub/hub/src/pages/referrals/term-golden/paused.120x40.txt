@@ -16,7 +16,7 @@ On atlas ▾             │  │ What you earn                                 
  Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Tunnels               │                                                                                              █
  Notes                 │  ── Levels ──────────────────────────────────────────────────────────────────────────────────█
- AI                    │  Your share depends on your level. Each purchase earns at the level of                       █
+ AI    Waiting for you │  Your share depends on your level. Each purchase earns at the level of                       █
  VMs                   │  the month it's activated.                                                                   █
                        │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
                        │  │ Referrer                                  │  │ Creator                                   │

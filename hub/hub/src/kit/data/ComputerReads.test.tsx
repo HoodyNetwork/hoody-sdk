@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -172,6 +174,16 @@ describe('computer read notices', () => {
     expect(fast).toHaveBeenCalledTimes(1);
     expect(slow).toHaveBeenCalledTimes(1);
     await act(async () => { done(); });
+  });
+
+  it('keeps what failed and why apart, for the eye and for a screen reader', () => {
+    render(<ComputerReads failures={[{ id: 'a', context: 'Loops could not be read', reason: 'service' }]} />);
+    expect(heard().textContent).toBe(`Loops could not be read ${strings['read.service']}`);
+    // The gap for the eye: the rule names the element where it stands.
+    const title = screen.getByText('Loops could not be read');
+    expect(title.matches('span[role="status"] > strong')).toBe(true);
+    const css = readFileSync(join(import.meta.dirname, 'ComputerReads.module.css'), 'utf8');
+    expect(css).toMatch(/\.words > span > strong \{\s*margin-inline-end:/);
   });
 
   it('the readFailed pane state draws the same notice where the body goes, with the page words, and never the body', () => {

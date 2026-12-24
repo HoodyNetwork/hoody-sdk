@@ -14,10 +14,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useAccountsPlace, pickAccountsPlace } from '../settings/connections/data';
 import { folderOk, repoTable, useRepoStatus, type FolderAt } from './data';
-import { STAGED_DIFF, UNSTAGED_DIFF, repoRules, type RepoOpts } from './fixtures';
+import { STAGED_DIFF, UNSTAGED_DIFF, agentError, repoRules, type RepoOpts } from './fixtures';
 import { ACCOUNT_FAILURES } from './logic';
 import Repository, { connectionsHref, GLOBAL_CONNECTIONS_TO, type FolderNames } from './Repository';
 import strings from './strings.en.json';
+import readStrings from '@kit/data/GroupNotes.strings.en.json';
+import stateStrings from '@kit/states/strings.en.json';
 
 // borealis in Acme client: another computer and realm than the booted context (atlas in Personal).
 const BOREALIS = fixtureWorld.computers.find((c) => c.name === 'borealis')!;
@@ -416,10 +418,22 @@ describe('the Repository tab', () => {
     const user = userEvent.setup();
     await show({ statusFails: true });
     await screen.findByText(strings['repo.failed.title']);
+    // The computer answered with a failure of its own: the kit's sentence for it, never "did not answer".
+    expect(screen.queryByText(/did not answer/)).toBeNull();
+    expect(screen.getByText(readStrings['read.service'])).toBeInTheDocument();
     expect(screen.queryByText(strings['account.title'])).toBeNull();
     const before = sent.filter((r) => r.path.endsWith('/github/status')).length;
     await user.click(screen.getByRole('button', { name: /try again|retry/i }));
     await waitFor(() => expect(sent.filter((r) => r.path.endsWith('/github/status')).length).toBeGreaterThan(before));
+  });
+  it.each([
+    ['an access rule (403)', agentError(403, 'forbidden'), readStrings['read.locked']],
+    ['the computer\'s own password (401)', agentError(401, 'AUTH_REQUIRED'), readStrings['read.password']],
+  ])('the computer refuses the read, %s: says so, never that the Hub\'s sign-in ended', async (_what, statusFails, words) => {
+    await show({ statusFails });
+    await screen.findByText(strings['repo.failed.title']);
+    expect(screen.getByText(words)).toBeInTheDocument();
+    for (const wrong of [stateStrings['err.signedOut'], stateStrings['err.forbidden']]) expect(screen.queryByText(wrong)).toBeNull();
   });
   it('Read again reads the status again', async () => {
     const user = userEvent.setup();

@@ -4,21 +4,21 @@
                                                                               █
    Settings sections                                               Helpers ▾  █
                                                                               █
- │                                                                            █
- │                                                                            █
- │ The Bot itself                                                             ▀
- │ Model
- │ Behaviour
- │ Voice
- │
- │
- │ The helpers it starts
- │▌Helpers
- │ Guardrails and limits
- │
- │
- │ Advanced
+                                                                              █
+   ── Choose helpers ───────────────────────────────────────────────────────  █
+   Helpers work on tasks for this Bot. They use their own models. Leave at    █
+   least one option on.                                                       █
+   ─────────────────────────────────────────────────────────────────────────
 
-   ── Choose helpers ───────────────────────────────────────────────────────
-   Helpers work on tasks for this Bot. They use their own models. Leave at
-   least one option on.
+   Model for new helpers           Use the agent’s model           [Change]
+   Choosing an account or a model
+   also allows it for new
+   helpers. For new helpers after
+   you save. Helpers at work keep
+   theirs. The Bot learns of the
+   change in its next message.
+
+   Included and API-key models                                      [■ on ]
+   Run tasks with models available on this computer.
+
+   Allow accounts                                                   [□ off]

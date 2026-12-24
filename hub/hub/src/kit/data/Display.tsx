@@ -53,17 +53,23 @@ export interface StatusPillProps {
   plain?: boolean;
 }
 
+/** Plain words in their own span, which centres their capitals on the dot, icon or plate beside them (bare text in a flex
+ *  row takes no text-box). Content a caller built is its own element already. `data-hx-word` names it to a list that hides
+ *  the second part of a pair (DataTable.module.css). */
+const isPlain = (words: ReactNode): boolean => typeof words === 'string' || typeof words === 'number';
+const worded = (words: ReactNode): ReactNode => (isPlain(words) ? <span className={s.word} data-hx-word="">{words}</span> : words);
+
 /** The state of a thing in one short Hub-written word (Running, Failed), with a tone and an optional dot or icon.
  * Use Tag instead when the words are a label that does not change on its own, or text a person typed. */
 export function StatusPill({ tone = 'neutral', dot, live, icon, children, className, tip, wrap, fullWidth, columnLabels, quiet, plain }: StatusPillProps) {
-  const word = tip ? <InfoTip text={tip} subject={plainText(children)}>{children}</InfoTip> : children;
+  const word = tip ? <InfoTip text={tip} subject={plainText(children)}>{children}</InfoTip> : quiet ? children : worded(children);
   return (
     <span className={cx(quiet ? s.rowNote : s.pill, s[tone], (wrap || fullWidth || columnLabels) && s.pillWrap, fullWidth && s.pillFull, className)}>
       {(dot ?? (!icon && !quiet && !plain)) && <span className={cx(s.dot, live && s.dotLive)} aria-hidden="true" />}
       {icon && <Icon name={icon} size="sm" />}
       {columnLabels?.length ? (
         <span className={s.pillWords}>
-          <span>{word}</span>
+          {isPlain(children) && !tip && !quiet ? word : <span>{word}</span>}
           {columnLabels.map((label, index) => (
             <span key={index} aria-hidden="true" data-width-label={label} />
           ))}
@@ -113,6 +119,9 @@ export type TagProps = {
   /** What the tag means when its words are not the whole meaning ("system", "Critical"): the tag becomes an InfoTip
    * term (its words are the trigger). With `onRemove` the term wraps the label; the remove button stays outside it. */
   tip?: string;
+  /** The words may wrap: the box grows to their lines and never past its container (a long translation in a narrow card).
+   *  Every other tag stays one line. */
+  wrap?: boolean;
 } & (
   | { children: ReactNode; onRemove?: never }
   | {
@@ -132,18 +141,16 @@ export function SrOnly({ children }: { children: ReactNode }) {
 /** A label on a row ("Included", "Your key", "Current"): quiet metadata, framed only when removable. A state
  * that changes on its own (running, failed) is a StatusPill instead. With `onRemove` it is a value
  * the person picked (a label on a key, a region in a filter) and carries its own remove button. */
-export function Tag({ tone = 'neutral', children, className, onRemove, tip }: TagProps) {
+export function Tag({ tone = 'neutral', children, className, onRemove, tip, wrap }: TagProps) {
   const label = tip ? (
     <InfoTip text={tip} subject={plainText(children)}>
       {children}
     </InfoTip>
-  ) : (
-    children
-  );
+  ) : worded(children);
   // data-hx-tag: a text surface that holds Tags inline (an EmptyState body) spaces its lines for them.
-  if (!onRemove) return <span className={cx(s.tag, s[`tag_${tone}`], className)} data-hx-tag="">{label}</span>;
+  if (!onRemove) return <span className={cx(s.tag, s[`tag_${tone}`], wrap && s.tagWrap, className)} data-hx-tag="">{label}</span>;
   return (
-    <span className={cx(s.tag, s[`tag_${tone}`], s.tagRemovable, className)} data-hx-tag="">
+    <span className={cx(s.tag, s[`tag_${tone}`], s.tagRemovable, wrap && s.tagWrap, className)} data-hx-tag="">
       {label}
       <TagRemove label={children as string} onRemove={onRemove} />
     </span>
@@ -357,7 +364,7 @@ export function Facts({ items, featured, columns = 2, label, layout = 'grid', cl
     );
   }
   return (
-    <div className={cx(s.factsWrap, layout === 'spec' ? s.spec : layout === 'line' ? s.line : s.plain, className)}>
+    <div className={cx(s.factsWrap, layout === 'spec' ? s.spec : layout === 'line' ? s.line : s.plain, className)} data-spec-sheet={layout === 'spec' ? '' : undefined}>
       <dl className={cx(s.facts, s[`cols${columns}`])} style={{ '--fact-rows': rows } as CSSProperties} aria-label={label}>
         {grid.map(row)}
       </dl>

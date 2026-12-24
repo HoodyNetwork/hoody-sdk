@@ -4,12 +4,13 @@
 //   the newest region mounted answers first (a detail pane over its list).
 // - `keep`: the position is kept per key (a page's route) across navigation within one mount (a new mount starts at the top), as the web keeps a page's
 //   scroll when you come back to it.
-// - scrollTo(id): an anchor inside it (data id on a Box) is brought to the top (SettingsPage's section jump).
+// - scrollTo(id): an anchor inside it (data id on a Box) is brought to the top (SettingsPage's section jump), under a
+//   sticky box over its columns (the Guide's section strip).
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ScrollBoxRenderable } from '../../term/prim/otui';
 import { revealTarget } from '../../term/prim/Scroll';
 import { Scroll, useFocusControl, useFocusedNode, useKeys, type FocusControl, type Key, type ScrollProps } from '../../term/prim';
-import { clearOfSticky, PageFlowRoot, stickyPadding } from '../../term/jsx/sticky';
+import { clearOfSticky, PageFlowRoot, stickyAbove, stickyPadding } from '../../term/jsx/sticky';
 import { sessionSlot } from '../../term/env/session';
 import { OwnerCtx, RegionRowsCtx, type ScrollOwner } from './scrollOwner';
 
@@ -109,6 +110,15 @@ function underSticky(t: { top: number; height: number }, scrollTop: number, rows
   return inTop || inBottom;
 }
 
+/** Brings an anchor into view. 'start': to the first row a sticky box over its columns leaves free (the web's
+ *  scroll-margin: the Guide's section strip covered a jumped-to section's title and first line), as near as the page's
+ *  end allows. */
+function bring(r: ScrollBoxRenderable, n: { y: number }, id: string, align: 'start' | 'nearest'): void {
+  const over = align === 'start' && r.scrollHeight > 0 ? stickyAbove(r, n) : 0;
+  if (over > 0) r.scrollTo(Math.min(Math.max(0, n.y - r.content.y - over), Math.max(0, r.scrollHeight - r.viewport.height)));
+  else r.scrollChildIntoView(id, { align });
+}
+
 type Up = { visible?: boolean; parent?: Up | null };
 /** True when the node or an ancestor is not drawn (`visible: false`, which a Box `hidden` sets). */
 function hiddenUp(node: unknown): boolean {
@@ -145,7 +155,7 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
       // it shows nothing, and the caller then does what it does for an anchor that is not on the page (a FAQ link
       // unfolds the answer where it is, as the web's does for a question it cannot reach).
       if (!r || !n || hiddenUp(n)) return false;
-      r.scrollChildIntoView(id, { align });
+      bring(r, n, id, align);
       // The press that asked for this may have focused its button in the same event (a click): that focus is told to
       // the scrolls again after the next layout, and following it then would bring the page back to the button.
       focusNow.current.unfollow();
@@ -225,14 +235,16 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
       if (!n) { anchor.current = null; return; }
       if (a.row === null) {
         if (r.scrollHeight === 0) return;
-        r.scrollChildIntoView(a.id, { align: a.align });
+        bring(r, n, a.id, a.align);
         a.row = n.y - r.content.y - r.scrollTop;
         a.top = r.scrollTop;
         return;
       }
-      // Where the scroll stands with the anchor on its row (seeking: the first row), as near as the page's ends allow.
+      // Where the scroll stands with the anchor on its row (seeking: the first row under the sticky boxes over it), as
+      // near as the page's ends allow.
       const end = Math.max(0, r.scrollHeight - r.viewport.height);
-      const want = Math.min(Math.max(0, n.y - r.content.y - (a.seek ? 0 : a.row)), end);
+      const first = a.seek ? stickyAbove(r, n) : 0;
+      const want = Math.min(Math.max(0, n.y - r.content.y - (a.seek ? first : a.row)), end);
       // Moved by someone else: kept only when that move put the anchor there (a second reveal of it, the engine's own
       // clamp when the page got shorter); else the reader scrolled, and the anchor is let go.
       if (r.scrollTop !== a.top) {
@@ -246,7 +258,7 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
         a.top = r.scrollTop;
       }
       // Seeking: the row it has now is the one kept once the reader acts; on the first row the seeking is over.
-      if (a.seek) { a.row = n.y - r.content.y - r.scrollTop; if (a.row <= 0) a.seek = false; }
+      if (a.seek) { a.row = n.y - r.content.y - r.scrollTop; if (a.row <= first) a.seek = false; }
     };
     const before = r.onLifecyclePass ?? null;
     r.onLifecyclePass = before ? () => { before(); pass(); } : pass;

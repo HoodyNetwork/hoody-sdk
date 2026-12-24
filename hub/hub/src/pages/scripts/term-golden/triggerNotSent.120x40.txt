@@ -16,7 +16,7 @@ On atlas ▾             │    Job 2                                      ● W
  Logs                  │    Job 4                                      ● Working            /jobs/job-04            ⋯██
  Tunnels               │    Background job number 4.                   Last run succeeded                            ██
  Notes                 │    Job 5                                      ● Working            /jobs/job-05            ⋯██
- AI                    │    Background job number 5.                   Last run succeeded                            ██
+ AI    Waiting for you │    Background job number 5.                   Last run succeeded                            ██
  VMs                   │    Job 6                                      ● Working            /jobs/job-06            ⋯██
                        │    Background job number 6.                   Last run succeeded                            ██
                        │    Job 7                                      ● Working            /jobs/job-07            ⋯██

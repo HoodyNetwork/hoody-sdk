@@ -19,7 +19,7 @@ import { Box, FocusRoot } from '../prim';
 import { setStyleTable } from '../jsx/style';
 import { installStyleTable } from '../../../scripts/term/style-table';
 import cells from '../../kit/data/cells.module.css';
-import ib from '../../pages/notifications/parts/Inbox.module.css';
+import mr from '../../kit/data/MessageRows.module.css';
 
 beforeAll(() => installStyleTable(120));
 afterAll(() => setStyleTable(null));
@@ -35,7 +35,7 @@ const LONG = 'Your paid server renews soon';
 
 test('the classes under test exist in their modules', () => {
   expect(typeof cells.line).toBe('string');
-  expect(typeof ib.unreadTitle).toBe('string');
+  expect(typeof mr.unread).toBe('string');
 });
 
 test('inline child: one line, cut at its end with one "…"', async () => {
@@ -52,7 +52,7 @@ test('mixed run: text and an inline child stay on one line', async () => {
 });
 
 test('unread title: two classes, same one-line cut', async () => {
-  const rows = await frame(<span className={`${cells.line} ${ib.unreadTitle}`}><bdi>{LONG}</bdi></span>);
+  const rows = await frame(<span className={`${cells.line} ${mr.unread}`}><bdi>{LONG}</bdi></span>);
   expect(rows[0]).toBe('Your paid s…');
   expect(rows[1]).toBe('');
 });

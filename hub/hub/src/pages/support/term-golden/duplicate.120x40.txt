@@ -3,20 +3,20 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
- Email               3 │  7 tickets  [↻ Refresh]  View options ▾
+ Email               3 │  7 tickets  [Mark all read (2)]  [↻ Refresh]  View options ▾
  Domains               │
- Board                 │    Subject                                          Last message  Status
- Demo                  │  ▌•• Computer will not start after resize             9 days ago  ! Waiting for you
- Vault                 │      Invoice shows the wrong country                  9 days ago  ◷ Waiting for support
-                       │    • Refund for the October charge                    9 days ago  · Closed
-On atlas ▾             │      How do I add a domain?                           9 days ago  · Closed
- Programs              │      Old question about bots                          9 days ago  · Closed for good
- Schedules             │      <b>bold</b> **subject**                          9 days ago  ◷ Waiting for support
- Scripts               │      A ticket with many messages                      9 days ago  ◷ Waiting for support
+ Board                 │     Subject                               Category      Last message  Status
+ Demo                  │  ▌• Computer will not start after resize  Computers       9 days ago  ! Waiting for you
+ Vault                 │     Invoice shows the wrong country       Billing         9 days ago  ◷ Waiting for support
+                       │   • Refund for the October charge         Billing         9 days ago  · Closed
+On atlas ▾             │     How do I add a domain?                Networking      9 days ago  · Closed
+ Programs              │     Old question about bots               Bots            9 days ago  · Closed for good
+ Schedules             │     <b>bold</b> **subject**               Bug report      9 days ago  ◷ Waiting for support
+ Scripts               │     A ticket with many messages           AI              9 days ago  ◷ Waiting for support
  Logs                  │
  Tunnels               │
  Notes                 │  Questions
- AI                    │  ▸ What should I never put in a ticket?
+ AI    Waiting for you │  ▸ What should I never put in a ticket?
  VMs                   │  ▸ Why does my message look plain?
                        │  ▸ Why is there a limit on tickets?
                        │

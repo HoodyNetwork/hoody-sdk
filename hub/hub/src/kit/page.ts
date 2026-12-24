@@ -145,7 +145,12 @@ export interface PageManifest<S extends StringTable = StringTable> {
   screens?: readonly PageScreen[];
   /** The layout of a screen other than the page's own, by screen id (a list-detail page whose item screen is a detail). */
   subLayouts?: Readonly<Partial<Record<string, Exclude<PageLayout, 'custom'>>>>;
-  load: () => Promise<{ default: ComponentType }>;
+  /** 'clear': a look that draws a picture behind the page shows it here under its thinner veil (tokens.css
+   *  --page-wallpaper-clear). Only for a page whose words stand on cards: on the page itself stand its head, the headings
+   *  of its sections and at most a short line, which reads on every spot of the picture (kit/wallpaper.test.ts). Without
+   *  it the page gets the look's --page-wallpaper, on which any text reads (none in every look today). */
+  wallpaper?: 'clear';
+  load: ()=> Promise<{ default: ComponentType }>;
   status: PageStatus;
   /** true: the framed lock refuses the page (it shows secrets, payments, keys or 2FA). */
   sensitive: boolean;

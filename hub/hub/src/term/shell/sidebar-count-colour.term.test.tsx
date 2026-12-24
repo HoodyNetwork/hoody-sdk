@@ -2,16 +2,19 @@
 // accent) keep the warn colour, so Email's unread count never reads as a waiting Bot.
 import { afterEach, expect, test } from 'bun:test';
 import { useEffect, useState, type ReactNode } from 'react';
+import { bootFixtureCore } from '@core';
 import { definePage, type PageManifest } from '../../kit/page';
 import { ShellDataProvider, type ShellData } from '../../shell/context';
 import { PagesProvider } from '../../shell/pageLinks';
 import { FocusRoot } from '../prim';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { colourHex, setColourTier, setThemeMode } from '../prim/tokens';
+import { beginTermSession, type TermSession } from '../env/session';
 import { Sidebar } from './Sidebar';
 
 let t: TestTerm | null = null;
-afterEach(() => { t?.renderer.destroy(); t = null; setColourTier('truecolor'); setThemeMode('dark'); });
+let session: TermSession | null = null;
+afterEach(() => { t?.renderer.destroy(); t = null; session?.end(); session = null; setColourTier('truecolor'); setThemeMode('dark'); });
 
 const page = (id: string, name: string, order: number, total?: number): PageManifest =>
   definePage({
@@ -33,6 +36,8 @@ const hexOf = (c: Ints): string => '#' + c.toInts().slice(0, 3).map((n) => n.toS
 
 test('Email\'s count is muted, the Bots waiting are warn', async () => {
   setThemeMode('dark');
+  session = beginTermSession();
+  bootFixtureCore(); // the sidebar reads the signed-in account (whether an agent waits)
   const pages = [page('home', 'Home', 1), page('bots', 'Bots', 2), page('mail', 'Email', 3, 3)];
   const data = { realms: [], realmId: 'all', computers: [], botsWaiting: 5 } as unknown as ShellData;
   t = await drawTest(

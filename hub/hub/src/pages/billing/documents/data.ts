@@ -16,7 +16,7 @@ import { coreSource, defineRoute, downloadApi, useChangesVersion, type HeldRow, 
 import { useCallback, useRef, useState } from 'react';
 import {
   type DocDetail, type DocPage, type Generated, type ProfileBody, type ProfileView, type Purchase, type PurchasePage, type Reissued,
-  generateProves, isPdf, parseDocDetail, parseDocPage, parseGenerated, parseProfileView, parsePurchase, parsePurchasePage, parseReissued, pdfName,
+  LIST_MAX, generateProves, isPdf, parseDocDetail, parseDocPage, parseGenerated, parseProfileView, parsePurchase, parsePurchasePage, parseReissued, pdfName,
   reissueProves, saveProves, type DocKind,
 } from './logic';
 
@@ -87,7 +87,7 @@ const table: SourceTable = {
     docDetail: { route: docRoutes.detail, input: (id: string) => ({ params: { id } }), select: (raw, id: string): DocDetail => need(parseDocDetail(raw, id)), keepFailed: true },
     docPurchases: {
       route: docRoutes.purchases,
-      input: (p: PurchaseAsk) => ({ query: { page: String(p.page), limit: String(p.limit), sort_by: 'created_at', sort_order: 'desc', purchases_only: 'true', document_status: 'missing' } }),
+      input: (p: PurchaseAsk) => ({ query: { page: String(p.page), limit: String(Math.min(p.limit, LIST_MAX)), sort_by: 'created_at', sort_order: 'desc', purchases_only: 'true', document_status: 'missing' } }),
       select: (raw): PurchasePage => need(parsePurchasePage(raw, 'missing')),
       keepFailed: true,
     },

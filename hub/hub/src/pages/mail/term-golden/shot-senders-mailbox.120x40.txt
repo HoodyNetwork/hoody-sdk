@@ -9,14 +9,14 @@
  Demo                  │     Usage               │ / Search             Filters ▾
  Vault                 │                         │ 0 senders  [↻ Refresh]  View options ▾
                        │   Inboxes               │
-On atlas ▾             │   Aada@hoody.email2     │ · No blocked senders
- Programs              │   Awork@ada.hoody.ema…  │   Email from a blocked address or domain goes
- Schedules             │   Oorders@hoodymail.t…  │   straight to Spam.
+On atlas ▾             │   A ada@hoody.email  2  │ · No blocked senders
+ Programs              │   A work@ada.hoody.… 1  │   Email from a blocked address or domain goes
+ Schedules             │   O orders@hoodymail.…  │   straight to Spam.
  Scripts               │                         │
  Logs                  │                         │
  Tunnels               │                         │
  Notes                 │                         │
- AI                    │                         │
+ AI    Waiting for you │                         │
  VMs                   │                         │
                        │                         │
                        │                         │

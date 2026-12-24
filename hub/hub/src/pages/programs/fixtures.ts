@@ -1,9 +1,10 @@
 // Fake-API states of the programs page for hub:dev, hub:shots, tests and specs: core-format rules
 // over the routes data.ts declares. The computer is the fixture world's current one (atlas).
-import { aliasRoutes, answers, computerRuntimeRoute, defineFixtures, reply, type FixtureAnswer, type FixtureRule } from '@core';
+import { aliasRoutes, answers, computerRuntimeRoute, containersRoute, defineFixtures, fixtureWorld, reply, type FixtureAnswer, type FixtureRule } from '@core';
+import { addressStates, resetAddressFixtures } from '../domains/fixtures.links';
 import { routes, scriptListRoute } from './data';
 import type { RawInstance, RawOverview, RawProgram } from './logic';
-import { sandboxRules } from './sandbox/fixtures';
+import { resetSandboxWorld, sandboxRules } from './sandbox/fixtures';
 import { sandboxRoutes } from './sandbox/routes';
 
 const NOW = Date.now();
@@ -137,10 +138,17 @@ export const aliasHold = {
 };
 const aliasHeld = reply(aliasRoutes.list, () => new Promise<FixtureAnswer>((done) => { aliasWaiting.push(done); }));
 
+/** The computer list with atlas (the one shown) in this state, as the API names it. */
+const atlasIs = (status: string): FixtureRule => reply(containersRoute, answers.ok({ data: { computers: fixtureWorld.computers.map((c) => (c.name === 'atlas' ? { ...c, status } : c)) } }));
+
 export default defineFixtures({
   default: 'many',
   states: {
     many: list(many),
+    // The computer itself does not run: it is being made, it is paused, or it failed.
+    'computer-starting': [atlasIs('creating'), ...list(many)],
+    'computer-paused': [atlasIs('paused'), ...list(many)],
+    'computer-failed': [atlasIs('failed'), ...list(many)],
     small: list(small),
     // web stopped with its port 3000 (the inspector still gives the port's address).
     'web-stopped': list(webStopped),
@@ -168,6 +176,13 @@ export default defineFixtures({
     // The same aliases while folder 1's script list is refused: a public link names its path, unchecked.
     'ports-long-noscripts': [reply(routes.overview, answers.ok(many)), reply(aliasRoutes.list, answers.ok({ data: { aliases: longAliasRows } })), reply(scriptListRoute, answers.refused(500, 'INTERNAL')), ...done],
     'ports-odd-urls': [reply(routes.overview, answers.ok(many)), reply(aliasRoutes.list, answers.ok({ data: { aliases: oddAliasRows } })), ...done],
+    // Free addresses on (Domains' fake API): atlas's own beside its aliases, and none yet. One more app runs on 8501, a port
+    // a built-in program uses, so it can't have an address.
+    'ports-addresses': [reply(computerRuntimeRoute, runtimeOf([...listeners, { port: 8501, program: 'streamlit', protocol: 'tcp', ip: '0.0.0.0' }])), reply(scriptListRoute, answers.ok(folderScripts)), ...addressStates.every, ...list(many)],
+    'ports-addresses-none': [reply(scriptListRoute, answers.ok(folderScripts)), ...addressStates.none, ...list(many)],
+    // Switched off as a whole: atlas's own show as off; with none the tab is as before them.
+    'ports-addresses-off': [reply(scriptListRoute, answers.ok(folderScripts)), ...addressStates.offHave, ...list(many)],
+    'ports-addresses-off-none': [reply(scriptListRoute, answers.ok(folderScripts)), ...addressStates.off, ...list(many)],
     attention: list(attentionOnly),
     empty: list({ programs: [], features }),
     loading: failing(never),
@@ -213,10 +228,20 @@ export default defineFixtures({
   },
 });
 
+/** Where a state is seen, when it is not the page's first screen. */
+export const stateOpens: Readonly<Record<string, { path: string }>> = {
+  'ports-addresses': { path: '?tab=ports' },
+  'ports-addresses-none': { path: '?tab=ports' },
+  'ports-addresses-off': { path: '?tab=ports' },
+  'ports-addresses-off-none': { path: '?tab=ports' },
+};
+
 /** A new terminal session starts (term/app/boot.ts, through app/fixtures.ts resetFixtureServers): this fake server
  *  forgets the last one. Every fixture module with memory exports this name (pages/fixture-memory.term.test.ts). */
 export function resetFixtureServer(): void {
   stopSent = false;
   lostReads.overview = 0;
   aliasReads.n = 0;
+  resetSandboxWorld();
+  resetAddressFixtures();
 }

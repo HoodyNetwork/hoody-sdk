@@ -1,0 +1,13 @@
+{
+  "where.question": "Sunucunuz nerede olsun?",
+  "where.fixed": "Bir sunucunun konumu sonradan değiştirilemez.",
+  "where.auto": "Otomatik",
+  "where.one": "Sunucunuzun konumu",
+  "where.label": "Konum",
+  "where.count_one": "Web'deki Hub'da ödeme sırasında seçilebilecek {{count}} konum",
+  "where.count_other": "Web'deki Hub'da ödeme sırasında seçilebilecek {{count}} konum",
+  "what.in":"{{plan}}, konum: {{place}}",
+  "what.inAuto": "{{plan}}, konum: {{place}} (otomatik)",
+  "go": "{{plan}} planını {{amount}} karşılığında satın al",
+  "goNoPrice": "{{plan}} planını satın al"
+}

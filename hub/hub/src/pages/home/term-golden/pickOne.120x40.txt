@@ -20,7 +20,7 @@ On this computer ▾     │  New Bot                 Open the Board           S
  VMs                   │                                                                                              █
                        │  MORE                                                                                        █
                        │  Open Keys and tokens  Open Vault                                                            █
-                       │  Connect an AI model  Get another computer                                                   █
+                       │  Connect an AI account  Get another computer                                                 █
                        │                                                                                              █
                        │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─█
                        │  $42.50                                         ✗ Computer atlas stopped          19 days ago█
@@ -28,7 +28,7 @@ Account                │  Wallet balance                                 ✓ P
  Plans & Billing       │                                                 ! Server cedar rental ends in 3 days         █
  Referrals             │  Plan subscriptions                               19 days ago                                █
  Keys and tokens       │    Bright Lynx                        ✗ On hold ✓ Computer dune is running        19 days ago█
- API                   │  ✓ Swift Otter                Renews in 11 days Mark all read                                █
+ API                   │  ✓ Swift Otter                Renews in 11 days [Mark all read]                              █
  Notifications      26 │  ✓ Calm Falcon                  Ends in 24 days                                              ▀
  Account               │
                        │  ── Email ──────────────────────── View all › ─ ── Your realms ──────────────────────────────

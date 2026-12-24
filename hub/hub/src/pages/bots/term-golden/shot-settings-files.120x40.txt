@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Settings for Chief                                                                   [× Close]
  Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -9,32 +9,32 @@
  Demo                  │ │ Voice                     │   files.                                                       █
  Vault                 │ │▌Files                     │   ───────────────────────────────────────────────────────────  █
                        │ │ The helpers it starts     │                                                                █
-On atlas ▾             │ │ Helpers                   │   Accept files from me            [■ on ]                      █
- Programs              │ │ Guardrails and limits     │   Allow attachments in messages                                █
- Schedules             │ │                           │   you send this Bot.                                           █
- Scripts               │ │                           │                                                                █
- Logs                  │ │ Advanced                  │   Accept any file type from me    [□ off]                      █
- Tunnels               │                             │   The Bot can give these files                                 █
- Notes                 │                             │   to its helpers, so send only                                 █
- AI                    │                             │   files you trust.                                             █
+On atlas ▾             │ │ Helpers                   │   Accept files from me                               [■ on ]   █
+ Programs              │ │ Guardrails and limits     │   Allow attachments in messages you send this Bot.             █
+ Schedules             │ │                           │                                                                █
+ Scripts               │ │                           │   Accept any file type from me                       [□ off]   █
+ Logs                  │ │ Advanced                  │   The Bot can give these files to its helpers, so              █
+ Tunnels               │                             │   send only files you trust.                                   █
+ Notes                 │                             │                                                                █
+ AI    Waiting for you │                             │   ── Allowed file types ─────────────────────────────────────  █
  VMs                   │                             │                                                                █
-                       │                             │   ── Allowed file types ─────────────────────────────────────  █
+                       │                             │   Picture                                            [■ on ]   █
                        │                             │                                                                █
-                       │                             │   Picture                         [■ on ]                      █
+                       │                             │   Text                                               [■ on ]   █
                        │                             │                                                                █
-                       │                             │   Text                            [■ on ]                      █
+                       │                             │   Markdown                                           [■ on ]   █
                        │                             │                                                                █
-Account                │                             │   Markdown                        [■ on ]                      █
+Account                │                             │   CSV                                                [■ on ]   █
  Plans & Billing       │                             │                                                                █
- Referrals             │                             │   CSV                             [■ on ]
+ Referrals             │                             │   JSON                                               [■ on ]   █
  Keys and tokens       │                             │
- API                   │                             │   JSON                            [■ on ]
+ API                   │                             │   ── Limits and image handling ──────────────────────────────
  Notifications      26 │                             │
- Account               │                             │   ── Limits and image handling ──────────────────────────────
+ Account               │                             │   Maximum file size in bytes      │ [−] 10,485,760   [+]
                        │                             │
- + Rent servers        │                             │   Maximum file size in bytes      │ [−] 10,485,760   [+]
+ + Rent servers        │                             │   Files per message               │ [−] 4            [+]
  Guide                 │                             │
- Support             2 │                             │   Files per message               │ [−] 4            [+]
+ Support             2 │                             │   Keep files for this many days   │ [−] 7            [+]
                        │                             │
-hub.example.test       │                             │   Keep files for this many days   │ [−] 7            [+]
+hub.example.test       │                             │   Storage limit in bytes          │ [−] 268,435,456   [+]
  Page shortcuts paused

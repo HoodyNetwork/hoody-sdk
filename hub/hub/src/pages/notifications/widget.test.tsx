@@ -16,6 +16,12 @@ async function show(state?: string) {
   await renderPage({ ...page, load: () => import('./widget') }, { state });
 }
 
+/** Mark all read, and the yes to its question. */
+async function pressAll() {
+  await userEvent.click(await screen.findByRole('button', { name: strings.readAll }));
+  await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings.readAll }));
+}
+
 describe('notifications widget', () => {
   beforeEach(() => {
     bootFixtureCore();
@@ -27,7 +33,7 @@ describe('notifications widget', () => {
     const list = await screen.findByRole('list', { name: strings.title });
     expect(list.querySelectorAll('li').length).toBeGreaterThan(0);
     expect(list.querySelectorAll('li').length).toBeLessThanOrEqual(4);
-    await userEvent.click(screen.getByRole('button', { name: strings.readAll }));
+    await pressAll();
     expect(await screen.findByText(strings['widget.empty'])).toBeInTheDocument();
   });
 
@@ -44,7 +50,7 @@ describe('notifications widget', () => {
 
   it('locks Mark all read while it may have gone through, and offers Check again', async () => {
     await show('ack-pending-unreadable');
-    await userEvent.click(await screen.findByRole('button', { name: strings.readAll }));
+    await pressAll();
     // The kit Outcome replaces the button while it may have gone through: nothing can be resent.
     expect(await screen.findByText(strings['widget.markPending'])).toBeInTheDocument();
     expect(heldChanges(READ_ALL_LOCK)).toHaveLength(1);
@@ -63,7 +69,7 @@ describe('notifications widget', () => {
 
   it('keeps Check again when the list reads empty while Mark all read may have gone through', async () => {
     await show('ack-pending');
-    await userEvent.click(await screen.findByRole('button', { name: strings.readAll }));
+    await pressAll();
     expect(await screen.findByText(strings['widget.markPending'])).toBeInTheDocument();
     // A refetch that is not a read-back (focus, another tab): the list now reads empty, the hold stays.
     await act(async () => {
@@ -76,7 +82,7 @@ describe('notifications widget', () => {
 
   it('a Mark all read no list can prove stays held; Forget it warns first, then frees it', async () => {
     await show('ack-lost');
-    await userEvent.click(await screen.findByRole('button', { name: strings.readAll }));
+    await pressAll();
     expect(await screen.findByText(strings['widget.markPending'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^Check/ }));
     await act(async () => {
@@ -92,19 +98,18 @@ describe('notifications widget', () => {
     expect(await screen.findByRole('button', { name: strings.readAll })).toBeEnabled();
   });
 
-  it('its row links and Mark all read carry the touch classes, which make them 44 px targets on a coarse pointer only', async () => {
+  it('its row links carry the touch class, a 44 px target on a coarse pointer only, and Mark all read is the kit\'s framed button', async () => {
     await show();
     const list = await screen.findByRole('list', { name: strings.title });
     const link = list.querySelector('a') as HTMLElement;
     expect(link.className).toMatch(/rowLink/);
-    expect(screen.getByRole('button', { name: strings.readAll }).className).toMatch(/markAll/);
-    // jsdom has no pointer media: the stylesheet itself is checked. Both classes grow to the control height inside the coarse block
-    // and not outside it.
+    expect(screen.getByRole('button', { name: strings.readAll }).className).toMatch(/\bsecondary\b/);
+    // jsdom has no pointer media: the stylesheet itself is checked. The link grows to the control height inside the coarse block
+    // and not outside it; the framed button's touch size is the kit's own (kit/controls/touchfloors.test.ts).
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'widget.module.css'), 'utf8');
     const coarse = css.slice(css.indexOf('@media (pointer: coarse)'));
     const outside = css.slice(0, css.indexOf('@media (pointer: coarse)'));
     expect(coarse).toMatch(/\.rowLink\s*{[^}]*min-height: var\(--ctl-h\)/);
-    expect(coarse).toMatch(/\.markAll\s*{[^}]*min-height: var\(--ctl-h\)/);
     expect(outside).not.toMatch(/min-height/);
   });
 });

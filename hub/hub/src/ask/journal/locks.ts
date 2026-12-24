@@ -95,8 +95,9 @@ declare const forkHoldBrand: unique symbol;
 export interface ForkHold { readonly name: string; release(): void; readonly [forkHoldBrand]: true }
 /** The account, handle and realm an operation was started for (acct = currentAccount() at its start). */
 export interface OpScope { acct: string; h: string; r: string }
-/** The fork origin a record carries (records.ts AskRecord['fk']): the parent chat and the turn index (null = the whole chat). */
-export interface ForkRef { s: string; i: number | null; bad?: true }
+/** The fork origin a record carries (records.ts AskRecord['fk']): the parent chat, the turn index (null = the whole chat) and `on`, the
+ *  whole chat continued on a Hoody model: another target than a plain fork of it. */
+export interface ForkRef { s: string; i: number | null; on?: 'llm'; bad?: true }
 
 const FNV_PRIME = 0x100000001b3n;
 const MASK64 = 0xffffffffffffffffn;
@@ -111,7 +112,8 @@ const digestName = (parts: readonly unknown[]): string => {
   return `hub-ai-fork:${fnv64(j, 0xcbf29ce484222325n)}${fnv64(j, 0x84222325cbf29ce4n)}`;
 };
 /** T of one fork target: 44 characters, always LOCKABLE. A collision only over-excludes. */
-export const forkLockName = (acct: string, h: string, r: string, fk: { s: string; i: number | null }): string => digestName(['fork', acct, h, r, fk.s, fk.i ?? null]);
+export const forkLockName = (acct: string, h: string, r: string, fk: { s: string; i: number | null; on?: 'llm' }): string =>
+  digestName(['fork', acct, h, r, fk.s, fk.i ?? null, ...(fk.on ? [fk.on] : [])]);
 /** T of a record whose origin cannot be read (fk.bad): scoped to its own create key, deterministic. */
 export const badForkLockName = (acct: string, h: string, r: string, k1: string): string => digestName(['bad', acct, h, r, k1]);
 /** The one place that says which T a stored fork record is under. */

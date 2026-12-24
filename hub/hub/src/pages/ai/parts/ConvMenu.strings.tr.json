@@ -60,6 +60,7 @@
   "delete.title": "Bu sohbet silinsin mi?",
   "delete.go": "Sohbeti sil",
   "delete.body": "Sohbet ve geçmişi kalıcı olarak silinir. Sohbette yürütülen tüm işler durur.",
+  "delete.bodyOn": "{{computer}} üzerindeki sohbet ve geçmişi kalıcı olarak silinir. Sohbette yürütülen tüm işler durur.",
   "delete.live": "Sohbet başka bir yerde hâlâ açık. Orada kapatıp Sohbeti sil düğmesine tekrar basın.",
   "delete.missing": "Bu sohbet hesabınızda bulunamadı. Hiçbir şey silinmedi.",
   "delete.absent": "Bu sohbet artık hesabınızda bulunamıyor. Silinmiş olabilir.",
@@ -88,7 +89,7 @@
   "autoReview.src.session.off": "Bu sohbet için kapalı.",
   "autoReview.src.agent.on": "Açık: sohbetin ajanı açıyor.",
   "autoReview.src.agent.off": "Kapalı: sohbetin ajanı kapatıyor.",
-  "autoReview.src.default": "Kapalı: onu açan bir şey yok.",
+  "autoReview.src.default": "Kapalı. Bu sohbet için buradan açın.",
   "autoReview.dismiss": "Takibi bırak",
   "autoReview.dismissWarn": "Takibi yalnızca işlemin gerçekleşmediğini biliyorsanız bırakın.",
   "reviewNow.title": "Şimdi incele",
@@ -118,5 +119,12 @@
   "review.err.other": "Ajan bunu kabul etmedi. Hiçbir şey değişmedi.",
   "autoReview.src.settings.chatOn": "Bu bilgisayarda kapalı. Bu sohbetin kendi Açık ayarını temizlemek için kapatın.",
   "review.err.changed": "Bu ayarlar okunduktan sonra başka bir yerde değiştirildi. Hiçbir şey değiştirilmedi: kontrol edip yeniden kaydedin.",
-  "review.appliesUnconfirmed": "Şu anda geçerli; kaydı doğrulanmadı, bu yüzden yeniden başlatma onu geri alabilir."
+  "review.appliesUnconfirmed": "Şu anda geçerli; kaydı doğrulanmadı, bu yüzden yeniden başlatma onu geri alabilir.",
+  "autoReview.nowUnsaved": "Önce anahtarı kaydedin veya eski haline getirin.",
+  "autoReview.nowWaits": "Anahtardaki değişikliğin sonuçlanmasını bekleyin.",
+  "chip.on": "İnceleme açık",
+  "chip.off": "İnceleme kapalı",
+  "chip.blocked": "İnceleme yapılamıyor",
+  "chip.unknown": "İnceleme",
+  "chip.name": "{{state}}: ajanın işinin otomatik incelemesi"
 }

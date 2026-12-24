@@ -17,7 +17,8 @@ const focused = (p: PageSession): { role: string; name: string } | null => {
 test('typing into the instructions text arms the leave prompt with no trap', async () => {
   s = await renderPage({ page: 'ai', cols: 120, rows: 40, path: '/ai/knowledge/instructions' });
   await s.settle();
-  for (let i = 0; i < 40 && focused(s)?.name !== 'Instructions text'; i++) await s.keys.press('tab');
+  // The text is stop 41 at 120x40, after the rail and the page's own controls; 80 leaves room for more of them.
+  for (let i = 0; i < 80 && focused(s)?.name !== 'Instructions text'; i++) await s.keys.press('tab');
   expect(focused(s)).toMatchObject({ name: 'Instructions text' });
   await s.keys.type('Q');
   const frame = await s.settle();

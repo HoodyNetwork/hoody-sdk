@@ -1,0 +1,117 @@
+/* LinkRows (data/LinkRows.tsx): one frame, one large link row per place. Each row draws the line under it (and, in two
+   columns, the line at its end); the last lines slide under the frame, which clips them. */
+.box {
+  container: link-rows / inline-size;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
+  background: var(--hx-raised);
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  min-inline-size: 0;
+  margin-block-end: calc(-1 * var(--bw));
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  min-block-size: var(--touch-min);
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--hx-ink);
+  text-decoration: none;
+}
+
+.row[data-hovered],
+.row:is(:focus-visible, [data-focus-visible]) {
+  background: var(--hx-hover);
+}
+
+.row[data-pressed] {
+  background: var(--hx-press);
+}
+
+.row:is(:focus-visible, [data-focus-visible]) {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  min-inline-size: 0;
+  font-weight: var(--fw-medium);
+}
+
+.note {
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.end {
+  color: var(--hx-muted);
+}
+
+@container link-rows (width >= 720px) {
+  .list {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--link-rows-half), auto);
+    grid-template-columns: none;
+  }
+
+  .item {
+    margin-inline-end: calc(-1 * var(--bw));
+    border-inline-end: var(--bw) solid var(--hx-line);
+  }
+
+  /* An odd list ends with one row over both columns: no empty place in the frame. */
+  .item[data-last-odd] {
+    grid-row: calc(var(--link-rows-half) + 1);
+    grid-column: 1 / span 2;
+  }
+}
+
+/* Three rows stand side by side where each still has room for its words. */
+/* stylelint-disable selector-attribute-quotes -- LinkRows.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+@container link-rows (width >= 960px) {
+  .list[data-link-rows=three] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+
+  .list[data-link-rows=three] .item {
+    grid-row: 1;
+    grid-column: auto;
+  }
+}
+/* stylelint-enable selector-attribute-quotes */
+
+/* Forced colours drop box-shadow, so the ring above would vanish: an inset outline in the system Highlight colour. */
+@media (forced-colors: active) {
+  .row:is(:focus-visible, [data-focus-visible]) {
+    outline: var(--bw-2) solid Highlight;
+    outline-offset: calc(var(--bw-2) * -1);
+  }
+}

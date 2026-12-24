@@ -37,7 +37,7 @@ export const ICON_GLYPHS: Readonly<Record<IconName, IconGlyph>> = {
   logo: none, host: none, 'hoody-ai-agent': none, 'hoody-virtual-server': none, 'hoody-services': none, 'hoody-canvas': none,
   'hoody-private-key': none, 'hoody-ai': none, 'hoody-notes': none, 'hoody-code': none, 'hoody-cron': none,
   'hoody-logs': none, 'hoody-balance': none, 'hoody-account': none, 'hoody-overview': none, 'hoody-docs': none,
-  'hoody-notifications': none, 'hoody-marketplace': none, 'hoody-kit': none, github: none, 'hoody-bots': none, google: none, telegram: none, slack: none,
+  'hoody-notifications': none, 'hoody-marketplace': none, 'hoody-kit': none, github: none, 'hoody-bots': none, google: none, 'x-com': none, telegram: none, slack: none,
   discord: none, debian: none, ubuntu: none, alpine: none, fedora: none, rocky: none, alma: none, arch: none,
   centos: none, linux: none, claude: none, openai: none, gemini: none, opencode: none,
 };

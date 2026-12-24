@@ -217,7 +217,8 @@ const text = (file: string, t: string): TextBinding => ({ file, text: t });
 // rowMark washes so applying one cannot hide the mark.
 const FEED_ROW: (CssBinding | TextBinding)[] = [
   text('pages/notifications/parts/Inbox.tsx', "news: 'logo',"),
-  text('pages/notifications/parts/Inbox.tsx', "{kindMark(KIND_ICON[c.getValue()], showsLevel(n) ? (unreadRow ? levelTone(n) : QUIET_TONE[levelTone(n)]) : unreadRow ? 'ink' : 'muted', t(`kind.${c.getValue()}`))}"),
+  text('pages/notifications/parts/Inbox.tsx', 'const quiet = !isUnread(n);'),
+  text('pages/notifications/parts/Inbox.tsx', "return kindMark(KIND_ICON[kind], showsLevel(n) ? (quiet ? QUIET_TONE[levelTone(n)] : levelTone(n)) : quiet ? 'muted' : 'ink', t(`kind.${kind}`));"),
   text('pages/notifications/parts/noticeBits.tsx', '<Icon name={icon} tone={tone} size="sm" label={label} />'),
   css('kit/icons.module.css', '.filled', 'fill', 'currentcolor'),
   css('kit/data/DataTable.module.css', '.framed', 'background', 'var(--hx-card)'),
@@ -225,8 +226,8 @@ const FEED_ROW: (CssBinding | TextBinding)[] = [
   css('kit/data/DataTable.module.css', '.selected > td,\n.active > td', 'background', 'var(--hx-selected)'),
 ];
 const FEED_UNREAD: (CssBinding | TextBinding)[] = [
-  text('pages/notifications/parts/Inbox.tsx', "rowMark={web ? undefined : (n) => (membersOf(n).some((m) => !m.read) ? 'ink' : false)}"),
-  text('pages/notifications/parts/Inbox.tsx', "{web && unreadRow && <UnreadMark unread label={t('unreadDot')} />}"),
+  text('pages/notifications/parts/Inbox.tsx', 'rowMark={(n) => messageRowMark(isUnread(n))}'),
+  text('kit/data/MessageRows.tsx', '{unread !== undefined && <UnreadMark unread={unread} label={unreadLabel} />}'),
   css('kit/data/DataTable.module.css', ".tr[data-mark='acc']", '--mark-wash', 'var(--dt-mark-wash-acc)'),
   css('kit/data/DataTable.module.css', ".tr[data-mark='ink']", '--mark-wash', 'var(--dt-mark-wash-ink)'),
   css('kit/data/DataTable.module.css', '.tr[data-mark]:hover', '--mark-wash', 'var(--hx-hover)'),
@@ -313,13 +314,14 @@ const PLACES: Record<string, Place> = {
     binds: [css('kit/widgets/WorldArt.module.css', '.plate', 'fill', 'var(--hx-acc)'), css('kit/widgets/WorldArt.module.css', '.cut', 'fill', 'var(--hx-acc-ink)')],
   },
   workBar: {
-    name: 'the busy Hub mark in the AI chat and Ask work bar',
+    name: 'the busy Hub mark in the AI chat and Ask work bar, and in a conversation\'s activity line (on its dock\'s card)',
     mark: '--hx-muted',
     ground: '--hx-card',
     binds: [
       css('kit/states/HoodyLoader.module.css', '.mark', 'fill', 'currentcolor'),
       css('kit/agent/SessionView.module.css', '.work', 'color', 'var(--hx-muted)'),
       css('kit/agent/SessionView.module.css', '.work', 'background', 'var(--hx-card)'),
+      css('kit/agent/ActivityLine.module.css', '.mark', 'color', 'var(--hx-muted)'),
     ],
   },
   currentRow: {
@@ -523,6 +525,7 @@ const INVENTORY: Record<string, (keyof typeof PLACES)[]> = {
   'kit/icons.tsx': ['agentLesson', 'agentsRail', 'agentsRailNow', 'agentsList', 'agentsEmpty', 'agentChip'],
   'kit/states/HoodyLoader.tsx': ['workBar'],
   'kit/agent/SessionView.tsx': ['workBar'],
+  'kit/agent/ActivityLine.tsx': ['workBar'],
   'kit/states/LoadScreen.tsx': ['tally', 'agentLesson'],
   'pages/domains/parts/Orbit.tsx': ['orbit'],
   'kit/pickers/ModelBrowser.tsx': ['agentSummary'],

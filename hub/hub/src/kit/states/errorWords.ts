@@ -60,6 +60,9 @@ const CODES: Readonly<Record<string, ErrorWordKey>> = {
   // A write to a computer still being set up (409), or held for review (403): wait, or nothing to do here.
   computer_finalizing: 'err.computerFinalizing',
   computer_quarantined: 'err.computerQuarantined',
+  // A restore of a computer that gives a shared folder, or whose share is still being withdrawn (409): nothing was
+  // restored, and the two ways on (a new computer from the snapshot, or the shares off first).
+  COMPUTER_SHARES_FOLDERS: 'err.computerSharesFolders',
   // An account that holds no server: a few projects only, and no project access rules until its owner has a server.
   PROJECT_LIMIT_REACHED: 'err.projectLimit',
   SERVER_REQUIRED: 'err.serverRequired',

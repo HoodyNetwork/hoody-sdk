@@ -18,15 +18,26 @@ function dockRows(frame: string): { rows: number; lines: string[] } {
   return { rows: box < 0 ? -1 : end - box + 1, lines: lines.slice(box, end + 1) };
 }
 
-for (const [cols, rows, max] of [[120, 40, 5], [80, 24, 4]] as const) {
-  test(`say-dock at ${cols}x${rows} is at most ${max} rows, Talk is one entry`, async () => {
+// A Bot just opened has the cursor in its box (parts/openingFocus.term.ts), and the box then names its keys on one row of its
+// own: how to send is worth that row. Once the cursor has left the box, the row is gone.
+const KEYS = /Enter send/;
+for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
+  test(`say-dock at ${cols}x${rows}: 5 rows while the box has the cursor, 4 without it, Talk is one entry`, async () => {
     const s = await renderPage({ page: 'bots', fx: 'idle', path: PATH, cols, rows });
+    const until = async (there: () => boolean) => {
+      const end = performance.now() + 20_000;
+      while (!there() && performance.now() < end) { await new Promise((r) => setTimeout(r, 100)); await s.settle(); }
+    };
     try {
-      const until = performance.now() + 20_000;
-      while (!/Message the Bot/.test(s.frame) && performance.now() < until) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
+      await until(() => /Message the Bot/.test(s.frame) && KEYS.test(s.frame));
+      const at = dockRows(s.frame);
+      expect(at.lines.join('\n')).toMatch(KEYS);
+      expect(at.rows, at.lines.join('\n')).toBe(5);
+      await s.keys.press('tab');
+      await until(() => !KEYS.test(s.frame));
       const d = dockRows(s.frame);
-      expect(d.rows, d.lines.join('\n')).toBeGreaterThan(0);
-      expect(d.rows, d.lines.join('\n')).toBeLessThanOrEqual(max);
+      expect(d.lines.join('\n')).not.toMatch(KEYS);
+      expect(d.rows, d.lines.join('\n')).toBe(4);
       expect(s.frame).toContain('[⇗ Talk]');
       expect(s.frame).toContain('Send ↵');
       expect(s.frame).not.toContain('https://hub.example.test/');

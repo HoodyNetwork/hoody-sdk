@@ -17,12 +17,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { coreBarrelFor, hubFixturesFor } from './vite.modes';
+import { coreBarrelFor, hubDesignerFor, hubFixturesFor, hubReadyThemesFor } from './vite.modes';
 import { configDefaults } from 'vitest/config';
 import { creditedStylesheets } from './scripts/build-credits.ts';
 import { bootStrings } from './scripts/page-boot-strings.ts';
 import { languageTables, languageTags, translated } from './scripts/lang-tables.ts';
-import { checkHosts, pageFiles, readSrc, searchIndex, searchIndexModule, SRC_DIR } from './scripts/search-index-gen.ts';
+import { checkHosts, pageFiles, readSrc, searchIndex, searchIndexModule, SRC_DIR, type SectionFlags } from './scripts/search-index-gen.ts';
 import { NODE_ISOLATED, NODE_SHARED } from './vitest.lists.mts';
 import { expandsFromDisk } from './scripts/vitest-cache-scan.ts';
 
@@ -136,9 +136,11 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/forms/sshKey.ts',
   'kit/icons.tsx',
   'kit/layouts/CardEdge.tsx',
+  'kit/layouts/Faq.tsx',
   'kit/layouts/Layouts.tsx',
   'kit/layouts/ListDetailPage.tsx',
   'kit/layouts/PageHeader.tsx',
+  'kit/lazyPanel.tsx',
   'kit/overlays/Dialog.tsx',
   'kit/overlays/Drawer.tsx',
   'kit/overlays/Menu.tsx',
@@ -149,6 +151,18 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/states/Toast.tsx',
   'kit/states/errorWords.ts',
   'kit/strings.ts',
+  'kit/theme/designer/codes.ts',
+  'kit/theme/designer/contract.ts',
+  'kit/theme/designer/fixtures/contract-v3.ts',
+  'kit/theme/designer/result.ts',
+  'kit/theme/designer/route.ts',
+  'kit/theme/designer/wiring.live.ts',
+  'kit/theme/designer/words.ts',
+  'kit/theme/v3/catalogue.ts',
+  'kit/theme/v3/contract.ts',
+  'kit/theme/v3/documents.ts',
+  'kit/theme/v3/text.ts',
+  'kit/theme/v3/walk.ts',
 ];
 function kitPure(): Plugin {
   return {
@@ -645,8 +659,9 @@ const SEARCH_INDEX = 'virtual:hub-search-index';
  * Jump to's deep index (settings sections and rows, page tabs, FAQ questions), read from the pages' sources by
  * scripts/search-index-gen.ts each time the module loads: built with the bundle, again in dev when a page file changes,
  * and in every test run. Never committed, so it cannot go stale. Only the palette imports it, lazily: not in boot.
+ * `flags` are the build's own section flags (its `define`): a section under a flag that is off is left out.
  */
-function searchIndexPlugin(): Plugin {
+function searchIndexPlugin(flags: SectionFlags): Plugin {
   return {
     name: 'hub-search-index',
     resolveId(source) {
@@ -664,7 +679,7 @@ function searchIndexPlugin(): Plugin {
         const text = readSrc(rel);
         if (text !== undefined) read.add(rel);
         return text;
-      });
+      }, undefined, flags);
       for (const f of read) this.addWatchFile(path.join(SRC_DIR, f));
       return searchIndexModule(index);
     },
@@ -710,6 +725,18 @@ function devMailView(fixtures: boolean): Plugin {
 <tr><td style="padding:8px 0 16px"><a href="https://acme.example.test/orders/1042" style="display:inline-block;padding:10px 16px;background:#0b3d91;color:#ffffff;text-decoration:none">View invoice</a></td></tr>
 <tr><td style="padding:0;color:#6b6b6b;font-size:13px">Thanks,<br>Acme client</td></tr>
 </table></body></html>`;
+  // The `conversations` state's formatted emails (the link names the email last: fx<n><message id>): a one-word email
+  // (m0901) and a long newsletter (m0920).
+  const short = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Quick test</title></head>
+<body style="margin:0;padding:16px;background:#ffffff;color:#1f1f1f;font:15px/1.5 Arial,Helvetica,sans-serif"><div>test</div></body></html>`;
+  const steps = Array.from({ length: 14 }, (_, i) => `<tr><td style="padding:0 0 18px"><b style="display:block;font-size:17px;color:#0b3d91">Step ${i + 1}</b>Everything you need to get started with Hoody Email: your address, your first rules, and how to send from your own domain.</td></tr>`).join('\n');
+  const long = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Welcome to Hoody Email</title></head>
+<body style="margin:0;padding:24px;background:#ffffff;color:#1f1f1f;font:15px/1.5 Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" style="max-width:600px;border-collapse:collapse">
+<tr><td style="padding:0 0 20px;font-size:26px;font-weight:bold;color:#0b3d91">Welcome to Hoody Email</td></tr>
+${steps}
+<tr><td style="padding:0;color:#6b6b6b;font-size:13px">The Hoody team</td></tr>
+</table></body></html>`;
   return {
     name: 'hub-dev-mail-view',
     apply: 'serve',
@@ -718,7 +745,7 @@ function devMailView(fixtures: boolean): Plugin {
       server.middlewares.use((req, res, next) => {
         if (!/^\/api\/v1\/mail\/public\/view\?t=fx[\w.-]+$/.test(req.url ?? '')) return next();
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.end(page);
+        res.end(/m0901$/.test(req.url ?? '') ? short : /m0920$/.test(req.url ?? '') ? long : page);
       });
     },
   };
@@ -734,12 +761,18 @@ function nmOutside(): boolean {
 
 export default defineConfig(({ command, mode }) => {
   const fixtures = hubFixturesFor(command, mode);
+  const designer = hubDesignerFor(command, mode);
   const askEngine = askEngineModules();
   // node_modules linked from outside the repo (a working copy): the cache stays in the copy (hub/.term-cache).
   const cacheDir = process.env.HUB_CACHE_DIR ?? (nmOutside() ? path.join(HUB, '.term-cache', 'vite-hub') : path.join(API_ROOT, 'node_modules', '.vite-hub'));
   const define = {
     __HUB_FIXTURES__: JSON.stringify(fixtures),
-    __HUB_OPERATOR__: 'true',
+    // The AI theme designer's entry: false in every mode (vite.modes.ts); designer/bundle.test.ts builds and checks the
+    // output. Jump to's index takes the same value (searchIndexPlugin), so a section the flag hides is no result.
+    __HUB_DESIGNER__: JSON.stringify(designer),
+    // The account's ready-made theme (Theme rows, the account's theme read and drawn): on (vite.modes.ts); off only for
+    // a HUB_READY_THEMES=0 build, which draws the shell and account menu as a Hub without ready-made themes.
+    __HUB_READY_THEMES__: JSON.stringify(hubReadyThemesFor(command, mode)),
     __HUB_PAGE__: JSON.stringify(process.env.HUB_PAGE ?? ''),
   };
   // The module cache is opt-in: on only with HUB_FS_CACHE=1 and when its
@@ -752,7 +785,7 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'build' ? '/auth/hub/' : '/',
     cacheDir,
     publicDir: false,
-    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devMailView(fixtures), devOnly(), kitPure(), pageBootStrings(), hubLanguages(), searchIndexPlugin(), vitestCacheKeys(define, tsconfig), flagCredit(), pageChunkMap(), askEnginePreload(), askEngine.plugin],
+    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devMailView(fixtures), devOnly(), kitPure(), pageBootStrings(), hubLanguages(), searchIndexPlugin({ __HUB_DESIGNER__: designer }), vitestCacheKeys(define, tsconfig), flagCredit(), pageChunkMap(), askEnginePreload(), askEngine.plugin],
     define,
     resolve: {
       alias: [

@@ -1,8 +1,8 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  New realm
  A separate space in your account, with its own computers, keys and
  settings.
- · A shared-access session can't create realms
+ · An access key can't create realms
    Sign in with your own account to create a realm.
    [Leave the Hub]
 

@@ -16,7 +16,7 @@ On atlas ▾             │  - The SDK for TypeScript and JavaScript.
  Logs                  │  Update with your package manager, then read what changed.
  Tunnels               │
  Notes                 │   Release notes
- AI                    │
+ AI    Waiting for you │
  VMs                   │
                        │
                        │

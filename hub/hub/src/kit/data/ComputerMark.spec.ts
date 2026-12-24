@@ -3,7 +3,9 @@
 // forced colours the mark keeps the computer's own colour (only the leaf is exempt) while the name beside it takes
 // the system colours.
 import { expect, test, type Page } from '@playwright/test';
-import { gotoHub } from '@app/e2e';
+import { gotoHub, storedLook } from '@app/e2e';
+
+test.use(storedLook('hoody')); // the 3 px corner is this look's own
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 

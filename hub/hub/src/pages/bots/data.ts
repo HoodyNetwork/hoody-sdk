@@ -6,17 +6,17 @@
 // from fixtures. The page shows the Bots of every running computer of the selected realm: one list
 // read per computer (useBotLists), joined in useBots. Agent routes go to the Bot's own computer's
 // agent, Bot URL routes to the Hoody API.
-import { computerPresentation, type ServerPresentation, alive, api, download, save, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, refreshFresh, FIXTURE_TARGET, botsListRoute, botWaiting, routingNode, myIpRoute, computerLifecycle, heldChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerDisplayState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures } from '@core';
-import { agentSignedOut, countryFlag, ipDetailsFrom, type IpDetails, type OutcomeKind } from '@kit';
-import { attach, botMessageByKey, classifyBotMessage } from '@ask/io';
+import { computerPresentation, computerShownState, type ComputerShownState, type ServerPresentation, alive, api, download, save, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, refreshFresh, FIXTURE_TARGET, botsListRoute, botGetRoute, botWaiting, refreshWaitingBot, routingNode, myIpRoute, computerLifecycle, heldChanges, sendingChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerDisplayState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, computerHandle, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures } from '@core';
+import { agentSignedOut, countryFlag, ipDetailsFrom, type BotHome, type IpDetails, type OutcomeKind } from '@kit';
+import { attach, botMessageByKey, classifyBotMessage, listedRun, type RunView } from '@ask/io';
 import { FILE_COUNT, FILE_MAX, filePolicyKept, filePolicyOf, fileRefOf, fileRefsOf, fileUsageOf, leadFilesOf, manifestOf, receiptMatches, type BotFileRef, type FileManifest, type FilePolicy, type FileUsage, type InlineFile, type LeadFiles } from './files.logic';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { botSettingsBody, channelSettingsBody, chatSettingsBody, type SettingsView } from './chatSettings';
 import { zoneOfApiHost } from './botZone';
 import { channelFailure, type ChannelRowSay } from './channelLog';
 import { beginIssue, clearCode, offerCode } from './codes';
 import { ADDRESS_FAST_FOR_MS, ADDRESS_FRESH_GRACE_MS, ADDRESS_POLL_MS, JUST_LIVE_MS, MINT_LOCKED, SERVED_AFTER_MS, type AnswerClock, addressFault, addressPollMs, botIdFromName, botKey, clockAnswer, justLive, parallelMaxOk, parseBotKey, shownAddress, zoneOfLinks, zoneOfUrl } from './logic';
-import { LABEL_WORDS, botModelLabel, specLabel } from './models.logic';
+import { LABEL_WORDS, botModelLabel, resolveBotModel, specLabel } from './models.logic';
 import { startLogWaker } from './logstream';
 import { peerMarkOf, type PeerMark } from './peers.logic';
 import { BOT_PROOFS, CLOSED_PROOF_PAGE, closedPagesFor, isBotKeyId, rawDelegateIdle, rawListOk, rawViewOk, uniqueKeyIds, type KeyFacts } from './parts/proofs';
@@ -43,6 +43,8 @@ export interface Computer {
   /** The computer's colour as the API keeps it: drawn only through the kit's ComputerMark, which normalises it. */
   color?: string;
   state: ComputerState;
+  /** The state its row shows (core computerShownState): the one with its own word for paused, failed and expired. */
+  shown?: ComputerShownState;
   /** What reading this computer's Bots gave. */
   listState: ListState;
   readError?: unknown;
@@ -84,6 +86,8 @@ export interface BotRow {
   queued: number;
   model: string;
   modelLabel: string;
+  /** The id of the model `modelLabel` names for a Bot that follows the AI page (useBotModelLabels); absent: `model`. */
+  modelSpec?: string;
   lastActivityAt: string | null;
   link: LinkStatus | 'none';
   /** The link's visitors are off: only the owner's other Bots can ask it (said beside the link state). */
@@ -96,6 +100,15 @@ export interface BotRow {
   privacyOn: boolean;
   /** Another agent program serves this Bot: listed, no actions. */
   locked: boolean;
+  /** Its open tasks not known idle (the agent's `working_delegates`: working, or waiting on the person), from the list read;
+   *  absent when the agent does not report it (an older agent): the row then says nothing about tasks, never "none". */
+  tasksBusy?: number;
+}
+
+/** The agent's `working_delegates` as a count; undefined when absent or not a whole count (never 0 for "not read"). */
+export function tasksBusyOf(b: Raw): number | undefined {
+  const v = b?.working_delegates;
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : undefined;
 }
 
 export interface Gate {
@@ -123,6 +136,8 @@ export interface BotView {
   modelLabel: string;
   provider: { id: string; label: string; ready: 'ready' | 'needs_key' | 'unknown' };
   yolo: boolean;
+  /** The read did not say whether Allow everything is on (`yolo` is then false, and is never shown as Off). */
+  yoloUnknown?: true;
   /** Open helpers whose mode does not match `yolo` yet: waiting for their session to confirm, or refused by their approval policy. Absent on an old read. */
   yoloUnapplied?: { pending: number; refused: number };
   gate: Gate | null;
@@ -139,6 +154,8 @@ export interface BotView {
    *  messages wait is then unknown, never "finished" (`turnRunning` false and `queued` 0 are only the fallbacks). */
   turnUnread?: true;
   tasksOpen: number;
+  /** Open tasks not known idle (`working_delegates`); absent from an older agent (see BotRow.tasksBusy). */
+  tasksBusy?: number;
   allowedComputers: string[] | null;
   allowedAgents: string[] | null;
   guardrails: string[];
@@ -293,6 +310,13 @@ export interface WorkerOptions {
 export const WORKER_EFFORTS = ['', ...agent.EFFORTS] as const;
 export type WorkerEffort = (typeof WORKER_EFFORTS)[number];
 
+/** What a key can do: `chat` sees only its own messages and the replies to them; `full` reads the whole conversation, has the
+ *  Bot start and stop work and decides approvals. */
+export type KeyAccess = 'chat' | 'full';
+/** What a computer's agent says about limiting a key to chat (capability bot_key_access): true can, false too old (it refuses
+ *  such a key), undefined not answered yet, null a failed read. */
+export type KeyAccessCap = boolean | null | undefined;
+
 export interface LinkKey {
   id: string;
   name: string;
@@ -305,6 +329,12 @@ export interface LinkKey {
   holderNote: string;
   createdAt: string;
   rotatedAt: string | null;
+  /** What the key can do. Absent when the answer does not say it (an API that knows no rights, or a value this Hub cannot
+   *  read): the Hub then says nothing about the key's right, never "only chat". */
+  access?: KeyAccess;
+  /** Whether somebody chose that right. false: the key is older than the choice and nobody has decided yet; absent when
+   *  the answer does not say it. */
+  accessChosen?: boolean;
   /** The key as a read-back proof may take it: the wire values only, never the display defaults above (an `enabled`
    *  the answer left out is not "on"). null when a field the API always sends is missing or malformed; absent on a key
    *  not read from the wire (a fixture). */
@@ -344,6 +374,9 @@ export interface BotLink {
   limits: Partial<Record<'key_rpm' | 'bot_rpm' | 'key_concurrency' | 'bot_concurrency', number>>;
   keys: LinkKey[];
   keysKnown: boolean;
+  /** The API knows what a key can do (the link's `key_access`, said also while it has no key). Without it no choice is shown and
+   *  none is sent: an API that does not know the field refuses the whole request. */
+  keyAccess?: boolean;
   propagation: Propagation | null;
   /** Whether the address answers yet. Only a single link's answer carries it (create, read, change): a list row is unknown. */
   address: LinkAddress;
@@ -384,6 +417,33 @@ export interface Delegate {
   startedAt: string;
   /** Open, no open gate and an idle step reported (`rawDelegateIdle`): what lets a stop (not closing) be proved. Absent = not known idle. */
   idle?: boolean;
+  /** What it is doing now, as its session reported it when the list was served (the agent's `current_step`: waiting on the model,
+   *  running a tool, waiting on an approval, between turns), and since when. Absent when not reported (a closed task, a session that
+   *  did not answer in time) or when the step is not one of those. */
+  now?: TaskStep;
+  /** The approvals and questions it waits on (`open_gates`), in the agent's order; absent on a closed task. Read only to say what
+   *  it waits on: a decision goes through the task's own live conversation, never from these. */
+  asks?: TaskAsk[];
+  /** Its last report in one line, as the agent wrote it (untrusted text); absent until a turn of it was reported. */
+  lastReport?: string;
+  /** The last workflow it ran and how that ended, when the agent says (its `last_workflow`). */
+  lastRun?: RunView;
+}
+
+/** One request a task waits on: `approval` (the agent's `confirm`), `question`, or `other` (a type this Hub does not know). */
+export interface TaskAsk {
+  id: string;
+  kind: 'approval' | 'question' | 'other';
+  summary: string;
+}
+
+/** A task's current step (Delegate.now). `tool`: on kind tool, the tool it runs ('' when not named). */
+export interface TaskStep {
+  kind: 'model' | 'tool' | 'gate' | 'idle';
+  tool: string;
+  since: string;
+  /** The workflow that tool runs and the step it is on, when the agent says (its `workflow`). */
+  run?: RunView;
 }
 
 /** `fileUnknown`: the agent's file_delivery_unknown row (a file the Bot shared whose delivery could not be confirmed). */
@@ -628,6 +688,8 @@ export interface NewBotResult {
   link: BotLink | null;
   /** Shown once through SecretField, then dropped. */
   secret: string | null;
+  /** What the first key can do, as the answer says it. */
+  keyAccess?: KeyAccess;
 }
 
 export interface MintResult {
@@ -660,7 +722,7 @@ export const ROUTES = {
   audioVoices: defineRoute({ method: 'GET', path: '/audio/voices', scope: 'agent', realm: 'bot', query: ['model'] }),
   list: botsListRoute,
   resume: defineRoute({ method: 'POST', path: '/bots/resume', scope: 'agent', realm: 'list' }),
-  get: defineRoute({ method: 'GET', path: '/bots/:id', scope: 'agent', realm: 'bot' }),
+  get: botGetRoute, // core's: the Board reads one Bot's waiting state with it too
   file: defineRoute({ method: 'GET', path: '/bots/:id/files/:file', scope: 'agent', realm: 'bot' }),
   fileContent: defineRoute({ method: 'GET', path: '/bots/:id/files/:file/content', scope: 'agent', realm: 'bot', query: ['variant'], maxBytes: FILE_MAX }),
   // keepDetails: a 503 may have applied only with details.reason outcome_unknown (useFileDelete).
@@ -747,8 +809,8 @@ export const ROUTES = {
   urlRepoint: defineRoute({ method: 'POST', path: '/bot-urls/:id/repoint', scope: 'realm', body: ['computer_id', 'bot'] }),
   urlDelete: defineRoute({ method: 'DELETE', path: '/bot-urls/:id', scope: 'realm' }),
   urlPanic: defineRoute({ method: 'POST', path: '/bot-urls/:id/panic', scope: 'realm' }),
-  keyCreate: defineRoute({ method: 'POST', path: '/bot-urls/:id/keys', scope: 'realm', body: ['name', 'ipv4_allow', 'expires_at', 'notes', 'holder_note'], secret: true, codes: KEY_CREATE_CODES }),
-  keyPatch: defineRoute({ method: 'PATCH', path: '/bot-urls/:id/keys/:keyId', scope: 'realm', body: ['name', 'enabled', 'ipv4_allow', 'expires_at', 'notes', 'holder_note'] }),
+  keyCreate: defineRoute({ method: 'POST', path: '/bot-urls/:id/keys', scope: 'realm', body: ['name', 'access', 'ipv4_allow', 'expires_at', 'notes', 'holder_note'], secret: true, codes: KEY_CREATE_CODES }),
+  keyPatch: defineRoute({ method: 'PATCH', path: '/bot-urls/:id/keys/:keyId', scope: 'realm', body: ['name', 'access', 'access_chosen', 'enabled', 'ipv4_allow', 'expires_at', 'notes', 'holder_note'] }),
   keyRotate: defineRoute({ method: 'POST', path: '/bot-urls/:id/keys/:keyId/rotate', scope: 'realm', secret: true, codes: MINT_CODES }),
   keyDelete: defineRoute({ method: 'DELETE', path: '/bot-urls/:id/keys/:keyId', scope: 'realm' }),
   keyRevokeAll: defineRoute({ method: 'POST', path: '/bot-urls/:id/keys/revoke-all', scope: 'realm' }),
@@ -784,6 +846,7 @@ export function computerOf(c: Raw): Computer {
     ...(Array.isArray(c?.realm_ids) ? { realmIds: strs(c?.realm_ids) } : {}),
     ...(typeof c?.color === 'string' ? { color: c.color } : {}),
     state: st === 'paused' ? 'stopped' : st === 'running' || st === 'starting' || st === 'stopped' ? st : 'attention',
+    shown: computerShownState(c),
     listState: 'ok',
     suspended: 0,
     hasMore: false,
@@ -814,7 +877,9 @@ function statusOf(b: Raw): BotStatus {
   return num(b?.queued) > 0 ? 'queued' : 'idle';
 }
 
-const CHANNEL_KINDS: readonly ChannelKind[] = ['telegram', 'slack', 'discord'];
+/** Every chat app a Bot's agent can connect, in the one order the Hub shows them (the tab's marks, the Chat apps page and its
+ *  add flow, a Bot's row). */
+export const CHANNEL_KINDS: readonly ChannelKind[] = ['telegram', 'slack', 'discord'];
 
 /** The channel summaries of the apps that can ask anything: a paused app asks nothing (the person paused it, or the Bot has
  * its chat apps paused, which the agent reports as each app paused). */
@@ -862,6 +927,7 @@ export function rowOf(b: Raw, computerId: string): BotRow {
     chatsWaiting: chatsWaitingOf(b),
     privacyOn: privacyOnOf(b),
     locked: b?.owned_elsewhere === true,
+    ...(tasksBusyOf(b) !== undefined ? { tasksBusy: tasksBusyOf(b) } : {}),
   };
 }
 
@@ -1030,6 +1096,16 @@ export function leadCapOf(raw: unknown): boolean {
   return seen.has(true);
 }
 
+/** A /version answer → whether its agent takes a key that can only chat (capability bot_key_access). Without it the agent
+ *  refuses such a key. Read as strictly as bot_backend: a list that is missing or cannot be read is no answer. */
+export function keyAccessCapOf(raw: unknown): boolean {
+  const caps = obj(raw)?.capabilities;
+  if (!Array.isArray(caps)) throw new Error('no capabilities');
+  const rows = caps.slice(0, 512).map(obj).filter((r) => r?.name === 'bot_key_access');
+  if (rows.length > 1 || rows.some((r) => typeof r?.supported !== 'boolean' || typeof r.available !== 'boolean')) throw new Error('bot_key_access unreadable');
+  return rows[0]?.supported === true && rows[0]?.available === true;
+}
+
 /** A /version answer → the voice flags. An answer without a capability list is no answer (it throws, so the read fails and stays unknown). */
 export function voiceCapsOf(raw: unknown): VoiceCaps {
   const caps = obj(raw)?.capabilities;
@@ -1143,6 +1219,7 @@ export function viewOf(b: Raw, key: string): BotView {
     modelLabel: heldLabel(model),
     provider: { id: model.split('/')[0] ?? '', label: model.split('/')[0] ?? '', ready: 'unknown' },
     yolo: b?.yolo === true,
+    ...(typeof b?.yolo === 'boolean' ? {} : { yoloUnknown: true as const }),
     ...(Array.isArray(b?.yolo_unapplied) ? { yoloUnapplied: yoloUnappliedOf(arr(b?.yolo_unapplied).map(obj)) } : {}),
     gate: gateOf(b),
     turnRunning: turn,
@@ -1154,6 +1231,7 @@ export function viewOf(b: Raw, key: string): BotView {
     queued: num(b?.queued),
     ...(typeof b?.turn_running === 'boolean' && typeof b?.queued === 'number' && Number.isInteger(b.queued) && b.queued >= 0 ? {} : { turnUnread: true as const }),
     tasksOpen: num(b?.open_delegates),
+    ...(tasksBusyOf(b) !== undefined ? { tasksBusy: tasksBusyOf(b) } : {}),
     allowedComputers: strs(b?.allowed_computers).length > 0 ? strs(b?.allowed_computers) : null,
     allowedAgents: strs(b?.allowed_agents).length > 0 ? strs(b?.allowed_agents) : null,
     guardrails: str(b?.guardrails).split('\n').filter((l) => l.trim() !== ''),
@@ -1212,18 +1290,45 @@ export function logOf(raw: unknown): LogPage {
   };
 }
 
-function delegateOf(d: Raw): Delegate {
+const STEP_KINDS: readonly TaskStep['kind'][] = ['model', 'tool', 'gate', 'idle'];
+
+/** A delegate's `current_step` (`{kind, tool?, since}`), or undefined: absent, not an object, a kind the agent does not send, a
+ *  `since` that is not a time, or a `tool` that is not text. Only an open delegate carries one. */
+export function taskStepOf(raw: unknown): TaskStep | undefined {
+  const o = obj(raw);
+  if (!o) return undefined;
+  const kind = o.kind;
+  if (typeof kind !== 'string' || !(STEP_KINDS as readonly string[]).includes(kind)) return undefined;
+  if (typeof o.since !== 'string' || !Number.isFinite(Date.parse(o.since))) return undefined;
+  if (o.tool !== undefined && typeof o.tool !== 'string') return undefined;
+  const run = kind === 'tool' ? listedRun(o.workflow, false) : null;
+  return { kind: kind as TaskStep['kind'], tool: kind === 'tool' && typeof o.tool === 'string' ? o.tool : '', since: o.since, ...(run ? { run } : {}) };
+}
+
+export function delegateOf(d: Raw): Delegate {
   const step = str(obj(d?.current_step)?.kind);
   const gates = arr(d?.open_gates).map(obj);
+  const closed = d?.state === 'closed';
+  const now = closed ? undefined : taskStepOf(d?.current_step);
+  const report = str(d?.last_report);
+  const lastRun = listedRun(d?.last_workflow, true);
   return {
     sessionId: str(d?.session_id),
     title: str(d?.title),
-    state: d?.state === 'closed' ? 'closed' : gates.length > 0 ? 'waiting' : step === 'model' || step === 'tool' ? 'working' : 'idle',
+    // Idle only when the task's session said so (step "idle"): a step the session did not report in time (the agent omits it
+    // after its short wait) or does not name counts as at work, as the agent's own working_delegates counts it; a "gate" step
+    // whose request is not in the list yet is waiting all the same.
+    state: closed ? 'closed' : gates.length > 0 || step === 'gate' ? 'waiting' : step === 'idle' ? 'idle' : 'working',
     computerId: str(d?.computer),
     model: str(d?.model),
-    waitingOn: str(gates[0]?.summary) || null,
+    // A finished task waits on nothing, whatever its row still names.
+    waitingOn: closed ? null : str(gates[0]?.summary) || null,
     startedAt: str(d?.opened_at),
     idle: rawDelegateIdle(d),
+    ...(now ? { now } : {}),
+    ...(closed ? {} : { asks: gates.map((g): TaskAsk => ({ id: str(g?.gate_id), kind: g?.type === 'confirm' ? 'approval' : g?.type === 'question' ? 'question' : 'other', summary: str(g?.summary) })) }),
+    ...(report ? { lastReport: report } : {}),
+    ...(lastRun ? { lastRun } : {}),
   };
 }
 
@@ -1409,6 +1514,9 @@ function chatOf(c: Raw, app: SettingsView, kind: string, appNotes: readonly { co
   return { ...row, ...(typeof c?.can_read === 'boolean' ? { canRead: c.can_read } : {}), ...(by !== '' ? { requestedBy: by } : {}) };
 }
 
+/** A key's right as the wire gives it; anything but the two known values is no right this Hub can name. */
+const accessOf = (v: unknown): KeyAccess | undefined => (v === 'chat' || v === 'full' ? v : undefined);
+
 export const keyOf = (k: Raw): LinkKey => ({
   id: str(k?.id),
   name: str(k?.name),
@@ -1420,6 +1528,8 @@ export const keyOf = (k: Raw): LinkKey => ({
   holderNote: str(k?.holder_note),
   createdAt: str(k?.created_at),
   rotatedAt: str(k?.rotated_at) || null,
+  ...(accessOf(k?.access) ? { access: accessOf(k?.access) } : {}),
+  ...(typeof k?.access_chosen === 'boolean' ? { accessChosen: k.access_chosen } : {}),
   proof: keyFactsOf(k),
 });
 
@@ -1436,7 +1546,7 @@ export function keyFactsOf(k: Raw): KeyFacts | null {
   if (!isBotKeyId(k.id) || typeof k.name !== 'string' || typeof k.enabled !== 'boolean' || typeof k.status !== 'string') return null;
   if (!Array.isArray(allow) || !allow.every((a) => typeof a === 'string')) return null;
   if (!strOrNull(k.expires_at) || !strOrNull(k.notes) || !strOrNull(k.holder_note) || !strOrNull(k.rotated_at)) return null;
-  return { id: k.id, name: k.name, enabled: k.enabled, allowlist: [...(allow as string[])], expiresAt: k.expires_at, notes: k.notes ?? '', holderNote: k.holder_note ?? '', rotatedAt: k.rotated_at };
+  return { id: k.id, name: k.name, enabled: k.enabled, allowlist: [...(allow as string[])], expiresAt: k.expires_at, notes: k.notes ?? '', holderNote: k.holder_note ?? '', rotatedAt: k.rotated_at, ...(accessOf(k.access) ? { access: accessOf(k.access) } : {}), ...(typeof k.access_chosen === 'boolean' ? { accessChosen: k.access_chosen } : {}) };
 }
 
 const LINK_STATUS: readonly LinkStatus[] = ['active', 'disabled', 'detached', 'frozen'];
@@ -1548,6 +1658,7 @@ export function linkOf(u: Raw, p?: Raw): BotLink {
     limits,
     keys: arr(u?.keys).map(obj).filter((k) => str(k?.status) !== 'revoked').map(keyOf),
     keysKnown: Array.isArray(u?.keys),
+    keyAccess: u?.key_access === true,
     propagation: propagationOf(p),
     // A superseded answer reports facts a newer change replaced: its address says nothing until the link is read itself.
     address: p?.state === 'superseded' ? ADDRESS_UNKNOWN : addressOf(p),
@@ -1567,6 +1678,27 @@ const mintOf = (d: Raw): MintResult => ({ key: keyOf(obj(d?.key)), secret: str(d
 // address: the call fails closed and never lands on the top bar's computer (Bot ids repeat across computers).
 const targets = new Map<string, Target>();
 export const computerTarget = (computerId: string): Target => targets.get(computerId) ?? { project: { id: '' }, container: { id: computerId } };
+
+/**
+ * Where a Bot's tasks' conversations live: each task is an ordinary session of the BOT's own computer's agent, in the Bot's realm,
+ * wherever the task runs (the agent lists a Bot's tasks there). The computer's handle and shown record and the realm, as BotPane's
+ * botHome gives the Bot's own session; null until the computer and its address are known (a read never goes to the top bar's
+ * computer). The Bots fixtures' computers have short ids ('c-atlas') and realms of their own: there a task's conversation runs on
+ * the shared fixture world's atlas, in its realm, where the fixture agent holds the seeded chats (as fileBotCall's calls do).
+ */
+export function taskHome(key: string, computer: Pick<Computer, 'id' | 'name'> | undefined): BotHome | null {
+  const k = parseBotKey(key);
+  if (!k || !computer || computer.id !== k.computerId) return null;
+  if (__HUB_FIXTURES__ && fixtureModeActive() && computer.id === 'c-atlas' && !targets.has('c-atlas')) {
+    const fx = { project: FIXTURE_TARGET.project.id, id: FIXTURE_TARGET.container.id, name: computer.name, server: FIXTURE_TARGET.container.server_name ?? '' };
+    const world = fixtureModeActive() ? fixtureComputer(fx.id) : undefined;
+    return { computer: computerHandle(fx), realm: world?.realm_ids[0] ?? k.realm, at: fx };
+  }
+  const t = computerTarget(k.computerId);
+  if (t.project.id === '') return null;
+  const server = t.container.server_name;
+  return { computer: computerHandle(computer), realm: k.realm, at: { project: t.project.id, id: computer.id, name: computer.name, ...(server ? { server } : {}) } };
+}
 
 /** Remembers each computer's address from a containers answer (the computers read calls it). */
 export function registerTargets(rows: ReadonlyArray<Record<string, unknown> | undefined>): void {
@@ -1638,9 +1770,49 @@ export const botCall = (key: string) => {
 type ViewParam = string | { key: string; epoch: number; mark?: string };
 const viewKey = (p: ViewParam): string => (typeof p === 'string' ? p : p.key);
 
+/** A Bot's task reads (open list, finished count) are keyed by its identity too: a Bot made again under the same address reads
+ *  its own, never the answers cached for the one before it. A string is the address alone (no identity known: the list page, a
+ *  stop's proof). */
+type TaskParam = string | { key: string; uid: string };
+const taskKey = (p: TaskParam): string => (typeof p === 'string' ? p : p.key);
+const taskParam = (key: string, uid: string | undefined): TaskParam => (uid ? { key, uid } : key);
+/** One finished page's read: the Bot's address, the page, and the Bot's identity (as TaskParam). */
+type FinishedPageParam = { key: string; page: number; uid?: string };
+/** One finished page as read: its tasks (oldest first) and the count of finished tasks the agent gave with it. */
+export interface FinishedPage {
+  rows: Delegate[];
+  total: number;
+}
+/** The tasks of one finished page, or an error: a page is evidence of absence only when it is whole and its own (the list, its
+ *  rows each a closed task with its session, its total, page and size as asked, and as many rows as those say it holds). */
+function finishedPageOf(raw: unknown, p: FinishedPageParam): Record<string, FinishedPage> {
+  const list = obj(raw)?.items;
+  const meta = obj(obj(raw)?.meta);
+  const total = meta?.total;
+  if (!Array.isArray(list) || typeof total !== 'number' || !Number.isInteger(total) || total < 0) throw new Error('no page');
+  if (meta?.page !== p.page || meta?.limit !== FINISHED_PAGE) throw new Error('another page');
+  const rows = list.map((d) => {
+    const o = obj(d);
+    if (!o || typeof o.session_id !== 'string' || o.session_id === '' || (o.state !== undefined && o.state !== 'closed')) throw new Error('no task');
+    // The page was asked for closed tasks: a row that leaves its state out is one.
+    return delegateOf({ ...o, state: 'closed' });
+  });
+  if (rows.length !== Math.max(0, Math.min(FINISHED_PAGE, total - (p.page - 1) * FINISHED_PAGE))) throw new Error('not the page');
+  return { [p.key]: { rows, total } };
+}
+
 /** The mark of a links-by-Bot map read from one page of a longer list (a key with no '~', so never a Bot's): a Bot missing from
  *  such a map is not known to have no link (useBotLink reads its computer's own list). */
 const LINKS_MORE = 'more';
+/** When a read of a Bot's tasks (open, finished, their count) was sent (ms), beside them in its answer (a key with no '~', so
+ *  never a Bot's). */
+export const TASKS_SENT = 'sent';
+const markSent = (data: unknown, at: number) => ({ ...obj(data), [TASKS_SENT]: at });
+/** When the read whose answer is shown was sent (the fixtures do not say: when it answered); 0 before the first answer. */
+const sentOf = (q: { data?: unknown; dataUpdatedAt: number }): number => {
+  const at = obj(q.data)?.[TASKS_SENT];
+  return typeof at === 'number' ? at : q.dataUpdatedAt;
+};
 /** One page of GET /bot-urls as links by Bot key, marked LINKS_MORE when the answer says more pages follow. */
 export function linkMap(raw: unknown): Record<string, BotLink | null> {
   const d = obj(dataOf(raw));
@@ -1826,10 +1998,20 @@ const source = coreSource(
         refetchMs: 15000,
         staleTime: 15000,
       },
+      // An answer without its list is no answer (never "no open tasks"): a task's absence from it is read as evidence.
       delegates: {
         route: ROUTES.delegates,
-        input: (key: string) => ({ ...botCall(key), query: { state: 'open', limit: 0 } }),
-        select: (raw, key: string) => ({ [key]: items(raw).map(delegateOf) }),
+        input: (p: TaskParam) => ({ ...botCall(taskKey(p)), query: { state: 'open', limit: 0 } }),
+        select: (raw, p: TaskParam) => {
+          if (!Array.isArray(obj(raw)?.items)) throw new Error('no items');
+          const rows = items(raw);
+          // Asked for whole (limit 0): fewer or more rows than the agent counts, or a row that is no task, is no answer either.
+          const total = obj(obj(raw)?.meta)?.total;
+          if (total !== undefined && total !== rows.length) throw new Error('not the list');
+          if (rows.some((d) => str(d?.session_id) === '')) throw new Error('no task');
+          return { [taskKey(p)]: rows.map(delegateOf) };
+        },
+        sent: markSent,
         refetchMs: 10000,
       },
       // Settings > Helpers: the realm's agents (the AI helper's model, and the agents a task may name) and Claude Code's models.
@@ -1850,6 +2032,8 @@ const source = coreSource(
       // Whether a computer's agent can run a Bot's own conversation on Claude Code (GET /version, capability bot_backend). Read per
       // computer, so New Bot asks it before any Bot exists there. A failed read stays unknown.
       leadCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: leadCapOf, refetchMs: 300000 },
+      // Whether a computer's agent takes a key that can only chat (GET /version, capability bot_key_access). A failed read stays unknown.
+      keyAccessCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: keyAccessCapOf, refetchMs: 300000 },
       // Claude Code on a computer, in the realm a new Bot goes in (New Bot's Runs on; a Bot's own settings read claudeSet).
       claudeOn: {
         route: ROUTES.acp,
@@ -1867,19 +2051,23 @@ const source = coreSource(
       // An answer without the count is no answer (never "none").
       delegatesClosedCount: {
         route: ROUTES.delegates,
-        input: (key: string) => ({ ...botCall(key), query: { state: 'closed', page: 1, limit: 1 } }),
-        select: (raw, key: string) => {
+        input: (p: TaskParam) => ({ ...botCall(taskKey(p)), query: { state: 'closed', page: 1, limit: 1 } }),
+        select: (raw, p: TaskParam) => {
           const total = obj(obj(raw)?.meta)?.total;
-          if (typeof total !== 'number' || !Number.isFinite(total) || total < 0) throw new Error('no count');
-          return { [key]: total };
+          if (typeof total !== 'number' || !Number.isInteger(total) || total < 0) throw new Error('no count');
+          if (items(raw).length > total) throw new Error('not the count');
+          return { [taskKey(p)]: total };
         },
+        sent: markSent,
         refetchMs: 10000,
       },
       // One page of the finished tasks, oldest first within the page (the agent lists the closed ones oldest first, so the newest are on the last page).
       delegatesFinished: {
         route: ROUTES.delegates,
-        input: (p: { key: string; page: number }) => ({ ...botCall(p.key), query: { state: 'closed', page: p.page, limit: FINISHED_PAGE } }),
-        select: (raw, p: { key: string; page: number }) => ({ [p.key]: items(raw).map(delegateOf) }),
+        input: (p: FinishedPageParam) => ({ ...botCall(p.key), query: { state: 'closed', page: p.page, limit: FINISHED_PAGE } }),
+        // A page that is not whole and its own is no answer (never "no finished tasks here"): a lookup reads absence from these pages.
+        select: finishedPageOf,
+        sent: markSent,
         refetchMs: 15000,
       },
       // The closed list in big pages, read only while a stop may have gone through (useStopDelegate): the one proof that a stop that closes
@@ -2010,6 +2198,7 @@ function useBotLists(computers: readonly Computer[] | undefined): Readonly<Recor
   const ids = fixtureModeActive() ? [] : (computers ?? []).filter((c) => c.state === 'running' && targets.has(c.id)).map((c) => c.id);
   const qs = source.useQueries<BotList, string>('computerBots', ids);
   const { gen, account, realm } = capture();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new session, account or realm starts with an empty memory
   const held = useMemo(() => new Map<string, { at: number; error: unknown }>(), [gen, account, realm]);
   for (const id of [...held.keys()]) if (!ids.includes(id)) held.delete(id);
   const shown = qs.map((q, i) => {
@@ -2540,9 +2729,11 @@ export function useLinkUrls() {
   };
 }
 
-export function useDelegates(key: string | undefined) {
-  const q = source.useQuery<Record<string, Delegate[]>, string>('delegates', key ?? '', on(key));
-  return { ...q, delegates: key && q.data ? (q.data[key] ?? []) : [] };
+/** The Bot's open tasks. With `uid` (the Bot's identity, from its view), the read is that Bot's own: a Bot made again under the
+ *  same address starts with nothing read, never the tasks cached for the Bot before it. `sentAt`: sentOf. */
+export function useDelegates(key: string | undefined, uid?: string) {
+  const q = source.useQuery<Record<string, Delegate[]>, TaskParam>('delegates', taskParam(key ?? '', uid), on(key));
+  return { ...q, delegates: key && q.data ? (q.data[key] ?? []) : [], sentAt: sentOf(q) };
 }
 
 /** Finished tasks one read (and one More) brings. */
@@ -2562,40 +2753,64 @@ export interface FinishedList {
   canMore: boolean;
   more: () => void;
   retry: () => void;
+  /** Reads the count and the pages already read again now (a task just left the open list: it may be among them). */
+  refresh: () => void;
+  /** Every finished task is read, as the count says: the count and every page answered (each whole and its own, finishedPageOf),
+   *  none on its way again, the last page reached, every page giving the same total as the count, and exactly that many distinct
+   *  rows. Only then does a task not among the rows prove absent. */
+  complete: boolean;
+  /** No count or page read is on its way. */
+  settled: boolean;
+  /** When the oldest of its reads (the count, each page), as last answered, was SENT (ms; the fixtures: answered; 0 before any). */
+  readAt: number;
 }
 
 /**
  * The Bot's finished tasks. The count is read whenever this is mounted (the Work tab); the tasks themselves only once `open`:
  * the newest pages first (the agent lists oldest first), and More reads the next older page, so every finished task is reachable.
+ * With `uid` (the Bot's identity), every read is that Bot's own (useDelegates).
  */
-export function useFinishedDelegates(key: string | undefined, open: boolean): FinishedList {
+export function useFinishedDelegates(key: string | undefined, open: boolean, uid?: string): FinishedList {
   const enabled = key !== undefined && on(key).enabled;
-  const countQ = source.useQuery<Record<string, number>, string>('delegatesClosedCount', key ?? '', { enabled });
+  const countQ = source.useQuery<Record<string, number>, TaskParam>('delegatesClosedCount', taskParam(key ?? '', uid), { enabled });
   const count = key && countQ.data ? countQ.data[key] : undefined;
-  // How many older pages the person asked for; another Bot, or closing the list, starts again.
-  const [asked, setAsked] = useState<{ key: string | undefined; extra: number }>({ key, extra: 0 });
-  const extra = asked.key === key ? asked.extra : 0;
+  // How many older pages the person asked for; another Bot (another address or identity), or closing the list, starts again.
+  const bot = key === undefined ? undefined : `${key}|${uid ?? ''}`;
+  const [asked, setAsked] = useState<{ bot: string | undefined; extra: number }>({ bot, extra: 0 });
+  const extra = asked.bot === bot ? asked.extra : 0;
   useEffect(() => {
-    if (!open) setAsked({ key, extra: 0 });
-  }, [open, key]);
+    if (!open) setAsked({ bot, extra: 0 });
+  }, [open, bot]);
   const last = count ? Math.ceil(count / FINISHED_PAGE) : 0;
   const wanted = open && enabled && key !== undefined ? Math.min(last, FINISHED_FIRST_PAGES + extra) : 0;
-  const pages = Array.from({ length: wanted }, (_, i) => ({ key: key ?? '', page: last - i }));
-  const qs = source.useQueries<Record<string, Delegate[]>, { key: string; page: number }>('delegatesFinished', pages);
+  const pages = Array.from({ length: wanted }, (_, i): FinishedPageParam => ({ key: key ?? '', page: last - i, ...(uid ? { uid } : {}) }));
+  const qs = source.useQueries<Record<string, FinishedPage>, FinishedPageParam>('delegatesFinished', pages);
   const seen = new Set<string>();
   const rows = open && key
-    ? qs.flatMap((q) => [...(q.data?.[key] ?? [])].reverse()).filter((d) => !seen.has(d.sessionId) && !!seen.add(d.sessionId))
+    ? qs.flatMap((q) => [...(q.data?.[key]?.rows ?? [])].reverse()).filter((d) => !seen.has(d.sessionId) && !!seen.add(d.sessionId))
     : [];
+  const settled = !countQ.isFetching && qs.every((q) => !q.isFetching);
   return {
     count,
     rows,
+    complete: open && key !== undefined && count !== undefined && !countQ.isError && settled && wanted === last
+      && qs.every((q) => !q.isError && q.data?.[key]?.total === count) && rows.length === count,
+    settled,
+    // When the oldest of the reads it is made of (the count and every page) was sent: a page cached from before is not a read
+    // made since, nor is one already out then.
+    readAt: Math.min(sentOf(countQ), ...qs.map(sentOf)),
     loading: open && (countQ.isPending || qs.some((q) => q.isPending && q.fetchStatus !== 'idle')),
     error: open ? countQ.isError || qs.some((q) => q.isError) : false,
     canMore: open && last > wanted && qs.every((q) => q.data !== undefined),
-    more: () => setAsked({ key, extra: extra + 1 }),
+    more: () => setAsked({ bot, extra: extra + 1 }),
     retry: () => {
       if (countQ.isError) void countQ.refetch();
       for (const q of qs) if (q.isError) void q.refetch();
+    },
+    refresh: () => {
+      if (!enabled) return;
+      void countQ.refetch();
+      for (const q of qs) void q.refetch();
     },
   };
 }
@@ -2608,12 +2823,17 @@ export const LOG_POLL_LIVE_MS = 30000;
  *  poll slows to LOG_POLL_LIVE_MS while it is live; whenever it is not live the poll keeps LOG_POLL_MS. With `poll: false` (a
  *  tile off screen) the rows read stay and nothing is read again on a timer. */
 export function useLog(key: string | undefined, o: { stream?: boolean; poll?: boolean } = {}) {
-  const [live, setLive] = useState(false);
+  // Whether the stream is open, per Bot: on a switch the last Bot's open stream is not this one's (its closing says false
+  // for the last Bot only).
+  const [liveOf, setLiveOf] = useState<{ key: string | undefined; on: boolean }>({ key, on: false });
+  const live = liveOf.key === key && liveOf.on;
+  const setLive = useCallback((on: boolean) => setLiveOf({ key, on }), [key]);
   const q = source.useQuery<Record<string, LogPage>, string>('log', key ?? '', { ...on(key), refetchInterval: o.poll === false ? false : live ? LOG_POLL_LIVE_MS : LOG_POLL_MS });
   const page = key && q.data ? q.data[key] : undefined;
   const view = source.useQuery<Record<string, BotView>, string>('view', key ?? '', { enabled: false });
   useLogStream(o.stream ? key : undefined, page, q.refetch, view.refetch, setLive);
-  return { ...q, page };
+  // `live`: the log's stream is open now (the pane's activity line says when one that was open stays down).
+  return { ...q, page, live };
 }
 
 function useHostVisible(): boolean {
@@ -2645,7 +2865,9 @@ function useLogStream(key: string | undefined, page: LogPage | undefined, readLo
           { key: `botlog:${call.realm ?? ''}/${call.params.id}`, rank: 'bot' },
         ),
       readLog: () => read.current.readLog(),
-      readView: () => read.current.readView(),
+      // A `state` frame (the Bot changed): its view, and core's approval reads while they show this Bot waiting
+      // (refreshWaitingBot: nothing while none does, a load already out is joined), so the Board and the badge follow.
+      readView: () => { refreshWaitingBot(key); return read.current.readView(); },
       onLive: setLive,
     });
     return () => {
@@ -3374,7 +3596,8 @@ export async function createBotFlow(v: NewBotVars): Promise<NewBotResult> {
     // (keyunknown). One that names its key but carried no secret: that key's one-time credential is lost, never "done"
     // (rotate it).
     if (!isBotKeyId(minted.key.id)) return done('keyunknown', link);
-    return minted.secret ? done('done', link, minted.secret) : done('keylost', link);
+    // The first key is asked for without a right: the API then makes one that can only chat, and its answer says so.
+    return minted.secret ? { ...done('done', link, minted.secret), ...(minted.key.access ? { keyAccess: minted.key.access } : {}) } : done('keylost', link);
   } catch (e) {
     // Only the name refusal (the route keeps that code) means a key of this name is there; any other 409 (a held server's
     // SUBSERVER_DORMANT) made no key. The 2FA lockout (the other code the route keeps) made no key either, and has its own
@@ -3571,6 +3794,12 @@ export function useBotModelLabel(key: string | undefined, bot: { model: string; 
   return bot.model !== '' ? bot.modelLabel : botModelLabel('', q.isError ? null : q.data, LABEL_WORDS);
 }
 
+/** The id of the model those words name ('' while it cannot be told), from the same read. */
+export function useBotModelSpec(key: string | undefined, bot: { model: string } | undefined): string {
+  const q = useHelperAgents(key, bot?.model === '');
+  return bot ? (resolveBotModel(bot.model, q.isError ? null : q.data)?.spec ?? '') : '';
+}
+
 /** The list's model words: one agents read per computer and realm that holds a Bot following the AI page. */
 export function useBotModelLabels<R extends { key: string; model: string; modelLabel: string }>(rows: readonly R[] | undefined): readonly R[] | undefined {
   const keys = [...new Set((rows ?? []).filter((r) => r.model === '').map((r) => agentsKeyOf(r.key)).filter((k): k is string => !!k && on(k).enabled))].sort();
@@ -3578,8 +3807,12 @@ export function useBotModelLabels<R extends { key: string; model: string; modelL
   // A failed read cannot tell, even with an earlier answer kept.
   const byKey = new Map(keys.map((k, i) => [k, qs[i]?.isError ? undefined : qs[i]?.data]));
   const sig = keys.map((k) => `${k}=${byKey.get(k)?.botModel ?? '?'}`).join('|');
+  const named = (r: R): R => {
+    const agents = byKey.get(agentsKeyOf(r.key) ?? '');
+    return { ...r, modelLabel: botModelLabel('', agents, LABEL_WORDS), modelSpec: resolveBotModel('', agents)?.spec };
+  };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the reads' answers are in `sig`
-  return useMemo(() => rows?.map((r) => (r.model !== '' ? r : { ...r, modelLabel: botModelLabel('', byKey.get(agentsKeyOf(r.key) ?? ''), LABEL_WORDS) })), [rows, sig]);
+  return useMemo(() => rows?.map((r) => (r.model === '' ? named(r) : r)), [rows, sig]);
 }
 
 /** Claude Code's models on the Bot's computer; undefined while unread or after a failed read. */
@@ -3609,6 +3842,13 @@ export function useLeadCap(computerId: string | undefined): { cap: LeadCap; retr
   const q = source.useQuery<boolean, string>('leadCap', computerId ?? '', { enabled });
   const cap: LeadCap = !enabled ? undefined : q.isError ? null : q.data === undefined ? undefined : q.data;
   return { cap, retry: () => void q.refetch() };
+}
+
+/** Whether the computer's agent takes a key that can only chat, read while `wanted` (the key form is open, keys are shown). */
+export function useKeyAccessCap(computerId: string | undefined, wanted = true): KeyAccessCap {
+  const enabled = wanted && onComputer(computerId).enabled;
+  const q = source.useQuery<boolean, string>('keyAccessCap', computerId ?? '', { enabled });
+  return !enabled ? undefined : q.isError ? null : q.data;
 }
 
 /** Claude Code on a computer, in a realm (null: the context's): New Bot's Runs on, read only while that choice shows. */
@@ -3645,13 +3885,15 @@ export const useMessageTask = (botKey: string, sessionId: string, reads: Readonl
   useChange<TaskMessageAnswer, { sessionId: string; text: string }>('sendMessage', sendMessageCall, ['log', 'view'], { botKey, sessionId }, reads);
 
 /** Stop one turn: the turn is named by the press (the one the person was shown), never read again later, so a turn that started since is
- *  never cancelled; `matched` false says that turn had ended already and nothing was stopped. */
+ *  never cancelled; `matched` false says that turn had ended already and nothing was stopped; null: the answer did not say
+ *  (never read as "already ended": the view says what runs). */
 export const useStopTurn = (c: { botKey: string }) =>
-  useChange<{ matched: boolean }, { turnId: string }>(
+  useChange<{ matched: boolean | null }, { turnId: string }>(
     'stopTurn',
     async (v: { botKey: string; turnId: string }) => {
       const raw = await api(ROUTES.cancel, { ...botCall(v.botKey), body: { turn_id: v.turnId } });
-      return { matched: asObj(raw)?.matched === true };
+      const matched = asObj(raw)?.matched;
+      return { matched: typeof matched === 'boolean' ? matched : null };
     },
     ['view', 'bots', 'computerBots'],
     { ...c },
@@ -3838,6 +4080,8 @@ export function useSay(botKey: string) {
   const fm = filesSource.useMutation<SayAnswer | SayDropped | null, SayVars>('say');
   useChangesVersion();
   const held = botKey === '' ? undefined : heldChanges(SAY_LOCK).find((h) => obj(h.identity)?.botKey === botKey && source.heldBy('say', h) === 'self');
+  // Also a send that another box of this Bot began (closed since, or in another tab): until it is answered, a new one is refused.
+  const out = botKey !== '' && sendingChanges(SAY_LOCK).some((x) => obj(x.identity)?.botKey === botKey);
   const [checking, setChecking] = useState(false);
   const vars = { botKey, text: '' };
   const check = async (): Promise<SayCheck> => {
@@ -3884,7 +4128,7 @@ export function useSay(botKey: string) {
     return r;
   };
   const stopTracking = async () => (held?.hold ? fm.dismiss(vars, held.hold) : false);
-  return { send, held: held !== undefined, hold: held?.hold, heldFiles: manifestOf(obj(held?.identity)?.manifest), check, checking, stopTracking, sending: m.isPending || fm.isPending };
+  return { send, held: held !== undefined, hold: held?.hold, heldFiles: manifestOf(obj(held?.identity)?.manifest), check, checking, stopTracking, sending: m.isPending || fm.isPending || out };
 }
 
 /**
@@ -4177,6 +4421,10 @@ export interface KeyFields {
   expiresAt?: string | null;
   notes: string;
   holderNote?: string;
+  /** What the key can do; undefined is not sent: the API then makes a key that can only chat, and an edit leaves the right alone. */
+  access?: KeyAccess;
+  /** Keep the key's right as it is, decided by the owner (an edit only; it widens nothing, so it asks for no code). */
+  accessChosen?: true;
 }
 
 /** Hoody API's bound on a holder note, in characters (code points, not bytes or UTF-16 units). */
@@ -4187,7 +4435,7 @@ export const KEY_NOTES_MAX = 500;
 export const keyNotesTooLong = (s: string): boolean => Array.from(s).length > KEY_NOTES_MAX;
 
 /** A new key carries a holder note only when there is one. */
-export const mintKeyBody = (f: KeyFields) => ({ name: f.name, ipv4_allow: f.allowlist, ...(f.expiresAt ? { expires_at: f.expiresAt } : {}), notes: f.notes, ...(f.holderNote ? { holder_note: f.holderNote } : {}) });
+export const mintKeyBody = (f: KeyFields) => ({ name: f.name, ...(f.access ? { access: f.access } : {}), ipv4_allow: f.allowlist, ...(f.expiresAt ? { expires_at: f.expiresAt } : {}), notes: f.notes, ...(f.holderNote ? { holder_note: f.holderNote } : {}) });
 
 /** An edit's fields: only those the person changed (a field left out is not sent, so a change made elsewhere since the
  *  drawer opened, an address list say, is never overwritten by the form's older copy). */
@@ -4199,6 +4447,8 @@ export type EditKeyFields = Partial<KeyFields>;
  */
 export const editKeyBody = (f: EditKeyFields) => ({
   ...(f.name !== undefined ? { name: f.name } : {}),
+  ...(f.access !== undefined ? { access: f.access } : {}),
+  ...(f.accessChosen === true ? { access_chosen: true } : {}),
   ...(f.allowlist !== undefined ? { ipv4_allow: f.allowlist } : {}),
   ...(f.expiresAt !== undefined ? { expires_at: f.expiresAt } : {}),
   ...(f.notes !== undefined ? { notes: f.notes } : {}),

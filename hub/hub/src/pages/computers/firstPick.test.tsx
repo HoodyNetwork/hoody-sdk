@@ -43,7 +43,8 @@ describe('firstPick: select the first computer only with proof of no pick since 
     rows = [NEW];
     expect(await afterProof(made, t)).toBe('chosen');
     expect(shown()).toBe(NEW.id);
-    expect(toasts.calls.map((c) => c.title)).toEqual([t('said.current', { name: 'birch' })]);
+    expect(toasts.calls.map((c) => c.title)).toEqual([t('first.ready', { name: 'birch' })]);
+    expect(toasts.calls[0]!.action).toBeUndefined();
   });
 
   it('3. the cached list is still the stale empty one at the proof: the fetched row is used, so it still selects', async () => {
@@ -56,13 +57,14 @@ describe('firstPick: select the first computer only with proof of no pick since 
     expect(shown()).toBe(NEW.id);
   });
 
-  it('4. the shell auto-picked the same row before the proof: the "now your current computer" toast still shows', async () => {
+  it('4. the shell auto-picked the same row before the proof: the "ready" toast still shows, with nothing to press', async () => {
     await cacheList();
     markPress(made);
     rows = [NEW];
     chooseComputer(NEW, { auto: true });
     expect(await afterProof(made, t)).toBe('chosen');
-    expect(toasts.calls.map((c) => c.title)).toEqual([t('said.current', { name: 'birch' })]);
+    expect(toasts.calls.map((c) => c.title)).toEqual([t('first.ready', { name: 'birch' })]);
+    expect(toasts.calls[0]!.action).toBeUndefined();
   });
 
   it('5. a pick of X then All computers between press and proof: no auto-select, the toast offers Make current', async () => {

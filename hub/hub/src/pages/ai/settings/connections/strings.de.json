@@ -4,7 +4,7 @@
   "place": "Konten für",
   "place.realm": "Dieses Realm",
   "place.global": "Global",
-  "place.globalOff": "Der freigegebene Zugriff gilt nicht für „Global“.",
+  "place.globalOff": "Diese Anmeldung hat keinen Zugriff auf „Global“.",
   "place.globalOk": "„Global“ gilt für Ordner außerhalb eines Realms.",
   "place.globalNote": "Konten für Ordner außerhalb eines Realms.",
   "place.inRealm": "dieses Realm",

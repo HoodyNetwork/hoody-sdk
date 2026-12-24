@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Reserve a server                                                                     [× Close]
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ On atlas ▾             │
  Logs                  │ Wallet balance                                                                          $60.00
  Tunnels               │ Referral credit (used first)                                                            $40.00
  Notes                 │ ! Short by                                                                              $10.00
- AI                    │   [Add funds]
+ AI    Waiting for you │   [Add funds]
  VMs                   │
                        │ This charges at most $110.00. If the price goes up, you are asked again.
                        │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
@@ -36,5 +36,5 @@ Account                │     your card, so add funds before each renewal.
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │                                                                    [Cancel]   Confirm and pay
+hub.example.test       │ Add $10.00 to your wallet first.                                   [Cancel]   Confirm and pay
  Page shortcuts paused

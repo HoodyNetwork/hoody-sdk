@@ -37,7 +37,7 @@ export default [
   // The aliases section's Why open; its link opens the own-domain question in the tab's Questions, under the tables.
   { name: 'ports-why', path: '?tab=ports', waitForText: 'shop-front', click: 'role=button[name="How do I use my own domain?"]', act: [{ click: 'More about your own domain' }, { waitFor: 'text=Where you manage your DNS' }], extra: ['390-dark'] },
   // The tab's Questions with one answer open: a list between two short paragraphs, and numbered steps.
-  { name: 'ports-faq', path: '?tab=ports', waitForText: 'shop-front', click: 'role=button[name="Which open ports get a web address?"]', act: [{ click: 'role=button[name="How do I create an alias?"]' }, { waitFor: 'text=Choose Make alias.' }], extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'ports-faq', path: '?tab=ports', waitForText: 'shop-front', click: 'role=button[name="Which open ports get a web address?"]', act: [{ click: 'role=button[name="How do I create an alias?"]' }, { waitFor: 'text=Choose Create alias.' }], extra: ['1350-light', '1350-dark', '390-dark'] },
   // Long alias names on a long server name: the whole address shows; the own-domain steps closed, then open.
   { name: 'ports-long', state: 'ports-long', path: '?tab=ports', waitForText: 'lively-harbor', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'ports-long-open', state: 'ports-long', path: '?tab=ports', waitForText: 'lively-harbor', click: 'role=button[name="How do I use my own domain?"]', act: [{ waitFor: 'text=More about your own domain' }], extra: ['1350-light', '1350-dark', '390-dark'] },
@@ -46,6 +46,9 @@ export default [
   { name: 'ports-loading', state: 'ports-loading', path: '?tab=ports', waitForText: 'Open ports', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'ports-error', state: 'ports-error', path: '?tab=ports', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'ports-empty', state: 'ports-empty', path: '?tab=ports', waitForText: 'Nothing is listening', extra: ['1350-light', '1350-dark', '390-dark'] },
+  // Free addresses on: the computer's own beside its aliases, and none yet.
+  { name: 'ports-addresses', state: 'ports-addresses', path: '?tab=ports', waitForText: 'corner-bakery', extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'ports-addresses-none', state: 'ports-addresses-none', path: '?tab=ports', waitForText: 'No free address yet' },
   // The Apps tab: the default fixtures, then its own states (pages/apps/fixtures.ts).
   { name: 'apps-open', path: '?tab=apps', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'apps-loading', state: 'loading', path: '?tab=apps', waitForText: 'Apps on atlas', extra: ['1350-light', '1350-dark', '390-dark'] },

@@ -13,6 +13,7 @@ import { pageFaq } from '../faq';
 import { bucket } from '../logic';
 import { noStartReason } from './menu';
 import { useFolderPathReads } from '../snapshots/files';
+import { FactSep } from './FactSep';
 import strings from '../strings.en.json';
 import type { CommandResult, Computer } from '../types';
 import { programUrl, temporaryTerminalUrl } from '../urls';
@@ -330,9 +331,10 @@ function RunStatus({ shown, onCheck }: { shown: Shown; onCheck: () => void | Pro
   return (
     <p className={s.runStatus} role="status"> {/* reason: one-line exit summary */}
       <StatusPill plain dot tone={ok ? 'ok' : 'danger'}>{ok ? t('run.exit.ok') : r.state === 'timeout' ? t('run.exit.timeout') : r.state === 'signal' ? t('run.exit.signal', { signal: r.signal }) : t('run.exit.code', { code: r.code ?? '?' })}</StatusPill>
+      <FactSep />
       {/* How long it took and where it ran: the folder the program reports, said against the one asked for. */}
       <span className={s.faint}>{[r.time, r.cwd === null ? t('run.folder.unreported') : r.cwd === shown.sent ? t('run.ranIn', { cwd: r.cwd }) : t('run.ranInAsked', { cwd: r.cwd, sent: shown.sent })].filter(Boolean).join(' · ')}</span>
-      {r.outCut || r.errCut ? <span className={s.faint}>{t('run.cut')}</span> : null}
+      {r.outCut || r.errCut ? <><FactSep /><span className={s.faint}>{t('run.cut')}</span></> : null}
     </p>
   );
 }

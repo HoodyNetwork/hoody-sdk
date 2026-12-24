@@ -95,10 +95,10 @@ function StateValue({ value, t }: { value: boolean | null; t: T }) {
   return <StatusPill plain dot tone={value ? 'ok' : 'neutral'}>{t(value ? 'feat.on' : 'feat.off')}</StatusPill>;
 }
 
-/** A feature chosen when the computer is made. */
+/** A feature chosen when the computer is made: the section's own line says so, once for both rows. */
 function MadeWith({ c, id, t }: { c: Computer; id: 'hoody_kit' | 'dev_kit'; t: T }) {
   return (
-    <SettingRow label={t(`feat.${id}`)} help={`${t(`feat.${id}.help`)} ${t('feat.madeWith')}`}>
+    <SettingRow label={t(`feat.${id}`)} help={t(`feat.${id}.help`)}>
       <StateValue value={featureValue(c, id)} t={t} />
     </SettingRow>
   );

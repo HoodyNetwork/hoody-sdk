@@ -7,7 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const TABLE = /strings\.([A-Za-z]+(?:-[A-Za-z0-9]+)*)\.json$/;
-const SKIP = [/^term\//, /^kit\/gallery\//];
+// kit/theme/designer/: the AI theme designer, off in every build (__HUB_DESIGNER__); its text stays out of the
+// language chunks until it ships (its {} translation files keep the on-disk check whole).
+const SKIP = [/^term\//, /^kit\/gallery\//, /^kit\/theme\/designer\//];
 
 /** The tags that have a translation: one readdir of src/kit. */
 export function languageTags(src: string): string[] {

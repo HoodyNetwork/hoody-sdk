@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                              [Use with your agent]   Browse market
+ Home                  │  Computers                                              [Use with your agent]   Rent a server
 ▌Computers             │  Your servers and subscriptions, and how many computers run on each.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
@@ -7,34 +7,34 @@
  Domains               │  │ i We couldn’t match this link to one server. Choose a server from the list.               █
  Board                 │  / Search servers           Filters ▾                  3 entries  [↻ Refresh]  More actions ▾█
  Demo                  │                                                                                              █
- Vault                 │  ▌ S Swift Otter › · Large · Bare metal                                                      █
-                       │    SG Singapore                                                                              █
-On atlas ▾             │    16 dedicated cores · 64 GB RAM · 1 TB disk                                                █
- Programs              │    3 computers ›                                                                             █
- Schedules             │    ● Active                                                                                  █
- Scripts               │    Renews Dec 10, 2026                                                                       █
- Logs                  │                                                                                              █
- Tunnels               │    V Vivid Hawk › · Free                                                                     █
- Notes                 │    US Ashburn                                                                                █
- AI                    │    4 vCPU · 8 GB RAM · 160 GB disk                                                           █
- VMs                   │    3 computers ›                                                                             █
-                       │    Get more room                                                                             █
-                       │    ● Active                                                                                  █
-                       │    Nothing to renew                                                                          █
-                       │                                                                                              █
-                       │    B Bright Lynx · Medium · Paid plan                                                        █
-                       │    DE Frankfurt                                                                              █
-Account                │    4 vCPU · 8 GB RAM · 80 GB disk                                                            █
- Plans & Billing       │    ● Ended                                                                                   █
- Referrals             │    Paid through Oct 20, 2026                                                                 █
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │  Questions                                                                                   █
-                       │  ▸ What does a new computer come with?                                                       ▀
- + Rent servers        │  ▸ What are realms and projects?
- Guide                 │  ▸ What does First project mean?
- Support             2 │  ▸ How do People and Access rules work together?
-                       │  ▸ What can I do in a project shared with me?
-hub.example.test       │  ▸ Why is a project marked “Not in this realm”?
+ Vault                 │  ▌ S Swift Otter › · Large · Bare metal                                                     ██
+                       │    SG Singapore                                                                             ██
+On atlas ▾             │    16 dedicated cores · 64 GB RAM · 1 TB disk                                               ██
+ Programs              │    3 computers ›                                                                            ██
+ Schedules             │    ● Active                                                                                 ██
+ Scripts               │    Renews Dec 10, 2026                                                                      ██
+ Logs                  │    AI USE                                                                                   ██
+ Tunnels               │    AI use can't be read for this server right now.                                          ██
+ Notes                 │                                                                                             ██
+ AI    Waiting for you │    V Vivid Hawk › · Free                                                                    ██
+ VMs                   │    US Ashburn                                                                               ██
+                       │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ██
+                       │    3 computers ›                                                                            ██
+                       │    Get more room                                                                            ██
+                       │    ● Active                                                                                 ██
+                       │    Nothing to renew                                                                         ██
+                       │    AI USE                                                                                   ██
+Account                │    Chat            ████░░░░░░ 40%                                                           ██
+ Plans & Billing       │    Quick decisions ░░░░░░░░░░ 0%                                                            ██
+ Referrals             │    Web search      █████████░ ! 90%                                                         █▀
+ Keys and tokens       │    Speech          Not on this server                                                       █
+ API                   │    Transcription   No reading                                                               █
+ Notifications      26 │    Get more room                                                                            █
+ Account               │                                                                                             █
+                       │    B Bright Lynx · Medium · Paid plan                                                       █
+ + Rent servers        │    DE Frankfurt                                                                             █
+ Guide                 │    4 vCPU · 8 GB RAM · 80 GB disk                                                           █
+ Support             2 │    ● Ended                                                                                  █
+                       │    Paid through Oct 20, 2026                                                                █
+hub.example.test       │                                                                                             ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -51,12 +51,13 @@ describe('New Bot: Auto-approve', () => {
     await mount([comp('c1', 'Atlas')], 'c1');
     const sw = () => screen.getByRole('switch', { name: strings['newBot.auto'] });
     expect(sw()).toBeChecked();
-    expect(screen.getByText(strings['newbot.allow'])).toBeInTheDocument();
+    // The switch's help: what On does, then how to turn it off later (one help line).
+    expect(screen.getByText(`${strings['allow.newOn']} ${strings['allow.laterOn']}`)).toBeInTheDocument();
     await createBot();
     expect(runs.map((v) => v.yolo)).toEqual([true]);
     await userEvent.click(sw());
     expect(sw()).not.toBeChecked();
-    expect(screen.getByText(strings['newbot.ask'])).toBeInTheDocument();
+    expect(screen.getByText(`${strings['allow.newOff']} ${strings['allow.laterOff']}`)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
     await waitFor(() => expect(runs.map((v) => v.yolo)).toEqual([true, false]));
   });
@@ -68,13 +69,16 @@ describe('New Bot: Auto-approve', () => {
     expect(sw()).not.toBeChecked();
     await userEvent.click(sw());
     const d = await screen.findByRole('alertdialog');
-    expect(within(d).getByText(strings['autoapprove.confirmTitle'])).toBeInTheDocument();
+    expect(within(d).getByText(strings['allow.confirmTitle'])).toBeInTheDocument();
+    // Nothing exists yet: the dialog says the setting takes effect when the Bot is created, and its button only sets the draft.
+    expect(within(d).getByText(strings['allow.confirmNew'])).toBeInTheDocument();
     expect(sw()).not.toBeChecked();
     await userEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
     expect(sw()).not.toBeChecked();
     await userEvent.click(sw());
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['autoapprove.confirmGo'] }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['allow.confirmDraft'] }));
     expect(sw()).toBeChecked();
+    expect(runs).toHaveLength(0);
   });
 });
 
@@ -90,8 +94,9 @@ describe('New Bot: the computer picker', () => {
       ]);
       await userEvent.click(trigger());
       const list = await screen.findByRole('dialog', { name: strings['picker.computer.label'] });
-      expect(within(list).getByText('Singapore · Swift Otter')).toHaveAttribute('title', 'Singapore · Swift Otter');
-      expect(within(list).getByText('Server')).toBeInTheDocument();
+      // The place stands under the name, with its flag, on as many lines as it needs (never cut, so no title repeats it).
+      expect(within(list).getByText('🇸🇬 Singapore · Swift Otter')).toBeVisible();
+      expect(within(list).getByText('🇸🇬 Server')).toBeInTheDocument();
       expect(list).not.toHaveTextContent(/srv-c[12]/);
       // More than one realm in the list: the realm is the group's heading, drawn once; its rows still say it to assistive tech.
       const acme = within(list).getByRole('group', { name: 'Acme client' });
@@ -196,6 +201,26 @@ describe('New Bot: starts on the computer the top bar shows', () => {
 });
 
 describe('New Bot: Public link', () => {
+  const said = () => screen.getByRole('switch', { name: strings['newBot.link'] });
+  const will = (address: string) => strings['newbot.linkWill'].replace('{{address}}', address);
+
+  it('off, it names the Bot domain of this platform, read from the offer, and no address yet', async () => {
+    await mount([comp('c1', 'Atlas')], 'c1', undefined, { door: 'ready', suggestedLabel: 'quiet-heron', zone: 'bot.example.test' });
+    expect(said()).toHaveAccessibleDescription(strings['newbot.linkOff'].replace('{{zone}}', '.bot.example.test'));
+    expect(screen.queryByText(/quiet-heron/)).toBeNull();
+  });
+
+  it('off, with the domain not known it promises none', async () => {
+    await mount([comp('c1', 'Atlas')], 'c1');
+    expect(said()).toHaveAccessibleDescription(strings['newbot.linkOffAny']);
+  });
+
+  it.each(['off', 'unsupported', 'unavailable'] as const)('off, where links cannot be made (%s) it says that instead of an address', async (door) => {
+    await mount([comp('c1', 'Atlas')], 'c1', undefined, { door, suggestedLabel: '', zone: door === 'off' ? '' : 'bot.example.test' });
+    expect(said()).toHaveAccessibleDescription(strings[`link.door.${door}`]);
+    expect(screen.queryByText(/bot\.example\.test/)).toBeNull();
+  });
+
   it('turning it on and off by keyboard keeps focus on the switch while the address line comes and goes', async () => {
     await mount([comp('c1', 'Atlas')], 'c1', undefined, { door: 'ready', suggestedLabel: 'quiet-heron', zone: 'bot.example.test' });
     const sw = () => screen.getByRole('switch', { name: strings['newBot.link'] });
@@ -203,11 +228,11 @@ describe('New Bot: Public link', () => {
     expect(sw()).toHaveFocus();
     await userEvent.keyboard(' ');
     expect(sw()).toBeChecked();
-    expect(await screen.findByText('https://quiet-heron.bot.example.test')).toBeInTheDocument();
+    expect(await screen.findByText(will('quiet-heron.bot.example.test'))).toBeInTheDocument();
     expect(sw()).toHaveFocus();
     await userEvent.keyboard(' ');
     expect(sw()).not.toBeChecked();
-    expect(screen.queryByText('https://quiet-heron.bot.example.test')).toBeNull();
+    expect(screen.queryByText(will('quiet-heron.bot.example.test'))).toBeNull();
     expect(sw()).toHaveFocus();
   });
 
@@ -217,9 +242,9 @@ describe('New Bot: Public link', () => {
     await userEvent.clear(nameField);
     await userEvent.type(nameField, 'Atlas Helper');
     await userEvent.click(screen.getByRole('switch', { name: strings['newBot.link'] }));
-    expect(await screen.findByText('https://quiet-heron.bot.example.test')).toBeInTheDocument();
+    expect(await screen.findByText(will('quiet-heron.bot.example.test'))).toBeInTheDocument();
     expect(screen.queryByText(/atlas-helper\.bot\.example\.test/)).toBeNull();
-    // The address does not replace who can use it: anyone with the key, whose secret appears once.
+    // The address does not replace who can use it: only with a key; Create makes the first, whose secret appears once.
     expect(screen.getByText(strings['newbot.shared'])).toBeInTheDocument();
     await createBot();
     expect(runs.map((v) => [v.withLink, v.label])).toEqual([[true, 'quiet-heron']]);
@@ -236,5 +261,15 @@ describe('Auto-approve Off text promises no asking it cannot keep', () => {
       expect(s).not.toMatch(PROMISE);
       expect(s).toMatch(/rules and hooks can let a step run without asking/);
     }
+  });
+  // Without "Allow everything" the agent asks for its file tools and a short list of dangerous commands; other commands just run.
+  it('the Off words of Settings and New Bot name what asks, that rules can allow it, and that other commands run without asking', () => {
+    for (const s of [strings['allow.settingOff'], strings['allow.newOff']]) {
+      expect(s).toMatch(/ask before their file tools change files and before some dangerous commands, unless your rules allow it/);
+      expect(s).toMatch(/Other commands run without asking/);
+    }
+  });
+  it('no short line promises to ask before every risky step', () => {
+    for (const s of [strings['bot.autoApproveOff'], strings['about.behaviour.ask']]) expect(s).not.toMatch(/risky|dangerous|every|any/i);
   });
 });
