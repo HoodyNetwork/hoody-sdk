@@ -633,7 +633,7 @@
     },
     "agent_beginMemoryWrite": {
       "op": "agent_beginMemoryWrite",
-      "command": "hoody agent memory writeintents create --op <op> --project <project> -c <computer>",
+      "command": "hoody agent memory writeintents create --op <op> -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -916,6 +916,25 @@
       },
       "kind": "item"
     },
+    "agent_copyRealmSecrets": {
+      "op": "agent_copyRealmSecrets",
+      "command": "hoody agent realms secrets copy --id <id> --from <from> --vars <vars> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/realms/{realm_id}/secrets/copy",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_createAgent": {
       "op": "agent_createAgent",
       "command": "hoody agent definitions create --name <name> -c <computer>",
@@ -1186,7 +1205,7 @@
     },
     "agent_createTodo": {
       "op": "agent_createTodo",
-      "command": "hoody agent todos create --title <title> -c <computer>",
+      "command": "hoody agent todos create -c <computer>",
       "args": [],
       "scope": "computer",
       "http": {
@@ -1465,6 +1484,25 @@
       "http": {
         "method": "DELETE",
         "path": "/api/v1/agent/memory/projects/{project}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_deleteMemoryStore": {
+      "op": "agent_deleteMemoryStore",
+      "command": "hoody agent memory store delete --nonce <nonce> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/agent/memory/store",
         "base": "kit"
       },
       "category": "destructive",
@@ -1994,6 +2032,25 @@
       },
       "kind": "item"
     },
+    "agent_getDefaultAgent": {
+      "op": "agent_getDefaultAgent",
+      "command": "hoody agent settings defaultagent get -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/settings/default-agent",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_getHoodyAuthStatus": {
       "op": "agent_getHoodyAuthStatus",
       "command": "hoody agent whoami -c <computer>",
@@ -2146,6 +2203,25 @@
       },
       "kind": "item"
     },
+    "agent_getMemorySettings": {
+      "op": "agent_getMemorySettings",
+      "command": "hoody agent settings memory get -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/settings/memory",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_getMemoryStatus": {
       "op": "agent_getMemoryStatus",
       "command": "hoody agent memory status -c <computer>",
@@ -2268,6 +2344,25 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/agent/sessions/{id}/approval",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_getSessionBashJobOutput": {
+      "op": "agent_getSessionBashJobOutput",
+      "command": "hoody agent sessions shells output get --id <id> --shell-id <shell-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/sessions/{id}/bash-jobs/{job_id}/output",
         "base": "kit"
       },
       "category": "read",
@@ -2545,6 +2640,25 @@
       },
       "kind": "item"
     },
+    "agent_getSpeechSettings": {
+      "op": "agent_getSpeechSettings",
+      "command": "hoody agent settings speech get -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/settings/speech",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_getSpendCaps": {
       "op": "agent_getSpendCaps",
       "command": "hoody agent settings spendcaps get -c <computer>",
@@ -2648,6 +2762,44 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/agent/tools/{name}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_getToolAliases": {
+      "op": "agent_getToolAliases",
+      "command": "hoody agent settings toolaliases get -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/settings/tool-aliases",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_getToolSettings": {
+      "op": "agent_getToolSettings",
+      "command": "hoody agent settings tools get -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/settings/tools",
         "base": "kit"
       },
       "category": "read",
@@ -3856,6 +4008,25 @@
       },
       "kind": "list"
     },
+    "agent_listRealmTokens": {
+      "op": "agent_listRealmTokens",
+      "command": "hoody agent realms tokens list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/hoody/realm-tokens",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
     "agent_listRealms": {
       "op": "agent_listRealms",
       "command": "hoody agent realms list -c <computer>",
@@ -4274,6 +4445,25 @@
       },
       "kind": "item"
     },
+    "agent_patchMemorySettings": {
+      "op": "agent_patchMemorySettings",
+      "command": "hoody agent settings memory update --expected-revision <expected-revision> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/agent/settings/memory",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_patchSettings": {
       "op": "agent_patchSettings",
       "command": "hoody agent settings update --patch <patch> -c <computer>",
@@ -4304,6 +4494,63 @@
         "base": "kit"
       },
       "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "agent_patchSpeechSettings": {
+      "op": "agent_patchSpeechSettings",
+      "command": "hoody agent settings speech update -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/agent/settings/speech",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_patchToolSettings": {
+      "op": "agent_patchToolSettings",
+      "command": "hoody agent settings tools update -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/agent/settings/tools",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_planRealmSecretsCopy": {
+      "op": "agent_planRealmSecretsCopy",
+      "command": "hoody agent realms secrets copyplan get --id <id> --from <from> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/agent/realms/{realm_id}/secrets/copy-plan",
+        "base": "kit"
+      },
+      "category": "read",
       "confirm": {
         "level": "none"
       },
@@ -4637,6 +4884,25 @@
       },
       "kind": "item"
     },
+    "agent_putDefaultAgent": {
+      "op": "agent_putDefaultAgent",
+      "command": "hoody agent settings defaultagent set --agent <agent> --expected-agent <expected-agent> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/agent/settings/default-agent",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_putSkillSource": {
       "op": "agent_putSkillSource",
       "command": "hoody agent skills source set --root-dir <root-dir> --rel-dir <rel-dir> --content <content> -c <computer>",
@@ -4664,6 +4930,25 @@
       "http": {
         "method": "PUT",
         "path": "/api/v1/agent/settings/spend-caps",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "agent_putToolAliases": {
+      "op": "agent_putToolAliases",
+      "command": "hoody agent settings toolaliases set --enabled -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/agent/settings/tool-aliases",
         "base": "kit"
       },
       "category": "write",
@@ -4998,6 +5283,25 @@
       },
       "kind": "item"
     },
+    "agent_restartAgent": {
+      "op": "agent_restartAgent",
+      "command": "hoody agent restart --start-id <start-id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/restart",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "async"
+      },
+      "kind": "receipt"
+    },
     "agent_resumeBots": {
       "op": "agent_resumeBots",
       "command": "hoody agent bots resume -c <computer>",
@@ -5092,6 +5396,25 @@
         "kind": "sync"
       },
       "kind": "item"
+    },
+    "agent_revokeRealmTokens": {
+      "op": "agent_revokeRealmTokens",
+      "command": "hoody agent realms tokens revoke --id <id> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/agent/hoody/realm-tokens/{realm_id}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
     },
     "agent_runLoopNow": {
       "op": "agent_runLoopNow",
@@ -5663,6 +5986,25 @@
       },
       "kind": "item"
     },
+    "agent_setProviderAccountOrder": {
+      "op": "agent_setProviderAccountOrder",
+      "command": "hoody agent providers accounts order set --id <id> --accounts <accounts> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/agent/providers/{id}/auth/accounts/order",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_setProviderDefault": {
       "op": "agent_setProviderDefault",
       "command": "hoody agent providers auth default set --id <id> --default <default> -c <computer>",
@@ -6198,6 +6540,25 @@
       },
       "kind": "item"
     },
+    "agent_suggestSchedule": {
+      "op": "agent_suggestSchedule",
+      "command": "hoody agent loops schedule suggest --model <model> --text <text> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/agent/schedules/suggest",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "agent_testHook": {
       "op": "agent_testHook",
       "command": "hoody agent hooks run --session-id <session-id> -c <computer>",
@@ -6425,6 +6786,25 @@
         "kind": "sync"
       },
       "kind": "item"
+    },
+    "agent_turnOffHooksAgentSelfTrust": {
+      "op": "agent_turnOffHooksAgentSelfTrust",
+      "command": "hoody agent settings hookselftrust disable -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/agent/settings/features/hooks_agent_self_trust",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
     },
     "agent_updateBot": {
       "op": "agent_updateBot",
@@ -7653,6 +8033,31 @@
       },
       "kind": "receipt"
     },
+    "cancelAddressMove": {
+      "op": "cancelAddressMove",
+      "command": "hoody addresses move cancel <address> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listAddresses.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/addresses/{id}/cancel-move",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "cancelDomainTransferCodeRequest": {
       "op": "cancelDomainTransferCodeRequest",
       "command": "hoody domains transfercode cancel <domain>",
@@ -7924,6 +8329,30 @@
         "kind": "sync"
       },
       "kind": "bytes"
+    },
+    "checkAddressAvailability": {
+      "op": "checkAddressAvailability",
+      "command": "hoody addresses check <label> --realm <realm>",
+      "args": [
+        {
+          "name": "label",
+          "from": "query.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/addresses/availability",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "checkAuth": {
       "op": "checkAuth",
@@ -9595,6 +10024,30 @@
       },
       "kind": "receipt"
     },
+    "createAddress": {
+      "op": "createAddress",
+      "command": "hoody addresses create [label] --computer-id <computer-id> --protocol <protocol> --realm <realm>",
+      "args": [
+        {
+          "name": "label",
+          "from": "body.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/addresses",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "createAuthToken": {
       "op": "createAuthToken",
       "command": "hoody auth tokens create --realm <realm>",
@@ -10246,6 +10699,31 @@
         "kind": "sync"
       },
       "kind": "item"
+    },
+    "deleteAddress": {
+      "op": "deleteAddress",
+      "command": "hoody addresses delete <address> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listAddresses.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/addresses/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
     },
     "deleteAuthToken": {
       "op": "deleteAuthToken",
@@ -12999,6 +13477,50 @@
       },
       "kind": "item"
     },
+    "getAddress": {
+      "op": "getAddress",
+      "command": "hoody addresses get <address> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listAddresses.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/addresses/{id}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getAddressLimits": {
+      "op": "getAddressLimits",
+      "command": "hoody addresses limits get --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/addresses/limits",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "getAllIncomingShares": {
       "op": "getAllIncomingShares",
       "command": "hoody storage incoming list --realm <realm>",
@@ -13252,6 +13774,25 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/computers/{id}",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "getComputerEffectiveProxyPermissions": {
+      "op": "getComputerEffectiveProxyPermissions",
+      "command": "hoody computers proxy permissions effective get --computer <computer> --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/computers/{id}/proxy/permissions/effective",
         "base": "api"
       },
       "category": "read",
@@ -16819,6 +17360,25 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/users/auth/activity",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "listAddresses": {
+      "op": "listAddresses",
+      "command": "hoody addresses list --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/addresses",
         "base": "api"
       },
       "category": "read",
@@ -22453,6 +23013,31 @@
       },
       "kind": "item"
     },
+    "restartProgram": {
+      "op": "restartProgram",
+      "command": "hoody daemon programs restart <program> -c <computer>",
+      "args": [
+        {
+          "name": "program",
+          "from": "path.id",
+          "names": "listPrograms.name"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/daemon/programs/{id}/restart",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
     "restartServer": {
       "op": "restartServer",
       "command": "hoody exec restart -c <computer>",
@@ -24985,6 +25570,25 @@
       },
       "kind": "stream"
     },
+    "suggestAddress": {
+      "op": "suggestAddress",
+      "command": "hoody addresses suggest --realm <realm>",
+      "args": [],
+      "scope": "realm",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/addresses/suggest",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "suggestBotUrlLabel": {
       "op": "suggestBotUrlLabel",
       "command": "hoody boturls label suggest",
@@ -25562,6 +26166,131 @@
       "category": "destructive",
       "confirm": {
         "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateAddress": {
+      "op": "updateAddress",
+      "command": "hoody addresses update <address> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listAddresses.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/addresses/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateAddress#attach": {
+      "op": "updateAddress#attach",
+      "command": "hoody addresses attach <address> --computer-id <computer-id> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listAddresses.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/addresses/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateAddress#detach": {
+      "op": "updateAddress#detach",
+      "command": "hoody addresses detach <address> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listAddresses.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/addresses/{id}",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateAddress#disable": {
+      "op": "updateAddress#disable",
+      "command": "hoody addresses disable <address> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listAddresses.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/addresses/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "updateAddress#enable": {
+      "op": "updateAddress#enable",
+      "command": "hoody addresses enable <address> --realm <realm>",
+      "args": [
+        {
+          "name": "address",
+          "from": "path.id",
+          "names": "listAddresses.label"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/addresses/{id}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
       },
       "outcome": {
         "kind": "sync"
