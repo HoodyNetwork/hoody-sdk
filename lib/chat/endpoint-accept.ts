@@ -3,8 +3,8 @@
  * docs-tool endpoints.
  *
  * Stores accepted origins at ~/.hoody/chats/chat-accept.json so the user only
- * confirms a non-allowlisted origin once. Atomic write via fs.open(path,
- * 'wx', 0o600) + rename; parent dir prepared by prepareChatsDir.
+ * confirms a non-allowlisted origin once. Atomic write via writeNewFileFor
+ * (0600) + rename; parent dir prepared by prepareChatsDir.
  *
  * Built-in allowlist (no prompt needed, always accepted):
  *   - the docs-chatbot service of the default platform, and of the platform the
@@ -16,11 +16,12 @@
  * offered. In non-TTY, the request is refused.
  */
 
-import { open, rename, readFile, readdir, stat, lstat, unlink } from 'node:fs/promises';
+import { rename, readFile, readdir, stat, lstat, unlink } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { hoodyHomeDir, platformEnvHint } from './home-dir.js';
 import { join } from 'node:path';
 import { platformUrl } from '../domain-utils.js';
+import { moveIntoPlace, writeNewFileFor } from '../keep-owner.js';
 import { prepareChatsDir } from './prepare-dir.js';
 
 // Loopback and RFC 1918 hosts: local and LAN endpoints, accepted without a prompt.
@@ -136,11 +137,10 @@ export async function readAcceptFile(): Promise<AcceptFile> {
 
 /**
  * Atomically write an accept file:
- *   1. fs.open(`${path}.tmp-${rand}`, 'wx', 0o600) → create-with-mode, fail-if-exists.
- *   2. Write JSON.
- *   3. rename to final path.
+ *   1. writeNewFileFor(`${path}.tmp-${rand}`) → created new with mode 0600 and its owner, fail-if-exists.
+ *   2. moveIntoPlace → rename to final path.
  * Parent dir is prepared by prepareChatsDir. No TOCTOU between open and chmod
- * (mode is set atomically by fs.open).
+ * (mode is set atomically by the open).
  */
 async function writeAcceptFile(file: AcceptFile): Promise<void> {
   const dir = await prepareChatsDir();
@@ -191,21 +191,15 @@ async function writeAcceptFile(file: AcceptFile): Promise<void> {
   // weak RNG on the filesystem.
   const suffix = randomBytes(8).toString('hex');
   const tmp = `${path}.tmp-${suffix}`;
-  const handle = await open(tmp, 'wx', 0o600);
-  let renamed = false;
+  const folderId = writeNewFileFor(tmp, path, JSON.stringify(file, null, 2) + '\n');
   try {
-    await handle.writeFile(JSON.stringify(file, null, 2) + '\n', 'utf-8');
-    await handle.close();
-    await rename(tmp, path);
-    renamed = true;
-  } finally {
-    if (!renamed) {
-      // Best-effort cleanup of the orphan temp file. Swallow cleanup errors —
-      // the caller's error is the real one, and leaving a stray .tmp- in
-      // ~/.hoody/chats/ is preferable to masking the primary failure.
-      try { await handle.close(); } catch { /* already closed */ }
-      try { await unlink(tmp); } catch { /* nothing we can do */ }
-    }
+    moveIntoPlace(tmp, path, folderId);
+  } catch (err) {
+    // Best-effort cleanup of the orphan temp file. Swallow cleanup errors —
+    // the caller's error is the real one, and leaving a stray .tmp- in
+    // ~/.hoody/chats/ is preferable to masking the primary failure.
+    try { await unlink(tmp); } catch { /* nothing we can do */ }
+    throw err;
   }
 }
 

@@ -25,6 +25,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { exec as execCb, execFile as execFileCb } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { makeRecordsFolder } from './keep-owner.js';
 
 const exec = promisify(execCb);
 const execFile = promisify(execFileCb);
@@ -119,7 +120,7 @@ export function cacheDirPath(id: string, kitUrl: string, home?: string): string 
 }
 
 async function ensureStateDir(home?: string): Promise<void> {
-  await fs.mkdir(getStateDir(home), { recursive: true, mode: 0o700 });
+  makeRecordsFolder(getStateDir(home));
 }
 
 // ─── Process identity ─────────────────────────────────────────────────────

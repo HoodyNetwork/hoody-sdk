@@ -17,6 +17,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { makeRecordsFolder } from './keep-owner.js';
 
 export type JournalStage =
   | 'starting'
@@ -100,7 +101,7 @@ export function journalPath(dir: string, id: string, runToken: string): string {
 
 /** Create `dir` (and missing ancestors) with mode 0700. An existing directory keeps the mode it has. */
 export async function ensureSharesDir(dir: string): Promise<void> {
-  await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+  makeRecordsFolder(dir);
 }
 
 /** Write `journal` atomically: a 0600 temp file, fsync, rename, then fsync the directory. */

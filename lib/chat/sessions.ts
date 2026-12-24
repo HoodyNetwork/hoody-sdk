@@ -12,8 +12,8 @@
  * mutable state → concurrent REPLs can't race (each process writes a
  * distinct file).
  *
- * All writes go through prepareChatsDir + fs.open(path, 'wx', 0o600)
- * atomic-create-with-mode. Body content and title-line are redacted
+ * All writes go through prepareChatsDir + writeNewFileFor (keep-owner.ts:
+ * created new, 0600, with its owner). Body content and title-line are redacted
  * (chat-redact.SECRET_PATTERNS) before hitting disk — in-memory API
  * history keeps raw text so the LLM still sees what the user typed.
  *
@@ -24,6 +24,7 @@
 import { open, rename, readFile, readdir, unlink, stat } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+import { moveIntoPlace, writeNewFileFor } from '../keep-owner.js';
 import { hoodyHomeDir } from './home-dir.js';
 import { prepareChatsDir } from './prepare-dir.js';
 import { redactForDisk } from './redact.js';
@@ -136,12 +137,7 @@ export async function createSession(opts: CreateSessionOptions): Promise<{
   // (virtually impossible given timestamp+random, but try twice to be safe).
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const fh = await open(filePath, 'wx', 0o600);
-      try {
-        await fh.writeFile(JSON.stringify(meta) + '\n', 'utf-8');
-      } finally {
-        await fh.close();
-      }
+      writeNewFileFor(filePath, filePath, JSON.stringify(meta) + '\n');
       await enforceRetention();
       return { meta, filePath };
     } catch (e: any) {
@@ -444,18 +440,12 @@ export async function truncateSessionTurns(
   // filename on disk depends on the weaker Math.random source.
   const suffix = randomBytes(8).toString('hex');
   const tmp = `${filePath}.tmp-${suffix}`;
-  const handle = await open(tmp, 'wx', 0o600);
-  let renamed = false;
+  const folderId = writeNewFileFor(tmp, filePath, payload);
   try {
-    await handle.writeFile(payload, 'utf-8');
-    await handle.close();
-    await rename(tmp, filePath);
-    renamed = true;
-  } finally {
-    if (!renamed) {
-      try { await handle.close(); } catch { /* ignore */ }
-      try { await unlink(tmp); } catch { /* ignore */ }
-    }
+    moveIntoPlace(tmp, filePath, folderId);
+  } catch (err) {
+    try { await unlink(tmp); } catch { /* ignore */ }
+    throw err;
   }
 }
 

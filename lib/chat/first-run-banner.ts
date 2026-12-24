@@ -11,10 +11,10 @@
  * — privacy is enforced by `--private` / `HOODY_CHAT_PRIVATE=1` / `/private`.
  */
 
-import { open } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import chalk from 'chalk';
+import { writeNewFileFor } from '../keep-owner.js';
 import { hoodyHomeDir, platformEnvHint } from './home-dir.js';
 import { prepareChatsDir } from './prepare-dir.js';
 
@@ -31,8 +31,7 @@ export function hasSeenBanner(): boolean {
 async function writeMarker(): Promise<void> {
   await prepareChatsDir();
   try {
-    const fh = await open(markerPath(), 'wx', 0o600);
-    await fh.close();
+    writeNewFileFor(markerPath(), markerPath(), '');
   } catch (e: any) {
     // EEXIST is fine (concurrent creation); anything else is best-effort.
     if (e?.code !== 'EEXIST') {

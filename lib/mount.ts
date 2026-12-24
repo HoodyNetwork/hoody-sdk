@@ -30,6 +30,7 @@ import { STATUS_CODES } from 'node:http';
 import { promisify } from 'node:util';
 import { execFile as execFileCb } from 'node:child_process';
 
+import { makeRecordsFolder } from './keep-owner.js';
 import { type ProxyAuth, credentialHeaderValue } from './proxy-auth.js';
 import {
   RCLONE_INSTALL_HINT,
@@ -407,10 +408,10 @@ export async function mount(opts: MountOptions): Promise<MountHandle> {
     supportsHeadersConfig,
   });
 
-  await fs.mkdir(getStateDir(opts.home), { recursive: true, mode: 0o700 });
+  makeRecordsFolder(getStateDir(opts.home));
   const confPath = configFilePath(id, opts.home);
   const defaultCacheDir = cacheDirPath(id, url, opts.home);
-  await fs.mkdir(defaultCacheDir, { recursive: true, mode: 0o700 });
+  makeRecordsFolder(defaultCacheDir);
   // Where rclone may queue uploads: unmount waits on what these directories hold.
   const cache = mountCache(defaultCacheDir, opts.extraRcloneArgs);
 

@@ -10,9 +10,10 @@
  */
 
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { makeFolderFor } from './keep-owner.js';
 import type { CallableScript, CallableScriptsCache } from './exec-dynamic-discovery.js';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -32,7 +33,7 @@ function getCacheDir(): string {
  */
 function ensureCacheDir(): string | undefined {
   const dir = getCacheDir();
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  makeFolderFor(dir);
   // lstat, not stat: a symlinked cache directory would send the chmod and the write somewhere else.
   const st = lstatSync(dir);
   if (!st.isDirectory()) return undefined;

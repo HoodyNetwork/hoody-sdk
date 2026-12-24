@@ -1,15 +1,16 @@
 /**
  * prepareChatsDir — idempotent bootstrap for ~/.hoody/chats/.
  *
- * Must be called before any atomic fs.open(path, 'wx', 0o600) write under
+ * Must be called before any writeNewFileFor (keep-owner.ts) write under
  * ~/.hoody/chats/. Creates the directory with 0o700 perms if missing.
  * No-op if the directory already exists.
  *
  * Called from run.ts before any session/banner/acceptance file is touched.
  */
 
-import { mkdir, chmod } from 'node:fs/promises';
+import { chmod } from 'node:fs/promises';
 import { join } from 'node:path';
+import { makeFolderFor } from '../keep-owner.js';
 import { hoodyHomeDir } from './home-dir.js';
 
 let cached: string | undefined;
@@ -22,7 +23,7 @@ let cached: string | undefined;
 export async function prepareChatsDir(): Promise<string> {
   if (cached) return cached;
   const dir = join(hoodyHomeDir(), '.hoody', 'chats');
-  await mkdir(dir, { recursive: true, mode: 0o700 });
+  makeFolderFor(dir);
   // chmod is a no-op if perms already match; wraps Windows/ENOSYS silently.
   try {
     await chmod(dir, 0o700);

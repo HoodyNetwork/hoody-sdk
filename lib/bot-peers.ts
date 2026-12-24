@@ -148,8 +148,10 @@ export interface BotPeerClock {
 /**
  * How long after hoody-api reports the peer key `applied` a run waits before it turns on the Bots' contacts (pairing,
  * Finish and Resume). Each server keeps a Bot URL's link record for up to 10 s, so a question asked in that time can
- * still meet the old record and be refused as a wrong or switched-off key, and the asking Bot then marks the contact
- * unusable. 11 s outlasts it.
+ * still meet the old record and be refused as a wrong or switched-off key. 11 s outlasts that, not the server's file
+ * cache (up to about a minute more by its defaults): in the first two minutes after the activation such a refusal
+ * therefore leaves the question pending, for the Bot to ask again later. Only an agent without that rule marks the
+ * contact unusable at once.
  */
 export const BOT_PEER_KEY_SETTLE_MS = 11_000;
 
@@ -1917,8 +1919,8 @@ async function waitHosts(r: Run): Promise<void> {
 }
 
 /**
- * Between steps 7 and 8: wait until BOT_PEER_KEY_SETTLE_MS have passed since the key was `applied`, so that no question
- * meets a server's old link record. Only an abort ends it early (the run then throws the abort error).
+ * Between steps 7 and 8: wait until BOT_PEER_KEY_SETTLE_MS have passed since the key was `applied`, so that the
+ * server's own 10 s record cache has passed (BOT_PEER_KEY_SETTLE_MS says what it does not cover). Only an abort ends it early (the run then throws the abort error).
  */
 async function waitKey(r: Run): Promise<void> {
   const clock = r.c.clock;

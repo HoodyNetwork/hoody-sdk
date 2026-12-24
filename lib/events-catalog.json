@@ -13993,7 +13993,8 @@
         ]
       },
       "schema_version": 1,
-      "since": "2026-09-27"
+      "since": "2026-09-27",
+      "description": "Server fields changed. For display_name, refresh the current server to read its label and revision."
     },
     {
       "type": "storage.share.created",

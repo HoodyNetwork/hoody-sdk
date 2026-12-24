@@ -451,10 +451,12 @@ async function execImpl(
 
       let pollResponse: any;
       try {
-        pollResponse = await terminalApi.commands.get(
+        // Typed on purpose: `get` gained a query option, which moved `templateVars` one argument right.
+        const typedTerminal: HoodyClient['terminal'] = terminalApi;
+        pollResponse = await typedTerminal.commands.get(
           commandId,
+          signal ? { signal } : {},
           templateVars,
-          { signal },
         );
       } catch (err: any) {
         // Status code checks only: a message substring could match by

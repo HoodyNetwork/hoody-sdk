@@ -27,6 +27,7 @@ import { createConnection, createServer, type Server, type Socket } from 'node:n
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { makeRecordsFolder } from './keep-owner.js';
 
 const execFile = promisify(execFileCb);
 
@@ -364,7 +365,7 @@ export function canConnect(address: string, timeoutMs = 2000): Promise<boolean> 
  * token is written to `<id>.owner` (0600).
  */
 export async function acquireOwnerLock(opts: AcquireOptions): Promise<AcquireResult> {
-  await fs.mkdir(opts.dir, { recursive: true, mode: 0o700 });
+  makeRecordsFolder(opts.dir);
   const address = await channelAddress(opts);
   let handler: ChannelHandler | null = null;
   const sockets = new Set<Socket>();

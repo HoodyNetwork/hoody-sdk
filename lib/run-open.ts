@@ -236,7 +236,7 @@ function machineFor(run: RunService): Machine {
     display: kitService(client.display, 'display'),
   };
   const vars = services.run.defaultUrlTemplateVariables ?? {};
-  if (vars.projectId === undefined || vars.computerId === undefined) {
+  if (!vars.projectId || !vars.computerId) {
     throw new Error('run.open needs a computer-scoped client (client.withComputer(...))');
   }
   const send = async (target: Target, method: string, path: string, query: Record<string, string> | undefined, body: unknown) => {

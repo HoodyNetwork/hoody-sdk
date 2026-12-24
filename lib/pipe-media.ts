@@ -633,7 +633,7 @@ export class PipeMedia {
    * The name is encoded per segment (`/` stays a separator, leading `/`s are
    * dropped). The noscript page puts its `path` into the form's URL as it is, so
    * it gets the encoded name, and the form posts to the pipe the SDK uses;
-   * its single path field takes no `/`. `n` is written only above 1,
+   * a name with `/` is refused for it. `n` is written only above 1,
    * `autostart`, `sha256` and `live` only when true. A reserved name, a
    * `.`/`..` segment, a control character or backslash, an option the page
    * does not take, or an out-of-range value throws instead of building a link
@@ -1916,8 +1916,8 @@ const MAX_PIPE_NAME_LENGTH = 1024;
 const MAX_PAGE_TEXT = 100_000;
 const MAX_PAGE_FILENAME = 255;
 /**
- * What the no-JavaScript page keeps of its `path` field; it drops anything else.
- * An encoded name always fits, unless it has more than one segment (`/`).
+ * What the no-JavaScript page takes in its `path` field, without the `/` it also takes:
+ * an encoded name always fits, unless it has more than one segment (refused here).
  */
 const NOSCRIPT_PATH = /^[a-zA-Z0-9._~:@!$&'()*+,;=%-]+$/;
 

@@ -113,7 +113,7 @@ export interface PipeReceiveOptions {
 export interface PipeReceiveResult {
   /** The sender's bytes, streamed. */
   body: ReadableStream<Uint8Array>;
-  /** Forwarded headers (Content-Type, Content-Length, Content-Disposition, X-Piping, X-Hoody-Pipe). */
+  /** Forwarded headers (Content-Type, Content-Disposition, X-Piping, X-Hoody-Pipe). Normally no Content-Length: getStatus() has the size as `totalBytes`. */
   headers: Headers;
   status: number;
 }
