@@ -650,7 +650,7 @@ export abstract class NetworkServiceBase {
   /**
    * Stop computer network proxy/blocking
    *
-   * Stop the network proxy or blocking service for a computer. The configuration is kept, and starting the network again reuses it. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
+   * Stop the network proxy or blocking service for a computer. The configuration is kept, and starting the network again reuses it. While it is stopped, the computer connects directly to the internet with the server's address, not through the proxy, and a stopped block lets traffic out again. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async stop(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiNetworkStopResponse> {

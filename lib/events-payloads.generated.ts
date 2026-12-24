@@ -2928,7 +2928,11 @@ export type ServerReservationRefundedPayload = {
     };
 };
 
-/** Payload of `server.updated` (schema_version 1). */
+/**
+ * Payload of `server.updated` (schema_version 1).
+ *
+ * Server fields changed. For display_name, refresh the current server to read its label and revision.
+ */
 export type ServerUpdatedPayload = ({
     server: {
         id: string;

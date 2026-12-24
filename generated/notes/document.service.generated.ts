@@ -594,7 +594,7 @@ export abstract class DocumentServiceBase {
   /**
    * Merge document content
    *
-   * Merges content into an existing document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
+   * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
    */
   async update(notebookId: string, nodeId: string, data: NotesDocumentUpdateRequest, options?: { ifMatch?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesDocumentUpdateResponse> {
    const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1047,7 +1047,7 @@ export abstract class DocumentServiceBase {
   /**
    * Get document content
    *
-   * Retrieves document content for a node. Supports block filtering via blockIds and line range queries.
+   * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
    */
   protected async __getDocument200Text(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<ApiResponse<string>> {
    const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1215,7 +1215,7 @@ export abstract class DocumentServiceBase {
   /**
    * Get document content
    *
-   * Retrieves document content for a node. Supports block filtering via blockIds and line range queries.
+   * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
    */
   protected async __getDocument200Json(notebookId: string, nodeId: string, options?: { blockIds?: string; lines?: string; output?: "json" | "md" | "html"; includeComments?: "none" | "appendix"; ticket?: string; ifNoneMatch?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<NotesGetDocumentResponse> {
    const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

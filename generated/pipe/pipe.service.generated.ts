@@ -588,7 +588,7 @@ Also accessible without prefix (e.g. `POST /myfile`).
 
 **Headers forwarded from sender:**
 - `Content-Type`: sender's content type (dangerous types rewritten to text/plain; foreign params dropped except a safe charset)
-- `Content-Length`: only when the sender provided a valid `^\d{1,19}$` value AND the body is non-multipart (multipart parts use chunked encoding)
+- `Content-Length` is normally not sent: the response uses chunked encoding, so a download shows no total size (only a body of a few hundred bytes at most may carry the header). When the sender of an ordinary transfer (not `live`) declared a valid length and the body is not multipart, `GET /{path}?status` has it as `totalBytes` once the transfer streams
 - `Content-Disposition`: if provided (e.g. `attachment; filename="report.pdf"`); a sender-supplied `inline` is upgraded to `attachment` unless the effective Content-Type is on the inline-safe allowlist (image/audio/video/text/plain/application/pdf, excluding image/svg+xml)
 - `X-Piping`: custom metadata from sender
 - `X-Hoody-Pipe`: custom metadata from sender
@@ -1072,7 +1072,7 @@ Also accessible without prefix (e.g. `GET /myfile`).
 
 **Headers forwarded from sender:**
 - `Content-Type`: sender's content type (dangerous types rewritten to text/plain; foreign params dropped except a safe charset)
-- `Content-Length`: only when the sender provided a valid `^\d{1,19}$` value AND the body is non-multipart (multipart parts use chunked encoding)
+- `Content-Length` is normally not sent: the response uses chunked encoding, so a download shows no total size (only a body of a few hundred bytes at most may carry the header). When the sender of an ordinary transfer (not `live`) declared a valid length and the body is not multipart, `GET /{path}?status` has it as `totalBytes` once the transfer streams
 - `Content-Disposition`: if provided (e.g. `attachment; filename="report.pdf"`); a sender-supplied `inline` is upgraded to `attachment` unless the effective Content-Type is on the inline-safe allowlist (image/audio/video/text/plain/application/pdf, excluding image/svg+xml)
 - `X-Piping`: custom metadata from sender
 - `X-Hoody-Pipe`: custom metadata from sender

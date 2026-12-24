@@ -13,6 +13,8 @@ import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service
 import type {
   ApiResponse,
   AgentLoopsListResponse,
+  AgentLoopsSuggestScheduleRequest,
+  AgentLoopsSuggestScheduleResponse,
   AgentLoopsCreateRequest,
   AgentLoopsCreateResponse,
   AgentLoopsUpdateRequest,
@@ -706,6 +708,78 @@ export abstract class LoopsServiceBase {
     }
     return items;
   }
+
+  /**
+   * Suggest a schedule from words.
+   *
+   * Turns a description such as "weekdays at 9" into one cron schedule with one tool-free call to model. It creates and changes no schedule. The description is SENT TO THE MODEL'S PROVIDER and the call is billed: every reply, a failed one included (details.cost_usd), carries what it cost. The spend caps bound a chat and a turn and this call belongs to neither, so its cost counts toward no cap; when the spend settings are not valid the call is refused (409 spend_cap) as a turn would be. model must be a concrete model (provider/model); a fusion/ composite is refused. text over 400 bytes is refused, never cut. Process-wide: every scope header is 400 realm_scope_unsupported.
+   */
+  async suggestSchedule(data: AgentLoopsSuggestScheduleRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<AgentLoopsSuggestScheduleResponse> {
+   this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'agent.loops.suggestSchedule');
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/schedules/suggest`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, requestOptions?.headers);
+    if (requestOptions?.signal) {
+      requestData.signal = requestOptions.signal;
+    }
+    if (requestOptions?.timeoutMs !== undefined) {
+      requestData.timeoutMs = requestOptions.timeoutMs;
+    }
+    if (requestOptions?.retries !== undefined) {
+      requestData.retries = requestOptions.retries;
+    }
+    if (requestOptions?.retryDelayMs !== undefined) {
+      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    }
+    if (requestOptions?.retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    }
+    if (requestOptions?.middlewareContext !== undefined) {
+      requestData.middlewareContext = requestOptions.middlewareContext;
+    }
+    if (requestOptions?.authRetry !== undefined) {
+      requestData.authRetry = requestOptions.authRetry;
+    }
+    if (requestOptions?.cache !== undefined) {
+      requestData.cache = requestOptions.cache;
+    }
+    if (requestOptions?.rawResponse !== undefined) {
+      requestData.rawResponse = requestOptions.rawResponse;
+    }
+    if (requestOptions?.responseType !== undefined) {
+      requestData.responseType = requestOptions.responseType;
+    }
+    if (requestOptions?.responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (requestOptions?.keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    }
+    if (requestOptions?.redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    }
+    if (requestOptions?.maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<AgentLoopsSuggestScheduleResponse>(requestUrl, requestData);
+    
+  }
+
 
   /**
    * Create a loop.

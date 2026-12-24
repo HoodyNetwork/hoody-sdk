@@ -10,7 +10,7 @@
 import { HttpClient } from '../http-client.js';
 import { ValidationError, refuseRetiredOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
-import type { ApiResponse, AgentMemoryConsolidateRequest, AgentMemoryConsolidateResponse, AgentMemoryGetDataHostResponse, AgentMemoryClaimDataHostRequest, AgentMemoryClaimDataHostResponse, AgentMemoryFlushRequest, AgentMemoryFlushResponse, AgentMemoryGetGraphResponse, AgentMemoryListProjectsResponse, AgentMemoryDeleteProjectRequest, AgentMemoryDeleteProjectResponse, AgentMemorySearchRequest, AgentMemorySearchResponse, AgentMemoryGetStatusResponse, AgentMemoryCreateWriteIntentRequest, AgentMemoryCreateWriteIntentResponse } from '../types.js';
+import type { ApiResponse, AgentMemoryConsolidateRequest, AgentMemoryConsolidateResponse, AgentMemoryGetDataHostResponse, AgentMemoryClaimDataHostRequest, AgentMemoryClaimDataHostResponse, AgentMemoryFlushRequest, AgentMemoryFlushResponse, AgentMemoryGetGraphResponse, AgentMemoryListProjectsResponse, AgentMemoryDeleteProjectRequest, AgentMemoryDeleteProjectResponse, AgentMemorySearchRequest, AgentMemorySearchResponse, AgentMemoryGetStatusResponse, AgentMemoryDeleteStoreRequest, AgentMemoryDeleteStoreResponse, AgentMemoryCreateWriteIntentRequest, AgentMemoryCreateWriteIntentResponse } from '../types.js';
 import type { AgentSetMemoryEnabledRequest, AgentSetMemoryEnabledResponse } from '../types.internal.js';
 import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
 import { facadeRefuse, facadeOptions } from '../facade-types.js';
@@ -339,7 +339,7 @@ export abstract class MemoryServiceBase {
   /**
    * Trigger a memory consolidation pass.
    *
-   * Enqueues a consolidation pass for a project. Consolidation spends multi-LLM passes and evolves memory state irreversibly, so it is a guarded write: it requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "consolidate", same project) in the body as `nonce`. The intent binds the store, the realm it was minted in, the op and the project, so a wipe_project intent, an intent for another project, or one minted before a realm switch is refused. A missing, expired, spent or mismatched intent is refused 409 write_intent_invalid and nothing is enqueued. Every request that passes the request checks spends the intent, whether the pass is then enqueued or refused (a realm that no longer matches, a missing project, an unavailable store, a full queue), so a retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. The pass runs in the background: a 200 means it was enqueued, not finished. 503 consolidate_unavailable when the maintenance queue is full or memory is disabled; retry shortly with a fresh intent. The agent's own memory_consolidate tool is unaffected: it still needs an interactive human. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   * Enqueues a consolidation pass for a project. Consolidation spends multi-LLM passes and evolves memory state irreversibly, so it is a guarded write: it requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "consolidate", same project) in the body as `nonce`. The intent binds the store, the realm it was minted in, the op and the project, so a wipe_project intent, an intent for another project, or one minted before a realm switch is refused. A missing, expired, spent or mismatched intent is refused 409 write_intent_invalid and nothing is enqueued. Every request that passes the request checks spends the intent, whether the pass is then enqueued or refused (a realm that no longer matches, a missing project, an unavailable store, a full queue), so a retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. The pass runs in the background: a 200 means it was enqueued, not finished. 503 consolidate_unavailable when the maintenance queue is full or memory is disabled; retry shortly with a fresh intent. The agent's own memory_consolidate tool is unaffected: it asks with an ordinary approval card. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
    */
   async consolidate(data: AgentMemoryConsolidateRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMemoryConsolidateResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1538,9 +1538,106 @@ export abstract class MemoryServiceBase {
 
 
   /**
+   * Erase the whole local memory store.
+   *
+   * Deletes a realm's local memory store, every project in it, and lets the agent start an empty one. IRREVERSIBLE. It is also the repair of a store that is damaged and no longer opens (GET /api/v1/agent/memory/status: `recoverable` true), so it does not need a readable store. Requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "wipe_store") in the body as `nonce`; every request that passes the request checks spends the intent, whether the erasure then succeeds or is refused, so a retry needs a fresh one. An intent for a project never erases the store, nor the reverse. Running sessions continue with an empty store, and none re-injects erased content; what they capture from then on is kept, unless memory is off. While another agent process has the store open, nothing is deleted: 409 memory_store_in_use. A failure is 500 memory_wipe_failed, and details.partly_deleted says whether some of the store is gone. `wiped` true is answered only when all of it is. Only a local store can be erased. Memory kept on a realm's data host is refused, 409 memory_wipe_unsupported: erase it per project with DELETE /api/v1/agent/memory/projects/{project}. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   */
+  async deleteStore(data: AgentMemoryDeleteStoreRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMemoryDeleteStoreResponse> {
+   const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'agent.memory.deleteStore', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
+   this._refuseTemplateVarsIn(options, 'options', 'agent.memory.deleteStore');
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+   // Runtime constraint validation for cwd
+   if (cwd !== undefined && cwd !== null) {
+   }
+   // Runtime constraint validation for configDir
+   if (configDir !== undefined && configDir !== null) {
+   }
+   // Runtime constraint validation for agentRealm
+   if (agentRealm !== undefined && agentRealm !== null) {
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/memory/store`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (cwd !== undefined) {
+      requestData.headers['X-Hoody-Cwd'] = String(cwd);
+    }
+    if (configDir !== undefined) {
+      requestData.headers['X-Hoody-Config-Dir'] = String(configDir);
+    }
+    if (agentRealm !== undefined) {
+      requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+    }
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.delete<AgentMemoryDeleteStoreResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
    * Begin a guarded memory write (intent).
    *
-   * Mints the single-use intent a guarded memory write requires. The intent binds {store, op, project} and is rejected for any other operation or project. Every guarded write that passes the request checks spends it, whether the write then succeeds or is refused (a realm that no longer matches, a missing project), so every retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. `op` is "wipe_project" (the intent for DELETE /api/v1/agent/memory/projects/{project}) or "consolidate" (the intent for POST /api/v1/agent/memory/consolidate); an intent minted for one never authorizes the other. It also binds the realm it was minted in (the named realm, else the active one), so a realm switch between the mint and the write invalidates it rather than acting on another realm's project. It binds the account the agent's login belongs to as well, so an intent minted under one account never authorizes a write under another; while the login is changing accounts no intent is minted and a presented one is refused (409 write_intent_invalid, details.retryable true), and while the agent's stored sign-in cannot be read the same refusal has details.retryable false: only signing the agent in again clears it. It expires, so mint it when you submit rather than when a form opens. When the agent already holds the most unexpired intents it keeps, the answer is 429 memory_write_intents_full with a Retry-After header; that is not the request rate limit (rate_limited). Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   * Mints the single-use intent a guarded memory write requires. The intent binds {store, op, project} and is rejected for any other operation or project. Every guarded write that passes the request checks spends it, whether the write then succeeds or is refused (a realm that no longer matches, a missing project), so every retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. `op` is "wipe_project" (the intent for DELETE /api/v1/agent/memory/projects/{project}), "consolidate" (the intent for POST /api/v1/agent/memory/consolidate) or "wipe_store" (the intent for DELETE /api/v1/agent/memory/store); an intent minted for one never authorizes another. "wipe_store" takes no `project`, binds the one store it was minted for, and is minted for a damaged store too: `scope` in the reply says what the erasure would delete, or that the store cannot be read. Show it to the person who decides. Where the realm's memory is not a local store it is refused, 409 memory_wipe_unsupported. It also binds the realm it was minted in (the named realm, else the active one), so a realm switch between the mint and the write invalidates it rather than acting on another realm's project. It binds the account the agent's login belongs to as well, so an intent minted under one account never authorizes a write under another; while the login is changing accounts no intent is minted and a presented one is refused (409 write_intent_invalid, details.retryable true), and while the agent's stored sign-in cannot be read the same refusal has details.retryable false: only signing the agent in again clears it. It expires, so mint it when you submit rather than when a form opens. When the agent already holds the most unexpired intents it keeps, the answer is 429 memory_write_intents_full with a Retry-After header; that is not the request rate limit (rate_limited). Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
    */
   async createWriteIntent(data: AgentMemoryCreateWriteIntentRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentMemoryCreateWriteIntentResponse> {
    const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

@@ -1709,7 +1709,7 @@ export abstract class MailMessagesServiceBase {
   /**
    * Reply to a message
    *
-   * Reply to a message
+   * The whole request (the JSON body with every field, counted in bytes as sent) may be up to 1 MiB (1048576 bytes); a larger one is refused with 413 PAYLOAD_TOO_LARGE and nothing is sent. A long text in a non-Latin script or with many escaped characters reaches that before 1,000,000 characters. A longer text can go as an attachment.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async reply(id: string, mid: string, data: ApiMailMessagesReplyRequest, options?: { idempotencyKey?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiMailMessagesReplyResponse> {
@@ -1860,7 +1860,7 @@ export abstract class MailMessagesServiceBase {
   /**
    * Forward a message once (original attached)
    *
-   * Forward a message once (original attached)
+   * The whole request (the JSON body with every field, counted in bytes as sent) may be up to 1 MiB (1048576 bytes); a larger one is refused with 413 PAYLOAD_TOO_LARGE and nothing is sent. A long text in a non-Latin script or with many escaped characters reaches that before 1,000,000 characters. The forwarded original does not count.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async forward(id: string, mid: string, data: ApiMailMessagesForwardRequest, options?: { idempotencyKey?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiMailMessagesForwardResponse> {

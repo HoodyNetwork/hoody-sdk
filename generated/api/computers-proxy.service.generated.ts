@@ -9,7 +9,7 @@
 
 import { HttpClient } from '../http-client.js';
 import { ValidationError } from '../errors.js';
-import type { ApiResponse, ApiComputersProxyGetUsageResponse, ApiValidationError, ApiComputersProxyGetPermissionsResponse, ApiComputersProxySetPermissionsRequest, ApiComputersProxySetPermissionsResponse, ApiComputersProxyDeletePermissionsResponse, ApiComputersProxySetDefaultRequest, ApiComputersProxySetDefaultResponse, ApiComputersProxyDeleteGroupResponse, ApiComputersProxySetJwtGroupRequest, ApiComputersProxySetJwtGroupResponse, ApiComputersProxySetPasswordGroupRequest, ApiComputersProxySetPasswordGroupResponse, ApiComputersProxySetIpGroupRequest, ApiComputersProxySetIpGroupResponse, ApiComputersProxySetTokenGroupRequest, ApiComputersProxySetTokenGroupResponse, ApiComputersProxySetGroupPermissionRequest, ApiComputersProxySetGroupPermissionResponse, ApiComputersProxyClearGroupPermissionsResponse, ApiComputersProxyDeleteGroupPermissionResponse, ApiComputersProxyListHooksResponse, ApiComputersProxyListHooksByServiceResponse, ApiComputersProxyCreateHookRequest, ApiComputersProxyCreateHookResponse, ApiComputersProxyClearHooksResponse, ApiComputersProxyGetHookResponse, ApiComputersProxySetHookRequest, ApiComputersProxySetHookResponse, ApiComputersProxyDeleteHookResponse, ApiComputersProxyMoveHookRequest, ApiComputersProxyMoveHookResponse, ApiComputersProxyGetSettingsResponse, ApiComputersProxyUpdateSettingsRequest, ApiComputersProxyUpdateSettingsResponse, ApiComputersProxyListGroupsResponse, ApiComputersProxyListServicesResponse, ApiComputersProxyGetServiceResponse } from '../types.js';
+import type { ApiResponse, ApiComputersProxyGetUsageResponse, ApiValidationError, ApiComputersProxyGetPermissionsResponse, ApiComputersProxySetPermissionsRequest, ApiComputersProxySetPermissionsResponse, ApiComputersProxyDeletePermissionsResponse, ApiComputersProxyGetEffectivePermissionsResponse, ApiComputersProxySetDefaultRequest, ApiComputersProxySetDefaultResponse, ApiComputersProxyDeleteGroupResponse, ApiComputersProxySetJwtGroupRequest, ApiComputersProxySetJwtGroupResponse, ApiComputersProxySetPasswordGroupRequest, ApiComputersProxySetPasswordGroupResponse, ApiComputersProxySetIpGroupRequest, ApiComputersProxySetIpGroupResponse, ApiComputersProxySetTokenGroupRequest, ApiComputersProxySetTokenGroupResponse, ApiComputersProxySetGroupPermissionRequest, ApiComputersProxySetGroupPermissionResponse, ApiComputersProxyClearGroupPermissionsResponse, ApiComputersProxyDeleteGroupPermissionResponse, ApiComputersProxyListHooksResponse, ApiComputersProxyListHooksByServiceResponse, ApiComputersProxyCreateHookRequest, ApiComputersProxyCreateHookResponse, ApiComputersProxyClearHooksResponse, ApiComputersProxyGetHookResponse, ApiComputersProxySetHookRequest, ApiComputersProxySetHookResponse, ApiComputersProxyDeleteHookResponse, ApiComputersProxyMoveHookRequest, ApiComputersProxyMoveHookResponse, ApiComputersProxyGetSettingsResponse, ApiComputersProxyUpdateSettingsRequest, ApiComputersProxyUpdateSettingsResponse, ApiComputersProxyListGroupsResponse, ApiComputersProxyListServicesResponse, ApiComputersProxyGetServiceResponse } from '../types.js';
 import type { UpdateComputerProxyStateRequest, UpdateComputerProxyStateResponse } from '../types.internal.js';
 import type { FacadeWithout } from '../facade-types.js';
 import { facadeRefuse, facadeOptions } from '../facade-types.js';
@@ -609,7 +609,7 @@ export abstract class ComputersProxyServiceBase {
   /**
    * Delete computer proxy permissions
    *
-   * Remove all proxy access control configuration from a computer. Afterwards the project policy applies to the computer if the project has one; otherwise access is open after propagation. A successful call saves the change. Publication can remain pending or fail. propagation.state "applied" means publication completed; it does not confirm proxy enforcement. Changes may take several seconds or longer to affect requests, with no guaranteed maximum delay.
+   * Remove all proxy access control configuration from a computer. Afterwards the project policy applies to the computer if the project has one; otherwise access is open after propagation. If the project has a policy that restricts access but is not in force on the computer's server (also for a moment after a change of it), the computer's links are switched off instead of opening to everyone: `data` then has `default: deny` and `enable_proxy: false`, and `message` says so and whether repeating the call helps: after a recent change of the project policy it goes through once that policy has reached the server, usually within seconds; stop repeating after a minute. A successful call saves the change. Publication can remain pending or fail. propagation.state "applied" means publication completed; it does not confirm proxy enforcement. Changes may take several seconds or longer to affect requests, with no guaranteed maximum delay.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async deletePermissions(id: string, options: { ifMatch: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiComputersProxyDeletePermissionsResponse> {
@@ -710,6 +710,102 @@ export abstract class ComputersProxyServiceBase {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     return this.http.delete<ApiComputersProxyDeletePermissionsResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Get the proxy permissions that apply to a computer
+   *
+   * The access rules that apply to this computer: its own document and its project's, put together as the proxy does. For reading only, and without anything secret: no login, key, token or hook. Of the project's groups the address ranges are not told (range_hidden is true), nor the names (name is null) unless the computer's own document uses the same name or it is one of site-<port>-login and site-open-<number>, because its rules also cover other computers. A sign-in limited to a realm can read it, although it cannot read the project's own document. A computer without any rules answers default allow and no groups. To change the rules, use the computer's own document (GET and PUT /computers/{id}/proxy/permissions) with etag as If-Match.
+   * @param options._realm - Realm host-scope override (subdomain routing only)
+   */
+  async getEffectivePermissions(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiComputersProxyGetEffectivePermissionsResponse> {
+   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Validate required parameter: id
+   if (id === undefined || id === null) {
+     throw new ValidationError('id is required', 'id');
+   }
+   // Path parameter id reaches the URL through String(): refuse any other type than its own.
+   if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+     throw new ValidationError('api.computers.proxy.getEffectivePermissions(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+   }
+   // Runtime constraint validation for id
+   if (id !== undefined && id !== null) {
+     if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
+       throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+     }
+   }
+
+    // Build URL with realm support (host scope + optional operation override)
+    let requestUrl = this.buildRealmUrl(`/api/v1/computers/{id}/proxy/permissions/effective`, _realm, {
+      optional: true,
+      baseDomain: 'api.hoody.com',
+      subdomainPattern: '{realm}.api.hoody.com',
+      parameterName: 'realm_id',
+    });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+      const v = String(id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('id must not be empty', 'id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+      }
+      return encodeURIComponent(v);
+    });
+    const requestData: any = {};
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    return this.http.get<ApiComputersProxyGetEffectivePermissionsResponse>(requestUrl, requestData);
     
   }
 

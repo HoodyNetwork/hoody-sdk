@@ -13,6 +13,10 @@ import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service
 import type {
   ApiResponse,
   AgentFusionsListResponse,
+  AgentFusionsDeleteInvalidRequest,
+  AgentFusionsDeleteInvalidResponse,
+  AgentFusionsRepairInvalidRequest,
+  AgentFusionsRepairInvalidResponse,
   AgentFusionsSetRequest,
   AgentFusionsSetResponse,
   AgentFusionsDeleteResponse,
@@ -321,7 +325,7 @@ export abstract class FusionsServiceBase {
   /**
    * List fusion composites.
    *
-   * Lists the persisted model-fusion composites. Pass ?include_invalid=true to also receive the entries that failed validation as a TOP-LEVEL `invalid` array beside `items` (each with the failure reason and its stable raw-file index; never mixed into or paginated with the selectable items) so a broken composite is DIAGNOSABLE. The fusion operations address a composite by SLUG, so they cannot delete or repair an invalid entry with no usable slug, or one of two entries sharing a slug. Fix or remove those entries by editing the fusion.json configuration file inside the computer. global/no-realm: composites are process-wide config with no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file.
+   * Lists the persisted model-fusion composites. Pass ?include_invalid=true to also receive the entries that failed validation as a TOP-LEVEL `invalid` array beside `items` (each with the failure reason and its stable raw-file index; never mixed into or paginated with the selectable items) so a broken composite is DIAGNOSABLE. An invalid entry is addressed by its index and content, not by a slug (it may have no usable one, or share one): POST /api/v1/agent/settings/fusion/invalid/{index}/repair replaces it and POST /api/v1/agent/settings/fusion/invalid/{index}/delete removes it. global/no-realm: composites are process-wide config with no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file.
    */
   async list(options?: { include_invalid?: boolean; page?: number; limit?: number; cwd?: string; configDir?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentFusionsListResponse> {
    const { include_invalid, page, limit, cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -695,6 +699,238 @@ export abstract class FusionsServiceBase {
     }
     return items;
   }
+
+  /**
+   * Remove a broken fusion entry.
+   *
+   * Removes one stored fusion entry that failed validation, and no other: an entry that shares its slug stays. The entry is one GET /api/v1/agent/settings/fusion?include_invalid=true lists under invalid: {index} is its index and expected_spec its spec, sent back unchanged. When the stored entry is not that one any more, or is a valid composite, 409 fusion_entry_changed and nothing is written. A write can move the other entries, so list again before the next one. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file.
+   */
+  async deleteInvalid(index: string, data: AgentFusionsDeleteInvalidRequest, options?: { cwd?: string; configDir?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentFusionsDeleteInvalidResponse> {
+   const { cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'agent.fusions.deleteInvalid', [['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir']]);
+   this._refuseTemplateVarsIn(options, 'options', 'agent.fusions.deleteInvalid');
+   // Validate required parameter: index
+   if (index === undefined || index === null) {
+     throw new ValidationError('index is required', 'index');
+   }
+   // Path parameter index reaches the URL through String(): refuse any other type than its own.
+   if (typeof index !== 'string' && (typeof index !== 'number' || !Number.isFinite(index))) {
+     throw new ValidationError('agent.fusions.deleteInvalid(index): expected string, got ' + (index === null ? 'null' : Array.isArray(index) ? 'array' : typeof index === 'number' ? 'number ' + index : typeof index), 'index');
+   }
+   // Runtime constraint validation for index
+   if (index !== undefined && index !== null) {
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+   // Runtime constraint validation for cwd
+   if (cwd !== undefined && cwd !== null) {
+   }
+   // Runtime constraint validation for configDir
+   if (configDir !== undefined && configDir !== null) {
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/fusion/invalid/{index}/delete`, _templateVars || {}, requestData.query, { 'index': index }, requestData.body);
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'index' + '}', () => {
+      const v = String(index);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('index must not be empty', 'index');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('index must not be a "." or ".." path segment', 'index');
+      }
+      return encodeURIComponent(v);
+    });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (cwd !== undefined) {
+      requestData.headers['X-Hoody-Cwd'] = String(cwd);
+    }
+    if (configDir !== undefined) {
+      requestData.headers['X-Hoody-Config-Dir'] = String(configDir);
+    }
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<AgentFusionsDeleteInvalidResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Replace a broken fusion entry.
+   *
+   * Replaces one stored fusion entry that failed validation with a valid composite, in one write: the broken entry is never lost on a refusal. The entry is one GET /api/v1/agent/settings/fusion?include_invalid=true lists under invalid: {index} is its index and expected_spec its spec, sent back unchanged. When the stored entry is not that one any more, or is a valid composite, 409 fusion_entry_changed and nothing is written. A write can move the other entries, so list again before the next one. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file. The new spec is checked as in PUT /api/v1/agent/settings/fusion/{slug}; another entry with the same name is replaced by it, and a different name whose slug another entry has is 400 bad_request.
+   */
+  async repairInvalid(index: string, data: AgentFusionsRepairInvalidRequest, options?: { cwd?: string; configDir?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentFusionsRepairInvalidResponse> {
+   const { cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'agent.fusions.repairInvalid', [['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir']]);
+   this._refuseTemplateVarsIn(options, 'options', 'agent.fusions.repairInvalid');
+   // Validate required parameter: index
+   if (index === undefined || index === null) {
+     throw new ValidationError('index is required', 'index');
+   }
+   // Path parameter index reaches the URL through String(): refuse any other type than its own.
+   if (typeof index !== 'string' && (typeof index !== 'number' || !Number.isFinite(index))) {
+     throw new ValidationError('agent.fusions.repairInvalid(index): expected string, got ' + (index === null ? 'null' : Array.isArray(index) ? 'array' : typeof index === 'number' ? 'number ' + index : typeof index), 'index');
+   }
+   // Runtime constraint validation for index
+   if (index !== undefined && index !== null) {
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+   // Runtime constraint validation for cwd
+   if (cwd !== undefined && cwd !== null) {
+   }
+   // Runtime constraint validation for configDir
+   if (configDir !== undefined && configDir !== null) {
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/fusion/invalid/{index}/repair`, _templateVars || {}, requestData.query, { 'index': index }, requestData.body);
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'index' + '}', () => {
+      const v = String(index);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('index must not be empty', 'index');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('index must not be a "." or ".." path segment', 'index');
+      }
+      return encodeURIComponent(v);
+    });
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (cwd !== undefined) {
+      requestData.headers['X-Hoody-Cwd'] = String(cwd);
+    }
+    if (configDir !== undefined) {
+      requestData.headers['X-Hoody-Config-Dir'] = String(configDir);
+    }
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<AgentFusionsRepairInvalidResponse>(requestUrl, requestData);
+    
+  }
+
 
   /**
    * Create or update a fusion composite.

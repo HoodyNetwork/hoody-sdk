@@ -1335,6 +1335,10 @@ export const EMBEDS_CATALOG = {
           "class": "excluded",
           "reasonCode": "not-supported"
         },
+        "allowedOrigins": {
+          "class": "excluded",
+          "reasonCode": "mutating"
+        },
         "display": {
           "class": "forced",
           "reasonCode": "forced",
@@ -2381,7 +2385,7 @@ export const EMBEDS_CATALOG = {
           "enum": [
             false
           ],
-          "publicDescription": "Set false to turn print forwarding off."
+          "publicDescription": "Accepted, has no effect."
         },
         "file_transfer": {
           "wire": "file_transfer",

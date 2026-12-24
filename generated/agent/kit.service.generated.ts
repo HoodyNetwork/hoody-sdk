@@ -8,11 +8,15 @@
  */
 
 import { HttpClient } from '../http-client.js';
-import { ValidationError } from '../errors.js';
+import { ValidationError, refuseRetiredOptions } from '../errors.js';
 import { findRequestServiceIndex, serviceIndexConflict } from '../../lib/service-index-params.js';
 import type {
   ApiResponse,
   AgentKitGetHealthResponse,
+  AgentKitCheckPortLinkRequest,
+  AgentKitCheckPortLinkResponse,
+  AgentKitRestartRequest,
+  AgentKitRestartResponse,
   AgentKitGetVersionResponse,
 } from '../types.js';
 
@@ -381,6 +385,109 @@ export abstract class KitServiceBase {
 
 
   /**
+   * Check one port of this agent&#x27;s computer through its Hoody link.
+   *
+   * Checks one port of the computer this agent runs on through its Hoody link, the way the Hub does before it offers to open a link a delegate gave. The agent sends a readiness probe to its own link and then, when the proxy says the port can be checked, one GET: anonymous (no cookies, no credentials), from this computer, at most 10 seconds. The proxy decides on its own whether to let the check in, so a browser may be let in where the check is not, or refused where it passed. A check is a real request: it can start a program registered for that port, and where the owner set a proxy hook that matches it, run that hook. It is its own GET from this computer, separate from the person's Open: opening the link later sends the person's own request again. It creates no alias, changes no access rule, keeps no record and only ever checks this computer. A link whose query carries a credential is never checked or repeated. An exact link checked in the last 30 seconds is answered from that check, with that check's own at, and a check of it still running is waited for; nothing is sent again. After changing or restarting the program, wait out those 30 seconds, then check again. The 30 seconds live in the agent's memory only. realm (query, required, exactly once): "global" or the 24-hex realm id of this computer; the X-Hoody-Realm header is refused. The answer is 200 for every check that ran or was skipped (outcome and reason say which); a refusal is never a 200.
+   */
+  async checkPortLink(data: AgentKitCheckPortLinkRequest, options: { realm: string; cwd?: string; configDir?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentKitCheckPortLinkResponse> {
+   const { realm, cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Retired option names are refused by name, never dropped.
+   refuseRetiredOptions(options, 'agent.kit.checkPortLink', [['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir']]);
+   this._refuseTemplateVarsIn(options, 'options', 'agent.kit.checkPortLink');
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+   // Validate required parameter: realm
+   if (realm === undefined || realm === null) {
+     throw new ValidationError('realm is required', 'realm');
+   }
+   // Runtime constraint validation for realm
+   if (realm !== undefined && realm !== null) {
+   }
+   // Runtime constraint validation for cwd
+   if (cwd !== undefined && cwd !== null) {
+   }
+   // Runtime constraint validation for configDir
+   if (configDir !== undefined && configDir !== null) {
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (realm !== undefined) {
+      requestData.query['realm'] = realm;
+    }
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/hoody/port-check`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+    requestData.headers = requestData.headers || {};
+    if (cwd !== undefined) {
+      requestData.headers['X-Hoody-Cwd'] = String(cwd);
+    }
+    if (configDir !== undefined) {
+      requestData.headers['X-Hoody-Config-Dir'] = String(configDir);
+    }
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<AgentKitCheckPortLinkResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
    * Prometheus metrics.
    *
    * Prometheus exposition of the hoody_agent_* series: hoody_agent_build_info (gauge, always 1, label service), hoody_agent_start_time_seconds, hoody_agent_uptime_seconds, hoody_agent_http_requests_total (every request served), hoody_agent_http_errors_total (responses with status 500 or above), hoody_agent_http_rate_limited_total (429 rate_limited), hoody_agent_http_stream_rejected_total (stream attaches refused with 503), hoody_agent_http_cors_preflight_total, hoody_agent_http_client_ip_denied_total (requests refused with 403 `forbidden`), hoody_agent_active_streams, hoody_agent_jobs_inflight, hoody_agent_jobs_total, hoody_agent_process_pid, hoody_agent_github_account_failures_total (labels kind and source) and hoody_agent_github_account_observations_total (label kind). The HTTP counters carry no labels.
@@ -449,9 +556,81 @@ export abstract class KitServiceBase {
 
 
   /**
+   * Restart the agent.
+   *
+   * Shuts the agent down and starts it again with the same settings. It answers 202 before the shutdown begins; the restart is done when GET /api/v1/agent/version answers with another start_id. start_id (required) is the one that operation answers now: when the agent has started again since, 409 start_changed and nothing is restarted, so repeating a request whose answer was lost never restarts the agent twice. While the agent works (a turn, a background task, shell or workflow run, a Bot's work, a waiter still waiting, a completion or schedule suggestion, a script or secrets being written), 409 agent_busy and nothing is restarted, unless force is true. Any other request being answered does not hold a restart back. Any work in progress when the shutdown begins is interrupted, work that started after the check included. Open streams end; saved sessions can be opened again. When work cannot be stopped in time the agent exits instead of starting itself again, and comes back only if the computer is set up to restart it. Process-wide: every scope header is 400 realm_scope_unsupported.
+   */
+  async restart(data: AgentKitRestartRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<AgentKitRestartResponse> {
+   this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'agent.kit.restart');
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/restart`, _templateVars || {}, requestData.query, undefined, requestData.body);
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, requestOptions?.headers);
+    if (requestOptions?.signal) {
+      requestData.signal = requestOptions.signal;
+    }
+    if (requestOptions?.timeoutMs !== undefined) {
+      requestData.timeoutMs = requestOptions.timeoutMs;
+    }
+    if (requestOptions?.retries !== undefined) {
+      requestData.retries = requestOptions.retries;
+    }
+    if (requestOptions?.retryDelayMs !== undefined) {
+      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    }
+    if (requestOptions?.retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    }
+    if (requestOptions?.middlewareContext !== undefined) {
+      requestData.middlewareContext = requestOptions.middlewareContext;
+    }
+    if (requestOptions?.authRetry !== undefined) {
+      requestData.authRetry = requestOptions.authRetry;
+    }
+    if (requestOptions?.cache !== undefined) {
+      requestData.cache = requestOptions.cache;
+    }
+    if (requestOptions?.rawResponse !== undefined) {
+      requestData.rawResponse = requestOptions.rawResponse;
+    }
+    if (requestOptions?.responseType !== undefined) {
+      requestData.responseType = requestOptions.responseType;
+    }
+    if (requestOptions?.responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (requestOptions?.keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    }
+    if (requestOptions?.redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    }
+    if (requestOptions?.maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.post<AgentKitRestartResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
    * Agent API version and capabilities.
    *
-   * Returns the HTTP API contract version (api_version), the build version, the session protocol version, the gateway's realm pin (pinned_realm), and the capability list: one row per feature a client may depend on, each with supported (this build knows it) and available (its route/event is mounted here). Answered by the gateway alone (no daemon call); Cache-Control: no-store so a proxy never serves a stale capability list across a deploy. The answer describes the running gateway, so it takes no scope: any scope header (realm, working directory, config directory or computer) returns 400 realm_scope_unsupported.
+   * Returns the HTTP API contract version (api_version), the build version, the session protocol version, the gateway's realm pin (pinned_realm), the id of the running start of the agent (start_id), and the capability list: one row per feature a client may depend on, each with supported (this build knows it) and available (its route/event is mounted here). Cache-Control: no-store so a proxy never serves a stale capability list across a deploy. The answer describes the running gateway, so it takes no scope: any scope header (realm, working directory, config directory or computer) returns 400 realm_scope_unsupported.
    */
   async getVersion(_templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<AgentKitGetVersionResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'agent.kit.getVersion');

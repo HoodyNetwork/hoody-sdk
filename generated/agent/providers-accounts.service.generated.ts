@@ -15,6 +15,8 @@ import type {
   AgentProvidersAccountsListResponse,
   AgentProvidersAccountsAddRequest,
   AgentProvidersAccountsAddResponse,
+  AgentProvidersAccountsSetOrderRequest,
+  AgentProvidersAccountsSetOrderResponse,
   AgentProvidersAccountsRemoveResponse,
   AgentProvidersAccountsUseRequest,
   AgentProvidersAccountsUseResponse,
@@ -803,6 +805,103 @@ export abstract class ProvidersAccountsServiceBase {
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<AgentProvidersAccountsAddResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Set the rotation order of a provider&#x27;s accounts.
+   *
+   * Sets the order in which a provider's pooled accounts take over when the active one hits its limit; GET /api/v1/agent/providers/{id}/auth/accounts lists them in that order. keys names every current account exactly once, in the new order: when it does not (an account was added or removed since the list was read, or a key repeats), 409 account_order_mismatch and nothing changes. The active account, the cooldowns and the sign-ins stay as they are. Access is decided by the computer's proxy permission policy. Returns the resulting secret-free account pool. 422 oauth_unsupported.
+   */
+  async setOrder(id: string, data: AgentProvidersAccountsSetOrderRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<AgentProvidersAccountsSetOrderResponse> {
+   this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'agent.providers.accounts.setOrder');
+   // Validate required parameter: id
+   if (id === undefined || id === null) {
+     throw new ValidationError('id is required', 'id');
+   }
+   // Path parameter id reaches the URL through String(): refuse any other type than its own.
+   if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+     throw new ValidationError('agent.providers.accounts.setOrder(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+   }
+   // Runtime constraint validation for id
+   if (id !== undefined && id !== null) {
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+
+    // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+    // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+    // the query or the body, picks the host.
+    let requestUrl = this.buildTemplateUrl(`/api/v1/agent/providers/{id}/auth/accounts/order`, _templateVars || {}, requestData.query, { 'id': id }, requestData.body);
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+      const v = String(id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('id must not be empty', 'id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+      }
+      return encodeURIComponent(v);
+    });
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, requestOptions?.headers);
+    if (requestOptions?.signal) {
+      requestData.signal = requestOptions.signal;
+    }
+    if (requestOptions?.timeoutMs !== undefined) {
+      requestData.timeoutMs = requestOptions.timeoutMs;
+    }
+    if (requestOptions?.retries !== undefined) {
+      requestData.retries = requestOptions.retries;
+    }
+    if (requestOptions?.retryDelayMs !== undefined) {
+      requestData.retryDelayMs = requestOptions.retryDelayMs;
+    }
+    if (requestOptions?.retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+    }
+    if (requestOptions?.middlewareContext !== undefined) {
+      requestData.middlewareContext = requestOptions.middlewareContext;
+    }
+    if (requestOptions?.authRetry !== undefined) {
+      requestData.authRetry = requestOptions.authRetry;
+    }
+    if (requestOptions?.cache !== undefined) {
+      requestData.cache = requestOptions.cache;
+    }
+    if (requestOptions?.rawResponse !== undefined) {
+      requestData.rawResponse = requestOptions.rawResponse;
+    }
+    if (requestOptions?.responseType !== undefined) {
+      requestData.responseType = requestOptions.responseType;
+    }
+    if (requestOptions?.responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (requestOptions?.keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+    }
+    if (requestOptions?.redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+    }
+    if (requestOptions?.maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+    }
+    // Another party's body: `data` is that body, never unwrapped as an envelope.
+    requestData.bodyAsData = true;
+    return this.http.put<AgentProvidersAccountsSetOrderResponse>(requestUrl, requestData);
     
   }
 

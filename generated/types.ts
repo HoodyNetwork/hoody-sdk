@@ -1,4 +1,4 @@
-import type { AddProgramResponse2, AgentBootstrapHoodyTokenErrorCode, AgentBootstrapHoodyTokenRequest, AgentBootstrapHoodyTokenResponse, AgentConfirmGateErrorCode, AgentConfirmGateRequest, AgentConfirmGateResponse, AgentCreateCompletionResponse, AgentCreateHeadlessRunErrorCode, AgentCreateHeadlessRunEvents, AgentCreateHeadlessRunFrames, AgentCreateHeadlessRunRequest, AgentCreateSpeechStreamErrorCode, AgentCreateSpeechStreamEvents, AgentCreateSpeechStreamFrames, AgentCreateSpeechStreamRequest, AgentCreateTranscriptionResponse, AgentCreateTranscriptionStreamErrorCode, AgentCreateTranscriptionStreamEvents, AgentCreateTranscriptionStreamFrames, AgentDeleteSessionErrorCode, AgentDeleteSessionResponse, AgentDisableAllHooksErrorCode, AgentDisableAllHooksRequest, AgentDisableAllHooksResponse, AgentGithubCommitPushErrorCode, AgentGithubCommitPushRequest, AgentGithubCommitPushResponse, AgentGithubLoginErrorCode, AgentGithubLoginRequest, AgentGithubLoginResponse, AgentHideWorkflowErrorCode, AgentHideWorkflowRequest, AgentHideWorkflowResponse, AgentPostSessionMessageResponse, AgentPromptStreamErrorCode, AgentPromptStreamEvents, AgentPromptStreamFrames, AgentPromptStreamRequest, AgentRunToolResponse, AgentSetACPEnabledErrorCode, AgentSetACPEnabledRequest, AgentSetACPEnabledResponse, AgentSetMCPServerEnabledErrorCode, AgentSetMCPServerEnabledRequest, AgentSetMCPServerEnabledResponse, AgentSetMemoryEnabledErrorCode, AgentSetMemoryEnabledRequest, AgentSetMemoryEnabledResponse, AgentSetPauseStateErrorCode, AgentSetPauseStateRequest, AgentSetPauseStateResponse, AgentSetSessionAutoReplyWritesErrorCode, AgentSetSessionAutoReplyWritesRequest, AgentSetSessionAutoReplyWritesResponse, AgentSetSessionHoodyEnvErrorCode, AgentSetSessionHoodyEnvRequest, AgentSetSessionHoodyEnvResponse, AgentSetSessionYoloErrorCode, AgentSetSessionYoloRequest, AgentSetSessionYoloResponse, AgentStreamCompletionErrorCode, AgentStreamCompletionEvents, AgentStreamCompletionFrames, AgentStreamCompletionRequest, AgentStreamToolErrorCode, AgentStreamToolEvents, AgentStreamToolFrames, AgentStreamToolRequest, AgentTestHookErrorCode, AgentTestHookRequest, AgentTestHookResponse, AgentToggleHookErrorCode, AgentToggleHookRequest, AgentToggleHookResponse, AgentToggleSkillErrorCode, AgentToggleSkillRequest, AgentToggleSkillResponse, AgentTrustSkillErrorCode, AgentTrustSkillRequest, AgentTrustSkillResponse, ApiManageComputerErrorCode, ApiSetComputerKvmErrorCode, ApiSetDomainAutoRenewErrorCode, ApiSetDomainTransferLockErrorCode, ApiSetDomainWhoisPrivacyErrorCode, ApiSetProxyAliasStateErrorCode, ApiSetSubserverSubscriptionAutoRenewErrorCode, ApiSetTokenGateErrorCode, ApiSetUserRentalAutoRenewErrorCode, ApiToggleEgressRuleErrorCode, ApiToggleIncomingShareMountErrorCode, ApiToggleIngressRuleErrorCode, ApiUpdateComputerProxyStateErrorCode, ApiUpdateProjectProxyStateErrorCode, CancelJobResponse, CaptureDisplayScreenshotMetadataResponse, CreateContextResponse2, CreateDatabaseResponse2, CreateScheduleRequest2, CurlCancelJobErrorCode, CurlExecuteCurlRequestErrorCode, DeleteArtifactResponse2, DeleteContextResponse2, DeleteDatabaseResponse2, DisplayCaptureDisplayScreenshotMetadataErrorCode, DisplayGetDisplayLatestScreenshotMetadataErrorCode, Error2, Error3, Error4, Error5, Error6, Error7, ErrorResponse2, ErrorResponse3, ErrorResponse4, ExecuteCurlRequestRequest, ExecuteCurlRequestResponse, ExecutionMode2, FilesDownloadDirectoryAsZipErrorCode, FilesGetDownloadHistoryErrorCode, FilesGetExtractionHistoryErrorCode, FilesGetFileErrorCode, FilesListActiveDownloadsErrorCode, FilesPatchFileErrorCode, FilesPostFileOperationErrorCode, FilesProcessImageErrorCode, FilesTouchFileErrorCode, GetDisplayLatestScreenshotMetadataResponse, GetDownloadHistoryResponse, GetExtractionHistoryResponse, GetFileResponse, HealthMemory10, HealthMemory2, HealthMemory3, HealthMemory4, HealthMemory5, HealthMemory6, HealthMemory7, HealthMemory8, HealthMemory9, HealthResponse10, HealthResponse2, HealthResponse3, HealthResponse4, HealthResponse5, HealthResponse6, HealthResponse7, HealthResponse8, HealthResponse9, Job2, JobStatus2, ListActiveDownloadsResponse, ListContextsResponse2, LogResponse2, ManageComputerRequest, ManageComputerResponse, NotesGetDocumentErrorCode, NotesGetDocumentResponse, PatchFileRequest, PipeReceiveDataResponse, PostFileOperationResponse, QuickStartResponse2, RemoveProgramResponse2, SetComputerKvmRequest, SetComputerKvmResponse, SetDomainAutoRenewRequest, SetDomainAutoRenewResponse, SetDomainTransferLockRequest, SetDomainTransferLockResponse, SetDomainWhoisPrivacyRequest, SetDomainWhoisPrivacyResponse, SetProgramBootRequest, SetProgramBootResponse, SetProxyAliasStateRequest, SetProxyAliasStateResponse, SetSubserverSubscriptionAutoRenewRequest, SetSubserverSubscriptionAutoRenewResponse, SetTokenGateRequest, SetTokenGateResponse, SetUserRentalAutoRenewRequest, SetUserRentalAutoRenewResponse, ToggleEgressRuleRequest, ToggleEgressRuleResponse, ToggleIncomingShareMountRequest, ToggleIncomingShareMountResponse, ToggleIngressRuleRequest, ToggleIngressRuleResponse, UpdateComputerProxyStateRequest, UpdateComputerProxyStateResponse, UpdateProjectProxyStateRequest, UpdateProjectProxyStateResponse, UpdateScheduleRequest2, VmGetVmDisplayErrorCode, VmGetVmDisplayResponse } from './types.internal.js';
+import type { AddProgramResponse2, AgentBootstrapHoodyTokenErrorCode, AgentBootstrapHoodyTokenRequest, AgentBootstrapHoodyTokenResponse, AgentConfirmGateErrorCode, AgentConfirmGateRequest, AgentConfirmGateResponse, AgentCreateCompletionResponse, AgentCreateHeadlessRunErrorCode, AgentCreateHeadlessRunEvents, AgentCreateHeadlessRunFrames, AgentCreateHeadlessRunRequest, AgentCreateSpeechStreamErrorCode, AgentCreateSpeechStreamEvents, AgentCreateSpeechStreamFrames, AgentCreateSpeechStreamRequest, AgentCreateTranscriptionResponse, AgentCreateTranscriptionStreamErrorCode, AgentCreateTranscriptionStreamEvents, AgentCreateTranscriptionStreamFrames, AgentDeleteSessionErrorCode, AgentDeleteSessionResponse, AgentDisableAllHooksErrorCode, AgentDisableAllHooksRequest, AgentDisableAllHooksResponse, AgentGithubCommitPushErrorCode, AgentGithubCommitPushRequest, AgentGithubCommitPushResponse, AgentGithubLoginErrorCode, AgentGithubLoginRequest, AgentGithubLoginResponse, AgentHideWorkflowErrorCode, AgentHideWorkflowRequest, AgentHideWorkflowResponse, AgentPostSessionMessageResponse, AgentPromptStreamErrorCode, AgentPromptStreamEvents, AgentPromptStreamFrames, AgentPromptStreamRequest, AgentRunToolResponse, AgentSetACPEnabledErrorCode, AgentSetACPEnabledRequest, AgentSetACPEnabledResponse, AgentSetMCPServerEnabledErrorCode, AgentSetMCPServerEnabledRequest, AgentSetMCPServerEnabledResponse, AgentSetMemoryEnabledErrorCode, AgentSetMemoryEnabledRequest, AgentSetMemoryEnabledResponse, AgentSetPauseStateErrorCode, AgentSetPauseStateRequest, AgentSetPauseStateResponse, AgentSetSessionAutoReplyWritesErrorCode, AgentSetSessionAutoReplyWritesRequest, AgentSetSessionAutoReplyWritesResponse, AgentSetSessionHoodyEnvErrorCode, AgentSetSessionHoodyEnvRequest, AgentSetSessionHoodyEnvResponse, AgentSetSessionYoloErrorCode, AgentSetSessionYoloRequest, AgentSetSessionYoloResponse, AgentStreamCompletionErrorCode, AgentStreamCompletionEvents, AgentStreamCompletionFrames, AgentStreamCompletionRequest, AgentStreamToolErrorCode, AgentStreamToolEvents, AgentStreamToolFrames, AgentStreamToolRequest, AgentTestHookErrorCode, AgentTestHookRequest, AgentTestHookResponse, AgentToggleHookErrorCode, AgentToggleHookRequest, AgentToggleHookResponse, AgentToggleSkillErrorCode, AgentToggleSkillRequest, AgentToggleSkillResponse, AgentTrustSkillErrorCode, AgentTrustSkillRequest, AgentTrustSkillResponse, ApiManageComputerErrorCode, ApiSetComputerKvmErrorCode, ApiSetDomainAutoRenewErrorCode, ApiSetDomainTransferLockErrorCode, ApiSetDomainWhoisPrivacyErrorCode, ApiSetProxyAliasStateErrorCode, ApiSetSubserverSubscriptionAutoRenewErrorCode, ApiSetTokenGateErrorCode, ApiSetUserRentalAutoRenewErrorCode, ApiToggleEgressRuleErrorCode, ApiToggleIncomingShareMountErrorCode, ApiToggleIngressRuleErrorCode, ApiUpdateAddressErrorCode, ApiUpdateComputerProxyStateErrorCode, ApiUpdateProjectProxyStateErrorCode, CancelJobResponse, CaptureDisplayScreenshotMetadataResponse, CreateContextResponse2, CreateDatabaseResponse2, CreateScheduleRequest2, CurlCancelJobErrorCode, CurlExecuteCurlRequestErrorCode, DeleteArtifactResponse2, DeleteContextResponse2, DeleteDatabaseResponse2, DisplayCaptureDisplayScreenshotMetadataErrorCode, DisplayGetDisplayLatestScreenshotMetadataErrorCode, Error2, Error3, Error4, Error5, Error6, Error7, ErrorResponse2, ErrorResponse3, ErrorResponse4, ExecuteCurlRequestRequest, ExecuteCurlRequestResponse, ExecutionMode2, FilesDownloadDirectoryAsZipErrorCode, FilesGetDownloadHistoryErrorCode, FilesGetExtractionHistoryErrorCode, FilesGetFileErrorCode, FilesListActiveDownloadsErrorCode, FilesPatchFileErrorCode, FilesPostFileOperationErrorCode, FilesProcessImageErrorCode, FilesTouchFileErrorCode, GetDisplayLatestScreenshotMetadataResponse, GetDownloadHistoryResponse, GetExtractionHistoryResponse, GetFileResponse, HealthMemory10, HealthMemory2, HealthMemory3, HealthMemory4, HealthMemory5, HealthMemory6, HealthMemory7, HealthMemory8, HealthMemory9, HealthResponse10, HealthResponse2, HealthResponse3, HealthResponse4, HealthResponse5, HealthResponse6, HealthResponse7, HealthResponse8, HealthResponse9, Job2, JobStatus2, ListActiveDownloadsResponse, ListContextsResponse2, LogResponse2, ManageComputerRequest, ManageComputerResponse, NotesGetDocumentErrorCode, NotesGetDocumentResponse, PatchFileRequest, PipeReceiveDataResponse, PostFileOperationResponse, QuickStartResponse2, RemoveProgramResponse2, SetComputerKvmRequest, SetComputerKvmResponse, SetDomainAutoRenewRequest, SetDomainAutoRenewResponse, SetDomainTransferLockRequest, SetDomainTransferLockResponse, SetDomainWhoisPrivacyRequest, SetDomainWhoisPrivacyResponse, SetProgramBootRequest, SetProgramBootResponse, SetProxyAliasStateRequest, SetProxyAliasStateResponse, SetSubserverSubscriptionAutoRenewRequest, SetSubserverSubscriptionAutoRenewResponse, SetTokenGateRequest, SetTokenGateResponse, SetUserRentalAutoRenewRequest, SetUserRentalAutoRenewResponse, ToggleEgressRuleRequest, ToggleEgressRuleResponse, ToggleIncomingShareMountRequest, ToggleIncomingShareMountResponse, ToggleIngressRuleRequest, ToggleIngressRuleResponse, UpdateAddressRequest, UpdateAddressResponse, UpdateComputerProxyStateRequest, UpdateComputerProxyStateResponse, UpdateProjectProxyStateRequest, UpdateProjectProxyStateResponse, UpdateScheduleRequest2, VmGetVmDisplayErrorCode, VmGetVmDisplayResponse } from './types.internal.js';
 
 /**
  * TypeScript Type Definitions
@@ -23,7 +23,7 @@ export type Long = number;
 export interface ApiAuthTokensListResponse {
   statusCode: 200;
   message: string;
-  data: ({ id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string })[];
+  data: ({ id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string })[];
   /** Present and true only when the list was too large to return in full, for an account caller or a token caller: the returned list is incomplete. */
   truncated?: boolean;
 }
@@ -45,7 +45,7 @@ export interface ApiAuthTokensCreateRequest {
   /** Optional permission template to apply. If provided, it takes precedence over `permissions`; null is the same as leaving it out. Templates: full_access, external_customer, dev_team, finance_team, read_only. */
   permission_template?: "full_access" | "external_customer" | "dev_team" | "finance_team" | "read_only" | null;
   /** Fine-grained permissions for this token. Inside a supplied permissions object, a missing path is denied. If neither permissions nor permission_template is sent, a token created from the account gets full access and a token created by another auth token inherits its parent's permissions. */
-  permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } };
+  permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } };
   /**
    * List of realm IDs this token is restricted to: at most 500 for a token created from the account, and at most 100 for a token created by another auth token. A non-empty list restricts the token to these realm subdomains (an empty list restricts nothing unless allow_no_realm is false); a restricted token can still read its own details with GET /api/v1/auth/tokens/me on the base host.
    * @maxItems 500
@@ -76,7 +76,7 @@ export interface ApiAuthTokensCreateRequest {
 export interface ApiAuthTokensCreateResponse {
   statusCode: 201;
   message: string;
-  data: { token: string; id: string; alias: string; prefix: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled: boolean; vault_access: boolean; event_access: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at: string; updated_at: string };
+  data: { token: string; id: string; alias: string; prefix: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled: boolean; vault_access: boolean; event_access: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at: string; updated_at: string };
 }
 
 export interface ApiAuthTokensCopyRequest {
@@ -104,7 +104,7 @@ export interface ApiAuthTokensCopyRequest {
 export interface ApiAuthTokensCopyResponse {
   statusCode: 201;
   message: string;
-  data: { token: string; id: string; alias: string; prefix: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled: boolean; vault_access: boolean; event_access: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at: string; updated_at: string };
+  data: { token: string; id: string; alias: string; prefix: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled: boolean; vault_access: boolean; event_access: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at: string; updated_at: string };
 }
 
 export interface ApiAuthTokensListTemplatesResponse {
@@ -116,7 +116,7 @@ export interface ApiAuthTokensListTemplatesResponse {
 export interface ApiAuthTokensGetCurrentResponse {
   statusCode: 200;
   message: string;
-  data: { token: { id: string; alias: string; prefix: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled: boolean; vault_access: boolean; event_access: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at: string; updated_at: string }; restrictions: { has_realm_restrictions: boolean; requires_realm_scope: boolean; allowed_realm_ids: string[]; allow_no_realm: boolean; active_realm_id: string | null; max_delegation_depth: number /* min: 1 */ } };
+  data: { token: { id: string; alias: string; prefix: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled: boolean; vault_access: boolean; event_access: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at: string; updated_at: string }; restrictions: { has_realm_restrictions: boolean; requires_realm_scope: boolean; allowed_realm_ids: string[]; allow_no_realm: boolean; active_realm_id: string | null; max_delegation_depth: number /* min: 1 */ } };
 }
 
 export interface ApiAuthTokensRevokeCurrentResponse {
@@ -135,7 +135,7 @@ export type ApiAuthTokensUpdatePublicProfileRequest = {
 export interface ApiAuthTokensUpdatePublicProfileResponse {
   statusCode: 200;
   message: string;
-  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
+  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
 }
 
 export interface ApiAuthTokensGetPublicProfileResponse {
@@ -147,7 +147,7 @@ export interface ApiAuthTokensGetPublicProfileResponse {
 export interface ApiAuthTokensGetResponse {
   statusCode: 200;
   message: string;
-  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
+  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
 }
 
 export interface ApiAuthTokensUpdateRequest {
@@ -165,7 +165,7 @@ export interface ApiAuthTokensUpdateRequest {
   /** IP whitelist for this token. Accepts an array of IPv4 addresses/CIDR ranges, a comma-separated string, or "*" wildcard. Leave it out to keep the current whitelist. At most 1000 entries, and at most 65536 characters as a string; larger values are refused with IP_WHITELIST_TOO_LARGE. */
   ip_whitelist?: string[] | string;
   /** Fine-grained permissions for this token. Any missing permission path defaults to false (deny). */
-  permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } };
+  permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } };
   /**
    * List of realm IDs this token is restricted to: at most 500, or 100 for a token created by another auth token (also when the account updates it). An empty list means every realm, so a token that has realms cannot be set to an empty list (409 LAST_REALM_REMOVAL).
    * @maxItems 500
@@ -196,7 +196,7 @@ export interface ApiAuthTokensUpdateRequest {
 export interface ApiAuthTokensUpdateResponse {
   statusCode: 200;
   message: string;
-  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
+  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
 }
 
 export interface ApiAuthTokensDeleteResponse {
@@ -221,7 +221,7 @@ export interface ApiAuthTokensAddRealmRequest {
 export interface ApiAuthTokensAddRealmResponse {
   statusCode: 200;
   message: string;
-  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
+  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
 }
 
 export interface ApiAuthTokensRemoveRealmRequest {
@@ -240,7 +240,7 @@ export interface ApiAuthTokensRemoveRealmRequest {
 export interface ApiAuthTokensRemoveRealmResponse {
   statusCode: 200;
   message: string;
-  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
+  data: { id?: string; alias?: string; prefix?: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist?: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions?: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled?: boolean; vault_access?: boolean; event_access?: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at?: string; updated_at?: string };
 }
 
 export interface ApiVaultGetStatsResponse {
@@ -449,7 +449,7 @@ export interface ApiAuthTwoFactorRotateBackupCodesResponse {
 export interface ApiAuthWhoamiResponse {
   statusCode: 200;
   message: string;
-  data: { id?: string; username?: string; email?: string | null; alias?: string; public_key?: string | null; metadata?: Record<string, unknown> | null; is_banned?: boolean; email_verified?: boolean; avatar_url?: string | null; signup_method?: string | null; free_tier_unlocked?: boolean; free_tier_unlocked_at?: string | null; free_tier_unlock_source?: string | null; onboarding?: Record<string, unknown> | null; created_at?: string | null; updated_at?: string | null; auth_token?: { token: { id: string; alias: string; prefix: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled: boolean; vault_access: boolean; event_access: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at: string; updated_at: string }; restrictions: { has_realm_restrictions: boolean; requires_realm_scope: boolean; allowed_realm_ids: string[]; allow_no_realm: boolean; active_realm_id: string | null; max_delegation_depth: number /* min: 1 */ } }; pending_pool_invitations?: number; pending_email?: string | null; pending_email_expires_at?: string | null; email_change_undo_until?: string | null; limits?: { paid_subservers?: { max: number; used: number } }; support_reply_email?: boolean; support_reply_email_stored?: boolean; updates_email?: boolean; has_password?: boolean };
+  data: { id?: string; username?: string; email?: string | null; alias?: string; public_key?: string | null; metadata?: Record<string, unknown> | null; is_banned?: boolean; email_verified?: boolean; avatar_url?: string | null; signup_method?: string | null; free_tier_unlocked?: boolean; free_tier_unlocked_at?: string | null; free_tier_unlock_source?: string | null; onboarding?: Record<string, unknown> | null; created_at?: string | null; updated_at?: string | null; auth_token?: { token: { id: string; alias: string; prefix: string; public_key?: string | null; public_storage?: Record<string, unknown> | null; ip_whitelist: string[]; realm_ids?: string[]; allow_no_realm?: boolean; permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } }; expires_at?: string | null; is_enabled: boolean; vault_access: boolean; event_access: boolean; created_by_token_id?: string | null; delegation_depth?: number; last_used_at?: string | null; last_used_ip?: string | null; created_at: string; updated_at: string }; restrictions: { has_realm_restrictions: boolean; requires_realm_scope: boolean; allowed_realm_ids: string[]; allow_no_realm: boolean; active_realm_id: string | null; max_delegation_depth: number /* min: 1 */ } }; pending_pool_invitations?: number; pending_email?: string | null; pending_email_expires_at?: string | null; email_change_undo_until?: string | null; limits?: { paid_subservers?: { max: number; used: number } }; support_reply_email?: boolean; support_reply_email_stored?: boolean; updates_email?: boolean; has_password?: boolean };
 }
 
 export interface ApiAuthLogoutAllResponse {
@@ -763,7 +763,7 @@ export interface ApiProjectsPermissionsRemoveResponse {
 export interface ApiComputersListByProjectResponse {
   statusCode: number;
   message: string;
-  data: { computers?: ({ id: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_computer_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } })[]; pagination?: { total?: number; page?: number; limit?: number; totalPages?: number } };
+  data: { computers?: ({ id: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_computer_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } })[]; pagination?: { total?: number; page?: number; limit?: number; totalPages?: number } };
 }
 
 export interface ApiComputersCreateRequest {
@@ -815,19 +815,19 @@ export interface ApiComputersCreateRequest {
 export interface ApiComputersCreateResponse {
   statusCode: number;
   message: string;
-  data: { id: string; project_id: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name: string | null; subserver_name?: string; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; kvm_note?: string; autostart?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; created_at?: string; updated_at?: string; realm_ids?: string[] };
+  data: { id: string; project_id: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name: string | null; subserver_name?: string; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; kvm_note?: string; autostart?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[] };
 }
 
 export interface ApiComputersListResponse {
   statusCode: number;
   message: string;
-  data: { computers?: ({ id: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; source_computer_id?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } })[]; pagination?: { total?: number; page?: number; limit?: number; totalPages?: number } };
+  data: { computers?: ({ id: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; source_computer_id?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } })[]; pagination?: { total?: number; page?: number; limit?: number; totalPages?: number } };
 }
 
 export interface ApiComputersGetResponse {
   statusCode: number;
   message: string;
-  data: { id: string; project_id: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; source_computer_id?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; warnings?: ({ type?: string; message?: string; expired_at?: string | null })[]; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } };
+  data: { id: string; project_id: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; failure_reason?: { code?: "CREATE_NOT_STARTED" | "CREATE_FAILED" | "COPY_FAILED"; message?: string } | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; source_computer_id?: string | null; server_expired?: boolean; server_expired_at?: string | null; server_expired_reason?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; warnings?: ({ type?: string; message?: string; expired_at?: string | null })[]; runtime_info?: { displays?: ({ display?: number; pid?: number | null; state?: "live" | "x-live" | "parked"; session_name?: string; user?: string; project_id?: string; computer_id?: string; start_time?: string; connected_clients?: number; last_activity_timestamp?: string; latency?: Record<string, unknown> | null | number; windows?: { id?: number; title?: string; pid?: number; size?: { width?: number; height?: number }; position?: { x?: number; y?: number }; state?: string[]; focused?: boolean; fullscreen?: boolean; "class-instance"?: string[]; role?: string; group_leader_xid?: string; command?: string }[]; screenshots?: Record<string, unknown>[] })[]; services?: ({ name?: string; status?: string; pid?: number; unit?: string; load?: string; active?: string; sub?: string; description?: string; since?: string; memory?: string | null; cpu_usage?: string | null; tasks?: number | null; restart_count?: number | null; last_restart?: string | null; enabled?: boolean | null; vendor_preset?: string | null; main_pid?: number | null; control_group?: string | null; drop_in?: string | null; loaded?: string | null; docs?: string | null; fragment_path?: string | null })[]; network_services?: { protocol?: string; port?: number; ip?: string; pid?: number; user?: string; program?: string; path?: string; args?: string }[]; terminals?: { id?: string; display?: number; username?: string; created_at?: number; created_at_formatted?: string; last_activity?: number; last_activity_formatted?: string; command_history?: string[] }[] } | null; pool_id?: string | null; proxy_domains?: ({ id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null })[]; has_proxy_permissions?: boolean | null; proxy_permissions_scope?: "none" | "computer" | "project" | "both" | "unknown"; proxy_permissions_computer_state?: "missing" | "default" | "applied" | "invalid" | "unknown"; has_proxy_domains?: boolean; proxy_domains_count?: number /* min: 0 */; proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string }; project_proxy_permissions?: { project?: string; computer?: string; groups?: Record<string, unknown>; permissions?: Record<string, unknown>; default?: "allow" | "deny" | "inherit"; enable_proxy?: boolean; hooks?: Record<string, unknown>; schema_version?: number; file_version?: number; etag?: string } };
 }
 
 export interface ApiComputersUpdateRequest {
@@ -878,7 +878,7 @@ export interface ApiComputersUpdateRequest {
 export interface ApiComputersUpdateResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; source_computer_id?: string | null; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; created_at?: string; updated_at?: string; realm_ids?: string[]; pool_id?: string | null };
+  data: { id?: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; server?: { display_name?: string | null; name?: string; country?: string; country_name?: string; city?: string; region?: string; datacenter?: string; is_free?: boolean; paid_subserver?: boolean; specs?: { cpu_cores?: number | null; ram_gb?: number | null; disk_gb?: number | null; shared_compute?: boolean } | null; expires_at?: string | null; kvm_supported?: boolean | null; kvm_nested?: boolean | null; kvm_checked_at?: string | null } | null; ssh_hostname?: string | null; env_sync?: { pending?: boolean; revision?: number; applied_revision?: number; verified_at?: string | null; attempted_at?: string | null; last_error?: string | null; exhausted?: boolean }; name?: string; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; source_computer_id?: string | null; last_restored_snapshot?: string | null; last_restored_at?: string | null; last_restore_operation_id?: string | null; last_restore_request_id?: string | null; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[]; pool_id?: string | null };
 }
 
 export interface ApiComputersDeleteResponse {
@@ -932,6 +932,8 @@ export interface ApiComputersCopyRequest {
   copy_firewall_rules?: boolean;
   /** Whether to copy network rules/settings from source computer to target computer */
   copy_network_rules?: boolean;
+  /** Whether the copy takes over the access rules (proxy permissions) that protect the source computer: its own, and for a copy into another project also those of its project. Defaults to `true`: the same logins open the copy. Where the rules cannot be taken over safely, the copy starts with its links switched off. Send `false` for a copy without them; it then follows its target project, and without project rules everyone who has a link can open it. For a source with access rules an auth token needs `resources.proxy_aliases` to send `false`. Must be a JSON boolean. */
+  copy_proxy_permissions?: boolean;
   /** Grant the COPY /dev/kvm passthrough (run full VMs). The copy NEVER inherits the source's KVM grant, so this decides KVM for the copy independently, on the TARGET server. Available on rented dedicated servers only; a free-tier server or a paid subserver is rejected (403). Defaults to false. */
   kvm?: boolean;
   /** Accepted alias of `kvm` on input (`kvm` wins if both are sent and they must agree). */
@@ -944,7 +946,7 @@ export interface ApiComputersCopyRequest {
 export interface ApiComputersCopyResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; name?: string; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; source_computer_id?: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; ssh_hostname?: string | null; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; computer_image_id?: string | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; kvm_note?: string; copy_firewall_rules?: boolean; copy_network_rules?: boolean; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; operation_id?: string; created_at?: string; updated_at?: string; realm_ids?: string[] };
+  data: { id?: string; name?: string; status?: "creating" | "running" | "paused" | "stopped" | "failed" | "deleted" | "copying" | "deleting" | "claiming" | "host_reinstalled"; source_computer_id?: string; project_id?: string; project_alias?: string | null; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; ssh_hostname?: string | null; color?: string; computer_image?: string; ai?: boolean; hoody_kit?: boolean; dev_kit?: boolean; kvm?: boolean; autostart?: boolean; ramdisk_scope?: "computer" | "project"; ramdisk?: boolean; is_default?: boolean; computer_image_id?: string | null; environment_vars?: Record<string, unknown>; volumes?: Record<string, unknown>; ssh_public_key?: string | null; ssh_key_fingerprint?: string | null; ssh_key_installed_at?: string | null; comment?: string | null; kvm_note?: string; copy_firewall_rules?: boolean; copy_network_rules?: boolean; copy_proxy_permissions?: boolean; proxy_permissions_copy?: { result: "copied" | "project" | "nothing_to_copy" | "closed" | "off"; reason: string | null; message: string }; source_snapshot?: string | null; source_snapshot_created_at?: string | null; copy_dispatched_at?: string | null; operation_id?: string; created_at?: string; owned_since?: string | null; updated_at?: string; realm_ids?: string[] };
 }
 
 /**
@@ -1377,13 +1379,13 @@ export interface ApiComputersEnvDeleteResponse {
 export interface ApiComputersGetStatsResponse {
   statusCode: number;
   message: string;
-  data: { id: string; project_id: string; project_name?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; status: string; status_code: number; processes: number; started_at: string | null; cpu?: { usage?: number; allocated_time?: number; usage_percent?: number | null; usage_percent_raw?: number } | null; memory?: { usage?: number; total?: number; usage_percent?: number; swap_usage?: number; swap_usage_peak?: number; usage_peak?: number } | null; ramdisk?: { scope: "computer" | "project"; shared_pool_maximum: number | null; capacity_reserved: boolean; usage: { private?: number | null; secrets?: number | null; project?: number | null } | null }; disk: { root?: { total?: number; usage?: number } }; network: { interface?: string; addresses?: { address?: string; family?: string; netmask?: string; scope?: string }[]; counters?: { bytes_received?: number; bytes_sent?: number; packets_received?: number; packets_sent?: number; errors_received?: number; errors_sent?: number; packets_dropped_inbound?: number; packets_dropped_outbound?: number }; state?: string; type?: string }[]; processing_time: string };
+  data: { id: string; project_id: string; project_name?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; status: string; status_code: number; processes: number; started_at: string | null; cpu?: { usage?: number; allocated_time?: number; usage_percent?: number | null; current_usage_percent?: number | null; usage_percent_raw?: number } | null; memory?: { usage?: number; total?: number; usage_percent?: number; swap_usage?: number; swap_usage_peak?: number; usage_peak?: number } | null; ramdisk?: { scope: "computer" | "project"; shared_pool_maximum: number | null; capacity_reserved: boolean; usage: { private?: number | null; secrets?: number | null; project?: number | null } | null }; disk: { root?: { total?: number; usage?: number } }; network: { interface?: string; addresses?: { address?: string; family?: string; netmask?: string; scope?: string }[]; counters?: { bytes_received?: number; bytes_sent?: number; packets_received?: number; packets_sent?: number; errors_received?: number; errors_sent?: number; packets_dropped_inbound?: number; packets_dropped_outbound?: number }; state?: string; type?: string }[]; processing_time: string };
 }
 
 export interface ApiProjectsGetStatsResponse {
   statusCode: number;
   message: string;
-  data: { stats: ({ id?: string; project_id?: string; project_name?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; status?: string; status_code?: number; processes?: number; started_at?: string | null; cpu?: { usage?: number; allocated_time?: number; usage_percent?: number | null; usage_percent_raw?: number } | null; memory?: { usage?: number; total?: number; usage_percent?: number; swap_usage?: number; swap_usage_peak?: number; usage_peak?: number } | null; ramdisk?: { scope: "computer" | "project"; shared_pool_maximum: number | null; capacity_reserved: boolean; usage: { private?: number | null; secrets?: number | null; project?: number | null } | null }; disk?: { root?: { total?: number; usage?: number } }; network?: { interface?: string; addresses?: { address?: string; family?: string; netmask?: string; scope?: string }[]; counters?: { bytes_received?: number; bytes_sent?: number; packets_received?: number; packets_sent?: number; errors_received?: number; errors_sent?: number; packets_dropped_inbound?: number; packets_dropped_outbound?: number }; state?: string; type?: string }[]; processing_time?: string })[]; summary: { project_id: string; project_name?: string | null; computer_count: number; total_processing_time: string } };
+  data: { stats: ({ id?: string; project_id?: string; project_name?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string; status?: string; status_code?: number; processes?: number; started_at?: string | null; cpu?: { usage?: number; allocated_time?: number; usage_percent?: number | null; current_usage_percent?: number | null; usage_percent_raw?: number } | null; memory?: { usage?: number; total?: number; usage_percent?: number; swap_usage?: number; swap_usage_peak?: number; usage_peak?: number } | null; ramdisk?: { scope: "computer" | "project"; shared_pool_maximum: number | null; capacity_reserved: boolean; usage: { private?: number | null; secrets?: number | null; project?: number | null } | null }; disk?: { root?: { total?: number; usage?: number } }; network?: { interface?: string; addresses?: { address?: string; family?: string; netmask?: string; scope?: string }[]; counters?: { bytes_received?: number; bytes_sent?: number; packets_received?: number; packets_sent?: number; errors_received?: number; errors_sent?: number; packets_dropped_inbound?: number; packets_dropped_outbound?: number }; state?: string; type?: string }[]; processing_time?: string })[]; summary: { project_id: string; project_name?: string | null; computer_count: number; total_processing_time: string } };
 }
 
 export interface ApiComputersProxyGetUsageResponse {
@@ -1538,7 +1540,7 @@ export interface ApiProjectsProxySetJwtGroupRequest {
   /** JWT algorithm to use for signature verification. HS256 uses symmetric keys, RS256/ES256 use asymmetric keys. */
   algorithm: "HS256" | "RS256" | "ES256";
   /**
-   * Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is not accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
+   * Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is not accepted). At most 16 different sources. By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
    * @minItems 1
    */
   sources: string[];
@@ -1694,6 +1696,14 @@ export interface ApiComputersProxyDeletePermissionsResponse {
   propagation?: { committed?: boolean; complete?: boolean; state?: "pending" | "applied" | "failed" | "unknown" | "superseded"; status_scope?: "current"; generation?: number; action?: "upsert" | "delete" | "unknown"; file_version?: number; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; retained_count?: number };
 }
 
+export interface ApiComputersProxyGetEffectivePermissionsResponse {
+  statusCode: number;
+  message: string;
+  data: { computer: string; default: "allow" | "deny"; enable_proxy: boolean; groups: ({ name: string | null; source: "computer" | "project"; methods: ({ type: "jwt" | "password" | "ip" | "token" | "hoody-identity" | "unknown"; range?: string; range_hidden?: boolean; everyone?: boolean })[]; permissions: Record<string, unknown>; permissions_from_project: string[]; in_project: boolean | null })[]; computer_rules: "none" | "in_force" | "on_the_way" | "not_in_force"; project_rules: "none" | "in_force" | "on_the_way" | "not_in_force"; version: string; file_version: number; etag: string };
+  /** Publication status of this setting. `applied` means publication completed; it does not confirm that the proxy already enforces it. Changes can take several seconds or longer to take effect. */
+  propagation?: { committed?: boolean; complete?: boolean; state?: "pending" | "applied" | "failed" | "unknown" | "superseded"; status_scope?: "current"; generation?: number; action?: "upsert" | "delete" | "unknown"; file_version?: number; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; retained_count?: number };
+}
+
 export interface ApiComputersProxySetDefaultRequest {
   /** Default access policy for unmatched requests: allow or deny overrides the project default, inherit uses it */
   default: "allow" | "deny" | "inherit";
@@ -1725,7 +1735,7 @@ export interface ApiComputersProxySetJwtGroupRequest {
   /** JWT algorithm to use for signature verification. HS256 uses symmetric keys, RS256/ES256 use asymmetric keys. */
   algorithm: "HS256" | "RS256" | "ES256";
   /**
-   * Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is not accepted). By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
+   * Where to look for JWT tokens in incoming requests. Format: "header:Name" or "cookie:Name" ("param:Name" is not accepted). At most 16 different sources. By default a valid token in any listed source counts (see header_authoritative). Name cookie sources with the __Host- prefix.
    * @minItems 1
    */
   sources: string[];
@@ -2319,6 +2329,82 @@ export interface ApiBotUrlsKeysRotateResponse {
   data: { key?: { id?: string; name?: string; prefix?: string; enabled?: boolean; ipv4_allow?: string[]; expires_at?: string | null; notes?: string | null; holder_note?: string | null; status?: "active" | "paused" | "expired" | "revoked"; created_at?: string; rotated_at?: string | null }; secret?: string; curl?: string | null; curl_chat?: string | null; curl_mcp?: string | null };
   /** Where the change stands on the hosts. "applied" = written and verified on every target; callers see the change about 11 s later. After any write except deleting the Bot URL, poll GET /api/v1/bot-urls/{id} until it is "applied". Deleting the Bot URL: its reply is the only snapshot; GET answers 404 BOT_URL_NOT_FOUND right away, and that 404 does not mean the removal is applied. */
   propagation?: { committed?: boolean; complete?: boolean; state?: "applied" | "pending" | "failed" | "unknown" | "superseded"; generation?: number; action?: "upsert" | "delete" | "unknown"; succeeded_count?: number; failed_count?: number; pending_count?: number; target_count?: number; deny_targets?: ({ server?: string | null; server_id?: string | null; state?: "applied" | "pending" | "failed"; blocking?: boolean })[]; address?: { state: "pending" | "ready" | "failed" | "none" | "unknown"; ready_at: string | null } };
+}
+
+export interface ApiAddressesListResponse {
+  statusCode: number;
+  message: string;
+  data: { addresses?: ({ id?: string; url?: string; domain?: string; label?: string; state?: "getting_ready" | "live" | "off" | "detached" | "frozen" | "suspended"; state_reason?: "owner" | "domain_off" | null; frozen_reason?: string | null; enabled?: boolean; dns?: "pending" | "ready" | "none"; target?: { protocol: "http" | "https"; port: number /* min: 1, max: 65535 */ } | { protocol: "exec"; path: string }; computer_id?: string | null; project_id?: string | null; move?: { phase?: "preparing" | "switching" | "grace" | "closing" | "cancelled"; from_computer_id?: string | null; to_computer_id?: string | null; started_at?: string; grace_until?: string | null; can_cancel?: boolean; reason?: "timed_out" | "computer_lost" | null } | null; created_at?: string; changed_at?: string })[]; next_cursor?: string | null };
+}
+
+export interface ApiAddressesCreateRequest {
+  /**
+   * The computer your app runs in.
+   * @maxLength 24
+   */
+  computer_id: string;
+  /** What the address opens in the computer: a port of your own app, or one exec script. */
+  target: { protocol: "http" | "https"; port: number /* min: 1, max: 65535 */ } | { protocol: "exec"; path: string };
+  /**
+   * A domain from GET /api/v1/addresses/limits. Left out: the first one your plan may use.
+   * @maxLength 253
+   */
+  domain?: string;
+  /**
+   * 6 to 48 characters: lowercase a-z, digits and single hyphens, starting with a letter. Left out: a random name.
+   * @maxLength 256
+   */
+  label?: string;
+  /** False creates it turned off. Default true. */
+  enabled?: boolean;
+}
+
+export type ApiAddressesCreateResponse =
+  | {
+      statusCode: number;
+      message: string;
+      data: { id?: string; url?: string; domain?: string; label?: string; state?: "getting_ready" | "live" | "off" | "detached" | "frozen" | "suspended"; state_reason?: "owner" | "domain_off" | null; frozen_reason?: string | null; enabled?: boolean; dns?: "pending" | "ready" | "none"; target?: { protocol: "http" | "https"; port: number /* min: 1, max: 65535 */ } | { protocol: "exec"; path: string }; computer_id?: string | null; project_id?: string | null; move?: { phase?: "preparing" | "switching" | "grace" | "closing" | "cancelled"; from_computer_id?: string | null; to_computer_id?: string | null; started_at?: string; grace_until?: string | null; can_cancel?: boolean; reason?: "timed_out" | "computer_lost" | null } | null; created_at?: string; changed_at?: string };
+    }
+  | {
+      statusCode: number;
+      message: string;
+      data: { id?: string; url?: string; domain?: string; label?: string; state?: "getting_ready" | "live" | "off" | "detached" | "frozen" | "suspended"; state_reason?: "owner" | "domain_off" | null; frozen_reason?: string | null; enabled?: boolean; dns?: "pending" | "ready" | "none"; target?: { protocol: "http" | "https"; port: number /* min: 1, max: 65535 */ } | { protocol: "exec"; path: string }; computer_id?: string | null; project_id?: string | null; move?: { phase?: "preparing" | "switching" | "grace" | "closing" | "cancelled"; from_computer_id?: string | null; to_computer_id?: string | null; started_at?: string; grace_until?: string | null; can_cancel?: boolean; reason?: "timed_out" | "computer_lost" | null } | null; created_at?: string; changed_at?: string };
+    };
+
+export interface ApiAddressesGetLimitsResponse {
+  statusCode: number;
+  message: string;
+  data: { enabled?: boolean; domains?: ({ name?: string; usable?: boolean; reason?: "plan" | "full" | "unavailable" | null; min_plan?: "free" | "plus" | "pro" | "bare_metal" })[]; plan?: "free" | "plus" | "pro" | "bare_metal"; total?: number; used?: number | null; changes_per_day?: number; changes_left?: number | null; next_change_at?: string | null; new_names_per_month?: number; new_names_left?: number | null; next_new_name_at?: string | null };
+}
+
+export interface ApiAddressesCheckResponse {
+  statusCode: number;
+  message: string;
+  data: { domain?: string; label?: string; url?: string | null; available?: boolean; reason?: "invalid" | "reserved" | "taken" | "yours" | "yours_deleted" | "frozen" | null; message?: string };
+}
+
+export interface ApiAddressesSuggestResponse {
+  statusCode: number;
+  message: string;
+  data: { domain?: string; label?: string; url?: string };
+}
+
+export interface ApiAddressesGetResponse {
+  statusCode: number;
+  message: string;
+  data: { id?: string; url?: string; domain?: string; label?: string; state?: "getting_ready" | "live" | "off" | "detached" | "frozen" | "suspended"; state_reason?: "owner" | "domain_off" | null; frozen_reason?: string | null; enabled?: boolean; dns?: "pending" | "ready" | "none"; target?: { protocol: "http" | "https"; port: number /* min: 1, max: 65535 */ } | { protocol: "exec"; path: string }; computer_id?: string | null; project_id?: string | null; move?: { phase?: "preparing" | "switching" | "grace" | "closing" | "cancelled"; from_computer_id?: string | null; to_computer_id?: string | null; started_at?: string; grace_until?: string | null; can_cancel?: boolean; reason?: "timed_out" | "computer_lost" | null } | null; created_at?: string; changed_at?: string };
+}
+
+export interface ApiAddressesDeleteResponse {
+  statusCode: number;
+  message: string;
+  data: { id?: string; deleted?: boolean };
+}
+
+export interface ApiAddressesCancelMoveResponse {
+  statusCode: number;
+  message: string;
+  data: { id?: string; url?: string; domain?: string; label?: string; state?: "getting_ready" | "live" | "off" | "detached" | "frozen" | "suspended"; state_reason?: "owner" | "domain_off" | null; frozen_reason?: string | null; enabled?: boolean; dns?: "pending" | "ready" | "none"; target?: { protocol: "http" | "https"; port: number /* min: 1, max: 65535 */ } | { protocol: "exec"; path: string }; computer_id?: string | null; project_id?: string | null; move?: { phase?: "preparing" | "switching" | "grace" | "closing" | "cancelled"; from_computer_id?: string | null; to_computer_id?: string | null; started_at?: string; grace_until?: string | null; can_cancel?: boolean; reason?: "timed_out" | "computer_lost" | null } | null; created_at?: string; changed_at?: string };
 }
 
 export interface ApiBotPeersListResponse {
@@ -3174,7 +3260,7 @@ export interface ApiMailSendRequest {
    */
   subject: string;
   /**
-   * Message body, plain text.
+   * Message body, plain text. At most 1,000,000 characters, and the whole request at most 1 MiB (1048576 bytes).
    * @maxLength 1000000
    */
   text: string;
@@ -3201,7 +3287,7 @@ export interface ApiMailMessagesReplyRequest {
   /** true: the reply goes to every Reply-To address of the message (the message detail's reply_to_list), and expect_to is compared with that. Default false: only the first Reply-To address (reply_to), else the From, as before. */
   reply_to_all?: boolean;
   /**
-   * Message body, plain text.
+   * Message body, plain text. At most 1,000,000 characters, and the whole request at most 1 MiB (1048576 bytes).
    * @maxLength 1000000
    */
   text: string;
@@ -3258,7 +3344,7 @@ export interface ApiMailMessagesForwardRequest {
    */
   bcc?: string[];
   /**
-   * Your note, sent with the forwarded message.
+   * Your note, sent with the forwarded message. At most 1,000,000 characters, and the whole request at most 1 MiB (1048576 bytes).
    * @maxLength 1000000
    */
   text?: string;
@@ -3284,7 +3370,7 @@ export interface ApiMailSendsListResponse {
 export interface ApiMailSendsGetResponse {
   statusCode: number;
   message: string;
-  data: { id: string; mailbox_id: string; kind: "compose" | "reply" | "forward_one" | "auto_reply"; state: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; recipient_count: number; size_bytes: number; created_at: number; updated_at: number; unconfirmed: boolean; block_reason: string | null; recipients: ({ idx: number; role: "to" | "cc" | "bcc"; domain: string; status: "queued" | "deferred" | "sent" | "bounced" | "suppressed" | "blocked" | "canceled"; internal: boolean; smtp_enhanced?: string | null; attempts: number; next_attempt_at?: number | null; address: string | null })[] };
+  data: { id: string; mailbox_id: string; kind: "compose" | "reply" | "forward_one" | "auto_reply"; state: "submitting" | "held" | "queued" | "deferred" | "sent" | "partially_failed" | "bounced" | "blocked" | "failed" | "canceled"; recipient_count: number; size_bytes: number; created_at: number; updated_at: number; unconfirmed: boolean; block_reason: string | null; sent_copy: { state: "failed"; reason: "mailbox_full" | "refused" | "expired"; at: number } | null; recipients: ({ idx: number; role: "to" | "cc" | "bcc"; domain: string; status: "queued" | "deferred" | "sent" | "bounced" | "suppressed" | "blocked" | "canceled"; internal: boolean; smtp_enhanced?: string | null; attempts: number; next_attempt_at?: number | null; address: string | null })[] };
 }
 
 export interface ApiMailSendsGetByKeyResponse {
@@ -3870,7 +3956,7 @@ export interface ApiAbuseNoticesReplyResponse {
 export interface ApiStorageSharesListByComputerResponse {
   statusCode: 200;
   message: string;
-  data: ({ id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string })[];
+  data: ({ id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string; computers_not_confirmed: { computers: ({ computer_id: string; reason: "server_unreachable" | "still_held" | "failed" | "busy" | "pending" | "waiting" | "server_not_ready" | "not_available_here" })[]; more: boolean }; withdrawn: boolean })[];
 }
 
 export interface ApiStorageSharesCreateRequest {
@@ -3915,7 +4001,7 @@ export interface ApiStorageSharesCreateRequest {
   /** Whether to enable the share (default: true). Disabled shares are kept but not mounted. */
   enabled?: boolean;
   /**
-   * Unix timestamp in whole seconds, strictly in the future; a fraction or a past time is refused with 422. Leave it out for a share that never expires.
+   * Unix timestamp in whole seconds, strictly in the future; a fraction or a past time is refused with 422. Leave it out for a share that never expires. Access ends at this time: removal starts within about a minute and usually takes a few minutes. Computers that use this folder may be restarted. The entry is deleted later.
    * @minimum 1
    */
   expires_at?: number /* min: 1 */;
@@ -3924,13 +4010,13 @@ export interface ApiStorageSharesCreateRequest {
 export interface ApiStorageSharesCreateResponse {
   statusCode: 201;
   message: string;
-  data: { id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string };
+  data: { id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string; computers_not_confirmed: { computers: ({ computer_id: string; reason: "server_unreachable" | "still_held" | "failed" | "busy" | "pending" | "waiting" | "server_not_ready" | "not_available_here" })[]; more: boolean } };
 }
 
 export interface ApiStorageSharesGetResponse {
   statusCode: 200;
   message: string;
-  data: { id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string };
+  data: { id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string; computers_not_confirmed: { computers: ({ computer_id: string; reason: "server_unreachable" | "still_held" | "failed" | "busy" | "pending" | "waiting" | "server_not_ready" | "not_available_here" })[]; more: boolean }; withdrawn: boolean };
 }
 
 export interface ApiStorageSharesUpdateRequest {
@@ -3958,7 +4044,7 @@ export interface ApiStorageSharesUpdateRequest {
   /** Enable or disable the share. Setting true on a share whose status is "failed" retries it: the status returns to "active" and the share is set up again. */
   enabled?: boolean;
   /**
-   * Unix timestamp in whole seconds, strictly in the future; a fraction or a past time is refused with 422. Send null for a share that never expires.
+   * Unix timestamp in whole seconds, strictly in the future; a fraction or a past time is refused with 422. Send null for a share that never expires. Access ends at this time: removal starts within about a minute and usually takes a few minutes. Computers that use this folder may be restarted. The entry is deleted later.
    * @minimum 1
    */
   expires_at?: number /* min: 1 */ | null;
@@ -3967,7 +4053,7 @@ export interface ApiStorageSharesUpdateRequest {
 export interface ApiStorageSharesUpdateResponse {
   statusCode: 200;
   message: string;
-  data: { id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string };
+  data: { id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string; computers_not_confirmed: { computers: ({ computer_id: string; reason: "server_unreachable" | "still_held" | "failed" | "busy" | "pending" | "waiting" | "server_not_ready" | "not_available_here" })[]; more: boolean } };
 }
 
 export interface ApiStorageSharesDeleteResponse {
@@ -3991,7 +4077,7 @@ export interface ApiStorageIncomingListResponse {
 export interface ApiStorageSharesListResponse {
   statusCode: 200;
   message: string;
-  data: ({ id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string })[];
+  data: ({ id: string; source_computer_id: string; mount_path?: string; source_path: string; target_computer_id?: string | null; target_project_id?: string | null; target_type: "computer" | "project"; mode: "readonly" | "readwrite"; alias?: string | null; label?: string | null; description?: string | null; enabled: boolean; status: "active" | "failed"; status_message?: string | null; expires_at?: number | null; expiry_notified?: boolean; created_by: string; realm_ids?: string[]; created_at: string; updated_at: string; computers_not_confirmed: { computers: ({ computer_id: string; reason: "server_unreachable" | "still_held" | "failed" | "busy" | "pending" | "waiting" | "server_not_ready" | "not_available_here" })[]; more: boolean } })[];
 }
 
 export interface ApiIpGetResponse {
@@ -4076,13 +4162,13 @@ export interface ApiActivityListResponse {
   statusCode: number;
   message: string;
   data: ({ id: string; user_id?: string; realm_id?: string | null; method?: string; path?: string; status_code?: number; ip_address?: string | null; user_agent?: string | null; created_at?: string })[];
-  metadata?: { total?: number; page?: number; limit?: number; pages?: number };
+  metadata?: { total?: number; total_capped?: boolean; total_cap?: number; warning?: string; page?: number; limit?: number; pages?: number };
 }
 
 export interface ApiActivityGetStatsResponse {
   statusCode: number;
   message: string;
-  data: { total_size_bytes?: number; total_records?: number; oldest_record?: string; newest_record?: string; retention_days?: number };
+  data: { total_size_bytes?: number; total_records?: number; total_capped?: boolean; oldest_record?: string; newest_record?: string; retention_days?: number };
 }
 
 export interface ApiAiListModelsResponse {
@@ -4112,31 +4198,31 @@ export interface ApiServersPlansListResponse {
 export interface ApiDomainsTldsListPublicResponse {
   statusCode: number;
   message: string;
-  data: { items?: ({ tld?: string; modes?: ("own_name" | "through_hoody")[]; currency?: "USD"; register_cents?: number | null; renew_cents?: number | null; post_expiry_renew_cents?: number | null; restore_cents?: number | null; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null; grace_days?: number; redemption_days?: number; min_years?: number; max_years?: number; term_ceiling_years?: number; https_only?: boolean; popularity_rank?: number /* min: 1 */ | null; whois_privacy?: boolean | null; contact_rules?: { ascii_only?: boolean; owner_name_max?: number | null; postcode_required?: boolean } })[]; whois_privacy_default?: boolean };
+  data: { items?: ({ tld?: string; modes?: ("own_name" | "through_hoody")[]; currency?: "USD"; register_cents?: number | null; renew_cents?: number | null; post_expiry_renew_cents?: number | null; restore_cents?: number | null; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null; grace_days?: number; redemption_days?: number; min_years?: number; max_years?: number; registration_open?: boolean; term_ceiling_years?: number; https_only?: boolean; popularity_rank?: number /* min: 1 */ | null; whois_privacy?: boolean | null; contact_rules?: { ascii_only?: boolean; owner_name_max?: number | null; postcode_required?: boolean } })[]; whois_privacy_default?: boolean };
 }
 
 export interface ApiDomainsTldsListResponse {
   statusCode: number;
   message: string;
-  data: { items?: ({ tld?: string; modes?: ("own_name" | "through_hoody")[]; currency?: "USD"; register_cents?: number | null; renew_cents?: number | null; post_expiry_renew_cents?: number | null; restore_cents?: number | null; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null; grace_days?: number; redemption_days?: number; min_years?: number; max_years?: number; term_ceiling_years?: number; https_only?: boolean; popularity_rank?: number /* min: 1 */ | null; whois_privacy?: boolean | null; contact_rules?: { ascii_only?: boolean; owner_name_max?: number | null; postcode_required?: boolean } })[]; whois_privacy_default?: boolean };
+  data: { items?: ({ tld?: string; modes?: ("own_name" | "through_hoody")[]; currency?: "USD"; register_cents?: number | null; renew_cents?: number | null; post_expiry_renew_cents?: number | null; restore_cents?: number | null; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null; grace_days?: number; redemption_days?: number; min_years?: number; max_years?: number; registration_open?: boolean; term_ceiling_years?: number; https_only?: boolean; popularity_rank?: number /* min: 1 */ | null; whois_privacy?: boolean | null; contact_rules?: { ascii_only?: boolean; owner_name_max?: number | null; postcode_required?: boolean } })[]; whois_privacy_default?: boolean };
 }
 
 export interface ApiDomainsTldsGetResponse {
   statusCode: number;
   message: string;
-  data: { tld?: string; modes?: ("own_name" | "through_hoody")[]; currency?: "USD"; register_cents?: number | null; renew_cents?: number | null; post_expiry_renew_cents?: number | null; restore_cents?: number | null; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null; grace_days?: number; redemption_days?: number; min_years?: number; max_years?: number; term_ceiling_years?: number; https_only?: boolean; popularity_rank?: number /* min: 1 */ | null; whois_privacy?: boolean | null; contact_rules?: { ascii_only?: boolean; owner_name_max?: number | null; postcode_required?: boolean } };
+  data: { tld?: string; modes?: ("own_name" | "through_hoody")[]; currency?: "USD"; register_cents?: number | null; renew_cents?: number | null; post_expiry_renew_cents?: number | null; restore_cents?: number | null; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null; grace_days?: number; redemption_days?: number; min_years?: number; max_years?: number; registration_open?: boolean; term_ceiling_years?: number; https_only?: boolean; popularity_rank?: number /* min: 1 */ | null; whois_privacy?: boolean | null; contact_rules?: { ascii_only?: boolean; owner_name_max?: number | null; postcode_required?: boolean } };
 }
 
 export interface ApiDomainsCheckResponse {
   statusCode: number;
   message: string;
-  data: { items?: ({ name?: string; status?: "available" | "taken" | "premium" | "unsupported_tld" | "invalid" | "review_required" | "temporarily_unavailable" | "unchecked"; price?: { register_cents?: number | null; renew_cents?: number | null; currency?: "USD"; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null } | null; modes?: ("own_name" | "through_hoody")[] })[] };
+  data: { items?: ({ name?: string; status?: "available" | "taken" | "premium" | "unsupported_tld" | "invalid" | "review_required" | "temporarily_unavailable" | "unchecked"; price_checked?: boolean; price?: { register_cents?: number | null; renew_cents?: number | null; currency?: "USD"; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null } | null; modes?: ("own_name" | "through_hoody")[]; registration_open?: boolean })[] };
 }
 
 export interface ApiDomainsQuoteResponse {
   statusCode: number;
   message: string;
-  data: { name?: string; action?: "register" | "renew"; years?: number; total_cents?: number; renewal_charge_cents?: number | null; currency?: "USD"; new_expires_at?: string; base_expires_at?: string; grace?: boolean; https_only?: boolean; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null; wallet_coverage?: "covers_term" | "covers_nothing" | null };
+  data: { agreement_version?: string | null; agreement_url?: string | null; name?: string; action?: "register" | "renew"; years?: number; total_cents?: number; renewal_charge_cents?: number | null; currency?: "USD"; new_expires_at?: string; base_expires_at?: string; grace?: boolean; https_only?: boolean; first_year_discount?: { register_cents?: number; list_register_cents?: number; ends_at?: string } | null; wallet_coverage?: "covers_term" | "covers_nothing" | null };
 }
 
 export interface ApiDomainsGetLimitsResponse {
@@ -4248,7 +4334,7 @@ export interface ApiDomainsContactsSetDefaultResponse {
 export interface ApiDomainsDnsGetStatusResponse {
   statusCode: number;
   message: string;
-  data: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null };
+  data: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null; publish_problem?: { code?: "zone_full" | "records_blocked" | "record_refused" | "record_unanswered"; message?: string; records?: { type?: string; name?: string }[] } | null };
 }
 
 export interface ApiDomainsDnsListResponse {
@@ -4286,7 +4372,7 @@ export interface ApiDomainsDnsCreateRequest {
 export interface ApiDomainsDnsCreateResponse {
   statusCode: number;
   message: string;
-  data: { record?: { id?: string; type?: "A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT"; name?: string; value?: string; priority?: number | null; weight?: number | null; port?: number | null; ttl?: number | null; managed_by?: "point" | "mail" | null; created_at?: string; updated_at?: string }; zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed" };
+  data: { record?: { id?: string; type?: "A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT"; name?: string; value?: string; priority?: number | null; weight?: number | null; port?: number | null; ttl?: number | null; managed_by?: "point" | "mail" | null; created_at?: string; updated_at?: string }; zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; publish_problem?: { code?: "zone_full" | "records_blocked" | "record_refused" | "record_unanswered"; message?: string; records?: { type?: string; name?: string }[] } | null };
 }
 
 export interface ApiDomainsDnsSetRequest {
@@ -4300,7 +4386,7 @@ export interface ApiDomainsDnsSetRequest {
 export interface ApiDomainsDnsSetResponse {
   statusCode: number;
   message: string;
-  data: { items?: ({ id?: string; type?: "A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT"; name?: string; value?: string; priority?: number | null; weight?: number | null; port?: number | null; ttl?: number | null; managed_by?: "point" | "mail" | null; created_at?: string; updated_at?: string })[]; zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed" };
+  data: { items?: ({ id?: string; type?: "A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT"; name?: string; value?: string; priority?: number | null; weight?: number | null; port?: number | null; ttl?: number | null; managed_by?: "point" | "mail" | null; created_at?: string; updated_at?: string })[]; zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; publish_problem?: { code?: "zone_full" | "records_blocked" | "record_refused" | "record_unanswered"; message?: string; records?: { type?: string; name?: string }[] } | null };
 }
 
 export interface ApiDomainsDnsGetResponse {
@@ -4338,13 +4424,13 @@ export interface ApiDomainsDnsUpdateRequest {
 export interface ApiDomainsDnsUpdateResponse {
   statusCode: number;
   message: string;
-  data: { record?: { id?: string; type?: "A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT"; name?: string; value?: string; priority?: number | null; weight?: number | null; port?: number | null; ttl?: number | null; managed_by?: "point" | "mail" | null; created_at?: string; updated_at?: string }; zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed" };
+  data: { record?: { id?: string; type?: "A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT"; name?: string; value?: string; priority?: number | null; weight?: number | null; port?: number | null; ttl?: number | null; managed_by?: "point" | "mail" | null; created_at?: string; updated_at?: string }; zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; publish_problem?: { code?: "zone_full" | "records_blocked" | "record_refused" | "record_unanswered"; message?: string; records?: { type?: string; name?: string }[] } | null };
 }
 
 export interface ApiDomainsDnsDeleteResponse {
   statusCode: number;
   message: string;
-  data: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed" };
+  data: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; publish_problem?: { code?: "zone_full" | "records_blocked" | "record_refused" | "record_unanswered"; message?: string; records?: { type?: string; name?: string }[] } | null };
 }
 
 export interface ApiDomainsPointRequest {
@@ -4372,7 +4458,7 @@ export interface ApiDomainsPointRequest {
   target_path?: string | null;
   /** The name under the domain that serves the computer. Only www. */
   host?: "www";
-  /** redirect: the domain itself redirects to www (only where `apex_redirect_enabled` of GET /api/v1/domains/limits is true; else DOMAIN_APEX_REDIRECT_UNAVAILABLE). none: leave the domain itself alone (www only). Left out: redirect where it is offered, else none. */
+  /** redirect: the domain itself redirects to www (only where `apex_redirect_enabled` of GET /api/v1/domains/limits is true; else DOMAIN_APEX_REDIRECT_UNAVAILABLE). none: leave the domain itself alone (www only). Left out: a pointed domain keeps what it has; a first point takes redirect where it is offered, else none. */
   apex?: "redirect" | "none";
   /** true deletes the records of your own that are in the way, whatever they are at that moment. Prefer `replace_record_ids`. */
   replace_conflicts?: boolean;
@@ -4392,19 +4478,19 @@ export interface ApiDomainsPointRequest {
 export interface ApiDomainsPointResponse {
   statusCode: number;
   message: string;
-  data: { point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; manual_records?: { type?: string; name?: string; value?: string; priority?: number; weight?: number; port?: number }[]; publish_status?: "pending" | "published" | "failed"; https_only?: boolean; previous_route_until?: string };
+  data: { point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; apex_status?: "none" | "active" | "waiting_dns" | "unknown" | "unavailable"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; manual_records?: { type?: string; name?: string; value?: string; priority?: number; weight?: number; port?: number }[]; publish_status?: "pending" | "published" | "failed"; https_only?: boolean; previous_route_until?: string };
 }
 
 export interface ApiDomainsUnpointResponse {
   statusCode: number;
   message: string;
-  data: { point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; publish_status?: "pending" | "published" | "failed"; was_pointed?: boolean };
+  data: { point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; apex_status?: "none" | "active" | "waiting_dns" | "unknown" | "unavailable"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; publish_status?: "pending" | "published" | "failed"; was_pointed?: boolean };
 }
 
 export interface ApiDomainsListResponse {
   statusCode: number;
   message: string;
-  data: { items?: ({ id?: string; name?: string; tld?: string; https_only?: boolean; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out"; holds?: ({ kind?: "verification" | "abuse" | "payment_dispute" | "registry"; since?: string })[]; registration_mode?: "own_name" | "through_hoody"; registrant?: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; country?: string | null }; created_at?: string; registered_at?: string | null; expires_at?: string | null; transfer_lock?: boolean | null; transfer_out?: { method?: "code" | "by_request"; request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; sent_at?: string | null } | null }; nameservers?: { mode?: "hoody" | "custom"; hosts?: string[]; max_hosts?: number /* min: 2, max: 13 */ }; verification?: { status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null; deadline_at?: string | null; email_masked?: string | null }; whois_privacy?: { enabled?: boolean; status?: "active" | "updating" | "unavailable" } | null; renewal?: { auto_renew?: boolean; renew_lead_days?: number; renews_at?: string | null; charge_cents?: number | null; years?: number | null; will_renew?: boolean | null; wallet_coverage?: "covers_term" | "covers_nothing" | null; renewing?: boolean; min_years?: number | null; max_years?: number | null; term_ceiling_years?: number | null; grace_days?: number | null; grace_renewal_online?: boolean | null; grace_ends_at?: string | null; restore_available?: boolean | null; moved_away?: boolean }; dns?: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null; record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[]; priority_min?: number /* min: 0, max: 65535 */; priority_max?: number /* min: 0, max: 65535 */; ttl_editable?: boolean; ttl_min?: number; ttl_max?: number; ttl_default?: number }; point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; mail?: { status?: "pending" | "active" | "failing" } | null })[]; next_cursor?: string | null };
+  data: { items?: ({ id?: string; name?: string; tld?: string; https_only?: boolean; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out"; holds?: ({ kind?: "verification" | "abuse" | "payment_dispute" | "registry"; since?: string })[]; registration_mode?: "own_name" | "through_hoody"; registrant?: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; country?: string | null }; created_at?: string; registered_at?: string | null; expires_at?: string | null; transfer_lock?: boolean | null; transfer_out?: { method?: "code" | "by_request"; request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; can_withdraw?: boolean; sent_at?: string | null } | null }; nameservers?: { mode?: "hoody" | "custom"; hosts?: string[]; max_hosts?: number /* min: 2, max: 13 */ }; verification?: { status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null; deadline_at?: string | null; email_masked?: string | null }; whois_privacy?: { enabled?: boolean; status?: "active" | "updating" | "unavailable" } | null; renewal?: { auto_renew?: boolean; renew_lead_days?: number; renews_at?: string | null; charge_cents?: number | null; years?: number | null; will_renew?: boolean | null; price_changed?: boolean; wallet_coverage?: "covers_term" | "covers_nothing" | null; renewing?: boolean; min_years?: number | null; max_years?: number | null; term_ceiling_years?: number | null; grace_days?: number | null; grace_renewal_online?: boolean | null; grace_ends_at?: string | null; restore_available?: boolean | null; moved_away?: boolean; registration_checking?: boolean; owner_change_open?: boolean }; dns?: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null; record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[]; priority_min?: number /* min: 0, max: 65535 */; priority_max?: number /* min: 0, max: 65535 */; ttl_editable?: boolean; ttl_min?: number; ttl_max?: number; ttl_default?: number }; point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; apex_status?: "none" | "active" | "waiting_dns" | "unknown" | "unavailable"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; mail?: { status?: "pending" | "active" | "failing" } | null })[]; next_cursor?: string | null };
 }
 
 export interface ApiDomainsRegisterRequest {
@@ -4415,12 +4501,12 @@ export interface ApiDomainsRegisterRequest {
    */
   name: string;
   /**
-   * How many years (at most 3 per order unless your account allows more).
+   * How many years (at most 3 per order unless your account allows more). Default: 1.
    * @minimum 1
    * @maximum 10
    */
   years?: number /* min: 1, max: 10 */;
-  /** own_name: you are the registrant. through_hoody is not available yet. */
+  /** own_name (the default): you are the registrant. through_hoody is not available yet. */
   registration_mode?: "own_name" | "through_hoody";
   /**
    * A saved contact to register with (its id, from `GET /api/v1/domains/contacts`).
@@ -4431,7 +4517,7 @@ export interface ApiDomainsRegisterRequest {
   contact?: { first_name?: string; last_name?: string; organization?: string | null; email?: string; phone?: string; address1?: string; address2?: string | null; city?: string; state?: string | null; postal_code?: string | null; country?: string };
   /** The saved contact's `updated_at` as you reviewed it (from `GET /api/v1/domains/contacts`). If the contact was changed since, the call answers DOMAIN_CONTACT_INVALID (field `contact_updated_at`) and charges nothing. */
   contact_updated_at?: string;
-  /** Also save the `contact` details as a contact profile. */
+  /** Also save the `contact` details as a contact profile. Default: false. */
   save_contact?: boolean;
   /**
    * Your own nameservers. Absent: Hoody's (then Hoody hosts the DNS). Some extensions take fewer than 13: a longer list than the extension takes is refused with 400 (details.max says how many) before any charge.
@@ -4439,7 +4525,7 @@ export interface ApiDomainsRegisterRequest {
    * @maxItems 13
    */
   nameservers?: string[];
-  /** Renew automatically from the wallet before expiry. */
+  /** Renew automatically from the wallet before expiry. Default: true. */
   auto_renew?: boolean;
   /**
    * How many days before expiry the renewal is charged (7 to 120).
@@ -4447,7 +4533,7 @@ export interface ApiDomainsRegisterRequest {
    * @maximum 120
    */
   renew_lead_days?: number /* min: 7, max: 120 */;
-  /** Must be true: the registrant accepts the domain registration agreement. */
+  /** Must be true: the registrant accepts the domain registration agreement. Read it first: the quote answers its address (`agreement_url`). The order keeps the version accepted, the time and your IP address. */
   accept_registration_agreement?: boolean;
   /** For through_hoody (not available yet). */
   accept_license_terms?: boolean;
@@ -4455,7 +4541,7 @@ export interface ApiDomainsRegisterRequest {
   acknowledge_not_escrowed?: boolean;
   /** WHOIS privacy for the new domain: true hides the owner's contact details at the registry service where the domain's extension allows it. Absent: the platform default (`whois_privacy_default` in the catalogue). */
   whois_privacy?: boolean;
-  /** Required true for an extension that offers no WHOIS privacy (its catalogue `whois_privacy` is false): you accept that the owner's contact details may be shown in public WHOIS. */
+  /** Required true for an extension without WHOIS privacy (its catalogue `whois_privacy` is false): you accept that the owner's contact details may be shown in public WHOIS. An agent asks the person first and never sets it by itself. */
   accept_public_whois?: boolean;
   /**
    * A key you make for this purchase (8 to 128 letters, digits or . _ : -). Sending the same request again with the same key returns the first order and charges nothing more.
@@ -4473,12 +4559,12 @@ export interface ApiDomainsRegisterRequest {
 export interface ApiDomainsRegisterResponse {
   statusCode: number;
   message: string;
-  data: { order?: { id?: string; kind?: "register" | "renew" | "restore" | "transfer_in"; name?: string; domain_id?: string | null; years?: number; status?: "queued" | "submitted" | "waiting_registry" | "completed" | "failed"; outcome_pending?: boolean; total_cents?: number; refund?: { status?: "completed"; amount_cents?: number } | null; refund_debt_paid_cents?: number | null; created_at?: string; completed_at?: string | null; result_expires_at?: string | null; failure?: "refused" | "not_sent" | "resolved" }; domain?: { id?: string; name?: string; tld?: string; https_only?: boolean; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out"; holds?: ({ kind?: "verification" | "abuse" | "payment_dispute" | "registry"; since?: string })[]; registration_mode?: "own_name" | "through_hoody"; registrant?: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; country?: string | null }; created_at?: string; registered_at?: string | null; expires_at?: string | null; transfer_lock?: boolean | null; transfer_out?: { method?: "code" | "by_request"; request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; sent_at?: string | null } | null }; nameservers?: { mode?: "hoody" | "custom"; hosts?: string[]; max_hosts?: number /* min: 2, max: 13 */ }; verification?: { status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null; deadline_at?: string | null; email_masked?: string | null }; whois_privacy?: { enabled?: boolean; status?: "active" | "updating" | "unavailable" } | null; renewal?: { auto_renew?: boolean; renew_lead_days?: number; renews_at?: string | null; charge_cents?: number | null; years?: number | null; will_renew?: boolean | null; wallet_coverage?: "covers_term" | "covers_nothing" | null; renewing?: boolean; min_years?: number | null; max_years?: number | null; term_ceiling_years?: number | null; grace_days?: number | null; grace_renewal_online?: boolean | null; grace_ends_at?: string | null; restore_available?: boolean | null; moved_away?: boolean }; dns?: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null; record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[]; priority_min?: number /* min: 0, max: 65535 */; priority_max?: number /* min: 0, max: 65535 */; ttl_editable?: boolean; ttl_min?: number; ttl_max?: number; ttl_default?: number }; point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; mail?: { status?: "pending" | "active" | "failing" } | null }; replayed?: boolean };
+  data: { order?: { id?: string; kind?: "register" | "renew" | "restore" | "transfer_in"; name?: string; domain_id?: string | null; years?: number; status?: "queued" | "submitted" | "waiting_registry" | "completed" | "failed"; outcome_pending?: boolean; total_cents?: number; refund?: { status?: "completed"; amount_cents?: number } | null; refund_debt_paid_cents?: number | null; agreement_version?: string | null; agreement_url?: string | null; created_at?: string; completed_at?: string | null; result_expires_at?: string | null; failure?: "refused" | "not_sent" | "resolved" }; domain?: { id?: string; name?: string; tld?: string; https_only?: boolean; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out"; holds?: ({ kind?: "verification" | "abuse" | "payment_dispute" | "registry"; since?: string })[]; registration_mode?: "own_name" | "through_hoody"; registrant?: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; country?: string | null }; created_at?: string; registered_at?: string | null; expires_at?: string | null; transfer_lock?: boolean | null; transfer_out?: { method?: "code" | "by_request"; request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; can_withdraw?: boolean; sent_at?: string | null } | null }; nameservers?: { mode?: "hoody" | "custom"; hosts?: string[]; max_hosts?: number /* min: 2, max: 13 */ }; verification?: { status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null; deadline_at?: string | null; email_masked?: string | null }; whois_privacy?: { enabled?: boolean; status?: "active" | "updating" | "unavailable" } | null; renewal?: { auto_renew?: boolean; renew_lead_days?: number; renews_at?: string | null; charge_cents?: number | null; years?: number | null; will_renew?: boolean | null; price_changed?: boolean; wallet_coverage?: "covers_term" | "covers_nothing" | null; renewing?: boolean; min_years?: number | null; max_years?: number | null; term_ceiling_years?: number | null; grace_days?: number | null; grace_renewal_online?: boolean | null; grace_ends_at?: string | null; restore_available?: boolean | null; moved_away?: boolean; registration_checking?: boolean; owner_change_open?: boolean }; dns?: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null; record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[]; priority_min?: number /* min: 0, max: 65535 */; priority_max?: number /* min: 0, max: 65535 */; ttl_editable?: boolean; ttl_min?: number; ttl_max?: number; ttl_default?: number }; point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; apex_status?: "none" | "active" | "waiting_dns" | "unknown" | "unavailable"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; mail?: { status?: "pending" | "active" | "failing" } | null }; replayed?: boolean };
 }
 
 export interface ApiDomainsRenewRequest {
   /**
-   * How many years to add.
+   * How many years to add. Default: 1.
    * @minimum 1
    * @maximum 10
    */
@@ -4501,19 +4587,19 @@ export interface ApiDomainsRenewRequest {
 export interface ApiDomainsRenewResponse {
   statusCode: number;
   message: string;
-  data: { order?: { id?: string; kind?: "register" | "renew" | "restore" | "transfer_in"; name?: string; domain_id?: string | null; years?: number; status?: "queued" | "submitted" | "waiting_registry" | "completed" | "failed"; outcome_pending?: boolean; total_cents?: number; refund?: { status?: "completed"; amount_cents?: number } | null; refund_debt_paid_cents?: number | null; created_at?: string; completed_at?: string | null; result_expires_at?: string | null; failure?: "refused" | "not_sent" | "resolved" }; domain?: { id?: string; name?: string; tld?: string; https_only?: boolean; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out"; holds?: ({ kind?: "verification" | "abuse" | "payment_dispute" | "registry"; since?: string })[]; registration_mode?: "own_name" | "through_hoody"; registrant?: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; country?: string | null }; created_at?: string; registered_at?: string | null; expires_at?: string | null; transfer_lock?: boolean | null; transfer_out?: { method?: "code" | "by_request"; request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; sent_at?: string | null } | null }; nameservers?: { mode?: "hoody" | "custom"; hosts?: string[]; max_hosts?: number /* min: 2, max: 13 */ }; verification?: { status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null; deadline_at?: string | null; email_masked?: string | null }; whois_privacy?: { enabled?: boolean; status?: "active" | "updating" | "unavailable" } | null; renewal?: { auto_renew?: boolean; renew_lead_days?: number; renews_at?: string | null; charge_cents?: number | null; years?: number | null; will_renew?: boolean | null; wallet_coverage?: "covers_term" | "covers_nothing" | null; renewing?: boolean; min_years?: number | null; max_years?: number | null; term_ceiling_years?: number | null; grace_days?: number | null; grace_renewal_online?: boolean | null; grace_ends_at?: string | null; restore_available?: boolean | null; moved_away?: boolean }; dns?: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null; record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[]; priority_min?: number /* min: 0, max: 65535 */; priority_max?: number /* min: 0, max: 65535 */; ttl_editable?: boolean; ttl_min?: number; ttl_max?: number; ttl_default?: number }; point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; mail?: { status?: "pending" | "active" | "failing" } | null }; replayed?: boolean };
+  data: { order?: { id?: string; kind?: "register" | "renew" | "restore" | "transfer_in"; name?: string; domain_id?: string | null; years?: number; status?: "queued" | "submitted" | "waiting_registry" | "completed" | "failed"; outcome_pending?: boolean; total_cents?: number; refund?: { status?: "completed"; amount_cents?: number } | null; refund_debt_paid_cents?: number | null; agreement_version?: string | null; agreement_url?: string | null; created_at?: string; completed_at?: string | null; result_expires_at?: string | null; failure?: "refused" | "not_sent" | "resolved" }; domain?: { id?: string; name?: string; tld?: string; https_only?: boolean; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out"; holds?: ({ kind?: "verification" | "abuse" | "payment_dispute" | "registry"; since?: string })[]; registration_mode?: "own_name" | "through_hoody"; registrant?: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; country?: string | null }; created_at?: string; registered_at?: string | null; expires_at?: string | null; transfer_lock?: boolean | null; transfer_out?: { method?: "code" | "by_request"; request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; can_withdraw?: boolean; sent_at?: string | null } | null }; nameservers?: { mode?: "hoody" | "custom"; hosts?: string[]; max_hosts?: number /* min: 2, max: 13 */ }; verification?: { status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null; deadline_at?: string | null; email_masked?: string | null }; whois_privacy?: { enabled?: boolean; status?: "active" | "updating" | "unavailable" } | null; renewal?: { auto_renew?: boolean; renew_lead_days?: number; renews_at?: string | null; charge_cents?: number | null; years?: number | null; will_renew?: boolean | null; price_changed?: boolean; wallet_coverage?: "covers_term" | "covers_nothing" | null; renewing?: boolean; min_years?: number | null; max_years?: number | null; term_ceiling_years?: number | null; grace_days?: number | null; grace_renewal_online?: boolean | null; grace_ends_at?: string | null; restore_available?: boolean | null; moved_away?: boolean; registration_checking?: boolean; owner_change_open?: boolean }; dns?: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null; record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[]; priority_min?: number /* min: 0, max: 65535 */; priority_max?: number /* min: 0, max: 65535 */; ttl_editable?: boolean; ttl_min?: number; ttl_max?: number; ttl_default?: number }; point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; apex_status?: "none" | "active" | "waiting_dns" | "unknown" | "unavailable"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; mail?: { status?: "pending" | "active" | "failing" } | null }; replayed?: boolean };
 }
 
 export interface ApiDomainsOrdersListResponse {
   statusCode: number;
   message: string;
-  data: { items?: ({ id?: string; kind?: "register" | "renew" | "restore" | "transfer_in"; name?: string; domain_id?: string | null; years?: number; status?: "queued" | "submitted" | "waiting_registry" | "completed" | "failed"; outcome_pending?: boolean; total_cents?: number; refund?: { status?: "completed"; amount_cents?: number } | null; refund_debt_paid_cents?: number | null; created_at?: string; completed_at?: string | null; result_expires_at?: string | null; failure?: "refused" | "not_sent" | "resolved" })[]; next_cursor?: string | null };
+  data: { items?: ({ id?: string; kind?: "register" | "renew" | "restore" | "transfer_in"; name?: string; domain_id?: string | null; years?: number; status?: "queued" | "submitted" | "waiting_registry" | "completed" | "failed"; outcome_pending?: boolean; total_cents?: number; refund?: { status?: "completed"; amount_cents?: number } | null; refund_debt_paid_cents?: number | null; agreement_version?: string | null; agreement_url?: string | null; created_at?: string; completed_at?: string | null; result_expires_at?: string | null; failure?: "refused" | "not_sent" | "resolved" })[]; next_cursor?: string | null };
 }
 
 export interface ApiDomainsOrdersGetResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; kind?: "register" | "renew" | "restore" | "transfer_in"; name?: string; domain_id?: string | null; years?: number; status?: "queued" | "submitted" | "waiting_registry" | "completed" | "failed"; outcome_pending?: boolean; total_cents?: number; refund?: { status?: "completed"; amount_cents?: number } | null; refund_debt_paid_cents?: number | null; created_at?: string; completed_at?: string | null; result_expires_at?: string | null; failure?: "refused" | "not_sent" | "resolved" };
+  data: { id?: string; kind?: "register" | "renew" | "restore" | "transfer_in"; name?: string; domain_id?: string | null; years?: number; status?: "queued" | "submitted" | "waiting_registry" | "completed" | "failed"; outcome_pending?: boolean; total_cents?: number; refund?: { status?: "completed"; amount_cents?: number } | null; refund_debt_paid_cents?: number | null; agreement_version?: string | null; agreement_url?: string | null; created_at?: string; completed_at?: string | null; result_expires_at?: string | null; failure?: "refused" | "not_sent" | "resolved" };
 }
 
 export interface ApiDomainsGetNameserversResponse {
@@ -4575,12 +4661,12 @@ export type ApiDomainsRequestTransferCodeResponse =
   | {
       statusCode: number;
       message: string;
-      data: { request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; sent_at?: string | null } | null };
+      data: { request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; can_withdraw?: boolean; sent_at?: string | null } | null };
     }
   | {
       statusCode: number;
       message: string;
-      data: { request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; sent_at?: string | null } | null };
+      data: { request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; can_withdraw?: boolean; sent_at?: string | null } | null };
     };
 
 export interface ApiDomainsCancelTransferCodeRequestResponse {
@@ -4592,7 +4678,7 @@ export interface ApiDomainsCancelTransferCodeRequestResponse {
 export interface ApiDomainsGetRegistrantResponse {
   statusCode: number;
   message: string;
-  data: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; phone?: string | null; address1?: string | null; address2?: string | null; city?: string | null; state?: string | null; postal_code?: string | null; country?: string | null; contact_rules?: { ascii_only?: boolean; owner_name_max?: number | null; postcode_required?: boolean }; latest_change?: { id?: string; state?: "confirming" | "applied" | "not_applied" } | null };
+  data: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; phone?: string | null; address1?: string | null; address2?: string | null; city?: string | null; state?: string | null; postal_code?: string | null; country?: string | null; agreement_version?: string | null; agreement_url?: string | null; contact_rules?: { ascii_only?: boolean; owner_name_max?: number | null; postcode_required?: boolean }; latest_change?: { id?: string; state?: "confirming" | "applied" | "not_applied" } | null };
 }
 
 export interface ApiDomainsUpdateRegistrantRequest {
@@ -4642,7 +4728,7 @@ export interface ApiDomainsSendVerificationResponse {
 export interface ApiDomainsGetResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; name?: string; tld?: string; https_only?: boolean; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out"; holds?: ({ kind?: "verification" | "abuse" | "payment_dispute" | "registry"; since?: string })[]; registration_mode?: "own_name" | "through_hoody"; registrant?: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; country?: string | null }; created_at?: string; registered_at?: string | null; expires_at?: string | null; transfer_lock?: boolean | null; transfer_out?: { method?: "code" | "by_request"; request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; sent_at?: string | null } | null }; nameservers?: { mode?: "hoody" | "custom"; hosts?: string[]; max_hosts?: number /* min: 2, max: 13 */ }; verification?: { status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null; deadline_at?: string | null; email_masked?: string | null }; whois_privacy?: { enabled?: boolean; status?: "active" | "updating" | "unavailable" } | null; renewal?: { auto_renew?: boolean; renew_lead_days?: number; renews_at?: string | null; charge_cents?: number | null; years?: number | null; will_renew?: boolean | null; wallet_coverage?: "covers_term" | "covers_nothing" | null; renewing?: boolean; min_years?: number | null; max_years?: number | null; term_ceiling_years?: number | null; grace_days?: number | null; grace_renewal_online?: boolean | null; grace_ends_at?: string | null; restore_available?: boolean | null; moved_away?: boolean }; dns?: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null; record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[]; priority_min?: number /* min: 0, max: 65535 */; priority_max?: number /* min: 0, max: 65535 */; ttl_editable?: boolean; ttl_min?: number; ttl_max?: number; ttl_default?: number }; point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; mail?: { status?: "pending" | "active" | "failing" } | null };
+  data: { id?: string; name?: string; tld?: string; https_only?: boolean; status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out"; holds?: ({ kind?: "verification" | "abuse" | "payment_dispute" | "registry"; since?: string })[]; registration_mode?: "own_name" | "through_hoody"; registrant?: { first_name?: string | null; last_name?: string | null; organization?: string | null; email?: string | null; country?: string | null }; created_at?: string; registered_at?: string | null; expires_at?: string | null; transfer_lock?: boolean | null; transfer_out?: { method?: "code" | "by_request"; request?: { id?: string; status?: "requested" | "in_progress" | "sent" | "refused" | "completed"; requested_at?: string; due_at?: string; masked_recipient?: string | null; code_works_after_unlock?: boolean; unlock_blocked?: boolean; can_cancel?: boolean; can_withdraw?: boolean; sent_at?: string | null } | null }; nameservers?: { mode?: "hoody" | "custom"; hosts?: string[]; max_hosts?: number /* min: 2, max: 13 */ }; verification?: { status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null; deadline_at?: string | null; email_masked?: string | null }; whois_privacy?: { enabled?: boolean; status?: "active" | "updating" | "unavailable" } | null; renewal?: { auto_renew?: boolean; renew_lead_days?: number; renews_at?: string | null; charge_cents?: number | null; years?: number | null; will_renew?: boolean | null; price_changed?: boolean; wallet_coverage?: "covers_term" | "covers_nothing" | null; renewing?: boolean; min_years?: number | null; max_years?: number | null; term_ceiling_years?: number | null; grace_days?: number | null; grace_renewal_online?: boolean | null; grace_ends_at?: string | null; restore_available?: boolean | null; moved_away?: boolean; registration_checking?: boolean; owner_change_open?: boolean }; dns?: { zone_version?: number; etag?: string; publish_status?: "pending" | "published" | "failed"; published_at?: string | null; record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[]; priority_min?: number /* min: 0, max: 65535 */; priority_max?: number /* min: 0, max: 65535 */; ttl_editable?: boolean; ttl_min?: number; ttl_max?: number; ttl_default?: number }; point?: { computer_id?: string; host?: "www"; apex?: "redirect" | "none"; apex_status?: "none" | "active" | "waiting_dns" | "unknown" | "unavailable"; status?: "active" | "waiting_dns"; port?: number /* min: 1, max: 65535 */ | null; program?: string; target_path?: string | null } | null; mail?: { status?: "pending" | "active" | "failing" } | null };
 }
 
 export interface ApiServersSubscriptionsListResponse {
@@ -5789,7 +5875,7 @@ This option applies only when `browser=chromium`.
 
 Supported formats:
 - Full version: `136.0.7103.113`
-- Major version: `136` (mapped to a known stable patch for the current OS)
+- Major version: `136` (the build supplied with the computer when it has that major, else a known stable patch for the current OS)
 - Channel tag: `stable`, `beta`, `dev`, `canary`
 
 Any other value is a `400 VALIDATION_ERROR` naming `chromiumVersion`. A full version that no download source has is a `400 VALIDATION_ERROR` too, answered once the download is refused. A major version with no known build is treated as if omitted.
@@ -5808,7 +5894,7 @@ The id is 1-64 letters, digits, `-` or `_`; any other value is `400 VALIDATION_E
   useRemoteDebuggingPort?: boolean;
   /** Ignored. The kit always assigns the DevTools port itself (a caller-supplied value is never honoured, for isolation); read the assigned URLs from `/devtools-url` or the instance metadata. Kept only so older clients do not fail validation. */
   remoteDebuggingPort?: number;
-  /** Interface address the DevTools port binds to: a host name or IPv4 address (`400 VALIDATION_ERROR` naming `remoteDebuggingAddress` otherwise). Empty means not set. Connect through the URLs `/devtools-url` returns. */
+  /** Interface address to ask of the browser for the DevTools port: a host name or IPv4 address (`400 VALIDATION_ERROR` naming `remoteDebuggingAddress` otherwise). Empty means not set. Current Chrome ignores it and listens on `127.0.0.1` only; the metadata's `remoteDebuggingAddress` is the address really in use. Connect through the URLs `/devtools-url` returns. */
   remoteDebuggingAddress?: string;
   /** Comma-separated list (or JSON array string) of absolute extension directory paths to load. A path that contains a comma is `400 VALIDATION_ERROR`.
 Extensions are Chromium only (`browser=chromium`, the default; with Firefox `extensions`, `extensionsDir` and `extensionsStoreIds` are `400 VALIDATION_ERROR`) and require `showBrowser=true` (headful mode); they launch a persistent profile. */
@@ -5831,9 +5917,9 @@ Example: `socks5://127.0.0.1:9050` */
   proxyBypass?: string;
   /** Enable QUIC/HTTP3 transport. Defaults to `false` (QUIC blocked). Use `enableQuic=true` to re-enable QUIC. */
   enableQuic?: boolean;
-  /** Enable DNS-over-HTTPS for browser DNS resolution. Defaults to `true`. */
+  /** Enable DNS-over-HTTPS for browser DNS resolution. Defaults to `true`. The browser then asks the resolver of `dnsOverHttpsUrl` and no other: `localhost` and names in the computer's `/etc/hosts` still open, but names only the computer's own DNS knows do not, and nothing resolves while the resolver cannot be reached. `false` uses the computer's own DNS. With a proxy, the proxy resolves the names of pages. */
   enableDnsOverHttps?: boolean;
-  /** DoH resolver URL (HTTPS only, without a user name or password: `400 VALIDATION_ERROR`). On Chromium it is a browser command-line switch: do not put a secret in it. Defaults to Cloudflare: `https://cloudflare-dns.com/dns-query`. */
+  /** DoH resolver URL (HTTPS only, without a user name or password: `400 VALIDATION_ERROR`). Chromium keeps it in the browser's profile, so a checkpoint holds it too. Defaults to Cloudflare: `https://cloudflare-dns.com/dns-query`. */
   dnsOverHttpsUrl?: string;
   /** X display number or identifier for headful mode. Required when `showBrowser=true`
 and no `DISPLAY` environment variable is set on the server. The number must be from 1 to 65535 (`400 VALIDATION_ERROR` otherwise). */
@@ -5854,7 +5940,7 @@ and no `DISPLAY` environment variable is set on the server. The number must be f
   noViewport?: boolean;
   /** `{"latitude": …, "longitude": …, "accuracy"?: …}`. The query parameter's rules apply. */
   geolocation?: { latitude?: number; longitude?: number; accuracy?: number };
-  /** Additional Chromium/Firefox command-line arguments. Pass the query key repeatedly (`launchArguments=--a&launchArguments=--b`) or a single JSON array string (`launchArguments=["--a","--b"]`); every value is kept. Entries must be strings without a NUL character (400 otherwise). On Chromium, every entry must be a switch (`--name` or `--name=value`) that does not open a page: a positional URL or path and `--app` are refused, because a startup page loads before the browser's local-file block is in place. A kit started with local-file access enabled accepts `--app`. On every engine an entry that is not a switch is refused, and so are `--user-data-dir` and `--remote-debugging-pipe` on Chromium and `-profile` and `-juggler` on Firefox, which the kit manages itself (`400 VALIDATION_ERROR`). Chromium switches that name a program, library or file for the browser to run, load or write are refused whatever the kit's settings (`400 VALIDATION_ERROR`): every `--*-cmd-prefix` and `--*-launcher`, `--browser-subprocess-path`, `--load-extension` and `--disable-extensions-except` (use `extensions`), `--register-pepper-plugins`, `--ppapi-flash-path`, `--log-file`, `--log-net-log`, `--trace-startup-file`, `--crash-dumps-dir`, `--trace-to-file`, `--trace-to-file-name`, `--disk-cache-dir`, `--ssl-key-log-file`, `--trace-config-file`, `--screenshot`, `--print-to-pdf`, `--custom-devtools-frontend`, `--export-uma-logs-to-file`, `--export-ukm-logs-to-file`, `--dump-browser-histograms`, `--enable-tracing-output`, `--local-sync-backend-dir`, and a `--js-flags` that passes V8 a flag that writes files (`--logfile`, `--log` and `--log-*`, `--prof*`, `--perf-*`, `--trace-turbo*`, `--redirect-code-traces*`, `--ll-prof`, `--gc-fake-mmap`, any `--*-file`, `--*-file-name`, `--*-filename`, `--*-path` or `--*-dir`); other V8 flags such as `--expose-gc` are accepted. On Firefox, flags that open a remote-control listener are refused the same way: `-marionette`, `--remote-debugging-port`, `--remote-allow-*`, `--start-debugger-server`, `--jsdebugger`, `--wait-for-jsdebugger` (one or two dashes, any case). */
+  /** Additional Chromium/Firefox command-line arguments. Pass the query key repeatedly (`launchArguments=--a&launchArguments=--b`) or a single JSON array string (`launchArguments=["--a","--b"]`); every value is kept. Entries must be strings without a NUL character (400 otherwise). On Chromium, every entry must be a switch (`--name` or `--name=value`) that does not open a page: a positional URL or path and `--app` are refused, because a startup page loads before the browser's local-file block is in place. A kit started with local-file access enabled accepts `--app`. On every engine an entry that is not a switch is refused, and so are `--user-data-dir` and `--remote-debugging-pipe` on Chromium and `-profile` and `-juggler` on Firefox, which the kit manages itself (`400 VALIDATION_ERROR`). Chromium switches that name a program, library or file for the browser to run, load or write are refused whatever the kit's settings (`400 VALIDATION_ERROR`): every `--*-cmd-prefix`, `--*-launcher`, `--*-path`, `--*-dir`, `--*-file` and `--*-file-name`, `--load-apps`, `--load-and-launch-app`, `--pack-extension`, `--pack-extension-key`, `--webrtc-event-logging`, `--csd-debug-feature-directory`, `--browser-subprocess-path`, `--load-extension` and `--disable-extensions-except` (use `extensions`), `--register-pepper-plugins`, `--ppapi-flash-path`, `--log-file`, `--log-net-log`, `--trace-startup-file`, `--crash-dumps-dir`, `--trace-to-file`, `--trace-to-file-name`, `--disk-cache-dir`, `--ssl-key-log-file`, `--trace-config-file`, `--screenshot`, `--print-to-pdf`, `--custom-devtools-frontend`, `--export-uma-logs-to-file`, `--export-ukm-logs-to-file`, `--dump-browser-histograms`, `--enable-tracing-output`, `--local-sync-backend-dir`, and a `--js-flags` that passes V8 a flag that writes files (`--logfile`, `--log` and `--log-*`, `--prof*`, `--perf-*`, `--trace-turbo*`, `--redirect-code-traces*`, `--ll-prof`, `--gc-fake-mmap`, any `--*-file`, `--*-file-name`, `--*-filename`, `--*-path` or `--*-dir`); other V8 flags such as `--expose-gc` are accepted. On Firefox, flags that open a remote-control listener are refused the same way: `-marionette`, `--remote-debugging-port`, `--remote-allow-*`, `--start-debugger-server`, `--jsdebugger`, `--wait-for-jsdebugger` (one or two dashes, any case). */
   launchArguments?: string[];
   /** Browser engine to use (`chromium` or `firefox`). The raw HTTP query also accepts `chrome` as an alias of `chromium`; the SDK and the CLI accept only `chromium` and `firefox`. Fixed for the life of the instance. */
   browser?: "chromium" | "firefox";
@@ -5879,7 +5965,7 @@ If omitted, a Playwright Firefox build is downloaded on demand. A value that is 
   forcedColors?: "active" | "none";
   /** Browser permissions granted to every site from the start, so pages never show the prompt: a comma-separated list, a JSON array string, or the query key repeated. Chromium: `geolocation`, `midi`, `midi-sysex`, `notifications`, `camera`, `microphone`, `background-sync`, `ambient-light-sensor`, `accelerometer`, `gyroscope`, `magnetometer`, `clipboard-read`, `clipboard-write`, `payment-handler`, `storage-access`, `local-fonts`, `local-network-access`, `screen-wake-lock`. Firefox: `geolocation`, `persistent-storage`, `push`, `notifications`, `screen-wake-lock`, `local-network-access`. Any other name, or a name the engine does not grant, is `400 VALIDATION_ERROR` (at most 32 names). The list replaces a fingerprint profile's `context.permissions`; an empty list grants none. A `geolocation` in effect always adds the `geolocation` permission. */
   permissions?: string[];
-  /** Which network addresses WebRTC may use, so a page cannot read the computer's local or real address through it: `default` (the browser's own behaviour), `default_public_and_private_interfaces` (only the default route's interfaces), `default_public_interface_only` (only the default route's public address; no local addresses), `disable_non_proxied_udp` (no UDP that does not go through the proxy; WebRTC then needs a proxy to connect). Any other value is `400 VALIDATION_ERROR`. Chromium gets the `--force-webrtc-ip-handling-policy` switch, added to your `launchArguments` (a `--force-webrtc-ip-handling-policy` entry of your own next to `webrtcPolicy` is `400 VALIDATION_ERROR`; one from a fingerprint profile is replaced). Firefox gets the closest `media.peerconnection.ice.*` preferences (`default_address_only`, `no_host`, `proxy_only_if_behind_proxy`, `proxy_only`). Omitted, nothing is changed. */
+  /** Which network addresses WebRTC may use, so a page cannot read the computer's local or real address through it: `default` (the browser's own behaviour), `default_public_and_private_interfaces` (only the default route's interfaces), `default_public_interface_only` (only the default route's public address; no local addresses), `disable_non_proxied_udp` (no UDP that does not go through the proxy; WebRTC then needs a proxy to connect). Any other value is `400 VALIDATION_ERROR`. Chromium gets the `--webrtc-ip-handling-policy` switch, and its older name `--force-webrtc-ip-handling-policy`, added to your `launchArguments` (an entry of your own with either name next to `webrtcPolicy` is `400 VALIDATION_ERROR`; one from a fingerprint profile is replaced). Firefox gets the closest `media.peerconnection.ice.*` preferences (`default_address_only`, `no_host`, `proxy_only_if_behind_proxy`, `proxy_only`). Omitted, nothing is changed. */
   webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp";
   /** Act only on the instance you last saw: the `instanceGeneration` from `/metadata` or `/start`. When another instance runs at the address (it was restarted or replaced), or none does, the answer is `409 INSTANCE_CHANGED` with `details.expected` set to the current generation (or `null`), and nothing is stopped, started or changed. An empty value, a repeated query key (whatever a JSON body sends), a JSON `null` or a value that is not a string is `400 VALIDATION_ERROR`. */
   expectedGeneration?: string;
@@ -5941,7 +6027,7 @@ This option applies only when `browser=chromium`.
 
 Supported formats:
 - Full version: `136.0.7103.113`
-- Major version: `136` (mapped to a known stable patch for the current OS)
+- Major version: `136` (the build supplied with the computer when it has that major, else a known stable patch for the current OS)
 - Channel tag: `stable`, `beta`, `dev`, `canary`
 
 Any other value is a `400 VALIDATION_ERROR` naming `chromiumVersion`. A full version that no download source has is a `400 VALIDATION_ERROR` too, answered once the download is refused. A major version with no known build is treated as if omitted.
@@ -5960,7 +6046,7 @@ The id is 1-64 letters, digits, `-` or `_`; any other value is `400 VALIDATION_E
   useRemoteDebuggingPort?: boolean;
   /** Ignored. The kit always assigns the DevTools port itself (a caller-supplied value is never honoured, for isolation); read the assigned URLs from `/devtools-url` or the instance metadata. Kept only so older clients do not fail validation. */
   remoteDebuggingPort?: number;
-  /** Interface address the DevTools port binds to: a host name or IPv4 address (`400 VALIDATION_ERROR` naming `remoteDebuggingAddress` otherwise). Empty means not set. Connect through the URLs `/devtools-url` returns. */
+  /** Interface address to ask of the browser for the DevTools port: a host name or IPv4 address (`400 VALIDATION_ERROR` naming `remoteDebuggingAddress` otherwise). Empty means not set. Current Chrome ignores it and listens on `127.0.0.1` only; the metadata's `remoteDebuggingAddress` is the address really in use. Connect through the URLs `/devtools-url` returns. */
   remoteDebuggingAddress?: string;
   /** Comma-separated list (or JSON array string) of absolute extension directory paths to load. A path that contains a comma is `400 VALIDATION_ERROR`.
 Extensions are Chromium only (`browser=chromium`, the default; with Firefox `extensions`, `extensionsDir` and `extensionsStoreIds` are `400 VALIDATION_ERROR`) and require `showBrowser=true` (headful mode); they launch a persistent profile. */
@@ -6005,7 +6091,7 @@ and no `DISPLAY` environment variable is set on the server. The number must be f
   noViewport?: boolean;
   /** `{"latitude": …, "longitude": …, "accuracy"?: …}`. The query parameter's rules apply. */
   geolocation?: { latitude?: number; longitude?: number; accuracy?: number };
-  /** Additional Chromium/Firefox command-line arguments. Pass the query key repeatedly (`launchArguments=--a&launchArguments=--b`) or a single JSON array string (`launchArguments=["--a","--b"]`); every value is kept. Entries must be strings without a NUL character (400 otherwise). On Chromium, every entry must be a switch (`--name` or `--name=value`) that does not open a page: a positional URL or path and `--app` are refused, because a startup page loads before the browser's local-file block is in place. A kit started with local-file access enabled accepts `--app`. On every engine an entry that is not a switch is refused, and so are `--user-data-dir` and `--remote-debugging-pipe` on Chromium and `-profile` and `-juggler` on Firefox, which the kit manages itself (`400 VALIDATION_ERROR`). Chromium switches that name a program, library or file for the browser to run, load or write are refused whatever the kit's settings (`400 VALIDATION_ERROR`): every `--*-cmd-prefix` and `--*-launcher`, `--browser-subprocess-path`, `--load-extension` and `--disable-extensions-except` (use `extensions`), `--register-pepper-plugins`, `--ppapi-flash-path`, `--log-file`, `--log-net-log`, `--trace-startup-file`, `--crash-dumps-dir`, `--trace-to-file`, `--trace-to-file-name`, `--disk-cache-dir`, `--ssl-key-log-file`, `--trace-config-file`, `--screenshot`, `--print-to-pdf`, `--custom-devtools-frontend`, `--export-uma-logs-to-file`, `--export-ukm-logs-to-file`, `--dump-browser-histograms`, `--enable-tracing-output`, `--local-sync-backend-dir`, and a `--js-flags` that passes V8 a flag that writes files (`--logfile`, `--log` and `--log-*`, `--prof*`, `--perf-*`, `--trace-turbo*`, `--redirect-code-traces*`, `--ll-prof`, `--gc-fake-mmap`, any `--*-file`, `--*-file-name`, `--*-filename`, `--*-path` or `--*-dir`); other V8 flags such as `--expose-gc` are accepted. On Firefox, flags that open a remote-control listener are refused the same way: `-marionette`, `--remote-debugging-port`, `--remote-allow-*`, `--start-debugger-server`, `--jsdebugger`, `--wait-for-jsdebugger` (one or two dashes, any case). */
+  /** Additional Chromium/Firefox command-line arguments. Pass the query key repeatedly (`launchArguments=--a&launchArguments=--b`) or a single JSON array string (`launchArguments=["--a","--b"]`); every value is kept. Entries must be strings without a NUL character (400 otherwise). On Chromium, every entry must be a switch (`--name` or `--name=value`) that does not open a page: a positional URL or path and `--app` are refused, because a startup page loads before the browser's local-file block is in place. A kit started with local-file access enabled accepts `--app`. On every engine an entry that is not a switch is refused, and so are `--user-data-dir` and `--remote-debugging-pipe` on Chromium and `-profile` and `-juggler` on Firefox, which the kit manages itself (`400 VALIDATION_ERROR`). Chromium switches that name a program, library or file for the browser to run, load or write are refused whatever the kit's settings (`400 VALIDATION_ERROR`): every `--*-cmd-prefix`, `--*-launcher`, `--*-path`, `--*-dir`, `--*-file` and `--*-file-name`, `--load-apps`, `--load-and-launch-app`, `--pack-extension`, `--pack-extension-key`, `--webrtc-event-logging`, `--csd-debug-feature-directory`, `--browser-subprocess-path`, `--load-extension` and `--disable-extensions-except` (use `extensions`), `--register-pepper-plugins`, `--ppapi-flash-path`, `--log-file`, `--log-net-log`, `--trace-startup-file`, `--crash-dumps-dir`, `--trace-to-file`, `--trace-to-file-name`, `--disk-cache-dir`, `--ssl-key-log-file`, `--trace-config-file`, `--screenshot`, `--print-to-pdf`, `--custom-devtools-frontend`, `--export-uma-logs-to-file`, `--export-ukm-logs-to-file`, `--dump-browser-histograms`, `--enable-tracing-output`, `--local-sync-backend-dir`, and a `--js-flags` that passes V8 a flag that writes files (`--logfile`, `--log` and `--log-*`, `--prof*`, `--perf-*`, `--trace-turbo*`, `--redirect-code-traces*`, `--ll-prof`, `--gc-fake-mmap`, any `--*-file`, `--*-file-name`, `--*-filename`, `--*-path` or `--*-dir`); other V8 flags such as `--expose-gc` are accepted. On Firefox, flags that open a remote-control listener are refused the same way: `-marionette`, `--remote-debugging-port`, `--remote-allow-*`, `--start-debugger-server`, `--jsdebugger`, `--wait-for-jsdebugger` (one or two dashes, any case). */
   launchArguments?: string[];
   /** Browser engine (`chromium` or `firefox`). The raw HTTP query also accepts `chrome` as an alias of `chromium`; the SDK and the CLI accept only `chromium` and `firefox`. Fixed for the life of the instance: when omitted, the instance keeps its engine. */
   browser?: "chromium" | "firefox";
@@ -6030,7 +6116,7 @@ If omitted, a Playwright Firefox build is downloaded on demand. A value that is 
   forcedColors?: "active" | "none";
   /** Browser permissions granted to every site from the start, so pages never show the prompt: a comma-separated list, a JSON array string, or the query key repeated. Chromium: `geolocation`, `midi`, `midi-sysex`, `notifications`, `camera`, `microphone`, `background-sync`, `ambient-light-sensor`, `accelerometer`, `gyroscope`, `magnetometer`, `clipboard-read`, `clipboard-write`, `payment-handler`, `storage-access`, `local-fonts`, `local-network-access`, `screen-wake-lock`. Firefox: `geolocation`, `persistent-storage`, `push`, `notifications`, `screen-wake-lock`, `local-network-access`. Any other name, or a name the engine does not grant, is `400 VALIDATION_ERROR` (at most 32 names). The list replaces a fingerprint profile's `context.permissions`; an empty list grants none. A `geolocation` in effect always adds the `geolocation` permission. */
   permissions?: string[];
-  /** Which network addresses WebRTC may use, so a page cannot read the computer's local or real address through it: `default` (the browser's own behaviour), `default_public_and_private_interfaces` (only the default route's interfaces), `default_public_interface_only` (only the default route's public address; no local addresses), `disable_non_proxied_udp` (no UDP that does not go through the proxy; WebRTC then needs a proxy to connect). Any other value is `400 VALIDATION_ERROR`. Chromium gets the `--force-webrtc-ip-handling-policy` switch, added to your `launchArguments` (a `--force-webrtc-ip-handling-policy` entry of your own next to `webrtcPolicy` is `400 VALIDATION_ERROR`; one from a fingerprint profile is replaced). Firefox gets the closest `media.peerconnection.ice.*` preferences (`default_address_only`, `no_host`, `proxy_only_if_behind_proxy`, `proxy_only`). Omitted, nothing is changed. */
+  /** Which network addresses WebRTC may use, so a page cannot read the computer's local or real address through it: `default` (the browser's own behaviour), `default_public_and_private_interfaces` (only the default route's interfaces), `default_public_interface_only` (only the default route's public address; no local addresses), `disable_non_proxied_udp` (no UDP that does not go through the proxy; WebRTC then needs a proxy to connect). Any other value is `400 VALIDATION_ERROR`. Chromium gets the `--webrtc-ip-handling-policy` switch, and its older name `--force-webrtc-ip-handling-policy`, added to your `launchArguments` (an entry of your own with either name next to `webrtcPolicy` is `400 VALIDATION_ERROR`; one from a fingerprint profile is replaced). Firefox gets the closest `media.peerconnection.ice.*` preferences (`default_address_only`, `no_host`, `proxy_only_if_behind_proxy`, `proxy_only`). Omitted, nothing is changed. */
   webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp";
   /** Act only on the instance you last saw: the `instanceGeneration` from `/metadata` or `/start`. When another instance runs at the address (it was restarted or replaced), or none does, the answer is `409 INSTANCE_CHANGED` with `details.expected` set to the current generation (or `null`), and nothing is stopped, started or changed. An empty value, a repeated query key (whatever a JSON body sends), a JSON `null` or a value that is not a string is `400 VALIDATION_ERROR`. */
   expectedGeneration?: string;
@@ -6250,7 +6336,7 @@ export interface BrowserInstancesGetDevtoolsUrlsResponse {
 export interface BrowserPageGetSnapshotResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration: string; snapshotId: string; tabId: number /* min: 1 */; url: string; title: string; elapsedMs: number /* min: 0 */; format: "aria-yaml"; snapshot: string; chars: number /* min: 0 */; truncated: boolean; nextCursor: string | null; retained: boolean; fullRefresh: boolean; baseSnapshotId: string | null; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null };
+  data: { instanceGeneration: string; snapshotId: string; tabId: number /* min: 1 */; url: string; title: string; elapsedMs: number /* min: 0 */; format: "aria-yaml"; snapshot: string; chars: number /* min: 0 */; truncated: boolean; nextCursor: string | null; retained: boolean; fullRefresh: boolean; baseSnapshotId: string | null; unreadFrames: string[]; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null };
 }
 
 export interface BrowserPageGetScopedSnapshotRequest {
@@ -6298,7 +6384,7 @@ export interface BrowserPageGetScopedSnapshotRequest {
 export interface BrowserPageGetScopedSnapshotResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration: string; snapshotId: string; tabId: number /* min: 1 */; url: string; title: string; elapsedMs: number /* min: 0 */; format: "aria-yaml"; snapshot: string; chars: number /* min: 0 */; truncated: boolean; nextCursor: string | null; retained: boolean; fullRefresh: boolean; baseSnapshotId: string | null; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null };
+  data: { instanceGeneration: string; snapshotId: string; tabId: number /* min: 1 */; url: string; title: string; elapsedMs: number /* min: 0 */; format: "aria-yaml"; snapshot: string; chars: number /* min: 0 */; truncated: boolean; nextCursor: string | null; retained: boolean; fullRefresh: boolean; baseSnapshotId: string | null; unreadFrames: string[]; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null };
 }
 
 export interface BrowserFramesListResponse {
@@ -6420,7 +6506,7 @@ export interface BrowserPageActRequest {
 export interface BrowserPageActResponse {
   statusCode: number;
   message: string;
-  data: { instanceGeneration: string; tabId: number; elapsedMs: number; action: string; url: string; dialog: { type?: string; message?: string; response?: string; handledElsewhere?: boolean } | null; operationId?: string; replayed?: boolean; resultRetained?: boolean; expected?: ExpectedResult[]; after?: { verified: boolean | null; reason: "met" | "timeout" | "stale-snapshot" | "ambiguous" | "frame-gone" | "tab-closed" | "tab-crashed" | "error" | null; observation: "none" | "interactive" | "diff"; elapsedMs: number; snapshotId: string | null; format: string | null; snapshot: string | null; nextCursor: string | null; baseSnapshotId: string | null; truncated: boolean | null; retained: boolean | null; fullRefresh: boolean | null; chars: number | null; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null; observationError: "timeout" | "tab-closed" | "tab-crashed" | "navigated" | "error" | null }; upload?: { fileCount: number /* min: 1, max: 10 */; mode: "direct" | "chooser"; acceptMismatch: boolean } | null };
+  data: { instanceGeneration: string; tabId: number; elapsedMs: number; action: string; url: string; dialog: { type?: string; message?: string; response?: string; handledElsewhere?: boolean } | null; operationId?: string; replayed?: boolean; resultRetained?: boolean; expected?: ExpectedResult[]; after?: { verified: boolean | null; reason: "met" | "timeout" | "stale-snapshot" | "ambiguous" | "frame-gone" | "tab-closed" | "tab-crashed" | "error" | null; observation: "none" | "interactive" | "diff"; elapsedMs: number; snapshotId: string | null; format: string | null; snapshot: string | null; nextCursor: string | null; baseSnapshotId: string | null; truncated: boolean | null; retained: boolean | null; fullRefresh: boolean | null; chars: number | null; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null; unreadFrames: string[] | null; observationError: "timeout" | "tab-closed" | "tab-crashed" | "navigated" | "error" | null }; upload?: { fileCount: number /* min: 1, max: 10 */; mode: "direct" | "chooser"; acceptMismatch: boolean } | null };
 }
 
 /**
@@ -7266,7 +7352,7 @@ export interface DaemonProgramsRestartRequest {
    * @maximum 65535
    */
   port?: number /* min: 1, max: 65535 */;
-  /** For a port-range program: restart every instance that is starting or running now. Give `port` or `all: true`, not both. */
+  /** For a port-range program: restart every instance that is starting or running now, all at the same time. Give `port` or `all: true`, not both. */
   all?: boolean;
   /** Wait for each restarted process to be running before answering. */
   wait?: boolean;
@@ -7293,7 +7379,7 @@ export interface DaemonProgramsRestartResponse {
 export interface DaemonProgramsGetSandboxResponse {
   statusCode: number;
   message: string;
-  data: { success: boolean; configured: SandboxConfig | null; rev?: string | null; effective?: { bwrap_argv?: string[]; scope_argv?: string[] } | null; live?: { table_present?: boolean; chain?: string | null; rules?: Record<string, unknown>[] }; firewall: "ok" | "degraded" | "draining" | "none"; problems: string[] };
+  data: { success: boolean; configured: SandboxConfig | null; rev?: string | null; effective?: { keep_docker_group?: boolean; bwrap_argv?: string[]; scope_argv?: string[] } | null; live?: { table_present?: boolean; chain?: string | null; rules?: Record<string, unknown>[] }; firewall: "ok" | "degraded" | "draining" | "none"; problems: string[] };
 }
 
 export interface DaemonProgramsListStatusesResponse {
@@ -8464,7 +8550,7 @@ export interface ExecScriptsValidateRequest {
 export interface ExecScriptsValidateResponse {
   statusCode: number;
   message: string;
-  data: { valid: boolean; results: { syntax: { valid: true; message: "Syntax is valid"; language?: "typescript" | "javascript" } | { valid: false; error: string }; typescript: { valid: true; typeChecked: boolean; transpiledLength: number; direct?: boolean; message: "TypeScript transpiles; types are not checked" | "TypeScript transpiles; types are checked in results.typecheck" } | { valid: false; typeChecked: false; error: string } | null; dependencies: { total: number; installed: number; missing: number; missingModules: string[]; invalidModules: { name: string; error: string }[]; allInstalled: boolean }; magicComments: Record<string, unknown> | null; magicCommentWarnings: { directive: string; value: string; message: string }[]; normalized: boolean; transformations: string[]; normalizationWarnings: string[]; typecheck?: { typeChecked: true; valid: boolean; diagnostics: { line: number /* min: 1 */; column: number /* min: 1 */; code: number; message: string; source: string; hint?: { access: string; method?: { kit: string; path: string; method: string; signature: string; summary: string; example: string; file: string; params: { name: string; type: string; optional: boolean; fields?: { name: string; type: string; optional: boolean; requiredIn?: "some"; doc?: string }[]; fieldsOmitted?: number /* min: 1 */; anyOf?: string[][]; incomplete?: true }[] }; overloads?: string[]; candidates?: { path: string; method?: string; signature?: string; summary?: string; namespace?: string }[]; note?: string } }[]; truncated: number; sdkVersion: string | null; durationMs: number; language?: "ts" | "js"; message?: string } | { typeChecked: false; error: string } }; message: "Script validation passed all checks" | "Script has validation issues"; publishable: boolean; blocking: ({ type: "syntax" | "typescript" | "typecheck"; message: string; line?: number })[] };
+  data: { valid: boolean; results: { syntax: { valid: true; message: "Syntax is valid"; language?: "typescript" | "javascript" } | { valid: false; error: string }; typescript: { valid: true; typeChecked: boolean; transpiledLength: number; direct?: boolean; message: "TypeScript transpiles; types are not checked" | "TypeScript transpiles; types are checked in results.typecheck" } | { valid: false; typeChecked: false; error: string } | null; dependencies: { total: number; installed: number; missing: number; missingModules: string[]; invalidModules: { name: string; error: string }[]; allInstalled: boolean }; magicComments: Record<string, unknown> | null; magicCommentWarnings: { directive: string; value: string; message: string }[]; normalized: boolean; transformations: string[]; normalizationWarnings: string[]; homePathWarnings: string[]; typecheck?: { typeChecked: true; valid: boolean; diagnostics: { line: number /* min: 1 */; column: number /* min: 1 */; code: number; message: string; source: string; hint?: { access: string; method?: { kit: string; path: string; method: string; signature: string; summary: string; example: string; file: string; params: { name: string; type: string; optional: boolean; fields?: { name: string; type: string; optional: boolean; requiredIn?: "some"; doc?: string }[]; fieldsOmitted?: number /* min: 1 */; anyOf?: string[][]; incomplete?: true }[] }; overloads?: string[]; candidates?: { path: string; method?: string; signature?: string; summary?: string; namespace?: string }[]; note?: string } }[]; truncated: number; sdkVersion: string | null; durationMs: number; language?: "ts" | "js"; message?: string } | { typeChecked: false; error: string } }; message: "Script validation passed all checks" | "Script has validation issues"; publishable: boolean; blocking: ({ type: "syntax" | "typescript" | "typecheck"; message: string; line?: number })[] };
 }
 
 export interface ExecTemplatesListResponse {
@@ -8611,7 +8697,7 @@ export interface ExecScriptsWriteRequest {
 export interface ExecScriptsWriteResponse {
   statusCode: number;
   message: string;
-  data: { path: string; resolvedPath: string; created: boolean; updated: boolean; size: number; modified: string; validated: boolean; routable?: false; remote?: { enabled: boolean; ops: { messages: boolean; call: boolean; eval: boolean }; gate: "remote-token" | "script-token" | "open"; token_names: string[]; eval: { on: boolean; token_ready: boolean }; route: string | null; url: string | null; routable: boolean; connect?: { header: "X-Hoody-Remote"; ops: ("capabilities" | "send" | "events" | "call" | "eval")[]; events_query?: "?hoody-remote=events"; ws_subprotocol?: "hoody-remote.v1" } }; env?: Record<string, unknown> | null; schedule?: { action: string; reason?: string }; magicCommentWarnings?: { directive: string; value: string; message: string }[]; normalizationWarnings?: string[]; typeChecked?: boolean; typecheck?: { typeChecked: true; valid: boolean; diagnostics: { line: number /* min: 1 */; column: number /* min: 1 */; code: number; message: string; source: string; hint?: { access: string; method?: { kit: string; path: string; method: string; signature: string; summary: string; example: string; file: string; params: { name: string; type: string; optional: boolean; fields?: { name: string; type: string; optional: boolean; requiredIn?: "some"; doc?: string }[]; fieldsOmitted?: number /* min: 1 */; anyOf?: string[][]; incomplete?: true }[] }; overloads?: string[]; candidates?: { path: string; method?: string; signature?: string; summary?: string; namespace?: string }[]; note?: string } }[]; truncated: number; sdkVersion: string | null; durationMs: number; language?: "ts" | "js"; message?: string } | { typeChecked: false; error: string }; revision: string; previousRevision: string | null; op?: { id: string; outcome: "committed"; replayed: boolean } };
+  data: { path: string; resolvedPath: string; created: boolean; updated: boolean; size: number; modified: string; validated: boolean; routable?: false; remote?: { enabled: boolean; ops: { messages: boolean; call: boolean; eval: boolean }; gate: "remote-token" | "script-token" | "open"; token_names: string[]; eval: { on: boolean; token_ready: boolean }; route: string | null; url: string | null; routable: boolean; connect?: { header: "X-Hoody-Remote"; ops: ("capabilities" | "send" | "events" | "call" | "eval")[]; events_query?: "?hoody-remote=events"; ws_subprotocol?: "hoody-remote.v1" } }; env?: Record<string, unknown> | null; schedule?: { action: string; reason?: string }; magicCommentWarnings?: { directive: string; value: string; message: string }[]; normalizationWarnings?: string[]; homePathWarnings?: string[]; typeChecked?: boolean; typecheck?: { typeChecked: true; valid: boolean; diagnostics: { line: number /* min: 1 */; column: number /* min: 1 */; code: number; message: string; source: string; hint?: { access: string; method?: { kit: string; path: string; method: string; signature: string; summary: string; example: string; file: string; params: { name: string; type: string; optional: boolean; fields?: { name: string; type: string; optional: boolean; requiredIn?: "some"; doc?: string }[]; fieldsOmitted?: number /* min: 1 */; anyOf?: string[][]; incomplete?: true }[] }; overloads?: string[]; candidates?: { path: string; method?: string; signature?: string; summary?: string; namespace?: string }[]; note?: string } }[]; truncated: number; sdkVersion: string | null; durationMs: number; language?: "ts" | "js"; message?: string } | { typeChecked: false; error: string }; companions?: ({ kind: "env" | "docs" | "system-prompt" | "openapi" | "tests"; path: string; outcome: "present" | "moved_away"; to?: string })[]; revision: string; previousRevision: string | null; op?: { id: string; outcome: "committed"; replayed: boolean } };
 }
 
 /**
@@ -8620,7 +8706,7 @@ export interface ExecScriptsWriteResponse {
 export interface ExecScriptsDeleteResponse {
   statusCode: number;
   message: string;
-  data: { deleted: boolean; path: string; resolvedPath: string; size: number; type: "file" | "symlink" | "fifo" | "socket" | "block-device" | "character-device" | "unknown"; target?: string; revision: string | null; previousRevision: string | null; op?: { id: string; outcome: "committed"; replayed: boolean }; kept?: { version: string; retainedUntil: string } };
+  data: { deleted: boolean; path: string; resolvedPath: string; size: number; type: "file" | "symlink" | "fifo" | "socket" | "block-device" | "character-device" | "unknown"; target?: string; revision: string | null; previousRevision: string | null; op?: { id: string; outcome: "committed"; replayed: boolean }; kept?: { version: string; retainedUntil: string }; companions?: ({ kind: "env" | "docs" | "system-prompt" | "openapi" | "tests"; path: string; outcome: "stayed"; public?: true })[] };
 }
 
 export interface ExecScriptsListResponse {
@@ -8659,12 +8745,14 @@ export interface ExecScriptsGetTreeResponse {
 }
 
 export interface ExecScriptsMoveRequest {
-  /** From */
+  /** The file to move. Script path relative to the scripts directory, for example `api/users.js`. Under the call's scope (`execId` / `exec_id` / `subdomain`, else the Host's `[<subdomain>.]…-exec-<execId>`) it is read as `<subdomain|default>/<execId>/<path>` unless it already starts with that prefix. Leading slashes are dropped (a path inside the scripts directory is made relative to it), so an absolute computer path such as `/home/user/file.txt` names a file under the scripts directory, not on the computer. */
   from: string;
-  /** To */
+  /** The full new path of the file, read the same way as `from`. Missing directories are created. */
   to: string;
-  /** Overwrite */
+  /** When true, replace a file at `to`; otherwise that is a 409 and nothing is moved. Covers the file itself only, never a companion at the new name. */
   overwrite?: boolean;
+  /** What happens to the files that belong to a `.ts` / `.js` script: `x.env`, `x.md`, `x.system.md`, `x.openapi.json` and its saved tests. `move` takes them along inside the same hostname and exec ID, with the script's address in the last two updated; one that cannot go along stays and is named in the answer. `leave` moves the script only. */
+  companions?: "move" | "leave";
   /**
    * Optional execution scope in request body. Query execId/exec_id takes precedence when both are provided. Lowercase alphanumeric, no hyphens: the `-exec-` part of a hostname cannot carry one, so a hyphenated execId names a tree no request could route to and is rejected with 400.
    * @maxLength 64
@@ -8684,7 +8772,7 @@ export interface ExecScriptsMoveRequest {
 export interface ExecScriptsMoveResponse {
   statusCode: number;
   message: string;
-  data: { moved: boolean; from: string; to: string; resolvedFrom: string; resolvedTo: string; size: number };
+  data: { moved: true; alreadyMoved?: true; from: string; to: string; resolvedFrom: string; resolvedTo: string; size: number; companions: ({ kind: "env" | "docs" | "system-prompt" | "openapi" | "tests"; path: string; outcome: "moved" | "copied" | "stayed" | "present"; to?: string; reason?: "requested" | "already_moved" | "target_exists" | "shared" | "other_deployment" | "target_not_a_script" | "other_address" | "not_a_regular_file" | "failed"; public?: true })[] };
 }
 
 /**
@@ -8740,7 +8828,7 @@ export interface ExecScriptsRestoreRequest {
 export interface ExecScriptsRestoreResponse {
   statusCode: number;
   message: string;
-  data: { path: string; resolvedPath: string; restoredFrom: string; created: boolean; updated: boolean; size: number; revision: string; previousRevision: string | null; op?: { id: string; outcome: "committed"; replayed: boolean } };
+  data: { path: string; resolvedPath: string; restoredFrom: string; created: boolean; updated: boolean; size: number; revision: string; previousRevision: string | null; op?: { id: string; outcome: "committed"; replayed: boolean }; companions?: ({ kind: "env" | "docs" | "system-prompt" | "openapi" | "tests"; path: string; outcome: "present" | "moved_away"; to?: string })[] };
 }
 
 export interface ExecScriptsListHistoryResponse {
@@ -9555,7 +9643,7 @@ export interface ExecMagicCommentsPrintResponse {
 export interface ExecSchedulesListResponse {
   statusCode: number;
   message: string;
-  data: { total: number; schedules: ({ scriptPath: string; scriptRel: string; subdomain: string; execId?: string | null; vmCacheKey: string; expression: string; timeoutMs: number; registeredAt: string; nextFire?: string | null; lastFireAt?: string | null; lastFireStatus?: "ok" | "error" | "timeout" | "disabled" | "load_error" | "incompatible" | "skipped_overload" | null; lastFireRunId?: string | null })[] };
+  data: { total: number; schedules: ({ scriptPath: string; scriptRel: string; subdomain: string; execId?: string | null; vmCacheKey: string; expression: string; timeoutMs: number; registeredAt: string; nextFire?: string | null; lastFireAt?: string | null; lastFireStatus?: "ok" | "error" | "timeout" | "disabled" | "load_error" | "incompatible" | "skipped_overload" | null; lastFireRunId?: string | null; lastFireNotes?: string[]; homePathWarnings?: string[] })[] };
 }
 
 export interface ExecSchedulesRunRequest {
@@ -9568,7 +9656,7 @@ export interface ExecSchedulesRunRequest {
 export interface ExecSchedulesRunResponse {
   statusCode: number;
   message: string;
-  data: { triggered: boolean; scriptPath: string; runId: string; status: "ok" | "error" | "timeout" | "disabled" | "load_error" | "incompatible" | "skipped_overload" | "stale_generation" | "unregistered" | "scheduler_not_ready"; durationMs: number; error?: string };
+  data: { triggered: boolean; scriptPath: string; runId: string; status: "ok" | "error" | "timeout" | "disabled" | "load_error" | "incompatible" | "skipped_overload" | "stale_generation" | "unregistered" | "scheduler_not_ready"; durationMs: number; error?: string; notes?: string[] };
 }
 
 /**
@@ -9588,7 +9676,7 @@ export interface ExecSchedulesReloadResponse {
 export interface ExecSchedulesListHistoryResponse {
   statusCode: number;
   message: string;
-  data: { total: number; limit: number; includeRotated: boolean; truncated: boolean; cursor?: string; entries: ({ ts: string; scriptPath: string; expression: string; runId: string; status: "ok" | "error" | "timeout" | "disabled" | "load_error" | "incompatible" | "skipped_overload"; durationMs: number; returnPreview?: string; error?: string })[] };
+  data: { total: number; limit: number; includeRotated: boolean; truncated: boolean; cursor?: string; entries: ({ ts: string; scriptPath: string; expression: string; runId: string; status: "ok" | "error" | "timeout" | "disabled" | "load_error" | "incompatible" | "skipped_overload"; durationMs: number; returnPreview?: string; error?: string; notes?: string[] })[] };
 }
 
 /**
@@ -14572,11 +14660,17 @@ export interface NotificationsKitGetHealthResponse {
 
 export type NotificationsSendRequest = NotifyRequest;
 
-export interface NotificationsSendResponse {
-  statusCode: number;
-  message: string;
-  data: { message?: string; success?: boolean };
-}
+export type NotificationsSendResponse =
+  | {
+      statusCode: number;
+      message: string;
+      data: { message?: string; success?: boolean };
+    }
+  | {
+      statusCode: number;
+      message: string;
+      data: { message?: string; queued?: boolean; success?: boolean };
+    };
 
 export interface NotificationsListResponse {
   statusCode: number;
@@ -14887,9 +14981,9 @@ export interface TerminalCommandsRunRequest {
   id?: string;
   /** Timeout in seconds, from 0 to 2000000. A fraction is rounded up to whole seconds (0.5 becomes 1 second); a negative value is refused with 400 INVALID_TIMEOUT. 0 or omitted means no timeout on a persistent session and 600 seconds on an ephemeral one. In PTY mode it starts when the command is submitted for execution, once any display, defer_pid or SSH readiness wait is over; for a command queued behind an earlier one on the same session (local or SSH) the time in the queue counts, and a command still waiting when it elapses is never run. When it elapses the result is status timed_out with exit_code 124; on a persistent session a command that was running keeps running in the shell (commands behind it wait until it has finished; on SSH at most until the release rule in the description lets them go); through a multiplexer the output it printed is added to its result once it ends; on an ephemeral one the command's job and the shell get SIGTERM, then SIGKILL after 3 s. In raw mode 0 or omitted means the server's default (600 seconds); at the timeout the command's process group gets SIGTERM, then SIGKILL after 3 s, and the result is status timed_out with completion timeout. A command started as another user through su, or through sudo with use_pty, runs in a session of its own, so a process there that ignores the SIGTERM it is passed can outlive this cleanup */
   timeout?: number;
-  /** Whether to wait for completion (default: true). For PTY commands only a local session waits: an SSH session and a request with defer_pid return at once, and a local request also returns at once when 256 other requests are already waiting for their commands. Check `status` in the response and poll GET /api/v1/terminal/result/{command_id} when it is not final. Raw mode refuses false */
+  /** Whether to wait for completion (default: true). null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR. For PTY commands only a local session waits: an SSH session and a request with defer_pid return at once, and a local request also returns at once when 256 other requests are already waiting for their commands. Check `status` in the response and poll GET /api/v1/terminal/result/{command_id} when it is not final. Raw mode refuses false */
   wait?: boolean;
-  /** Working directory for command execution (for local bash only). The session stays in that directory afterwards */
+  /** Working directory for command execution (for local bash only); null is the same as leaving it out, a value that is not a string or holds a NUL byte is refused with 400 INVALID_CWD. The session stays in that directory afterwards */
   cwd?: string;
   /** Run the command only from a staged file for the shell's user, never typed into the terminal. When it cannot be staged (an SSH session, a user the server cannot write files for), the answer is 409 STAGING_UNAVAILABLE and nothing runs. Not with mode raw */
   require_staged?: boolean;
@@ -14917,7 +15011,7 @@ export interface TerminalSessionsCreateRequest {
   terminal_id?: string;
   /** Only create a new session: when the terminal id already has a session (running or not) or belongs to a daemon program, answer 409 SESSION_EXISTS and change nothing (default: false) */
   exclusive?: boolean;
-  /** Enable ephemeral session mode. A terminal id in 5001-7999 is generated when the body gives none and the query gives none or gives terminal_id=0. Ephemeral sessions are cleaned up after an idle timeout and have DISPLAY removed. (default: false) */
+  /** Enable ephemeral session mode. A terminal id in 5001-7999 is generated when the body gives none and the query gives none or gives terminal_id=0. Ephemeral sessions are cleaned up after an idle timeout and have DISPLAY removed. null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR (default: false) */
   ephemeral?: boolean;
   /** X11 display number (e.g., "1" or ":1"). Sets the DISPLAY env var and enables Hoody Display readiness waiting. The display is started if it is not running and reused if it is; it keeps running after the session is deleted (stop it with POST /api/v1/system/displays/{display}/stop). */
   display?: string;
@@ -14941,7 +15035,7 @@ export interface TerminalSessionsCreateRequest {
   cols?: number;
   /** Terminal rows (default: 24) */
   rows?: number;
-  /** Whether to wait for Hoody Display readiness (default: true when display is configured). No wait when no display server holds the display and none can be started on this box: the session is created, the answer comes at once with display_ready false, and its message says the display cannot be started here */
+  /** Whether to wait for Hoody Display readiness (default: true when display is configured). null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR. No wait when no display server holds the display and none can be started on this box: the session is created, the answer comes at once with display_ready false, and its message says the display cannot be started here */
   wait_until_display?: boolean;
   /** Timeout in seconds for waiting (default: 300, capped at 300). When it elapses the answer is status error, code timeout; the session itself keeps running */
   wait_timeout?: number;
@@ -14976,7 +15070,7 @@ export interface TerminalSessionsCreateResponse {
 export interface TerminalCommandsGetResponse {
   statusCode: number;
   message: string;
-  data: { terminal_id: string; command_id: string; command: string; status: string; stdout: string; stderr: string; stdout_truncated: boolean; stderr_truncated: boolean; exit_code: number | null; completion: string | null; timed_out: boolean; cancelled: boolean; started: boolean; ephemeral?: boolean; pid: number; shell_pid: number | null; cwd: string | null; created_at: number; shell: string; user: string | null; home: string | null; incarnation?: string | null; uid?: number | null };
+  data: { terminal_id: string; command_id: string; command: string; status: string; stdout: string; output_included?: boolean; stderr: string; stdout_truncated: boolean; stderr_truncated: boolean; exit_code: number | null; completion: string | null; timed_out: boolean; cancelled: boolean; started: boolean; ephemeral?: boolean; pid: number; shell_pid: number | null; cwd: string | null; created_at: number; shell: string; user: string | null; home: string | null; incarnation?: string | null; uid?: number | null };
 }
 
 export interface TerminalCommandsListResponse {
@@ -15041,7 +15135,7 @@ export interface TerminalProcessesResumeResponse {
 export interface TerminalSessionsWriteRequest {
   /** The text to type into the terminal */
   input: string;
-  /** Auto-append Enter (newline) after input. Default: true. Set to false for raw keystroke input */
+  /** Auto-append Enter (newline) after input. Default: true. Set to false for raw keystroke input. null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR and nothing is typed */
   enter?: boolean;
 }
 
@@ -15212,7 +15306,7 @@ export interface TerminalSessionsWaitRequest {
   pattern?: string;
   /** Hard deadline in milliseconds (10-300000). Default: 5000 */
   timeout_ms?: number;
-  /** Where to search: screen, scrollback, or all. Default: screen */
+  /** Where to search: screen, scrollback, or all (the screen first, then the scrollback from its newest row back; `match` is the first hit in that order). Default: screen */
   search_scope?: string;
   /** Include colored_lines in response snapshot. Default: false */
   include_colors?: boolean;
@@ -16282,13 +16376,13 @@ export interface RunJobsCancelResponse {
 export interface ProxyLogsListResponse {
   statusCode: number;
   message: string;
-  data: { entries?: LogEntry[]; total?: number; limit?: number; offset?: number; bodiesOmitted?: true; newestId?: number | null; retained?: { oldestId: number; oldestTsMs: number } | null; retention?: { hours: number; maxRows: number; maxBytes: number } };
+  data: { entries?: LogEntry[]; total?: number; limit?: number; offset?: number; bodiesOmitted?: true; dataOmitted?: true; incomplete?: true; continueId?: number; newestId?: number | null; retained?: { oldestId: number; oldestTsMs: number } | null; retention?: { hours: number; maxRows: number; maxBytes: number } };
 }
 
 export interface ProxyLogsGetStatsResponse {
   statusCode: number;
   message: string;
-  data: { total?: number; byLevel?: Record<string, unknown>; byProject?: Record<string, unknown>; byComputer?: Record<string, unknown>; byService?: Record<string, unknown>; timeRange?: { earliest?: number | null; latest?: number | null }; byStatusClass?: { "1xx": number; "2xx": number; "3xx": number; "4xx": number; "5xx": number; none: number }; buckets?: { startMs: number; byLevel: Record<string, unknown>; byStatusClass: { "1xx": number; "2xx": number; "3xx": number; "4xx": number; "5xx": number; none: number } }[]; retention?: { hours: number; maxRows: number; maxBytes: number }; features?: ("filters2" | "beforeId" | "buckets" | "retention")[] };
+  data: { total?: number; incomplete?: true; byLevel?: Record<string, unknown>; byProject?: Record<string, unknown>; byComputer?: Record<string, unknown>; byService?: Record<string, unknown>; timeRange?: { earliest?: number | null; latest?: number | null }; byStatusClass?: { "1xx": number; "2xx": number; "3xx": number; "4xx": number; "5xx": number; none: number }; buckets?: { startMs: number; byLevel: Record<string, unknown>; byStatusClass: { "1xx": number; "2xx": number; "3xx": number; "4xx": number; "5xx": number; none: number } }[]; retention?: { hours: number; maxRows: number; maxBytes: number }; features?: ("filters2" | "beforeId" | "buckets" | "retention")[] };
 }
 
 export interface VmVmsListResponse {
@@ -16972,7 +17066,7 @@ export interface AgentBotsCreateRequest {
   wait_seconds?: number /* min: 1, max: 60 */;
   /** MCP results end with a count of new messages and approvals. Default true. */
   mcp_hints?: boolean;
-  /** Which model and thinking setting each new delegate starts with. light and heavy name two workers (a model and a thinking setting). mode off (the default): delegates start as they always do. suggest: the Bot's routing checker reads each new task and the pick is shown, but nothing changes. auto: each new delegate starts on the picked worker; tasks such as finding an unknown cause, concurrency, security, distributed systems, large rewrites, production migrations, bug-hunting reviews, careful math or new designs go to heavy, the rest to light, and heavy is used when the check cannot be made. A task longer than 6000 characters goes to heavy without a check. When routing is on, the task, including the text of the user's messages it attaches, is sent to the routing checker, a model reached through AI provider, whatever provider the guardrail check uses. Send null to remove routing. Omitted: off. */
+  /** Which model and thinking setting each new delegate starts with. light and heavy name two workers (a model and a thinking setting). mode off (the default): delegates start as they always do. suggest: the Bot's routing checker reads each new task and the pick is shown, but nothing changes. auto: each new delegate starts on the picked worker; tasks such as finding an unknown cause, concurrency, security, distributed systems, large rewrites, production migrations, bug-hunting reviews, careful math or new designs go to heavy, the rest to light, and heavy is used when the check cannot be made. A task longer than 6000 characters goes to heavy without a check. When routing is on, the task, including the text of the user's messages it attaches, is sent to the routing checker, a model of an outside AI service, whatever provider the guardrail check uses. Send null to remove routing. Omitted: off. */
   routing?: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null;
   /** What a delegate runs on when the dispatch names no backend: llm (Hoody, the default) or acp (the delegated agent worker_delegated_agent). null: llm. */
   worker_backend?: "llm" | "acp" | null;
@@ -17062,7 +17156,7 @@ export interface AgentBotsUpdateRequest {
   wait_seconds?: number /* min: 1, max: 60 */;
   /** MCP results end with a count of new messages and approvals. Default true. */
   mcp_hints?: boolean;
-  /** Which model and thinking setting each new delegate starts with. light and heavy name two workers (a model and a thinking setting). mode off (the default): delegates start as they always do. suggest: the Bot's routing checker reads each new task and the pick is shown, but nothing changes. auto: each new delegate starts on the picked worker; tasks such as finding an unknown cause, concurrency, security, distributed systems, large rewrites, production migrations, bug-hunting reviews, careful math or new designs go to heavy, the rest to light, and heavy is used when the check cannot be made. A task longer than 6000 characters goes to heavy without a check. When routing is on, the task, including the text of the user's messages it attaches, is sent to the routing checker, a model reached through AI provider, whatever provider the guardrail check uses. Send null to remove routing. The object replaces the Bot's routing whole; it applies to the Bot's next dispatch and is announced to the Bot before its next message. */
+  /** Which model and thinking setting each new delegate starts with. light and heavy name two workers (a model and a thinking setting). mode off (the default): delegates start as they always do. suggest: the Bot's routing checker reads each new task and the pick is shown, but nothing changes. auto: each new delegate starts on the picked worker; tasks such as finding an unknown cause, concurrency, security, distributed systems, large rewrites, production migrations, bug-hunting reviews, careful math or new designs go to heavy, the rest to light, and heavy is used when the check cannot be made. A task longer than 6000 characters goes to heavy without a check. When routing is on, the task, including the text of the user's messages it attaches, is sent to the routing checker, a model of an outside AI service, whatever provider the guardrail check uses. Send null to remove routing. The object replaces the Bot's routing whole; it applies to the Bot's next dispatch and is announced to the Bot before its next message. */
   routing?: { mode: "off" | "suggest" | "auto"; light?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" }; heavy?: { model: string; thinking?: "" | "off" | "on" | "low" | "medium" | "high" | "xhigh" | "max" } } | null;
   /** What a delegate runs on when the dispatch names no backend: llm (Hoody, the default) or acp (the delegated agent worker_delegated_agent). null: llm. */
   worker_backend?: "llm" | "acp" | null;
@@ -18051,6 +18145,24 @@ export interface AgentWhoamiResponse {
   data: Record<string, unknown>;
 }
 
+export interface AgentKitCheckPortLinkRequest {
+  /** What the program speaks: http, or https when the program itself serves TLS (the link's http-N / https-N label). */
+  scheme: "http" | "https";
+  /** The port, 1 to 65535. */
+  port: number;
+  /** Path and query, at most 2048 bytes, starting with / (not //), kept byte for byte: RFC 3986 path characters and well-formed %XX, plus / and ? in the query. No fragment, no literal | or ^ (send %7C / %5E), no dot segments, no backslash, controls or spaces. */
+  path: string;
+}
+
+/**
+ * One port check. answered: something answered the check with a 2xx (nothing proves it is the expected page). not_served: nothing is listening on the port. computer_stopped / computer_paused: the computer is not running. retry_later: the computer is starting or the proxy asked to wait. not_verified: the link answered with a refusal, a redirect off the link, or an error. unknown: the check could not tell. not_checked: the agent did not check (a Hoody system port, a credential in the query, a query it cannot vet, or its URL policy).
+ */
+export interface AgentKitCheckPortLinkResponse {
+  statusCode: number;
+  message: string;
+  data: { kind: "port_check"; realm: string; project: string; computer: string; scheme: "http" | "https"; port: number; path: string | null; requested_url: string | null; final_url: string | null; outcome: "answered" | "not_served" | "computer_stopped" | "computer_paused" | "retry_later" | "not_verified" | "unknown" | "not_checked"; reason: "nothing_listening" | "computer_starting" | "probe_waiting" | "refused" | "redirect" | "misdirected" | "client_error" | "server_error" | "edge_error" | "probe_unreadable" | "probe_reason" | "timeout" | "transport" | "reserved" | "foreign_target" | "sensitive" | "query_unverifiable" | "policy" | null; status: number | null; content_type: string | null; listening: "reachable_bind" | "local_only" | "none" | "unknown"; access: { state: "disabled" | "open" | "rules_set" | "unknown"; text: string }; at: string; detail?: string };
+}
+
 export interface AgentRealmsUseRequest {
   /** A realm id of 24 lowercase hex characters, or an empty string for all realms. */
   realm_id: string;
@@ -18063,6 +18175,24 @@ export interface AgentRealmsUseResponse {
   statusCode: number;
   message: string;
   data: { realm_id?: string };
+}
+
+/**
+ * The tokens held.
+ */
+export interface AgentRealmsTokensListResponse {
+  statusCode: number;
+  message: string;
+  data: { tokens: { realm_id: string; tier: string; token_id: string; label?: string; minted_at?: number; expires_at?: string; expired: boolean }[]; complete: boolean };
+}
+
+/**
+ * What happened on this agent and at the platform.
+ */
+export interface AgentRealmsTokensRevokeResponse {
+  statusCode: number;
+  message: string;
+  data: { realm_id: string; platform_confirmed: boolean; pending: number; local_removed: boolean; blocked: boolean };
 }
 
 /**
@@ -18089,7 +18219,7 @@ export interface AgentHooksUpsertRequest {
   command: string;
   /** Per-fire timeout in whole seconds (optional; non-negative whole numbers only: a fractional or negative value is refused, and anything above 86400 (24h) is clamped to it). Omit to keep an existing entry's timeout; 0 or absent means the per-event default, which is 60s for UserPromptSubmit and SessionEnd and 600s for every other event. Two ceilings override this value at fire time: SessionEnd is always capped at 60s so a hook cannot wedge daemon shutdown, and every fire through POST /api/v1/agent/hooks/test is capped at 60s. */
   timeout?: number;
-  /** Short human label shown in the Hooks tab. CONDITIONALLY required: a NEW hook (an identity triple event+matcher+command not yet in the settings) is refused 400 without it; on an UPDATE of an existing hook omit it to preserve the stored value. Not in the schema's required list only because of the update case. A character displays hide (a control, bidi or zero-width character, or a soft hyphen) is refused 400, as in command. */
+  /** Short human label shown in the list of hooks. CONDITIONALLY required: a NEW hook (an identity triple event+matcher+command not yet in the settings) is refused 400 without it; on an UPDATE of an existing hook omit it to preserve the stored value. Not in the schema's required list only because of the update case. A character displays hide (a control, bidi or zero-width character, or a soft hyphen) is refused 400, as in command. */
   name?: string;
   /** Short description of what the hook does. CONDITIONALLY required exactly like name: a NEW hook is refused 400 without it; omit on update to preserve. It may hold tabs and newlines; any other character displays hide is refused 400, as in command. */
   description?: string;
@@ -18661,7 +18791,7 @@ export interface AgentMemoryItemsUpdateRequest {
   ttl_days?: number;
   /** kind=memory: replacement storage tier. */
   tier?: string;
-  /** kind=lesson: replacement context. Send it verbatim to preserve it: an absent value preserves the stored one, but the field is how the TUI resends it unchanged. */
+  /** kind=lesson: replacement context. Send it verbatim, or leave it out, to preserve the stored one. */
   context?: string;
   /** kind=lesson: replacement confidence. */
   confidence?: number;
@@ -18736,11 +18866,27 @@ export interface AgentMemoryGetStatusResponse {
   data: { consolidation?: { state: "idle" | "queued" | "running"; project?: string; queued_at_ms?: number; last_done_ms?: number; last_result?: "ok" | "failed" | "unknown"; rerun_needed?: boolean }; totals?: { projects?: number; sessions?: number; observations?: number; memories?: number; graph_nodes?: number; lessons?: number; slots?: number }; counts?: { sessions?: number; observations?: number; memories?: number; graph_nodes?: number; graph_edges?: number }; counters?: Record<string, number> };
 }
 
+export interface AgentMemoryDeleteStoreRequest {
+  /** The single-use intent from POST /api/v1/agent/memory/write-intents, minted for op "wipe_store". */
+  nonce: string;
+  /** Optional realm assertion: "global" or a 24-hex realm id. The request is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm). */
+  expect_realm?: string;
+}
+
+/**
+ * The erasure result.
+ */
+export interface AgentMemoryDeleteStoreResponse {
+  statusCode: number;
+  message: string;
+  data: { status?: string; wiped?: boolean; files_removed?: number };
+}
+
 export interface AgentMemoryCreateWriteIntentRequest {
   /** The write this intent authorizes. The minted intent is valid for this op alone. */
-  op: "wipe_project" | "consolidate";
-  /** Project key the write will target. The intent is valid for this project alone. */
-  project: string;
+  op: "wipe_project" | "consolidate" | "wipe_store";
+  /** Project key the write will target. The intent is valid for this project alone. Required for "wipe_project" and "consolidate"; refused with "wipe_store", which erases every project. */
+  project?: string;
   /** Optional realm assertion: "global" or a 24-hex realm id. The request is refused when it does not name the realm the request acts in (the named realm, else the agent's active realm). */
   expect_realm?: string;
 }
@@ -18751,7 +18897,7 @@ export interface AgentMemoryCreateWriteIntentRequest {
 export interface AgentMemoryCreateWriteIntentResponse {
   statusCode: number;
   message: string;
-  data: { status?: string; nonce?: string; op?: string; project?: string; expires_in?: number };
+  data: { status?: string; nonce?: string; op?: string; project?: string; expires_in?: number; scope?: { state?: "readable" | "unreadable" | "none"; projects?: number; sessions?: number; observations?: number; memories?: number; lessons?: number; slots?: number; graph_nodes?: number; recoverable?: boolean; detail?: string } };
 }
 
 /**
@@ -18912,6 +19058,20 @@ export interface AgentProvidersAccountsAddResponse {
   data: Record<string, unknown>;
 }
 
+export interface AgentProvidersAccountsSetOrderRequest {
+  /** The key of every account in the pool, first to last. */
+  keys: string[];
+}
+
+/**
+ * The verbatim reply {status, accounts}. Each account has the same shape as on GET /api/v1/agent/providers/{id}/auth/accounts: {key, id, label, active, added_unix_ms, cooldown_until}.
+ */
+export interface AgentProvidersAccountsSetOrderResponse {
+  statusCode: number;
+  message: string;
+  data: Record<string, unknown>;
+}
+
 /**
  * The verbatim reply {accounts:[…secret-free…]}.
  */
@@ -19048,6 +19208,63 @@ export interface AgentRealmsListResponse {
   data: { items: string[]; meta: { total?: number; page?: number; limit?: number } };
 }
 
+export interface AgentRealmsSecretsCopyRequest {
+  /** The realm to copy from: a 24-hex realm id, or global. */
+  from: string;
+  /** The names to copy, at least one. */
+  vars: string[];
+}
+
+/**
+ * The names copied and the names left out.
+ */
+export interface AgentRealmsSecretsCopyResponse {
+  statusCode: number;
+  message: string;
+  data: { from: string; to: string; applied: string[]; not_copied: string[] };
+}
+
+/**
+ * The names that can be copied, sorted.
+ */
+export interface AgentRealmsSecretsGetCopyPlanResponse {
+  statusCode: number;
+  message: string;
+  data: { from: string; to: string; vars: { name: string; in_dst: boolean }[] };
+}
+
+export interface AgentKitRestartRequest {
+  /** start_id as GET /api/v1/agent/version answers it. */
+  start_id: string;
+  /** true restarts even while the agent works, interrupting that work. Default false. */
+  force?: boolean;
+}
+
+/**
+ * The restart was accepted.
+ */
+export interface AgentKitRestartResponse {
+  statusCode: number;
+  message: string;
+  data: { restarting: boolean };
+}
+
+export interface AgentLoopsSuggestScheduleRequest {
+  /** A concrete model spec, e.g. "anthropic/claude-sonnet-5-6". */
+  model: string;
+  /** When it should run, in words (at most 400 bytes). */
+  text: string;
+}
+
+/**
+ * The suggestion. Nothing was created.
+ */
+export interface AgentLoopsSuggestScheduleResponse {
+  statusCode: number;
+  message: string;
+  data: { schedule: string; cost_usd: number };
+}
+
 /**
  * The computer's managed scripts, sorted by path.
  */
@@ -19062,7 +19279,7 @@ export interface AgentScriptsDeleteInstanceRequest {
   computer_id: string;
   /** The script's path under the computer's scripts root. */
   path: string;
-  /** The revision the script must still have (opaque, as the computer reported it). */
+  /** The revision the script must still have: 16 hex characters, opaque. Read it from the computer's own Exec API: GET /api/v1/exec/scripts/read?path=<path>&execId=<id> on the computer's exec URL answers it as revision. <id> is the second part of path, 1 for default/1/notes.ts; when the first part is not default, add &subdomain=<first part>. */
   if_revision: string;
   /** The operation id the computer records the delete under. */
   op_id: string;
@@ -19077,6 +19294,26 @@ export interface AgentScriptsDeleteInstanceResponse {
   statusCode: number;
   message: string;
   data: { path: string; deleted: boolean; token_revoked: boolean; replayed?: boolean };
+}
+
+export interface AgentScriptsMoveInstanceRequest {
+  /** The computer (24-hex computer id). */
+  computer_id: string;
+  /** The script's path under the computer's scripts root. */
+  path: string;
+  /** The new path under the same root, for example default/1/notes-old.ts. Give the whole path, the file name included. */
+  to_path: string;
+  /** The revision the script must still have: 16 hex characters, opaque. Read it from the computer's own Exec API: GET /api/v1/exec/scripts/read?path=<path>&execId=<id> on the computer's exec URL answers it as revision. <id> is the second part of path, 1 for default/1/notes.ts; when the first part is not default, add &subdomain=<first part>. */
+  if_revision: string;
+}
+
+/**
+ * The moved script.
+ */
+export interface AgentScriptsMoveInstanceResponse {
+  statusCode: number;
+  message: string;
+  data: { path: string; to_path: string; moved: boolean; record: "moved" | "pending" | "kept_at_old_path" | "none" | "unknown"; note?: string; replayed?: boolean };
 }
 
 /**
@@ -19153,7 +19390,7 @@ export interface AgentSessionsCreateRequest {
   cwd?: string;
   /** Config directory override. */
   config_dir?: string;
-  /** Model for this session. On a fresh create/fork it OVERRIDES the chat agent's pinned model for this session only (it is NOT written to the agent; use PATCH /api/v1/agent/sessions/{id}/model to change it and rewrite the model line of the agent file that sources it, which then applies to later sessions that use that file). Omit it to use the agent's pinned model (or your default). A model with no known provider prefix, or a fusion composite that does not exist, is refused 422 unknown_model and no session is created (GET /api/v1/agent/models lists the choices); a speech model is refused 422 model_unavailable with details.reason speech_model. Rejected (400) together with attach (a resumed session keeps its model). With backend:"acp", and on a fork of a Claude Code session (a fork keeps Claude Code: backend takes only "acp" or nothing, and "llm" is 400 bad_request), it is the Claude Code model, as PATCH /api/v1/agent/sessions/{id}/model takes it (a Claude alias such as opus, sonnet or haiku, or a Claude model id, with or without the anthropic/ prefix), and needs no provider credential; on such a fork it replaces the model the fork would inherit, and omitting it keeps the parent's. Another model is refused 422 model_unavailable with details.reason not_claude on a create, and 422 unknown_model on such a fork. With delegated_agent antigravity it is an Antigravity model id (with or without the antigravity/ prefix; antigravity.models of GET /api/v1/agent/acp/agents lists them); another value, a Claude Code alias such as sonnet included, is refused 422 model_unavailable with details.reason not_antigravity, and an id Antigravity does not offer on the session's computer fails its first turn with model_unavailable. */
+  /** Model for this session. On a fresh create/fork it OVERRIDES the chat agent's pinned model for this session only (it is NOT written to the agent; use PATCH /api/v1/agent/sessions/{id}/model to change it and rewrite the model line of the agent file that sources it, which then applies to later sessions that use that file). Omit it to use the agent's pinned model (or your default). A model with no known provider prefix, or a fusion composite that does not exist, is refused 422 unknown_model and no session is created (GET /api/v1/agent/models lists the choices); a speech model is refused 422 model_unavailable with details.reason speech_model. Rejected (400) together with attach (a resumed session keeps its model). On a fork with backend:"llm" it is a Hoody model, whatever the parent runs on; omitted, the fork uses its agent's pinned model (or your default). With backend:"acp", and on a fork of a Claude Code session that omits backend (such a fork keeps Claude Code), it is the Claude Code model, as PATCH /api/v1/agent/sessions/{id}/model takes it (a Claude alias such as opus, sonnet or haiku, or a Claude model id, with or without the anthropic/ prefix), and needs no provider credential; on such a fork it replaces the model the fork would inherit, and omitting it keeps the parent's. Another model is refused 422 model_unavailable with details.reason not_claude on a create, and 422 unknown_model on such a fork. With delegated_agent antigravity it is an Antigravity model id (with or without the antigravity/ prefix; antigravity.models of GET /api/v1/agent/acp/agents lists them); another value, a Claude Code alias such as sonnet included, is refused 422 model_unavailable with details.reason not_antigravity, and an id Antigravity does not offer on the session's computer fails its first turn with model_unavailable. */
   model?: string;
   /** Initial chat-agent name. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent and no session is created; a keyed create must then retry with a new Idempotency-Key. Rejected (400) together with fork (a fork inherits its parent's chat agent) or attach (a resumed session keeps its agent). The bot agent is refused 400 bad_request: it runs only inside a Bot (POST /api/v1/agent/bots). A fork of a Bot's session continues on the default chat agent. The script-writer agent freezes the script-writer tool ceiling on the session (started.tool_ceiling): it can run only hoody_exec_validate, hoody_exec_routes and hoody_exec_monitor, and its agent cannot be changed later; it is refused 400 bad_request together with backend acp, frame_tools or outcome_claims. A fork of a script-writer session keeps the agent and the ceiling. The github-installer agent (capability github_installer) works the same way with its own ceiling (started.tool_ceiling "github-installer"): it can run only bash, bash_job_wait, read_file, glob_files, grep, write_file, edit_file, ask_question_to_user, hoody_daemon_programs and hoody_daemon_control; it is refused 400 bad_request on the same options; and a Bot cannot dispatch a delegate onto it. */
   agent?: string;
@@ -19167,7 +19404,7 @@ export interface AgentSessionsCreateRequest {
   fork?: string;
   /** With fork: the 0-based turn the fork copies the parent's conversation through (0 = the first turn only). Omitted: through the parent's last turn, the whole conversation. A negative index, or one the parent does not have, is refused 400 bad_request and no session is created. */
   fork_turn_idx?: number;
-  /** Session backend: "" (Hoody LLM) or "acp" (BYOA delegated agent). Any other value, "llm" included, is 400 bad_request. */
+  /** Session backend: "" (Hoody LLM) or "acp" (BYOA delegated agent). A fork that omits it keeps its parent's backend. "llm" is accepted with fork only: the new session gets the parent's conversation and continues it on a Hoody model, for example when the plan behind a Claude Code or Antigravity chat is used up; the parent stays as it is. Any other value is 400 bad_request. */
   backend?: string;
   /** BYOA agent when backend:"acp": claude (Claude Code) or antigravity (Antigravity). Empty or omitted for any other session. */
   delegated_agent?: "" | "claude" | "antigravity";
@@ -19515,6 +19752,15 @@ export interface AgentSessionsListShellsResponse {
 }
 
 /**
+ * The end of the job's output.
+ */
+export interface AgentSessionsGetShellOutputResponse {
+  statusCode: number;
+  message: string;
+  data: { job_id: string; state: "running" | "ended" | "unknown"; remote: boolean; text: string; truncated: boolean; readable: boolean };
+}
+
+/**
  * The stop's outcome.
  */
 export interface AgentSessionsStopShellResponse {
@@ -19827,6 +20073,30 @@ export interface AgentSessionsListApplicableRulesResponse {
   data: { agent?: string; tool?: string; read_only?: boolean; active?: boolean; count?: number; rules?: ({ id?: string; text?: string; kind?: "limit" | "check_in" | "guidance" | "playbook"; applies_as?: "checked" | "prompt"; tools?: string[]; agents?: string[]; when?: string[]; source?: string; scope?: "user" | "project" | "local"; folder?: string })[]; prompt_off?: boolean; prompt_bytes?: number; prompt_budget_bytes?: number; prompt_over_budget?: ({ id?: string; text?: string; kind?: "limit" | "check_in" | "guidance" | "playbook"; applies_as?: "checked" | "prompt"; tools?: string[]; agents?: string[]; when?: string[]; source?: string; scope?: "user" | "project" | "local"; folder?: string })[]; fail_closed_reason?: "trust_hold" | "jev_disabled" | "jev_no_key" };
 }
 
+export interface AgentSessionsCreateScriptInstanceRequest {
+  /** The template's name. */
+  template: string;
+  /** The computer (24-hex computer id). */
+  computer_id: string;
+  /** The script's path under the computer's scripts root, for example default/1/inventory.ts. */
+  script_path: string;
+  /** The template's variables by name; every value is a string. */
+  vars?: Record<string, unknown>;
+  /** Optional. Exactly 43 base64url characters. Callers of the script must present it. */
+  caller_key?: string;
+  /** true also publishes the script at a public address. Default false. */
+  publish?: boolean;
+}
+
+/**
+ * The script made.
+ */
+export interface AgentSessionsCreateScriptInstanceResponse {
+  statusCode: number;
+  message: string;
+  data: { script_path: string; route: string; managed: boolean; token_id?: string; expires_at?: string; caller_key?: string; public_address?: { state: "published" | "unconfirmed" | "not_published"; alias_id?: string; url?: string }; replayed?: boolean };
+}
+
 /**
  * Kit list envelope: a page of items plus pagination metadata.
  */
@@ -19842,7 +20112,7 @@ export interface AgentSessionsListSlashCommandsResponse {
 export interface AgentSessionsGetSnapshotResponse {
   statusCode: number;
   message: string;
-  data: { session_id?: string; live?: boolean; history?: { rev: number; gen: number } | null; epoch?: string; state?: "idle" | "running" | "parked" | "closed"; current_turn_id?: string | null; queued_turn_ids?: string[]; approval?: Record<string, unknown>; pending_gate?: { type?: "confirm" | "question"; gate_id?: number; question_id?: number; generation?: number; tool_name?: string; requested_dirs?: string[]; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only?: boolean; lease_required?: boolean; status?: string; params?: Record<string, unknown> | null; detail?: string; offer_session_allow?: boolean; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; question?: string; options?: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[] } | null; last_detach?: Record<string, unknown> | null; effort?: "low" | "medium" | "high" | "xhigh" | "max"; verbosity?: "normal" | "concise" | "terse" | "minimal"; auto_review?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number; source?: "default" | "agent" | "session" | "settings"; allowed?: boolean; session?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number }; refusal?: string; refusal_reason?: string; session_revision?: string }; helper_concurrency?: { parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; limit?: number; source?: "default" | "agent" | "session"; session?: { parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number /* min: 0, max: 16 */ }; session_revision?: string }; command_capability?: "next_step" | "turn_end" | "unsupported"; current_step?: { kind: "model" | "tool" | "gate" | "idle"; tool?: string; since?: string }; context?: { tokens: number; window: number; estimated: boolean }; after_compaction?: string; origin?: { kind: "bot"; bot_uid?: string; bot_id?: string; realm?: string; ref?: string; messaging?: boolean }; incarnation?: string; seq?: number; pending_lead_gates?: Record<string, unknown>[]; pending_lead_gate_refs?: Record<string, unknown>[]; pending_helper_gate_refs?: Record<string, unknown>[]; turn_since?: number; pending_gate_ref?: { id?: string; generation?: number; type?: "confirm" | "question"; tool_name?: string; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only?: boolean; provenance?: string } };
+  data: { session_id?: string; live?: boolean; history?: { rev: number; gen: number } | null; epoch?: string; state?: "idle" | "running" | "parked" | "closed"; current_turn_id?: string | null; queued_turn_ids?: string[]; approval?: Record<string, unknown>; pending_gate?: { type?: "confirm" | "question"; gate_id?: number; question_id?: number; generation?: number; tool_name?: string; requested_dirs?: string[]; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only?: boolean; lease_required?: boolean; status?: string; params?: Record<string, unknown> | null; detail?: string; offer_session_allow?: boolean; exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string }; rules?: { rule_ids: string[]; outcome: "ask" | "unchecked"; reason?: string }; question?: string; options?: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[] } | null; last_detach?: Record<string, unknown> | null; effort?: "low" | "medium" | "high" | "xhigh" | "max"; verbosity?: "normal" | "concise" | "terse" | "minimal"; auto_review?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number; source?: "default" | "agent" | "session" | "settings"; allowed?: boolean; session?: { enabled?: boolean; reviewer_model?: string; verifier_model?: string; max_rounds?: number; min_severity?: "low" | "medium" | "high" | "critical"; verify?: boolean; max_cost_usd?: number; max_wall_ms?: number }; refusal?: string; refusal_reason?: string; session_revision?: string }; helper_concurrency?: { parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number; limit?: number; source?: "default" | "agent" | "session"; session?: { parallel_helpers?: "auto" | "off"; max_parallel_helpers?: number /* min: 0, max: 16 */ }; session_revision?: string }; command_capability?: "next_step" | "turn_end" | "unsupported"; current_step?: { kind: "model" | "tool" | "gate" | "idle"; tool?: string; since?: string }; context?: { tokens: number; window: number; estimated: boolean }; after_compaction?: string; origin?: { kind: "bot"; bot_uid?: string; bot_id?: string; realm?: string; ref?: string; messaging?: boolean }; incarnation?: string; seq?: number; pending_lead_gates?: Record<string, unknown>[]; pending_lead_gate_refs?: Record<string, unknown>[]; pending_helper_gate_refs?: Record<string, unknown>[]; turn_since?: number; pending_gate_ref?: { id?: string; generation?: number; type?: "confirm" | "question"; tool_name?: string; gate_cause?: string; risk?: "read" | "write" | "destructive" | "high" | "credential_access" | "unknown"; human_only?: boolean; provenance?: string } };
 }
 
 /**
@@ -20165,6 +20435,31 @@ export interface AgentSettingsSetInstructionsResponse {
 }
 
 /**
+ * The default agent.
+ */
+export interface AgentSettingsGetDefaultAgentResponse {
+  statusCode: number;
+  message: string;
+  data: { agent: string; realm: string };
+}
+
+export interface AgentSettingsSetDefaultAgentRequest {
+  /** The agent's name, as GET /api/v1/agent/agents lists it, or general. */
+  agent: string;
+  /** The default agent last read. */
+  expected_agent: string;
+}
+
+/**
+ * The default agent.
+ */
+export interface AgentSettingsSetDefaultAgentResponse {
+  statusCode: number;
+  message: string;
+  data: { agent: string; realm: string };
+}
+
+/**
  * The listed features. Defaults: read_agents_md, read_claude_md, account_rotation and session_titles true; hooks_agent_self_trust false.
  */
 export interface AgentSettingsListFeaturesResponse {
@@ -20187,6 +20482,20 @@ export interface AgentSettingsUpdateFeaturesResponse {
   data: { features: { name?: string; value?: boolean; default?: boolean; set?: boolean; writable?: boolean }[] };
 }
 
+export interface AgentSettingsDisableHooksAgentSelfTrustRequest {
+  /** Must be false. */
+  value: boolean;
+}
+
+/**
+ * The listed features.
+ */
+export interface AgentSettingsDisableHooksAgentSelfTrustResponse {
+  statusCode: number;
+  message: string;
+  data: { features: { name?: string; value?: boolean; default?: boolean; set?: boolean; writable?: boolean }[] };
+}
+
 /**
  * Kit list envelope: a page of items plus pagination metadata.
  */
@@ -20194,6 +20503,36 @@ export interface AgentFusionsListResponse {
   statusCode: number;
   message: string;
   data: { items: ({ name: string; method: "best_of_n" | "vote" | "synthesize" | "debate"; members: ({ spec: string; role: "" | "proposer" | "voter" | "judge" | "fuser" | "critic"; weight?: number; samples?: number; temperature?: number; seed?: number; effort?: string; max_turns?: number })[]; params: { rounds?: number; judge_spec?: string; fuser_spec?: string; strategy?: string; member_deadline_ms?: number; max_parallel?: number; tool_mode?: "" | "readonly" | "writes" } })[]; meta: { total?: number; page?: number; limit?: number }; invalid?: { spec: Record<string, unknown>; reason: string; index: number }[] };
+}
+
+export interface AgentFusionsDeleteInvalidRequest {
+  /** The entry's spec exactly as listed. */
+  expected_spec: Record<string, unknown>;
+}
+
+/**
+ * The operation's JSON reply, passed through verbatim.
+ */
+export interface AgentFusionsDeleteInvalidResponse {
+  statusCode: number;
+  message: string;
+  data: { status: "ok"; removed: boolean };
+}
+
+export interface AgentFusionsRepairInvalidRequest {
+  /** The entry's spec exactly as listed. */
+  expected_spec: Record<string, unknown>;
+  /** The composite to store in its place. */
+  spec: { name: string; method: "best_of_n" | "vote" | "synthesize" | "debate"; members: ({ spec: string; role?: "" | "proposer" | "voter" | "judge" | "fuser" | "critic"; weight?: number; samples?: number; temperature?: number; seed?: number; effort?: string; max_turns?: number })[]; params?: { rounds?: number; judge_spec?: string; fuser_spec?: string; strategy?: string; member_deadline_ms?: number; max_parallel?: number; tool_mode?: "" | "readonly" | "writes" } };
+}
+
+/**
+ * The operation's JSON reply, passed through verbatim.
+ */
+export interface AgentFusionsRepairInvalidResponse {
+  statusCode: number;
+  message: string;
+  data: { status: "ok"; fusion: { name?: string; method?: "best_of_n" | "vote" | "synthesize" | "debate"; members?: ({ spec: string; role: "" | "proposer" | "voter" | "judge" | "fuser" | "critic"; weight?: number; samples?: number; temperature?: number; seed?: number; effort?: string; max_turns?: number })[]; params?: { rounds?: number; judge_spec?: string; fuser_spec?: string; strategy?: string; member_deadline_ms?: number; max_parallel?: number; tool_mode?: "" | "readonly" | "writes" } } };
 }
 
 export interface AgentFusionsSetRequest {
@@ -20217,6 +20556,62 @@ export interface AgentFusionsDeleteResponse {
   statusCode: number;
   message: string;
   data: Record<string, unknown>;
+}
+
+/**
+ * The memory settings.
+ */
+export interface AgentSettingsGetMemoryResponse {
+  statusCode: number;
+  message: string;
+  data: { memory_model: string | null; embeddings_model: string | null; budget_tokens: number; revision: string; realm: string };
+}
+
+export interface AgentSettingsUpdateMemoryRequest {
+  /** A provider/model name. Null: none. */
+  memory_model?: string | null;
+  /** A provider/model name of an embeddings model. Null: none. */
+  embeddings_model?: string | null;
+  /** Tokens of memories a prompt may carry. Null: the default, 2000. */
+  budget_tokens?: number | null;
+  /** The revision last read. */
+  expected_revision: string;
+}
+
+/**
+ * The memory settings.
+ */
+export interface AgentSettingsUpdateMemoryResponse {
+  statusCode: number;
+  message: string;
+  data: { memory_model: string | null; embeddings_model: string | null; budget_tokens: number; revision: string; realm: string };
+}
+
+/**
+ * The default speech models.
+ */
+export interface AgentSettingsGetSpeechResponse {
+  statusCode: number;
+  message: string;
+  data: { tts_model: string | null; stt_model: string | null; relay_default: boolean; in_use: { tts_model?: string | null; stt_model?: string | null } };
+}
+
+export interface AgentSettingsUpdateSpeechRequest {
+  /** A text-to-speech model from GET /api/v1/agent/audio/models. Null: none. */
+  tts_model?: string | null;
+  /** A speech-to-text model from GET /api/v1/agent/audio/models. Null: none. */
+  stt_model?: string | null;
+  /** Whether the Hoody AI models fill in for one that is not set. Null: the default, true. */
+  relay_default?: boolean | null;
+}
+
+/**
+ * The default speech models.
+ */
+export interface AgentSettingsUpdateSpeechResponse {
+  statusCode: number;
+  message: string;
+  data: { tts_model: string | null; stt_model: string | null; relay_default: boolean; in_use: { tts_model?: string | null; stt_model?: string | null } };
 }
 
 /**
@@ -20246,6 +20641,56 @@ export interface AgentSettingsSetSpendCapsResponse {
   statusCode: number;
   message: string;
   data: { exists: boolean; revision: string; max_session_usd: number; max_turn_usd: number; action: "stop" | "warn"; valid: boolean; problem?: string };
+}
+
+/**
+ * The switch.
+ */
+export interface AgentSettingsGetToolAliasesResponse {
+  statusCode: number;
+  message: string;
+  data: { enabled: boolean; realm: string };
+}
+
+export interface AgentSettingsSetToolAliasesRequest {
+  /** Whether the realm's Claude Code sessions are also offered Claude's names. */
+  enabled: boolean;
+}
+
+/**
+ * The switch.
+ */
+export interface AgentSettingsSetToolAliasesResponse {
+  statusCode: number;
+  message: string;
+  data: { enabled: boolean; realm: string };
+}
+
+/**
+ * The tool settings.
+ */
+export interface AgentSettingsGetToolsResponse {
+  statusCode: number;
+  message: string;
+  data: { grep_backend: "grep" | "rg"; glob_backend: "builtin" | "fd"; consensus_enabled: boolean; in_use: { grep_backend: "grep" | "rg"; glob_backend: "builtin" | "fd"; consensus_enabled: boolean }; restart_required: boolean };
+}
+
+export interface AgentSettingsUpdateToolsRequest {
+  /** The program the grep tool runs: grep (the default), or rg, which follows links and skips hidden and ignored files. Null: the default. */
+  grep_backend?: "grep" | "rg" | null;
+  /** Which program looks for files by name: the agent's own search (builtin, the default) or fd. Null: the default. */
+  glob_backend?: "builtin" | "fd" | null;
+  /** Whether agents may ask several reviewers for a second look. It spends their model calls. Off by default. Null: the default. */
+  consensus_enabled?: boolean | null;
+}
+
+/**
+ * The tool settings.
+ */
+export interface AgentSettingsUpdateToolsResponse {
+  statusCode: number;
+  message: string;
+  data: { grep_backend: "grep" | "rg"; glob_backend: "builtin" | "fd"; consensus_enabled: boolean; in_use: { grep_backend: "grep" | "rg"; glob_backend: "builtin" | "fd"; consensus_enabled: boolean }; restart_required: boolean };
 }
 
 /**
@@ -20455,14 +20900,18 @@ export interface AgentTodosListResponse {
 }
 
 export interface AgentTodosCreateRequest {
-  /** Todo title. Longer input is not rejected: the title is cut to its first 200 Unicode code points before it is stored. */
-  title: string;
+  /** Todo title. Required unless title_auto is true. Longer input is not rejected: the title is cut to its first 200 Unicode code points before it is stored. */
+  title?: string;
+  /** Optional. true has triage write the title. It needs a body when title is absent or blank; a title sent with it is provisional and triage may replace it. The todo carries title_auto until the title is settled. */
+  title_auto?: boolean;
   /** Todo body / description. Longer input is not rejected: the body is cut to its first 1,024 Unicode code points before it is stored. */
   body?: string;
   /** Optional priority band 0..4 (0 = P0 urgent … 4 = P4 someday); defaults to 2 when omitted. Must be a JSON integer in range: a string or out-of-range value is rejected. */
   priority?: number;
   /** Optional tags. Each is trimmed of whitespace and a leading #, cut to 40 code points; empty and duplicate tags are dropped, and at most 12 are kept. */
   tags?: string[];
+  /** Optional. true has triage choose the labels. The todo carries tags_auto until they are settled. */
+  tags_auto?: boolean;
   /** The todo's working directory (labels the record's computer/path). Defaults to the X-Hoody-Cwd request-scope header when omitted; one of the two must be set. */
   cwd?: string;
 }
@@ -20770,7 +21219,7 @@ export interface AgentUsageListByModelResponse {
 export interface AgentKitGetVersionResponse {
   statusCode: number;
   message: string;
-  data: { api_version?: string; build_version?: string; session_protocol_version?: number; pinned_realm?: string | null; capabilities?: { name: string; supported: boolean; available: boolean; description?: string }[] };
+  data: { api_version?: string; build_version?: string; session_protocol_version?: number; pinned_realm?: string | null; start_id?: string; capabilities?: { name: string; supported: boolean; available: boolean; description?: string }[] };
 }
 
 /**
@@ -21282,7 +21731,7 @@ export interface AuthToken {
   /** Only meaningful when realm_ids is EMPTY: set false to force an otherwise-unrestricted token onto a realm subdomain. A token with any realm_ids always requires a realm subdomain regardless of this flag. */
   allow_no_realm?: boolean;
   /** Fine-grained permissions for this token. Any missing permission path defaults to false (deny). */
-  permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } };
+  permissions: { computers?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; actions?: { start?: boolean; stop?: boolean; restart?: boolean; exec?: boolean; logs?: boolean }; features?: { ai?: boolean; hoody_kit?: boolean; snapshots?: boolean; networking?: boolean; kvm?: boolean; env_values?: boolean } }; projects?: { create?: boolean; read?: boolean; update?: boolean; delete?: boolean; members?: { invite?: boolean; remove?: boolean; change_roles?: boolean } }; financial?: { wallet?: { read?: boolean; transfer?: boolean; withdraw?: boolean }; billing?: { read?: boolean; download_invoices?: boolean; read_details?: boolean }; server_rental?: { view_marketplace?: boolean; rent_servers?: boolean; extend_rentals?: boolean; terminate_rentals?: boolean }; subscriptions?: { purchase?: boolean } }; resources?: { vault?: boolean; events?: boolean; ssh_keys?: boolean; storage_shares?: boolean; proxy_aliases?: boolean; bot_urls?: boolean; addresses?: boolean; bot_peers?: boolean; support?: boolean; firewalls?: boolean; realms?: boolean; auth_token_public_profile?: boolean; create_tokens?: boolean; read_account?: boolean }; mail?: { read?: boolean; manage?: boolean; send?: boolean }; domains?: { read?: boolean; manage?: boolean; purchase?: boolean; transfer?: boolean } };
   /** ISO 8601 date when the token expires, or null if it never expires */
   expires_at?: string | null;
   /** Whether the token is currently active and can be used for authentication */
@@ -21841,6 +22290,7 @@ export interface wsError {
 **INFO:**
 - `[INFO] Waiting for N receiver(s) to connect...`
 - `[INFO] N receiver(s) already connected.`
+- `[INFO] Still waiting for receivers to connect.` (every 5 s until all receivers are there)
 - `[INFO] A receiver connected.`
 - `[INFO] Streaming to N receiver(s)...`
 - `[INFO] A receiver disconnected.`
@@ -22021,9 +22471,9 @@ Usually a full Chrome version string (e.g. `136.0.7103.113`). */
   permissions?: string[];
   /** Names of the extra HTTP headers sent with every request. Their values are never returned. */
   extraHTTPHeaderNames?: string[];
-  /** WebRTC IP handling policy: the request's `webrtcPolicy`, else on Chromium the last `--force-webrtc-ip-handling-policy` launch argument (the request's, then the profile's) when its value is one of the four policies, or null when not set or not a known policy (the browser's default). */
+  /** WebRTC IP handling policy: the request's `webrtcPolicy`, else on Chromium the last `--webrtc-ip-handling-policy` (or `--force-webrtc-ip-handling-policy`) launch argument (the request's, then the profile's) when its value is one of the four policies, or null when not set or not a known policy (the browser's default). */
   webrtcPolicy?: string | null;
-  /** The fingerprint profile's and the request's launch arguments, in launch order, for reading: a switch without a value is shown as given; a `--name=value` switch keeps its name, and its value is shown only for settings with a public format (`--lang`, `--accept-lang`, `--window-size`, `--window-position`, `--force-device-scale-factor`, the `--enable-`/`--disable-` feature lists, `--blink-settings`, `--use-gl`, `--use-angle`, `--ozone-platform`, `--autoplay-policy`, `--force-color-profile`, `--log-level`, `--proxy-bypass-list`, a known `--force-webrtc-ip-handling-policy`) in that format and carrying no credential; every other value reads `--name=***`. An entry that is not a switch (a URL, a path, the second word of a two-word switch) reads `***`. A profile's WebRTC switch replaced by the request's `webrtcPolicy` is not listed, nor are arguments the server adds itself. At most 200, each cut at 512 characters. */
+  /** The fingerprint profile's and the request's launch arguments, in launch order, for reading: a switch without a value is shown as given; a `--name=value` switch keeps its name, and its value is shown only for settings with a public format (`--lang`, `--accept-lang`, `--window-size`, `--window-position`, `--force-device-scale-factor`, the `--enable-`/`--disable-` feature lists, `--blink-settings`, `--use-gl`, `--use-angle`, `--ozone-platform`, `--autoplay-policy`, `--force-color-profile`, `--log-level`, `--proxy-bypass-list`, a known `--webrtc-ip-handling-policy` or `--force-webrtc-ip-handling-policy`) in that format and carrying no credential; every other value reads `--name=***`. An entry that is not a switch (a URL, a path, the second word of a two-word switch) reads `***`. A profile's WebRTC switch replaced by the request's `webrtcPolicy` is not listed, nor are arguments the server adds itself. At most 200, each cut at 512 characters. */
   launchArguments?: string[];
   /** Display identifier */
   display?: string;
@@ -22095,7 +22545,7 @@ opens DevTools for that tab. */
   extensions?: string[];
   /** Whether the instance was launched with a DevTools remote debugging port */
   useRemoteDebuggingPort?: boolean;
-  /** Interface address the DevTools port is bound to, or null when the instance was started with `useRemoteDebuggingPort` false. Connect through the URLs `/devtools-url` returns. */
+  /** Interface address the DevTools port really listens on, whatever `remoteDebuggingAddress` asked for, or null when the instance was started with `useRemoteDebuggingPort` false. Connect through the URLs `/devtools-url` returns. */
   remoteDebuggingAddress?: string | null;
   /** Whether QUIC transport is disabled for this instance. Defaults to `true` to enforce TCP-only transport. */
   quicDisabled?: boolean;
@@ -23025,7 +23475,7 @@ export interface HealthResponse {
   /** Count of open file descriptors */
   fds?: number | null;
   pid: number;
-  /** State of the computer's ingress reply routing. `degraded` means published services for this computer are unreachable because a VPN's routing rules outrank the daemon's; it is not self-repairable. Reported as a field rather than by flipping `status`, because the daemon itself is serving. */
+  /** State of the computer's ingress reply routing. `degraded` means published services for this computer are unreachable because a VPN's routing rules outrank the daemon's; it is not self-repairable. `not_installed` means the routing is switched off, or could not be set up or confirmed; a VPN that takes over the computer's default route can then make published services unreachable. Reported as a field rather than by flipping `status`, because the daemon itself is serving. */
   ingressReplyRoute?: "healthy" | "degraded" | "unverified" | "not_installed";
   /** IP address the request's connection came from, or null when it is not known */
   ip: string | null;
@@ -23054,7 +23504,7 @@ export interface ProgramInput {
    */
   id?: number /* min: 0, max: 2147483646 */;
   /**
-   * Program name. Must be unique, start with a letter or digit, and contain only letters, digits, `.`, `-` and `_`, up to 128 characters.
+   * Program name. Must be unique, start with a letter or digit, and contain only letters, digits, `.`, `-` and `_`, up to 128 characters. A new name cannot have the form `quick_<digits>_<digits>`, which is reserved for temporary programs.
    * @maxLength 128
    * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]*$
    */
@@ -23062,7 +23512,7 @@ export interface ProgramInput {
   /** Human-readable description of the program */
   description?: string;
   /**
-   * Command to execute with full arguments for your custom program. Use only for custom applications/scripts; system services (`apache2`, `nginx`, `mysql`, etc.) belong under `systemctl`. Must not contain a line feed, carriage return or NUL. A `%` reaches the program as written, except in two forms: `%%` is one `%`, and `%(name)` followed by a format is replaced by that value, formatted (`%(name)s`, or a number format such as `%(process_num)02d`), where name is `ENV_<variable>` (that environment variable) or one of `program_name`, `group_name`, `host_node_name`, `process_num`, `numprocs` and `here`. Such a form with any other name, or one that formats a text value as a number (`%(ENV_PORT)d`; only `process_num` and `numprocs` are numbers), is refused with 400; write `%%(name)s` to pass it literally. An `ENV_` name with no value is refused only when the configuration is applied, and that configuration is not applied.
+   * Command to execute with full arguments for your custom program. Use only for custom applications/scripts; system services (`apache2`, `nginx`, `mysql`, etc.) belong under `systemctl`. Must not contain a line feed, carriage return or NUL. Unless the program runs in a terminal with a `terminal_shell`, a space followed by `;` or `#` starts a comment, even inside quotes, so a command with one is refused with 400 (write `a; b`, or use a script); only a note at the end (` # note`) is accepted, and dropped. A `%` reaches the program as written, except in two forms: `%%` is one `%`, and `%(name)` followed by a format is replaced by that value, formatted (`%(name)s`, or a number format such as `%(process_num)02d`), where name is `ENV_<variable>` (that environment variable) or one of `program_name`, `group_name`, `host_node_name`, `process_num`, `numprocs` and `here`. Such a form with any other name, or one that formats a text value as a number (`%(ENV_PORT)d`; only `process_num` and `numprocs` are numbers), is refused with 400; write `%%(name)s` to pass it literally. An `ENV_` name with no value is refused only when the configuration is applied, and that configuration is not applied.
    * @minLength 1
    */
   command: string;
@@ -23101,7 +23551,7 @@ export interface ProgramInput {
    * @pattern ^/
    */
   stderr_logfile?: string;
-  /** Whether logging is enabled for this program. Default: true. */
+  /** Whether logging is enabled for this program. When false, its output is not written to any log file. Default: true. */
   logs_enabled?: boolean;
   /**
    * Maximum size of each log file in bytes before rotation. Default: 5242880 (5MB).
@@ -23124,12 +23574,12 @@ export interface ProgramInput {
   boot_if_exists?: string;
   /** Port range for multi-instance programs. Each port in the range creates a separate INSTANCE (running process). Example: {start:8000, end:8099} creates 100 instances. Independent from lazy_load - can use with boot:true (all instances auto-start) OR lazy_load:true (instances start on-demand). A range must not overlap any other stored program's range. When either side has an effective sandbox, its ports are also compared with enabled programs' declared listening sets, and ports held by active or draining sandbox firewall records are refused until those records are gone. On edit the object replaces the stored range and needs both `start` and `end`. */
   port_range?: { start: number /* min: 1, max: 65535 */; end: number /* min: 1, max: 65535 */ };
-  /** Parameter name for passing port (e.g. --port, -p). Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
+  /** Parameter name for passing port (e.g. --port, -p). `<port_param>=<port>` is added to the end of the command, unless the command already passes a port: with `--port`, with `-p` and a value that can be a port, or with this parameter and `%(process_num)s`. Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
   port_param?: string;
   /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL. Cannot be combined with boot:true. */
   lazy_load?: boolean;
   /**
-   * TCP readiness port. When set, a start with `wait=true` is reported successful only once this port accepts a TCP connection, closing the gap where `running` only means "the startup window passed without an exit" while the listener is not up yet. The program must also be up: it is reported running, or it is still starting and only its own processes listen on this port, so a program that listens early is ready at once. For a program whose port lives inside its own command line rather than in a `port_range`. For a sandboxed program it joins `port_range` in the listening set that `sandbox.network.bind_ports` defaults to and must cover. The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling, and an already-running port-range instance is not probed.
+   * TCP readiness port. When set, a start with `wait=true` is reported successful only once this port accepts a TCP connection, closing the gap where `running` only means "the startup window passed without an exit" while the listener is not up yet. The program must also be up: it is reported running, or it is still starting and only its own processes listen on this port, so a program that listens early is ready at once. For a program whose port lives inside its own command line rather than in a `port_range`. For a sandboxed program it joins `port_range` in the listening set that `sandbox.network.bind_ports` defaults to and must cover. The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling; the program counts as already running only while it accepts connections on this port.
    * @minimum 1
    * @maximum 65535
    */
@@ -23143,18 +23593,18 @@ export interface ProgramInput {
   /** Hoody Display number for GUI programs, 1 to 40000 (display 0 is not accepted; only screen 0, so ":1" or ":1.0"). Accepts "1", ":1" or the number 1. Before the program starts, the display is brought up (always in terminal N, where N is the display number, never in the program's own `terminal_id`) and the program's `user` is given access to it; if either fails, the request fails and the program is not started. For a persistent `boot` program the add, edit or enable is still saved in that case, but not applied. A display number equal to the program's own `terminal_id` is refused, and so are a display number equal to another program's `terminal_id` and a `terminal_id` equal to another program's display number, when the request creates that pairing. An edit that does not change `display` does not re-check a stored value. */
   display?: string | null | number /* min: 1, max: 40000 */;
   /**
-   * Hoody Terminal integration: Session ID (1-65535). Designed for use with hoody-terminal web interface. When specified, program runs in that terminal: terminal N of the computer, opened at the `terminal-N` host in a browser, with `hoody daemon programs terminal connect`, or with the SDK's `client.daemon.programs.connectTerminal`. The program's input and output are connected to that terminal session. Must be unique among persistent programs. Cannot be combined with an effective `sandbox`, or with `port_range` (a port-range program has no terminal; a program stored with both is not refused an edit that leaves them). The program runs as its `user`, root or not, and gets `TERM=xterm-256color` unless its environment sets `TERM`. When the command ends, the program ends with the command's exit code, so its status and `autorestart` follow the command, and clients attached to its terminal are disconnected with WebSocket close code 4404 (`daemon program ended`); a restarted program is reached by attaching again. In interactive mode that is when the shell left after the command ends, and with `tmux` when the tmux client does. Output the program writes while hoody-terminal has no connection to it waits in the terminal, up to about 19 KB, and a program that writes more blocks until something attaches; once anything has attached or used the terminal's REST automation, hoody-terminal stays connected until the program ends or the terminal session is deleted. Output that reaches hoody-terminal, the program's stderr included, is also written to the program's stdout log as raw terminal output (control sequences and `\r\n` line ends kept), with the same size limit and rotation as any program's log, so its last output can still be read with the program's logs after it ends, when its terminal no longer answers. Two kinds of output are not in that log: output still waiting in the terminal when the program ends because nothing had attached, and output written faster than the log takes it in. The stderr log holds errors from setting up the terminal and from its connections; warnings are left out. A stop ends everything the program runs in its terminal: TERM first, KILL after 7 s for whatever ignores it.
+   * Hoody Terminal integration: Session ID (1-65535). Designed for use with hoody-terminal web interface. When specified, program runs in that terminal: terminal N of the computer, opened at the `terminal-N` host in a browser, with `hoody daemon programs terminal connect`, or with the SDK's `client.daemon.programs.connectTerminal`. The program's input and output are connected to that terminal session. Must be unique among persistent programs. Cannot be combined with an effective `sandbox`, or with `port_range` (a port-range program has no terminal; a program stored with both is not refused an edit that leaves them). The program runs as its `user`, root or not, and gets `TERM=xterm-256color` unless its environment sets `TERM`. When the command ends, the program ends with the command's exit code, so its status and `autorestart` follow the command, and clients attached to its terminal are disconnected with WebSocket close code 4404 (`daemon program ended`); a restarted program is reached by attaching again. In interactive mode that is when the shell left after the command ends, and with `tmux` when its tmux session does (detaching from it does not end the program: its terminal attaches to the session again). Output the program writes while hoody-terminal has no connection to it waits in the terminal, up to about 19 KB, and a program that writes more blocks until something attaches; once anything has attached or used the terminal's REST automation, hoody-terminal stays connected until the program ends or the terminal session is deleted. Output that reaches hoody-terminal, the program's stderr included, is also written to the program's stdout log as raw terminal output (control sequences and `\r\n` line ends kept), with the same size limit and rotation as any program's log, so its last output can still be read with the program's logs after it ends, when its terminal no longer answers. Two kinds of output are not in that log: output still waiting in the terminal when the program ends because nothing had attached, and output written faster than the log takes it in. The stderr log holds errors from setting up the terminal and from its connections; warnings are left out. A stop ends everything the program runs in its terminal: TERM first, then KILL for whatever is still running after `stop_wait_seconds`, or after 7 s when that is not set.
    * @minimum 1
    * @maximum 65535
    */
   terminal_id?: number /* min: 1, max: 65535 */;
-  /** Hoody Terminal integration: the shell that loads the environment, or `tmux`. A non-blank value requires `terminal_id`, and the daemon accepts only an installed `bash`, `zsh`, `fish`, `sh` or `tmux`. A blank string means direct execution, like an omitted one. With a shell, the command is one shell command line (pipes, `&&` and variables work); without one, its words are passed as they are, with quotes grouping words and nothing expanded, and, as for a program without a terminal, a `#` or `;` after a space starts a comment, even inside quotes. Omit it, or send null, for direct execution. */
+  /** Hoody Terminal integration: the shell that loads the environment, or `tmux`. A non-blank value requires `terminal_id`, and the daemon accepts only an installed `bash`, `zsh`, `fish`, `sh` or `tmux`. With `tmux` the program gets a tmux server of its own, which gets the program's `environment` and ends with the program; it does not appear in the user's other tmux sessions. A blank string means direct execution, like an omitted one. With a shell, the command is one shell command line (pipes, `&&` and variables work); without one, its words are passed as they are, with quotes grouping words and nothing expanded, and, as for a program without a terminal, a `#` or `;` after a space starts a comment, even inside quotes. Omit it, or send null, for direct execution. */
   terminal_shell?: string | null;
   /** Hoody Terminal integration: Override auto-detection of interactive vs service mode. true = interactive (-ic, shell persists), false = service (-c, exec replaces shell), undefined = auto-detect (recommended). Works with hoody-terminal web interface. In service mode the shell loads its rc file and is replaced by the command when it is a single command; a list, pipe or leading assignment runs as written. In interactive mode the command runs and the shell stays. */
   terminal_interactive?: boolean | null;
   /** Webhook notification configuration for program lifecycle events `enabled` and `urls` are REQUIRED whenever this object is present: the daemon's `WebhookConfig` has no default for either, so a webhooks object without them is a 400 from the add or edit handler (`invalid program body: missing field ...`). On an edit the two are replaced rather than merged, and only `events`, `headers`, `timeout` and `retry` keep their stored value when omitted, so a partial webhook edit has to resend `enabled` and `urls`. `webhooks: null` does not clear stored webhooks. Delivery needs more than this object: the daemon's `notifications.enabled` and `notifications.event_listener_enabled` must be true and the daemon's event listener must be running. Known limitation: event-driven delivery is not verified end to end; poll status for monitoring that has to be reliable. */
   webhooks?: { enabled: boolean; urls: string[]; events?: string | string[]; headers?: Record<string, string>; timeout?: number /* min: 0, max: 4294967295 */; retry?: number /* min: 0, max: 4294967295 */ } | null;
-  /** Per-program confinement. Three-state on `programs/edit/{id}`: absent leaves the current block unchanged, `null` clears it, and an object REPLACES it as a unit. There is no field-level merge into a sandbox block, so an edit must resend every field it wants kept. On `programs/add` absent and `null` are the same thing. A policy rejection by the daemon's validation is a 400 carrying the usual `{success: false, error: ...}` envelope; a body that is not valid JSON, an unknown key inside `sandbox`, or a field of the wrong type is a 400 carrying the same envelope (`invalid program body: ...`). An accepted edit that changes the resolved policy replaces the loaded definition, which stops the instance running under the old one (whether a new one starts follows `boot` and `lazy_load`); an apply that fails after persistence is a 400 that says so, with the program persisted. */
+  /** Per-program confinement. Three-state on `programs/edit/{id}`: absent leaves the current block unchanged, `null` clears it, and an object REPLACES it as a unit. There is no field-level merge into a sandbox block, so an edit must resend every field it wants kept. On `programs/add` absent and `null` are the same thing. A policy rejection by the daemon's validation is a 400 carrying the usual `{success: false, error: ...}` envelope; a body that is not valid JSON, an unknown key inside `sandbox`, or a field of the wrong type is a 400 carrying the same envelope (`invalid program body: ...`). An accepted edit that changes the resolved policy replaces the loaded definition, which stops the instance running under the old one (a new one then starts, at its next use for a `lazy_load` program); an apply that fails after persistence is a 400 that says so, with the program persisted. */
   sandbox?: SandboxConfig | null;
 }
 
@@ -23169,7 +23619,7 @@ export interface ProgramUpdate {
    */
   id?: number /* min: -2147483648, max: 2147483647 */ | null;
   /**
-   * Program name. Must be unique, start with a letter or digit, and contain only letters, digits, `.`, `-` and `_`, up to 128 characters.
+   * Program name. Must be unique, start with a letter or digit, and contain only letters, digits, `.`, `-` and `_`, up to 128 characters. A new name cannot have the form `quick_<digits>_<digits>`, which is reserved for temporary programs.
    * @maxLength 128
    * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._-]*$
    */
@@ -23177,7 +23627,7 @@ export interface ProgramUpdate {
   /** Human-readable description of the program */
   description?: string | null;
   /**
-   * Command to execute with full arguments for your custom program. Use only for custom applications/scripts; system services (`apache2`, `nginx`, `mysql`, etc.) belong under `systemctl`. Must not contain a line feed, carriage return or NUL. A `%` reaches the program as written, except in two forms: `%%` is one `%`, and `%(name)` followed by a format is replaced by that value, formatted (`%(name)s`, or a number format such as `%(process_num)02d`), where name is `ENV_<variable>` (that environment variable) or one of `program_name`, `group_name`, `host_node_name`, `process_num`, `numprocs` and `here`. Such a form with any other name, or one that formats a text value as a number (`%(ENV_PORT)d`; only `process_num` and `numprocs` are numbers), is refused with 400; write `%%(name)s` to pass it literally. An `ENV_` name with no value is refused only when the configuration is applied, and that configuration is not applied.
+   * Command to execute with full arguments for your custom program. Use only for custom applications/scripts; system services (`apache2`, `nginx`, `mysql`, etc.) belong under `systemctl`. Must not contain a line feed, carriage return or NUL. Unless the program runs in a terminal with a `terminal_shell`, a space followed by `;` or `#` starts a comment, even inside quotes, so a command with one is refused with 400 (write `a; b`, or use a script); only a note at the end (` # note`) is accepted, and dropped. A `%` reaches the program as written, except in two forms: `%%` is one `%`, and `%(name)` followed by a format is replaced by that value, formatted (`%(name)s`, or a number format such as `%(process_num)02d`), where name is `ENV_<variable>` (that environment variable) or one of `program_name`, `group_name`, `host_node_name`, `process_num`, `numprocs` and `here`. Such a form with any other name, or one that formats a text value as a number (`%(ENV_PORT)d`; only `process_num` and `numprocs` are numbers), is refused with 400; write `%%(name)s` to pass it literally. An `ENV_` name with no value is refused only when the configuration is applied, and that configuration is not applied.
    * @minLength 1
    */
   command?: string | null;
@@ -23216,7 +23666,7 @@ export interface ProgramUpdate {
    * @pattern ^/
    */
   stderr_logfile?: string | null;
-  /** Whether logging is enabled for this program. Omitted, the stored value is kept. */
+  /** Whether logging is enabled for this program. When false, its output is not written to any log file. Omitted, the stored value is kept. */
   logs_enabled?: boolean | null;
   /**
    * Maximum size of each log file in bytes before rotation. Omitted, the stored value is kept.
@@ -23239,12 +23689,12 @@ export interface ProgramUpdate {
   boot_if_exists?: string;
   /** Port range for multi-instance programs. Each port in the range creates a separate INSTANCE (running process). Example: {start:8000, end:8099} creates 100 instances. Independent from lazy_load - can use with boot:true (all instances auto-start) OR lazy_load:true (instances start on-demand). A range must not overlap any other stored program's range. When either side has an effective sandbox, its ports are also compared with enabled programs' declared listening sets, and ports held by active or draining sandbox firewall records are refused until those records are gone. On edit the object replaces the stored range and needs both `start` and `end`. On edit, omitted keeps the stored range and `null` removes it, together with `port_param` unless the request sends one: the program becomes a single process. */
   port_range?: { start: number /* min: 1, max: 65535 */; end: number /* min: 1, max: 65535 */ } | null;
-  /** Parameter name for passing port (e.g. --port, -p). Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
+  /** Parameter name for passing port (e.g. --port, -p). `<port_param>=<port>` is added to the end of the command, unless the command already passes a port: with `--port`, with `-p` and a value that can be a port, or with this parameter and `%(process_num)s`. Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
   port_param?: string | null;
   /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL. Cannot be combined with boot:true. */
   lazy_load?: boolean | null;
   /**
-   * TCP readiness port. When set, a start with `wait=true` is reported successful only once this port accepts a TCP connection, closing the gap where `running` only means "the startup window passed without an exit" while the listener is not up yet. The program must also be up: it is reported running, or it is still starting and only its own processes listen on this port, so a program that listens early is ready at once. For a program whose port lives inside its own command line rather than in a `port_range`. For a sandboxed program it joins `port_range` in the listening set that `sandbox.network.bind_ports` defaults to and must cover. The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling, and an already-running port-range instance is not probed.
+   * TCP readiness port. When set, a start with `wait=true` is reported successful only once this port accepts a TCP connection, closing the gap where `running` only means "the startup window passed without an exit" while the listener is not up yet. The program must also be up: it is reported running, or it is still starting and only its own processes listen on this port, so a program that listens early is ready at once. For a program whose port lives inside its own command line rather than in a `port_range`. For a sandboxed program it joins `port_range` in the listening set that `sandbox.network.bind_ports` defaults to and must cover. The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling; the program counts as already running only while it accepts connections on this port.
    * @minimum 1
    * @maximum 65535
    */
@@ -23258,18 +23708,18 @@ export interface ProgramUpdate {
   /** Hoody Display number for GUI programs, 1 to 40000 (display 0 is not accepted; only screen 0, so ":1" or ":1.0"). Accepts "1", ":1" or the number 1. Before the program starts, the display is brought up (always in terminal N, where N is the display number, never in the program's own `terminal_id`) and the program's `user` is given access to it; if either fails, the request fails and the program is not started. For a persistent `boot` program the add, edit or enable is still saved in that case, but not applied. A display number equal to the program's own `terminal_id` is refused, and so are a display number equal to another program's `terminal_id` and a `terminal_id` equal to another program's display number, when the request creates that pairing. An edit that does not change `display` does not re-check a stored value. */
   display?: string | null | number /* min: 1, max: 40000 */;
   /**
-   * Hoody Terminal integration: Session ID (1-65535). Designed for use with hoody-terminal web interface. When specified, program runs in that terminal: terminal N of the computer, opened at the `terminal-N` host in a browser, with `hoody daemon programs terminal connect`, or with the SDK's `client.daemon.programs.connectTerminal`. The program's input and output are connected to that terminal session. Must be unique among persistent programs. Cannot be combined with an effective `sandbox`, or with `port_range` (a port-range program has no terminal; a program stored with both is not refused an edit that leaves them). The program runs as its `user`, root or not, and gets `TERM=xterm-256color` unless its environment sets `TERM`. When the command ends, the program ends with the command's exit code, so its status and `autorestart` follow the command, and clients attached to its terminal are disconnected with WebSocket close code 4404 (`daemon program ended`); a restarted program is reached by attaching again. In interactive mode that is when the shell left after the command ends, and with `tmux` when the tmux client does. Output the program writes while hoody-terminal has no connection to it waits in the terminal, up to about 19 KB, and a program that writes more blocks until something attaches; once anything has attached or used the terminal's REST automation, hoody-terminal stays connected until the program ends or the terminal session is deleted. Output that reaches hoody-terminal, the program's stderr included, is also written to the program's stdout log as raw terminal output (control sequences and `\r\n` line ends kept), with the same size limit and rotation as any program's log, so its last output can still be read with the program's logs after it ends, when its terminal no longer answers. Two kinds of output are not in that log: output still waiting in the terminal when the program ends because nothing had attached, and output written faster than the log takes it in. The stderr log holds errors from setting up the terminal and from its connections; warnings are left out. A stop ends everything the program runs in its terminal: TERM first, KILL after 7 s for whatever ignores it. On edit, omitted keeps the stored terminal and `null` removes it, together with `terminal_shell` and `terminal_interactive` unless the request sends them; a running program leaves its terminal at its next start.
+   * Hoody Terminal integration: Session ID (1-65535). Designed for use with hoody-terminal web interface. When specified, program runs in that terminal: terminal N of the computer, opened at the `terminal-N` host in a browser, with `hoody daemon programs terminal connect`, or with the SDK's `client.daemon.programs.connectTerminal`. The program's input and output are connected to that terminal session. Must be unique among persistent programs. Cannot be combined with an effective `sandbox`, or with `port_range` (a port-range program has no terminal; a program stored with both is not refused an edit that leaves them). The program runs as its `user`, root or not, and gets `TERM=xterm-256color` unless its environment sets `TERM`. When the command ends, the program ends with the command's exit code, so its status and `autorestart` follow the command, and clients attached to its terminal are disconnected with WebSocket close code 4404 (`daemon program ended`); a restarted program is reached by attaching again. In interactive mode that is when the shell left after the command ends, and with `tmux` when its tmux session does (detaching from it does not end the program: its terminal attaches to the session again). Output the program writes while hoody-terminal has no connection to it waits in the terminal, up to about 19 KB, and a program that writes more blocks until something attaches; once anything has attached or used the terminal's REST automation, hoody-terminal stays connected until the program ends or the terminal session is deleted. Output that reaches hoody-terminal, the program's stderr included, is also written to the program's stdout log as raw terminal output (control sequences and `\r\n` line ends kept), with the same size limit and rotation as any program's log, so its last output can still be read with the program's logs after it ends, when its terminal no longer answers. Two kinds of output are not in that log: output still waiting in the terminal when the program ends because nothing had attached, and output written faster than the log takes it in. The stderr log holds errors from setting up the terminal and from its connections; warnings are left out. A stop ends everything the program runs in its terminal: TERM first, then KILL for whatever is still running after `stop_wait_seconds`, or after 7 s when that is not set. On edit, omitted keeps the stored terminal and `null` removes it, together with `terminal_shell` and `terminal_interactive` unless the request sends them; a running program leaves its terminal at its next start.
    * @minimum 1
    * @maximum 65535
    */
   terminal_id?: number /* min: 1, max: 65535 */ | null;
-  /** Hoody Terminal integration: the shell that loads the environment, or `tmux`. A non-blank value requires `terminal_id`, and the daemon accepts only an installed `bash`, `zsh`, `fish`, `sh` or `tmux`. A blank string means direct execution, like an omitted one. With a shell, the command is one shell command line (pipes, `&&` and variables work); without one, its words are passed as they are, with quotes grouping words and nothing expanded, and, as for a program without a terminal, a `#` or `;` after a space starts a comment, even inside quotes. Omitted or null on edit, the stored shell is kept. */
+  /** Hoody Terminal integration: the shell that loads the environment, or `tmux`. A non-blank value requires `terminal_id`, and the daemon accepts only an installed `bash`, `zsh`, `fish`, `sh` or `tmux`. With `tmux` the program gets a tmux server of its own, which gets the program's `environment` and ends with the program; it does not appear in the user's other tmux sessions. A blank string means direct execution, like an omitted one. With a shell, the command is one shell command line (pipes, `&&` and variables work); without one, its words are passed as they are, with quotes grouping words and nothing expanded, and, as for a program without a terminal, a `#` or `;` after a space starts a comment, even inside quotes. Omitted or null on edit, the stored shell is kept. */
   terminal_shell?: string | null;
   /** Hoody Terminal integration: Override auto-detection of interactive vs service mode. true = interactive (-ic, shell persists), false = service (-c, exec replaces shell), undefined = auto-detect (recommended). Works with hoody-terminal web interface. In service mode the shell loads its rc file and is replaced by the command when it is a single command; a list, pipe or leading assignment runs as written. In interactive mode the command runs and the shell stays. On edit, omitted or null keeps the stored value, including an earlier override; send true or false to change it. */
   terminal_interactive?: boolean | null;
   /** Webhook notification configuration for program lifecycle events `enabled` and `urls` are REQUIRED whenever this object is present: the daemon's `WebhookConfig` has no default for either, so a webhooks object without them is a 400 from the add or edit handler (`invalid program body: missing field ...`). On an edit the two are replaced rather than merged, and only `events`, `headers`, `timeout` and `retry` keep their stored value when omitted, so a partial webhook edit has to resend `enabled` and `urls`. `webhooks: null` does not clear stored webhooks. Delivery needs more than this object: the daemon's `notifications.enabled` and `notifications.event_listener_enabled` must be true and the daemon's event listener must be running. Known limitation: event-driven delivery is not verified end to end; poll status for monitoring that has to be reliable. There is no HTTP endpoint for event streams or webhook management: configure webhooks through add and edit, and poll status for monitoring. */
   webhooks?: { enabled: boolean; urls: string[]; events?: string | null | string[]; headers?: Record<string, string> | null; timeout?: number /* min: 0, max: 4294967295 */ | null; retry?: number /* min: 0, max: 4294967295 */ | null } | null;
-  /** Per-program confinement. Three-state on `programs/edit/{id}`: absent leaves the current block unchanged, `null` clears it, and an object REPLACES it as a unit. There is no field-level merge into a sandbox block, so an edit must resend every field it wants kept. On `programs/add` absent and `null` are the same thing. A policy rejection by the daemon's validation is a 400 carrying the usual `{success: false, error: ...}` envelope; a body that is not valid JSON, an unknown key inside `sandbox`, or a field of the wrong type is a 400 carrying the same envelope (`invalid program body: ...`). An accepted edit that changes the resolved policy replaces the loaded definition, which stops the instance running under the old one (whether a new one starts follows `boot` and `lazy_load`); an apply that fails after persistence is a 400 that says so, with the program persisted. */
+  /** Per-program confinement. Three-state on `programs/edit/{id}`: absent leaves the current block unchanged, `null` clears it, and an object REPLACES it as a unit. There is no field-level merge into a sandbox block, so an edit must resend every field it wants kept. On `programs/add` absent and `null` are the same thing. A policy rejection by the daemon's validation is a 400 carrying the usual `{success: false, error: ...}` envelope; a body that is not valid JSON, an unknown key inside `sandbox`, or a field of the wrong type is a 400 carrying the same envelope (`invalid program body: ...`). An accepted edit that changes the resolved policy replaces the loaded definition, which stops the instance running under the old one (a new one then starts, at its next use for a `lazy_load` program); an apply that fails after persistence is a 400 that says so, with the program persisted. */
   sandbox?: SandboxConfig | null;
 }
 
@@ -23306,7 +23756,7 @@ export interface RestartAnswer {
  */
 export interface BootAnswer {
   success: boolean;
-  code: "NOT_FOUND" | "LAZY_PROGRAM" | "BOOT_REFUSED" | "INTERNAL" | null;
+  code: "NOT_FOUND" | "LAZY_PROGRAM" | "BOOT_REFUSED" | "BOOT_NOT_APPLIED" | "INTERNAL" | null;
   error: string | null;
   /** The program's overview row after the change. */
   row: OverviewProgram | null;
@@ -23320,17 +23770,17 @@ export interface SandboxStatus {
   /** The stored sandbox block, exactly as persisted, or null when the program has none. A stored block can still be non-effective only if the saved program list was edited by hand; the API stores a block that restricts nothing as absent. */
   configured: SandboxConfig | null;
   /**
-   * Policy revision: the first 12 hex digits of the SHA-256 of the canonical spec. It is part of the program's installed definition and of the rule set name in `live.chain`; each launch's name in `scope_argv` carries the first six of those digits. A policy change is a new identity rather than an edit of the old one. Null when the program has no effective sandbox, and also when its stored policy no longer validates (then `problems` says why).
+   * Policy revision: the first 12 hex digits of the SHA-256 of the canonical spec. It is part of the program's installed definition and of the rule set name in `live.chain`; each launch's name in `scope_argv` carries the first six of those digits. A policy change is a new identity rather than an edit of the old one. Null when the program has no effective sandbox, and also when its stored policy no longer validates or could not be checked (then `problems` says why).
    * @pattern ^[0-9a-f]{12}$
    */
   rev?: string | null;
   /** The argument vectors the daemon builds from the stored policy. This is what the policy resolves to, not a reading of a running process. Null whenever `rev` is null. */
-  effective?: { bwrap_argv?: string[]; scope_argv?: string[] } | null;
+  effective?: { keep_docker_group?: boolean; bwrap_argv?: string[]; scope_argv?: string[] } | null;
   /** `table_present` and `rules` are read from the kernel at request time; `chain` is the name this program's current revision owns, derived from the stored policy. `table_present: false` also covers a table that could not be read. */
   live?: { table_present?: boolean; chain?: string | null; rules?: Record<string, unknown>[] };
   /** `ok`: this program's current revision holds an active record and the installed rules match what the last successful apply recorded. `degraded`: the obligation could not be verified; every reason is a line in `problems` (sandbox firewall rules that are missing, unreadable or changed outside the daemon, a policy that no longer validates, sandbox state that cannot be read, an enabled program's policy owing rules without a record (a disabled program owes none: its record is admitted when it is enabled), or an earlier definition of this program that may still be running unconfined). The sources `ingress_rate_limit` is tracking are not compared, so they never cause this. `degraded` takes precedence over `draining`. `draining`: a previous revision of this program's policy (even one whose block has since been cleared) is still installed under its own rule set because instances running under it have not been confirmed stopped; both revisions' rules apply until they are, and the old listening set stays reserved. `none` (verified): this program holds no active or draining record under any revision and owes no rules; other programs' rules may still be installed. An active record left by another revision of this program is reported as a problem instead. */
   firewall: "ok" | "degraded" | "draining" | "none";
-  /** Why `firewall` is `degraded`, one line per reason: the live table is missing, unreadable, or does not match the committed fingerprint; the stored policy no longer validates (its ports taken, a path gone); the saved firewall state cannot be read; the policy of an ENABLED program owes ingress rules and holds no active or draining record (a disabled program is admitted when it is enabled, so it owes none); or an earlier definition of this program may still be running without the confinement its policy declares, in which case its records are retained and its listening set stays reserved. That last one appears only while the program still owns an active or draining record, because there are otherwise no rules to retain, and it lists the program groups that have to be checked. Four things clear it: an apply that was confirmed taken up, a confirmed removal of the program's installed definition, a later quarantine of the same program whose own check finds nothing running or finds it running confined, and a check at the next daemon start. A still-failing apply can therefore release the reservation, and a hold whose group names could not be determined at all is kept until an apply or a removal of the program succeeds, because there is nothing to check. Empty exactly when `firewall` is not `degraded`. The endpoint answers 200 for every existing program; only an unknown id is 404. */
+  /** What is wrong, one line per problem. Reasons why `firewall` is `degraded`: the live table is missing, unreadable, or does not match the committed fingerprint; the stored policy no longer validates (its ports taken, a path gone); the saved firewall state cannot be read; the policy of an ENABLED program owes ingress rules and holds no active or draining record (a disabled program is admitted when it is enabled, so it owes none); or an earlier definition of this program may still be running without the confinement its policy declares, in which case its records are retained and its listening set stays reserved. That last one appears only while the program still owns an active or draining record, because there are otherwise no rules to retain, and it lists the program groups that have to be checked. Four things clear it: an apply that was confirmed taken up, a confirmed removal of the program's installed definition, a later quarantine of the same program whose own check finds nothing running or finds it running confined, and a check at the next daemon start. A still-failing apply can therefore release the reservation, and a hold whose group names could not be determined at all is kept until an apply or a removal of the program succeeds, because there is nothing to check. Whenever `firewall` is `degraded` there is at least one such line. The list also names, without changing `firewall`, what the sandbox of the RUNNING program no longer covers because files were changed after it started: a `hidden` path that was moved or replaced (the program can see it), a `writable` path that was moved or replaced (the program can no longer write there), and, with `read_only_root`, a file system mounted since the start that is not read-only for the program. Each of these lines ends with what to do: restart the program. They are a hint, not a guarantee: a change that cannot be read is not listed, and a line says so when a file system that does not answer cut the list short. The endpoint answers 200 for every existing program; only an unknown id is 404. */
   problems: string[];
 }
 
@@ -23376,7 +23826,7 @@ export interface QuickStartListResponse {
  */
 export interface EphemeralProgramInput {
   /**
-   * Command to execute with full arguments for your custom program/script. Custom code only; system services (`apache2`, `nginx`, etc.) belong under `systemctl`. Must not contain a line feed, carriage return or NUL. A `%` reaches the program as written, except in two forms: `%%` is one `%`, and `%(name)` followed by a format is replaced by that value, formatted (`%(name)s`, or a number format such as `%(process_num)02d`), where name is `ENV_<variable>` (that environment variable) or one of `program_name`, `group_name`, `host_node_name`, `process_num`, `numprocs` and `here`. Such a form with any other name, or one that formats a text value as a number (`%(ENV_PORT)d`; only `process_num` and `numprocs` are numbers), is refused with 400; write `%%(name)s` to pass it literally. An `ENV_` name with no value is refused only when the configuration is applied, and that configuration is not applied.
+   * Command to execute with full arguments for your custom program/script. Custom code only; system services (`apache2`, `nginx`, etc.) belong under `systemctl`. Must not contain a line feed, carriage return or NUL. Unless the program runs in a terminal with a `terminal_shell`, a space followed by `;` or `#` starts a comment, even inside quotes, so a command with one is refused with 400 (write `a; b`, or use a script); only a note at the end (` # note`) is accepted, and dropped. A `%` reaches the program as written, except in two forms: `%%` is one `%`, and `%(name)` followed by a format is replaced by that value, formatted (`%(name)s`, or a number format such as `%(process_num)02d`), where name is `ENV_<variable>` (that environment variable) or one of `program_name`, `group_name`, `host_node_name`, `process_num`, `numprocs` and `here`. Such a form with any other name, or one that formats a text value as a number (`%(ENV_PORT)d`; only `process_num` and `numprocs` are numbers), is refused with 400; write `%%(name)s` to pass it literally. An `ENV_` name with no value is refused only when the configuration is applied, and that configuration is not applied.
    * @minLength 1
    */
   command: string;
@@ -23412,16 +23862,16 @@ export interface EphemeralProgramInput {
    */
   delay_seconds?: number /* min: 0, max: 4294967295 */;
   /**
-   * Path for standard output log. Must be under `/hoody/storage/hoody-daemon/logs`; any other path is a 400, because the log-reading endpoint refuses to read outside that root. Omitted, it defaults to `/hoody/storage/hoody-daemon/logs/<name>/stdout.log`.
+   * Path for standard output log. Must be under `/hoody/storage/hoody-daemon/logs`; any other path is a 400, because the log-reading endpoint refuses to read outside that root. Omitted, it defaults to `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log`, a file of this run alone.
    * @pattern ^/
    */
   stdout_logfile?: string;
   /**
-   * Path for standard error log. Must be under `/hoody/storage/hoody-daemon/logs`; any other path is a 400, because the log-reading endpoint refuses to read outside that root. Omitted, it defaults to `/hoody/storage/hoody-daemon/logs/<name>/stderr.log`.
+   * Path for standard error log. Must be under `/hoody/storage/hoody-daemon/logs`; any other path is a 400, because the log-reading endpoint refuses to read outside that root. Omitted, it defaults to `/hoody/storage/hoody-daemon/logs/<temporary_id>/stderr.log`, a file of this run alone.
    * @pattern ^/
    */
   stderr_logfile?: string;
-  /** Whether logging is enabled for this program. Default: true. */
+  /** Whether logging is enabled for this program. When false, its output is not written to any log file. Default: true. */
   logs_enabled?: boolean;
   /**
    * Maximum size of each log file in bytes before rotation. Default: 5242880 (5MB).
@@ -23450,7 +23900,7 @@ export interface EphemeralProgramInput {
   /** Hoody Display number for GUI programs, 1 to 40000 (display 0 is not accepted; only screen 0, so ":1" or ":1.0"). Accepts "1", ":1" or the number 1. Before the program starts, the display is brought up (always in terminal N, where N is the display number, never in the program's own `terminal_id`) and the program's `user` is given access to it; if either fails, the request fails and the program is not started. For a persistent `boot` program the add, edit or enable is still saved in that case, but not applied. A display number equal to the program's own `terminal_id` is refused. An edit that does not change `display` does not re-check a stored value. */
   display?: string | null | number /* min: 1, max: 40000 */;
   /**
-   * Hoody Terminal integration: session id. Quick-start does not check it for uniqueness, and its wire type accepts 0 to 65535; choose an unused id. The program runs in terminal N of the computer, opened at the `terminal-N` host. The program runs as its `user`, root or not, and gets `TERM=xterm-256color` unless its environment sets `TERM`. When the command ends, the program ends with the command's exit code, so its status and `autorestart` follow the command, and clients attached to its terminal are disconnected with WebSocket close code 4404 (`daemon program ended`); a restarted program is reached by attaching again. In interactive mode that is when the shell left after the command ends, and with `tmux` when the tmux client does. Output the program writes while hoody-terminal has no connection to it waits in the terminal, up to about 19 KB, and a program that writes more blocks until something attaches; once anything has attached or used the terminal's REST automation, hoody-terminal stays connected until the program ends or the terminal session is deleted. Output that reaches hoody-terminal, the program's stderr included, is also written to the program's stdout log as raw terminal output (control sequences and `\r\n` line ends kept), with the same size limit and rotation as any program's log, so its last output can still be read with the program's logs after it ends, when its terminal no longer answers. Two kinds of output are not in that log: output still waiting in the terminal when the program ends because nothing had attached, and output written faster than the log takes it in. The stderr log holds errors from setting up the terminal and from its connections; warnings are left out. A stop ends everything the program runs in its terminal: TERM first, KILL after 7 s for whatever ignores it.
+   * Hoody Terminal integration: session id. The request is not checked for uniqueness, and the wire type accepts 0 to 65535; choose an unused id. A program started on the id of another running program fails, and the other one is not affected. The program runs in terminal N of the computer, opened at the `terminal-N` host. The program runs as its `user`, root or not, and gets `TERM=xterm-256color` unless its environment sets `TERM`. When the command ends, the program ends with the command's exit code, so its status and `autorestart` follow the command, and clients attached to its terminal are disconnected with WebSocket close code 4404 (`daemon program ended`); a restarted program is reached by attaching again. In interactive mode that is when the shell left after the command ends, and with `tmux` when its tmux session does (detaching from it does not end the program: its terminal attaches to the session again). Output the program writes while hoody-terminal has no connection to it waits in the terminal, up to about 19 KB, and a program that writes more blocks until something attaches; once anything has attached or used the terminal's REST automation, hoody-terminal stays connected until the program ends or the terminal session is deleted. Output that reaches hoody-terminal, the program's stderr included, is also written to the program's stdout log as raw terminal output (control sequences and `\r\n` line ends kept), with the same size limit and rotation as any program's log, so its last output can still be read with the program's logs after it ends, when its terminal no longer answers. Two kinds of output are not in that log: output still waiting in the terminal when the program ends because nothing had attached, and output written faster than the log takes it in. The stderr log holds errors from setting up the terminal and from its connections; warnings are left out. A stop ends everything the program runs in its terminal: TERM first, then KILL for whatever is still running after 7 s.
    * @minimum 0
    * @maximum 65535
    */
@@ -23481,7 +23931,7 @@ export interface QuickStartStopResponse {
   success: boolean;
   /** Identifier of stopped program */
   temporary_id: string;
-  /** Whether the program's definition is withdrawn. `false` means the withdrawal is retried in the background; the result is recorded either way. */
+  /** Whether the program is completely withdrawn. `false` means the withdrawal is retried in the background, or that the program's command may still be running in tmux and cannot be ended, because tmux or the program's account was removed meanwhile; the result is recorded either way. */
   cleaned_up: boolean;
   /** Status message */
   message?: string;
@@ -25674,7 +26124,7 @@ export interface PipeStatus {
   /** The receiver count `n` the transfer waits for. `null` for a `ws` pair and for `live` */
   totalReceivers: number | null;
   bytesTransferred: number;
-  /** The sender's Content-Length when known */
+  /** The sender's Content-Length, once the transfer streams. Null while it waits, when unknown (chunked, multipart, live, WebSocket), and in a receipt */
   totalBytes: number | null;
   /** Bytes per second, averaged since streaming started (frozen at the end) */
   speed: number;
@@ -25902,8 +26352,14 @@ export interface LogQueryResult {
   total?: number;
   limit?: number;
   offset?: number;
-  /** Present (true) when the read asked for bodies and they came to more than 4 MiB: past that budget the remaining entries are returned without their bodies. The first entry with a body always gets it, so a smaller page (or `limit=1` with `afterId`) reaches any entry's body. */
+  /** Present (true) when the read asked for bodies and they came to more than 4 MiB: past that budget the remaining entries are returned without their bodies. The first entry with a body always gets it, so a smaller page (or `limit=1` with `afterId`) reaches any entry's body. Also present when an entry was removed from the log while the page was read, so its body could not be read. */
   bodiesOmitted?: true;
+  /** Present (true) when the `data` of the entries came to more than 4 MiB: past that the remaining entries are returned without their `data`. The first entry with `data` (with `last`, the newest) always gets it, so a smaller page reaches any entry's `data`. */
+  dataOmitted?: true;
+  /** Present (true) when a search by `path`, `urlLike` or `botUrl` stopped before the end of the log. The page can be short or empty although more entries match, and `total` is the most there can be (with `last`, the number returned). Continue with `continueId`. */
+  incomplete?: true;
+  /** Present with `incomplete`: send it as `beforeId` (as `afterId` only if the read used `afterId` without `last`), without `last` or `offset` and with the same filters, to get the entries after this page. A page that ended inside its `offset` continues without the rest of the offset: page with `beforeId` to avoid that. */
+  continueId?: number;
   /** Per-computer logs URL: the largest row id in this computer's logs when the read ran (at least every `id` in `entries`), or null when there are none. An export can stop at it so it does not chase new entries. */
   newestId?: number | null;
   /** Per-computer logs URL: the oldest entry still stored, or null when there are none. Entries are removed oldest first when the row or size limit is reached, so a reader walking forward from a cursor below `oldestId` has missed entries. Entries past the age limit are removed by time, which this does not show: compare with `retention.hours`. */
@@ -25959,6 +26415,8 @@ export interface LogConfig {
 
 export interface LogStats {
   total?: number;
+  /** Present (true) when a search by `path` or `botUrl` stopped before the end of the log: the counts cover the newest entries only. Narrow `sinceMs` and `untilMs` for exact counts. */
+  incomplete?: true;
   byLevel?: Record<string, unknown>;
   byProject?: Record<string, unknown>;
   byComputer?: Record<string, unknown>;
@@ -26557,8 +27015,8 @@ export interface ActionStepResult {
   dialog: { type?: string; message?: string; response?: string; handledElsewhere?: boolean } | null;
   /** Present with expect, in request order. An unmet expectation leaves a successful action at 200. */
   expected?: ExpectedResult[];
-  /** What `after` found. `verified` and `reason` are null without a condition; `verified: false` with `reason` `timeout` when the condition was not met in time (the rest of the budget is kept for the observation: a third of it, from 300 ms to 3 s, when at least 600 ms are left). The observation fields are null with `observation: none`; after an `observationError`, take a /snapshot. Stored answers (replays, `GET /operations`) carry `snapshot`, `changes`, `chars`, `truncated` and `nextCursor` as null. */
-  after?: { verified: boolean | null; reason: "met" | "timeout" | "stale-snapshot" | "ambiguous" | "frame-gone" | "tab-closed" | "tab-crashed" | "error" | null; observation: "none" | "interactive" | "diff"; elapsedMs: number; snapshotId: string | null; format: string | null; snapshot: string | null; nextCursor: string | null; baseSnapshotId: string | null; truncated: boolean | null; retained: boolean | null; fullRefresh: boolean | null; chars: number | null; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null; observationError: "timeout" | "tab-closed" | "tab-crashed" | "navigated" | "error" | null };
+  /** What `after` found. `verified` and `reason` are null without a condition; `verified: false` with `reason` `timeout` when the condition was not met in time (the rest of the budget is kept for the observation: a third of it, from 300 ms to 3 s, when at least 600 ms are left). The observation fields are null with `observation: none`; after an `observationError`, take a /snapshot. Stored answers (replays, `GET /operations`) carry `snapshot`, `changes`, `chars`, `truncated`, `nextCursor` and `unreadFrames` as null. */
+  after?: { verified: boolean | null; reason: "met" | "timeout" | "stale-snapshot" | "ambiguous" | "frame-gone" | "tab-closed" | "tab-crashed" | "error" | null; observation: "none" | "interactive" | "diff"; elapsedMs: number; snapshotId: string | null; format: string | null; snapshot: string | null; nextCursor: string | null; baseSnapshotId: string | null; truncated: boolean | null; retained: boolean | null; fullRefresh: boolean | null; chars: number | null; changes: { startLine: number /* min: 0 */; deleteCount: number /* min: 0 */; lines: string[] }[] | null; unreadFrames: string[] | null; observationError: "timeout" | "tab-closed" | "tab-crashed" | "navigated" | "error" | null };
   /** Present for an `upload`: what was delivered. `mode` `direct`: set on a file input (or its label); `chooser`: through the file chooser a real click opened. `acceptMismatch`: true when a file's type or name does not match the input's `accept` list; the files were delivered anyway. */
   upload?: { fileCount: number /* min: 1, max: 10 */; mode: "direct" | "chooser"; acceptMismatch: boolean } | null;
 }
@@ -26667,7 +27125,7 @@ export type InstanceViewport = {
 } | null;
 
 /**
- * Discriminated by `kind`. target: {target, state}; text: {target, text, match?}; url: exactly one of {url} (absolute, compared as normalized href) or {urlPrefix} (verbatim startsWith on href); loadState: {state}. count: {target, eq} or {target, min?, max?}: the number of elements the target matches (all of them: count is the one kind that is not strict about its target; a `within` container must still match at most one element, and no container counts 0); at least one of eq, min, max (each 0 to 100000), eq excludes min and max, and min must not exceed max. attribute: {target, attribute, present | equals | contains}: `attribute` is a lowercase name on the safe allowlist or a `data-*` name that names no secret or value (`value`, `aria-valuenow`, `aria-valuetext`, `placeholder`, `style`, `srcdoc`, `content`, `nonce`, `on*`, `action`, `formaction`, `ping`, `srcset` and names such as `data-token` or `data-value` are refused with 400 before the page is read); exactly one of present (whether the attribute exists), equals (exact match, may be empty) or contains (non-empty substring). equals and contains compare the published value only: a value with a `data:`, `javascript:`, `vbscript:` or `blob:` scheme (or `file:`, where local files are not enabled) matches nothing, and a reference with secret parameters is compared in its redacted form (for example `details?***`), so a hidden value never matches. A missing target satisfies present: false and fails present: true, equals and contains. checked: {target, checked}: the checked state of a checkbox, radio button or ARIA switch; any other element is 422 INVALID_ACTION_TARGET (its first ARIA role decides: an element whose role is treeitem, option, menuitemcheckbox, menuitemradio or anything else, an `<option>` and a `<label>` are refused even where the browser reports a checked state; in `before`, with details.phase `before` and details.outcome `not-started`). all / any: {conditions}: 1 to 8 child conditions; `all` holds when every child holds, `any` when at least one does; nesting depth at most 2 (this condition is depth 0) and at most 8 non-compound conditions in the whole tree. stableForMs (1 to 5000, any kind, /wait only; 400 in /action `before`): the condition must hold on every sampled evaluation for at least that many milliseconds (at least two evaluations that far apart; evaluations run at most 50 ms apart plus the time each check takes, so a change shorter than one interval can be missed); the window starts again when the top document, or the frame of a target in the condition, loads a new document. A limit exceeded is 400 VALIDATION_ERROR with details.field, details.limit (conditionDepth, conditionBranches, conditionLeaves, countBound, stableForMs, withinDepth; beforeConditions and beforeLeaves on /action), details.value and details.max. A miss is 504 TIMEOUT (phase wait), never matched:false. A main-frame navigation that fails or is aborted (a download, a 204, a replaced navigation) does not end a url wait: it waits on until the URL matches or the budget is spent. A frame navigation does not end a wait on a `frameId` target either: the wait continues in the frame's new document. response requires exactly one of url (normalized absolute href) or urlPrefix (literal prefix), 1–8192 characters. Optional method and status narrow the match. Only responses received after activation qualify. networkQuiet counts ongoing requests including long polls, media and fetch, excluding WebSocket and EventSource. Activity must stay at or below maxInflight for quietMs after activation and the latest document commit. Each kind accepts only its own fields.
+ * Discriminated by `kind`. target: {target, state}; text: {target, text, match?}; url: exactly one of {url} (absolute, compared as normalized href) or {urlPrefix} (verbatim startsWith on href); loadState: {state}. count: {target, eq} or {target, min?, max?}: the number of elements the target matches (all of them: count is the one kind that is not strict about its target; a `within` container must still match at most one element, and no container counts 0); at least one of eq, min, max (each 0 to 100000), eq excludes min and max, and min must not exceed max. attribute: {target, attribute, present | equals | contains}: `attribute` is a lowercase name on the safe allowlist or a `data-*` name that names no secret or value (`value`, `aria-valuenow`, `aria-valuetext`, `placeholder`, `style`, `srcdoc`, `content`, `nonce`, `on*`, `action`, `formaction`, `ping`, `srcset` and names such as `data-token` or `data-value` are refused with 400 before the page is read); exactly one of present (whether the attribute exists), equals (exact match, may be empty) or contains (non-empty substring). equals and contains compare the published value only: a value with a `data:`, `javascript:`, `vbscript:` or `blob:` scheme (or `file:`, where local files are not enabled) matches nothing, and a reference with secret parameters is compared in its redacted form (for example `details?***`), so a hidden value never matches. A missing target satisfies present: false and fails present: true, equals and contains. checked: {target, checked}: the checked state of a checkbox, radio button or ARIA switch; any other element is 422 INVALID_ACTION_TARGET (its first ARIA role decides: an element whose role is treeitem, option, menuitemcheckbox, menuitemradio or anything else, an `<option>` and a `<label>` are refused even where the browser reports a checked state; in `before`, with details.phase `before` and details.outcome `not-started`). all / any: {conditions}: 1 to 8 child conditions; `all` holds when every child holds, `any` when at least one does; nesting depth at most 2 (this condition is depth 0) and at most 8 non-compound conditions in the whole tree. stableForMs (1 to 5000, any kind, /wait only; 400 in /action `before`): the condition must hold on every sampled evaluation for at least that many milliseconds (at least two evaluations that far apart; evaluations run at most 50 ms apart plus the time each check takes, so a change shorter than one interval can be missed); the window starts again when the top document, or the frame of a target in the condition, loads a new document. A limit exceeded is 400 VALIDATION_ERROR with details.field, details.limit (conditionDepth, conditionBranches, conditionLeaves, countBound, stableForMs, withinDepth; beforeConditions and beforeLeaves on /action), details.value and details.max. A miss is 504 TIMEOUT (phase wait), never matched:false. A main-frame navigation that fails or is aborted (a download, a 204, a replaced navigation) does not end a url wait: it waits on until the URL matches or the budget is spent. A frame navigation does not end a wait on a `frameId` target either: the wait continues in the frame's new document. response requires exactly one of url (normalized absolute href, its fragment ignored) or urlPrefix (literal prefix, without #), 1–8192 characters. Optional method and status narrow the match. Only responses received after activation qualify. networkQuiet counts ongoing requests including long polls, media and fetch, excluding WebSocket and EventSource. Activity must stay at or below maxInflight for quietMs after activation and the latest document commit. Each kind accepts only its own fields.
  */
 export interface WaitCondition {
   kind: "target" | "text" | "url" | "loadState" | "count" | "attribute" | "checked" | "all" | "any" | "response" | "networkQuiet";
@@ -26828,13 +27286,13 @@ export interface ArtifactRecord {
 
 export interface Challenge {
   /**
-   * Opaque id of this challenge in this instance generation (`ch_` + the generation + `:` + a counter). It stays the same while the challenge stays on the page. A new document, in the tab or in the frame holding the challenge, gives a new id.
+   * Opaque id of this challenge in this instance generation (`ch_` + the generation + `:` + a counter). It stays the same while the challenge stays on the page. A new document, in the tab or in the frame holding the challenge, gives a new id. When more than 16 tabs without a watch are read, a PerimeterX, GeeTest or AWS WAF challenge can also get a new id at a later read.
    * @pattern ^ch_gen_[0-9a-f]{16}:[1-9][0-9]{0,15}$
    */
   challengeId: string;
   /** The service that served the challenge. `recaptcha-unknown`: a reCAPTCHA whose version the page does not show. */
   vendor: "recaptcha-v2" | "recaptcha-v3" | "recaptcha-enterprise" | "recaptcha-unknown" | "hcaptcha" | "turnstile" | "cloudflare-interstitial" | "arkose" | "aws-waf" | "datadome" | "perimeterx" | "geetest";
-  /** True when a person must act now (a visible checkbox, puzzle or interstitial). False for passive checks (score integrations, invisible widgets, a challenge still running on its own). */
+  /** True when a person must act now (a visible checkbox, puzzle or interstitial). False for passive checks (score integrations, invisible widgets, a challenge still running on its own; a visible Turnstile counts as running for its first 8 seconds). A solved widget is not listed. When a site renamed or switched off Turnstile's response field, a widget that passed on its own cannot be told from one that waits: it is listed as interactive after 8 seconds and never opens an automatic handoff. */
   interactive: boolean;
   /**
    * The frame of the challenge widget, or of the document that holds a page-level challenge. The same id as GET /frames.
@@ -27188,7 +27646,7 @@ export interface Program {
    * @pattern ^/
    */
   stderr_logfile?: string;
-  /** Whether logging is enabled for this program. Default: true. */
+  /** Whether logging is enabled for this program. When false, its output is not written to any log file. Default: true. */
   logs_enabled?: boolean;
   /**
    * Maximum size of each log file in bytes before rotation. Default: 5242880 (5MB).
@@ -27214,7 +27672,7 @@ export interface Program {
   /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL. Cannot be combined with boot:true. */
   lazy_load?: boolean;
   /**
-   * TCP readiness port (lazy mode). When set, a start with wait=true succeeds only once this port accepts a TCP connection and the program is up: it is reported running, or it is still starting and only its own processes listen on this port. For standard programs whose port lives in their own command line (hoody-agent :45). The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling, and an already-running port-range instance is not probed.
+   * TCP readiness port (lazy mode). When set, a start with wait=true succeeds only once this port accepts a TCP connection and the program is up: it is reported running, or it is still starting and only its own processes listen on this port. For standard programs whose port lives in their own command line (hoody-agent :45). The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling; the program counts as already running only while it accepts connections on this port.
    * @minimum 1
    * @maximum 65535
    */
@@ -27228,14 +27686,14 @@ export interface Program {
   /** X11 DISPLAY number for GUI programs. Accepts both "1" and ":1" formats (auto-prepends ":" if missing). Sets the DISPLAY environment variable for the program. */
   display?: string | null;
   /**
-   * Hoody Terminal integration: Session ID (1-65535). Designed for use with hoody-terminal web interface. When specified, program runs in that terminal: terminal N of the computer, opened at the `terminal-N` host in a browser, with `hoody daemon programs terminal connect`, or with the SDK's `client.daemon.programs.connectTerminal`. The program's input and output are connected to that terminal session. The program runs as its `user`, root or not, and gets `TERM=xterm-256color` unless its environment sets `TERM`. When the command ends, the program ends with the command's exit code, so its status and `autorestart` follow the command, and clients attached to its terminal are disconnected with WebSocket close code 4404 (`daemon program ended`); a restarted program is reached by attaching again. In interactive mode that is when the shell left after the command ends, and with `tmux` when the tmux client does. Output the program writes while hoody-terminal has no connection to it waits in the terminal, up to about 19 KB, and a program that writes more blocks until something attaches; once anything has attached or used the terminal's REST automation, hoody-terminal stays connected until the program ends or the terminal session is deleted. Output that reaches hoody-terminal, the program's stderr included, is also written to the program's stdout log as raw terminal output (control sequences and `\r\n` line ends kept), with the same size limit and rotation as any program's log, so its last output can still be read with the program's logs after it ends, when its terminal no longer answers. Two kinds of output are not in that log: output still waiting in the terminal when the program ends because nothing had attached, and output written faster than the log takes it in. The stderr log holds errors from setting up the terminal and from its connections; warnings are left out. A stop ends everything the program runs in its terminal: TERM first, KILL after 7 s for whatever ignores it.
+   * Hoody Terminal integration: Session ID (1-65535). Designed for use with hoody-terminal web interface. When specified, program runs in that terminal: terminal N of the computer, opened at the `terminal-N` host in a browser, with `hoody daemon programs terminal connect`, or with the SDK's `client.daemon.programs.connectTerminal`. The program's input and output are connected to that terminal session. The program runs as its `user`, root or not, and gets `TERM=xterm-256color` unless its environment sets `TERM`. When the command ends, the program ends with the command's exit code, so its status and `autorestart` follow the command, and clients attached to its terminal are disconnected with WebSocket close code 4404 (`daemon program ended`); a restarted program is reached by attaching again. In interactive mode that is when the shell left after the command ends, and with `tmux` when its tmux session does (detaching from it does not end the program: its terminal attaches to the session again). Output the program writes while hoody-terminal has no connection to it waits in the terminal, up to about 19 KB, and a program that writes more blocks until something attaches; once anything has attached or used the terminal's REST automation, hoody-terminal stays connected until the program ends or the terminal session is deleted. Output that reaches hoody-terminal, the program's stderr included, is also written to the program's stdout log as raw terminal output (control sequences and `\r\n` line ends kept), with the same size limit and rotation as any program's log, so its last output can still be read with the program's logs after it ends, when its terminal no longer answers. Two kinds of output are not in that log: output still waiting in the terminal when the program ends because nothing had attached, and output written faster than the log takes it in. The stderr log holds errors from setting up the terminal and from its connections; warnings are left out. A stop ends everything the program runs in its terminal: TERM first, then KILL for whatever is still running after `stop_wait_seconds`, or after 7 s when that is not set.
    * @minimum 1
    * @maximum 65535
    */
   terminal_id?: number /* min: 1, max: 65535 */;
-  /** Hoody Terminal integration: the shell that loads the environment, or `tmux`. A non-blank value requires `terminal_id`, and the daemon accepts only an installed `bash`, `zsh`, `fish`, `sh` or `tmux`. A blank string means direct execution, like an omitted one. With a shell, the command is one shell command line (pipes, `&&` and variables work); without one, its words are passed as they are, with quotes grouping words and nothing expanded, and, as for a program without a terminal, a `#` or `;` after a space starts a comment, even inside quotes. Omit it, or send null, for direct execution. */
+  /** Hoody Terminal integration: the shell that loads the environment, or `tmux`. A non-blank value requires `terminal_id`, and the daemon accepts only an installed `bash`, `zsh`, `fish`, `sh` or `tmux`. With `tmux` the program gets a tmux server of its own, which gets the program's `environment` and ends with the program; it does not appear in the user's other tmux sessions. A blank string means direct execution, like an omitted one. With a shell, the command is one shell command line (pipes, `&&` and variables work); without one, its words are passed as they are, with quotes grouping words and nothing expanded, and, as for a program without a terminal, a `#` or `;` after a space starts a comment, even inside quotes. Omit it, or send null, for direct execution. */
   terminal_shell?: string | null;
-  /** Hoody Terminal integration: Override auto-detection of interactive vs service mode. true = force interactive mode (-ic, shell persists after command exits), false = force service mode (-c, exec replaces shell), undefined/null = auto-detect based on command (recommended). Auto-detection recognizes 25+ AI coding assistants, editors, shells, multiplexers, and REPLs. In service mode the shell loads its rc file and is replaced by the command when it is a single command; a list, pipe or leading assignment runs as written. In interactive mode the command runs and the shell stays. */
+  /** Hoody Terminal integration: Override auto-detection of interactive vs service mode. true = force interactive mode (-ic, shell persists after command exits), false = force service mode (-c, exec replaces shell), undefined/null = auto-detect based on command (recommended). Auto-detection recognizes 25+ AI coding assistants, editors, shells, multiplexers, and REPLs by the name of the program the command runs; a shell or REPL that is given a script counts as a service. In service mode the shell loads its rc file and is replaced by the command when it is a single command; a list, pipe or leading assignment runs as written. In interactive mode the command runs and the shell stays. */
   terminal_interactive?: boolean | null;
   /** Webhook notification configuration for real-time program lifecycle events (start, stop, crash, etc.) `enabled` and `urls` are REQUIRED whenever this object is present: the daemon's `WebhookConfig` has no default for either, so a webhooks object without them is a 400 from the add or edit handler (`invalid program body: missing field ...`). On an edit the two are replaced rather than merged, and only `events`, `headers`, `timeout` and `retry` keep their stored value when omitted, so a partial webhook edit has to resend `enabled` and `urls`. `webhooks: null` does not clear stored webhooks. Delivery needs more than this object: the daemon's `notifications.enabled` and `notifications.event_listener_enabled` must be true and the daemon's event listener must be running. Known limitation: event-driven delivery is not verified end to end; poll status for monitoring that has to be reliable. */
   webhooks?: { enabled: boolean; urls: string[]; events?: string | string[]; headers?: Record<string, string>; timeout?: number /* min: 0, max: 4294967295 */; retry?: number /* min: 0, max: 4294967295 */ } | null;
@@ -27289,7 +27747,7 @@ export interface OverviewProgram {
 }
 
 /**
- * Ephemeral (temporary) program. Not saved with the permanent programs; tracked separately. Its definition is withdrawn once it finishes, is stopped or expires; its entry (status, `last_run`) stays readable for 10 minutes after that, and its log files are never deleted.
+ * Ephemeral (temporary) program. Not saved with the permanent programs; tracked separately. Its definition is withdrawn once it finishes, is stopped or expires; its entry (status, `last_run`) stays readable for 10 minutes after that. Its log files stay on disk longer: the default ones are deleted once unused for the log retention (30 days unless configured otherwise).
  */
 export interface EphemeralProgram {
   /**
@@ -27308,7 +27766,7 @@ export interface EphemeralProgram {
   command: string;
   /** System user to run as. A Linux account name matched case-insensitively: starts with a letter or `_`, continues with letters, digits, `_` and `-`, may end in `$`, at most 32 bytes. Quick-start programs cannot be sandboxed. */
   user: string;
-  /** X11 DISPLAY number (normalized with ":" prefix) */
+  /** X11 display the program was given, as the request sent it (`1` or `:1`). */
   display?: string | null;
   /** Current runtime status */
   status: "running" | "stopped" | "starting" | "stopping" | "backoff" | "exited" | "fatal" | "unknown" | "failed";
@@ -28719,7 +29177,7 @@ lives as long as the session. */
 
 **When it applies.** The block is normalized first: defaults are filled, no-ops are dropped, and the block is EFFECTIVE only if a restriction remains (`read_only_root`, a non-empty `hidden`, `mode` other than `full`, a non-empty `ingress_allow_from`, `ingress_rate_limit`, `udp: deny` (in every mode, `none` included), `max_memory`, `max_pids`, `max_open_files`, `max_cpu`, `max_file_size`, `tmp_size` or `private_tmp`). A block that restricts nothing is stored as absent and the program runs exactly as it would without one.
 
-**What changes for an effective block.** The program runs inside the sandbox: every Linux capability is dropped, it cannot gain privileges, and it cannot signal the computer's other processes or share their IPC. It can still see them: the process list stays visible. Consequences that callers must expect: the reported pid belongs to the sandbox around the program, not to the program itself; a signal death is reported as exit code `128+n` rather than as a signal; and any edit that changes the RESOLVED policy replaces the loaded definition, stopping the instance that ran under the old one, because the policy revision is part of the program's definition; whether a new instance starts follows `boot` and `lazy_load` (an edit that resolves to the same policy keeps the revision and is byte-idempotent: merged port ranges compare equal, while `writable`, `hidden` and `ingress_allow_from` keep their submitted order; a disabled program is removed instead; a lazy or non-boot program is installed without being started, so the edit does not by itself start an instance).
+**What changes for an effective block.** The program runs inside the sandbox: every Linux capability is dropped, it cannot gain privileges, it runs without its account's `docker` group unless `process.keep_docker_group` says otherwise, and it cannot signal the computer's other processes or share their IPC. It can still see them: the process list stays visible. Consequences that callers must expect: the reported pid belongs to the sandbox around the program, not to the program itself; a signal death is reported as exit code `128+n` rather than as a signal; and any edit that changes the RESOLVED policy replaces the loaded definition, stopping the instance that ran under the old one, because the policy revision is part of the program's definition; a program that was running then starts again under the new policy, a `lazy_load` program at its next use, and one that was not running stays stopped unless it is a `boot` program (an edit that resolves to the same policy keeps the revision and is byte-idempotent: merged port ranges compare equal, while `writable`, `hidden` and `ingress_allow_from` keep their submitted order; a disabled program is removed instead).
 
 **Refusals.** `user` must resolve to a non-root account: an effective block on a `user: root` program is rejected with 400, because root inside the sandbox would still be root to the computer's system services and to the daemon's own process control. an effective block combined with `terminal_id` is a 400, and `quick-start` rejects any non-null `sandbox` value (`null` is absent). A stored block is validated whenever the program is rendered, not only when it restricts something, so a block that breaks a rule refuses the render instead of running the program unconfined. Every sub-object rejects unknown keys, so a misspelt field is a 400 rather than a silently weaker policy, which also means a field added by a newer client is a 400 against an older daemon. Every field of this object accepts an explicit `null`, which is treated exactly as if the field had been omitted. The object itself accepts `null` too: on add it is the same as no block; on EDIT a `null` `sandbox` CLEARS the stored block, while omitting the key preserves it (`sandbox` is the one field of an edit with that distinction).
  */
@@ -29389,11 +29847,11 @@ export type ResponseMode = "transparent" | "json";
  * Filesystem confinement. The program gets its own view of the filesystem, different from the rest of the computer's. Independently of these fields, every sandboxed program sees an empty `/run/user` in place of the real one, so it cannot reach its account's per-user service manager or session bus; a sandboxed program whose `directory` is under `/run/user` is rejected with 400. Unknown keys are rejected with 400. Every field of this object, and the object itself, accepts an explicit `null`, which is treated exactly as if the field had been omitted (only the top-level `sandbox` key of an edit distinguishes `null` from omission).
  */
 export interface SandboxFilesystem {
-  /** Make the whole filesystem read-only for the program. Every path outside `writable` answers EROFS, except `/dev`, the process information directory, a private `/tmp` and `/var/tmp`, and the mounts that hide `hidden` paths; ordinary account permissions still apply. `/sys` is read-only for every sandboxed program regardless of this flag, so the program cannot raise its own resource limits. */
+  /** Make the whole filesystem read-only for the program. Every path outside `writable` answers EROFS, except `/dev`, the process information directory, a private `/tmp` and `/var/tmp`, and the mounts that hide `hidden` paths; ordinary account permissions still apply. It covers what is mounted when the program starts: a share or disk attached while the program runs keeps its own access mode, so the program can write to a read-write one where its account may, until the program is restarted. The process information directory stays writable because programs write their own entries; a program can also change the memory-kill priority and scheduling group of other processes of its account there, which a separate account avoids. `/sys` is read-only for every sandboxed program regardless of this flag, so the program cannot raise its own resource limits. */
   read_only_root?: boolean | null;
-  /** Absolute directories the program may write to inside the read-only root. Each must already exist and is canonicalized. `read_only_root` must be true: `writable` on its own is a 400, not a restriction. A path may neither equal, contain, nor be contained by a protected root: the daemon's storage and configuration trees, the log base directory, `/etc`, `/run`, `/var/run`, `/hoody/plugins`, the process information directory, `/sys`, `/dev`, `/boot`, and the daemon executable's directory. `/hoody` and `/hoody/storage` are therefore refused because they contain the daemon's own tree; `/hoody/storage/apps/<name>` is accepted. At launch each path is canonicalized and its identity (device and inode) recorded, then checked again immediately before the sandbox starts; a path that changed identity, or is no longer a directory, is refused, and what is mounted writable is that approved directory itself. The comparison is between those two launch-time observations, not against the identity the API saw when the policy was stored. Where the directory appears is still resolved by pathname, so an actor who controls the path or a mutable ancestor can move where the approved object appears, never what it is. Needs a sandbox runtime that can mount a directory it already holds open (0.12.0 measured). */
+  /** Absolute directories the program may write to inside the read-only root. Each must already exist and is canonicalized. `read_only_root` must be true: `writable` on its own is a 400, not a restriction. A path may neither equal, contain, nor be contained by a protected root: the daemon's storage and configuration trees, the log base directory, `/etc`, `/run`, `/var/run`, `/hoody/plugins`, the process information directory, `/sys`, `/dev`, `/boot`, and the daemon executable's directory. `/hoody` and `/hoody/storage` are therefore refused because they contain the daemon's own tree; `/hoody/storage/apps/<name>` is accepted. At launch each path is canonicalized and its identity (device and inode) recorded, then checked again immediately before the sandbox starts; a path that changed identity, or is no longer a directory, is refused, and what is mounted writable is that approved directory itself. The comparison is between those two launch-time observations, not against the identity the API saw when the policy was stored. Where the directory appears is still resolved by pathname, so an actor who controls the path or a mutable ancestor can move where the approved object appears, never what it is. A directory that is replaced (deleted or renamed, and created again) while the program runs becomes read-only for it until the program is restarted. Needs a sandbox runtime that can mount a directory it already holds open (0.12.0 measured). */
   writable?: string[] | null;
-  /** Absolute directories replaced by an empty, unreadable tmpfs (`--perms 0000 --tmpfs p`). Same both-direction overlap rule as `writable`, and additionally may not overlap `/usr`, `/bin`, `/sbin`, `/lib*`, `/hoody`, `/hoody/storage`, the program's own `directory`, or any `writable` entry. */
+  /** Absolute directories replaced by an empty, unreadable tmpfs (`--perms 0000 --tmpfs p`). Same both-direction overlap rule as `writable`, and additionally may not overlap `/usr`, `/bin`, `/sbin`, `/lib*`, `/hoody`, `/hoody/storage`, the program's own `directory`, or any `writable` entry. The directory that is there when the program starts is what gets hidden: if it is replaced (deleted or renamed, and created again, as a deploy or a restore does) while the program runs, the program can see the new one until it is restarted. Hide a parent directory that is never replaced, or restart the program after replacing it. */
   hidden?: string[] | null;
 }
 
@@ -29419,12 +29877,12 @@ export interface SandboxNetwork {
    * @pattern ^\d+/[sm]$
    */
   ingress_rate_limit?: string | null;
-  /** `allow` (default): UDP is not restricted. `deny`: the program and everything it starts cannot create an IPv4 or IPv6 datagram socket (UDP, UDP-Lite and ICMP ping sockets all answer `EACCES`), nor an IPv4 or IPv6 SCTP socket of any type, including the one an IPv4 or IPv6 `SOCK_SEQPACKET` socket with protocol 0 selects (SCTP can carry itself in UDP) nor an `AF_RXRPC` socket (its transport is UDP), both `EACCES`, and cannot use io_uring (`io_uring_setup` answers `ENOSYS`, because a ring could create the socket without the system call). Raw sockets already need a capability no sandboxed program has. TCP and unix sockets are unaffected, and under `mode: restricted` every answer the restricted rules give is unchanged. Enforced inside the sandbox; a socket handed in by a process outside the sandbox (inherited, or passed over a unix socket) is not covered. A 32-bit (i386) program that creates sockets through `socketcall` cannot create any socket under `deny`, TCP and unix included, because that call's arguments cannot be inspected; the direct 32-bit `socket` call gets the selective rule. **Name resolution:** glibc asks its name servers over UDP first and does not fall back to TCP when the socket is refused, so the program reads a per-launch copy of the computer's `/etc/resolv.conf` with `options use-vc` added, which makes glibc ask over TCP; the copy is bound over the file `/etc/resolv.conf` resolves to as the last mount and removed when the launch ends. The launch is refused when `/etc/resolv.conf` is missing, not a regular file or larger than 64 KiB, or when it resolves through a private tmp, a `writable` path, a `hidden` path or a masked directory (`/run/user`, `/dev`). Under `mode: restricted` the name servers' TCP port 53 must be in `connect_ports`; it is not added for you. musl and resolvers that ignore `resolv.conf` options need their own TCP DNS configuration. Under `mode: none` the field is kept and still applies (a program with no network can still create a UDP socket); no resolver copy is made, since there is no name server to reach. */
+  /** `allow` (default): UDP is not restricted. `deny`: the program and everything it starts cannot create an IPv4 or IPv6 datagram socket (UDP, UDP-Lite and ICMP ping sockets all answer `EACCES`), nor an IPv4 or IPv6 SCTP socket of any type, including the one an IPv4 or IPv6 `SOCK_SEQPACKET` socket with protocol 0 selects (SCTP can carry itself in UDP) nor an `AF_RXRPC` socket (its transport is UDP), both `EACCES`, and cannot use io_uring (`io_uring_setup` answers `ENOSYS`, because a ring could create the socket without the system call). Raw sockets already need a capability no sandboxed program has. TCP and unix sockets are unaffected, and under `mode: restricted` every answer the restricted rules give is unchanged. Enforced inside the sandbox; a socket handed in by a process outside the sandbox (inherited, or passed over a unix socket) is not covered. A 32-bit (i386) program that creates sockets through `socketcall` cannot create any socket under `deny`, TCP and unix included, because that call's arguments cannot be inspected; the direct 32-bit `socket` call gets the selective rule. **Name resolution:** glibc asks its name servers over UDP first and does not fall back to TCP when the socket is refused, so the program reads a per-launch copy of the computer's `/etc/resolv.conf` with `options use-vc` added, which makes glibc ask over TCP; the copy is bound over the file `/etc/resolv.conf` resolves to as the last mount and removed when the launch ends. The program also gets `RES_OPTIONS=use-vc` in its environment, so lookups keep working over TCP, with the new name servers, when a tool replaces the computer's `/etc/resolv.conf` while the program runs. A file rewritten in place is not picked up: the program keeps the name servers it started with until it is restarted. The launch is refused when `/etc/resolv.conf` is missing, not a regular file or larger than 64 KiB, or when it resolves through a private tmp, a `writable` path, a `hidden` path or a masked directory (`/run/user`, `/dev`). Under `mode: restricted` the name servers' TCP port 53 must be in `connect_ports`; it is not added for you. musl and resolvers that ignore `resolv.conf` options need their own TCP DNS configuration. Under `mode: none` the field is kept and still applies (a program with no network can still create a UDP socket); no resolver copy is made, since there is no name server to reach. */
   udp?: "allow" | "deny" | null;
 }
 
 /**
- * Process limits, applied three ways: `max_memory`, `max_pids` and `max_cpu` to the program and everything it starts, taken together (each is read back before the program runs; a limit that did not land refuses the launch); `max_open_files` and `max_file_size` per process, set just before the program starts; and `private_tmp` and `tmp_size` as the program's own temporary directories. The program sees `/sys` read-only and cannot raise these limits. Unknown keys are rejected with 400. Every field of this object, and the object itself, accepts an explicit `null`, which is treated exactly as if the field had been omitted (only the top-level `sandbox` key of an edit distinguishes `null` from omission).
+ * Process limits, applied three ways: `max_memory`, `max_pids` and `max_cpu` to the program and everything it starts, taken together (each is read back before the program runs; a limit that did not land refuses the launch); `max_open_files` and `max_file_size` per process, set just before the program starts; and `private_tmp` and `tmp_size` as the program's own temporary directories. `keep_docker_group` is not a limit but an exception from one. The program sees `/sys` read-only and cannot raise these limits. Unknown keys are rejected with 400. Every field of this object, and the object itself, accepts an explicit `null`, which is treated exactly as if the field had been omitted (only the top-level `sandbox` key of an edit distinguishes `null` from omission).
  */
 export interface SandboxProcess {
   /**
@@ -29439,7 +29897,7 @@ export interface SandboxProcess {
    */
   max_pids?: number /* min: 4, max: 65536 */ | null;
   /**
-   * `RLIMIT_NOFILE`, soft and hard, from 8 to 1048576. Set last, inside the sandbox, immediately before the program is exec'd, so the files the sandbox itself holds open are not charged against it.
+   * `RLIMIT_NOFILE`, soft and hard, from 8 to 1048576. Set last, inside the sandbox, immediately before the program is exec'd, so the files the sandbox itself holds open are not charged against it. A value above the computer's own hard limit (normally 524288) is applied as that limit.
    * @minimum 8
    * @maximum 1048576
    */
@@ -29461,6 +29919,8 @@ export interface SandboxProcess {
   tmp_size?: string | null;
   /** Give the program its own empty `/tmp` and `/var/tmp`, invisible to the rest of the computer. Rejected with 400 when a `filesystem.writable` entry equals, contains or is contained by `/tmp` or `/var/tmp`: the private mounts are applied first, so a writable bind over them would expose the computer's shared directory. Also rejected when the program's `directory` lies strictly below `/tmp` or `/var/tmp`, or when the daemon itself is installed below either: the private mounts would hide them and the launch could not reach the program. Without `tmp_size` the two mounts take the kernel's tmpfs default size (half of RAM each). */
   private_tmp?: boolean | null;
+  /** Let the program use Docker through its account's `docker` group. **Turning this on gives up the confinement:** a program that can use Docker can start a container with the computer's whole filesystem mounted, which is root access to the computer, whatever the other fields say. Off by default: a sandboxed program runs without the account's `docker` group, and always without other groups that give root access to the computer; the rest are kept, and the program's stderr log names the groups left out at each start, or warns that this field is on. It keeps a membership the account already has and never adds one. It is an exception, not a restriction: a block with only this field restricts nothing and is stored as absent. A program whose account has one of these as its PRIMARY group does not start; for `docker`, this field allows it. A program that was already running when the computer was updated keeps its groups until its next start. */
+  keep_docker_group?: boolean | null;
 }
 
 /**
@@ -30041,7 +30501,7 @@ export interface DaemonHealthResponse {
   /** Count of open file descriptors */
   fds?: number | null;
   pid: number;
-  /** State of the computer's ingress reply routing. `degraded` means published services for this computer are unreachable because a VPN's routing rules outrank the daemon's; it is not self-repairable. Reported as a field rather than by flipping `status`, because the daemon itself is serving. */
+  /** State of the computer's ingress reply routing. `degraded` means published services for this computer are unreachable because a VPN's routing rules outrank the daemon's; it is not self-repairable. `not_installed` means the routing is switched off, or could not be set up or confirmed; a VPN that takes over the computer's default route can then make published services unreachable. Reported as a field rather than by flipping `status`, because the daemon itself is serving. */
   ingressReplyRoute?: "healthy" | "degraded" | "unverified" | "not_installed";
   /** IP address the request's connection came from, or null when it is not known */
   ip: string | null;
@@ -30554,7 +31014,7 @@ export interface AgentSessionsConnectEvents {
   "event.error": { message: string; code?: string; diag?: { provider?: string; model?: string; base_url?: string; key_source?: string; key_prefix?: string; http_status?: number; retryable?: boolean; attempts?: number; req_id?: string; err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown"; stop_reason?: string; last_error?: string }; max_steps?: number; reason?: string; retry_after_secs?: number; retry_at?: string; spend_cap_usd?: number; spent_usd?: number; resume_run_id?: string; out_of_turn?: boolean };
   /** A parked confirm/question gate was resolved (possibly by another attached client). */
   "event.gate_resolved": { kind: "confirm" | "question"; gate_id?: number; question_id?: number; outcome?: "answered" | "cancelled" | "yolo" | "timeout"; provenance?: "decision" | "yolo" | "cancelled" | "closed" | "context_cancelled" | "timeout"; holder?: string; generation?: number; request_id?: string; helper_id?: string; parent_tool_call_id?: string; task_id?: string; decision?: { approved?: boolean; persist_dirs?: boolean; session_scope?: boolean; trust_computer?: boolean; remember?: boolean; superseded?: boolean }; session_scope_applied?: boolean; note?: string };
-  /** Files-tab import progress. */
+  /** Progress of a file import. */
   "event.files_import_progress": Record<string, unknown>;
   /** Fusion configuration changed. */
   "event.fusion_changed": Record<string, unknown>;
@@ -30592,7 +31052,7 @@ export interface AgentSessionsConnectEvents {
   "event.orchestrator_step": Record<string, unknown>;
   /** On an outcome_claims session, the report the turn closes with, sent just before event.agent_done: the model's claims and, for each tool call it cited, whether it is this turn's own call and what it returned. The claims are the model's words; nothing here says they are true. */
   "event.outcome_claims": { turn_id?: string; tool_id?: string; claims?: ({ text: string; evidence: ({ tool_call_id: string; status: "linked" | "foreign" | "ambiguous" | "unknown"; receipt?: { tool_name: string; is_error: boolean; exit_code?: number; truncated?: boolean; after_last_write: boolean } })[]; evidence_status: "linked" | "none" })[]; replaced?: boolean; superseded_by_review?: boolean };
-  /** The agent was paused or resumed (PUT /api/v1/agent/pause, or the TUI's pause): sent to every attached session, since the pause covers every session of the agent. */
+  /** The agent was paused or resumed (PUT /api/v1/agent/pause, or another client): sent to every attached session, since the pause covers every session of the agent. */
   "event.pause_state": { paused: boolean; since_ms?: number; gen: number };
   /** A session permission rule or remembered file approval auto-applied (first time). */
   "event.permission_auto": Record<string, unknown>;
@@ -30663,7 +31123,7 @@ export interface AgentSessionsConnectEvents {
   /** Echo of the user's input. */
   "event.user_echo": { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "event.user_question": { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string };
+  "event.user_question": { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string };
   /** Verbosity setting changed. */
   "event.verbosity": Record<string, unknown>;
   /** Workflow run complete. */
@@ -30745,7 +31205,7 @@ export interface AgentSessionsStreamManyEvents {
   "error": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.error"; data: { message: string; code?: string; diag?: { provider?: string; model?: string; base_url?: string; key_source?: string; key_prefix?: string; http_status?: number; retryable?: boolean; attempts?: number; req_id?: string; err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown"; stop_reason?: string; last_error?: string }; max_steps?: number; reason?: string; retry_after_secs?: number; retry_at?: string; spend_cap_usd?: number; spent_usd?: number; resume_run_id?: string; out_of_turn?: boolean } } };
   /** A parked confirm/question gate was resolved (possibly by another attached client). */
   "gate_resolved": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.gate_resolved"; data: { kind: "confirm" | "question"; gate_id?: number; question_id?: number; outcome?: "answered" | "cancelled" | "yolo" | "timeout"; provenance?: "decision" | "yolo" | "cancelled" | "closed" | "context_cancelled" | "timeout"; holder?: string; generation?: number; request_id?: string; helper_id?: string; parent_tool_call_id?: string; task_id?: string; decision?: { approved?: boolean; persist_dirs?: boolean; session_scope?: boolean; trust_computer?: boolean; remember?: boolean; superseded?: boolean }; session_scope_applied?: boolean; note?: string } } };
-  /** Files-tab import progress. */
+  /** Progress of a file import. */
   "files_import_progress": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.files_import_progress"; data: Record<string, unknown> } };
   /** Fusion configuration changed. */
   "fusion_changed": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.fusion_changed"; data: Record<string, unknown> } };
@@ -30783,7 +31243,7 @@ export interface AgentSessionsStreamManyEvents {
   "orchestrator_step": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.orchestrator_step"; data: Record<string, unknown> } };
   /** On an outcome_claims session, the report the turn closes with, sent just before event.agent_done: the model's claims and, for each tool call it cited, whether it is this turn's own call and what it returned. The claims are the model's words; nothing here says they are true. */
   "outcome_claims": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.outcome_claims"; data: { turn_id?: string; tool_id?: string; claims?: ({ text: string; evidence: ({ tool_call_id: string; status: "linked" | "foreign" | "ambiguous" | "unknown"; receipt?: { tool_name: string; is_error: boolean; exit_code?: number; truncated?: boolean; after_last_write: boolean } })[]; evidence_status: "linked" | "none" })[]; replaced?: boolean; superseded_by_review?: boolean } } };
-  /** The agent was paused or resumed (PUT /api/v1/agent/pause, or the TUI's pause): sent to every attached session, since the pause covers every session of the agent. */
+  /** The agent was paused or resumed (PUT /api/v1/agent/pause, or another client): sent to every attached session, since the pause covers every session of the agent. */
   "pause_state": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.pause_state"; data: { paused: boolean; since_ms?: number; gen: number } } };
   /** A session permission rule or remembered file approval auto-applied (first time). */
   "permission_auto": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.permission_auto"; data: Record<string, unknown> } };
@@ -30854,7 +31314,7 @@ export interface AgentSessionsStreamManyEvents {
   /** Echo of the user's input. */
   "user_echo": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_echo"; data: { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "user_question": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
+  "user_question": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
   /** Verbosity setting changed. */
   "verbosity": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.verbosity"; data: Record<string, unknown> } };
   /** Workflow run complete. */
@@ -31054,7 +31514,7 @@ export interface AgentSessionsStreamFrames {
   "error": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.error"; data: { message: string; code?: string; diag?: { provider?: string; model?: string; base_url?: string; key_source?: string; key_prefix?: string; http_status?: number; retryable?: boolean; attempts?: number; req_id?: string; err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown"; stop_reason?: string; last_error?: string }; max_steps?: number; reason?: string; retry_after_secs?: number; retry_at?: string; spend_cap_usd?: number; spent_usd?: number; resume_run_id?: string; out_of_turn?: boolean } } };
   /** A parked confirm/question gate was resolved (possibly by another attached client). */
   "gate_resolved": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.gate_resolved"; data: { kind: "confirm" | "question"; gate_id?: number; question_id?: number; outcome?: "answered" | "cancelled" | "yolo" | "timeout"; provenance?: "decision" | "yolo" | "cancelled" | "closed" | "context_cancelled" | "timeout"; holder?: string; generation?: number; request_id?: string; helper_id?: string; parent_tool_call_id?: string; task_id?: string; decision?: { approved?: boolean; persist_dirs?: boolean; session_scope?: boolean; trust_computer?: boolean; remember?: boolean; superseded?: boolean }; session_scope_applied?: boolean; note?: string } } };
-  /** Files-tab import progress. */
+  /** Progress of a file import. */
   "files_import_progress": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.files_import_progress"; data: Record<string, unknown> } };
   /** Fusion configuration changed. */
   "fusion_changed": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.fusion_changed"; data: Record<string, unknown> } };
@@ -31092,7 +31552,7 @@ export interface AgentSessionsStreamFrames {
   "orchestrator_step": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.orchestrator_step"; data: Record<string, unknown> } };
   /** On an outcome_claims session, the report the turn closes with, sent just before event.agent_done: the model's claims and, for each tool call it cited, whether it is this turn's own call and what it returned. The claims are the model's words; nothing here says they are true. */
   "outcome_claims": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.outcome_claims"; data: { turn_id?: string; tool_id?: string; claims?: ({ text: string; evidence: ({ tool_call_id: string; status: "linked" | "foreign" | "ambiguous" | "unknown"; receipt?: { tool_name: string; is_error: boolean; exit_code?: number; truncated?: boolean; after_last_write: boolean } })[]; evidence_status: "linked" | "none" })[]; replaced?: boolean; superseded_by_review?: boolean } } };
-  /** The agent was paused or resumed (PUT /api/v1/agent/pause, or the TUI's pause): sent to every attached session, since the pause covers every session of the agent. */
+  /** The agent was paused or resumed (PUT /api/v1/agent/pause, or another client): sent to every attached session, since the pause covers every session of the agent. */
   "pause_state": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.pause_state"; data: { paused: boolean; since_ms?: number; gen: number } } };
   /** A session permission rule or remembered file approval auto-applied (first time). */
   "permission_auto": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.permission_auto"; data: Record<string, unknown> } };
@@ -31163,7 +31623,7 @@ export interface AgentSessionsStreamFrames {
   /** Echo of the user's input. */
   "user_echo": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_echo"; data: { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "user_question": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
+  "user_question": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
   /** Verbosity setting changed. */
   "verbosity": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.verbosity"; data: Record<string, unknown> } };
   /** Workflow run complete. */
@@ -31242,7 +31702,7 @@ export interface AgentSessionsStreamManyFrames {
   "error": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.error"; data: { message: string; code?: string; diag?: { provider?: string; model?: string; base_url?: string; key_source?: string; key_prefix?: string; http_status?: number; retryable?: boolean; attempts?: number; req_id?: string; err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown"; stop_reason?: string; last_error?: string }; max_steps?: number; reason?: string; retry_after_secs?: number; retry_at?: string; spend_cap_usd?: number; spent_usd?: number; resume_run_id?: string; out_of_turn?: boolean } } };
   /** A parked confirm/question gate was resolved (possibly by another attached client). */
   "gate_resolved": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.gate_resolved"; data: { kind: "confirm" | "question"; gate_id?: number; question_id?: number; outcome?: "answered" | "cancelled" | "yolo" | "timeout"; provenance?: "decision" | "yolo" | "cancelled" | "closed" | "context_cancelled" | "timeout"; holder?: string; generation?: number; request_id?: string; helper_id?: string; parent_tool_call_id?: string; task_id?: string; decision?: { approved?: boolean; persist_dirs?: boolean; session_scope?: boolean; trust_computer?: boolean; remember?: boolean; superseded?: boolean }; session_scope_applied?: boolean; note?: string } } };
-  /** Files-tab import progress. */
+  /** Progress of a file import. */
   "files_import_progress": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.files_import_progress"; data: Record<string, unknown> } };
   /** Fusion configuration changed. */
   "fusion_changed": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.fusion_changed"; data: Record<string, unknown> } };
@@ -31280,7 +31740,7 @@ export interface AgentSessionsStreamManyFrames {
   "orchestrator_step": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.orchestrator_step"; data: Record<string, unknown> } };
   /** On an outcome_claims session, the report the turn closes with, sent just before event.agent_done: the model's claims and, for each tool call it cited, whether it is this turn's own call and what it returned. The claims are the model's words; nothing here says they are true. */
   "outcome_claims": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.outcome_claims"; data: { turn_id?: string; tool_id?: string; claims?: ({ text: string; evidence: ({ tool_call_id: string; status: "linked" | "foreign" | "ambiguous" | "unknown"; receipt?: { tool_name: string; is_error: boolean; exit_code?: number; truncated?: boolean; after_last_write: boolean } })[]; evidence_status: "linked" | "none" })[]; replaced?: boolean; superseded_by_review?: boolean } } };
-  /** The agent was paused or resumed (PUT /api/v1/agent/pause, or the TUI's pause): sent to every attached session, since the pause covers every session of the agent. */
+  /** The agent was paused or resumed (PUT /api/v1/agent/pause, or another client): sent to every attached session, since the pause covers every session of the agent. */
   "pause_state": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.pause_state"; data: { paused: boolean; since_ms?: number; gen: number } } };
   /** A session permission rule or remembered file approval auto-applied (first time). */
   "permission_auto": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.permission_auto"; data: Record<string, unknown> } };
@@ -31351,7 +31811,7 @@ export interface AgentSessionsStreamManyFrames {
   /** Echo of the user's input. */
   "user_echo": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_echo"; data: { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
-  "user_question": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
+  "user_question": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
   /** Verbosity setting changed. */
   "verbosity": { session_id: string; seq: number; incarnation?: string; turn_id?: string; gate?: Record<string, unknown>; event: { type: "event.verbosity"; data: Record<string, unknown> } };
   /** Workflow run complete. */
@@ -31555,7 +32015,7 @@ export type ApiComputersDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "T
 export type ApiComputersListStatusHistoryErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_copyComputer documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersCopyErrorCode = "VALIDATION_ERROR" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SOURCE_COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "OPERATION_STATE_CONFLICT" | "COMPUTER_NETWORK_POLICY_MISSING" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "SNAPSHOT_REPLACED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_COPY_DISPATCH_FAILED" | "COMPUTER_HOST_UNAVAILABLE" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
+export type ApiComputersCopyErrorCode = "VALIDATION_ERROR" | "SERVER_COMPUTER_LIMIT" | "PROJECT_COMPUTER_LIMIT" | "REALM_LIMIT_REACHED" | "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COPY_ACCESS_RULES_FORBIDDEN" | "SOURCE_COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_NAME_IN_USE" | "SSH_PUBLIC_KEY_IN_USE" | "OPERATION_STATE_CONFLICT" | "COMPUTER_NETWORK_POLICY_MISSING" | "SERVER_DELETION_IN_PROGRESS" | "PROJECT_SHARE_REVOKE_IN_PROGRESS" | "TARGET_SERVER_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_NOT_AVAILABLE" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_CHANGE_IN_PROGRESS" | "SERVER_BUSY" | "SUBSERVER_OWNER_MISMATCH" | "SNAPSHOT_REPLACED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "COMPUTER_COPY_DISPATCH_FAILED" | "COMPUTER_COPY_CLEANUP_FAILED" | "COMPUTER_HOST_UNAVAILABLE" | "COPY_ACCESS_RULES_NOT_IN_PLACE" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 
 /** The error codes api_syncComputer documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersSyncErrorCode = "UPGRADE_REQUIRED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "COMPUTER_NOT_COPIED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_SYNC_UNAVAILABLE" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_NETWORK_POLICY_MISSING" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
@@ -31576,7 +32036,7 @@ export type ApiImagesListMineErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TO
 export type ApiImagesImportErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_purchaseImage documents (x-error-codes); see isApiErrorCode. */
-export type ApiImagesBuyErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+export type ApiImagesBuyErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ACCOUNT_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
 /** The error codes api_rateImage documents (x-error-codes); see isApiErrorCode. */
 export type ApiImagesRateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
@@ -31603,7 +32063,7 @@ export type ApiSnapshotsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOK
 export type ApiSnapshotsCreateErrorCode = "COMPUTER_SNAPSHOT_LIMIT" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SNAPSHOT_OPERATION_IN_PROGRESS" | "computer_finalizing" | "COMPUTER_EXPIRED" | "RESOURCE_ALREADY_EXISTS" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 
 /** The error codes api_restoreComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsRestoreErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_CHANGED_DURING_REQUEST" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "SNAPSHOT_RESTORE_OUTCOME_UNKNOWN" | "SNAPSHOT_REPLACED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
+export type ApiSnapshotsRestoreErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_ACCESS_SUSPENDED" | "COMPUTER_CHANGED_DURING_REQUEST" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "SNAPSHOT_RESTORE_OUTCOME_UNKNOWN" | "COMPUTER_SHARES_FOLDERS" | "SNAPSHOT_REPLACED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 
 /** The error codes api_deleteComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
 export type ApiSnapshotsDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
@@ -31642,7 +32102,7 @@ export type ApiComputersEnvSetErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREF
 export type ApiComputersEnvDeleteErrorCode = "INVALID_ENV_KEY" | "RESERVED_ENV_PREFIX" | "ENV_BLOCK_TOO_LARGE" | "ENV_UNREPRESENTABLE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "computer_quarantined" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "computer_finalizing" | "ENV_REVISION_EXHAUSTED" | "COMPUTER_EXPIRED" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 
 /** The error codes api_getComputerStats documents (x-error-codes); see isApiErrorCode. */
-export type ApiComputersGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
+export type ApiComputersGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR" | "COMPUTER_HOST_COMMAND_FAILED";
 
 /** The error codes api_getProjectStats documents (x-error-codes); see isApiErrorCode. */
 export type ApiProjectsGetStatsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RESOURCE_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "INTERNAL_SERVER_ERROR";
@@ -31718,6 +32178,9 @@ export type ApiComputersProxySetPermissionsErrorCode = "VALIDATION_ERROR" | "UPG
 
 /** The error codes api_deleteComputerProxyPermissions documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxyDeletePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+
+/** The error codes api_getComputerEffectiveProxyPermissions documents (x-error-codes); see isApiErrorCode. */
+export type ApiComputersProxyGetEffectivePermissionsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND";
 
 /** The error codes api_updateComputerProxyDefault documents (x-error-codes); see isApiErrorCode. */
 export type ApiComputersProxySetDefaultErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
@@ -31844,6 +32307,30 @@ export type ApiBotUrlsKeysRevokeErrorCode = "BOT_FIELD_INVALID" | "MISSING_TOKEN
 
 /** The error codes api_rotateBotUrlKey documents (x-error-codes); see isApiErrorCode. */
 export type ApiBotUrlsKeysRotateErrorCode = "BOT_FIELD_INVALID" | "OTP_REQUIRED" | "INVALID_OTP_CODE" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "BOT_URL_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "BOT_URL_NOT_FOUND" | "BOT_KEY_NOT_FOUND" | "SUBSERVER_DORMANT" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+
+/** The error codes api_listAddresses documents (x-error-codes); see isApiErrorCode. */
+export type ApiAddressesListErrorCode = "ADDRESS_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "INVALID_CURSOR";
+
+/** The error codes api_createAddress documents (x-error-codes); see isApiErrorCode. */
+export type ApiAddressesCreateErrorCode = "ADDRESS_FIELD_INVALID" | "ADDRESS_NAME_INVALID" | "ADDRESS_PORT_RESERVED" | "ADDRESS_TARGET_NOT_ALLOWED" | "IDEMPOTENCY_KEY_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "ADDRESS_OWNER_ONLY" | "ADDRESS_PLAN_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "ADDRESS_NOT_FOUND" | "ADDRESS_LIMIT_REACHED" | "ADDRESS_NAME_TAKEN" | "ADDRESS_NAME_RESERVED" | "ADDRESS_FROZEN" | "ADDRESS_DOMAIN_UNAVAILABLE" | "ADDRESS_COMPUTER_NOT_READY" | "SUBSERVER_DORMANT" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "SERVER_DELETION_IN_PROGRESS" | "ADDRESS_DELETED" | "IDEMPOTENCY_KEY_REUSED" | "ADDRESS_CHANGE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "ADDRESSES_DISABLED" | "ADDRESS_NAME_GENERATION_FAILED" | "ADDRESS_DOMAIN_FULL";
+
+/** The error codes api_getAddressLimits documents (x-error-codes); see isApiErrorCode. */
+export type ApiAddressesGetLimitsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
+
+/** The error codes api_checkAddressAvailability documents (x-error-codes); see isApiErrorCode. */
+export type ApiAddressesCheckErrorCode = "ADDRESS_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "ADDRESS_PLAN_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ADDRESS_DOMAIN_UNAVAILABLE" | "RATE_LIMIT_EXCEEDED" | "ADDRESSES_DISABLED" | "ADDRESS_DOMAIN_FULL";
+
+/** The error codes api_suggestAddress documents (x-error-codes); see isApiErrorCode. */
+export type ApiAddressesSuggestErrorCode = "ADDRESS_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "ADDRESS_PLAN_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ADDRESS_DOMAIN_UNAVAILABLE" | "RATE_LIMIT_EXCEEDED" | "ADDRESSES_DISABLED" | "ADDRESS_DOMAIN_FULL" | "ADDRESS_NAME_GENERATION_FAILED";
+
+/** The error codes api_getAddress documents (x-error-codes); see isApiErrorCode. */
+export type ApiAddressesGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "ADDRESS_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ADDRESS_NOT_FOUND";
+
+/** The error codes api_deleteAddress documents (x-error-codes); see isApiErrorCode. */
+export type ApiAddressesDeleteErrorCode = "ADDRESS_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "ADDRESS_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ADDRESS_NOT_FOUND" | "RATE_LIMIT_EXCEEDED";
+
+/** The error codes api_cancelAddressMove documents (x-error-codes); see isApiErrorCode. */
+export type ApiAddressesCancelMoveErrorCode = "ADDRESS_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "ADDRESS_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ADDRESS_NOT_FOUND" | "ADDRESS_MOVE_NOT_CANCELLABLE" | "RATE_LIMIT_EXCEEDED";
 
 /** The error codes api_listBotPeers documents (x-error-codes); see isApiErrorCode. */
 export type ApiBotPeersListErrorCode = "BOT_FIELD_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "INVALID_CURSOR";
@@ -32053,13 +32540,13 @@ export type ApiMailUploadsCreateErrorCode = "RANGE_NOT_SATISFIABLE" | "VALIDATIO
 export type ApiMailUploadsDeleteErrorCode = "RANGE_NOT_SATISFIABLE" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "MAIL_EXPORT_RUNNING" | "MAIL_MESSAGE_STATE" | "MAIL_STORAGE_FULL" | "MAIL_UPLOAD_IN_USE" | "MAIL_MESSAGE_TOO_LARGE" | "INVALID_CURSOR" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_UNAVAILABLE";
 
 /** The error codes api_sendMail documents (x-error-codes); see isApiErrorCode. */
-export type ApiMailSendErrorCode = "IDEMPOTENCY_KEY_INVALID" | "MAIL_INVALID" | "RANGE_NOT_SATISFIABLE" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_EXTERNAL_SENDING_NOT_AVAILABLE" | "MAIL_FEATURE_NOT_INCLUDED" | "MAIL_FROM_NOT_ALLOWED" | "MAIL_INTERNAL_ONLY" | "MAIL_REPLY_ONLY" | "MAIL_SENDING_SUSPENDED" | "NOT_FOUND" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "MAIL_ADDRESS_UNAVAILABLE" | "MAIL_DOMAIN_NOT_VERIFIED" | "MAIL_EXPORT_RUNNING" | "MAIL_MESSAGE_STATE" | "MAIL_REPLY_FROM_CHANGED" | "MAIL_REPLY_RECIPIENTS_CHANGED" | "MAIL_STORAGE_FULL" | "MAIL_MESSAGE_TOO_LARGE" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_CURSOR" | "MAIL_ALL_RECIPIENTS_OPTED_OUT" | "MAIL_TOO_MANY_RECIPIENTS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_SETTINGS_SYNCING" | "MAIL_UNAVAILABLE";
+export type ApiMailSendErrorCode = "IDEMPOTENCY_KEY_INVALID" | "MAIL_INVALID" | "RANGE_NOT_SATISFIABLE" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_EXTERNAL_SENDING_NOT_AVAILABLE" | "MAIL_FEATURE_NOT_INCLUDED" | "MAIL_FROM_NOT_ALLOWED" | "MAIL_INTERNAL_ONLY" | "MAIL_REPLY_ONLY" | "MAIL_SENDING_SUSPENDED" | "NOT_FOUND" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "MAIL_ADDRESS_UNAVAILABLE" | "MAIL_DOMAIN_NOT_VERIFIED" | "MAIL_EXPORT_RUNNING" | "MAIL_MESSAGE_STATE" | "MAIL_REPLY_FROM_CHANGED" | "MAIL_REPLY_RECIPIENTS_CHANGED" | "MAIL_STORAGE_FULL" | "MAIL_MESSAGE_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_CURSOR" | "MAIL_ALL_RECIPIENTS_OPTED_OUT" | "MAIL_TOO_MANY_RECIPIENTS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_SETTINGS_SYNCING" | "MAIL_UNAVAILABLE";
 
 /** The error codes api_replyToMailMessage documents (x-error-codes); see isApiErrorCode. */
-export type ApiMailMessagesReplyErrorCode = "IDEMPOTENCY_KEY_INVALID" | "MAIL_INVALID" | "RANGE_NOT_SATISFIABLE" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_EXTERNAL_SENDING_NOT_AVAILABLE" | "MAIL_FEATURE_NOT_INCLUDED" | "MAIL_FROM_NOT_ALLOWED" | "MAIL_INTERNAL_ONLY" | "MAIL_REPLY_ONLY" | "MAIL_SENDING_SUSPENDED" | "NOT_FOUND" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "MAIL_ADDRESS_UNAVAILABLE" | "MAIL_DOMAIN_NOT_VERIFIED" | "MAIL_EXPORT_RUNNING" | "MAIL_MESSAGE_STATE" | "MAIL_REPLY_FROM_CHANGED" | "MAIL_REPLY_RECIPIENTS_CHANGED" | "MAIL_STORAGE_FULL" | "MAIL_MESSAGE_TOO_LARGE" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_CURSOR" | "MAIL_ALL_RECIPIENTS_OPTED_OUT" | "MAIL_TOO_MANY_RECIPIENTS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_SETTINGS_SYNCING" | "MAIL_UNAVAILABLE";
+export type ApiMailMessagesReplyErrorCode = "IDEMPOTENCY_KEY_INVALID" | "MAIL_INVALID" | "RANGE_NOT_SATISFIABLE" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_EXTERNAL_SENDING_NOT_AVAILABLE" | "MAIL_FEATURE_NOT_INCLUDED" | "MAIL_FROM_NOT_ALLOWED" | "MAIL_INTERNAL_ONLY" | "MAIL_REPLY_ONLY" | "MAIL_SENDING_SUSPENDED" | "NOT_FOUND" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "MAIL_ADDRESS_UNAVAILABLE" | "MAIL_DOMAIN_NOT_VERIFIED" | "MAIL_EXPORT_RUNNING" | "MAIL_MESSAGE_STATE" | "MAIL_REPLY_FROM_CHANGED" | "MAIL_REPLY_RECIPIENTS_CHANGED" | "MAIL_STORAGE_FULL" | "MAIL_MESSAGE_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_CURSOR" | "MAIL_ALL_RECIPIENTS_OPTED_OUT" | "MAIL_TOO_MANY_RECIPIENTS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_SETTINGS_SYNCING" | "MAIL_UNAVAILABLE";
 
 /** The error codes api_forwardMailMessage documents (x-error-codes); see isApiErrorCode. */
-export type ApiMailMessagesForwardErrorCode = "IDEMPOTENCY_KEY_INVALID" | "MAIL_INVALID" | "RANGE_NOT_SATISFIABLE" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_EXTERNAL_SENDING_NOT_AVAILABLE" | "MAIL_FEATURE_NOT_INCLUDED" | "MAIL_FROM_NOT_ALLOWED" | "MAIL_INTERNAL_ONLY" | "MAIL_REPLY_ONLY" | "MAIL_SENDING_SUSPENDED" | "NOT_FOUND" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "MAIL_ADDRESS_UNAVAILABLE" | "MAIL_DOMAIN_NOT_VERIFIED" | "MAIL_EXPORT_RUNNING" | "MAIL_MESSAGE_STATE" | "MAIL_REPLY_FROM_CHANGED" | "MAIL_REPLY_RECIPIENTS_CHANGED" | "MAIL_STORAGE_FULL" | "MAIL_MESSAGE_TOO_LARGE" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_CURSOR" | "MAIL_ALL_RECIPIENTS_OPTED_OUT" | "MAIL_TOO_MANY_RECIPIENTS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_SETTINGS_SYNCING" | "MAIL_UNAVAILABLE";
+export type ApiMailMessagesForwardErrorCode = "IDEMPOTENCY_KEY_INVALID" | "MAIL_INVALID" | "RANGE_NOT_SATISFIABLE" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "MAIL_EXTERNAL_SENDING_NOT_AVAILABLE" | "MAIL_FEATURE_NOT_INCLUDED" | "MAIL_FROM_NOT_ALLOWED" | "MAIL_INTERNAL_ONLY" | "MAIL_REPLY_ONLY" | "MAIL_SENDING_SUSPENDED" | "NOT_FOUND" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "MAIL_ADDRESS_UNAVAILABLE" | "MAIL_DOMAIN_NOT_VERIFIED" | "MAIL_EXPORT_RUNNING" | "MAIL_MESSAGE_STATE" | "MAIL_REPLY_FROM_CHANGED" | "MAIL_REPLY_RECIPIENTS_CHANGED" | "MAIL_STORAGE_FULL" | "MAIL_MESSAGE_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_CURSOR" | "MAIL_ALL_RECIPIENTS_OPTED_OUT" | "MAIL_TOO_MANY_RECIPIENTS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "MAIL_SEND_LIMIT_REACHED" | "MAIL_SETTINGS_SYNCING" | "MAIL_UNAVAILABLE";
 
 /** The error codes api_listMailSends documents (x-error-codes); see isApiErrorCode. */
 export type ApiMailSendsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "INVALID_CURSOR" | "RATE_LIMIT_EXCEEDED";
@@ -32254,7 +32741,7 @@ export type ApiDomainsTldsGetErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TO
 export type ApiDomainsCheckErrorCode = "DOMAIN_NAME_INVALID" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED" | "DOMAINS_TEMPORARILY_UNAVAILABLE";
 
 /** The error codes api_quoteDomain documents (x-error-codes); see isApiErrorCode. */
-export type ApiDomainsQuoteErrorCode = "DOMAIN_NAME_INVALID" | "DOMAIN_TLD_NOT_SUPPORTED" | "DOMAIN_RENEW_TOO_LONG" | "DOMAIN_TERM_TOO_SHORT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "DOMAIN_NAME_REVIEW_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "DOMAIN_NOT_FOUND" | "REGISTRATION_MODE_UNAVAILABLE" | "DOMAIN_LIMIT_REACHED" | "DOMAIN_OPERATION_IN_PROGRESS" | "DOMAIN_NOT_RENEWABLE" | "RATE_LIMIT_EXCEEDED" | "DOMAINS_TEMPORARILY_UNAVAILABLE";
+export type ApiDomainsQuoteErrorCode = "DOMAIN_NAME_INVALID" | "DOMAIN_TLD_NOT_SUPPORTED" | "DOMAIN_RENEW_TOO_LONG" | "DOMAIN_TERM_TOO_SHORT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "DOMAIN_NAME_REVIEW_REQUIRED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "DOMAIN_NOT_FOUND" | "REGISTRATION_MODE_UNAVAILABLE" | "DOMAIN_LIMIT_REACHED" | "DOMAIN_OPERATION_IN_PROGRESS" | "DOMAIN_NOT_RENEWABLE" | "DOMAIN_NOT_AVAILABLE" | "DOMAIN_PREMIUM_UNSUPPORTED" | "RATE_LIMIT_EXCEEDED" | "DOMAINS_TEMPORARILY_UNAVAILABLE";
 
 /** The error codes api_getDomainLimits documents (x-error-codes); see isApiErrorCode. */
 export type ApiDomainsGetLimitsErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "RATE_LIMIT_EXCEEDED";
@@ -33409,40 +33896,40 @@ export type FilesDownloadsGetErrorCode = "INVALID_PARAMETER";
 export type FilesExtractionsListErrorCode = "INVALID_PARAMETER";
 
 /** The error codes files_appendFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesAppendErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PRECONDITION_FAILED";
+export type FilesAppendErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PRECONDITION_FAILED";
 
 /** The error codes files_chmodFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesChmodErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED";
+export type FilesChmodErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED";
 
 /** The error codes files_chownFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesChownErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT";
+export type FilesChownErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT";
 
 /** The error codes files_copyFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesCopyErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "COPY_INCOMPLETE" | "DESTINATION_EXISTS" | "PATH_CONFLICT" | "SERVICE_STOPPING";
+export type FilesCopyErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "COPY_INCOMPLETE" | "DESTINATION_EXISTS" | "PATH_CONFLICT" | "SERVICE_STOPPING";
 
 /** The error codes files_globFiles documents (x-error-codes); see isApiErrorCode. */
-export type FilesGlobErrorCode = "INVALID_PARAMETER" | "INVALID_PATH";
+export type FilesGlobErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH";
 
 /** The error codes files_grepFiles documents (x-error-codes); see isApiErrorCode. */
-export type FilesGrepErrorCode = "INVALID_PARAMETER" | "INVALID_PATH";
+export type FilesGrepErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH";
 
 /** The error codes files_moveFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesMoveErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "DESTINATION_EXISTS" | "PATH_CONFLICT";
+export type FilesMoveErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "DESTINATION_EXISTS" | "PATH_CONFLICT";
 
 /** The error codes files_realpathFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesRealpathErrorCode = "INVALID_PATH" | "INVALID_PARAMETER" | "PATH_CONFLICT";
+export type FilesRealpathErrorCode = "INVALID_PATH" | "INVALID_PARAMETER" | "RESERVED_API_PATH" | "PATH_CONFLICT";
 
 /** The error codes files_statFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesStatErrorCode = "INVALID_PATH" | "PATH_CONFLICT" | "BACKEND_UNREACHABLE" | "MOUNT_STORAGE_UNAVAILABLE";
+export type FilesStatErrorCode = "INVALID_PATH" | "RESERVED_API_PATH" | "PATH_CONFLICT" | "BACKEND_UNREACHABLE" | "MOUNT_STORAGE_UNAVAILABLE";
 
 /** The error codes files_putFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesUploadErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED" | "PRECONDITION_FAILED" | "MOUNT_STORAGE_UNAVAILABLE";
+export type FilesUploadErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED" | "PRECONDITION_FAILED" | "MOUNT_STORAGE_UNAVAILABLE";
 
 /** The error codes files_patchFileApi documents (x-error-codes); see isApiErrorCode. */
-export type FilesUpdateErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "DESTINATION_EXISTS" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED";
+export type FilesUpdateErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "DESTINATION_EXISTS" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED";
 
 /** The error codes files_deleteFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesDeleteErrorCode = "INVALID_PATH" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "MOUNT_STORAGE_UNAVAILABLE";
+export type FilesDeleteErrorCode = "INVALID_PATH" | "RESERVED_API_PATH" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "PATH_CONFLICT" | "MOUNT_STORAGE_UNAVAILABLE";
 
 /** The error codes files_queryJournal documents (x-error-codes); see isApiErrorCode. */
 export type FilesJournalListErrorCode = "INVALID_PARAMETER";
@@ -33544,7 +34031,7 @@ export type FilesSshUploadErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "UP
 export type FilesWebdavGetErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "BACKEND_UNREACHABLE" | "MOUNT_STORAGE_UNAVAILABLE";
 
 /** The error codes notifications_triggerNotification documents (x-error-codes); see isApiErrorCode. */
-export type NotificationsSendErrorCode = "DISPATCH_FAILED" | "DISPLAY_NOT_AVAILABLE" | "DISPLAY_NOT_READY";
+export type NotificationsSendErrorCode = "DISPATCH_FAILED" | "DISPLAY_NOT_AVAILABLE" | "DISPLAY_NOT_READY" | "TOO_MANY_WAITING";
 
 /** The error codes notifications_getPushPublicKey documents (x-error-codes); see isApiErrorCode. */
 export type NotificationsPushGetPublicKeyErrorCode = "PUSH_STORAGE_FAILED" | "PUSH_DISABLED" | "PUSH_UNAVAILABLE";
@@ -33664,10 +34151,10 @@ export type SqliteDatabasesRunMaintenanceErrorCode = "INVALID_PARAMETERS" | "INV
 export type SqliteSqlQueryReadOnlyErrorCode = "INVALID_PARAMETERS" | "INVALID_DB_PATH" | "DATABASE_NOT_FOUND" | "INVALID_SQLITE_HEADER" | "PATH_IS_DIRECTORY" | "SQL_ERROR" | "SQL_BIND_ERROR" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "RESPONSE_TOO_LARGE" | "INTERNAL_ERROR" | "DATABASE_ERROR" | "SERVICE_UNAVAILABLE" | "REQUEST_TIMEOUT" | "DATABASE_BUSY";
 
 /** The error codes terminal_executeCommand documents (x-error-codes); see isApiErrorCode. */
-export type TerminalCommandsRunErrorCode = "VALIDATION_ERROR" | "INVALID_TERMINAL_ID" | "INVALID_MODE" | "INVALID_TIMEOUT" | "INVALID_BASE64" | "RAW_WAIT_UNSUPPORTED" | "RAW_MODE_LOCAL_ONLY" | "COMMAND_TOO_LONG" | "INVALID_CWD" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "EXECUTE_QUEUE_BUSY" | "SHELL_REPLACED" | "INCARNATION_MISMATCH" | "COMMAND_ID_EXISTS" | "TRACK_LIMIT" | "SHELL_UNSUPPORTED" | "STAGING_UNAVAILABLE" | "USER_SWITCH_UNAVAILABLE" | "PERSISTENT_SESSION" | "EXECUTE_BACKLOG_FULL" | "EXECUTION_FAILED" | "SPAWN_FAILED" | "RAW_EXEC_UNAVAILABLE" | "RAW_EXEC_BUSY" | "SERVER_SHUTTING_DOWN" | "SERVICE_UNAVAILABLE";
+export type TerminalCommandsRunErrorCode = "VALIDATION_ERROR" | "INVALID_TERMINAL_ID" | "INVALID_MODE" | "INVALID_TIMEOUT" | "INVALID_BASE64" | "RAW_WAIT_UNSUPPORTED" | "RAW_MODE_LOCAL_ONLY" | "COMMAND_TOO_LONG" | "INVALID_CWD" | "FORBIDDEN" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "EXECUTE_QUEUE_BUSY" | "PID_ATTACHED" | "SHELL_REPLACED" | "INCARNATION_MISMATCH" | "COMMAND_ID_EXISTS" | "TRACK_LIMIT" | "SHELL_UNSUPPORTED" | "STAGING_UNAVAILABLE" | "USER_SWITCH_UNAVAILABLE" | "PERSISTENT_SESSION" | "EXECUTE_BACKLOG_FULL" | "EXECUTION_FAILED" | "SPAWN_FAILED" | "RAW_EXEC_UNAVAILABLE" | "RAW_EXEC_BUSY" | "SERVER_SHUTTING_DOWN" | "SERVICE_UNAVAILABLE";
 
 /** The error codes terminal_createTerminal documents (x-error-codes); see isApiErrorCode. */
-export type TerminalSessionsCreateErrorCode = "MISSING_TERMINAL_ID" | "INVALID_TERMINAL_ID" | "TERMINAL_ID_MISMATCH" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "SESSION_EXISTS" | "USER_SWITCH_UNAVAILABLE" | "EPHEMERAL_SESSION" | "SHELL_REPLACED" | "AGENT_MODE_GONE" | "SPAWN_FAILED";
+export type TerminalSessionsCreateErrorCode = "MISSING_TERMINAL_ID" | "INVALID_TERMINAL_ID" | "TERMINAL_ID_MISMATCH" | "FORBIDDEN" | "CWD_PERMISSION_DENIED" | "USER_NOT_FOUND" | "DAEMON_TERMINAL" | "SSH_SESSION_STORED" | "SESSION_EXISTS" | "USER_SWITCH_UNAVAILABLE" | "EPHEMERAL_SESSION" | "SHELL_REPLACED" | "AGENT_MODE_GONE" | "SPAWN_FAILED";
 
 /** The error codes terminal_getCommandResult documents (x-error-codes); see isApiErrorCode. */
 export type TerminalCommandsGetErrorCode = "COMMAND_NOT_FOUND";
@@ -33688,13 +34175,13 @@ export type TerminalSessionsCaptureScreenshotErrorCode = "MISSING_TERMINAL_ID" |
 export type TerminalProcessesSignalErrorCode = "MISSING_TARGET" | "INVALID_SIGNAL" | "PERMISSION_DENIED" | "PROCESS_NOT_FOUND" | "PID_NAMESPACE_MISMATCH" | "SIGNAL_FAILED";
 
 /** The error codes terminal_freezeProcess documents (x-error-codes); see isApiErrorCode. */
-export type TerminalProcessesPauseErrorCode = "MISSING_TARGET" | "INVALID_PID" | "PERMISSION_DENIED" | "PROCESS_NOT_FOUND" | "FREEZE_FAILED" | "PROC_SNAPSHOT_OOM" | "PROC_TABLE_TOO_LARGE";
+export type TerminalProcessesPauseErrorCode = "MISSING_TARGET" | "INVALID_PID" | "PERMISSION_DENIED" | "PROCESS_NOT_FOUND" | "PID_NAMESPACE_MISMATCH" | "FREEZE_FAILED" | "PROC_SNAPSHOT_OOM" | "PROC_TABLE_TOO_LARGE";
 
 /** The error codes terminal_unfreezeProcess documents (x-error-codes); see isApiErrorCode. */
-export type TerminalProcessesResumeErrorCode = "MISSING_TARGET" | "INVALID_PID" | "PERMISSION_DENIED" | "PROCESS_NOT_FOUND" | "UNFREEZE_FAILED" | "PROC_SNAPSHOT_OOM" | "PROC_TABLE_TOO_LARGE";
+export type TerminalProcessesResumeErrorCode = "MISSING_TARGET" | "INVALID_PID" | "PERMISSION_DENIED" | "PROCESS_NOT_FOUND" | "PID_NAMESPACE_MISMATCH" | "UNFREEZE_FAILED" | "PROC_SNAPSHOT_OOM" | "PROC_TABLE_TOO_LARGE";
 
 /** The error codes terminal_writeTerminalInput documents (x-error-codes); see isApiErrorCode. */
-export type TerminalSessionsWriteErrorCode = "MISSING_TERMINAL_ID" | "MISSING_INPUT" | "SSH_ONLY" | "SESSION_NOT_FOUND" | "NO_PROCESS" | "DAEMON_PROGRAM_NOT_RUNNING" | "DAEMON_TERMINAL" | "WRITE_FAILED";
+export type TerminalSessionsWriteErrorCode = "VALIDATION_ERROR" | "MISSING_TERMINAL_ID" | "MISSING_INPUT" | "SSH_ONLY" | "SESSION_NOT_FOUND" | "NO_PROCESS" | "DAEMON_PROGRAM_NOT_RUNNING" | "DAEMON_TERMINAL" | "WRITE_FAILED";
 
 /** The error codes terminal_shutdownSystem documents (x-error-codes); see isApiErrorCode. */
 export type TerminalSystemShutdownErrorCode = "ROOT_REQUIRED" | "SHUTDOWN_FAILED";
@@ -34063,13 +34550,13 @@ export type RunJobsListErrorCode = "INVALID_QUERY";
 export type RunJobsCancelErrorCode = "JOB_NOT_FOUND" | "JOB_ALREADY_FINISHED" | "JOB_NOT_CANCELLABLE";
 
 /** The error codes proxyLogs_listLogs documents (x-error-codes); see isApiErrorCode. */
-export type ProxyLogsListErrorCode = "INVALID_QUERY_PARAMETER" | "rate_limited" | "audit_quota_exceeded" | "audit_write_blocked" | "audit_write_failed";
+export type ProxyLogsListErrorCode = "INVALID_QUERY_PARAMETER" | "rate_limited" | "audit_quota_exceeded" | "audit_write_blocked" | "audit_write_failed" | "LOGS_SCOPE_UNAVAILABLE";
 
 /** The error codes proxyLogs_getLogStats documents (x-error-codes); see isApiErrorCode. */
-export type ProxyLogsGetStatsErrorCode = "INVALID_QUERY_PARAMETER" | "rate_limited" | "audit_quota_exceeded" | "audit_write_blocked" | "audit_write_failed";
+export type ProxyLogsGetStatsErrorCode = "INVALID_QUERY_PARAMETER" | "rate_limited" | "audit_quota_exceeded" | "audit_write_blocked" | "audit_write_failed" | "LOGS_SCOPE_UNAVAILABLE";
 
 /** The error codes proxyLogs_streamLogs documents (x-error-codes); see isApiErrorCode. */
-export type ProxyLogsStreamErrorCode = "INVALID_QUERY_PARAMETER" | "scope_mismatch" | "rate_limited" | "audit_quota_exceeded" | "audit_write_blocked" | "audit_write_failed" | "check_timeout";
+export type ProxyLogsStreamErrorCode = "INVALID_QUERY_PARAMETER" | "scope_mismatch" | "rate_limited" | "audit_quota_exceeded" | "audit_write_blocked" | "audit_write_failed" | "LOGS_SCOPE_UNAVAILABLE" | "check_timeout";
 
 /** The error codes vm_listVms documents (x-error-codes); see isApiErrorCode. */
 export type VmVmsListErrorCode = "SpecInvalid" | "StorageFailed";
@@ -34563,8 +35050,17 @@ export type AgentGithubWorktreesDeleteErrorCode = "bad_request" | "realm_scope_u
 /** The error codes agent_getHoodyAuthStatus documents (x-error-codes); see isApiErrorCode. */
 export type AgentWhoamiErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "not_found" | "rate_limited" | "internal_error" | "service_unavailable";
 
+/** The error codes agent_checkPortLink documents (x-error-codes); see isApiErrorCode. */
+export type AgentKitCheckPortLinkErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "invalid_path" | "forbidden" | "not_found" | "realm_mismatch" | "no_identity" | "request_too_large" | "payload_too_large" | "rate_limited" | "port_check_busy" | "internal_error" | "service_unavailable" | "restriction_unknown";
+
 /** The error codes agent_setActiveRealm documents (x-error-codes); see isApiErrorCode. */
 export type AgentRealmsUseErrorCode = "bad_request" | "realm_scope_unsupported" | "realm_not_allowed" | "forbidden" | "not_found" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown" | "not_home_owner";
+
+/** The error codes agent_listRealmTokens documents (x-error-codes); see isApiErrorCode. */
+export type AgentRealmsTokensListErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
+
+/** The error codes agent_revokeRealmTokens documents (x-error-codes); see isApiErrorCode. */
+export type AgentRealmsTokensRevokeErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_found" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
 
 /** The error codes agent_listHooks documents (x-error-codes); see isApiErrorCode. */
 export type AgentHooksListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "restriction_unknown";
@@ -34701,8 +35197,11 @@ export type AgentMemorySearchErrorCode = "bad_request" | "realm_scope_unsupporte
 /** The error codes agent_getMemoryStatus documents (x-error-codes); see isApiErrorCode. */
 export type AgentMemoryGetStatusErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 
+/** The error codes agent_deleteMemoryStore documents (x-error-codes); see isApiErrorCode. */
+export type AgentMemoryDeleteStoreErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "write_intent_invalid" | "memory_store_in_use" | "memory_wipe_unsupported" | "realm_mismatch" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "memory_wipe_failed" | "store_unavailable" | "restriction_unknown";
+
 /** The error codes agent_beginMemoryWrite documents (x-error-codes); see isApiErrorCode. */
-export type AgentMemoryCreateWriteIntentErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "write_intent_invalid" | "realm_mismatch" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "memory_write_intents_full" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentMemoryCreateWriteIntentErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "write_intent_invalid" | "memory_wipe_unsupported" | "realm_mismatch" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "memory_write_intents_full" | "internal_error" | "store_unavailable" | "service_unavailable" | "restriction_unknown";
 
 /** The error codes agent_metrics documents (x-error-codes); see isApiErrorCode. */
 export type AgentKitGetMetricsErrorCode = "forbidden" | "rate_limited";
@@ -34740,6 +35239,9 @@ export type AgentProvidersAccountsListErrorCode = "bad_request" | "realm_scope_u
 /** The error codes agent_addProviderAccount documents (x-error-codes); see isApiErrorCode. */
 export type AgentProvidersAccountsAddErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "not_found" | "job_not_found" | "oauth_in_progress" | "payload_too_large" | "oauth_unsupported" | "rate_limited" | "internal_error" | "service_unavailable";
 
+/** The error codes agent_setProviderAccountOrder documents (x-error-codes); see isApiErrorCode. */
+export type AgentProvidersAccountsSetOrderErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "not_found" | "account_order_mismatch" | "payload_too_large" | "oauth_unsupported" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable";
+
 /** The error codes agent_removeProviderAccount documents (x-error-codes); see isApiErrorCode. */
 export type AgentProvidersAccountsRemoveErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "not_found" | "oauth_unsupported" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable";
 
@@ -34776,11 +35278,26 @@ export type AgentProvidersAuthTestErrorCode = "bad_request" | "realm_scope_unsup
 /** The error codes agent_listRealms documents (x-error-codes); see isApiErrorCode. */
 export type AgentRealmsListErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "not_found" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 
+/** The error codes agent_copyRealmSecrets documents (x-error-codes); see isApiErrorCode. */
+export type AgentRealmsSecretsCopyErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "login_changed" | "payload_too_large" | "rate_limited" | "internal_error" | "restriction_unknown" | "service_unavailable" | "outcome_unknown";
+
+/** The error codes agent_planRealmSecretsCopy documents (x-error-codes); see isApiErrorCode. */
+export type AgentRealmsSecretsGetCopyPlanErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown" | "service_unavailable";
+
+/** The error codes agent_restartAgent documents (x-error-codes); see isApiErrorCode. */
+export type AgentKitRestartErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "not_found" | "start_changed" | "agent_busy" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable";
+
+/** The error codes agent_suggestSchedule documents (x-error-codes); see isApiErrorCode. */
+export type AgentLoopsSuggestScheduleErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "spend_cap" | "payload_too_large" | "no_schedule" | "model_unavailable" | "rate_limited" | "internal_error" | "upstream_error" | "timeout";
+
 /** The error codes agent_listScriptInstances documents (x-error-codes); see isApiErrorCode. */
 export type AgentScriptsListInstancesErrorCode = "bad_request" | "realm_scope_unsupported" | "upgrade_required" | "invalid_realm" | "forbidden" | "not_found" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "rate_limited" | "internal_error" | "ownership_unknown";
 
 /** The error codes agent_deleteScriptInstance documents (x-error-codes); see isApiErrorCode. */
 export type AgentScriptsDeleteInstanceErrorCode = "bad_request" | "realm_scope_unsupported" | "kit_refused" | "upgrade_required" | "invalid_realm" | "forbidden" | "not_found" | "guard_unavailable" | "managed_elsewhere" | "in_progress" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "payload_too_large" | "idempotency_key_reused" | "rate_limited" | "idempotency_keys_exhausted" | "internal_error" | "ownership_unknown" | "outcome_unknown";
+
+/** The error codes agent_moveScriptInstance documents (x-error-codes); see isApiErrorCode. */
+export type AgentScriptsMoveInstanceErrorCode = "bad_request" | "realm_scope_unsupported" | "kit_refused" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_found" | "script_exists" | "path_reserved" | "guard_unavailable" | "managed_elsewhere" | "in_progress" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "payload_too_large" | "idempotency_key_reused" | "rate_limited" | "idempotency_keys_exhausted" | "internal_error" | "ownership_unknown" | "kit_unavailable" | "outcome_unknown";
 
 /** The error codes agent_listScriptTemplates documents (x-error-codes); see isApiErrorCode. */
 export type AgentScriptsTemplatesListErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "rate_limited" | "internal_error" | "scripts_store_unavailable";
@@ -34866,6 +35383,9 @@ export type AgentSessionsAutoReviewListReportsErrorCode = "bad_request" | "realm
 /** The error codes agent_listSessionBashJobs documents (x-error-codes); see isApiErrorCode. */
 export type AgentSessionsListShellsErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
 
+/** The error codes agent_getSessionBashJobOutput documents (x-error-codes); see isApiErrorCode. */
+export type AgentSessionsGetShellOutputErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "bash_job_not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
+
 /** The error codes agent_stopSessionBashJob documents (x-error-codes); see isApiErrorCode. */
 export type AgentSessionsStopShellErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "bash_job_not_found" | "untrusted_setting" | "payload_too_large" | "idempotency_key_reused" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 
@@ -34931,6 +35451,9 @@ export type AgentSessionsReviewErrorCode = "bad_request" | "realm_scope_unsuppor
 
 /** The error codes agent_getSessionRulesApplies documents (x-error-codes); see isApiErrorCode. */
 export type AgentSessionsListApplicableRulesErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
+
+/** The error codes agent_createSessionScriptInstance documents (x-error-codes); see isApiErrorCode. */
+export type AgentSessionsCreateScriptInstanceErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "kit_refused" | "forbidden" | "not_found" | "script_exists" | "path_reserved" | "in_progress" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "payload_too_large" | "invalid_vars" | "caller_key_unplaceable" | "caller_auth_required" | "caller_auth_mismatch" | "scoped_realm_required" | "idempotency_key_reused" | "rate_limited" | "idempotency_keys_exhausted" | "internal_error" | "token_mint_failed" | "service_unavailable" | "restriction_unknown" | "scripts_store_unavailable" | "kit_unavailable" | "outcome_unknown";
 
 /** The error codes agent_listSessionSlashCommands documents (x-error-codes); see isApiErrorCode. */
 export type AgentSessionsListSlashCommandsErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "rate_limited" | "internal_error" | "service_unavailable";
@@ -35022,14 +35545,29 @@ export type AgentSettingsGetInstructionsErrorCode = "bad_request" | "realm_scope
 /** The error codes agent_putAgentInstructions documents (x-error-codes); see isApiErrorCode. */
 export type AgentSettingsSetInstructionsErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "revision_conflict" | "instructions_overridden" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 
+/** The error codes agent_getDefaultAgent documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsGetDefaultAgentErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_putDefaultAgent documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsSetDefaultAgentErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "default_agent_changed" | "settings_key_ambiguous" | "untrusted_setting" | "payload_too_large" | "unknown_chat_agent" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+
 /** The error codes agent_getSettingsFeatures documents (x-error-codes); see isApiErrorCode. */
 export type AgentSettingsListFeaturesErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "rate_limited" | "internal_error" | "store_failed";
 
 /** The error codes agent_patchSettingsFeatures documents (x-error-codes); see isApiErrorCode. */
 export type AgentSettingsUpdateFeaturesErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "settings_key_protected" | "forbidden" | "settings_key_ambiguous" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed";
 
+/** The error codes agent_turnOffHooksAgentSelfTrust documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsDisableHooksAgentSelfTrustErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "settings_key_protected" | "forbidden" | "settings_key_ambiguous" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed";
+
 /** The error codes agent_listFusion documents (x-error-codes); see isApiErrorCode. */
 export type AgentFusionsListErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "not_found" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable";
+
+/** The error codes agent_deleteFusionEntry documents (x-error-codes); see isApiErrorCode. */
+export type AgentFusionsDeleteInvalidErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "not_found" | "fusion_entry_changed" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable";
+
+/** The error codes agent_repairFusionEntry documents (x-error-codes); see isApiErrorCode. */
+export type AgentFusionsRepairInvalidErrorCode = "bad_request" | "realm_scope_unsupported" | "unsupported_setting" | "forbidden" | "not_found" | "fusion_entry_changed" | "payload_too_large" | "model_unavailable" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable";
 
 /** The error codes agent_upsertFusion documents (x-error-codes); see isApiErrorCode. */
 export type AgentFusionsSetErrorCode = "bad_request" | "realm_scope_unsupported" | "unsupported_setting" | "slug_mismatch" | "forbidden" | "not_found" | "payload_too_large" | "model_unavailable" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable";
@@ -35037,11 +35575,35 @@ export type AgentFusionsSetErrorCode = "bad_request" | "realm_scope_unsupported"
 /** The error codes agent_deleteFusion documents (x-error-codes); see isApiErrorCode. */
 export type AgentFusionsDeleteErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "not_found" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable";
 
+/** The error codes agent_getMemorySettings documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsGetMemoryErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_patchMemorySettings documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsUpdateMemoryErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "settings_key_protected" | "forbidden" | "not_found" | "revision_conflict" | "memory_settings_overridden" | "settings_key_ambiguous" | "untrusted_setting" | "payload_too_large" | "model_unavailable" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_getSpeechSettings documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsGetSpeechErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "rate_limited" | "internal_error" | "store_failed";
+
+/** The error codes agent_patchSpeechSettings documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsUpdateSpeechErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "settings_key_protected" | "forbidden" | "settings_key_ambiguous" | "payload_too_large" | "model_unavailable" | "rate_limited" | "internal_error" | "store_failed";
+
 /** The error codes agent_getSpendCaps documents (x-error-codes); see isApiErrorCode. */
 export type AgentSettingsGetSpendCapsErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "rate_limited" | "internal_error" | "store_failed";
 
 /** The error codes agent_putSpendCaps documents (x-error-codes); see isApiErrorCode. */
 export type AgentSettingsSetSpendCapsErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "forbidden" | "not_found" | "revision_conflict" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable";
+
+/** The error codes agent_getToolAliases documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsGetToolAliasesErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_putToolAliases documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsSetToolAliasesErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "revision_conflict" | "settings_key_ambiguous" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+
+/** The error codes agent_getToolSettings documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsGetToolsErrorCode = "bad_request" | "realm_scope_unsupported" | "forbidden" | "rate_limited" | "internal_error" | "store_failed";
+
+/** The error codes agent_patchToolSettings documents (x-error-codes); see isApiErrorCode. */
+export type AgentSettingsUpdateToolsErrorCode = "bad_request" | "realm_scope_unsupported" | "admin_unauthorized" | "settings_key_protected" | "forbidden" | "settings_key_ambiguous" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed";
 
 /** The error codes agent_getWhereAgentsWork documents (x-error-codes); see isApiErrorCode. */
 export type AgentSettingsGetWhereAgentsWorkErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
@@ -35446,6 +36008,18 @@ export type ApiDomainsEnableTransferLockErrorCode = ApiSetDomainTransferLockErro
 export type ApiDomainsDisableTransferLockRequest = SetDomainTransferLockRequest;
 export type ApiDomainsDisableTransferLockResponse = SetDomainTransferLockResponse;
 export type ApiDomainsDisableTransferLockErrorCode = ApiSetDomainTransferLockErrorCode;
+export type ApiAddressesUpdateRequest = UpdateAddressRequest;
+export type ApiAddressesUpdateResponse = UpdateAddressResponse;
+export type ApiAddressesUpdateErrorCode = ApiUpdateAddressErrorCode;
+export type ApiAddressesEnableRequest = UpdateAddressRequest;
+export type ApiAddressesEnableResponse = UpdateAddressResponse;
+export type ApiAddressesEnableErrorCode = ApiUpdateAddressErrorCode;
+export type ApiAddressesDisableRequest = UpdateAddressRequest;
+export type ApiAddressesDisableResponse = UpdateAddressResponse;
+export type ApiAddressesDisableErrorCode = ApiUpdateAddressErrorCode;
+export type ApiAddressesDetachRequest = UpdateAddressRequest;
+export type ApiAddressesDetachResponse = UpdateAddressResponse;
+export type ApiAddressesDetachErrorCode = ApiUpdateAddressErrorCode;
 export type ApiDomainsEnableWhoisPrivacyRequest = SetDomainWhoisPrivacyRequest;
 export type ApiDomainsEnableWhoisPrivacyResponse = SetDomainWhoisPrivacyResponse;
 export type ApiDomainsEnableWhoisPrivacyErrorCode = ApiSetDomainWhoisPrivacyErrorCode;

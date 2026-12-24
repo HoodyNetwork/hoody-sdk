@@ -314,7 +314,7 @@ export abstract class AiServiceBase {
   /**
    * List available AI models (Hoody catalog)
    *
-   * Returns the current catalog of available AI models. Pricing is returned as Hoody prices.
+   * Returns the current catalog of available AI models with their list prices. A paid call is billed in AI credit at the price of the provider that serves it, which can be higher or lower than the list price; a fallback model is billed at its own price. Moving wallet funds into AI credit can carry a transfer fee, taken once at that transfer and never per call.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async listModels(options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiAiListModelsResponse> {
