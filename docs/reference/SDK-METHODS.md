@@ -1,12 +1,12 @@
 # Hoody SDK — Complete Method Reference
 
-**Version:** 1.0.7
-**Total methods:** 1678
+**Version:** 1.0.8
+**Total methods:** 1718
 **Namespaces:** 21
 
 ---
 
-## `agent` (422 methods)
+## `agent` (447 methods)
 
 ### `client.agent.acp`
 
@@ -187,9 +187,11 @@
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
 | `delete` | DELETE | `/api/v1/agent/settings/fusion/{slug}` | Delete a fusion composite. |
+| `deleteInvalid` | POST | `/api/v1/agent/settings/fusion/invalid/{index}/delete` | Remove a broken fusion entry. |
 | `list` | GET | `/api/v1/agent/settings/fusion` | List fusion composites. |
 | `listAll` | GET | `/api/v1/agent/settings/fusion` | List fusion composites. (collect all pages) |
 | `listIterator` | GET | `/api/v1/agent/settings/fusion` | List fusion composites. (async iterator) |
+| `repairInvalid` | POST | `/api/v1/agent/settings/fusion/invalid/{index}/repair` | Replace a broken fusion entry. |
 | `set` | PUT | `/api/v1/agent/settings/fusion/{slug}` | Create or update a fusion composite. |
 
 ### `client.agent.gates`
@@ -319,9 +321,11 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
+| `checkPortLink` | POST | `/api/v1/agent/hoody/port-check` | Check one port of this agent's computer through its Hoody link. |
 | `getHealth` | GET | `/api/v1/agent/health` | Standardized health check. |
 | `getMetrics` | GET | `/api/v1/agent/metrics` | Prometheus metrics. |
 | `getVersion` | GET | `/api/v1/agent/version` | Agent API version and capabilities. |
+| `restart` | POST | `/api/v1/agent/restart` | Restart the agent. |
 
 ### `client.agent.logs`
 
@@ -344,6 +348,7 @@
 | `listAll` | GET | `/api/v1/agent/loops` | List loops across all sessions. (collect all pages) |
 | `listIterator` | GET | `/api/v1/agent/loops` | List loops across all sessions. (async iterator) |
 | `startRun` | POST | `/api/v1/agent/sessions/{id}/loops/{loopId}/run-now` | Run a loop immediately. |
+| `suggestSchedule` | POST | `/api/v1/agent/schedules/suggest` | Suggest a schedule from words. |
 | `update` | PATCH | `/api/v1/agent/sessions/{id}/loops/{loopId}` | Update a loop. |
 
 ### `client.agent.mcp`
@@ -369,6 +374,7 @@
 | `consolidate` | POST | `/api/v1/agent/memory/consolidate` | Trigger a memory consolidation pass. |
 | `createWriteIntent` | POST | `/api/v1/agent/memory/write-intents` | Begin a guarded memory write (intent). |
 | `deleteProject` | DELETE | `/api/v1/agent/memory/projects/{project}` | Erase a memory project. |
+| `deleteStore` | DELETE | `/api/v1/agent/memory/store` | Erase the whole local memory store. |
 | `disable` | PUT | `/api/v1/agent/memory/enabled` | Toggle memory capture. |
 | `enable` | PUT | `/api/v1/agent/memory/enabled` | Toggle memory capture. |
 | `flush` | POST | `/api/v1/agent/memory/flush` | Flush the memory store. |
@@ -424,6 +430,7 @@
 | `listAll` | GET | `/api/v1/agent/providers/{id}/auth/accounts` | List a provider's OAuth account pool. (collect all pages) |
 | `listIterator` | GET | `/api/v1/agent/providers/{id}/auth/accounts` | List a provider's OAuth account pool. (async iterator) |
 | `remove` | DELETE | `/api/v1/agent/providers/{id}/auth/accounts/{key}` | Remove a pooled OAuth account. |
+| `setOrder` | PUT | `/api/v1/agent/providers/{id}/auth/accounts/order` | Set the rotation order of a provider's accounts. |
 | `use` | PUT | `/api/v1/agent/providers/{id}/auth/accounts/{key}/active` | Make a pooled OAuth account active. |
 
 ### `client.agent.providers.auth`
@@ -453,12 +460,27 @@
 | `listIterator` | GET | `/api/v1/agent/realms` | List realms (for binding). (async iterator) |
 | `use` | PUT | `/api/v1/agent/hoody/realm` | Switch the agent's active realm. |
 
+### `client.agent.realms.secrets`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `copy` | POST | `/api/v1/agent/realms/{realm_id}/secrets/copy` | Copy named secrets into a realm. |
+| `getCopyPlan` | GET | `/api/v1/agent/realms/{realm_id}/secrets/copy-plan` | List the secrets that can be copied into a realm. |
+
+### `client.agent.realms.tokens`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `list` | GET | `/api/v1/agent/hoody/realm-tokens` | List the agent's realm tokens. |
+| `revoke` | DELETE | `/api/v1/agent/hoody/realm-tokens/{realm_id}` | Revoke the agent's tokens for a realm. |
+
 ### `client.agent.scripts`
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
 | `deleteInstance` | POST | `/api/v1/agent/script-instances/delete` | Delete a managed script. |
 | `listInstances` | GET | `/api/v1/agent/script-instances` | List a computer's managed scripts. |
+| `moveInstance` | POST | `/api/v1/agent/script-instances/move` | Move or rename a managed script. |
 
 ### `client.agent.scripts.templates`
 
@@ -472,9 +494,10 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `close` | POST | `/api/v1/agent/sessions/{id}/close` | Close the session (teardown). |
+| `close` | POST | `/api/v1/agent/sessions/{id}/close` | Close this gateway's connection to a session. |
 | `connect` | GET | `/api/v1/agent/sessions/{id}/stream` | Attach to a session's event stream (WebSocket / SSE). |
 | `create` | POST | `/api/v1/agent/sessions` | Create, fork, or attach a session. |
+| `createScriptInstance` | POST | `/api/v1/agent/sessions/{id}/script-instances` | Make a script from any template in a session's realm. |
 | `delete` | DELETE | `/api/v1/agent/sessions/{id}` | Close a session and hard-delete it: the persisted record is removed too, not only the live connection. |
 | `disableHoodyEnv` | PATCH | `/api/v1/agent/sessions/{id}/hoody-env` | Toggle Hoody shell-env injection. |
 | `disableYolo` | PATCH | `/api/v1/agent/sessions/{id}/yolo` | Turn Allow everything on or off for this chat. |
@@ -483,6 +506,7 @@
 | `get` | GET | `/api/v1/agent/sessions/{id}` | Get a session summary. |
 | `getCreateKey` | GET | `/api/v1/agent/session-create-keys/{key}` | Read what a keyed session create became. |
 | `getImage` | GET | `/api/v1/agent/sessions/{id}/images/{image_id}` | Read an image attached to a session message. |
+| `getShellOutput` | GET | `/api/v1/agent/sessions/{id}/bash-jobs/{job_id}/output` | Read the end of a background shell's output. |
 | `getSnapshot` | GET | `/api/v1/agent/sessions/{id}/state` | Read a session's recoverable state. |
 | `getTranscript` | GET | `/api/v1/agent/sessions/{id}/transcript` | Read a session's transcript without attaching. |
 | `getUsage` | GET | `/api/v1/agent/sessions/{id}/usage` | Read a session's per-call LLM usage. |
@@ -596,7 +620,7 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `cancel` | POST | `/api/v1/agent/sessions/{id}/cancel` | Cancel the active turn (Esc), or one named turn. |
+| `cancel` | POST | `/api/v1/agent/sessions/{id}/cancel` | Cancel the active turn, or one named turn. |
 | `create` | POST | `/api/v1/agent/sessions/{id}/turns` | Dispatch a turn (retry-safe). |
 | `get` | GET | `/api/v1/agent/sessions/{id}/turns/{turn_id}` | Get a turn's durable receipt. |
 | `getByKey` | GET | `/api/v1/agent/sessions/{id}/turns/by-key/{key}` | Read a turn by its idempotency key. |
@@ -618,15 +642,26 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
+| `disableHooksAgentSelfTrust` | PUT | `/api/v1/agent/settings/features/hooks_agent_self_trust` | Turn agent hook self-trust off. |
 | `get` | GET | `/api/v1/agent/settings` | Get settings. |
+| `getDefaultAgent` | GET | `/api/v1/agent/settings/default-agent` | Get a realm's default chat agent. |
 | `getInstructions` | GET | `/api/v1/agent/settings/agent-instructions` | Get a realm's agent instructions. |
+| `getMemory` | GET | `/api/v1/agent/settings/memory` | Get a realm's memory models and context budget. |
+| `getSpeech` | GET | `/api/v1/agent/settings/speech` | Get the default speech models. |
 | `getSpendCaps` | GET | `/api/v1/agent/settings/spend-caps` | Read the spend caps. |
+| `getToolAliases` | GET | `/api/v1/agent/settings/tool-aliases` | Get whether Claude Code sessions are offered Claude's tool names. |
+| `getTools` | GET | `/api/v1/agent/settings/tools` | Get the search programs and the review panel switch. |
 | `getWhereAgentsWork` | GET | `/api/v1/agent/settings/where-agents-work` | Read where agents may work. |
 | `listFeatures` | GET | `/api/v1/agent/settings/features` | List the agent features. |
+| `setDefaultAgent` | PUT | `/api/v1/agent/settings/default-agent` | Set a realm's default chat agent. |
 | `setInstructions` | PUT | `/api/v1/agent/settings/agent-instructions` | Set a realm's agent instructions. |
 | `setSpendCaps` | PUT | `/api/v1/agent/settings/spend-caps` | Set the spend caps. |
+| `setToolAliases` | PUT | `/api/v1/agent/settings/tool-aliases` | Turn Claude's tool names on or off for Claude Code sessions. |
 | `update` | PATCH | `/api/v1/agent/settings` | Patch settings. |
 | `updateFeatures` | PATCH | `/api/v1/agent/settings/features` | Change agent features. |
+| `updateMemory` | PATCH | `/api/v1/agent/settings/memory` | Change a realm's memory models and context budget. |
+| `updateSpeech` | PATCH | `/api/v1/agent/settings/speech` | Change the default speech models. |
+| `updateTools` | PATCH | `/api/v1/agent/settings/tools` | Change the search programs and the review panel switch. |
 
 ### `client.agent.skills`
 
@@ -730,7 +765,7 @@
 | `listIterator` | GET | `/api/v1/agent/workflows/runs` | Snapshot in-flight and recent workflow runs. (async iterator) |
 | `resume` | POST | `/api/v1/agent/workflows/runs/{run_id}/resume` | Resume a failed or cancelled workflow run. |
 
-## `api` (550 methods)
+## `api` (565 methods)
 
 ### `client.api.abuseNotices`
 
@@ -750,6 +785,25 @@
 | `list` | GET | `/api/v1/users/auth/activity` | Get activity logs |
 | `listAll` | GET | `/api/v1/users/auth/activity` | Get activity logs (collect all pages) |
 | `listIterator` | GET | `/api/v1/users/auth/activity` | Get activity logs (async iterator) |
+
+### `client.api.addresses`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `cancelMove` | POST | `/api/v1/addresses/{id}/cancel-move` | Cancel a move |
+| `check` | GET | `/api/v1/addresses/availability` | Check whether a name is free |
+| `create` | POST | `/api/v1/addresses` | Create an address |
+| `delete` | DELETE | `/api/v1/addresses/{id}` | Delete an address |
+| `detach` | PATCH | `/api/v1/addresses/{id}` | Change, move, turn on or off an address |
+| `disable` | PATCH | `/api/v1/addresses/{id}` | Change, move, turn on or off an address |
+| `enable` | PATCH | `/api/v1/addresses/{id}` | Change, move, turn on or off an address |
+| `get` | GET | `/api/v1/addresses/{id}` | Get an address |
+| `getLimits` | GET | `/api/v1/addresses/limits` | Get your address limits |
+| `list` | GET | `/api/v1/addresses` | List your addresses |
+| `listAll` | GET | `/api/v1/addresses` | List your addresses (collect all pages) |
+| `listIterator` | GET | `/api/v1/addresses` | List your addresses (async iterator) |
+| `suggest` | GET | `/api/v1/addresses/suggest` | Suggest a free name |
+| `update` | PATCH | `/api/v1/addresses/{id}` | Change, move, turn on or off an address |
 
 ### `client.api.ai`
 
@@ -940,6 +994,7 @@
 | `deletePermissions` | DELETE | `/api/v1/computers/{id}/proxy/permissions` | Delete computer proxy permissions |
 | `disable` | PATCH | `/api/v1/computers/{id}/proxy/permissions/state` | Update computer proxy enable state |
 | `enable` | PATCH | `/api/v1/computers/{id}/proxy/permissions/state` | Update computer proxy enable state |
+| `getEffectivePermissions` | GET | `/api/v1/computers/{id}/proxy/permissions/effective` | Get the proxy permissions that apply to a computer |
 | `getHook` | GET | `/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}` | Get a single hook by id |
 | `getPermissions` | GET | `/api/v1/computers/{id}/proxy/permissions` | Get computer proxy permissions |
 | `getService` | GET | `/api/v1/computers/{id}/proxy/services/{service}` | Get merged proxy view for a service |

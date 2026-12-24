@@ -1,6 +1,6 @@
 # `daemon` — 26 methods
 
-**Version:** 1.0.7
+**Version:** 1.0.8
 **Accessor:** `client.daemon`
 
 ```typescript
@@ -443,6 +443,8 @@ client.daemon.programs.restart(id: number, data: DaemonProgramsRestartRequest, o
 | `idempotencyKey` | `string` | No | header | 1 to 255 printable ASCII characters. After the request passes validation the daemon holds the key, bound to this program and body, before it restarts anything. The same key with the same program and body answers the receipt as it stands (200) and never restarts again, while the program exists; the same key with another program or body is refused (422). Receipts are kept for 24 hours, until the daemon restarts. Without a key the restart still runs, but a retry cannot be told apart from a new restart. |
 
 **Returns:** `DaemonProgramsRestartResponse`
+
+**CLI:** `hoody daemon programs restart`
 
 ---
 

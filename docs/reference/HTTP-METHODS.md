@@ -1,7 +1,7 @@
 # Hoody API — HTTP Endpoint Reference
 
-**Version:** 1.0.7
-**Total endpoints:** 1547
+**Version:** 1.0.8
+**Total endpoints:** 1582
 **Namespaces:** 21
 
 Every HTTP endpoint on the public Hoody API, paired with the typed SDK method
@@ -18,7 +18,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `agent` — 368 endpoints
+## `agent` — 393 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -162,7 +162,10 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/health` | `agent.kit.getHealth` | `hoody agent health` | Standardized health check. |
 | POST | `/api/v1/agent/hoody/auth/bootstrap` | `agent.login` | — | Sign this computer's agent in to the Hoody platform with a token of the box's owner. Until then the agent's shell and file tools answer "not logged in". |
 | GET | `/api/v1/agent/hoody/auth/status` | `agent.whoami` | `hoody agent whoami` | Hoody platform identity and realm scope. |
+| POST | `/api/v1/agent/hoody/port-check` | `agent.kit.checkPortLink` | — | Check one port of this agent's computer through its Hoody link. |
 | PUT | `/api/v1/agent/hoody/realm` | `agent.realms.use` | `hoody agent realms use` | Switch the agent's active realm. |
+| GET | `/api/v1/agent/hoody/realm-tokens` | `agent.realms.tokens.list` | `hoody agent realms tokens list` | List the agent's realm tokens. |
+| DELETE | `/api/v1/agent/hoody/realm-tokens/{realm_id}` | `agent.realms.tokens.revoke` | `hoody agent realms tokens revoke` | Revoke the agent's tokens for a realm. |
 | DELETE | `/api/v1/agent/hooks` | `agent.hooks.delete` | `hoody agent hooks delete` | Delete a hook. |
 | GET | `/api/v1/agent/hooks` | `agent.hooks.list` | `hoody agent hooks list` | List hooks. |
 | PUT | `/api/v1/agent/hooks` | `agent.hooks.upsert` | `hoody agent hooks upsert` | Upsert a hook. |
@@ -213,6 +216,7 @@ Grouped by SDK namespace, sorted by path.
 | DELETE | `/api/v1/agent/memory/projects/{project}` | `agent.memory.deleteProject` | `hoody agent memory projects delete` | Erase a memory project. |
 | POST | `/api/v1/agent/memory/search` | `agent.memory.search` | `hoody agent memory search` | Search memory (hybrid recall). |
 | GET | `/api/v1/agent/memory/status` | `agent.memory.getStatus` | `hoody agent memory status` | Read memory subsystem status. |
+| DELETE | `/api/v1/agent/memory/store` | `agent.memory.deleteStore` | `hoody agent memory store delete` | Erase the whole local memory store. |
 | POST | `/api/v1/agent/memory/write-intents` | `agent.memory.createWriteIntent` | `hoody agent memory writeintents create` | Begin a guarded memory write (intent). |
 | GET | `/api/v1/agent/metrics` | `agent.kit.getMetrics` | `hoody agent metrics` | Prometheus metrics. |
 | GET | `/api/v1/agent/models` | `agent.models.list` | `hoody agent models list` | List models. |
@@ -229,6 +233,7 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/agent/providers/{id}/auth/accounts` | `agent.providers.accounts.add` | `hoody agent providers accounts add` | Add an OAuth account to a provider's pool. |
 | DELETE | `/api/v1/agent/providers/{id}/auth/accounts/{key}` | `agent.providers.accounts.remove` | `hoody agent providers accounts remove` | Remove a pooled OAuth account. |
 | PUT | `/api/v1/agent/providers/{id}/auth/accounts/{key}/active` | `agent.providers.accounts.use` | `hoody agent providers accounts use` | Make a pooled OAuth account active. |
+| PUT | `/api/v1/agent/providers/{id}/auth/accounts/order` | `agent.providers.accounts.setOrder` | `hoody agent providers accounts order set` | Set the rotation order of a provider's accounts. |
 | DELETE | `/api/v1/agent/providers/{id}/auth/api-key` | `agent.providers.deleteApiKey` | `hoody agent providers apikey delete` | Delete a provider API key. |
 | PUT | `/api/v1/agent/providers/{id}/auth/api-key` | `agent.providers.setApiKey` | `hoody agent providers apikey set` | Store a provider API key. |
 | PUT | `/api/v1/agent/providers/{id}/auth/default` | `agent.providers.auth.setDefault` | `hoody agent providers auth default set` | Set a provider's default credential method. |
@@ -239,8 +244,13 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/agent/providers/{id}/auth/oauth/{job}/code` | `agent.providers.oauth.submitCode` | `hoody agent providers oauth code submit` | Submit a provider OAuth authorization code. |
 | POST | `/api/v1/agent/providers/{id}/auth/test` | `agent.providers.auth.test` | — | Try a provider's stored API key. |
 | GET | `/api/v1/agent/realms` | `agent.realms.list` | `hoody agent realms list` | List realms (for binding). |
+| POST | `/api/v1/agent/realms/{realm_id}/secrets/copy` | `agent.realms.secrets.copy` | `hoody agent realms secrets copy` | Copy named secrets into a realm. |
+| GET | `/api/v1/agent/realms/{realm_id}/secrets/copy-plan` | `agent.realms.secrets.getCopyPlan` | `hoody agent realms secrets copyplan get` | List the secrets that can be copied into a realm. |
+| POST | `/api/v1/agent/restart` | `agent.kit.restart` | `hoody agent restart` | Restart the agent. |
+| POST | `/api/v1/agent/schedules/suggest` | `agent.loops.suggestSchedule` | `hoody agent loops schedule suggest` | Suggest a schedule from words. |
 | GET | `/api/v1/agent/script-instances` | `agent.scripts.listInstances` | — | List a computer's managed scripts. |
 | POST | `/api/v1/agent/script-instances/delete` | `agent.scripts.deleteInstance` | — | Delete a managed script. |
+| POST | `/api/v1/agent/script-instances/move` | `agent.scripts.moveInstance` | — | Move or rename a managed script. |
 | GET | `/api/v1/agent/script-templates` | `agent.scripts.templates.list` | — | List script templates. |
 | GET | `/api/v1/agent/script-templates/{name}` | `agent.scripts.templates.get` | — | Get one script template. |
 | POST | `/api/v1/agent/script-templates/{name}/instantiate` | `agent.scripts.templates.instantiate` | — | Make a script from a template. |
@@ -271,9 +281,10 @@ Grouped by SDK namespace, sorted by path.
 | PUT | `/api/v1/agent/sessions/{id}/auto-review` | `agent.sessions.autoReview.update` | — | Set the session's automatic-review settings. |
 | GET | `/api/v1/agent/sessions/{id}/auto-review/reports` | `agent.sessions.autoReview.listReports` | — | List the reports of a session's automatic reviews. |
 | GET | `/api/v1/agent/sessions/{id}/bash-jobs` | `agent.sessions.listShells` | `hoody agent sessions shells list` | List a session's background shells. |
+| GET | `/api/v1/agent/sessions/{id}/bash-jobs/{job_id}/output` | `agent.sessions.getShellOutput` | `hoody agent sessions shells output get` | Read the end of a background shell's output. |
 | POST | `/api/v1/agent/sessions/{id}/bash-jobs/{job_id}/stop` | `agent.sessions.stopShell` | `hoody agent sessions shells stop` | Stop one of a session's background shells. |
-| POST | `/api/v1/agent/sessions/{id}/cancel` | `agent.sessions.turns.cancel` | `hoody agent sessions turns cancel` | Cancel the active turn (Esc), or one named turn. |
-| POST | `/api/v1/agent/sessions/{id}/close` | `agent.sessions.close` | `hoody agent sessions close` | Close the session (teardown). |
+| POST | `/api/v1/agent/sessions/{id}/cancel` | `agent.sessions.turns.cancel` | `hoody agent sessions turns cancel` | Cancel the active turn, or one named turn. |
+| POST | `/api/v1/agent/sessions/{id}/close` | `agent.sessions.close` | `hoody agent sessions close` | Close this gateway's connection to a session. |
 | POST | `/api/v1/agent/sessions/{id}/commands` | `agent.sessions.commands.send` | `hoody agent sessions commands send` | Send a message, an interrupt or a stop to a session. |
 | GET | `/api/v1/agent/sessions/{id}/commands/{command_id}` | `agent.sessions.commands.get` | `hoody agent sessions commands get` | Get a command's receipt. |
 | POST | `/api/v1/agent/sessions/{id}/commands/{command_id}/withdraw` | `agent.sessions.commands.withdraw` | `hoody agent sessions commands withdraw` | Take back a queued message. |
@@ -297,6 +308,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/agent/sessions/{id}/replay` | `agent.sessions.replay` | `hoody agent sessions replay` | Replay a live session's buffered events. |
 | POST | `/api/v1/agent/sessions/{id}/review` | `agent.sessions.review` | — | Review the session's last turn now. |
 | GET | `/api/v1/agent/sessions/{id}/rules/applies` | `agent.sessions.listApplicableRules` | `hoody agent sessions rules applicable list` | Which tool-call rules apply. |
+| POST | `/api/v1/agent/sessions/{id}/script-instances` | `agent.sessions.createScriptInstance` | — | Make a script from any template in a session's realm. |
 | GET | `/api/v1/agent/sessions/{id}/slash-commands` | `agent.sessions.listSlashCommands` | `hoody agent sessions slashcommands list` | List the slash commands a session's chat offers. |
 | GET | `/api/v1/agent/sessions/{id}/state` | `agent.sessions.getSnapshot` | `hoody agent sessions snapshot get` | Read a session's recoverable state. |
 | GET | `/api/v1/agent/sessions/{id}/stream` | `agent.sessions.stream`, `agent.sessions.connect` | `hoody agent sessions stream` (hidden) | Attach to a session's event stream (WebSocket / SSE). |
@@ -328,13 +340,26 @@ Grouped by SDK namespace, sorted by path.
 | PATCH | `/api/v1/agent/settings` | `agent.settings.update` | `hoody agent settings update` | Patch settings. |
 | GET | `/api/v1/agent/settings/agent-instructions` | `agent.settings.getInstructions` | `hoody agent settings instructions get` | Get a realm's agent instructions. |
 | PUT | `/api/v1/agent/settings/agent-instructions` | `agent.settings.setInstructions` | `hoody agent settings instructions set` | Set a realm's agent instructions. |
+| GET | `/api/v1/agent/settings/default-agent` | `agent.settings.getDefaultAgent` | `hoody agent settings defaultagent get` | Get a realm's default chat agent. |
+| PUT | `/api/v1/agent/settings/default-agent` | `agent.settings.setDefaultAgent` | `hoody agent settings defaultagent set` | Set a realm's default chat agent. |
 | GET | `/api/v1/agent/settings/features` | `agent.settings.listFeatures` | `hoody agent settings features list` | List the agent features. |
 | PATCH | `/api/v1/agent/settings/features` | `agent.settings.updateFeatures` | `hoody agent settings features update` | Change agent features. |
+| PUT | `/api/v1/agent/settings/features/hooks_agent_self_trust` | `agent.settings.disableHooksAgentSelfTrust` | `hoody agent settings hookselftrust disable` | Turn agent hook self-trust off. |
 | GET | `/api/v1/agent/settings/fusion` | `agent.fusions.list` | `hoody agent fusions list` | List fusion composites. |
 | DELETE | `/api/v1/agent/settings/fusion/{slug}` | `agent.fusions.delete` | `hoody agent fusions delete` | Delete a fusion composite. |
 | PUT | `/api/v1/agent/settings/fusion/{slug}` | `agent.fusions.set` | `hoody agent fusions set` | Create or update a fusion composite. |
+| POST | `/api/v1/agent/settings/fusion/invalid/{index}/delete` | `agent.fusions.deleteInvalid` | — | Remove a broken fusion entry. |
+| POST | `/api/v1/agent/settings/fusion/invalid/{index}/repair` | `agent.fusions.repairInvalid` | — | Replace a broken fusion entry. |
+| GET | `/api/v1/agent/settings/memory` | `agent.settings.getMemory` | `hoody agent settings memory get` | Get a realm's memory models and context budget. |
+| PATCH | `/api/v1/agent/settings/memory` | `agent.settings.updateMemory` | `hoody agent settings memory update` | Change a realm's memory models and context budget. |
+| GET | `/api/v1/agent/settings/speech` | `agent.settings.getSpeech` | `hoody agent settings speech get` | Get the default speech models. |
+| PATCH | `/api/v1/agent/settings/speech` | `agent.settings.updateSpeech` | `hoody agent settings speech update` | Change the default speech models. |
 | GET | `/api/v1/agent/settings/spend-caps` | `agent.settings.getSpendCaps` | `hoody agent settings spendcaps get` | Read the spend caps. |
 | PUT | `/api/v1/agent/settings/spend-caps` | `agent.settings.setSpendCaps` | `hoody agent settings spendcaps set` | Set the spend caps. |
+| GET | `/api/v1/agent/settings/tool-aliases` | `agent.settings.getToolAliases` | `hoody agent settings toolaliases get` | Get whether Claude Code sessions are offered Claude's tool names. |
+| PUT | `/api/v1/agent/settings/tool-aliases` | `agent.settings.setToolAliases` | `hoody agent settings toolaliases set` | Turn Claude's tool names on or off for Claude Code sessions. |
+| GET | `/api/v1/agent/settings/tools` | `agent.settings.getTools` | `hoody agent settings tools get` | Get the search programs and the review panel switch. |
+| PATCH | `/api/v1/agent/settings/tools` | `agent.settings.updateTools` | `hoody agent settings tools update` | Change the search programs and the review panel switch. |
 | GET | `/api/v1/agent/settings/where-agents-work` | `agent.settings.getWhereAgentsWork` | `hoody agent settings whereagentswork get` | Read where agents may work. |
 | GET | `/api/v1/agent/skills` | `agent.skills.list` | `hoody agent skills list` | List skills. |
 | POST | `/api/v1/agent/skills` | `agent.skills.create` | `hoody agent skills create` | Create a skill. |
@@ -393,13 +418,22 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `api` — 497 endpoints
+## `api` — 507 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
 | GET | `/api/v1/abuse-notices` | `api.abuseNotices.list` | `hoody abusenotices list` | List notices Hoody sent you about your servers |
 | GET | `/api/v1/abuse-notices/{id}` | `api.abuseNotices.get` | `hoody abusenotices get` | Read one notice with every message |
 | POST | `/api/v1/abuse-notices/{id}/messages` | `api.abuseNotices.reply` | `hoody abusenotices reply` | Reply to a notice |
+| GET | `/api/v1/addresses` | `api.addresses.list` | `hoody addresses list` | List your addresses |
+| POST | `/api/v1/addresses` | `api.addresses.create` | `hoody addresses create` | Create an address |
+| DELETE | `/api/v1/addresses/{id}` | `api.addresses.delete` | `hoody addresses delete` | Delete an address |
+| GET | `/api/v1/addresses/{id}` | `api.addresses.get` | `hoody addresses get` | Get an address |
+| PATCH | `/api/v1/addresses/{id}` | `api.addresses.update`, `api.addresses.enable`, `api.addresses.disable`, `api.addresses.detach` | `hoody addresses update`, `hoody addresses attach`, `hoody addresses enable`, `hoody addresses disable`, `hoody addresses detach` | Change, move, turn on or off an address |
+| POST | `/api/v1/addresses/{id}/cancel-move` | `api.addresses.cancelMove` | `hoody addresses move cancel` | Cancel a move |
+| GET | `/api/v1/addresses/availability` | `api.addresses.check` | `hoody addresses check` | Check whether a name is free |
+| GET | `/api/v1/addresses/limits` | `api.addresses.getLimits` | `hoody addresses limits get` | Get your address limits |
+| GET | `/api/v1/addresses/suggest` | `api.addresses.suggest` | `hoody addresses suggest` | Suggest a free name |
 | GET | `/api/v1/ai/models` | `api.ai.listModels` | `hoody ai models list` | List available AI models (Hoody catalog) |
 | POST | `/api/v1/auth/authorize` | `api.auth.oauth.authorize` | `hoody auth oauth authorize` | Begin a PKCE OAuth authorization |
 | GET | `/api/v1/auth/available-regions` | `api.servers.listRegions` | `hoody servers regions list` | Get available server regions |
@@ -510,6 +544,7 @@ Grouped by SDK namespace, sorted by path.
 | PATCH | `/api/v1/computers/{id}/proxy/permissions` | — | — | Replace computer proxy permissions JSON |
 | PUT | `/api/v1/computers/{id}/proxy/permissions` | `api.computers.proxy.setPermissions` | `hoody computers proxy permissions set` | Replace computer proxy permissions JSON |
 | PATCH | `/api/v1/computers/{id}/proxy/permissions/default` | `api.computers.proxy.setDefault` | `hoody computers proxy default set` | Update computer default proxy permission policy |
+| GET | `/api/v1/computers/{id}/proxy/permissions/effective` | `api.computers.proxy.getEffectivePermissions` | `hoody computers proxy permissions effective get` | Get the proxy permissions that apply to a computer |
 | DELETE | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}` | `api.computers.proxy.deleteGroup` | `hoody computers proxy groups delete` | Remove computer authentication group |
 | PATCH | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip` | — | — | Set IP authentication group (computer) |
 | PUT | `/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip` | `api.computers.proxy.setIpGroup` | `hoody computers proxy groups ip set` | Set IP authentication group (computer) |
@@ -1059,7 +1094,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/daemon/programs/{id}/logs` | `daemon.programs.getLogs` | `hoody daemon programs logs get` | Get program logs |
 | GET | `/api/v1/daemon/programs/{id}/logs/stream` | `daemon.programs.streamLogs` | `hoody daemon programs logs stream` | Follow program logs (SSE) |
 | GET | `/api/v1/daemon/programs/{id}/restart` | `daemon.programs.getRestartReceipt` | — | Read a restart's receipt by its key |
-| POST | `/api/v1/daemon/programs/{id}/restart` | `daemon.programs.restart` | — | Restart a program or port instance |
+| POST | `/api/v1/daemon/programs/{id}/restart` | `daemon.programs.restart` | `hoody daemon programs restart` | Restart a program or port instance |
 | GET | `/api/v1/daemon/programs/{id}/sandbox` | `daemon.programs.getSandbox` | `hoody daemon programs sandbox get` | Get sandbox status for a program |
 | POST | `/api/v1/daemon/programs/{id}/start` | `daemon.programs.start` | `hoody daemon programs start` | Start a program or port instance |
 | POST | `/api/v1/daemon/programs/{id}/stop` | `daemon.programs.stop` | `hoody daemon programs stop` | Stop a program or port instance |

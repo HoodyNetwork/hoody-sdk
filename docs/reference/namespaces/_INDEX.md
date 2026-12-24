@@ -1,11 +1,11 @@
 # Namespace Index
 
-**Version:** 1.0.7
+**Version:** 1.0.8
 
 | Namespace | Description | Methods | Services | Accessor |
 |-----------|-------------|---------|----------|----------|
-| [`agent`](agent.md) | In-computer AI agent — sessions, prompts, workflows, skills, memory, and tools. | 422 | 60 | `client.agent` |
-| [`api`](api.md) | Account control plane — computers, projects, servers, realms, tokens, and billing. | 550 | 81 | `client.api` |
+| [`agent`](agent.md) | In-computer AI agent — sessions, prompts, workflows, skills, memory, and tools. | 447 | 62 | `client.agent` |
+| [`api`](api.md) | Account control plane — computers, projects, servers, realms, tokens, and billing. | 565 | 82 | `client.api` |
 | [`browser`](browser.md) | Drive a cloud headless browser — navigate, script, and screenshot. | 62 | 17 | `client.browser` |
 | [`code`](code.md) | Code intelligence and file-editing helpers. | 10 | 4 | `client.code` |
 | [`cron`](cron.md) | Schedule recurring jobs inside the computer. | 22 | 5 | `client.cron` |

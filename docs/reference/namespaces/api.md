@@ -1,6 +1,6 @@
-# `api` — 550 methods
+# `api` — 565 methods
 
-**Version:** 1.0.7
+**Version:** 1.0.8
 **Accessor:** `client.api`
 
 ```typescript
@@ -210,6 +210,298 @@ client.api.activity.listIterator(options?: { page?: number; limit?: number; star
 | `realm_id` | `string` | No | query | Filter by realm ID |
 
 **Returns:** `AsyncIterableIterator<NonNullable<ApiActivityListResponse['data']>[number]>`
+
+---
+
+## `client.api.addresses` (14 methods)
+
+### `cancelMove`
+
+**POST** `/api/v1/addresses/{id}/cancel-move`
+
+Cancel a move
+
+```typescript
+client.api.addresses.cancelMove(id: string): Promise<ApiAddressesCancelMoveResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Address id. A malformed one answers 404 ADDRESS_NOT_FOUND. |
+
+**Returns:** `ApiAddressesCancelMoveResponse`
+
+**CLI:** `hoody addresses move cancel`
+
+---
+
+### `check`
+
+**GET** `/api/v1/addresses/availability`
+
+Check whether a name is free
+
+```typescript
+client.api.addresses.check(options: { label: string; domain?: string }): Promise<ApiAddressesCheckResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `label` | `string` | Yes | query | The name, checked exactly as sent |
+| `domain` | `string` | No | query | A domain from GET /api/v1/addresses/limits. Left out: the first one your plan may use. |
+
+**Returns:** `ApiAddressesCheckResponse`
+
+**CLI:** `hoody addresses check`
+
+---
+
+### `create`
+
+**POST** `/api/v1/addresses`
+
+Create an address
+
+```typescript
+client.api.addresses.create(data: ApiAddressesCreateRequest, options?: { idempotencyKey?: string }): Promise<ApiAddressesCreateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiAddressesCreateRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Makes the create safe to repeat. 1 to 128 printable characters, for example a UUID; a new key for each new address. The same key with the same body answers 200 with the address as it is now; with a different body 422 IDEMPOTENCY_KEY_REUSED; after the address was deleted 410 ADDRESS_DELETED. Omitted: a fresh key is sent, the same on every retry. |
+
+**Returns:** `ApiAddressesCreateResponse`
+
+**CLI:** `hoody addresses create`
+
+---
+
+### `delete`
+
+**DELETE** `/api/v1/addresses/{id}`
+
+Delete an address
+
+```typescript
+client.api.addresses.delete(id: string): Promise<ApiAddressesDeleteResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Address id. A malformed one answers 404 ADDRESS_NOT_FOUND. |
+
+**Returns:** `ApiAddressesDeleteResponse`
+
+**CLI:** `hoody addresses delete`
+
+---
+
+### `detach`
+
+**PATCH** `/api/v1/addresses/{id}`
+
+Change, move, turn on or off an address
+
+```typescript
+client.api.addresses.detach(id: string, data?: Omit<ApiAddressesDetachRequest, "computer_id" | "target" | "enabled">): Promise<ApiAddressesDetachResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Address id. A malformed one answers 404 ADDRESS_NOT_FOUND. |
+| `data` | `object` | No | body |  |
+
+**Returns:** `ApiAddressesDetachResponse`
+
+**CLI:** `hoody addresses detach`
+
+---
+
+### `disable`
+
+**PATCH** `/api/v1/addresses/{id}`
+
+Change, move, turn on or off an address
+
+```typescript
+client.api.addresses.disable(id: string, data?: Omit<ApiAddressesDisableRequest, "enabled" | "target" | "computer_id">): Promise<ApiAddressesDisableResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Address id. A malformed one answers 404 ADDRESS_NOT_FOUND. |
+| `data` | `object` | No | body |  |
+
+**Returns:** `ApiAddressesDisableResponse`
+
+**CLI:** `hoody addresses disable`
+
+---
+
+### `enable`
+
+**PATCH** `/api/v1/addresses/{id}`
+
+Change, move, turn on or off an address
+
+```typescript
+client.api.addresses.enable(id: string, data?: Omit<ApiAddressesEnableRequest, "enabled" | "target" | "computer_id">): Promise<ApiAddressesEnableResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Address id. A malformed one answers 404 ADDRESS_NOT_FOUND. |
+| `data` | `object` | No | body |  |
+
+**Returns:** `ApiAddressesEnableResponse`
+
+**CLI:** `hoody addresses enable`
+
+---
+
+### `get`
+
+**GET** `/api/v1/addresses/{id}`
+
+Get an address
+
+```typescript
+client.api.addresses.get(id: string): Promise<ApiAddressesGetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Address id. A malformed one answers 404 ADDRESS_NOT_FOUND. |
+
+**Returns:** `ApiAddressesGetResponse`
+
+**CLI:** `hoody addresses get`
+
+---
+
+### `getLimits`
+
+**GET** `/api/v1/addresses/limits`
+
+Get your address limits
+
+```typescript
+client.api.addresses.getLimits(): Promise<ApiAddressesGetLimitsResponse>
+```
+
+**Returns:** `ApiAddressesGetLimitsResponse`
+
+**CLI:** `hoody addresses limits get`
+
+---
+
+### `list`
+
+**GET** `/api/v1/addresses`
+
+List your addresses
+
+```typescript
+client.api.addresses.list(options?: { computer_id?: string; project_id?: string; domain?: string; limit?: number; cursor?: string }): Promise<ApiAddressesListResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `computer_id` | `string` | No | query | Only addresses on this computer |
+| `project_id` | `string` | No | query | Only addresses in this project |
+| `domain` | `string` | No | query | Only addresses under this domain |
+| `limit` | `number` | No | query | Rows per page |
+| `cursor` | `string` | No | query | `next_cursor` of the previous page |
+
+**Returns:** `ApiAddressesListResponse`
+
+**CLI:** `hoody addresses list`
+
+---
+
+### `listAll`
+
+**GET** `/api/v1/addresses`
+
+List your addresses (collect all pages)
+
+```typescript
+client.api.addresses.listAll(options?: { computer_id?: string; project_id?: string; domain?: string; limit?: number; cursor?: string }): Promise<NonNullable<NonNullable<ApiAddressesListResponse['data']>['addresses']>[number][]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `computer_id` | `string` | No | query | Only addresses on this computer |
+| `project_id` | `string` | No | query | Only addresses in this project |
+| `domain` | `string` | No | query | Only addresses under this domain |
+| `limit` | `number` | No | query | Rows per page |
+| `cursor` | `string` | No | query | `next_cursor` of the previous page |
+
+**Returns:** `NonNullable<NonNullable<ApiAddressesListResponse['data']>['addresses']>[number][]`
+
+---
+
+### `listIterator`
+
+**GET** `/api/v1/addresses`
+
+List your addresses (async iterator)
+
+```typescript
+client.api.addresses.listIterator(options?: { computer_id?: string; project_id?: string; domain?: string; limit?: number; cursor?: string }): AsyncIterableIterator<NonNullable<NonNullable<ApiAddressesListResponse['data']>['addresses']>[number]>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `computer_id` | `string` | No | query | Only addresses on this computer |
+| `project_id` | `string` | No | query | Only addresses in this project |
+| `domain` | `string` | No | query | Only addresses under this domain |
+| `limit` | `number` | No | query | Rows per page |
+| `cursor` | `string` | No | query | `next_cursor` of the previous page |
+
+**Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiAddressesListResponse['data']>['addresses']>[number]>`
+
+---
+
+### `suggest`
+
+**GET** `/api/v1/addresses/suggest`
+
+Suggest a free name
+
+```typescript
+client.api.addresses.suggest(options?: { domain?: string }): Promise<ApiAddressesSuggestResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `domain` | `string` | No | query | A domain from GET /api/v1/addresses/limits. Left out: the first one your plan may use. |
+
+**Returns:** `ApiAddressesSuggestResponse`
+
+**CLI:** `hoody addresses suggest`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/addresses/{id}`
+
+Change, move, turn on or off an address
+
+```typescript
+client.api.addresses.update(id: string, data: ApiAddressesUpdateRequest): Promise<ApiAddressesUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Address id. A malformed one answers 404 ADDRESS_NOT_FOUND. |
+| `data` | `object` | Yes | body |  |
+
+**Returns:** `ApiAddressesUpdateResponse`
+
+**CLI:** `hoody addresses update`
 
 ---
 
@@ -2458,7 +2750,7 @@ client.api.computers.env.update(id: string, data: ApiComputersEnvUpdateRequest):
 
 ---
 
-## `client.api.computers.proxy` (28 methods)
+## `client.api.computers.proxy` (29 methods)
 
 ### `clearGroupPermissions`
 
@@ -2657,6 +2949,26 @@ client.api.computers.proxy.enable(id: string, data: Omit<ApiComputersProxyEnable
 **Returns:** `ApiComputersProxyEnableResponse`
 
 **CLI:** `hoody computers proxy enable`
+
+---
+
+### `getEffectivePermissions`
+
+**GET** `/api/v1/computers/{id}/proxy/permissions/effective`
+
+Get the proxy permissions that apply to a computer
+
+```typescript
+client.api.computers.proxy.getEffectivePermissions(id: string): Promise<ApiComputersProxyGetEffectivePermissionsResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Computer ID |
+
+**Returns:** `ApiComputersProxyGetEffectivePermissionsResponse`
+
+**CLI:** `hoody computers proxy permissions effective get`
 
 ---
 
@@ -3084,13 +3396,14 @@ client.api.computers.proxy.updateSettings(id: string, data: ApiComputersProxyUpd
 Cancel a transfer code request
 
 ```typescript
-client.api.domains.cancelTransferCodeRequest(domain: string, options?: { request_id?: string }): Promise<ApiDomainsCancelTransferCodeRequestResponse>
+client.api.domains.cancelTransferCodeRequest(domain: string, options?: { request_id?: string; withdraw_sent?: boolean }): Promise<ApiDomainsCancelTransferCodeRequestResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
 | `request_id` | `string` | No | query | The id of the request to cancel (`transfer_out.request.id`). |
+| `withdraw_sent` | `boolean` | No | query | true: withdraw the request named by `request_id` even when its code was already emailed. The emailed code may still work. |
 
 **Returns:** `ApiDomainsCancelTransferCodeRequestResponse`
 

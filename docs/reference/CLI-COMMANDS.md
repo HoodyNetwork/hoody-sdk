@@ -1,8 +1,8 @@
 # Hoody CLI — Complete Command Reference
 
-**Version:** 1.0.7
-**Total commands:** 1391
-**Command groups:** 47
+**Version:** 1.0.8
+**Total commands:** 1426
+**Command groups:** 48
 **Top-level utility commands:** 23
 
 > **Note:** the streaming `hoody pipe` group (`send`, `receive`, `status`, `metrics`, `health`, `cheatsheet get`, `share`, `url get`, `progress stream`, `connect`, `forward`, `open`) is hand-written and not
@@ -165,7 +165,27 @@ HTTP activity logs and access statistics
 | `hoody activity list` |  | read | Get activity logs | `api.activity.list` | `hoody activity list --page 1 --limit 50` |
 | `hoody activity stats` |  | read | Get activity stats | `api.activity.getStats` | `hoody activity stats` |
 
-## `hoody agent` — 322 commands
+## `hoody addresses` — 13 commands
+
+Addresses: give your app or an exec script in a computer a short public address on a shared Hoody domain, change what it opens, switch it on or off, move it to another computer
+
+| Command | Aliases | Category | Summary | SDK Link | Example |
+|---------|---------|----------|---------|----------|---------|
+| `hoody addresses attach` |  | write | Point an address at a computer: move it to another one, or give a detached address a computer again | `api.addresses.update` | `hoody addresses attach <id> --computer-id <computer-id>` |
+| `hoody addresses check` |  | read | Check whether a name is free (this does not reserve it) | `api.addresses.check` | `hoody addresses check my-shop --domain hoody.link` |
+| `hoody addresses create` |  | write | Create an address for your app or an exec script in a computer; without a name it gets a random one | `api.addresses.create` | `hoody addresses create my-shop --computer-id <computer-id> --protocol http --port 3000 --domain hoody.link --enabled` |
+| `hoody addresses delete` |  | destructive | Delete an address; nobody else can get its name, and you can create it again | `api.addresses.delete` | `hoody addresses delete <id> -y` |
+| `hoody addresses detach` |  | destructive | Take an address off its computer; it opens nothing until you attach it again, and its name stays yours | `api.addresses.detach` | `hoody addresses detach <id> -y` |
+| `hoody addresses disable` |  | write | Switch an address off for new visits; open connections go on until they close, and its name stays yours | `api.addresses.disable` | `hoody addresses disable <id>` |
+| `hoody addresses enable` |  | write | Switch an address on | `api.addresses.enable` | `hoody addresses enable <id>` |
+| `hoody addresses get` |  | read | Show an address: its state, what it opens, and a move that is running | `api.addresses.get` | `hoody addresses get <id>` |
+| `hoody addresses limits get` |  | read | Show how many addresses, changes and new names you have left, and the domains you can use | `api.addresses.getLimits` | `hoody addresses limits get` |
+| `hoody addresses list` |  | read | List your addresses, newest first | `api.addresses.list` | `hoody addresses list --domain example.com --limit 50` |
+| `hoody addresses move cancel` |  | write | Cancel the move of an address while it is still being prepared; the address stays on its old computer | `api.addresses.cancelMove` | `hoody addresses move cancel <id>` |
+| `hoody addresses suggest` |  | read | Suggest a free random name (this does not reserve it) | `api.addresses.suggest` | `hoody addresses suggest --domain hoody.link` |
+| `hoody addresses update` |  | write | Change what an address opens: another port, or an exec script | `api.addresses.update` | `hoody addresses update <id> --protocol http --port 3000` |
+
+## `hoody agent` — 342 commands
 
 AI agent — sessions, prompting, models, skills, memory, todos, workflows
 
@@ -309,6 +329,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent loops delete` |  | destructive | Delete a loop | `agent.loops.delete` | `hoody agent loops delete --session-id abc-123 --loop-id abc-123` |
 | `hoody agent loops list` |  | read | List loops across all sessions | `agent.loops.list` | `hoody agent loops list --page 1 --limit 10` |
 | `hoody agent loops runs start` |  | write | Run a loop immediately | `agent.loops.startRun` | `hoody agent loops runs start --session-id abc-123 --loop-id abc-123` |
+| `hoody agent loops schedule suggest` |  | write | Turn words into a cron schedule with one billed model call; it creates nothing | `agent.loops.suggestSchedule` | `hoody agent loops schedule suggest --model anthropic/claude-sonnet-5-6 --text Hello` |
 | `hoody agent loops update` |  | write | Update a loop | `agent.loops.update` | `hoody agent loops update --session-id abc-123 --loop-id abc-123 --paused --if-max-cost-usd 10` |
 | `hoody agent mcp delete` |  | destructive | Delete an MCP server (needs a begin-write nonce + expect-hash) | `agent.mcp.delete` | `hoody agent mcp delete --session-id abc-123 --nonce <nonce> --scope user --name my-resource --expect-hash <expect_hash>` |
 | `hoody agent mcp disable` |  | write | Disable an MCP server | `agent.mcp.disable` | `hoody agent mcp disable --session-id abc-123 --nonce <nonce> --scope user --name my-resource --expect-hash <expect_hash>` |
@@ -335,7 +356,8 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent memory projects list` |  | read | List memory projects | `agent.memory.listProjects` | `hoody agent memory projects list --page 1 --limit 10` |
 | `hoody agent memory search` |  | write | Search memory (hybrid recall) | `agent.memory.search` | `hoody agent memory search --query 'my search' --limit 10` |
 | `hoody agent memory status` |  | read | Read memory subsystem status | `agent.memory.getStatus` | `hoody agent memory status` |
-| `hoody agent memory writeintents create` |  | write | Mint the single-use intent a guarded memory write requires | `agent.memory.createWriteIntent` | `hoody agent memory writeintents create --op wipe_project --project proj-abc` |
+| `hoody agent memory store delete` |  | destructive | Erase a realm's whole memory store, or repair one that no longer opens | `agent.memory.deleteStore` | `hoody agent memory store delete --nonce <nonce> -y` |
+| `hoody agent memory writeintents create` |  | write | Mint the single-use intent a guarded memory write requires | `agent.memory.createWriteIntent` | `hoody agent memory writeintents create --op wipe_project` |
 | `hoody agent metrics` |  | read | Prometheus metrics | `agent.kit.getMetrics` | `hoody agent metrics` |
 | `hoody agent models get` |  | read | Get a model by spec | `agent.models.get` | `hoody agent models get --model <spec>` |
 | `hoody agent models list` |  | read | List models | `agent.models.list` | `hoody agent models list --page 1 --limit 10` |
@@ -343,6 +365,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent pausestate get` |  | read | Show whether the agent is paused | `agent.getPauseState` | `hoody agent pausestate get` |
 | `hoody agent providers accounts add` |  | write | Add an OAuth account to a provider's pool | `agent.providers.accounts.add` | `hoody agent providers accounts add --id abc-123` |
 | `hoody agent providers accounts list` |  | read | List a provider's OAuth account pool | `agent.providers.accounts.list` | `hoody agent providers accounts list --id abc-123 --page 1 --limit 10` |
+| `hoody agent providers accounts order set` |  | write | Set the order in which a provider's accounts take over when one reaches its limit | `agent.providers.accounts.setOrder` | `hoody agent providers accounts order set --id abc-123 --accounts <keys>` |
 | `hoody agent providers accounts remove` |  | write | Remove a pooled OAuth account | `agent.providers.accounts.remove` | `hoody agent providers accounts remove --id abc-123 --account <key>` |
 | `hoody agent providers accounts use` |  | write | Make a pooled OAuth account active | `agent.providers.accounts.use` | `hoody agent providers accounts use --id abc-123 --account <key>` |
 | `hoody agent providers apikey delete` |  | destructive | Delete a provider API key | `agent.providers.deleteApiKey` | `hoody agent providers apikey delete --id abc-123` |
@@ -359,7 +382,12 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent providers oauth start` |  | write | Start a provider OAuth login | `agent.providers.oauth.start` | `hoody agent providers oauth start --id abc-123 --add-account` |
 | `hoody agent providers update` |  | write | Change a custom AI provider | `agent.providers.update` | `hoody agent providers update --id abc-123 --wire-format chat_completions --endpoint https://api.acme.example/v1` |
 | `hoody agent realms list` |  | read | List realms (for binding) | `agent.realms.list` | `hoody agent realms list --page 1 --limit 10` |
+| `hoody agent realms secrets copy` |  | write | Copy named secrets into a realm; a name the realm already has is never overwritten | `agent.realms.secrets.copy` | `hoody agent realms secrets copy --id 64f1a2b3c4d5e6f7a8b9c0d1 --from <from> --vars <vars>` |
+| `hoody agent realms secrets copyplan get` |  | read | List the names of the secrets that can be copied into a realm (never a value) | `agent.realms.secrets.getCopyPlan` | `hoody agent realms secrets copyplan get --id 64f1a2b3c4d5e6f7a8b9c0d1 --from <from>` |
+| `hoody agent realms tokens list` |  | read | List the platform tokens the agent made for itself in its realms (never a token itself) | `agent.realms.tokens.list` | `hoody agent realms tokens list` |
+| `hoody agent realms tokens revoke` |  | destructive | Revoke the agent's own tokens for a realm | `agent.realms.tokens.revoke` | `hoody agent realms tokens revoke --id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody agent realms use` |  | write | Switch the agent's active realm | `agent.realms.use` | `hoody agent realms use --id 64f1a2b3c4d5e6f7a8b9c0d1` |
+| `hoody agent restart` |  | write | Restart the agent of a computer with the same settings | `agent.kit.restart` | `hoody agent restart --start-id abc-123 --force -y` |
 | `hoody agent resume` |  | write | Resume work at agent-controlled boundaries | `agent.resume` | `hoody agent resume` |
 | `hoody agent sessions aftercompaction set` |  | write | Set the message a session re-adds after every compaction | `agent.sessions.setAfterCompaction` | `hoody agent sessions aftercompaction set --id abc-123 --text Hello` |
 | `hoody agent sessions agent set` |  | write | Switch the chat agent | `agent.sessions.setAgent` | `hoody agent sessions agent set --id abc-123 --agent my-agent` |
@@ -399,6 +427,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent sessions replay` |  | read | Replay a live session's buffered events | `agent.sessions.replay` | `hoody agent sessions replay --id abc-123` |
 | `hoody agent sessions rules applicable list` |  | read | Show which tool-call rules apply to a session's calls | `agent.sessions.listApplicableRules` | `hoody agent sessions rules applicable list --id abc-123 --agent my-agent` |
 | `hoody agent sessions shells list` |  | read | List a session's background shells | `agent.sessions.listShells` | `hoody agent sessions shells list --id abc-123` |
+| `hoody agent sessions shells output get` |  | read | Read the end of what a session's background shell has written | `agent.sessions.getShellOutput` | `hoody agent sessions shells output get --id abc-123 --shell-id abc-123 --tail-bytes 16384` |
 | `hoody agent sessions shells stop` |  | write | Stop one of a session's background shells | `agent.sessions.stopShell` | `hoody agent sessions shells stop --id abc-123 --shell-id abc-123 --idempotency-key <idempotency_key>` |
 | `hoody agent sessions slashcommands list` |  | read | List the slash commands a session's chat offers | `agent.sessions.listSlashCommands` | `hoody agent sessions slashcommands list --id abc-123 --page 1 --limit 10` |
 | `hoody agent sessions snapshot get` |  | read | Read a session's recoverable state | `agent.sessions.getSnapshot` | `hoody agent sessions snapshot get --id abc-123` |
@@ -426,13 +455,24 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent sessions workflows start` |  | write | Run a workflow onto an existing session | `agent.sessions.startWorkflow` | `hoody agent sessions workflows start --id abc-123 --workflow my-resource` |
 | `hoody agent sessions yolo disable` |  | write | Arm or disarm YOLO auto-approve | `agent.sessions.disableYolo` | `hoody agent sessions yolo disable --id abc-123` |
 | `hoody agent sessions yolo enable` |  | write | Arm or disarm YOLO auto-approve | `agent.sessions.enableYolo` | `hoody agent sessions yolo enable --id abc-123` |
+| `hoody agent settings defaultagent get` |  | read | Read the chat agent new sessions of a realm start on | `agent.settings.getDefaultAgent` | `hoody agent settings defaultagent get` |
+| `hoody agent settings defaultagent set` |  | write | Set the chat agent new sessions of a realm start on, if the last read one still applies | `agent.settings.setDefaultAgent` | `hoody agent settings defaultagent set --agent my-agent --expected-agent <expected_agent>` |
 | `hoody agent settings features list` |  | read | Read the agent features | `agent.settings.listFeatures` | `hoody agent settings features list` |
 | `hoody agent settings features update` |  | write | Turn agent features on or off | `agent.settings.updateFeatures` | `hoody agent settings features update --features key=true` |
 | `hoody agent settings get` |  | read | Get settings | `agent.settings.get` | `hoody agent settings get` |
+| `hoody agent settings hookselftrust disable` |  | write | Make every hook change wait for a person's own review (off only: it cannot be turned on from here) | `agent.settings.disableHooksAgentSelfTrust` | `hoody agent settings hookselftrust disable` |
 | `hoody agent settings instructions get` |  | read | Read the agent instructions and their revision | `agent.settings.getInstructions` | `hoody agent settings instructions get` |
 | `hoody agent settings instructions set` |  | write | Replace the agent instructions if their revision still matches | `agent.settings.setInstructions` | `hoody agent settings instructions set --text Hello --enabled --expected-revision <expected_revision>` |
+| `hoody agent settings memory get` |  | read | Read a realm's memory models and context budget | `agent.settings.getMemory` | `hoody agent settings memory get` |
+| `hoody agent settings memory update` |  | write | Change a realm's memory models and context budget if their revision still matches | `agent.settings.updateMemory` | `hoody agent settings memory update --budget-tokens 500 --expected-revision <expected_revision>` |
+| `hoody agent settings speech get` |  | read | Read the default speech models | `agent.settings.getSpeech` | `hoody agent settings speech get` |
+| `hoody agent settings speech update` |  | write | Change the default speech models | `agent.settings.updateSpeech` | `hoody agent settings speech update --relay-default` |
 | `hoody agent settings spendcaps get` |  | read | Read the spend caps chats are held to | `agent.settings.getSpendCaps` | `hoody agent settings spendcaps get` |
 | `hoody agent settings spendcaps set` |  | write | Replace the spend caps if their revision still matches | `agent.settings.setSpendCaps` | `hoody agent settings spendcaps set --max-session-usd 10 --max-turn-usd 10 --action stop --expected-revision <expected_revision>` |
+| `hoody agent settings toolaliases get` |  | read | Read whether Claude Code sessions are also offered Claude's own tool names | `agent.settings.getToolAliases` | `hoody agent settings toolaliases get` |
+| `hoody agent settings toolaliases set` |  | write | Turn Claude's own tool names on or off for Claude Code sessions | `agent.settings.setToolAliases` | `hoody agent settings toolaliases set --enabled` |
+| `hoody agent settings tools get` |  | read | Read the search programs and the review panel switch | `agent.settings.getTools` | `hoody agent settings tools get` |
+| `hoody agent settings tools update` |  | write | Change the search programs and the review panel switch (they apply after a restart of the agent) | `agent.settings.updateTools` | `hoody agent settings tools update --grep-backend grep --glob-backend builtin` |
 | `hoody agent settings update` |  | write | Patch settings | `agent.settings.update` | `hoody agent settings update --patch @patch.json` |
 | `hoody agent settings whereagentswork get` |  | read | Read where agents may work | `agent.settings.getWhereAgentsWork` | `hoody agent settings whereagentswork get` |
 | `hoody agent skills create` |  | write | Create a skill | `agent.skills.create` | `hoody agent skills create --name my-resource` |
@@ -457,7 +497,7 @@ AI agent — sessions, prompting, models, skills, memory, todos, workflows
 | `hoody agent todos cancel` |  | write | Cancel a todo's run | `agent.todos.cancel` | `hoody agent todos cancel --id abc-123` |
 | `hoody agent todos claim` |  | write | Claim a todo | `agent.todos.claim` | `hoody agent todos claim --id abc-123 --session-id abc-123 --revision 10` |
 | `hoody agent todos comments create` |  | write | Comment on a todo | `agent.todos.createComment` | `hoody agent todos comments create --id abc-123 --text Hello` |
-| `hoody agent todos create` |  | write | File a todo | `agent.todos.create` | `hoody agent todos create --title 'My Title' --body 'Details go here' --priority 2 --cwd <cwd>` |
+| `hoody agent todos create` |  | write | File a todo | `agent.todos.create` | `hoody agent todos create --title-auto --body 'Details go here' --cwd <cwd>` |
 | `hoody agent todos get` |  | read | Read a todo | `agent.todos.get` | `hoody agent todos get --id abc-123` |
 | `hoody agent todos list` |  | read | List todos | `agent.todos.list` | `hoody agent todos list --states inbox --tags tag1,tag2` |
 | `hoody agent todos messages send` |  | write | Comment + run an orchestrator turn | `agent.todos.sendMessage` | `hoody agent todos messages send --id abc-123 --text Hello` |
@@ -681,7 +721,7 @@ VS Code server
 | `hoody code stop` |  | action | Stop an editor instance; its settings, extensions and workspace state are kept | `code.stop` | `hoody code stop 1` |
 | `hoody code version` |  | read | Versions of the running orchestrator and its packaged editor | `code.kit.getVersion` | `hoody code version` |
 
-## `hoody computers` — 52 commands
+## `hoody computers` — 53 commands
 
 Computer lifecycle, stats, and proxy permissions. Proxy subcommands (`hoody computers proxy ...`) cover per-computer hooks, permissions, groups, settings, service discovery, and proxied-usage reporting. For global proxy routing/aliases/logs, see `hoody proxy`.
 
@@ -724,6 +764,7 @@ Computer lifecycle, stats, and proxy permissions. Proxy subcommands (`hoody comp
 | `hoody computers proxy hooks move` |  | write | Move a hook to a new position | `api.computers.proxy.moveHook` | `hoody computers proxy hooks move <service> <hook_id> --if-match file:v42 --position 10` |
 | `hoody computers proxy hooks set` |  | write | Replace a hook in place | `api.computers.proxy.setHook` | `hoody computers proxy hooks set <service> <hook_id> --if-match file:v42 --match-path /home/user/file.txt --match-headers key=hello --script-path /home/user/file.txt` |
 | `hoody computers proxy permissions delete` |  | destructive | Delete computer proxy permissions | `api.computers.proxy.deletePermissions` | `hoody computers proxy permissions delete --if-match file:v42 -y` |
+| `hoody computers proxy permissions effective get` |  | read | Get the proxy permissions that apply to a computer, its project's included | `api.computers.proxy.getEffectivePermissions` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy permissions effective get` |
 | `hoody computers proxy permissions get` |  | read | Get computer proxy permissions | `api.computers.proxy.getPermissions` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy permissions get` |
 | `hoody computers proxy permissions set` |  | write | Replace computer proxy permissions JSON | `api.computers.proxy.setPermissions` | `hoody computers proxy permissions set --if-match file:v42 --project 64f1a2b3c4d5e6f7a8b9c0d1 --groups 'key={"type":"jwt","algorithm":"HS256","secret":"<32+ character key>","sources":["header:Authorization"]}' --permissions 'key={}' --default allow --hooks 'key=[]'` |
 | `hoody computers proxy services get` |  | read | Get merged proxy view for a service | `api.computers.proxy.getService` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy services get <service>` |
@@ -787,7 +828,7 @@ cURL jobs and schedules
 | `hoody curl storage get` |  | read | Download a saved file | `curl.storage.get` | `hoody curl storage get by-job/550e8400-e29b-41d4-a716-446655440000/report.pdf` |
 | `hoody curl storage list` |  | read | List all saved downloads | `curl.storage.list` | `hoody curl storage list --page 1 --limit 50` |
 
-## `hoody daemon` — 20 commands
+## `hoody daemon` — 21 commands
 
 Daemon and ephemeral programs
 
@@ -808,6 +849,7 @@ Daemon and ephemeral programs
 | `hoody daemon programs logs get` |  | read | Get program logs | `daemon.programs.getLogs` | `hoody daemon programs logs get 100 --type stdout --lines 100` |
 | `hoody daemon programs logs stream` |  | read | Follow a program's log live: replays the last --lines complete lines (found in the last 10 MiB of the file), then prints every new line. A reconnect resumes after the last line received (--offset); a log replaced by a longer file while disconnected is not detected | `daemon.programs.streamLogs` | `hoody daemon programs logs stream 100 --type stdout --port 8080` |
 | `hoody daemon programs reset` |  | destructive | Reset programs to default | `daemon.programs.reset` | `hoody daemon programs reset -y` |
+| `hoody daemon programs restart` |  | write | Restart a program or port instance | `daemon.programs.restart` | `hoody daemon programs restart 100 --port 8080 --wait` |
 | `hoody daemon programs sandbox get` |  | read | Show a program's sandbox: the stored block, the policy revision, what it resolves to, and what the firewall is holding | `daemon.programs.getSandbox` | `hoody daemon programs sandbox get 100` |
 | `hoody daemon programs start` |  | write | Start a program or port instance | `daemon.programs.start` | `hoody daemon programs start 100 --port 8042 --wait` |
 | `hoody daemon programs status` |  | read | Get the status of every program (no id); Get the status of one program | `daemon.programs.listStatuses`, `daemon.programs.getStatus` | `hoody daemon programs status` |
@@ -928,7 +970,7 @@ Domains: check, price and register names, renew them, read your domains and orde
 | `hoody domains renew` |  | write | Renew a domain now and charge your wallet | `api.domains.renew` | `hoody domains renew example.com --years 1 --expected-expires-at 2099-01-01T00:00:00Z --idempotency-key order-example-com-0001 --max-charge-cents 9500 --until-done -y` |
 | `hoody domains tlds get` |  | read | Show one TLD: prices, terms and registration modes | `api.domains.tlds.get` | `hoody domains tlds get com` |
 | `hoody domains tlds list` |  | read | List the TLDs you can register, with prices | `api.domains.tlds.list` | `hoody domains tlds list` |
-| `hoody domains transfercode cancel` |  | destructive | Cancel the open transfer code request of a domain (while it can still be cancelled) | `api.domains.cancelTransferCodeRequest` | `hoody domains transfercode cancel example.com -y` |
+| `hoody domains transfercode cancel` |  | destructive | Cancel the open transfer code request of a domain (while it can still be cancelled) | `api.domains.cancelTransferCodeRequest` | `hoody domains transfercode cancel example.com --withdraw-sent -y` |
 | `hoody domains transfercode request` |  | write | Request the transfer code of a domain whose code is sent on request: Hoody emails it to the owner's address (usually within 1-2 business days, always within 5 days; sends you a security email) | `api.domains.requestTransferCode` | `hoody domains transfercode request example.com --current-password <current-password> --otp-code <otp-code> -y` |
 | `hoody domains transfercode status` |  | read | Show the newest transfer code request of a domain whose code is sent on request (`hoody domains get &lt;domain&gt;` shows how its code is released) | `api.domains.get` | `hoody domains transfercode status example.com` |
 | `hoody domains transferlock disable` |  | destructive | Turn off the transfer lock of a domain, so it can be moved to another registrar (sends you a security email) | `api.domains.disableTransferLock` | `hoody domains transferlock disable example.com -y` |
@@ -1014,7 +1056,7 @@ Script execution and templates
 | `hoody exec scripts delete` |  | destructive | Delete Script | `exec.scripts.delete` | `hoody exec scripts delete api/users.js --keep-copy --op-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody exec scripts dependencies validate` |  | read | Validate Dependencies | `exec.scripts.validateDependencies` | `hoody exec scripts dependencies validate --code <code>` |
 | `hoody exec scripts list` |  | read | List scripts in the caller's scripts directory (one level; --recursive true descends) | `exec.scripts.list` | `hoody exec scripts list --dir api --metadata true` |
-| `hoody exec scripts move` |  | write | Move Script | `exec.scripts.move` | `hoody exec scripts move --exec-id 1 --from <from> --to <to>` |
+| `hoody exec scripts move` |  | write | Move Script | `exec.scripts.move` | `hoody exec scripts move --exec-id 1 --from api/users.js --to <to> --companions move` |
 | `hoody exec scripts read` |  | read | Read Script | `exec.scripts.read` | `hoody exec scripts read api/users.js --exec-id 1` |
 | `hoody exec scripts returntype validate` |  | read | Validate Return Type | `exec.scripts.validateReturnType` | `hoody exec scripts returntype validate --type-definition <type_definition> --value @value.json` |
 | `hoody exec scripts stats get` |  | read | Get Script Performance | `exec.scripts.getStats` | `hoody exec scripts stats get --script-path default/1/api/users.js` |
@@ -1665,7 +1707,7 @@ Terminal sessions and execution
 | `hoody terminal sessions screenshots save` |  | action | Capture a terminal screenshot and save it to a file in the computer | `client.terminal.sessions.saveScreenshot` | `hoody terminal sessions screenshots save 1 -o json` |
 | `hoody terminal automation stats` |  | read | Get terminal automation metrics | `terminal.kit.getAutomationStats` | `hoody terminal automation stats` |
 | `hoody terminal commands cancel` |  | write | Abort a running command | `terminal.commands.cancel` | `hoody terminal commands cancel 45678 --terminal-id 1` |
-| `hoody terminal commands get` |  | read | Get command result | `terminal.commands.get` | `hoody terminal commands get 45678 --terminal-id 1` |
+| `hoody terminal commands get` |  | read | Get command result | `terminal.commands.get` | `hoody terminal commands get 45678 --include-output --terminal-id 1` |
 | `hoody terminal commands list` |  | read | Get terminal command history | `terminal.commands.list` | `hoody terminal commands list 1` |
 | `hoody terminal commands run` |  | action | Execute command in terminal session | `terminal.commands.run` | `hoody terminal commands run --ephemeral --skip-display-wait --command 'ls -la'` |
 | `hoody terminal health` |  | read | Service health check | `terminal.kit.getHealth` | `hoody terminal health` |

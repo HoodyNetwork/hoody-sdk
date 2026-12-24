@@ -1,6 +1,6 @@
 # `terminal` — 41 methods
 
-**Version:** 1.0.7
+**Version:** 1.0.8
 **Accessor:** `client.terminal`
 
 ```typescript
@@ -39,12 +39,13 @@ client.terminal.commands.cancel(command_id: string, data?: TerminalCommandsCance
 Get command result
 
 ```typescript
-client.terminal.commands.get(command_id: string): Promise<TerminalCommandsGetResponse>
+client.terminal.commands.get(command_id: string, options?: { include_output?: boolean }): Promise<TerminalCommandsGetResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `command_id` | `string` | Yes | path | Command ID returned from /api/v1/terminal/execute (numeric 1-65535) |
+| `include_output` | `boolean` | No | query | Set to false (or 0; any other value keeps the default) for the state without the output: `stdout` and `stderr` are then empty strings, `output_included` is false and every other field is unchanged. Use it to poll a command that prints a lot, then read the result once more without it when the command has ended (default: true) |
 
 **Returns:** `TerminalCommandsGetResponse`
 
@@ -418,7 +419,7 @@ client.terminal.sessions.connect(options?: { terminal_id?: string; readonly?: bo
 | `cwd_auto_create` | `boolean` | No | query | Auto-create cwd when the requested working directory does not exist yet. Only applies when cwd is explicitly provided for a new local session. Enable with 'true', '1', or no value (default: false) |
 | `shell` | `string` | No | query | Shell to use (bash, zsh, fish, tmux, ssh, etc.) |
 | `user` | `string` | No | query | System user to spawn shell as (requires permissions) |
-| `cmd` | `string` | No | query | Base64-encoded command (ignored on a server without -W and by daemon-program terminals). With no shell running yet it becomes the session's initial command, run once when the shell starts (the first connection that sets it wins); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored |
+| `cmd` | `string` | No | query | Base64-encoded command (ignored on a server without -W and by daemon-program terminals). It runs as soon as the terminal has received this connection's first settings; a connection that breaks before has run nothing and leaves nothing behind. With no shell running yet it is the first command of the shell this connection starts (of several connections waiting for the same start, only the one that starts the shell runs its own); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored. It never runs in a shell that took the place of the one it was sent to (the terminal was reset, replaced or set up for another host or account before that): the client joins and its cmd is dropped |
 | `env` | `string[]` | No | query | Environment variable KEY=VALUE (repeatable) |
 | `display` | `string` | No | query | DISPLAY variable for X11 apps (auto-formats :N) |
 | `pid` | `number` | No | query | Attach to existing process PID for monitoring |
@@ -543,7 +544,7 @@ client.terminal.sessions.list(options?: { history_limit?: number; history_lines?
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `history_limit` | `number` | No | query | Max command_history entries to include per session (default: 50, max: 1000) |
+| `history_limit` | `number` | No | query | Max command_history entries to include per session, the most recent ones (default: 50, max: 1000). 0 leaves the history unread and returns an empty command_history |
 | `history_lines` | `number` | No | query | Alias of history_limit |
 
 **Returns:** `TerminalSessionsListResponse`

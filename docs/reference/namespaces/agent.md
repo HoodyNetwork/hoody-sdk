@@ -1,6 +1,6 @@
-# `agent` — 422 methods
+# `agent` — 447 methods
 
-**Version:** 1.0.7
+**Version:** 1.0.8
 **Accessor:** `client.agent`
 
 ```typescript
@@ -2463,7 +2463,7 @@ client.agent.files.listIterator(options?: { page?: number; limit?: number; cwd?:
 
 ---
 
-## `client.agent.fusions` (5 methods)
+## `client.agent.fusions` (7 methods)
 
 ### `delete`
 
@@ -2487,6 +2487,27 @@ client.agent.fusions.delete(slug: string, options?: { cwd?: string; configDir?: 
 
 ---
 
+### `deleteInvalid`
+
+**POST** `/api/v1/agent/settings/fusion/invalid/{index}/delete`
+
+Remove a broken fusion entry.
+
+```typescript
+client.agent.fusions.deleteInvalid(index: string, data: AgentFusionsDeleteInvalidRequest, options?: { cwd?: string; configDir?: string }): Promise<AgentFusionsDeleteInvalidResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `index` | `string` | Yes | path | The index. |
+| `data` | `AgentFusionsDeleteInvalidRequest` | Yes | body |  |
+| `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+
+**Returns:** `AgentFusionsDeleteInvalidResponse`
+
+---
+
 ### `list`
 
 **GET** `/api/v1/agent/settings/fusion`
@@ -2499,7 +2520,7 @@ client.agent.fusions.list(options?: { include_invalid?: boolean; page?: number; 
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `include_invalid` | `boolean` | No | query | When true, also return composites that failed validation as a top-level `invalid` array beside `items` (each with a reason + raw-file index) so a broken composite is diagnosable. An entry with no usable slug, or a duplicate slug, cannot be deleted through this API: see the operation description. |
+| `include_invalid` | `boolean` | No | query | When true, also return composites that failed validation as a top-level `invalid` array beside `items` (each with a reason + raw-file index) so a broken composite is diagnosable. The operation description says how to repair or remove one. |
 | `page` | `number` | No | query | 1-based page number for pagination. |
 | `limit` | `number` | No | query | Maximum items per page (0 = no pagination). |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
@@ -2523,7 +2544,7 @@ client.agent.fusions.listAll(options?: { include_invalid?: boolean; page?: numbe
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `include_invalid` | `boolean` | No | query | When true, also return composites that failed validation as a top-level `invalid` array beside `items` (each with a reason + raw-file index) so a broken composite is diagnosable. An entry with no usable slug, or a duplicate slug, cannot be deleted through this API: see the operation description. |
+| `include_invalid` | `boolean` | No | query | When true, also return composites that failed validation as a top-level `invalid` array beside `items` (each with a reason + raw-file index) so a broken composite is diagnosable. The operation description says how to repair or remove one. |
 | `page` | `number` | No | query | 1-based page number for pagination. |
 | `limit` | `number` | No | query | Maximum items per page (0 = no pagination). |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
@@ -2545,13 +2566,34 @@ client.agent.fusions.listIterator(options?: { include_invalid?: boolean; page?: 
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `include_invalid` | `boolean` | No | query | When true, also return composites that failed validation as a top-level `invalid` array beside `items` (each with a reason + raw-file index) so a broken composite is diagnosable. An entry with no usable slug, or a duplicate slug, cannot be deleted through this API: see the operation description. |
+| `include_invalid` | `boolean` | No | query | When true, also return composites that failed validation as a top-level `invalid` array beside `items` (each with a reason + raw-file index) so a broken composite is diagnosable. The operation description says how to repair or remove one. |
 | `page` | `number` | No | query | 1-based page number for pagination. |
 | `limit` | `number` | No | query | Maximum items per page (0 = no pagination). |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 
 **Returns:** `AsyncIterableIterator<AgentFusionsListResponse['data']['items'][number]>`
+
+---
+
+### `repairInvalid`
+
+**POST** `/api/v1/agent/settings/fusion/invalid/{index}/repair`
+
+Replace a broken fusion entry.
+
+```typescript
+client.agent.fusions.repairInvalid(index: string, data: AgentFusionsRepairInvalidRequest, options?: { cwd?: string; configDir?: string }): Promise<AgentFusionsRepairInvalidResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `index` | `string` | Yes | path | The index. |
+| `data` | `AgentFusionsRepairInvalidRequest` | Yes | body |  |
+| `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+
+**Returns:** `AgentFusionsRepairInvalidResponse`
 
 ---
 
@@ -4083,7 +4125,28 @@ client.agent.jobs.getResult(id: string): Promise<AgentJobsGetResultResponse>
 
 ---
 
-## `client.agent.kit` (3 methods)
+## `client.agent.kit` (5 methods)
+
+### `checkPortLink`
+
+**POST** `/api/v1/agent/hoody/port-check`
+
+Check one port of this agent's computer through its Hoody link.
+
+```typescript
+client.agent.kit.checkPortLink(data: AgentKitCheckPortLinkRequest, options: { realm: string; cwd?: string; configDir?: string }): Promise<AgentKitCheckPortLinkResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentKitCheckPortLinkRequest` | Yes | body |  |
+| `realm` | `string` | Yes | query | The realm of this computer: "global" or a 24-hex realm id (any case). Exactly once; missing, empty, repeated or malformed is 400 invalid_realm. |
+| `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+
+**Returns:** `AgentKitCheckPortLinkResponse`
+
+---
 
 ### `getHealth`
 
@@ -4130,6 +4193,26 @@ client.agent.kit.getVersion(): Promise<AgentKitGetVersionResponse>
 **Returns:** `AgentKitGetVersionResponse`
 
 **CLI:** `hoody agent version`
+
+---
+
+### `restart`
+
+**POST** `/api/v1/agent/restart`
+
+Restart the agent.
+
+```typescript
+client.agent.kit.restart(data: AgentKitRestartRequest): Promise<AgentKitRestartResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentKitRestartRequest` | Yes | body |  |
+
+**Returns:** `AgentKitRestartResponse`
+
+**CLI:** `hoody agent restart`
 
 ---
 
@@ -4338,7 +4421,7 @@ client.agent.logs.stream(options?: { source?: string; level?: string; session_id
 
 ---
 
-## `client.agent.loops` (7 methods)
+## `client.agent.loops` (8 methods)
 
 ### `create`
 
@@ -4479,6 +4562,26 @@ client.agent.loops.startRun(id: string, loopId: string, data?: AgentLoopsStartRu
 **Returns:** `AgentLoopsStartRunResponse`
 
 **CLI:** `hoody agent loops runs start`
+
+---
+
+### `suggestSchedule`
+
+**POST** `/api/v1/agent/schedules/suggest`
+
+Suggest a schedule from words.
+
+```typescript
+client.agent.loops.suggestSchedule(data: AgentLoopsSuggestScheduleRequest): Promise<AgentLoopsSuggestScheduleResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentLoopsSuggestScheduleRequest` | Yes | body |  |
+
+**Returns:** `AgentLoopsSuggestScheduleResponse`
+
+**CLI:** `hoody agent loops schedule suggest`
 
 ---
 
@@ -4749,7 +4852,7 @@ client.agent.mcp.upsert(data: AgentMcpUpsertRequest, options?: { cwd?: string; c
 
 ---
 
-## `client.agent.memory` (14 methods)
+## `client.agent.memory` (15 methods)
 
 ### `claimDataHost`
 
@@ -4841,6 +4944,29 @@ client.agent.memory.deleteProject(project: string, data: AgentMemoryDeleteProjec
 **Returns:** `AgentMemoryDeleteProjectResponse`
 
 **CLI:** `hoody agent memory projects delete`
+
+---
+
+### `deleteStore`
+
+**DELETE** `/api/v1/agent/memory/store`
+
+Erase the whole local memory store.
+
+```typescript
+client.agent.memory.deleteStore(data: AgentMemoryDeleteStoreRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentMemoryDeleteStoreResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentMemoryDeleteStoreRequest` | Yes | body |  |
+| `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentMemoryDeleteStoreResponse`
+
+**CLI:** `hoody agent memory store delete`
 
 ---
 
@@ -5531,7 +5657,7 @@ client.agent.providers.update(id: string, data?: AgentProvidersUpdateRequest): P
 
 ---
 
-## `client.agent.providers.accounts` (6 methods)
+## `client.agent.providers.accounts` (7 methods)
 
 ### `add`
 
@@ -5635,6 +5761,27 @@ client.agent.providers.accounts.remove(id: string, key: string): Promise<AgentPr
 **Returns:** `AgentProvidersAccountsRemoveResponse`
 
 **CLI:** `hoody agent providers accounts remove`
+
+---
+
+### `setOrder`
+
+**PUT** `/api/v1/agent/providers/{id}/auth/accounts/order`
+
+Set the rotation order of a provider's accounts.
+
+```typescript
+client.agent.providers.accounts.setOrder(id: string, data: AgentProvidersAccountsSetOrderRequest): Promise<AgentProvidersAccountsSetOrderResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The provider id. |
+| `data` | `AgentProvidersAccountsSetOrderRequest` | Yes | body |  |
+
+**Returns:** `AgentProvidersAccountsSetOrderResponse`
+
+**CLI:** `hoody agent providers accounts order set`
 
 ---
 
@@ -5914,7 +6061,89 @@ client.agent.realms.use(data: AgentRealmsUseRequest): Promise<AgentRealmsUseResp
 
 ---
 
-## `client.agent.scripts` (2 methods)
+## `client.agent.realms.secrets` (2 methods)
+
+### `copy`
+
+**POST** `/api/v1/agent/realms/{realm_id}/secrets/copy`
+
+Copy named secrets into a realm.
+
+```typescript
+client.agent.realms.secrets.copy(realm_id: string, data: AgentRealmsSecretsCopyRequest): Promise<AgentRealmsSecretsCopyResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `realm_id` | `string` | Yes | path | The realm id. |
+| `data` | `AgentRealmsSecretsCopyRequest` | Yes | body |  |
+
+**Returns:** `AgentRealmsSecretsCopyResponse`
+
+**CLI:** `hoody agent realms secrets copy`
+
+---
+
+### `getCopyPlan`
+
+**GET** `/api/v1/agent/realms/{realm_id}/secrets/copy-plan`
+
+List the secrets that can be copied into a realm.
+
+```typescript
+client.agent.realms.secrets.getCopyPlan(realm_id: string, options: { from: string }): Promise<AgentRealmsSecretsGetCopyPlanResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `realm_id` | `string` | Yes | path | The realm id. |
+| `from` | `string` | Yes | query | The realm to copy from: a 24-hex realm id, or global. |
+
+**Returns:** `AgentRealmsSecretsGetCopyPlanResponse`
+
+**CLI:** `hoody agent realms secrets copyplan get`
+
+---
+
+## `client.agent.realms.tokens` (2 methods)
+
+### `list`
+
+**GET** `/api/v1/agent/hoody/realm-tokens`
+
+List the agent's realm tokens.
+
+```typescript
+client.agent.realms.tokens.list(): Promise<AgentRealmsTokensListResponse>
+```
+
+**Returns:** `AgentRealmsTokensListResponse`
+
+**CLI:** `hoody agent realms tokens list`
+
+---
+
+### `revoke`
+
+**DELETE** `/api/v1/agent/hoody/realm-tokens/{realm_id}`
+
+Revoke the agent's tokens for a realm.
+
+```typescript
+client.agent.realms.tokens.revoke(realm_id: string): Promise<AgentRealmsTokensRevokeResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `realm_id` | `string` | Yes | path | The realm id. |
+
+**Returns:** `AgentRealmsTokensRevokeResponse`
+
+**CLI:** `hoody agent realms tokens revoke`
+
+---
+
+## `client.agent.scripts` (3 methods)
 
 ### `deleteInstance`
 
@@ -5956,6 +6185,28 @@ client.agent.scripts.listInstances(options: { computer_id: string; cwd?: string;
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 
 **Returns:** `AgentScriptsListInstancesResponse`
+
+---
+
+### `moveInstance`
+
+**POST** `/api/v1/agent/script-instances/move`
+
+Move or rename a managed script.
+
+```typescript
+client.agent.scripts.moveInstance(data: AgentScriptsMoveInstanceRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentScriptsMoveInstanceResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentScriptsMoveInstanceRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Retry key, required. 1–255 printable ASCII, no whitespace. The same key with the same body replays a settled answer with replayed true and no repeated mutation. Replays omit generated caller keys. While the key is remembered, the same key with another body is 422 idempotency_key_reused. While a request runs, the same key is 409 in_progress. Settled answers are remembered for 24 hours after the last answer or replay. An unknown outcome is remembered for 24 hours from the first unknown answer. Running requests are remembered until they end. Under pressure, the oldest settled answers are forgotten first. Every key is forgotten when the agent restarts. The computer can settle a retry of an unknown outcome or a forgotten key. The answer returns with replayed true when the computer proves the request took effect. Otherwise the reply can be 503 outcome_unknown or a definite refusal such as 409 script_exists or path_reserved. The path may still hold the earlier request's effect if the computer cannot prove its origin. A forgotten key can execute again if the computer has no durable evidence of the earlier request. While too many keyed requests are unsettled, a new key is 429 idempotency_keys_exhausted and nothing is done. Omitted: a fresh key is sent, the same on every retry. |
+| `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentScriptsMoveInstanceResponse`
 
 ---
 
@@ -6025,13 +6276,13 @@ client.agent.scripts.templates.list(options?: { cwd?: string; configDir?: string
 
 ---
 
-## `client.agent.sessions` (42 methods)
+## `client.agent.sessions` (44 methods)
 
 ### `close`
 
 **POST** `/api/v1/agent/sessions/{id}/close`
 
-Close the session (teardown).
+Close this gateway's connection to a session.
 
 ```typescript
 client.agent.sessions.close(id: string, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsCloseResponse>
@@ -6098,6 +6349,29 @@ client.agent.sessions.create(data?: AgentSessionsCreateRequest, options?: { idem
 **Returns:** `AgentSessionsCreateResponse`
 
 **CLI:** `hoody agent sessions create`
+
+---
+
+### `createScriptInstance`
+
+**POST** `/api/v1/agent/sessions/{id}/script-instances`
+
+Make a script from any template in a session's realm.
+
+```typescript
+client.agent.sessions.createScriptInstance(id: string, data: AgentSessionsCreateScriptInstanceRequest, options?: { idempotencyKey?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsCreateScriptInstanceResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The session id. |
+| `data` | `AgentSessionsCreateScriptInstanceRequest` | Yes | body |  |
+| `idempotencyKey` | `string` | No | header | Retry key, required. 1–255 printable ASCII, no whitespace. The same key with the same body replays a settled answer with replayed true and no repeated mutation. Replays omit generated caller keys. While the key is remembered, the same key with another body is 422 idempotency_key_reused. While a request runs, the same key is 409 in_progress. Settled answers are remembered for 24 hours after the last answer or replay. An unknown outcome is remembered for 24 hours from the first unknown answer. Running requests are remembered until they end. Under pressure, the oldest settled answers are forgotten first. Every key is forgotten when the agent restarts. The computer can settle a retry of an unknown outcome or a forgotten key. The answer returns with replayed true when the computer proves the request took effect. Otherwise the reply can be 503 outcome_unknown or a definite refusal such as 409 script_exists or path_reserved. The path may still hold the earlier request's effect if the computer cannot prove its origin. A forgotten key can execute again if the computer has no durable evidence of the earlier request. While too many keyed requests are unsettled, a new key is 429 idempotency_keys_exhausted and nothing is done. Omitted: a fresh key is sent, the same on every retry. |
+| `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentSessionsCreateScriptInstanceResponse`
 
 ---
 
@@ -6293,6 +6567,32 @@ client.agent.sessions.getImage(id: string, image_id: string, options?: { cwd?: s
 **Returns:** `ApiResponse<ArrayBuffer>`
 
 **CLI:** `hoody agent sessions images get`
+
+---
+
+### `getShellOutput`
+
+**GET** `/api/v1/agent/sessions/{id}/bash-jobs/{job_id}/output`
+
+Read the end of a background shell's output.
+
+```typescript
+client.agent.sessions.getShellOutput(id: string, job_id: string, options?: { tail_bytes?: number; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsGetShellOutputResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The session id. |
+| `job_id` | `string` | Yes | path | The job id. |
+| `tail_bytes` | `number` | No | query | The most bytes of text to return, 1 to 65536 (default 16384). |
+| `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+| `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentSessionsGetShellOutputResponse`
+
+**CLI:** `hoody agent sessions shells output get`
 
 ---
 
@@ -7883,7 +8183,7 @@ client.agent.sessions.tools.run(id: string, name: string, data?: AgentSessionsTo
 
 **POST** `/api/v1/agent/sessions/{id}/cancel`
 
-Cancel the active turn (Esc), or one named turn.
+Cancel the active turn, or one named turn.
 
 ```typescript
 client.agent.sessions.turns.cancel(id: string, data?: AgentSessionsTurnsCancelRequest, options?: { turn_id?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsTurnsCancelResponse>
@@ -8188,7 +8488,27 @@ client.agent.sessions.waiters.list(id: string, options?: { state?: "waiting" | "
 
 ---
 
-## `client.agent.settings` (9 methods)
+## `client.agent.settings` (20 methods)
+
+### `disableHooksAgentSelfTrust`
+
+**PUT** `/api/v1/agent/settings/features/hooks_agent_self_trust`
+
+Turn agent hook self-trust off.
+
+```typescript
+client.agent.settings.disableHooksAgentSelfTrust(data: AgentSettingsDisableHooksAgentSelfTrustRequest): Promise<AgentSettingsDisableHooksAgentSelfTrustResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentSettingsDisableHooksAgentSelfTrustRequest` | Yes | body |  |
+
+**Returns:** `AgentSettingsDisableHooksAgentSelfTrustResponse`
+
+**CLI:** `hoody agent settings hookselftrust disable`
+
+---
 
 ### `get`
 
@@ -8208,6 +8528,26 @@ client.agent.settings.get(options?: { cwd?: string; configDir?: string }): Promi
 **Returns:** `AgentSettingsGetResponse`
 
 **CLI:** `hoody agent settings get`
+
+---
+
+### `getDefaultAgent`
+
+**GET** `/api/v1/agent/settings/default-agent`
+
+Get a realm's default chat agent.
+
+```typescript
+client.agent.settings.getDefaultAgent(options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentSettingsGetDefaultAgentResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentSettingsGetDefaultAgentResponse`
+
+**CLI:** `hoody agent settings defaultagent get`
 
 ---
 
@@ -8231,6 +8571,42 @@ client.agent.settings.getInstructions(options?: { agentRealm?: "global" | (strin
 
 ---
 
+### `getMemory`
+
+**GET** `/api/v1/agent/settings/memory`
+
+Get a realm's memory models and context budget.
+
+```typescript
+client.agent.settings.getMemory(options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentSettingsGetMemoryResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentSettingsGetMemoryResponse`
+
+**CLI:** `hoody agent settings memory get`
+
+---
+
+### `getSpeech`
+
+**GET** `/api/v1/agent/settings/speech`
+
+Get the default speech models.
+
+```typescript
+client.agent.settings.getSpeech(): Promise<AgentSettingsGetSpeechResponse>
+```
+
+**Returns:** `AgentSettingsGetSpeechResponse`
+
+**CLI:** `hoody agent settings speech get`
+
+---
+
 ### `getSpendCaps`
 
 **GET** `/api/v1/agent/settings/spend-caps`
@@ -8244,6 +8620,42 @@ client.agent.settings.getSpendCaps(): Promise<AgentSettingsGetSpendCapsResponse>
 **Returns:** `AgentSettingsGetSpendCapsResponse`
 
 **CLI:** `hoody agent settings spendcaps get`
+
+---
+
+### `getToolAliases`
+
+**GET** `/api/v1/agent/settings/tool-aliases`
+
+Get whether Claude Code sessions are offered Claude's tool names.
+
+```typescript
+client.agent.settings.getToolAliases(options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentSettingsGetToolAliasesResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentSettingsGetToolAliasesResponse`
+
+**CLI:** `hoody agent settings toolaliases get`
+
+---
+
+### `getTools`
+
+**GET** `/api/v1/agent/settings/tools`
+
+Get the search programs and the review panel switch.
+
+```typescript
+client.agent.settings.getTools(): Promise<AgentSettingsGetToolsResponse>
+```
+
+**Returns:** `AgentSettingsGetToolsResponse`
+
+**CLI:** `hoody agent settings tools get`
 
 ---
 
@@ -8282,6 +8694,27 @@ client.agent.settings.listFeatures(): Promise<AgentSettingsListFeaturesResponse>
 **Returns:** `AgentSettingsListFeaturesResponse`
 
 **CLI:** `hoody agent settings features list`
+
+---
+
+### `setDefaultAgent`
+
+**PUT** `/api/v1/agent/settings/default-agent`
+
+Set a realm's default chat agent.
+
+```typescript
+client.agent.settings.setDefaultAgent(data: AgentSettingsSetDefaultAgentRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentSettingsSetDefaultAgentResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentSettingsSetDefaultAgentRequest` | Yes | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentSettingsSetDefaultAgentResponse`
+
+**CLI:** `hoody agent settings defaultagent set`
 
 ---
 
@@ -8326,6 +8759,27 @@ client.agent.settings.setSpendCaps(data: AgentSettingsSetSpendCapsRequest): Prom
 
 ---
 
+### `setToolAliases`
+
+**PUT** `/api/v1/agent/settings/tool-aliases`
+
+Turn Claude's tool names on or off for Claude Code sessions.
+
+```typescript
+client.agent.settings.setToolAliases(data: AgentSettingsSetToolAliasesRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentSettingsSetToolAliasesResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentSettingsSetToolAliasesRequest` | Yes | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentSettingsSetToolAliasesResponse`
+
+**CLI:** `hoody agent settings toolaliases set`
+
+---
+
 ### `update`
 
 **PATCH** `/api/v1/agent/settings`
@@ -8363,6 +8817,67 @@ client.agent.settings.updateFeatures(data: AgentSettingsUpdateFeaturesRequest): 
 **Returns:** `AgentSettingsUpdateFeaturesResponse`
 
 **CLI:** `hoody agent settings features update`
+
+---
+
+### `updateMemory`
+
+**PATCH** `/api/v1/agent/settings/memory`
+
+Change a realm's memory models and context budget.
+
+```typescript
+client.agent.settings.updateMemory(data: AgentSettingsUpdateMemoryRequest, options?: { agentRealm?: "global" | (string & {}) }): Promise<AgentSettingsUpdateMemoryResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentSettingsUpdateMemoryRequest` | Yes | body |  |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentSettingsUpdateMemoryResponse`
+
+**CLI:** `hoody agent settings memory update`
+
+---
+
+### `updateSpeech`
+
+**PATCH** `/api/v1/agent/settings/speech`
+
+Change the default speech models.
+
+```typescript
+client.agent.settings.updateSpeech(data?: AgentSettingsUpdateSpeechRequest): Promise<AgentSettingsUpdateSpeechResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentSettingsUpdateSpeechRequest` | No | body |  |
+
+**Returns:** `AgentSettingsUpdateSpeechResponse`
+
+**CLI:** `hoody agent settings speech update`
+
+---
+
+### `updateTools`
+
+**PATCH** `/api/v1/agent/settings/tools`
+
+Change the search programs and the review panel switch.
+
+```typescript
+client.agent.settings.updateTools(data?: AgentSettingsUpdateToolsRequest): Promise<AgentSettingsUpdateToolsResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `AgentSettingsUpdateToolsRequest` | No | body |  |
+
+**Returns:** `AgentSettingsUpdateToolsResponse`
+
+**CLI:** `hoody agent settings tools update`
 
 ---
 
@@ -8914,12 +9429,12 @@ client.agent.todos.claim(id: string, data: AgentTodosClaimRequest, options?: { c
 File a todo.
 
 ```typescript
-client.agent.todos.create(data: AgentTodosCreateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentTodosCreateResponse>
+client.agent.todos.create(data?: AgentTodosCreateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentTodosCreateResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `data` | `AgentTodosCreateRequest` | Yes | body |  |
+| `data` | `AgentTodosCreateRequest` | No | body |  |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
@@ -9580,12 +10095,13 @@ client.agent.usage.listByModel(options?: { since?: number; cwd?: string; configD
 Delete a workflow definition.
 
 ```typescript
-client.agent.workflows.delete(name: string, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentWorkflowsDeleteResponse>
+client.agent.workflows.delete(name: string, options?: { expected_revision?: string; cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentWorkflowsDeleteResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `name` | `string` | Yes | path | The name. |
+| `expected_revision` | `string` | No | query | Optional optimistic-concurrency guard: the 'revision:' value from GET /api/v1/agent/workflows/{name} (?include_revision=true). If the stored workflow changed since that read, nothing is deleted and the envelope is is_error:true with code revision_conflict and current_revision. Omit to delete unconditionally. Exactly one non-empty value; anything else is a 400 bad_request. |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
