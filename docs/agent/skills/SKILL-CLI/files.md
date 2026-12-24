@@ -1,4 +1,4 @@
-> _**CLI skill · `files` namespace** · ~16,781 tokens · hoody-sdk v1.0.7_
+> _**CLI skill · `files` namespace** · ~17,339 tokens · hoody-sdk v1.0.8_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -18,7 +18,7 @@
 When the deployment turned journaling on, no per-write setup is needed — every covered write is normally recorded. Exposing the journal query endpoints — history, revision, diff, stats, flush — over the API is a second deployment-side switch; where it is off those endpoints return `403`. Where API access is on but recording itself is off, they return `404 Journal is not enabled`. It is not a complete undo: retention pruning, the 2 MiB body cap, binary files (their contents are not kept), the exclude lists and write paths with no journal hook (URL downloads, archive extraction) all leave gaps, so check the file's history before relying on a restore. Journaling is ON in the standard `hoody_kit: true` computer image; a raw kit deployment that did not turn it on skips recording (writes there follow their own switches, see Prerequisites).
 
 **Optional add-ons (per-request, opt-in):**
-- **Remote backends** — pass `--backend-id <id>` to operate against a backend you've connected, of any of the 49 allowed backend types (Mega, SFTP, S3, GDrive, Dropbox, Backblaze B2, WebDAV, …), instead of the local FS. A `?type=` parameter does not select a connected backend: on `/api/v1/files/{path}` it is ignored and the request runs on the local FS. Only where the deployment enabled remote backends; otherwise `403`. Note: the journal records local-FS mutations; remote-backend ops go to the remote and aren't replayable from the journal.
+- **Remote backends** — pass `--backend-id <id>` to operate against a backend you've connected, of any of the 49 allowed backend types (Mega, SFTP, S3, GDrive, Dropbox, Backblaze B2, WebDAV, …), instead of the local FS. A `?type=` parameter does not select a connected backend: on `/api/v1/files/{path}` it is refused with `400 RESERVED_API_PATH` and nothing is changed. Only where the deployment enabled remote backends; otherwise `403`. Note: the journal records local-FS mutations; remote-backend ops go to the remote and aren't replayable from the journal.
 - **FUSE mounts** — `hoody files mounts create` to surface a remote backend AS a path in the local FS. Same deployment-side requirement.
 - **chmod / chown** — Unix-only, and only where the deployment enabled them; otherwise `403`.
 
@@ -28,8 +28,8 @@ When the deployment turned journaling on, no per-write setup is needed — every
 - **Recover / inspect a previous version of a text file** — `hoody files get <path>` with `--history`, `--revision <seq>`, `--at <unix-ms>` or `--diff --from-seq <N>`. Available where journaling and journal API access are on (`403` when API access is off, `404` when recording is off), for writes the journal recorded and still retains (see Quirks for what is excluded).
 - **Audit / replay the changes `files` recorded** — `hoody files journal list` for the full event stream (sequence, timestamp, path, op, size, hash). Changes made by the agent's tools, a terminal or a program are not in it; use `watch` to see those.
 - **Remote cloud / SSH / S3** — pass `--backend-id <id>` to read (`hoody files get`), stat (`hoody files stat`), upload (`hoody files upload`, not with `append`), delete (`hoody files delete`) or create a directory (`hoody files mkdir`). Only `get`, `stat`, `upload`, `delete` and `mkdir` take `--backend-id`; `update`, `append`, `copy`, `move`, `archives extract` and `downloads create` have no such flag and refuse it as an unknown option, and `upload --append` with `--backend-id` is refused with `400`.
-- **FUSE-mount a remote into the local FS** — when downstream code needs to read the remote as a regular path (under the mount directory, `/hoody/mounts/permanent/…` by default).
-- **Share a folder as one download** — the bare `?zip` flag on a local folder's `/api/v1/files` path streams it as a zip from the files kit URL (Example 11); needs archive downloads enabled (`403 Archive download not allowed` otherwise).
+- **FUSE-mount a remote into the local FS** — to work on the remote as a regular path (under the mount directory, `/hoody/mounts/permanent/…` by default). A mounted folder is open only to `files` and to root: a program, script or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
+- **Download a folder as one zip** — the bare `?zip` flag on a local folder's `/api/v1/files` path streams it as a zip from the files kit URL (Example 11; that link is for the computer's owner only); needs archive downloads enabled (`403 Archive download not allowed` otherwise).
 
 ## When NOT to use
 
@@ -47,7 +47,7 @@ Run binaries -> `terminal`/`exec`, live events -> `watch`, TS/JS gen -> `exec`, 
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
@@ -55,7 +55,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 
 1. `hoody files stat <path>` for the metadata, or `hoody files get <path> --lines 10-50`.
 2. `hoody files glob <dir> --pattern '**/*.ts'`; `hoody files grep <dir> --pattern TODO --context 2` (local only).
-3. `hoody files upload <path> --append`; `hoody files delete <path>`.
+3. `hoody files upload <path> --append`; `hoody files delete <path> -y` (without `-y` it asks first, and with no one at a terminal it stops with exit code 1 and deletes nothing).
 
 ### 2. Download, extract, FUSE-mount
 
@@ -89,15 +89,15 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 - **`HEAD` returns no body** on both routes. `HEAD /api/v1/files/{path}` ignores `Range`, so its status and headers need not match a ranged `GET`. It carries no metadata body; for a JSON metadata envelope use `hoody files stat`.
 - **`hoody files chown` to root is rejected** with `400 Cannot change ownership to root (UID 0)` (owner) or `400 Cannot change group to root (GID 0)` (group) — even where the deployment enabled chown. Use a non-root user (`nobody`, `user`, …).
 - **FUSE mount paths live under a configured mount directory** (`/hoody/mounts/permanent` by default, fixed by the deployment at kit start). An absolute `mount_path` must be under it (`400 Mount path must be under the configured mount directory` otherwise); a relative `mount_path` is resolved under it; an omitted one becomes `<mount dir>/<mount id>` (ids look like `mount_<32 hex>`). If the path already exists and is not a symlink, the create fails with `409 Mount path already exists and is not a symlink`.
-- **Listing-style query params (`?downloads`, `?download_history`, `?extractions`, `?extraction_history`) are honoured on the WebDAV root route, NOT on `/api/v1/files/...`** — calling `GET /api/v1/files/<dir>?downloads` returns a regular directory listing (the query is ignored). Use `GET /<dir>?downloads` (or `GET /?download_history` for the global feed).
-- **Mount the whole FS as a local drive on the USER's machine (client-side WebDAV).** Because the kit serves a WebDAV API at its URL root, the OS's built-in WebDAV client can mount the computer's files as a drive/folder: on **Windows** *Map network drive* to `https://{P}-{C}-files-1.{N}.computers.hoody.com/`, on **macOS** Finder → *Connect to Server* to the same URL. For a cross-platform, scriptable mount use `hoody mount <computerId> <localDir>` (`--read-only`/`--background`/`--auth-token`/`--auth-password`/`--auth-ip` flags); it runs rclone over WebDAV, so rclone must be installed on the local machine. A changed file is uploaded whole once it has been closed and idle for about 1 s. When the file on the kit is a version this mount never received (another machine or the computer changed it meanwhile), the files kit keeps that version as a conflict copy beside it (`<name> (conflict <host> <time>).<ext>`) and the mount's upload lands at the name, with no error on either side (safe save); conflict copies stay until someone deletes them, so look for them after concurrent edits. A program on the local machine that saves an older buffer after the mount re-read the newer version is not covered. A change made elsewhere shows at the next lookup once it has landed and the mount's 5 s directory cache has expired, while a program that already has the file open may keep its old view (`hoody mount --help`). This is the inverse of the server-side FUSE mounts (which mount remote backends INTO the computer); a **server-side** WebDAV mount whose remote is a Hoody Files kit gets the same safe save (the remote keeps a version the mount never received as a conflict copy beside the file); the safe save needs the mount-session header that `hoody mount` and the server-side mount send, so the built-in Windows and macOS WebDAV clients above get no safe-save guarantee; on every other backend type the upload that reaches the backend last wins, so keep one writer per file there.
+- **Listing-style query params (`?downloads`, `?download_history`, `?extractions`, `?extraction_history`) are honoured on the WebDAV root route, NOT on `/api/v1/files/...`** — calling `GET /api/v1/files/<dir>?downloads` is refused with `400 RESERVED_API_PATH`. Use `GET /<dir>?downloads` (or `GET /?download_history` for the global feed).
+- **Mount the whole FS as a local drive on the USER's machine (client-side WebDAV).** Because the kit serves a WebDAV API at its URL root, the OS's built-in WebDAV client can mount the computer's files as a drive/folder: on **Windows** *Map network drive* to `https://{P}-{C}-files-1.{N}.computers.hoody.com/`, on **macOS** Finder → *Connect to Server* to the same URL. Deleting something in that drive deletes it on the computer. For a cross-platform, scriptable mount use `hoody mount <computerId> <localDir>` (`--read-only`/`--background`/`--auth-token`/`--auth-password`/`--auth-ip` flags); it runs rclone over WebDAV, so rclone must be installed on the local machine. A changed file is uploaded whole once it has been closed and idle for about 1 s. When the file on the kit is a version this mount never received (another machine or the computer changed it meanwhile), the files kit keeps that version as a conflict copy beside it (`<name> (conflict <host> <time>).<ext>`) and the mount's upload lands at the name, with no error on either side (safe save); conflict copies stay until someone deletes them, so look for them after concurrent edits. A program on the local machine that saves an older buffer after the mount re-read the newer version is not covered. A change made elsewhere shows at the next lookup once it has landed and the mount's 5 s directory cache has expired, while a program that already has the file open may keep its old view (`hoody mount --help`). This is the inverse of the server-side FUSE mounts (which mount remote backends INTO the computer); a **server-side** WebDAV mount whose remote is a Hoody Files kit gets the same safe save (the remote keeps a version the mount never received as a conflict copy beside the file); the safe save needs the mount-session header that `hoody mount` and the server-side mount send, so the built-in Windows and macOS WebDAV clients above get no safe-save guarantee; on every other backend type the upload that reaches the backend last wins, so keep one writer per file there.
 - **`hoody files exists <path>` is a `HEAD`:** it prints the path's metadata from the response headers (size, type, modification time, ETag; `-o json` gives every header, credential headers masked) and exits 1 when the path does not exist. It takes no read flags: for history and diffs use `files get <path> --history` or `--diff --from-seq <N>`; for permissions, owner and symlink target use `files stat <path>`.
 - **`hoody files chunks write <path> --input <file>` only appends, and only to a file that already exists.** It sends the bytes raw (a piped stdin works too), the append position is fixed, so there is no position flag to set, and it replies `204` with no body. It creates nothing: `hoody files upload <path> --append` creates a missing file and answers JSON.
 - **`hoody files move` has no overwrite option.** 409 `DESTINATION_EXISTS` moves nothing; an overwrite flag is rejected as unknown. If the destination is the source, holds it or is inside it, stop and ask. Else delete the destination only if the person named it as unwanted; otherwise ask.
 - **Replace, refuse, create parents.** `hoody files upload` replaces an existing file (`--append` adds to its end instead) and creates missing parent directories. `hoody files copy` refuses an existing destination unless you pass `--overwrite true`. `hoody files move` never replaces a destination. Both create the destination's missing parent directories.
 - **`hoody files delete` on a directory deletes it with everything under it**, with no non-recursive mode for directories.
 - **`hoody files mkdir` succeeds when the directory is already there**, and creates missing parent directories.
-- **Pending uploads need remote mounts enabled.** `hoody files uploads list` lists them; `hoody files uploads files list`, `hoody files uploads download`, `hoody files uploads deliver`, `hoody files uploads stop` and `hoody files uploads delete` work on a file service started with remote mounts allowed; on one without, every pending-uploads request answers `403 REMOTE_DISABLED`.
+- **Pending uploads need remote mounts enabled.** `hoody files uploads list` lists them; `hoody files uploads files list`, `hoody files uploads download`, `hoody files uploads deliver`, `hoody files uploads stop` and `hoody files uploads delete` work on a file service started with remote mounts allowed; on one without, every pending-uploads request answers `403 REMOTE_DISABLED`. `deliver` replaces newer versions on the remote, and `delete` deletes the only copy: only when the person says so.
 
 ## Common errors
 
@@ -168,11 +168,11 @@ hoody --computer "$C" files grep /home/user --pattern TODO \
 
 **Goal:** push a 16 MiB payload as 8 MiB chunks. Many CDN/proxy combos cap a single body at 10 MiB; chunked upload sidesteps that.
 
-**Step 1 — first chunk via PUT.** Creates the file with the first slab.
+**Step 1 — first chunk via PUT.** Creates the file with the first slab, and only creates: on `412` the file exists already, so stop and take another name (step 2 would append to somebody else's file).
 
 ```bash
 head -c $((8*1024*1024)) /dev/urandom > /tmp/chunk1.bin
-hoody --computer "$C" files upload /home/user/upload-test.bin < /tmp/chunk1.bin
+hoody --computer "$C" files upload /home/user/upload-test.bin --if-none-match '*' < /tmp/chunk1.bin || exit 1   # refused: stop, step 2 would append to the file that is there
 ```
 
 **Step 2 — append remaining chunks.** Each chunk is one `hoody files append`: it sends `PUT /api/v1/files/append/{path}`, stages the whole body before the file changes, creates the file when it does not exist, and answers `200` with `{ success, path, new_size }`. 
@@ -193,9 +193,9 @@ hoody --computer "$C" files stat /home/user/upload-test.bin
 
 ```bash
 FILE_PATH=/home/user/config.toml
-echo 'verbose = false' | hoody --computer "$C" files upload "$FILE_PATH"
-sleep 1
-echo 'verbose = true'  | hoody --computer "$C" files upload "$FILE_PATH"
+echo 'verbose = false' | hoody --computer "$C" files upload "$FILE_PATH" --if-none-match '*' &&   # only creates; refused if the file exists
+sleep 1 &&
+echo 'verbose = true'  | hoody --computer "$C" files upload "$FILE_PATH" &&
 hoody --computer "$C" files journal flush
 ```
 
@@ -213,10 +213,11 @@ hoody --computer "$C" files get "$FILE_PATH" --revision 1
 hoody --computer "$C" -o raw files get "$FILE_PATH" --diff --from-seq 1
 ```
 
-**Step 4 — restore by writing rev1 bytes back.** Write the bytes `--revision 1` returned back to the path.
+**Step 4 — restore by writing rev1 bytes back.** Write the bytes `--revision 1` returned back to the path. Save them first and look at them: a failed read written straight back would empty the file.
 ```bash
-hoody --computer "$C" -o raw files get "$FILE_PATH" --revision 1 \
-  | hoody --computer "$C" files upload "$FILE_PATH"
+hoody --computer "$C" files get "$FILE_PATH" --revision 1 --out-file ./old
+# Restoring replaces the current file: only when the person asked for it, and after a look at ./old
+# hoody --computer "$C" files copy "$FILE_PATH" --copy-to "$FILE_PATH.before-restore" && hoody --computer "$C" files upload "$FILE_PATH" --input ./old
 ```
 
 ### 5. Audit — stream recorded Hoody Files mutations since a cursor via the journal
@@ -250,7 +251,7 @@ hoody --computer "$C" files journal stats
 
 **Goal:** pull an asset from the public internet into a computer path. The kit handles the actual HTTP fetch — useful for sandboxed computers without outbound HTTP libs.
 
-**Step 1 — download.** `GET /<directory>?download=<url>&filename=<name>` (URL-encode the URL). The directory must already exist (a missing one is `404`), so create it first. The request waits until the download has finished, then answers `201` with a `download_id`; to watch progress, list active downloads from a separate request while this one is still running.
+**Step 1 — download.** `GET /<directory>?download=<url>&filename=<name>` (URL-encode the URL). The directory must already exist (a missing one is `404`), so create it first. The request waits until the download has finished, then answers `201` with a `download_id`; to watch progress, list active downloads from a separate request while this one is still running. A download never replaces a file: if the name is taken it is saved as `robots-1.txt`, so use the name in the answer. It goes on when you stop waiting (the CLI waits up to 12 hours, or as long as a timeout you configured), so do not start it again: look at the list and the history (step 2).
 
 ```bash
 hoody --computer "$C" files mkdir /home/user/inbox   # the target directory must exist
@@ -275,7 +276,7 @@ hoody --computer "$C" files downloads history list
 hoody --computer "$C" files archives preview /home/user/inbox/hello.zip
 ```
 
-**Step 2 — extract a subset.** `?extract=<entry>` selects entries: an exact archive entry name extracts that one file, a directory prefix ending in `/` (`src/`) extracts that subtree, and an empty value extracts everything. There is no glob matching (`src/**` matches nothing). `?dest=` MUST be relative — absolute paths return `400 Absolute destination path not allowed`. Destination is created relative to the archive's parent dir.
+**Step 2 — extract a subset.** `?extract=<entry>` selects entries: an exact archive entry name extracts that one file, a directory prefix ending in `/` (`src/`) extracts that subtree, and an empty value extracts everything. There is no glob matching (`src/**` matches nothing). `?dest=` MUST be relative — absolute paths return `400 Absolute destination path not allowed`. Destination is created relative to the archive's parent dir. **Extracting into a folder that exists replaces files of the same name, and history does not record it: only a version that history already had can be read back.** Use a new folder, or one you made here.
 
 ```bash
 hoody --computer "$C" files archives extract /home/user/inbox/hello.zip \
@@ -326,7 +327,7 @@ hoody --computer "$C" files move /home/user/staging/app.toml \
 ```bash
 BID=$(hoody --computer "$C" files backends sftp create \
   --host sftp.example.com --user deploy --pass "$SFTP_PASS" \
-  --description sftp-example -o json | jq -r '.data.id')   # the kit's own {success,message,data} body is printed as-is → .data.id
+  --description sftp-example -o json | jq -er '.data.id') &&   # the kit's own {success,message,data} body is printed as-is → .data.id
 hoody --computer "$C" files backends test "$BID"
 ```
 
@@ -335,7 +336,7 @@ hoody --computer "$C" files backends test "$BID"
 ```bash
 MID=$(hoody --computer "$C" files mounts create \
   --backend-id "$BID" --label sftp-mount \
-  --mount-path /hoody/mounts/permanent/sftp-test -o json | jq -r '.data.id')   # same kit body shape → .data.id
+  --mount-path /hoody/mounts/permanent/sftp-test -o json | jq -er '.data.id')   # same kit body shape → .data.id
 ```
 
 **Step 3 — read through the mount as a regular path.**
@@ -355,7 +356,7 @@ hoody --computer "$C" files backends delete "$BID"
 
 **Goal:** wipe a working directory and every file under it, then confirm via journal + listing that nothing remains. The recursive delete is not atomic: if it fails partway, the entries already removed stay removed and the rest remain, so always verify.
 
-**Step 1 — DELETE on the directory.** `DELETE /api/v1/files/<dir>` removes recursively.
+**Step 1 — DELETE on the directory.** `DELETE /api/v1/files/<dir>` removes recursively, and there is no trash: delete only what you made yourself or what the person asked to delete.
 
 ```bash
 hoody --computer "$C" files delete /home/user/files-examples-cleanup -y
@@ -383,15 +384,15 @@ hoody --computer "$C" files journal list --path /home/user/files-examples-cleanu
 
 ### 11. Share a folder as a zip — one link, no archive on disk
 
-**Goal:** hand a person (or another program) a folder as one download, without writing a `.zip` into the computer first. The files kit streams a folder as a zip when the bare flag `?zip` follows the folder's path on the REST route: `GET /api/v1/files/<abs dir>?zip`. The link is the kit's capability URL, so whoever holds it can download the folder, subject to the computer's proxy permissions: share it only with people who should see that folder.
+**Goal:** give the computer's owner a folder as one download, without writing a `.zip` into the computer first. The files kit streams a folder as a zip when the bare flag `?zip` follows the folder's path on the REST route: `GET /api/v1/files/<abs dir>?zip`. **The link is for the computer's owner only:** it is the kit's capability URL, so whoever has it can change the path and, unless access rules forbid it, read, change and delete every file of the computer. A short address for `files` does not help: even when it is fixed to one path it passes `DELETE` and `PUT` on. For anyone else, hand over the downloaded zip file itself, or serve a folder that holds nothing but the zip on a port of its own, with a password set first (`SKILL-CLI.md § Proxy URLs`; that password closes every other `http` port of the computer too, so ask the person).
 
-Limits: local folders only (a folder of a remote backend, named with `backend`, answers `501`), and only where the deployment enabled archive downloads (the standard `hoody_kit: true` computer image enables them). Where they are off, this route answers `403` with `Archive download not allowed`; any other `403` is an access refusal, not this switch. The WebDAV-style route `GET /<abs dir>?zip` (`hoody files zip`) streams the same zip but answers `404` where archive downloads are off, so check and share the REST route. A folder one archive cannot hold whole (more than 1000000 files, more than 10000000 files and folders in all, or folders nested deeper than 50 levels) is refused with `422 ARCHIVE_TOO_LARGE` before anything is sent. A file that cannot be read, or that changes while it is added, is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. The archive holds only what the requesting account may read: with per-account path rules, paths outside its rules, and symlinks that lead there, are left out.
+Limits: local folders only (a folder of a remote backend, named with `backend`, answers `501`), and only where the deployment enabled archive downloads (the standard `hoody_kit: true` computer image enables them). Where they are off, this route answers `403` with `Archive download not allowed`; any other `403` is an access refusal, not this switch. The WebDAV-style route `GET /<abs dir>?zip` (`hoody files zip`) streams the same zip but answers `404` where archive downloads are off, so check and use the REST route. A folder one archive cannot hold whole (more than 1000000 files, more than 10000000 files and folders in all, or folders nested deeper than 50 levels) is refused with `422 ARCHIVE_TOO_LARGE` before anything is sent. A file that cannot be read, or that changes while it is added, is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. The archive holds only what the requesting account may read: with per-account path rules, paths outside its rules, and symlinks that lead there, are left out.
 
 **Step 1 — build the link.** Read `project_id`, `id` and `server_name` from the computer, then append the folder's absolute path and `?zip` (no value) to the files kit URL's `/api/v1/files` route.
 
 ```bash
 read -r P N < <(hoody computers get "$C" -o json | jq -r '"\(.project_id) \(.server_name)"')
-echo "https://${P}-${C}-files-1.${N}.computers.hoody.com/api/v1/files/home/user/project?zip"   # the link to hand over
+echo "https://${P}-${C}-files-1.${N}.computers.hoody.com/api/v1/files/home/user/project?zip"   # for the computer's owner only
 ```
 
 **Step 2 — check it, or download it yourself, on the same route.** A `200` with `Content-Type: application/zip` means the link works. A `403` saying `Archive download not allowed` means archive downloads are off for this kit; a `422` means the folder is too large for one archive (zip a subfolder instead).

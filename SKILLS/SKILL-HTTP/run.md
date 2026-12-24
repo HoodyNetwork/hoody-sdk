@@ -1,4 +1,4 @@
-> _**HTTP skill · `run` namespace** · ~11,448 tokens · hoody-sdk v1.0.7_
+> _**HTTP skill · `run` namespace** · ~11,568 tokens · hoody-sdk v1.0.8_
 
 # `run` — resolve apps to shell commands
 
@@ -25,7 +25,7 @@ Not for: command known → `terminal`, long-lived process → `daemon`, one-shot
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
@@ -47,7 +47,7 @@ Without `pick` (and no profile default), or with `"pick": "ask"`, preflight answ
 
 ### 4. Batch
 
-`POST /api/v1/run/batch` with `{ items: [{ request_id, mode, selector }] }`. `mode:"run"` resolves each item like `resolve`: a successful `first`, `index` or `id` pick returns a selected candidate and its command; if the effective pick is absent or `ask` (an omitted pick can inherit a profile default), the item returns the candidate set with `status: "resolved"`. Each result item is `result: "search"`, `"run"` or `"error"` (the item's own `{ error, code, status }`), so one bad item does not fail the batch.
+`POST /api/v1/run/batch` with `{ items: [{ request_id, mode, selector }] }`. `mode:"run"` resolves each item like `resolve`: a successful `first`, `index` or `id` pick returns a selected candidate and its command; if the effective pick is absent or `ask` (an omitted pick can inherit a profile default), the item returns the candidate set with `status: "resolved"`. Each result item is `result: "search"`, `"run"` or `"error"` (the item's own `{ error, code, status }`), so one bad item does not fail the batch; a batch of more than 100 items is refused whole (`400 BATCH_TOO_LARGE`).
 
 ### 5. Recipes
 
@@ -104,6 +104,8 @@ echo "$SEARCH" | jq '{set_id, count: (.candidates|length), top: (.candidates[0]|
 ```
 
 **Step 2 — resolve to a command.** To take the top candidate of the list you just saw, send its `set_id` with `pick:"index"` and `pick_index:0`. (`pick:"first"` also works, but it ignores `set_id` and picks from a freshly resolved list, which can differ from the one you displayed.)
+
+**The command of an AI-related app contains a key** (`export OPENAI_API_KEY=...`), and a resolve prints it: keep it out of pages, messages and logs.
 
 ```bash
 SET=$(jq -r .set_id <<< "$SEARCH")   # the set_id from step 1
@@ -193,7 +195,7 @@ curl -sf -X POST "$KIT/api/v1/run/preflight" \
 
 **Goal:** the `git` query returns many candidates across providers. Fetch them in pages of 3 without re-running expensive nix/pkgx queries.
 
-`POST /api/v1/run/search/paged` returns `{ set_id, total_count, items, next_cursor }`. (Note: response field is `items`, not `candidates`.) Pass `next_cursor` back to get the next page; bound to the original `set_id` and its cached candidates. Each page re-applies the current effective policy to that cached set, so a page can hold fewer items than `page_size` and `total_count` can change between pages. The cursor's position does not shift: it is a position in the unfiltered cached set. A cursor sent with a different selector is refused with `400 INVALID_CURSOR`.
+`POST /api/v1/run/search/paged` returns `{ set_id, total_count, items, next_cursor }`. (Note: response field is `items`, not `candidates`.) Pass `next_cursor` back to get the next page; bound to the original `set_id` and its cached candidates. Each page re-applies the current effective policy to that cached set, so `total_count` can change between pages; only the last page can hold fewer items than `page_size`. The cursor's position does not shift: it is a position in the unfiltered cached set. A cursor sent with a different selector is refused with `400 INVALID_CURSOR`.
 
 **Step 1 — first page.**
 
@@ -274,14 +276,15 @@ curl -sf -X POST "$KIT/api/v1/run/batch" \
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-curl -sf -X POST "$KIT/api/v1/run/recipes" \
+curl -sS --fail-with-body -X POST "$KIT/api/v1/run/recipes" \
   -H 'Content-Type: application/json' \
   -d '{
     "name":"team-js-runtime",
     "description":"Resolve a JS runtime; team-default = node CLI",
     "selector_template":{"app":"node","kind":"cli","os":"linux","arch":"amd64","pick":"first"},
     "allowed_overrides":["app","version","tags"]
-  }' | jq 'map(.name)'
+  }' || exit 1
+# 409 RECIPE_ALREADY_EXISTS: somebody else's recipe, take another name here and everywhere below
 ```
 
 **Step 2 — list / get / update / delete.**

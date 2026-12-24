@@ -1,4 +1,4 @@
-> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~10,667 tokens · hoody-sdk v1.0.7_
+> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~11,139 tokens · hoody-sdk v1.0.8_
 
 # Hoody — surface index
 
@@ -97,9 +97,9 @@ await box.terminal.commands.run({ command: 'cd /home/user && ls' }, { terminal_i
 - **Docs**: <https://docs.hoody.com/kit/exec/>
 
 ```ts
-// Write → auto-mount → reachable at exec-kit-URL/build
+// Write → auto-mount → reachable at exec-kit-URL/build, for anyone who has the address
 await box.exec.scripts.write({
-  path: 'build.js',
+  path: 'build.js', ifNotExists: true,   // refused when the name is taken: choose another
   content: 'module.exports = (req, res) => res.json({ ok: true });\n',
 });
 const r = await box.exec.run('build');  // r: ApiResponse<unknown> — body in r.data
@@ -116,7 +116,7 @@ const r = await box.exec.run('build');  // r: ApiResponse<unknown> — body in r
 - **Docs**: <https://docs.hoody.com/kit/sqlite/>
 
 ```ts
-await box.sqlite.kv.set('user:42', { name: 'Ada' }, {   // objects are JSON-encoded by the SDK
+await box.sqlite.kv.set('user:42', { name: 'Ada' }, {   // objects are JSON-encoded by the SDK; replaces what the key holds
   db: '/hoody/databases/app.db', create_db_if_missing: true,
 });
 const r = await box.sqlite.kv.get('user:42', { db: '/hoody/databases/app.db' });  // JSON value → decoded object in r.data
@@ -136,7 +136,7 @@ await box.sqlite.sql.runTransaction(
 ```
 
 **Ops**: `kv.{set, get, delete, increment, decrement, rollback, getSnapshot}` · `kv.arrays.{push, pop, remove}` · `sql.{query, run, runTransaction, queryReadOnly}` · `databases.{create, list, delete}` · `history.{list, getStats}` · TTL · JSON-path
-**Gotcha**: SQL and KV calls select their database with the `db` query param (database creation takes a required `path`, listing an optional `dir`, health checks no selector): a bare name (`app` resolves to `/hoody/databases/app.db`) or an absolute path under `/hoody/databases` (other absolute paths are refused unless the deployment allows them). KV `get` over HTTP returns the stored bytes raw (no envelope); the SDK's default response mode decodes a JSON value into `r.data` (pass `responseType: 'text'` to get the string; a stored object shaped like an envelope, `{ statusCode, data }`, is unwrapped there, so use `kv.read` to get the value as stored).
+**Gotcha**: SQL and KV calls select their database with the `db` query param (database creation takes a required `path`, listing an optional `dir`, health checks no selector): a bare name (`app` resolves to `/hoody/databases/app.db`) or an absolute path under `/hoody/databases` (other absolute paths are refused unless the deployment allows them). KV `get` over HTTP returns the stored bytes raw (no envelope); the SDK's default response mode decodes a JSON value into `r.data` (pass `responseType: 'text'` to get the string; a stored object shaped like an envelope, `{ statusCode, data }`, stays whole; `kv.read` returns the value itself, without the envelope).
 
 ## browser — Chromium/Firefox automation with a stealth (anti-fingerprint) mode
 
@@ -198,7 +198,7 @@ const list = await box.cron.entries.list('user');
 - **Skill**: SDK <https://hoody.com/SKILLS/SKILL-SDK/curl.md> · HTTP <https://hoody.com/SKILLS/SKILL-HTTP/curl.md> · CLI <https://hoody.com/SKILLS/SKILL-CLI/curl.md>
 - **Docs**: <https://docs.hoody.com/kit/curl/>
 
-**When to reach for it:** any time the caller can **only fetch a URL** — a fetch-only client (the claude.ai web-fetch UI), a webhook/CRM field that takes a link, an `<img src>`/`<a href>`, an RSS scheduler, an LLM tool with web-search-only access. It turns *any* HTTP call (to any API, or to Hoody's own control plane via `&bearer_token=`) into one GET-able URL. (Extends to any use case — it's a general HTTP client gateway with sessions, async jobs, and schedules.)
+**When to reach for it:** any time the caller can **only fetch a URL** — a fetch-only client (the claude.ai web-fetch UI), a webhook/CRM field that takes a link, an `<img src>`/`<a href>`, an RSS scheduler, an LLM tool with web-search-only access. It turns *any* HTTP call (to any API, or to Hoody's own control plane via `&bearer_token=`) into one GET-able URL. A token in such a link works for whoever gets it: never hand that link out. (Extends to any use case — it's a general HTTP client gateway with sessions, async jobs, and schedules.)
 
 ```ts
 // The SDK always sends the POST executor: `curl.run` executes the request and returns the upstream response (the envelope with `response: 'json'`).
@@ -223,13 +223,13 @@ const r = await box.curl.run({
 ```ts
 // Ephemeral: launch + capture logs
 const r = await box.daemon.ephemeralPrograms.start({
-  command: 'python build.py', user: 'user', wait: true, timeout: 60,
+  command: 'python3 /home/user/build.py', user: 'user', wait: true, timeout: 60,
 });
 if (!r.data.temporary_id) throw new Error(r.data.error ?? 'no temporary_id');
 const logs = await box.daemon.ephemeralPrograms.getLogs(r.data.temporary_id);
-// Durable: registered program (persists across kit restarts)
+// Durable: registered program (persists across kit restarts); its port gets a URL that anyone with the link can open until access rules restrict it
 const prog = await box.daemon.programs.create({
-  name: 'webhook-server', command: 'node server.js', user: 'user',
+  name: 'webhook-server', command: 'node /home/user/server.js', user: 'user',
   enabled: true, boot: true, autorestart: 'unexpected',
 });
 await box.daemon.programs.start(prog.data!.program.id, { wait: true });  // the id is at data.program.id; start takes a numeric program id
@@ -244,6 +244,7 @@ await box.daemon.programs.start(prog.data!.program.id, { wait: true });  // the 
 - **Docs**: <https://docs.hoody.com/kit/pipe/>
 
 ```ts
+// Whoever knows the name can receive or send: use a random one.
 // Sender:
 await fetch(`${pipeUrl}/myfile.bin?n=3`, { method: 'PUT', body: largeBlob });
 // Receivers: exactly N of them, each GETting the same URL WITH the same ?n=3 — the transfer
@@ -286,9 +287,9 @@ const page = await box.proxyLogs.list({
 // Set the upstream for requests sent THROUGH the egress proxy. Only clients that use the egress
 // proxy URL as their HTTP(S) proxy go through it; other computer traffic is not rerouted.
 const box = await client.withComputer(computer);
+const now = await box.egress.upstream.get();   // read first: a set or disable deletes the upstream that is there, and its password is never returned
 await box.egress.upstream.set('socks5h://user:pass@proxy.example:1080');
-const now = await box.egress.upstream.get();   // credentials are never returned
-await box.egress.upstream.disable();           // back to the computer's own IP
+// await box.egress.upstream.disable();        // only an upstream you set yourself: back to the computer's own IP
 ```
 
 **Ops**: `upstream.{get, set, disable}` · `kit.getHealth` · four upstream schemes (`socks5h` resolves at the upstream, `socks5` resolves locally, `http`/`https` chain via CONNECT) · `startLocalExit({ client, computer })` (SDK, imported from the package root) / `hoody egress local start` (CLI) makes your own machine the exit
@@ -301,7 +302,7 @@ await box.egress.upstream.disable();           // back to the computer's own IP
 
 ```ts
 const box = await hoody.withComputer({ id: C, project_id: P, server: N });
-// EXPOSE: publish laptop :3000 at https://${P}-${C}-http-<port>.${N}.computers.hoody.com
+// EXPOSE: publish laptop :3000 at https://${P}-${C}-http-<port>.${N}.computers.hoody.com, open to anyone with the link until access rules restrict it
 const h = await box.tunnel.expose({ computerPort: 0, to: { host: 'localhost', port: 3000 } });
 console.log(h.bind.computerPort);
 // PULL: let in-computer code reach a service on YOUR machine — laptop :5432 appears at computer 127.0.0.1:5432
@@ -345,7 +346,7 @@ stream.onNotification(n => console.log(n));
 await stream.connect();
 ```
 
-**Ops**: `notifications.send` (`notify-send`) · `list`/`dismiss`/`restore` (log) · `connect` (WebSocket only) · `icons.get`
+**Ops**: `notifications.send` (`notify-send`) · `list`/`dismiss`/`restore` (log) · `connect` (WebSocket) · `stream` (SSE) · `icons.get`
 **Gotcha**: targets an X display (`DISPLAY=:N`); the kit starts the requested display itself when it is missing, unless display ensuring is turned off. Accepts the bare kit URL. Kit slug is `n` (host segment `n-{serviceIndex}`).
 
 ## notes — collaborative notebooks (nodes, docs, databases)
@@ -385,7 +386,7 @@ const r2 = await box.run.search({ selector: { app: 'owner/repo', source: ['oci']
 const cmd = await box.run.resolve({ app: 'firefox', kind: 'any', pick: 'first' });
 ```
 
-**Ops**: `run.search`, `run.resolve`, `run.resolveMany`, `run.test` (trusted-list + system-path + nixpkgs + pkgx + AppImage + OCI + manifests) · `profiles.*` · `recipes.*` · `print_curl`
+**Ops**: `run.search`, `run.resolve`, `run.resolveMany`, `run.test` (trusted-list + system-path + nixpkgs + pkgx + AppImage + OCI + manifests) · `profiles.*` · `recipes.*` · the request field `print_curl` adds the ready curl command
 **Gotcha**: returns ranked *candidates* with `shell_command` and a `kind` (`gui`/`cli`/`any`); resolve produces a command + preview, it doesn't launch — pair with `terminal` or `daemon` to actually execute. `set_id` is in `r.data.set_id` and stays valid for 300 s; an index pick (`pick: 'index'` + `pick_index`) naming a `set_id` that is unknown or older than 300 s and is not the freshly resolved set returns `409 SET_EXPIRED`, while a pick by `candidate_id` falls back to the fresh results (the id is a content hash).
 
 ## vm — virtual machines inside a computer (QEMU with KVM)
@@ -417,12 +418,12 @@ const cs = await hoody.api.computers.list();
 const c = await hoody.api.computers.create(projectId, { server_id, name: 'box-1', hoody_kit: true });
 // Auth tokens for unattended automation the user asked for (realm-scoped)
 const tok = await hoody.api.auth.tokens.create({ alias: 'agent-x', realm_ids: [realmId] });
-// Share an agent Bot through a public https://<label>.hoody.bot link, with a key per person
+// Share an agent Bot through a public https://<label>.hoody.bot link, with a key per person: only on the person's yes, callers spend the owner's AI credit
 const bu = await hoody.api.botUrls.create({ computer_id: c.data!.id!, bot: { realm, id, uid } });
 // Vault, wallet, rentals, pools, proxy permissions, …
 ```
 
-**Ops**: `auth.*` (+ `auth.twoFactor.*`, `auth.tokens.*`, `auth.oauth.*`, `auth.device.*`) · `users.*` · `projects.*` · `computers.*` (+ `computers.env.*`) · `snapshots.*` · `network.*` · `firewall.*` · `images.*` · `storage.shares.*` · `projects.proxy.*` (permissions, groups) and `computers.proxy.*` (permissions, groups, settings, services, hooks) · `proxy.aliases.*` · `servers.*` (+ `servers.plans.*`, `servers.subscriptions.*`; offers, reservations, jobs and commands are `servers.{listOffers, reserveOffer, getReservation, getJob, listCommands, runCommand}`) · `wallet.*` · `domains.*` (+ `domains.dns.*`, `domains.contacts.*`: register and renew domain names, DNS records, point a domain at a computer) · `vault.*` · `pools.*` · `realms.*` · `botUrls.*` (+ `botUrls.keys.*`: public URLs and keys for agent Bots) · `inbox.*` (account notifications) · `events.*` · `activity.*`
+**Ops**: `auth.*` (+ `auth.twoFactor.*`, `auth.tokens.*`, `auth.oauth.*`, `auth.device.*`) · `users.*` · `projects.*` · `computers.*` (+ `computers.env.*`) · `snapshots.*` · `network.*` · `firewall.*` · `images.*` · `storage.shares.*` · `projects.proxy.*` (permissions, groups) and `computers.proxy.*` (permissions, groups, settings, services, hooks) · `proxy.aliases.*` · `servers.*` (+ `servers.plans.*`, `servers.subscriptions.*`; offers, reservations, jobs and commands are `servers.{listOffers, reserveOffer, getReservation, getJob, listCommands, runCommand}`) · `wallet.*` · `domains.*` (+ `domains.dns.*`, `domains.contacts.*`: register and renew domain names, DNS records, point a domain at a computer) · `vault.*` · `pools.*` · `realms.*` · `botUrls.*` (+ `botUrls.keys.*`: public URLs and keys for agent Bots) · `addresses.*` (short public addresses for apps and exec scripts) · `inbox.*` (account notifications) · `events.*` · `activity.*`
 **Gotcha**: realm-scoping — most methods accept `_realm: realmId` (account-wide ones such as `support` and `auth.sessions` do not), or use `https://{realmId}.api.hoody.com` as `baseURL` to apply it globally. This namespace manages account authentication; kit access uses the kit URL and any credential required by configured proxy permissions.
 
 ---
@@ -436,7 +437,7 @@ const bu = await hoody.api.botUrls.create({ computer_id: c.data!.id!, bot: { rea
 // The agent kit is a normal kit — no computer claim; proxy permissions apply as to any kit.
 const box = await hoody.withComputer(computer);
 const s = await box.agent.sessions.create({});  // optional `model`; omitted = the agent's pinned model
-await box.agent.sessions.turns.run(s.data!.session_id!, { text: 'Refactor src/parser.ts' });
+await box.agent.sessions.turns.run(s.data!.session_id!, { text: 'Refactor src/parser.ts' });   // changes files and can spend AI credit
 ```
 
 **Ops**: `sessions.*` (+ `sessions.turns.{run, create, list, get, cancel}`) · `definitions.*` (agent definitions) · `models.*` · `providers.*` (provider accounts, API keys and OAuth) · `skills.*` (+ `skills.hub.*`) · `memory.*` · `todos.*` · `workflows.*` · `hooks.*` · `github.*` · `tools.*` · `logs.*` (incl. `logs.export`) · `headless.start` (`{ stream: true }` streams the run as SSE) · `login` (token bootstrap)
@@ -457,8 +458,7 @@ await box.agent.sessions.turns.run(s.data!.session_id!, { text: 'Refactor src/pa
 
 ## Cross-cutting pitfalls (mode-agnostic)
 
-- **Kit URL IS the credential** under the default allow policy (on every kit) — restart does NOT rotate it; only delete+recreate does. To gate access, replace `computers.proxy` (GET → PUT with `If-Match`) with a document whose groups have program access and whose `default` is `deny`; a group alone restricts nothing.
-- **Kit auth is uniform.** Under the default allow policy, the kit URL is sufficient. When proxy permissions protect a kit, supply the credential required by its authentication group; in the SDK, configure `kitAuth` on `withComputer()`.
+- **Kit URL IS the credential** under the default allow policy (on every kit) — restart does NOT rotate it; only delete+recreate does, which destroys the computer with all its data, so gate a leaked one instead. To gate access (`computers.proxy` in `api`): a password group with access to the program is enough (for `http` it also closes every port you do not list); token, JWT and IP groups restrict nothing until `default` is `deny` (this closes every other link without a grant of its own, the owner's included).
 - **`server_name` is the routable host**, never `subserver_name`.
 - **Computer ≠ Docker** — full Linux box (systemd, root, ssh, persistent disk).
 - **Retryable**: `408 / 425 / 429 / 500 / 502 / 503 / 504`.
@@ -466,12 +466,13 @@ await box.agent.sessions.turns.run(s.data!.session_id!, { text: 'Refactor src/pa
 <!-- routing-hints-begin -->
 ## Routing hints (use these to disambiguate)
 
-- **A user-bound port inside the computer is automatically reachable** at
+- **A user-bound port inside the computer has its own URL** at
   `https://{P}-{C}-http-<port>.{N}.computers.hoody.com` — no namespace call
-  needed to "expose" it. If the user asks "how do I reach my app on port N
-  from the internet?", the answer is "just use the auto-URL". For policy
-  gating (passwords, IP, JWT, hide the URL behind an alias) → `api`
-  (`computers.proxy`, `proxy.aliases`). Use `tunnel` for traffic
+  needed to "expose" it. Access rules and the computer's own Hoody ports
+  still apply. If the user asks "how do I reach my app on port N from the
+  internet?", the answer is that URL, checked first (§ Give a checked link). To
+  protect it (password, IP, JWT) → `api` (`computers.proxy`); for a friendly name,
+  which protects nothing → `api` (`proxy.aliases`). Use `tunnel` for traffic
   between **their laptop** and the computer: EXPOSE a laptop HTTP service to
   the world through the computer, or PULL a laptop TCP service, such as a
   local database, onto the computer's loopback. Do not use it for something
@@ -479,7 +480,7 @@ await box.agent.sessions.turns.run(s.data!.session_id!, { text: 'Refactor src/pa
 
 - **`tunnel` vs `api`** — tunnel is laptop → computer (ngrok-style HTTP
   EXPOSE, plus PULL of laptop TCP services into the computer); api +
-  the auto-URL is for code already running in the computer.
+  the port's own URL is for code already running in the computer.
 
 - **`curl` has built-in scheduling** (`curl.schedules.*`) — for recurring
   HTTP pings/scrapes/webhooks, prefer `curl` over `cron`. Use `cron` when
@@ -501,7 +502,7 @@ await box.agent.sessions.turns.run(s.data!.session_id!, { text: 'Refactor src/pa
   X session", use `display`.
 
 - **`files` vs `pipe`** — `files` writes to the computer filesystem
-  (persistent, journaled). `pipe` is in-memory zero-storage rendezvous
+  (persistent; journaling is optional and excludes some paths). `pipe` is in-memory zero-storage rendezvous
   for ephemeral bytes that never touch disk. Default to `files`; pick
   `pipe` only if the user explicitly does NOT want storage.
 
@@ -521,6 +522,18 @@ await box.agent.sessions.turns.run(s.data!.session_id!, { text: 'Refactor src/pa
   agent serves the Bot, it does not publish it) and not `proxy.aliases` (those name
   a computer's ports). Worked example: `agent` notes, Example 4; the `## Bot URLs`
   appendix section is the caller reference.
+
+- **Let another person work in a project** ("my colleague should get in too", "give my
+  partner access", "take their access away") — `api` (`projects.permissions`): by the
+  username of their own Hoody account, with the level `read`, `edit` or `delete`; it covers
+  every computer of the project. Adding and taking back: `api` notes, workflow 3.
+
+- **Short public address for an app** ("give my app a nice link", `hoody.link`, "short URL
+  for my site") — `api` (`addresses`): `https://<name>.hoody.link/` for one port of the
+  user's own app or one exec script, movable to a computer on another server. A name for a
+  Hoody program (terminal, files, display) is `proxy.aliases`; a domain bought through
+  Hoody is `domains.point`, one bought elsewhere is `proxy.aliases` plus a CNAME to the alias
+  hostname. Read `addresses.getLimits` first. `api` notes, "Give an app a short public address".
 
 - **Code-embedded queries (`await box.X.method(...)` or `client.X.method(...)`)
   ALWAYS map to namespace X** — do NOT abstain just because the query has
@@ -570,7 +583,8 @@ opencode, Cursor) or call raw via `curl` — see `SKILL.lite.md` for one-liner e
 When a Hoody call succeeds (correct endpoint + headers + body shape) **or
 when you recover from a wrong path** (a hallucinated route, the wrong
 namespace for a fuzzy query), **save it to
-memory** under a short tag so the next call is cheap and accurate:
+memory** under a short tag so the next call is cheap and accurate. Never save a token, password, key or a
+computer's real URL there, only the shape with `{P}`, `{C}` and `{N}`:
 
 - `[Hoody/api]` — control-plane calls (`api.hoody.com/...`)
 - `[Hoody/kit:<name>]` — per-kit URL shape + auth (`terminal`, `display`, `files`, `exec`, `notifications`, …)

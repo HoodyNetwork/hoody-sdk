@@ -1,4 +1,4 @@
-> _**CLI skill · `terminal` namespace** · ~12,013 tokens · hoody-sdk v1.0.7_
+> _**CLI skill · `terminal` namespace** · ~12,571 tokens · hoody-sdk v1.0.8_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -31,19 +31,19 @@ Real PTY per computer, numeric `terminal_id` (1–9999). REST + WebSocket. Multi
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
 ### 1. Persistent interactive session
 
-`hoody terminal sessions create` (pin `terminal_id` in 1–1600 and keep `ephemeral: false`: an ephemeral session's process is killed once idle with no client attached) → `hoody terminal commands run` (body `wait` defaults to `true` and asks for a synchronous result, but SSH sessions, `defer_pid` commands and a server at its concurrent-wait cap answer asynchronously — check `status` and poll `hoody terminal commands get` by `command_id`; send body `wait: false` for an async `command_id`; shares shell state) → `hoody terminal commands get` → `hoody terminal sessions read`/`hoody terminal sessions screenshots capture` → `hoody terminal sessions delete`. Use `hoody --computer "$C" terminal commands run --terminal-id 100 --command 'make test' --no-wait -o json` to start asynchronously and keep the returned `command_id` (here in `$COMMAND_ID`). Read it with `hoody --computer "$C" terminal commands get "$COMMAND_ID" --terminal-id 100`: a command belongs to its terminal, and without `--terminal-id` the CLI asks terminal 1, which answers 404 for a command of another terminal.
+`hoody terminal sessions create` (pin `terminal_id` in 1–1600, add `--exclusive`, because without it an id in use hands you the session somebody else works in, and keep `ephemeral: false`: an ephemeral session's process is killed once idle with no client attached) → `hoody terminal commands run` (body `wait` defaults to `true` and asks for a synchronous result, but SSH sessions, `defer_pid` commands and a server at its concurrent-wait cap answer asynchronously — check `status` and poll `hoody terminal commands get` by `command_id`; send body `wait: false` for an async `command_id`; shares shell state) → `hoody terminal commands get` → `hoody terminal sessions read`/`hoody terminal sessions screenshots capture` → `hoody terminal sessions delete`. Always give a `timeout` (seconds): without one a command that prints nothing for 10 s reads as `completed` while it may still be running. The CLI gives up on an answer after 30 s while the command runs on in the terminal, so never use `--wait` for a build or an install. Use `hoody --computer "$C" terminal commands run --terminal-id 100 --timeout 1800 --command 'make test' --no-wait -o json` to start asynchronously and keep the returned `command_id` (here in `$COMMAND_ID`). Read it with `hoody --computer "$C" terminal commands get "$COMMAND_ID" --terminal-id 100`: a command belongs to its terminal, and without `--terminal-id` the CLI asks terminal 1, which answers 404 for a command of another terminal.
 
 Stop a command: `hoody terminal commands cancel` sends Ctrl+C; the shell survives. For a hard stop, make that cancel forced (`hoody terminal commands cancel <id> --terminal-id N --force`): SIGKILL to the session's PTY process group (the shell, when it leads that group; a job in its own group may survive). Only the first cancel acts (a second answers 409). A command still queued is cancelled with no signal.
 
 ### 2. Ephemeral one-off execute
 
-`hoody terminal commands run` `--ephemeral --wait` — auto ID 5001–7999, runs `command`, cleans up. Through the proxy, send it to the `terminal-0` hostname: any other `terminal-N` host pins the request to terminal N: the command runs inside that terminal, which becomes an ephemeral session (a terminal N with a display, one a client has attached to, or an agent session is refused with `409` instead), and every later execute on that host queues behind it. Each execute's timeout (600 s by default on an ephemeral session) starts when the command is submitted for execution, after any `defer_pid` wait, and runs while it waits in the queue, so behind a command that hangs until its timeout, later ones can time out without ever running. Later: `hoody terminal commands get` before the session goes: an ephemeral session holding results is removed after `ephemeral-result-timeout` (300 s default) of inactivity with no attached client. Read it with `hoody --computer "$C" terminal commands get "$COMMAND_ID" --terminal-id 0` (`$COMMAND_ID` holds the returned `command_id`); without `--terminal-id` the CLI asks terminal 1 and gets 404 for it.
+`hoody terminal commands run` `--ephemeral --wait` — auto ID 5001–7999, runs `command`, cleans up. Only for a command under 30 s: then the CLI gives up on the answer while the command runs on. Start a longer one with `--no-wait`. Through the proxy, send it to the `terminal-0` hostname: any other `terminal-N` host pins the request to terminal N: the command runs inside that terminal, which becomes an ephemeral session (a terminal N with a display, one a client has attached to, or a daemon program's terminal is refused with `409` instead), and every later execute on that host queues behind it. Each execute's timeout (600 s by default on an ephemeral session) starts when the command is submitted for execution, after any `defer_pid` wait, and runs while it waits in the queue, so behind a command that hangs until its timeout, later ones can time out without ever running. Later: `hoody terminal commands get` before the session goes: an ephemeral session holding results is removed after `ephemeral-result-timeout` (300 s default) of inactivity with no attached client. Read it with `hoody --computer "$C" terminal commands get "$COMMAND_ID" --terminal-id 0` (`$COMMAND_ID` holds the returned `command_id`); without `--terminal-id` the CLI asks terminal 1 and gets 404 for it.
 
 ### 3. Automate a TUI
 
@@ -62,7 +62,7 @@ The terminal WebSocket at `/api/v1/terminal/ws?terminal_id=…` on the session's
 For interactive coding agents and other long-lived TUIs the user may detach from and come back to:
 
 1. Pick an unused `terminal_id` (1–1600; **never** 1601–5000, which backs `desktop-N` and `agent-N` with the default bands, the ephemeral range 5001–7999 or the 8001–9999 program-terminal band; **never** re-use one another program is on).
-2. `hoody terminal sessions create` with that pinned id, `--no-ephemeral --shell /bin/bash --cwd /home/user` (or wherever).
+2. `hoody terminal sessions create` with that pinned id, `--exclusive --no-ephemeral --shell /bin/bash --cwd /home/user` (or wherever).
 3. `hoody terminal commands run` with body `command: 'claude'` (or `codex`, `aider`, `gemini …`) and body `wait: false` so the agent stays alive in the PTY rather than being treated as a sync request. In the CLI: `hoody --computer "$C" terminal commands run --terminal-id 100 --command claude --no-wait -o json`.
 4. Reattach any time: `hoody --computer "$C" shell --terminal-id 100` for an interactive attach (multiplayer — multiple viewers / scripts can attach to the same PTY simultaneously), or drive it with `hoody terminal sessions keys press` / `paste`.
 5. Tear down only when really done: `hoody terminal sessions delete <terminal-id>`. The session persists until explicitly deleted or hit by `terminal-idle-timeout` (300 s default with zero attached clients and no running process). Sessions are in-memory only — a computer reboot kills the PTY and drops the session; re-create after a reboot.
@@ -73,7 +73,7 @@ Two concurrent agents → two distinct `terminal_id`s (e.g. Claude Code on `21`,
 
 Spin up a terminal, launch any X11 program, then drive it from the paired `display-<N>` kit. When creating the session with `hoody terminal sessions create`, pass the matching `display` explicitly; it does not derive it from `terminal_id`. A session first created by `hoody terminal commands run` on a `terminal-N` host gets `DISPLAY=:N` from the URL instead; see Quirks.
 
-1. `hoody terminal sessions create` with a pinned `terminal_id` (e.g. `10`) AND a matching `--display-id 10`, so the kit exports `DISPLAY=:10` into the PTY.
+1. `hoody terminal sessions create` with a pinned `terminal_id` (e.g. `10`), `--exclusive` AND a matching `--display-id 10`, so the kit exports `DISPLAY=:10` into the PTY.
 2. From that session: `hoody terminal commands run` `command: 'xeyes &'` (or `firefox &`, `gimp &`, `chromium-browser &`, `code &`, `xterm &`, …). The `&` returns the PTY immediately so the shell stays interactive; the GUI continues under `display-10`.
 3. Open the matching display kit URL — `https://{projectId}-{computerId}-display-10.{server}.computers.hoody.com` (read `project_id`, `id` and `server_name` from `hoody computers get` for `{projectId}`, `{computerId}` and `{server}`).
 4. Drive the GUI via the `display` namespace, passing `--display-id 10` to every `hoody display` command (without it the CLI addresses display 1, whatever the URL in step 3 says):
@@ -81,7 +81,7 @@ Spin up a terminal, launch any X11 program, then drive it from the paired `displ
    - `hoody display input click --x <x> --y <y> --button <button>` — left/right click; `hoody display input type --x <x> --y <y> --text <text>` — click at a point, then type.
    - `hoody display windows search --pattern <pattern> [--name] [--class]` (a `pattern` plus booleans that pick the fields to match) → `hoody display windows focus` / `hoody display windows geometry get` / `hoody display windows active get` to focus + locate.
    - `hoody display input batch act` — bulk input replay; `hoody display input wait` between actions.
-5. Tear down: kill the GUI program by its pid (find it with `hoody terminal processes list`) with `hoody terminal processes signal`, or use `hoody terminal sessions delete` to end the shell and GUI programs it started, unless they detached with `setsid` or `nohup`. The display itself keeps running after the session is deleted; end it with `hoody terminal system displays stop <display>` when nothing else uses it.
+5. Tear down: kill the GUI program by its pid (find it with `hoody terminal processes list`) with `hoody terminal processes signal`, then use `hoody terminal sessions delete` to end the shell; the delete alone can leave a GUI program running (seen with `xterm` and Firefox). The display itself keeps running after the session is deleted; end it with `hoody terminal system displays stop <display>` when nothing else uses it.
 
 **Opening several GUI apps? Give each its own `terminal_id` + `display`.** Don't pile multiple apps onto one display — pair each app with a distinct id (`terminal_id=10`↔`display:":10"`, `terminal_id=11`↔`display:":11"`, …). Each then has its own `display-<N>` kit URL: a dedicated full-surface stream you can screenshot, embed / iframe, and drive input to **independently per window**, with no window-search/focus juggling. One display per app is almost always the right call; share a display only when you deliberately want them composited together.
 
@@ -100,16 +100,16 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 ## Quirks & gotchas
 
-- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as the terminal's configured user, which may be root (a daemon program's terminal runs as that program's `user`): read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with a login as that user. For wider audiences, gate the computer (§ How to gate: an auth group via `hoody computers proxy groups password set`, `hoody computers proxy groups token set` or `hoody computers proxy groups ip set`, that group's access to `terminal`, and `default: 'deny'`; a group alone restricts nothing), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
+- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as the terminal's configured user, which may be root (a daemon program's terminal runs as that program's `user`): read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with a login as that user. For wider audiences, gate the computer (§ How to gate: an auth group via `hoody computers proxy groups password set`, `hoody computers proxy groups token set` or `hoody computers proxy groups ip set`, and that group's access to `terminal`; a password group is then enough for `terminal`, everybody without the password gets 401; a token or IP group restricts nothing until `default: 'deny'`, which closes every other link of the computer without a grant of its own too), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
 - `terminal_id` is numeric, **1–9999**. By default, **1601–4500 backs `desktop-N` (terminal 1600+N), 4501–5000 backs `agent-N` (4500+N, refused on a `terminal-N` host), 5001–7999 is the ephemeral band and 8001–9999 holds the program terminals that hoody-run and the Hub open**; the desktop and agent bands are defaults. Pin manual ids in 1–1600.
-- `terminal_id=0` (the `terminal-0` host) only starts a new ephemeral session. A WebSocket connection naming zero without `ephemeral=true`, or in agent mode, is refused rather than attached to terminal 1, and `hoody terminal sessions read` on terminal zero answers `400 TERMINAL_ID_ZERO`: use the terminal id returned for the session and its `terminal-N` host.
-- **Display pairing.** `hoody terminal sessions create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `hoody terminal commands run` differs: a session it has to create is configured from the request URL, where `display=N` (or its id alias) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
+- `terminal_id=0` (the `terminal-0` host) only starts a new ephemeral session. A WebSocket connection naming zero without `ephemeral=true` is refused rather than attached to terminal 1, and `hoody terminal sessions read` on terminal zero answers `400 TERMINAL_ID_ZERO`: use the terminal id returned for the session and its `terminal-N` host.
+- **Display pairing.** `hoody terminal sessions create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `hoody terminal commands run` differs: a session it has to create is configured from the request URL, where `display=N` sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
 - `ephemeral=true` strips `DISPLAY`, skips display/dbus init — X11 won't render.
 - `defer_pid` does not wait for the command to finish even with `wait=true` (session setup and display readiness can still delay the response, see the `wait=false` note below); queues until the named PID exits and is reaped by its parent (TUI-safe), for at most `defer_timeout_ms` (60000 ms default) — on expiry the command never runs (an exited but unreaped process counts as still running).
 - **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable.
 - Input by intent: to type a line at a shell prompt (text + LF), `hoody terminal sessions write N --input '…' --enter`; to insert text with no newline (bracketed paste), `hoody terminal sessions paste`; named keys (Enter, arrows), `hoody terminal sessions keys press`. A TUI may not take LF as Enter: there, paste the text, then press `enter`. For a command's output and exit status, run it as a command (workflow 1).
 - **PTY-mode `/execute` REQUIRES `?terminal_id=<n>` as a query parameter** unless `?ephemeral=true`; missing/non-numeric returns `400`. A `terminal_id` in the body is ignored; with no `?terminal_id` the request is `400 terminal_id parameter required`. With body `mode: "raw"` (the default is `pty`) the command runs as a one-shot process with no terminal session, and `terminal_id` is ignored; body `stdin_b64` and `user` apply in raw mode only.
-- Completion normally comes from the wrapper's completion marker: an invisible OSC 7771 sequence for staged commands, or a printable `COMMAND_COMPLETED_MARKER_{id}` echo for typed framing. The marker is removed from the result. A command is also marked completed when the session's process has died (`completion: "ended"`, `exit_code` the process's own exit status, which can be `0`; `1` when the process was already gone before the command was set up), or — on a non-ephemeral session with no explicit `timeout` — after 10 s (the default quiet timeout) without output, also while it is still waiting in the queue behind an earlier command (`completion: "output_quiet"`, `exit_code: null`: the exit status is unknown; the program may still be running, or may not have started yet; a command completed while it was still waiting untyped in the queue never runs). A `completed` result therefore does not prove the command ran or exited; check `completion` and `started` (`started: false` alone does not exclude a typed command starting later); a program that swallows the marker and never falls silent keeps `wait=true` waiting.
+- Completion normally comes from the wrapper's completion marker: an invisible OSC 7771 sequence for staged commands, or a printable `COMMAND_COMPLETED_MARKER_{id}` echo for typed framing. The marker is removed from the result. A command is also marked completed when the session's process has died (`completion: "ended"`, `exit_code` the process's own exit status, which can be `0`; `1` when the process was already gone before the command was set up), or — on a non-ephemeral session with no explicit `timeout` — after 10 s (the default quiet timeout) without output (`completion: "output_quiet"`, `exit_code: null`: the exit status is unknown; the program may still be running, or may not have started yet). A command that is then still waiting in the queue behind an earlier one never runs: `completion: "ended"`, `exit_code: null`, `started: false`, the reason in `stderr`. A `completed` result therefore does not prove the command ran or exited; check `completion` and `started` (`started: false` alone does not exclude a typed command starting later); a program that swallows the marker and never falls silent keeps `wait=true` waiting.
 - **`wait=false` returns `status:"queued"` or `"running"` without waiting for completion** (NOT `"completed"`; when the session has a display configured, the response can still wait up to 10 s for display readiness, and `skip_display_wait=true` skips that check, though the request still queues behind earlier display-waiting requests on the same terminal) — the kit tracks the command through its marker and output, not the underlying PID. Re-check actual output via `hoody terminal sessions read` / `hoody terminal sessions snapshot get`.
 - **Screenshot `?format=` accepts `png | jpeg | jpg | gif`** at the kit level; any other value (`json`, `webp`) is not refused there: the kit ignores it and answers a PNG with `200`. Raw HTTP can send `jpg`. The SDK type lists `png | jpeg | gif`, and its runtime validation throws a `ValidationError` for any other non-null supplied value. The CLI `--format` refuses `jpg` before sending; use `jpeg` with either client.
 - **`hoody terminal processes signal` with `{name}` targets EVERY process matching that name** (returns `affected_pids`); use `{pid}` for surgical kills.
@@ -125,7 +125,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - `400 terminal_id above 9999 cannot start a new session (new sessions use 1-9999)` (code `INVALID_TERMINAL_ID`) when a create or execute would start a session above 9999.
 - `404 SERVICE_INDEX_OUT_OF_RANGE` through a kit URL: the proxy refuses a terminal index above 9999, and an agent session's id on a `terminal-N` host.
 - `400` config-error on `hoody terminal sessions create` — SSH/SOCKS5 partial validation (e.g. `ssh_user` without `ssh_host`, `socks5_port` out of range). The kit does NOT enforce mutual exclusion of `ssh_password` + `ssh_key`; both can coexist on a single session.
-- `409 EPHEMERAL_SESSION` on `hoody terminal sessions create` — the `terminal_id` names a running ephemeral session, usually left by an `ephemeral=true` command sent to that id's own `terminal-N` host (the proxy pins it to N). That session has no `DISPLAY` and is reaped when idle, so it is not handed back as the session you asked for: `hoody terminal sessions delete` it and create it again, and send one-off ephemeral commands to the `terminal-0` host.
+- `409 EPHEMERAL_SESSION` on `hoody terminal sessions create` — the `terminal_id` names a running ephemeral session, usually left by an `ephemeral=true` command sent to that id's own `terminal-N` host (the proxy pins it to N). That session has no `DISPLAY` and is reaped when idle, so it is not handed back as the session you asked for: if it is your own, `hoody terminal sessions delete` it and create it again, else take another id (the delete ends somebody's command), and send one-off ephemeral commands to the `terminal-0` host.
 - `409 PERSISTENT_SESSION` on `hoody terminal commands run` with `ephemeral=true` — the `terminal_id` names a running session that has a display; turning it ephemeral would strip its display and reap it, so nothing runs. Drop `ephemeral`, or send the command to the `terminal-0` host.
 - `404` on `hoody terminal commands get` once the result is gone: its session was removed (an ephemeral session holding results goes after `ephemeral-result-timeout` of inactivity with no attached client), or the session's result buffer filled and evicted it.
 - `404 COMMAND_NOT_FOUND` on `hoody terminal commands get` or `hoody terminal commands cancel`: the command id does not exist, or the request went to another terminal than the command's own. Pass `--terminal-id N`, the terminal it ran on (`0` for an ephemeral command): without it the CLI asks terminal 1.
@@ -151,7 +151,8 @@ Warning: Through the computers proxy, the **`terminal-N` hostname selects the te
 **Step 1 — create the session.** Pin in `1–1600`. On the session's `terminal-N` host the proxy supplies the query `terminal_id=N`, so an HTTP body may omit `terminal_id`; if it names one, it must match N or creation answers `400 TERMINAL_ID_MISMATCH`. The examples below send matching ids.
 
 ```bash
-hoody --computer "$C" terminal sessions create --terminal-id 100 --shell /bin/bash --cols 120 --rows 30
+hoody --computer "$C" terminal sessions create --terminal-id 100 --exclusive --shell /bin/bash --cols 120 --rows 30 \
+  || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
 ```
 
 **Step 2 — execute** with body `wait: true`. The body's `command` field is **plain UTF-8** (no base64).
@@ -196,7 +197,7 @@ Warning: Ephemeral allocates from `5001–7999` and strips `DISPLAY` — never u
 **Step 1 — create the session and paste a line** (raw, not base64; bracketed-paste optional).
 
 ```bash
-hoody --computer "$C" terminal sessions create --terminal-id 101
+hoody --computer "$C" terminal sessions create --terminal-id 101 --exclusive || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
 hoody --computer "$C" terminal sessions paste 101 --text 'echo PASTED_TEXT'
 ```
 
@@ -224,7 +225,7 @@ Cleanup: `hoody --computer "$C" terminal sessions delete 101 -y`.
 **Step 1 — create or reuse a session, then connect WS.** `wss://` URL on the session's `terminal-N` host, `terminal_id` in query, subprotocol `tty`. Right after the socket opens, send the initial JSON dimensions message; the server starts sending output after it. Server frames start with a type byte: ASCII `'0'` (`0x30`) marks PTY output, followed by the raw PTY bytes, ANSI escape sequences included, not a rendered screen (read that with the snapshot, as in example 3). Inject input via REST `/write` or `/press`.
 
 ```bash
-hoody --computer "$C" terminal sessions create --terminal-id 102
+hoody --computer "$C" terminal sessions create --terminal-id 102 --exclusive || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
 # The CLI has no streaming WebSocket reader. Attach interactively with:
 #   hoody --computer "$C" shell --terminal-id 102
 # or drive and read the session over REST:
@@ -247,7 +248,7 @@ hoody --computer "$C" terminal system daemonprograms list
 hoody --computer "$C" terminal processes get 1 -o json | jq '{pid, name, cmdline}'
 ```
 
-Warning: `hoody terminal system reboot` and `hoody terminal system shutdown` exist on the same surface — don't call them on a shared dev computer, they wipe in-memory state.
+Warning: `hoody terminal system reboot` and `hoody terminal system shutdown` exist on the same surface — call them only when the person asks for exactly that: they stop every process, every session and all unsaved work on the computer.
 
 ### 6. Launch a GUI app + verify it's running on the paired display
 
@@ -256,7 +257,7 @@ Warning: `hoody terminal system reboot` and `hoody terminal system shutdown` exi
 **Step 1 — create the session with display pairing, launch the GUI** (background it with `&` so the PTY stays free):
 
 ```bash
-hoody --computer "$C" terminal sessions create --terminal-id 10 --display-id 10
+hoody --computer "$C" terminal sessions create --terminal-id 10 --display-id 10 --exclusive || exit 1   # 409 SESSION_EXISTS: taken, use another number everywhere
 hoody --computer "$C" terminal commands run --terminal-id 10 --command 'xeyes &' --wait -o json
 ```
 
@@ -269,19 +270,22 @@ hoody --computer "$C" terminal system displays list -o json \
 hoody --computer "$C" display screenshots capture --display-id 10 --out-file /tmp/display-10.png
 ```
 
-Cleanup: find the pid of the `xeyes` you started with `hoody terminal processes list` (check its `user` and `ppid`, which `-o json` shows) and send SIGTERM to that pid with `hoody terminal processes signal` (a name would signal every process with that name on the computer, whoever started it), or use `hoody terminal sessions delete <terminal-id>` to end the shell and its GUI programs, unless they detached with `setsid` or `nohup`. Display `:10` keeps running; end it with `hoody terminal system displays stop <display>` when nothing else uses it.
+Cleanup: find the pid of the `xeyes` you started with `hoody terminal processes list` (check its `user` and `ppid`, which `-o json` shows) and send SIGTERM to that pid with `hoody terminal processes signal` (a name would signal every process with that name on the computer, whoever started it), then use `hoody terminal sessions delete <terminal-id>` to end the shell; the delete alone can leave a GUI program running (seen with `xterm` and Firefox). Display `:10` keeps running; end it with `hoody terminal system displays stop <display>` when nothing else uses it.
 
 ### 7. SSH session through the terminal kit
 
 **Goal:** open an SSH PTY to a remote host through the computer's network. The kit's `/create` accepts `ssh_*` fields and the resulting session looks like any other PTY (paste/press/snapshot/WS all work the same). The kit accepts both `ssh_password` and `ssh_key` together (the underlying `ssh` client picks key first, then password) — there is no mutual-exclusion error.
 
 ```bash
-hoody --computer "$C" terminal sessions create --terminal-id 11 \
-  --shell ssh --ssh-host ssh.example.com --ssh-user deploy --ssh-port 22 --ssh-password "$SSH_PASSWORD"
+hoody --computer "$C" terminal sessions create --terminal-id 11 --exclusive \
+  --shell ssh --ssh-host ssh.example.com --ssh-user deploy --ssh-port 22 --ssh-password "$SSH_PASSWORD" \
+  || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
 hoody --computer "$C" terminal commands run --terminal-id 11 --command 'hostname; whoami' --wait -o json
 ```
 
 An SSH session always answers `hoody terminal commands run` asynchronously, even with `wait: true`: read `command_id` from the response and poll `hoody terminal commands get`. For an SSH session on another terminal, pass its number: `hoody --computer "$C" terminal commands get "$COMMAND_ID" --terminal-id 11`, with `$COMMAND_ID` holding the returned `command_id` (without `--terminal-id` the CLI asks terminal 1).
+
+**The identity of the other host is not checked** unless you give its key as `--ssh-host-key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end): do that before you send a password over a network you do not trust.
 
 To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
 
@@ -292,6 +296,8 @@ To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_use
 **Step 1 — pin id, create, launch with body `wait: false`** so the request does not wait for the agent to finish while it stays alive in the PTY. In the CLI, `commands run --no-wait` sends `wait: false`. The `cwd` must already exist: `hoody terminal sessions create` has no auto-create option and fails on a missing directory. To have the kit create it, skip `hoody terminal sessions create` and let `hoody terminal commands run` create the session, passing `cwd` and `cwd_auto_create=true` with the pinned `terminal_id`:
 
 ```bash
+# Stops when 50 is in use (the next call would type into that terminal): then use another id here and below.
+hoody --computer "$C" terminal sessions list -o json | jq -e 'all(.[]; .terminal_id != "50")' || exit 1
 # No sessions create: this call creates session 50 and its missing working directory.
 hoody --computer "$C" terminal commands run --terminal-id 50 --shell bash \
   --cwd /home/user/agent --cwd-auto-create true \
@@ -312,8 +318,10 @@ Warning: Body `wait: false` returns `status:"queued"` or `"running"` without wai
 **Goal:** queue command B so it only fires after pid `<PID>` has exited and been reaped by its parent. Useful when you want to chain "after this build finishes, run tests" without watching the process from outside.
 
 ```bash
-hoody --computer "$C" terminal sessions create --terminal-id 60
-hoody --computer "$C" terminal commands run --terminal-id 60 --defer-pid 12345 \
+PARENT_PID=      # the pid of the running build; for one that does not exist the command runs at once
+: "${PARENT_PID:?}"   # stops here while it is empty
+hoody --computer "$C" terminal sessions create --terminal-id 60 --exclusive || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
+hoody --computer "$C" terminal commands run --terminal-id 60 --defer-pid "$PARENT_PID" \
   --command 'echo build-finished; ./run-tests.sh' --wait -o json
 ```
 
@@ -326,7 +334,7 @@ hoody --computer "$C" terminal commands run --terminal-id 60 --defer-pid 12345 \
 **Step 1 — submit async (body `wait: false`), capture `command_id`.** In the CLI, `commands run --no-wait` sends `wait: false`.
 
 ```bash
-hoody --computer "$C" terminal sessions create --terminal-id 70
+hoody --computer "$C" terminal sessions create --terminal-id 70 --exclusive || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
 CID=$(hoody --computer "$C" terminal commands run --terminal-id 70 \
   --command 'sleep 120' --no-wait -o json | jq -r .command_id)
 ```
@@ -359,7 +367,7 @@ Cleanup: `hoody terminal sessions delete <terminal-id>`. Warning: Never call `ho
 |---|---|---|---|---|
 | `hoody terminal automation stats` | read | Get terminal automation metrics | `terminal.kit.getAutomationStats` | `hoody terminal automation stats` |
 | `hoody terminal commands cancel` | write | Abort a running command | `terminal.commands.cancel` | `hoody terminal commands cancel 45678 --terminal-id 1` |
-| `hoody terminal commands get` | read | Get command result | `terminal.commands.get` | `hoody terminal commands get 45678 --terminal-id 1` |
+| `hoody terminal commands get` | read | Get command result | `terminal.commands.get` | `hoody terminal commands get 45678 --include-output --terminal-id 1` |
 | `hoody terminal commands list` | read | Get terminal command history | `terminal.commands.list` | `hoody terminal commands list 1` |
 | `hoody terminal commands run` | action | Execute command in terminal session | `terminal.commands.run` | `hoody terminal commands run --ephemeral --skip-display-wait --command 'ls -la'` |
 | `hoody terminal health` | read | Service health check | `terminal.kit.getHealth` | `hoody terminal health` |

@@ -1,4 +1,4 @@
-> _**HTTP skill · `proxyLogs` namespace** · ~6,183 tokens · hoody-sdk v1.0.7_
+> _**HTTP skill · `proxyLogs` namespace** · ~6,524 tokens · hoody-sdk v1.0.8_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -19,13 +19,13 @@ App stdout/stderr → `exec`/`daemon`, file events → `watch`, user SQLite → 
 ## Prerequisites
 
 - Project + computer (it need not be running); logging automatic.
-- Access: with no proxy policy, or under a default-allow policy, the kit URL alone reads the logs unless a rule refuses them. A computer that has been deleted keeps its retained logs, but those are served only under a computer or project policy that allows them: with no policy the kit URL answers 403. A group grant for logs must be an explicit `"logs": true`; `"*"` does not grant logs. To restrict access, set a policy that denies it.
+- Access: with no proxy policy, or under a default-allow policy, the kit URL alone reads the logs unless a rule refuses them. A computer that has been deleted keeps its retained logs, but those are served only under a computer or project policy that allows them: with no policy the kit URL answers 403. A group grant for logs must be an explicit `"logs": true`; `"*"` does not grant logs. To restrict access, ask the person first, then add a password group with access to `logs` (`computers.proxy` in `api`; take a group name that is not in use): without its password everybody then gets 401, your own reads too, and the computer's other addresses stay as they are. Never replace the whole permissions document for this: every rule you leave out is lost, and an omitted `default` is stored as `deny`, which closes all of the computer's addresses.
 
 ## Capability URL
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
@@ -46,7 +46,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 
 ### 4. Stats snapshot
 
-- `GET /_logs/stats` — with no filter: `total` plus `byLevel`, `byProject`, `byComputer`, `byService` and `timeRange`. With a read filter (`serviceName`, `level`, `status`/`minStatus`/`maxStatus`, `path`, `sinceMs`/`untilMs`, …) it counts the matching rows and adds `byStatusClass` (`1xx` through `5xx`, `none`). To get a `buckets[]` time series of `byLevel` and `byStatusClass`, pass `sinceMs` and `bucketMs` (at least 60000); `untilMs` defaults to now, and the window may contain at most 240 buckets. It refuses `afterId`, `beforeId`, `last`, `offset` and `limit`.
+- `GET /_logs/stats` — with no filter: `total` plus `byLevel`, `byProject`, `byComputer`, `byService` and `timeRange`. With a read filter (`serviceName`, `level`, `status`/`minStatus`/`maxStatus`, `path`, `sinceMs`/`untilMs`, …) it counts the matching rows (with `incomplete: true` the counts cover the newest entries only) and adds `byStatusClass` (`1xx` through `5xx`, `none`). To get a `buckets[]` time series of `byLevel` and `byStatusClass`, pass `sinceMs` and `bucketMs` (at least 60000); `untilMs` defaults to now, and the window may contain at most 240 buckets. It refuses `afterId`, `beforeId`, `last`, `offset` and `limit`.
 
 ### 5. Bodies for a slice
 
@@ -59,8 +59,9 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 - On the stream the kit URL also determines the scope. Caller-supplied `projectId`/`computerId` cannot retarget it: the edge overwrites them with the URL's own values.
 - `traceId` is per log source: edge entries carry the edge's hex request ID, backend request/response pairs share their own UUID. Entries from the edge and the backend, or from different kits, never share one.
 - `level` takes one or more of `debug`, `info`, `warn`, `error` as ONE comma-separated value on the kit URL (`level=warn,error`). A repeated `level` key, an empty item in a list (`warn,`) or an unknown level is refused with 400 `INVALID_QUERY_PARAMETER`; a bare `level=` is treated as no `level` filter.
-- `serviceName` and `traceId` are applied by `GET /_logs` on the kit URL before `last`, `limit` and `offset`, so a page holds only matching entries and `total` counts only those (so do the other filters listed in the intro to Examples). `serviceName` also filters `GET /_logs/stream`. Public Bot calls are logged under `serviceName=bots`
-- Every `GET /_logs` read returns `{entries,total,limit,offset}`. `last=N` returns the newest N entries (N is at most 1000; a smaller `limit` caps it further only on a read with no `afterId`, time filter or body option, otherwise `last` alone sets the count), oldest first, in one response (`total` is the number returned, `offset` does not apply, and `last` wins over `afterId`); it returns fewer only when fewer matching entries are retained. Every entry carries its row `id`, so pass the last one as `afterId` to follow on. `afterId` always reads the full retained history: oldest first, `total` counts every entry after the cursor and `offset` pages through them.
+- `serviceName` and `traceId` are applied by `GET /_logs` on the kit URL before `last`, `limit` and `offset`, so a page holds only matching entries and `total` counts only those (so do the other filters listed in the intro to Examples). `serviceName` also filters `GET /_logs/stream`. Public Bot calls are logged under `serviceName=bots`; a request to a port of your own (`http-3000`) has no `serviceName`: find it with `path` and the text `-http-3000.`
+- Every `GET /_logs` read returns `{entries,total,limit,offset}`. `last=N` returns the newest N entries (N is at most 1000; a smaller `limit` caps it further only on a read with no `afterId`, time filter or body option, otherwise `last` alone sets the count), oldest first, in one response (`total` is the number returned, `offset` does not apply, and `last` wins over `afterId`); it returns fewer only when fewer matching entries are retained, or when a text search ended early (`incomplete: true`). Every entry carries its row `id`, so pass the last one as `afterId` to follow on. `afterId` always reads the full retained history: oldest first, `total` counts every entry after the cursor and `offset` pages through them.
+- A search by `path` or `botUrl` can end early: `incomplete: true` means that a short or empty page is not the end, and `total` is then only the most there can be. Send its `continueId` as `beforeId` (as `afterId` on an `afterId` read without `last`), with the same filters and without `last` or `offset`. `dataOmitted: true` means that later entries came without their `data`: ask for a smaller page.
 - `includeRequestBody`/`includeResponseBody` default `false`.
 - The resume buffer holds at most 2,000 frames and 8 MiB, shared by every stream on the server, so a busy neighbour shortens your window (when a limit is passed, the server drops the oldest frame of the largest computer of the project holding the most frames, or the most bytes when the bytes limit is the one passed); past it you get `event: gap`.
 - A server restart ends the stream with no event; ids then resume at least 10,000 past the last value the server saved, which can trail the last id you saw, and the buffer starts empty, so a pre-restart `Last-Event-ID` gets `event: gap`. On `event: reset` drop your saved id and reconnect without it.
@@ -69,7 +70,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 
 ## Common errors
 
-- 403 — the computer's proxy policy refuses logs to this caller: a default-deny policy with no group grant of `logs: true` that the caller meets, or a rule that refuses them (permission / blocked-path gate).
+- 403 — the computer's proxy policy refuses logs to this caller: a default-deny policy with no group grant of `logs: true` that the caller meets, or a rule that refuses them (permission / blocked-path gate). Do not open the logs for yourself: tell the person.
 - 429 — per-scope rate limit on SNI reads (list, getStats, stream), 30 per minute by default and lower or higher on some deployments → `{error:"rate_limited"}` with `Retry-After: 2`; back off. A 429 `{error:"audit_quota_exceeded"}` with `Retry-After: 60` means the project's log-read audit share, or the global tenant audit ceiling, is used up: wait at least that long (the value is a hint, not a promise that capacity is back). A 503 `audit_write_blocked` or `audit_write_failed` means the read could not be audited; retry later.
 - Anything under `/_logs/` other than the three reads above is not part of the kit surface (404).
 - The kit-URL log paths accept `GET` and `HEAD` for reads. `OPTIONS` is answered separately as a CORS preflight (200, no log data) while the computer's proxy permissions allow requests (with the proxy switched off or an invalid permission file it is refused like any other request); any other method gets `405` with `Allow: GET, HEAD`.
@@ -110,7 +111,7 @@ curl -s "$KIT/_logs?minStatus=400&maxStatus=599&limit=200" | jq '.entries | sort
 
 **Goal:** sweep every entry without skipping or double-reading rows. Page by row id: `afterId` always reads the full retained history, returns entries **oldest first**, and `total` counts every entry after the cursor. Start at `afterId=0`, then pass the last `id` of each page as the next `afterId`; new traffic lands after your cursor, so nothing shifts under you. Plain `limit`/`offset` without `afterId` counts from the **newest** entry, so arriving entries move every page during a walk. To start from the present instead of the oldest entry, take the cursor from the last entry of a `last=N` read. Walk until `entries` is empty.
 
-**Rate limit:** kit-URL reads are limited per scope: by default a burst of 10, then 30 per minute (one every 2 s), and some deployments differ (see Common errors). A rapid walk longer than about 10 pages can therefore get `429 {"error":"rate_limited"}`. That reply has no `entries`, so a loop that reads it as an empty page stops early and looks finished. A read the kit could not complete is harder to see: it answers `200` with `entries: []` and `failed: true`, which also looks like the end of the log. The loops below treat any failed call, any reply without an `entries` array and any reply with `failed: true` as a failure. After each failure they wait (2 s, then 4, 8, 16 and 32 s) and retry. The walk stops with an error and exit status 1 on the 6th failed call in a row, after 5 retries and about 62 s of waiting, so an `audit_quota_exceeded` refusal (`Retry-After: 60`) can stop it early: wait, then resume from the `afterId` it reports.
+**Rate limit:** kit-URL reads are limited per scope: by default a burst of 10, then 30 per minute (one every 2 s), and some deployments differ (see Common errors). A rapid walk longer than about 10 pages can therefore get `429 {"error":"rate_limited"}`. That reply has no `entries`, so a loop that reads it as an empty page stops early and looks finished. A read the kit could not complete answers `503` with `errorCode: "LOGS_SCOPE_UNAVAILABLE"` and has no `entries` either: it is not an empty log. The loops below treat any failed call, any reply without an `entries` array and any reply with `failed: true` as a failure. After each failure they wait (2 s, then 4, 8, 16 and 32 s) and retry. The walk stops with an error and exit status 1 on the 6th failed call in a row, after 5 retries and about 62 s of waiting, so an `audit_quota_exceeded` refusal (`Retry-After: 60`) can stop it early: wait, then resume from the `afterId` it reports.
 
 ```bash
 KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
@@ -153,7 +154,7 @@ curl -s "$KIT/_logs/stats" | jq '{
 
 ```bash
 KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
-TID="$1"   # e.g. 354a5a0222e7107c46ae2851ded57fa6
+TID=354a5a0222e7107c46ae2851ded57fa6      # the traceId of an entry; an empty one filters nothing
 curl -s "$KIT/_logs?traceId=$TID&includeRequestBody=true&includeResponseBody=true" \
   | jq '.entries | sort_by(.tsMs)'
 ```
@@ -169,7 +170,8 @@ KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
 # Send Last-Event-ID only once you hold a real cursor. Any non-empty value, "0"
 # included, is parsed as a cursor: it replays the buffered frames after it and can
 # raise a spurious `event: gap`. Leave LAST unset on a first connect or after a reset.
-curl -sN -H 'Accept: text/event-stream' \
+# -m 300: five minutes; without it the stream does not end by itself.
+curl -sSfN -m 300 -H 'Accept: text/event-stream' \
   ${LAST:+-H "Last-Event-ID: $LAST"} \
   "$KIT/_logs/stream?level=warn"
 # First frame may be `data: [...]\n\n` with no `id:` line; later live frames are `id: 12345\ndata: {...}\n\n`.

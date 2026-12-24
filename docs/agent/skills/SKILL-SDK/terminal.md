@@ -1,4 +1,4 @@
-> _**SDK skill · `terminal` namespace** · ~21,148 tokens · hoody-sdk v1.0.7_
+> _**SDK skill · `terminal` namespace** · ~22,231 tokens · hoody-sdk v1.0.8_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -31,19 +31,19 @@ Real PTY per computer, numeric `terminal_id` (1–9999). REST + WebSocket. Multi
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
 ### 1. Persistent interactive session
 
-`sessions.create` (pin `terminal_id` in 1–1600 and keep `ephemeral: false`: an ephemeral session's process is killed once idle with no client attached) → `commands.run` (body `wait` defaults to `true` and asks for a synchronous result, but SSH sessions, `defer_pid` commands and a server at its concurrent-wait cap answer asynchronously — check `status` and poll `commands.get` by `command_id`; send body `wait: false` for an async `command_id`; shares shell state) → `commands.get` → `sessions.read`/`sessions.captureScreenshot` → `sessions.delete`. 
+`sessions.create` (pin `terminal_id` in 1–1600, add `exclusive: true`, because without it an id in use hands you the session somebody else works in, and keep `ephemeral: false`: an ephemeral session's process is killed once idle with no client attached) → `commands.run` (body `wait` defaults to `true` and asks for a synchronous result, but SSH sessions, `defer_pid` commands and a server at its concurrent-wait cap answer asynchronously — check `status` and poll `commands.get` by `command_id`; send body `wait: false` for an async `command_id`; shares shell state) → `commands.get` → `sessions.read`/`sessions.captureScreenshot` → `sessions.delete`. Always give a `timeout` (seconds): without one a command that prints nothing for 10 s reads as `completed` while it may still be running. `commands.run` with `wait: true` gives up on the answer after 30 s while the command runs on in the terminal: for a longer command use `await client.terminal.run('make test', { terminalId: 100, timeout: 1800 })`, which starts it and asks until it has ended (for about 40 minutes at most).
 
 Stop a command: `commands.cancel` sends Ctrl+C; the shell survives. For a hard stop, make that cancel forced (`{ force: true }`): SIGKILL to the session's PTY process group (the shell, when it leads that group; a job in its own group may survive). Only the first cancel acts (a second answers 409). A command still queued is cancelled with no signal.
 
 ### 2. Ephemeral one-off execute
 
-`commands.run` `ephemeral=true`, `wait=true` — auto ID 5001–7999, runs `command`, cleans up. Through the proxy, send it to the `terminal-0` hostname: any other `terminal-N` host pins the request to terminal N: the command runs inside that terminal, which becomes an ephemeral session (a terminal N with a display, one a client has attached to, or an agent session is refused with `409` instead), and every later execute on that host queues behind it. Each execute's timeout (600 s by default on an ephemeral session) starts when the command is submitted for execution, after any `defer_pid` wait, and runs while it waits in the queue, so behind a command that hangs until its timeout, later ones can time out without ever running. Later: `commands.get` before the session goes: an ephemeral session holding results is removed after `ephemeral-result-timeout` (300 s default) of inactivity with no attached client. 
+`commands.run` `ephemeral=true`, `wait=true` — auto ID 5001–7999, runs `command`, cleans up. Only for a command under 30 s: then the client gives up on the answer while the command runs on. For a longer one use `client.terminal.run` (example 2). Through the proxy, send it to the `terminal-0` hostname: any other `terminal-N` host pins the request to terminal N: the command runs inside that terminal, which becomes an ephemeral session (a terminal N with a display, one a client has attached to, or a daemon program's terminal is refused with `409` instead), and every later execute on that host queues behind it. Each execute's timeout (600 s by default on an ephemeral session) starts when the command is submitted for execution, after any `defer_pid` wait, and runs while it waits in the queue, so behind a command that hangs until its timeout, later ones can time out without ever running. Later: `commands.get` before the session goes: an ephemeral session holding results is removed after `ephemeral-result-timeout` (300 s default) of inactivity with no attached client. 
 
 ### 3. Automate a TUI
 
@@ -62,7 +62,7 @@ Stop a command: `commands.cancel` sends Ctrl+C; the shell survives. For a hard s
 For interactive coding agents and other long-lived TUIs the user may detach from and come back to:
 
 1. Pick an unused `terminal_id` (1–1600; **never** 1601–5000, which backs `desktop-N` and `agent-N` with the default bands, the ephemeral range 5001–7999 or the 8001–9999 program-terminal band; **never** re-use one another program is on).
-2. `sessions.create` with that pinned id, `ephemeral: false`, `shell: '/bin/bash'`, `cwd: '/home/user'` (or wherever).
+2. `sessions.create` with that pinned id, `exclusive: true`, `ephemeral: false`, `shell: '/bin/bash'`, `cwd: '/home/user'` (or wherever).
 3. `commands.run` with body `command: 'claude'` (or `codex`, `aider`, `gemini …`) and body `wait: false` so the agent stays alive in the PTY rather than being treated as a sync request. 
 4. Reattach any time: `sessions.connect`, then connect and send the initial dimensions message (multiplayer — multiple viewers / scripts can attach to the same PTY simultaneously), or REST via `sessions.pressKeys` / `sessions.paste` to drive it.
 5. Tear down only when really done: `sessions.delete(terminal_id)`. The session persists until explicitly deleted or hit by `terminal-idle-timeout` (300 s default with zero attached clients and no running process). Sessions are in-memory only — a computer reboot kills the PTY and drops the session; re-create after a reboot.
@@ -73,15 +73,15 @@ Two concurrent agents → two distinct `terminal_id`s (e.g. Claude Code on `21`,
 
 Spin up a terminal, launch any X11 program, then drive it from the paired `display-<N>` kit. When creating the session with `sessions.create`, pass the matching `display` explicitly; it does not derive it from `terminal_id`. A session first created by `commands.run` on a `terminal-N` host gets `DISPLAY=:N` from the URL instead; see Quirks.
 
-1. `sessions.create` with a pinned `terminal_id` (e.g. `10`) AND a matching `display: "10"` field (string in the SDK type), so the kit exports `DISPLAY=:10` into the PTY.
+1. `sessions.create` with a pinned `terminal_id` (e.g. `10`), `exclusive: true` AND a matching `display: "10"` field (string in the SDK type), so the kit exports `DISPLAY=:10` into the PTY.
 2. From that session: `commands.run` `command: 'xeyes &'` (or `firefox &`, `gimp &`, `chromium-browser &`, `code &`, `xterm &`, …). The `&` returns the PTY immediately so the shell stays interactive; the GUI continues under `display-10`.
-3. Open the matching display kit URL — `https://{projectId}-{computerId}-display-10.{server}.computers.hoody.com` (read `project_id`, `id` and `server_name` from `computers.get` for `{projectId}`, `{computerId}` and `{server}`; the SDK exposes `getKitUrl('display', computer, 10)` and `listKitUrls(computer)` if you want to skip the string manipulation).
+3. Open the matching display kit URL — `https://{projectId}-{computerId}-display-10.{server}.computers.hoody.com` (read `project_id`, `id` and `server_name` from `computers.get` for `{projectId}`, `{computerId}` and `{server}`; the SDK exposes `client.getKitUrl('display', computer, 10)` and `client.listKitUrls(computer)`, with `computer` the `.data` of `computers.get`, if you want to skip the string manipulation).
 4. Drive the GUI via the `display` namespace, passing `{ displayId: 10 }` in the options argument of every `display.*` call (without it the call goes to display 1):
    - `display.screenshots.capture` — see what's on screen (turn `base64` on for vision agents).
    - `display.input.click` `{ x, y, button }` — left/right click; `display.input.type` `{ x, y, text }` — click at a point, then type.
    - `display.windows.search` `{ pattern, name?: true, class?: true }` (a `pattern` plus booleans that pick the fields to match) → `display.windows.focus` / `display.windows.getGeometry` / `display.windows.getActive` to focus + locate.
    - `display.input.actMany` — bulk input replay; `display.input.wait` between actions.
-5. Tear down: kill the GUI program by its pid (find it with `processes.list`) with `processes.signal`, or use `sessions.delete` to end the shell and GUI programs it started, unless they detached with `setsid` or `nohup`. The display itself keeps running after the session is deleted; end it with `system.stopDisplay(10)` when nothing else uses it.
+5. Tear down: kill the GUI program by its pid (find it with `processes.list`) with `processes.signal`, then use `sessions.delete` to end the shell; the delete alone can leave a GUI program running (seen with `xterm` and Firefox). The display itself keeps running after the session is deleted; end it with `system.stopDisplay(10)` when nothing else uses it.
 
 **Opening several GUI apps? Give each its own `terminal_id` + `display`.** Don't pile multiple apps onto one display — pair each app with a distinct id (`terminal_id=10`↔`display:":10"`, `terminal_id=11`↔`display:":11"`, …). Each then has its own `display-<N>` kit URL: a dedicated full-surface stream you can screenshot, embed / iframe, and drive input to **independently per window**, with no window-search/focus juggling. One display per app is almost always the right call; share a display only when you deliberately want them composited together.
 
@@ -91,7 +91,7 @@ For a turnkey full desktop instead of a single window, open the `desktop-<N>` al
 
 A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and terminal N belongs to it while the program is configured. Nothing spawns there: shell, cwd, user, env, display, `cmd` and `pid` parameters on that id are ignored.
 
-1. Attach: `client.daemon.programs.connectTerminal(program, { readOnly?, cols?, rows? })` on a computer-scoped client resolves `{ terminalId, ws }`; `ws.disconnect()` leaves the program running. Every client sees the same screen, writable clients type into it (Ctrl-C goes to the program), and the program gets the smallest size among the writable clients (read-only clients count only when none is writable).
+1. Attach: `client.daemon.programs.connectTerminal(program, { readOnly?, cols?, rows? })` on a computer-scoped client, where `program` is the program's id (a number) or `{ name: 'web' }` (a plain string throws), resolves `{ terminalId, ws }`; `ws.disconnect()` leaves the program running. Every client sees the same screen, writable clients type into it (Ctrl-C goes to the program), and the program gets the smallest size among the writable clients (read-only clients count only when none is writable).
 2. Drive without a WebSocket: snapshot, find, press, mouse, paste, write, wait, raw and screenshot connect to the program on demand. Execute and session create on the id answer `409 DAEMON_TERMINAL`: there is no shell to run a command in.
 3. Program not running: the WebSocket closes `4404` `daemon program not running`; REST answers `409 DAEMON_PROGRAM_NOT_RUNNING`. Start it with the daemon, then attach again.
 4. Program ends while attached: clients close with `4404` `daemon program ended`, and a pending wait answers `exited`. The next attach reaches the restarted instance on a clean screen.
@@ -100,16 +100,16 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 ## Quirks & gotchas
 
-- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as the terminal's configured user, which may be root (a daemon program's terminal runs as that program's `user`): read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with a login as that user. For wider audiences, gate the computer (§ How to gate: an auth group via `client.api.computers.proxy.setPasswordGroup`, `client.api.computers.proxy.setTokenGroup` or `client.api.computers.proxy.setIpGroup`, that group's access to `terminal`, and `default: 'deny'`; a group alone restricts nothing), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
+- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as the terminal's configured user, which may be root (a daemon program's terminal runs as that program's `user`): read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with a login as that user. For wider audiences, gate the computer (§ How to gate: an auth group via `client.api.computers.proxy.setPasswordGroup`, `client.api.computers.proxy.setTokenGroup` or `client.api.computers.proxy.setIpGroup`, and that group's access to `terminal`; a password group is then enough for `terminal`, everybody without the password gets 401; a token or IP group restricts nothing until `default: 'deny'`, which closes every other link of the computer without a grant of its own too), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
 - `terminal_id` is numeric, **1–9999**. By default, **1601–4500 backs `desktop-N` (terminal 1600+N), 4501–5000 backs `agent-N` (4500+N, refused on a `terminal-N` host), 5001–7999 is the ephemeral band and 8001–9999 holds the program terminals that hoody-run and the Hub open**; the desktop and agent bands are defaults. Pin manual ids in 1–1600.
-- `terminal_id=0` (the `terminal-0` host) only starts a new ephemeral session. A WebSocket connection naming zero without `ephemeral=true`, or in agent mode, is refused rather than attached to terminal 1, and `sessions.read` on terminal zero answers `400 TERMINAL_ID_ZERO`: use the terminal id returned for the session and its `terminal-N` host.
-- **Display pairing.** `sessions.create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `commands.run` differs: a session it has to create is configured from the request URL, where `display=N` (or its id alias) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
+- `terminal_id=0` (the `terminal-0` host) only starts a new ephemeral session. A WebSocket connection naming zero without `ephemeral=true` is refused rather than attached to terminal 1, and `sessions.read` on terminal zero answers `400 TERMINAL_ID_ZERO`: use the terminal id returned for the session and its `terminal-N` host.
+- **Display pairing.** `sessions.create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `commands.run` differs: a session it has to create is configured from the request URL, where `display=N` (or its alias `display_id=N`) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
 - `ephemeral=true` strips `DISPLAY`, skips display/dbus init — X11 won't render.
 - `defer_pid` does not wait for the command to finish even with `wait=true` (session setup and display readiness can still delay the response, see the `wait=false` note below); queues until the named PID exits and is reaped by its parent (TUI-safe), for at most `defer_timeout_ms` (60000 ms default) — on expiry the command never runs (an exited but unreaped process counts as still running).
 - **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable.
 - Input by intent: to type a line at a shell prompt (text + LF), `client.terminal.sessions.write({ input: '…' }, { terminal_id: 'N' })` (`enter` defaults to true); to insert text with no newline (bracketed paste), `sessions.paste`; named keys (Enter, arrows), `sessions.pressKeys`. A TUI may not take LF as Enter: there, paste the text, then press `enter`. For a command's output and exit status, run it as a command (workflow 1).
 - **PTY-mode `/execute` REQUIRES `?terminal_id=<n>` as a query parameter** unless `?ephemeral=true`; missing/non-numeric returns `400`. A `terminal_id` in the body is ignored; with no `?terminal_id` the request is `400 terminal_id parameter required`. With body `mode: "raw"` (the default is `pty`) the command runs as a one-shot process with no terminal session, and `terminal_id` is ignored; body `stdin_b64` and `user` apply in raw mode only.
-- Completion normally comes from the wrapper's completion marker: an invisible OSC 7771 sequence for staged commands, or a printable `COMMAND_COMPLETED_MARKER_{id}` echo for typed framing. The marker is removed from the result. A command is also marked completed when the session's process has died (`completion: "ended"`, `exit_code` the process's own exit status, which can be `0`; `1` when the process was already gone before the command was set up), or — on a non-ephemeral session with no explicit `timeout` — after 10 s (the default quiet timeout) without output, also while it is still waiting in the queue behind an earlier command (`completion: "output_quiet"`, `exit_code: null`: the exit status is unknown; the program may still be running, or may not have started yet; a command completed while it was still waiting untyped in the queue never runs). A `completed` result therefore does not prove the command ran or exited; check `completion` and `started` (`started: false` alone does not exclude a typed command starting later); a program that swallows the marker and never falls silent keeps `wait=true` waiting.
+- Completion normally comes from the wrapper's completion marker: an invisible OSC 7771 sequence for staged commands, or a printable `COMMAND_COMPLETED_MARKER_{id}` echo for typed framing. The marker is removed from the result. A command is also marked completed when the session's process has died (`completion: "ended"`, `exit_code` the process's own exit status, which can be `0`; `1` when the process was already gone before the command was set up), or — on a non-ephemeral session with no explicit `timeout` — after 10 s (the default quiet timeout) without output (`completion: "output_quiet"`, `exit_code: null`: the exit status is unknown; the program may still be running, or may not have started yet). A command that is then still waiting in the queue behind an earlier one never runs: `completion: "ended"`, `exit_code: null`, `started: false`, the reason in `stderr`. A `completed` result therefore does not prove the command ran or exited; check `completion` and `started` (`started: false` alone does not exclude a typed command starting later); a program that swallows the marker and never falls silent keeps `wait=true` waiting.
 - **`wait=false` returns `status:"queued"` or `"running"` without waiting for completion** (NOT `"completed"`; when the session has a display configured, the response can still wait up to 10 s for display readiness, and `skip_display_wait=true` skips that check, though the request still queues behind earlier display-waiting requests on the same terminal) — the kit tracks the command through its marker and output, not the underlying PID. Re-check actual output via `sessions.read` / `sessions.getSnapshot`.
 - **Screenshot `?format=` accepts `png | jpeg | jpg | gif`** at the kit level; any other value (`json`, `webp`) is not refused there: the kit ignores it and answers a PNG with `200`. Raw HTTP can send `jpg`. The SDK type lists `png | jpeg | gif`, and its runtime validation throws a `ValidationError` for any other non-null supplied value. The CLI `--format` refuses `jpg` before sending; use `jpeg` with either client.
 - **`processes.signal` with `{name}` targets EVERY process matching that name** (returns `affected_pids`); use `{pid}` for surgical kills.
@@ -124,7 +124,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - `400 terminal_id above 9999 cannot start a new session (new sessions use 1-9999)` (code `INVALID_TERMINAL_ID`) when a create or execute would start a session above 9999.
 - `404 SERVICE_INDEX_OUT_OF_RANGE` through a kit URL: the proxy refuses a terminal index above 9999, and an agent session's id on a `terminal-N` host.
 - `400` config-error on `sessions.create` — SSH/SOCKS5 partial validation (e.g. `ssh_user` without `ssh_host`, `socks5_port` out of range). The kit does NOT enforce mutual exclusion of `ssh_password` + `ssh_key`; both can coexist on a single session.
-- `409 EPHEMERAL_SESSION` on `sessions.create` — the `terminal_id` names a running ephemeral session, usually left by an `ephemeral=true` command sent to that id's own `terminal-N` host (the proxy pins it to N). That session has no `DISPLAY` and is reaped when idle, so it is not handed back as the session you asked for: `sessions.delete` it and create it again, and send one-off ephemeral commands to the `terminal-0` host.
+- `409 EPHEMERAL_SESSION` on `sessions.create` — the `terminal_id` names a running ephemeral session, usually left by an `ephemeral=true` command sent to that id's own `terminal-N` host (the proxy pins it to N). That session has no `DISPLAY` and is reaped when idle, so it is not handed back as the session you asked for: if it is your own, `sessions.delete` it and create it again, else take another id (the delete ends somebody's command), and send one-off ephemeral commands to the `terminal-0` host.
 - `409 PERSISTENT_SESSION` on `commands.run` with `ephemeral=true` — the `terminal_id` names a running session that has a display; turning it ephemeral would strip its display and reap it, so nothing runs. Drop `ephemeral`, or send the command to the `terminal-0` host.
 - `404` on `commands.get` once the result is gone: its session was removed (an ephemeral session holding results goes after `ephemeral-result-timeout` of inactivity with no attached client), or the session's result buffer filled and evicted it.
 - `404 COMMAND_NOT_FOUND` on `commands.get` or `commands.cancel`: the command id does not exist, or the request went to another terminal than the command's own. Pass the command's terminal as `{ serviceIndex: N }` in the template-vars argument (`0` for an ephemeral command).
@@ -151,7 +151,8 @@ Warning: Through the computers proxy, the **`terminal-N` hostname selects the te
 
 ```typescript
 const slot = { serviceIndex: 100 }; // _templateVars: routes every call to terminal-100
-await client.terminal.sessions.create({ terminal_id: '100', shell: '/bin/bash', cols: 120, rows: 30 }, slot);
+// 409 SESSION_EXISTS: taken, use another id here and below
+await client.terminal.sessions.create({ terminal_id: '100', exclusive: true, shell: '/bin/bash', cols: 120, rows: 30 }, slot);
 ```
 
 **Step 2 — execute** with body `wait: true`. The body's `command` field is **plain UTF-8** (no base64).
@@ -168,7 +169,7 @@ const commandId = r.data!.command_id;
 **Step 3 — re-fetch the result** via `commands.get`, and save it promptly: a completed result can be evicted once the session's result buffer fills (100 results by default), and it is gone when the session is removed.
 
 ```typescript
-const out = await client.terminal.commands.get(commandId, slot);
+const out = await client.terminal.commands.get(commandId, undefined, slot);
 ```
 
 **Step 4 — clean up.** Always delete the session you created: a session lives until it is deleted or idles out (`terminal-idle-timeout`, 300 s with no client and no running process), and an undeleted pinned id stays taken for the next caller.
@@ -204,7 +205,7 @@ Warning: Ephemeral allocates from `5001–7999` and strips `DISPLAY` — never u
 
 ```typescript
 const slot = { serviceIndex: 101 }; // _templateVars: routes every call to terminal-101
-await client.terminal.sessions.create({ terminal_id: '101' }, slot);
+await client.terminal.sessions.create({ terminal_id: '101', exclusive: true }, slot); // 409 SESSION_EXISTS: taken, use another id here and below
 // terminal_id is a QUERY param — it goes in the 2nd options arg, NOT the body.
 await client.terminal.sessions.paste(
   { text: 'echo PASTED_TEXT', bracketed: false },
@@ -242,7 +243,7 @@ Cleanup: `await client.terminal.sessions.delete('101', undefined, slot)`.
 
 ```typescript
 const slot = { serviceIndex: 102 }; // _templateVars: routes every call to terminal-102
-await client.terminal.sessions.create({ terminal_id: '102' }, slot);
+await client.terminal.sessions.create({ terminal_id: '102', exclusive: true }, slot); // 409 SESSION_EXISTS: taken, use another id here and below
 // Generated WS wrapper exposes connect()/sendJsonData()/sendInput()/onOutput()/onDisconnect()/onError()/close()
 const ws = await client.terminal.sessions.connect({ terminal_id: '102', readonly: true }, slot);
 ws.onOutput((buf) => process.stdout.write(buf));   // callback receives Uint8Array directly
@@ -266,7 +267,7 @@ const cfg = await client.terminal.system.listDaemonPrograms();
 const init = await client.terminal.processes.get(1);
 ```
 
-Warning: `system.reboot` and `system.shutdown` exist on the same surface — don't call them on a shared dev computer, they wipe in-memory state.
+Warning: `system.reboot` and `system.shutdown` exist on the same surface — call them only when the person asks for exactly that: they stop every process, every session and all unsaved work on the computer.
 
 ### 6. Launch a GUI app + verify it's running on the paired display
 
@@ -276,7 +277,7 @@ Warning: `system.reboot` and `system.shutdown` exist on the same surface — don
 
 ```typescript
 const slot = { serviceIndex: 10 }; // _templateVars: routes every call to terminal-10
-await client.terminal.sessions.create({ terminal_id: '10', display: '10' }, slot);
+await client.terminal.sessions.create({ terminal_id: '10', display: '10', exclusive: true }, slot); // 409 SESSION_EXISTS: taken, use another number everywhere
 await client.terminal.commands.run({ command: 'xeyes &', wait: true }, { terminal_id: '10' }, slot);
 ```
 
@@ -288,10 +289,11 @@ const displays = await client.terminal.system.listDisplays();
 const list = displays.data as unknown as Array<{ display: string | number; windows?: unknown[] }>;
 const ten = list.find(d => String(d.display) === '10');
 console.log(ten?.windows?.length ?? 0); // above 0 once xeyes has opened its window
-// then drive via client.display.*({ ... }, { displayId: 10 })
+// then drive it: client.display.input.click({ x: 100, y: 100 }, { displayId: 10 }); a call without a body
+// takes the options first: client.display.screenshots.capture({ displayId: 10, base64: true })
 ```
 
-Cleanup: find the pid of the `xeyes` you started with `processes.list` (check its `user` and `ppid`) and send SIGTERM to that pid with `processes.signal` (a name would signal every process with that name on the computer, whoever started it), or use `sessions.delete('10')` to end the shell and its GUI programs, unless they detached with `setsid` or `nohup`. Display `:10` keeps running; end it with `system.stopDisplay(10)` when nothing else uses it.
+Cleanup: find the pid of the `xeyes` you started with `processes.list` (check its `user` and `ppid`) and send SIGTERM to that pid with `processes.signal` (a name would signal every process with that name on the computer, whoever started it), then use `sessions.delete('10')` to end the shell; the delete alone can leave a GUI program running (seen with `xterm` and Firefox). Display `:10` keeps running; end it with `system.stopDisplay(10)` when nothing else uses it.
 
 ### 7. SSH session through the terminal kit
 
@@ -302,13 +304,15 @@ const slot = { serviceIndex: 11 }; // _templateVars: routes every call to termin
 const sshPassword = process.env.SSH_PASSWORD;
 if (!sshPassword) throw new Error('Set SSH_PASSWORD');
 await client.terminal.sessions.create({
-  terminal_id: '11', shell: 'ssh',
+  terminal_id: '11', exclusive: true, shell: 'ssh', // 409 SESSION_EXISTS: taken, use another id here and below
   ssh_host: 'ssh.example.com', ssh_user: 'deploy', ssh_port: '22', ssh_password: sshPassword,
 }, slot);
 await client.terminal.commands.run({ command: 'hostname; whoami', wait: true }, { terminal_id: '11' }, slot);
 ```
 
 An SSH session always answers `commands.run` asynchronously, even with `wait: true`: read `command_id` from the response and poll `commands.get`. 
+
+**The identity of the other host is not checked** unless you give its key as `ssh_host_key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end): do that before you send a password over a network you do not trust.
 
 To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
 
@@ -320,6 +324,9 @@ To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_use
 
 ```typescript
 const slot = { serviceIndex: 50 }; // _templateVars: routes every call to terminal-50
+// Stops when 50 is in use (the next call would type into that terminal): then use another id here and below.
+const used = (await client.terminal.sessions.list()).data as unknown as Array<{ terminal_id: string }>;
+if (used.some((s) => s.terminal_id === '50')) throw new Error('terminal 50 is in use');
 // No sessions.create: this call creates session 50 and its missing working directory.
 await client.terminal.commands.run(
   { command: 'sleep 600; echo agent-stopped', wait: false },
@@ -346,10 +353,12 @@ Warning: Body `wait: false` returns `status:"queued"` or `"running"` without wai
 
 ```typescript
 const slot = { serviceIndex: 60 }; // _templateVars: routes every call to terminal-60
-await client.terminal.sessions.create({ terminal_id: '60' }, slot);
+const parentPid: number = 0; // the pid of the running build; for one that does not exist the command runs at once
+if (parentPid <= 0) throw new Error('set the pid of the build');
+await client.terminal.sessions.create({ terminal_id: '60', exclusive: true }, slot); // 409 SESSION_EXISTS: taken, use another id here and below
 await client.terminal.commands.run(
   { command: 'echo build-finished; ./run-tests.sh', wait: true },
-  { terminal_id: '60', defer_pid: 12345 },
+  { terminal_id: '60', defer_pid: parentPid },
   slot,
 );
 ```
@@ -364,7 +373,7 @@ await client.terminal.commands.run(
 
 ```typescript
 const slot = { serviceIndex: 70 }; // _templateVars: routes every call to terminal-70
-await client.terminal.sessions.create({ terminal_id: '70' }, slot);
+await client.terminal.sessions.create({ terminal_id: '70', exclusive: true }, slot); // 409 SESSION_EXISTS: taken, use another id here and below
 const r = await client.terminal.commands.run({ command: 'sleep 120', wait: false }, { terminal_id: '70' }, slot);
 const cid = r.data!.command_id;
 ```
@@ -452,7 +461,7 @@ client.terminal.sessions.connect(options?: { terminal_id?: string; readonly?: bo
 | `cwd_auto_create` | query | Auto-create cwd when the requested working directory does not exist yet. Only applies when cwd is explicitly provided for a new local session. Enable with 'true', '1', or no value (default: false) |
 | `shell` | query | Shell to use (bash, zsh, fish, tmux, ssh, etc.) |
 | `user` | query | System user to spawn shell as (requires permissions) |
-| `cmd` | query | Base64-encoded command (ignored on a server without -W and by daemon-program terminals). With no shell running yet it becomes the session's initial command, run once when the shell starts (the first connection that sets it wins); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored |
+| `cmd` | query | Base64-encoded command (ignored on a server without -W and by daemon-program terminals). It runs as soon as the terminal has received this connection's first settings; a connection that breaks before has run nothing and leaves nothing behind. With no shell running yet it is the first command of the shell this connection starts (of several connections waiting for the same start, only the one that starts the shell runs its own); on a shell that already runs it is typed into that shell on every connection that carries it, except from a readonly client, whose cmd is then ignored. It never runs in a shell that took the place of the one it was sent to (the terminal was reset, replaced or set up for another host or account before that): the client joins and its cmd is dropped |
 | `env` | query | Environment variable KEY=VALUE (repeatable) |
 | `display` | query | DISPLAY variable for X11 apps (auto-formats :N) |
 | `pid` | query | Attach to existing process PID for monitoring |
@@ -491,7 +500,8 @@ client.terminal.sessions.create(data: TerminalSessionsCreateRequest)
 
 - `terminal_id` — Terminal session ID (numeric; a new session needs 1-9999, an existing one up to 65535). On the terminal-0 host only an ephemeral session can be created. Sent only here: the method has no `terminal_id` query option.
 - `exclusive` — Only create a new session: when the terminal id already has a session (running or not) or belongs to a daemon program, answer 409 SESSION_EXISTS and change nothing (default: false)
-- `wait_until_display` — … No wait when no display server holds the display and none can be started on this box: the session is created, the answer comes at once with display_ready false, and its message says the display cannot be started here
+- `ephemeral` — Enable ephemeral session mode. … Ephemeral sessions are cleaned up after an idle timeout and have DISPLAY removed. null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR (default: false)
+- `wait_until_display` — Whether to wait for Hoody Display readiness (default: true when display is configured). null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR. No wait when no display server holds the display and none can be started on this box: the session is created, the answer comes at once with display_ready false, and its message says the display cannot be started here
 - `wait_timeout` — Timeout in seconds for waiting (default: 300, capped at 300). When it elapses the answer is status error, code timeout; the session itself keeps running
 - `ssh_host` — SSH hostname/IP. Required together with ssh_user for SSH sessions.
 - `ssh_user` — SSH username. Required together with ssh_host for SSH sessions.
@@ -561,7 +571,7 @@ client.terminal.sessions.list(options?: { history_limit?: number; history_lines?
 
 | Parameter | In | Description |
 |---|---|---|
-| `history_limit` | query | Max command_history entries to include per session (default: 50, max: 1000) |
+| `history_limit` | query | Max command_history entries to include per session, the most recent ones (default: 50, max: 1000). 0 leaves the history unread and returns an empty command_history |
 | `history_lines` | query | Alias of history_limit |
 
 **HTTP:** `GET /api/v1/terminal/sessions`
@@ -691,6 +701,8 @@ client.terminal.sessions.write(data?: TerminalSessionsWriteRequest, options?: { 
 
 **Body:** `{ input*: string, enter: bool }`
 
+- `enter` — Auto-append Enter (newline) after input. Default: true. Set to false for raw keystroke input. null keeps the default, any other value that is not a boolean is refused with 400 VALIDATION_ERROR and nothing is typed
+
 **HTTP:** `POST /api/v1/terminal/write`
 **CLI:** `hoody terminal sessions write <terminal-id> --input <input>`
 
@@ -758,12 +770,13 @@ client.terminal.commands.cancel(command_id: string, data?: TerminalCommandsCance
 #### `get` — Get command result
 
 ```typescript
-client.terminal.commands.get(command_id: string)
+client.terminal.commands.get(command_id: string, options?: { include_output?: boolean })
 ```
 
 | Parameter | In | Description |
 |---|---|---|
 | `command_id` | path | Command ID returned from /api/v1/terminal/execute (numeric 1-65535) |
+| `include_output` | query | Set to false (or 0; any other value keeps the default) for the state without the output: `stdout` and `stderr` are then empty strings, `output_included` is false and every other field is unchanged. Use it to poll a command that prints a lot, then read the result once more without it when the command has ended (default: true) |
 
 **HTTP:** `GET /api/v1/terminal/result/{command_id}`
 **CLI:** `hoody terminal commands get <command-id>`

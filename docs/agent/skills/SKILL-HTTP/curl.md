@@ -1,4 +1,4 @@
-> _**HTTP skill · `curl` namespace** · ~10,588 tokens · hoody-sdk v1.0.7_
+> _**HTTP skill · `curl` namespace** · ~11,204 tokens · hoody-sdk v1.0.8_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -27,7 +27,7 @@ Not for: browser → `browser`, shell → `exec`/`terminal`, KV/SQL → `sqlite`
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
@@ -42,7 +42,7 @@ Live examples (verified — replace the kit URL with your computer's):
 - Plain GET upstream: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https://httpbin.org/get`
 - HEAD upstream: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https://httpbin.org/get&method=HEAD`
 
-Combine with `POST /api/v1/proxy/aliases` with `{ computer_id: C, program: 'curl', alias: 'api-bridge' }`, where `C` is the target computer's id, to give the bridge a brandable hostname like `https://api-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` and hide the `computerId`. Without `alias` the hostname is a generated 48-character hex name.
+Combine with `POST /api/v1/proxy/aliases` with `{ computer_id: C, program: 'curl', alias: 'api-bridge', target_path: '/api/v1/curl/request' }`, where `C` is the target computer's id, to give the bridge a brandable hostname like `https://api-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` and hide the `computerId`. Whoever knows or guesses that name can send any request from the computer: only on the person's explicit yes to this exposure and its scope, and with a password group for `curl` set first. Without `alias` the hostname is a generated 48-character hex name.
 
 Every hit on `GET /api/v1/curl/request` **executes** the upstream request. When the deployment enables the kit's response cache (it is off by default), an eligible request can be answered from the cache instead. To compose a URL without firing it, build it client-side or create a proxy alias with `program: 'curl'`: an alias created with `allow_path_override: true` forwards a request that carries its own path, such as `/api/v1/curl/request?...`, as sent, while `target_path` only sets what the bare root URL serves. On a pinned alias (`allow_path_override: false`) any path other than its root and target path is refused with `404 ALIAS_PATH_PINNED`.
 
@@ -75,7 +75,7 @@ A synchronous save, the default mode, uses a storage-only UUID that is not retur
 
 1. `POST /api/v1/curl/schedule` with `{cron,request}` → `schedule_id`. Add `enabled: false` to create it paused: it never fires until `PATCH /api/v1/curl/schedule/{id}` sets `enabled: true`.
 2. `GET /api/v1/curl/schedule`/`GET /api/v1/curl/schedule/{id}`/`PATCH /api/v1/curl/schedule/{id}` (`{"enabled":bool}` pauses or resumes)/`DELETE /api/v1/curl/schedule/{id}`.
-3. Each admitted occurrence creates a job; inspect via `GET /api/v1/curl/jobs`. An occurrence is skipped, with no job, while the previous run is still in flight or when the job queue rejects it.
+3. Each admitted occurrence creates a job; inspect via `GET /api/v1/curl/jobs`. An occurrence is skipped, with no job, while the previous run is still in flight or when the job queue rejects it. After a restart of the computer no schedule here runs until some request reaches this program, and missed runs are not made up; when runs must not be missed, use `cron`.
 
 ## Quirks & gotchas
 
@@ -90,7 +90,8 @@ A synchronous save, the default mode, uses a storage-only UUID that is not retur
 - `POST /api/v1/curl/schedule` takes `enabled` (default `true`). A schedule created with `enabled: false` has no `next_run` and does not fire; its `cron` must still parse but need not have a future occurrence yet. Any field other than `cron`, `request` and `enabled` is refused with 400 `INVALID_PARAMETER`.
 - `bearer_token` sends `Authorization: Bearer <token>`, but an `Authorization` entry in `headers` (or `header=Authorization: …` on the GET bridge) wins: the token is then not sent, so the request carries one `Authorization` header.
 - `GET /api/v1/curl/jobs/{id}/result` always answers `200` with the target's body and headers, whatever the target answered; the target's status code is in the `X-Curl-Status` header (and in `response.status_code` from `GET /api/v1/curl/jobs/{id}`). A stored `429` or `503` is therefore not retried as a kit failure.
-- **`schedules.create.cron` is 6-field (with seconds; an optional seventh `year` field is also accepted), NOT the standard 5-field crontab.** `*/15 * * * *` is rejected as `Invalid cron expression`; use `0 */15 * * * *` (at second 0 every 15 min). The standard @-nicknames (`@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly`) ARE accepted (expanded internally to 6-field), but Go-style `@every 15m` is NOT — for anything else use explicit 6-field expressions. Different syntax from the `cron` namespace, which uses Vixie 5-field.
+- **`schedules.create.cron` is 6-field (with seconds; an optional seventh `year` field is also accepted), in UTC, NOT the standard 5-field crontab.** `*/15 * * * *` is rejected as `Invalid cron expression`; use `0 */15 * * * *` (at second 0 every 15 min). The standard @-nicknames (`@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly`) ARE accepted (expanded internally to 6-field), but Go-style `@every 15m` is NOT — for anything else use explicit 6-field expressions. Different syntax from the `cron` namespace, which uses Vixie 5-field.
+- `localhost`, `127.*`, `0.0.0.0` and `169.254.*` are refused with 400 `destination blocked`; for a program on this computer use its Hoody URL.
 - `session_id` is caller-provided.
 - Job events stream over a WebSocket at `/api/v1/curl/ws`; filter by `job_id`. SDK `client.curl.jobs.connect`.
 
@@ -121,6 +122,8 @@ https://${P}-${C}-curl-1.${N}.computers.hoody.com/api/v1/curl/request?url=<urlen
 https://${P}-${C}-curl-1.${N}.computers.hoody.com/api/v1/curl/request?url=<target>&data_base64=eyJldmVudCI6IlgifQ&header=Content-Type:%20application/json&bearer_token=<token>
 ```
 
+Whoever sees such a link reads the token in it and can change it to send any other request from this computer: give it only to your own callers.
+
 (`form` fields, sent URL-encoded, cookies, Basic auth, retries, ranges and the connection limits are POST-only, and the GET bridge drops them without an error — use the POST form below for those. Neither form sends multipart uploads.)
 
 ```bash
@@ -131,12 +134,12 @@ curl -sf -X POST "$KIT/api/v1/curl/request" \
   -d '{"url":"https://my-api/events","method":"POST","data":"{\"event\":\"X\"}","headers":{"Content-Type":"application/json"},"bearer_token":"<token>"}'
 ```
 
-**Step 2 — hide the `computerId` behind a proxy alias.** Now `https://webhook-bridge.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` becomes the public URL.
+**Step 2 — hide the `computerId` behind a proxy alias.** Now `https://webhook-bridge-<random>.{server_name}.computers.hoody.com/api/v1/curl/request?url={url}` becomes the public URL. Whoever has it can send any request from this computer: create it only on the person's explicit yes to this exposure and its scope, with a password group for `curl` set first (`PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password` under a new group name, then `PUT /api/v1/computers/{id}/proxy/permissions/permissions/{groupName}`), and share it only after a call without the password was refused with 401 (the rule takes about 10 to 20 seconds to act). Keep it pinned: an open alias also serves job results, session cookies and saved files.
 
 ```bash
 curl -sX POST "https://api.hoody.com/api/v1/proxy/aliases" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d "$(jq -nc --arg cid "$C" '{computer_id:$cid, alias:"webhook-bridge", program:"curl", target_path:"/api/v1/curl/request", allow_path_override:true}')"
+  -d "$(jq -nc --arg cid "$C" --arg a "webhook-bridge-$(openssl rand -hex 8)" '{computer_id:$cid, alias:$a, program:"curl", target_path:"/api/v1/curl/request", allow_path_override:false}')"
 ```
 
 ### 2. Multi-step OAuth login — cookie jar reuse across hits
@@ -262,7 +265,7 @@ SID=$(curl -sf -X POST "$KIT/api/v1/curl/schedule" \
   -d '{
     "cron":"0 */15 * * * *",
     "request":{"url":"https://prod.example.com/health","method":"GET","job_name":"prod-health"}
-  }' | jq -r .schedule_id)
+  }' | jq -er 'select(.message == "Schedule created") | .schedule_id')   # empty: it was there before, leave it alone
 echo "schedule=$SID"
 ```
 
@@ -282,10 +285,10 @@ curl -sf "$KIT/api/v1/curl/jobs?limit=200" \
 **Step 3 — pause during deploy** (set `enabled: false` and back, or `delete` to drop entirely):
 
 ```bash
-curl -sX PATCH "$KIT/api/v1/curl/schedule/$SID/toggle" \
+[ -n "$SID" ] && curl -sX PATCH "$KIT/api/v1/curl/schedule/$SID/toggle" \
   -H 'Content-Type: application/json' -d '{"enabled":false}'
-# Resume: same call with {"enabled":true}. Drop entirely:
-curl -sX DELETE "$KIT/api/v1/curl/schedule/$SID"
+# Resume: same call with {"enabled":true}. Drop entirely (the schedule of step 1, gone for good):
+# curl -sX DELETE "$KIT/api/v1/curl/schedule/$SID"
 ```
 
 ### 6. Background download → kit storage → fetch later
@@ -304,12 +307,12 @@ JID=$(curl -sf -X POST "$KIT/api/v1/curl/request" \
   }' | jq -r .job_id)
 ```
 
-**Step 2 — wait + inspect storage.** Stop on `failed` or `cancelled` and at a deadline instead of waiting for `completed` forever; the deadline is checked between polls, and each status request is capped at 10 s. Up to three entries point at the SAME bytes: `by-job/`, plus the best-effort `by-date/` and `by-domain/` links (no `by-domain/` for an IP-literal host).
+**Step 2 — wait + inspect storage.** Stop on `failed` or `cancelled` and at a deadline instead of waiting for `completed` forever; the deadline is checked between polls, and each status request is capped at 10 s. Read the status from the job list: the record of a finished job (`GET /api/v1/curl/jobs/{id}`) holds the whole body, too much to load for a large file. Up to three entries point at the SAME bytes: `by-job/`, plus the best-effort `by-date/` and `by-domain/` links (no `by-domain/` for an IP-literal host).
 
 ```bash
 DEADLINE=$((SECONDS + 1800))
 while :; do
-  S=$(curl -sf --max-time 10 "$KIT/api/v1/curl/jobs/$JID" | jq -r .status) && [ -n "$S" ] || { echo "status check failed" >&2; exit 1; }
+  S=$(curl -sf --max-time 10 "$KIT/api/v1/curl/jobs" | jq -r --arg id "$JID" '.items[] | select(.id==$id) | .status') && [ -n "$S" ] || { echo "status check failed" >&2; exit 1; }
   case "$S" in completed) break ;; failed|cancelled) echo "job $S" >&2; exit 1 ;; esac
   [ "$SECONDS" -lt "$DEADLINE" ] || { echo "still downloading after 30 min" >&2; exit 1; }
   sleep 2
@@ -320,8 +323,8 @@ curl -sf "$KIT/api/v1/curl/storage?limit=10" | jq '.items[] | .path'
 **Step 3 — fetch & delete.** A delete through ANY of the paths removes the shared file, so every entry stops serving it (the others return `404` afterwards); the remaining index links may be left behind, dangling.
 
 ```bash
-curl -sf "$KIT/api/v1/curl/storage/by-job/$JID/iso/ubuntu.iso" > /tmp/ubuntu.iso
-curl -sX DELETE "$KIT/api/v1/curl/storage/by-job/$JID/iso/ubuntu.iso"
+curl -sf "$KIT/api/v1/curl/storage/by-job/$JID/iso/ubuntu.iso" > /tmp/ubuntu.iso &&
+curl -sX DELETE "$KIT/api/v1/curl/storage/by-job/$JID/iso/ubuntu.iso"   # removes the stored copy, only after yours is written
 ```
 
 ### 7. Bearer-authenticated upstream — header auto-injection
@@ -351,17 +354,20 @@ curl -sX POST "$KIT/api/v1/curl/request" \
 https://${P}-${C}-curl-1.${N}.computers.hoody.com/api/v1/curl/request?url=<url-encoded-build-trigger>&json=%7B%22ref%22%3A%22main%22%7D&header=Authorization:%20Bearer%20XYZ
 ```
 
-**Step 2 — wrap with an alias** so the public URL hides `computerId`. The alias target must carry the whole request, body and auth included: the bridge reads the body and headers only from the query string, so an alias carrying just `url` and `method` sends an empty, unauthenticated POST. `target_path` refuses percent escapes (and spaces, double quotes, braces and `#`), so the step 1 query cannot be pasted as is: write the target URL unescaped (a pinned target URL can contain a simple query, but the bridge splits the query on `&` and reads `+` as a space, so an unescaped `&` starts another bridge parameter: `https://ci.example.com/build?a=1&b=2` reaches the kit as `url=https://ci.example.com/build?a=1`, with `b=2` as a separate bridge key; because `target_path` rejects percent escapes, use a query-free target or another approach when its query needs `&` or `+`), send the JSON body (here `{"ref":"main"}`) as URL-safe base64 in `data_base64` (`eyJyZWYiOiJtYWluIn0` below, the encoding of that body) with a `Content-Type:application/json` header, and pass the token as `bearer_token`. The token then lives in the alias configuration, so gate the alias (step 3). Keep `allow_path_override: false`: the alias then serves only this `target_path`, at its root and at `/api/v1/curl/request` (both with the target's query), and any other path is refused with `404 ALIAS_PATH_PINNED`. For a GET, a query key written in `target_path` wins over the visitor's value for that key, so a visitor's value for a key the target pins (`url`, `method`, `data_base64`, `bearer_token`, `header`) cannot replace the pinned one. The protection is per key, and several keys feed one request field: the body can come from `data_base64` (alias `body_base64`), `data` (alias `body`) or `json`, and `data_base64` beats `data`, which beats `json`; the bearer token is dropped when a `header=Authorization: ...` is present. Keys the target does not set (for example `timeout`, `save`, `json`, `data`, `body_base64`) still pass from the visitor. Pin every key that can change what you want fixed: pinning `data` or `json` alone does not fix the body (a visitor's `data_base64` wins), and pinning `bearer_token` alone does not fix authorization (a visitor's `header=Authorization: ...` wins), so pin the highest-precedence body key (`data_base64`) and a `header` key too, as the recipe below does. The pin does NOT constrain a POST: the alias forwards the visitor's HTTP method and body as on an open alias, and the kit's POST handler executes the JSON body it receives instead of the pinned query, so an admitted visitor can send a request of their own through the alias. Grant alias access (step 3) only to callers you would trust with arbitrary curl requests.
+Do not put this link itself into the chat: whoever sees it reads the token in it and can change it to send any other request from this computer.
+
+**Step 2 — wrap with an alias** so the public URL hides `computerId`. Do step 3 first, and create the alias only on the person's explicit yes to this exposure and its scope: until the gate stands, anyone who guesses the name (and any link preview of the chat) starts the build. The alias target must carry the whole request, body and auth included: the bridge reads the body and headers only from the query string, so an alias carrying just `url` and `method` sends an empty, unauthenticated POST. `target_path` refuses percent escapes (and spaces, double quotes, braces and `#`), so the step 1 query cannot be pasted as is: write the target URL unescaped (a pinned target URL can contain a simple query, but the bridge splits the query on `&` and reads `+` as a space, so an unescaped `&` starts another bridge parameter: `https://ci.example.com/build?a=1&b=2` reaches the kit as `url=https://ci.example.com/build?a=1`, with `b=2` as a separate bridge key; because `target_path` rejects percent escapes, use a query-free target or another approach when its query needs `&` or `+`), send the JSON body (here `{"ref":"main"}`) as URL-safe base64 in `data_base64` (`eyJyZWYiOiJtYWluIn0` below, the encoding of that body) with a `Content-Type:application/json` header, and pass the token as `bearer_token`. The token then lives in the alias configuration, so gate the alias (step 3). Keep `allow_path_override: false`: the alias then serves only this `target_path`, at its root and at `/api/v1/curl/request` (both with the target's query), and any other path is refused with `404 ALIAS_PATH_PINNED`. For a GET, a query key written in `target_path` wins over the visitor's value for that key, so a visitor's value for a key the target pins (`url`, `method`, `data_base64`, `bearer_token`, `header`) cannot replace the pinned one. The protection is per key, and several keys feed one request field: the body can come from `data_base64` (alias `body_base64`), `data` (alias `body`) or `json`, and `data_base64` beats `data`, which beats `json`; the bearer token is dropped when a `header=Authorization: ...` is present. Keys the target does not set (for example `timeout`, `save`, `json`, `data`, `body_base64`) still pass from the visitor. Pin every key that can change what you want fixed: pinning `data` or `json` alone does not fix the body (a visitor's `data_base64` wins), and pinning `bearer_token` alone does not fix authorization (a visitor's `header=Authorization: ...` wins), so pin the highest-precedence body key (`data_base64`) and a `header` key too, as the recipe below does. The pin does NOT constrain a POST: the alias forwards the visitor's HTTP method and body as on an open alias, and the kit's POST handler executes the JSON body it receives instead of the pinned query, so an admitted visitor can send a request of their own through the alias. Grant alias access (step 3) only to callers you would trust with arbitrary curl requests.
 
 ```bash
-TARGET='/api/v1/curl/request?url=https://ci.example.com/build&method=POST&data_base64=eyJyZWYiOiJtYWluIn0&header=Content-Type:application/json&bearer_token=XYZ'
-curl -sX POST "https://api.hoody.com/api/v1/proxy/aliases" \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d "$(jq -nc --arg cid "$C" --arg p "$TARGET" \
-    '{computer_id:$cid, alias:"rebuild-main", program:"curl", target_path:$p, allow_path_override:false}')"
+# Only after step 3 stands and a call from outside was refused; before that this opens the build to everybody:
+# TARGET='/api/v1/curl/request?url=https://ci.example.com/build&method=POST&data_base64=eyJyZWYiOiJtYWluIn0&header=Content-Type:application/json&bearer_token=XYZ'
+# curl -sX POST "https://api.hoody.com/api/v1/proxy/aliases" \
+#   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+#   -d "$(jq -nc --arg cid "$C" --arg p "$TARGET" \
+#     '{computer_id:$cid, alias:"rebuild-main", program:"curl", target_path:$p, allow_path_override:false}')"
 ```
 
-**Step 3 — gate it** so only your office IPs can fire it: the link carries the upstream token. An IP group alone admits and refuses nothing (a new group has no permissions, and a call no group cell decides goes to the default, which may be allow). Define the office ranges with `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip`, grant that group `curl` with `PUT /api/v1/computers/{id}/proxy/permissions/permissions/{groupName}`, set the default to `deny` with `PATCH /api/v1/computers/{id}/proxy/permissions/default` (each write carries the required `If-Match: file:v<N>` header), and check that a call from outside the office is refused before you share the link (see the `api` namespace). The default applies computer-wide, so setting it to `deny` also blocks access to other programs when no group grants access. Before changing it, grant the programs you still use to appropriate groups, or run the bridge on a computer that serves nothing else. Review existing group permissions, including wildcard grants: another group may still grant access to curl outside the office. Office-group callers can reach the whole curl kit, not only this alias.
+**Step 3 — gate it** so only your office IPs can fire it: the link carries the upstream token. An IP group alone admits and refuses nothing (a new group has no permissions, and a call no group cell decides goes to the default, which may be allow). Define the office ranges with `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip` under a new group name (writing an existing group replaces it), grant that group `curl` with `PUT /api/v1/computers/{id}/proxy/permissions/permissions/{groupName}`, set the default to `deny` with `PATCH /api/v1/computers/{id}/proxy/permissions/default` (each write carries the required `If-Match: file:v<N>` header), and check that a call from outside the office is refused before you share the link (see the `api` namespace). The default applies computer-wide, so setting it to `deny` also blocks access to other programs when no group grants access. Before changing it, grant the programs you still use to appropriate groups, or run the bridge on a computer that serves nothing else. Review existing group permissions, including wildcard grants: another group may still grant access to curl outside the office. Office-group callers can reach the whole curl kit, not only this alias.
 
 ### 9. Recover a result from yesterday's scheduled job
 
@@ -406,9 +412,8 @@ while :; do
   [ $((page * 200)) -lt "$(jq -r .meta.total <<<"$body")" ] || break
   page=$((page + 1))
 done
-while IFS= read -r P; do
-  curl -sX DELETE "$KIT/api/v1/curl/storage/$P"
-done < /tmp/curl-purge.txt
+cat /tmp/curl-purge.txt   # show it to the person; nothing brings a deleted file back
+# Then, for each agreed one:  curl -sX DELETE "$KIT/api/v1/curl/storage/by-date/<day>/<job_id>"
 # Deleting one mirror path removes the shared file; the other 2 paths stop serving it.
 ```
 

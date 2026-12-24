@@ -1,4 +1,4 @@
-> _**SDK skill · `notes` namespace** · ~24,077 tokens · hoody-sdk v1.0.7_
+> _**SDK skill · `notes` namespace** · ~24,449 tokens · hoody-sdk v1.0.8_
 
 # `notes` — Collaborative notebooks, hierarchical nodes, documents, databases
 
@@ -19,7 +19,7 @@ SQL/KV → `sqlite`, computer fs → `files`, desktop notifs → `notifications`
 - **To add a note, create a page in a notebook you already have; do not create a notebook for it.** Your default notebook (the `notebookId` from `notes.whoami`) and every new notebook start with a `Home` section; in an older notebook it may have been renamed or deleted, so then use any section you can edit. A page is `nodes.create` with `type:"page"`, `parentId:<Home section id>` (from `nodes.list` with `type:"section"`) and `attributes:{name}`; then write its text with `document.append`.
 - **Answer with the command or call the request asks for.** `notes.whoami`, `notebooks.list` and `nodes.list` are lookups, not required first steps: run one only when a value the asked call needs is missing (an id you were not given and cannot take from earlier output). Exceptions: a lookup the request or this page asks for, and one that confirms an outcome you do not know (a create, update, move or delete that may have gone through: for example, a list before retrying a create whose outcome is unknown).
 - `notebookId` on every notebook-scoped call (identity and notebook list/create take none), as the first argument. A request that names no notebook means your default notebook; its id is `data.notebookId` from `client.notes.whoami()`, so call that only when you do not already have the id. Without a Bearer token or export ticket, identity comes from the `?username=` / `?role=` query parameters on each request (default username `user`, default role `owner`). The first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`); every query-identity user joins that same notebook, so it is not private. A readonly default notebook takes no new usernames: they get role `none` (see Quirks). Use `notebooks.create` for a separate notebook.
-- `notebooks.delete` removes a whole notebook: run it only on the notebook the person named. This rule covers notebook deletion only.
+- `notebooks.delete` removes a whole notebook with all its pages, comments, files and members, for good: run it only on the notebook the person named. Names are not unique: if two notebooks have the name, ask which one. This rule covers notebook deletion only.
 - The HTTP API honours `X-Idempotency-Key` on node create, record create, document append, collaborator add, reactions and interactions. Notebook create, comment create and version create ignore it, so retrying those can create duplicates. Node create takes the key in its third argument, `nodes.create(nbId, body, { idempotencyKey: key })`; without one the SDK sends a fresh key per call, so its own retries are safe but a rerun of your code is not. Record create takes it in its fourth argument, the options: `records.create(nbId, dbId, body, { idempotencyKey: key })`. `document.append` takes it as `options.idempotencyKey`, but the SDK does not create one for you: pass a stable key of your own and reuse it when you repeat the same append (a call without a key adds the content again if you rerun it). Export `ticket` is HTML-export-only.
 - **Writing a document needs editor-or-admin role on the node** — `document.set`/`document.update`/`document.append` reject viewers and read-only collaborators with `403`. Documents attach only to `page` and `record` nodes; `message`/`channel`/`database` nodes do not support documents.
 
@@ -27,15 +27,15 @@ SQL/KV → `sqlite`, computer fs → `files`, desktop notifs → `notifications`
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
 1. **Write a page (RECOMMENDED: append)** — the simplest, most reliable way to put content into a note. First get a page node id (use the auto-provisioned `Home` section: `nodes.list` `type:"section"` → pick `Home` → `nodes.create` `type:"page"`, `parentId:<sectionId>`, `attributes:{name}`). Then `document.append` with `{text:"…", type:"paragraph"|"heading1"|…}` (one block from plain text) OR `{blocks:[{type,content,attrs}]}` (batch). **The server assigns each block's `id`, `parentId`, and `index`** — you never compute fractional indices or block ids, which is the part agents get wrong with `document.set`. Creates the document if absent; pass an idempotency key (`options.idempotencyKey`) for safe retries. See §Examples 1–2.
-2. **Identity + notebook lookup (only when needed)** — `notes.whoami` → `{userId,username,role,notebookId}`. If the person names no notebook, pass your default notebook's id (`data.notebookId` from `client.notes.whoami()`); with it and a node id the person gives, make the call. When the person explicitly asks to delete a specific node by its id, give `nodes.delete` without asking again. Ask which nodes to delete when the person gives only a description, search results or a parent's children, and always ask before deleting the default notebook or its `Home` section. If the target could be your default notebook's `Home` section, including when its type is unknown, check it with `nodes.get` first: if it is not `Home`, delete it without a question; ask if it is `Home` or you cannot tell. Known pages, databases and records need no such lookup. Call `notes.whoami` only when you need the caller's identity or its notebook id; with a Notes Bearer token that is the token's notebook. To find another notebook by name, use `notebooks.list`. With query identity, the `notebookId` is the computer's shared default notebook (`Hoody Notes`, with a `Home` section and starter pages), which every query-identity username joins; create a separate notebook with `notebooks.create` to manage a separate membership list. Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. `notebooks.create` does not check the caller's role and makes the caller the new notebook's owner. `notebooks.list` needs a membership row matching the identity (else `403`) and returns the active or readonly notebooks where that username's role is not `none`. `notebooks.get` needs a non-`none` membership; `update`/`delete` are owner-gated.
-3. **Build a structured document with `document.set`** — use this only when you need full control over layout/ordering (append cannot create lists, tables, or nested blocks). `document.set` OVERWRITES the whole document; `document.update` merges: top-level keys replace the stored ones, and `content.blocks` merges by block id (each sent block replaces the stored block with that id wholesale, omitted blocks are kept; removing a block takes `document.set`). The body is `{content:{type:"rich_text",blocks:{<id>:<block>}}}`. **Use the real block `type` strings and the `attrs` key, and remember container blocks (lists/tasks/blockquote/table cells) hold their text in a CHILD `paragraph` block** — see §Examples 0 (block-model cheat-sheet) and 2.
-4. **Database CRUD** — `nodes.create` `type:"database"`; then `records.create`/`records.list`/`records.search`/`records.update` (merges `fields`)/`records.delete`. Page with `page`/`count` on `records.list` (count max 100). `records.listIterator` and `records.listAll` walk those pages for you (they advance `page` and size pages with `count`).
-5. **Collaborators, comments + versions** — before sharing a node with someone new to the notebook, call `members.invite(notebookId, { users: [{ username, role: 'guest' }] })`, check the returned `errors`, and use the created user's `id` as the `collaboratorId` for `collaborators.add` (`admin`/`editor`/`collaborator`/`viewer`; managing node collaborators needs admin permission): a collaborator who is not yet a member of that notebook is refused with `404 user_not_found`. Inviting users needs the notebook owner or an admin (anyone else gets `403 user_invite_no_access`), so a node admin without that notebook role asks one of them to invite the person first. Collaborators attach to a section, or to a channel that has a collaborator list, not to a page: `collaborators.add` on a page, database or other node answers `400 bad_request` (`This node type does not support collaborators.`), so share the section that holds it. `comments.create` (top-level, anchored, or reply); `comments.update` / `comments.delete` / `comments.resolve` accept optional `expectedVersion` for optimistic concurrency. Re-anchoring a thread (`comments.setAnchor`) is disabled by default and answers `409` (`Comment re-anchor is disabled.`); leave the comment where it is, or delete it and create it again on the block you want. `versions.create`/`list`/`get`/`versions.restore`.
+2. **Identity + notebook lookup (only when needed)** — `notes.whoami` → `{userId,username,role,notebookId}`. If the person names no notebook, pass your default notebook's id (`data.notebookId` from `client.notes.whoami()`); with it and a node id the person gives, make the call. When the person explicitly asks to delete a specific node by its id, give `nodes.delete` without asking again. It deletes the node and everything under it, for good. Ask which nodes to delete when the person gives only a description, search results or a parent's children, and always ask before deleting the default notebook or its `Home` section. If the target could be your default notebook's `Home` section, including when its type is unknown, check it with `nodes.get` first: if it is not `Home`, delete it without a question; ask if it is `Home` or you cannot tell. Known pages, databases and records need no such lookup. Call `notes.whoami` only when you need the caller's identity or its notebook id; with a Notes Bearer token that is the token's notebook. To find another notebook by name, use `notebooks.list`. With query identity, the `notebookId` is the computer's shared default notebook (`Hoody Notes`, with a `Home` section and starter pages), which every query-identity username joins; create a separate notebook with `notebooks.create` to manage a separate membership list. Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. `notebooks.create` does not check the caller's role and makes the caller the new notebook's owner. `notebooks.list` needs a membership row matching the identity (else `403`) and returns the active or readonly notebooks where that username's role is not `none`. `notebooks.get` needs a non-`none` membership; `update`/`delete` are owner-gated.
+3. **Build a structured document with `document.set`** — use this only when you need full control over layout/ordering (append cannot create lists, tables, or nested blocks). `document.set` OVERWRITES the whole document and keeps no copy by itself: on a page that already has content, save a version first (`client.notes.versions.create(nbId, pageId)`). `document.update` merges: top-level keys replace the stored ones, and `content.blocks` merges by block id (each sent block replaces the stored block with that id wholesale, omitted blocks are kept; removing a block takes `document.set`). The body is `{content:{type:"rich_text",blocks:{<id>:<block>}}}`. **Use the real block `type` strings and the `attrs` key, and remember container blocks (lists/tasks/blockquote/table cells) hold their text in a CHILD `paragraph` block** — see §Examples 0 (block-model cheat-sheet) and 2.
+4. **Database CRUD** — `nodes.create` `type:"database"`; then `records.create`/`records.list`/`records.search`/`records.update` (merges `fields`)/`records.delete` (permanent). Adding a column with `nodes.update` takes the full `fields` map: the sent map replaces the old one, and a column you leave out is gone. `nodes.update` cannot move a node: a `parentId` you send is ignored. Page with `page`/`count` on `records.list` (count max 100). `records.listIterator` and `records.listAll` walk those pages for you (they advance `page` and size pages with `count`).
+5. **Collaborators, comments + versions** — before sharing a node with someone new to the notebook, call `members.invite(notebookId, { users: [{ username, role: 'guest' }] })`, check the returned `errors`, and use the created user's `id` as the `collaboratorId` for `collaborators.add` (`admin`/`editor`/`collaborator`/`viewer`; managing node collaborators needs admin permission): a collaborator who is not yet a member of that notebook is refused with `404 user_not_found`. Inviting users needs the notebook owner or an admin (anyone else gets `403 user_invite_no_access`), so a node admin without that notebook role asks one of them to invite the person first. Collaborators attach to a section, or to a channel that has a collaborator list, not to a page: `collaborators.add` on a page, database or other node answers `400 bad_request` (`This node type does not support collaborators.`), so share the section that holds it. A `guest` added only to a channel still gets `403` there: add them to the section that holds the channel first. `comments.create` (top-level, anchored, or reply); `comments.update` / `comments.delete` / `comments.resolve` accept optional `expectedVersion` for optimistic concurrency (`comments.resolve` needs its 4th argument all the same: pass `{}` without a version). Re-anchoring a thread (`comments.setAnchor`) is disabled by default and answers `409` (`Comment re-anchor is disabled.`); leave the comment where it is. Deleting a comment deletes every reply under it, other people's too, so delete it and create it again on another block only when it has no replies or the person asks for it. `versions.create`/`list`/`get`; `versions.restore` REPLACES the current document (the replaced one is saved as a new version).
 6. **TUS upload + download** — the `fileId` is an input, not something the upload returns. First create the file node yourself: `nodes.create` with `type: 'file'` (without an `id`, the kit gives the node a file id, which ends in `18`, the only shape the upload routes accept; an `id` you pass yourself must be 22 lowercase hex chars + `'18'`), `parentId` (a node where you have editor rights), and `attributes: { subtype: 'image'|'video'|'audio'|'pdf'|'other', name, originalName, mimeType, extension: '' or '.ext', size, version: <22 lowercase hex chars> + '03', status: 0 }`. Only that node's creator can upload to it. Then run the TUS calls on that id. Send `Tus-Resumable: 1.0.0` on every one of them (POST, PATCH, HEAD and DELETE). Once the request reaches TUS validation, a missing or empty header is refused with `412`, and any other value with `400` (`file_upload_invalid_request` where a body is returned). On `…/files/{fileId}/tus`: create the upload with `POST` and an `Upload-Length` equal to the file node's `size` in bytes (a different or deferred length is refused with `400 file_size_mismatch`), send chunks with `PATCH` plus `Upload-Offset` and `Content-Type: application/offset+octet-stream`, check the resume offset with `HEAD`, or cancel with `DELETE`. Download with `files.download`. `files.upload(notebookId, data, { parentId, name })` does the whole sequence: it creates the file node with a valid `…18` id, sends the bytes over TUS and resolves once the file is ready. If it rejects after the node exists, `files.resumeUpload(notebookId, fileId, data)` continues from the offset the server holds (the id comes from the `onFileId` option or `err.fileId`), and `files.uploads.cancel(notebookId, fileId, { tusResumable: '1.0.0' })` abandons the upload (the options argument is required). A result with `alreadyUploaded: true` means the file was already recorded: the final response was lost, or another caller finished it. The helpers reject with `code` `NOTES_UPLOAD_LENGTH_MISMATCH`, `NOTES_UPLOAD_SIZE_MISMATCH`, `NOTES_UPLOAD_NOT_READY` or `NOTES_UPLOAD_NOT_A_FILE`; server refusals surface as `ApiError` with the notes code. `files.download` takes `(notebookId, fileId)`, notebook id first.
 
 ## Quirks & gotchas
@@ -54,7 +54,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 - `X-Idempotency-Key` replay returns saved response; same key+different payload → 409. Only routes that implement it honour the header (see Prerequisites); notebook create does not.
 - `records.update` merges `fields`. Database access uses the shared node-access check: it starts from your collaboration on the notebook **root** node (or your notebook role when there is none), returns `403` if an ancestor is a private `section` or a `channel` whose `collaborators` map omits you, and then applies the deepest explicit collaboration on the database's ancestor chain, so a role granted lower in the tree overrides the root one. Notebook owners/admins skip the privacy checks and keep their root-level role (their explicit collaboration on the root section when they have one, otherwise their notebook role). A root collaboration alone is therefore NOT sufficient under such an ancestor, and a write refusal can come from a deeper collaboration. A guest gets no role from the notebook, so without a collaboration on the root section the check answers `403` before deeper collaborations count. TUS validates `fileId` against the generated file-id regex (22 lowercase hex chars + `18`); a free-form file id → 400 `file_not_found`. An unknown `notebookId` is `404 notebook_not_found` from the notebook check, before the TUS route runs.
 - `document.get` with `output: 'html'` needs a short-lived export `ticket` (3 uses, 2 minutes). `document.set` overwrites; `document.update` merges: top-level keys replace the stored ones, and `content.blocks` (a map by block id, or a list of blocks with distinct ids) merges by block id — a sent block replaces the stored block with that id, every other block is kept, and removing blocks takes a `document.set`. Any other `blocks` shape is a `400`. `comments.update` / `comments.delete` / `comments.resolve` accept optional `expectedVersion`.
-- **`notebooks.export` downloads a ZIP of the whole notebook, or of one section, folder, page or database (`nodeId`), as Markdown (`format=md`, the default) or HTML (`format=html`).** Pages and records become documents, databases become CSV files, attachments are included unless `attachments=false`, and an `index.md` (or `index.html`) at the top lists what the archive holds and what it leaves out. Only what the caller can read is exported, and channels and messages never are. `dryRun=true` runs the scope checks and the planning limits and answers `204` with no body, or the error the download would get at planning; it does not render, so a later cut is still possible. A record, file, channel or message as `nodeId`, or a node inside a channel or message, is `400 export_unsupported_scope`; an export over a planning limit (items, sizes, nesting, planning time) is `422 export_too_large`; `nodeId` must be 24 lowercase hex characters (else `400 validation_error`); a second export of yours while one runs, or a third on the server, is `429 export_busy` with `Retry-After: 10`. The route takes no export `ticket`: without a Bearer token a non-empty one is a `400`. After the first byte a failure can only cut the connection, so a short read means an incomplete ZIP. An attachment with a browser-active extension (`html`, `htm`, `xhtml`, `shtml`, `svg`, `svgz`, `xml`, `xsl`, `xslt`, `js`, `mjs`, `mht`, `mhtml`, `hta`) is stored with `.txt` appended (`report.html` becomes `report.html.txt`, bytes unchanged), because opened from the unzipped folder it would run outside the export's CSP; rename it to open it as a page. In CSV list cells and relation/file labels, a display name longer than about 256 characters is cut and ends with an ellipsis; user display names in mentions and comment authors are capped the same way. A link to an attachment that the index lists as not included may not open. Names that match a sibling's (ignoring case) get ` (2)`, ` (3)`…, but when the numbered names are used up (case variants, long names cut to the same stem), the item is named `<name> ~<last 12 hex of its id>`, or the whole id if that is taken. `notebooks.exportStream(notebookId, { nodeId, format, attachments, dryRun })` returns the raw `Response` (body unread) so the archive can be piped to a file; booleans are sent as `'true'`/`'false'`.
+- **`notebooks.export` downloads a ZIP of the whole notebook, or of one section, folder, page or database (`nodeId`), as Markdown (`format=md`, the default) or HTML (`format=html`).** Pages and records become documents, databases become CSV files, attachments are included unless `attachments=false`, and an `index.md` (or `index.html`) at the top lists what the archive holds and what it leaves out. Only what the caller can read is exported, and channels and messages never are. `dryRun=true` runs the scope checks and the planning limits and answers `204` with no body, or the error the download would get at planning; it does not render, so a later cut is still possible. A record, file, channel or message as `nodeId`, or a node inside a channel or message, is `400 export_unsupported_scope`; an export over a planning limit (items, sizes, nesting, planning time) is `422 export_too_large`; `nodeId` must be 24 lowercase hex characters (else `400 validation_error`); a second export of yours while one runs, or a third on the server, is `429 export_busy` with `Retry-After: 10`. The route takes no export `ticket`: without a Bearer token a non-empty one is a `400`. After the first byte a failure can only cut the connection, so a short read means an incomplete ZIP. An attachment with a browser-active extension (`html`, `htm`, `xhtml`, `shtml`, `svg`, `svgz`, `xml`, `xsl`, `xslt`, `js`, `mjs`, `mht`, `mhtml`, `hta`) is stored with `.txt` appended (`report.html` becomes `report.html.txt`, bytes unchanged), because opened from the unzipped folder it would run outside the export's CSP; rename it to open it as a page. In CSV list cells and relation/file labels, a display name longer than about 256 characters is cut and ends with an ellipsis; user display names in mentions and comment authors are capped the same way. A link to an attachment that the index lists as not included may not open. Names that match a sibling's (ignoring case) get ` (2)`, ` (3)`…, but when the numbered names are used up (case variants, long names cut to the same stem), the item is named `<name> ~<last 12 hex of its id>`, or the whole id if that is taken. `notebooks.exportStream(notebookId, { nodeId, format, attachments, dryRun })` returns the raw `Response` (body unread) so the archive can be piped to a file; give it `true`/`false` as booleans (the text `'false'` counts as true), while `notebooks.export` takes the texts `'true'`/`'false'`.
 - `records.search` matches `q` as a substring against the record name and each field's stored JSON (`{"type":…,"value":…}`), type and `value` key included. So `text` can match a text field whatever its value, and `type` or `value` matches any record with a field. Use `records.list` filters for an exact field match.
 - Text filter operators in `records.list?filters=`: `is_equal_to` / `is_not_equal_to` / `contains` / `does_not_contain` / `starts_with` / `ends_with` / `is_empty` / `is_not_empty`. The bare `is` and `not_contains` are not supported operators; use `is_equal_to` and `does_not_contain`. A field filter that passes the schema but cannot be applied (an operator the field type does not support, an unknown field id, a value of an unsuitable type) is silently ignored; if no filters remain, the list comes back unfiltered. Malformed JSON, a non-array `filters` value and an entry that fails the filter schema return `400`.
 - TUS chunk uploads: `PATCH /api/v1/notes/notebooks/{n}/files/{id}/tus` is the byte-transfer call — send the raw chunk as the request body with `Upload-Offset`/`Tus-Resumable` headers (e.g. via `@tus/client`). The file node must already exist with a `…18` id (workflow 6). The generated `files.uploads.writeChunk` sends one chunk, but its response envelope hides the `Upload-Offset` header the next chunk needs, so use `files.upload` / `files.resumeUpload`, which track the offset.
@@ -308,7 +308,7 @@ for (let i = 1; i <= 3; i++) {
 
 ### 6. Query records — filter + sort
 
-**Goal:** find records with `priority > 1` sorted descending. Both `filters` and `sorts` are JSON-encoded query strings. Warning: `filters` MUST be a **JSON array** (not an object) of filter entries: a field filter `{ id, type:"field", fieldId, operator, value }`, or a group `{ id, type:"group", operator:"and"|"or", filters:[…field filters] }`; sending an object returns `400 "filters" query parameter must be a JSON array.` Operators are field-type-specific: numbers use `is_equal_to`/`is_not_equal_to`/`is_greater_than`/`is_less_than`/`is_greater_than_or_equal_to`/`is_less_than_or_equal_to`, text uses `is_equal_to`/`is_not_equal_to`/`contains`/`does_not_contain`/`starts_with`/`ends_with`/`is_empty`/`is_not_empty`, booleans use `is_true`/`is_false`. Sort entries are `{ id, fieldId, direction:"asc"|"desc" }` (also array). A schema-valid field filter that cannot be applied is ignored, so check that the result is actually filtered.
+**Goal:** find records with `priority > 1` sorted descending. Both `filters` and `sorts` are JSON-encoded query strings. Warning: `filters` MUST be a **JSON array** (not an object) of filter entries: a field filter `{ id, type:"field", fieldId, operator, value }`, or a group `{ id, type:"group", operator:"and"|"or", filters:[…field filters] }`; sending an object returns `400 "filters" query parameter must be a JSON array.` Operators are field-type-specific: numbers use `is_equal_to`/`is_not_equal_to`/`is_greater_than`/`is_less_than`/`is_greater_than_or_equal_to`/`is_less_than_or_equal_to`, text uses `is_equal_to`/`is_not_equal_to`/`contains`/`does_not_contain`/`starts_with`/`ends_with`/`is_empty`/`is_not_empty`, booleans use `is_true`/`is_false`, `select` and `multi_select` use `is_in`/`is_not_in` (each with a list of strings as `value`), dates use `is_equal_to`/`is_not_equal_to`/`is_after`/`is_before`/`is_on_or_after`/`is_on_or_before`. Sort entries are `{ id, fieldId, direction:"asc"|"desc" }` (also array). A schema-valid field filter that cannot be applied is ignored, so check that the result is actually filtered.
 
 ```typescript
 const r = await client.notes.records.list(nbId, dbId, {
@@ -322,7 +322,7 @@ const r = await client.notes.records.list(nbId, dbId, {
 });
 ```
 
-A simpler full-text alternative is `records.search?q=...` — no array shape, just a query string; matches the record `name` and each field's stored JSON, including type names and keys.
+A simpler full-text alternative is `client.notes.records.search(nbId, dbId, { q: 'Task' })` — no array shape, just a query string; matches the record `name` and each field's stored JSON, including type names and keys.
 
 ### 7. Update a record by id — partial-merge fields
 
@@ -330,8 +330,9 @@ A simpler full-text alternative is `records.search?q=...` — no array shape, ju
 
 ```typescript
 const list = await client.notes.records.list(nbId, dbId, { count: 50 });
-const recordId = (list.data as any).records.find((r: any) => r.name === 'Task 1').id;
-await client.notes.records.update(nbId, dbId, recordId, {
+const hits = (list.data as any).records.filter((r: any) => r.name === 'Task 1');
+if (hits.length !== 1) throw new Error('not exactly one record has that name');   // names are not unique
+await client.notes.records.update(nbId, dbId, hits[0].id, {
   fields: {
     f_status: { type: 'text',    value: 'done' },
     f_done:   { type: 'boolean', value: true },
@@ -436,6 +437,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.notes.records`: create, delete, get, list, listAll, listIterator, search, update
 - `client.notes.nodes`: create, delete, get, list, listAll, listChildren, listChildrenAll, listChildrenIterator, listIterator, listRecent, markOpened, markSeen, resolve, update
 - `client.notes.notebooks`: create, delete, export, get, list, update, exportStream
+- `client.notes.versions`: create, delete, get, list, listAll, listIterator, restore
 - `client.notes.avatars`: download, upload
 - `client.notes.collaborators`: add, list, remove, setRole
 - `client.notes.comments`: create, delete, list, listAll, listAnchors, listAnchorsAll, listAnchorsIterator, listIterator, resolve, setAnchor, update
@@ -446,7 +448,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.notes.mutations`: sync
 - `client.notes.reactions`: add, list, remove
 - `client.notes.sockets`: connect, create
-- `client.notes.versions`: create, delete, get, list, listAll, listIterator, restore
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
@@ -918,6 +919,89 @@ client.notes.notebooks.exportStream(notebookId: string, query?: NotesExportQuery
 ```
 
 **Returns:** `Promise<Response>`  |  **SDK helper:** added by the SDK library, not generated from an HTTP operation.
+
+---
+
+### `client.notes.versions` (7) — Document version snapshots
+
+#### `create` — Create a document version snapshot
+
+```typescript
+client.notes.versions.create(notebookId: string, nodeId: string)
+```
+
+**HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
+**CLI:** `hoody notes versions create --notebook-id <notebook-id> --node-id <node-id>`
+
+---
+
+#### `delete` — Delete a document version
+
+```typescript
+client.notes.versions.delete(notebookId: string, nodeId: string, versionId: string)
+```
+
+**HTTP:** `DELETE /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}`
+**CLI:** `hoody notes versions delete --notebook-id <notebook-id> --node-id <node-id> --version-id <version-id>`
+
+---
+
+#### `get` — Get a specific document version
+
+```typescript
+client.notes.versions.get(notebookId: string, nodeId: string, versionId: string)
+```
+
+**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}`
+**CLI:** `hoody notes versions get --notebook-id <notebook-id> --node-id <node-id> --version-id <version-id>`
+
+---
+
+#### `list` — List document versions
+
+```typescript
+client.notes.versions.list(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; beforeRevision?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `beforeRevision` | query | Only versions with a lower revision. Pass the lowest revision you already have to get the next page: unlike offset it stays correct while versions are added or deleted. Combines with offset (normally 0). |
+
+**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
+**CLI:** `hoody notes versions list --notebook-id <notebook-id> --node-id <node-id>`
+
+---
+
+#### `listAll` — List document versions (collect all pages)
+
+```typescript
+client.notes.versions.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<NotesVersionsListResponse>[]>` — every item of `data.versions`, by offset. Each item is `{ id*: string, documentId*: string, revision*: number, createdAt*: string, createdBy*: string }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
+**CLI:** `hoody notes versions list --notebook-id <notebook-id> --node-id <node-id>`
+
+---
+
+#### `listIterator` — List document versions (async iterator)
+
+```typescript
+client.notes.versions.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<NotesVersionsListResponse>, void, unknown>` — one item of `data.versions` per step, by offset. Each item is `{ id*: string, documentId*: string, revision*: number, createdAt*: string, createdBy*: string }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
+**CLI:** `hoody notes versions list --notebook-id <notebook-id> --node-id <node-id>`
+
+---
+
+#### `restore` — Restore a document version
+
+```typescript
+client.notes.versions.restore(notebookId: string, nodeId: string, versionId: string)
+```
+
+**HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}/restore`
+**CLI:** `hoody notes versions restore --notebook-id <notebook-id> --node-id <node-id> --version-id <version-id>`
 
 ---
 
@@ -1398,87 +1482,4 @@ client.notes.sockets.create()
 ```
 
 **HTTP:** `POST /api/v1/notes/sockets`
-
----
-
-### `client.notes.versions` (7) — Document version snapshots
-
-#### `create` — Create a document version snapshot
-
-```typescript
-client.notes.versions.create(notebookId: string, nodeId: string)
-```
-
-**HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
-**CLI:** `hoody notes versions create --notebook-id <notebook-id> --node-id <node-id>`
-
----
-
-#### `delete` — Delete a document version
-
-```typescript
-client.notes.versions.delete(notebookId: string, nodeId: string, versionId: string)
-```
-
-**HTTP:** `DELETE /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}`
-**CLI:** `hoody notes versions delete --notebook-id <notebook-id> --node-id <node-id> --version-id <version-id>`
-
----
-
-#### `get` — Get a specific document version
-
-```typescript
-client.notes.versions.get(notebookId: string, nodeId: string, versionId: string)
-```
-
-**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}`
-**CLI:** `hoody notes versions get --notebook-id <notebook-id> --node-id <node-id> --version-id <version-id>`
-
----
-
-#### `list` — List document versions
-
-```typescript
-client.notes.versions.list(notebookId: string, nodeId: string, options?: { limit?: number; offset?: number; beforeRevision?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `beforeRevision` | query | Only versions with a lower revision. Pass the lowest revision you already have to get the next page: unlike offset it stays correct while versions are added or deleted. Combines with offset (normally 0). |
-
-**HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
-**CLI:** `hoody notes versions list --notebook-id <notebook-id> --node-id <node-id>`
-
----
-
-#### `listAll` — List document versions (collect all pages)
-
-```typescript
-client.notes.versions.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<NotesVersionsListResponse>[]>` — every item of `data.versions`, by offset. Each item is `{ id*: string, documentId*: string, revision*: number, createdAt*: string, createdBy*: string }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
-**CLI:** `hoody notes versions list --notebook-id <notebook-id> --node-id <node-id>`
-
----
-
-#### `listIterator` — List document versions (async iterator)
-
-```typescript
-client.notes.versions.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<NotesVersionsListResponse>, void, unknown>` — one item of `data.versions` per step, by offset. Each item is `{ id*: string, documentId*: string, revision*: number, createdAt*: string, createdBy*: string }`.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`
-**CLI:** `hoody notes versions list --notebook-id <notebook-id> --node-id <node-id>`
-
----
-
-#### `restore` — Restore a document version
-
-```typescript
-client.notes.versions.restore(notebookId: string, nodeId: string, versionId: string)
-```
-
-**HTTP:** `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}/restore`
-**CLI:** `hoody notes versions restore --notebook-id <notebook-id> --node-id <node-id> --version-id <version-id>`
 

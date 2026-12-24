@@ -1,4 +1,4 @@
-> _**HTTP skill · `code` namespace** · ~6,307 tokens · hoody-sdk v1.0.7_
+> _**HTTP skill · `code` namespace** · ~6,732 tokens · hoody-sdk v1.0.8_
 
 # `code` — VS Code in the browser, per computer
 
@@ -43,14 +43,14 @@ Not for: non-interactive shell → `terminal`/`exec`, file I/O without a UI → 
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
 ### 1. Open the editor on a folder
 
 1. Open `https://{P}-{C}-code-1.{N}.computers.hoody.com/?folder=<abs-path>`. Leave `folder` out to open the computer's default workspace.
-2. To switch folders, open the same URL with another `folder`. A running instance is reused, and the page loads the editor on the folder the request names. `GET /status` keeps reporting the folder the instance was started with. Add `restart=true` only when you mean to restart the instance's process.
+2. To switch folders, open the same URL with another `folder`. A running instance is reused, and the page loads the editor on the folder the request names. `GET /status` keeps reporting the folder the instance was started with. Add `restart=true` only when you mean to restart the instance's process, and never hand out or save a URL with it: every time it is loaded it ends the instance's process with all its terminals and tasks.
 
 ### 2. Embed a single extension (single-tool browser surface)
 
@@ -61,7 +61,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 ### 3. Stage a VSIX, apply it, confirm it installed
 
 1. `POST /api/v1/code/extensions/install` with the `.vsix` URL. A success means the file is staged, not installed: the response reports `requiresRestartToApply: true` and `appliesAt: "next-instance-start"`. 
-2. Start or restart the instance that should have it (open its URL with `restart=true`). Staging is shared across instances, so every instance attempts to install it at its next start.
+2. Start or restart the instance that should have it (open its URL with `restart=true`, once: this ends all terminals and tasks in it, so not while somebody works in it) in a browser; from a script the URL alone installs nothing, load the page's frame too (Example 4, step 2). Staging is shared across instances, so every instance attempts to install it at its next start.
 3. `GET /api/v1/code/extensions/list` and read `observed`: to confirm installation at the staged version, require `status: "running"`, a non-null `stagedVersion` and `installedVersion === stagedVersion` (an installed extension with nothing staged also reports `running`). This compares version numbers only; it does not show that the extension activated.
 
 ### 4. Inspect instances and versions
@@ -71,7 +71,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 
 ### 5. Stop an editor instance and release capacity
 
-Stop an instance you no longer need: it ends its editors, integrated terminals, tasks and extension host, and keeps its settings, installed extensions and workspace state for its next start.
+Stop an instance you no longer need: it ends its editors, integrated terminals, tasks and extension host, and keeps its settings, installed extensions and workspace state for its next start. Stop one you started, or one the person named: that nobody seems to use it is not visible here.
 
 Send `DELETE /api/v1/code` to that instance's `code-<id>` URL (`<id>` is the instance index, `1` for the first editor).
 
@@ -102,10 +102,10 @@ A `200` means the instance was stopped, or its start was cancelled before a proc
 - `400` HTML page from the entry path: exactly one of `folder` and `id` carried a value, `id` is not an unsigned decimal integer or was sent twice, `id` exceeds `65535 - basePort`, or the query is over 8192 bytes. On a `code-N` host the edge fills `id`, and fills the default `folder` only when the `folder` key is absent, so an explicit empty `?folder=` still gets this `400`.
 - `409` from the entry path: the instance's port is held by a process the orchestrator did not start. Retrying does not help until it is released.
 - `503` from the entry path: the instance failed to start, was cancelled or did not become ready in time, exited or stopped before it was ready, or the orchestrator is shutting down. Worth retrying once the condition clears.
-- `POST /api/v1/code/extensions/install` errors carry a stable `error` code: `destination-refused` (`403`, the URL is outside the fetch policy), `downgrade-refused` (`409`), `not-a-vsix` (`422`), `upstream-error` (`502`, may be retried), `upstream-timeout` (`504`), `installs-at-capacity` (`503`, honour `Retry-After`), `insufficient-storage` (`507`), `extension-too-large` (`413`, the archive is over the size limit). Branch on `error`, not on the message.
+- `POST /api/v1/code/extensions/install` errors carry a stable `error` code: `destination-refused` (`403`, the URL is outside the fetch policy; do not publish a private file to get around it, install it as at the end of Example 4), `downgrade-refused` (`409`), `not-a-vsix` (`422`), `upstream-error` (`502`, may be retried), `upstream-timeout` (`504`), `installs-at-capacity` (`503`, honour `Retry-After`), `insufficient-storage` (`507`), `extension-too-large` (`413`, the archive is over the size limit). Branch on `error`, not on the message.
 - Either extensions operation can return `invalid-selector` (`400`, an `id` the service cannot parse) or `internal-error` (`500`). Only `POST /api/v1/code/extensions/install` reads a request body, so only it returns `invalid-request` (`400`, malformed body or `url`), `unsupported-media-type` (`415`, body not sent as `application/json`) and `request-too-large` (`413`, body over the limit).
-- `404` with `error: "unknown-instance"` from either extensions operation means the service has no extensions directory configured, despite the code's name; retrying with another instance id does not help. An instance that was never started lists as `stopped`, not 404.
-- `503` from `GET /api/v1/code/extensions/list` carries the normal result body with `desired.status: "unavailable"`: the staged set could not be read, and `observed` is still reported.
+- `404` with `error: "unknown-instance"` from either extensions operation means the service has no extensions directory configured, despite the code's name; retrying with another instance id does not help. An instance that was never started answers 200, not 404: `instance.state` is `stopped` and `observed.status` is `unavailable`.
+- `503` from `GET /api/v1/code/extensions/list` carries the normal result body with `desired.status: "unavailable"`: the staged set could not be read. `observed` is then normally `unavailable` too (a `reason`, no `extensions`), because it is compared with the staged set: it says nothing about what is installed.
 
 ## Related namespaces
 
@@ -172,7 +172,9 @@ curl -sf -X POST "$KIT/api/v1/code/extensions/install" \
 # → {"outcome":"staged","appliesAt":"next-instance-start","stageScope":"shared-across-instances","key":"acme.internal-tools"}
 ```
 
-**Step 2 — apply it** by starting or restarting the instance: open its URL with `restart=true`. Every other instance picks it up at its own next start.
+The download may take 60 s.
+
+**Step 2 — apply it** by starting or restarting the instance: open its URL with `restart=true`, once. This ends all terminals and tasks in a running instance, so not while somebody works in it. In a browser the URL is enough. From a script, with that URL in `$URL`, also load the frame in the page it answers, because the editor in that frame installs the file when it is first loaded: `FRAME=$(curl -sS "$URL" | grep -o '//[^"]*/api/v1/code/' | head -1); curl -sS -o /dev/null -w '%{http_code}\n' "https:${FRAME:?no editor page}"` (302: loaded). Every other instance picks it up at its own next start.
 
 **Step 3 — confirm.** To confirm installation at the staged version, require `status: "running"`, a non-null `stagedVersion` and an equal `installedVersion`: an extension installed on the instance with nothing staged also reports `running`. This compares version numbers; it does not show that the extension activated.
 
@@ -182,7 +184,7 @@ curl -sf "$KIT/api/v1/code/extensions/list" | jq '{partial,
              | {status, stagedVersion, installedVersion}]}'
 ```
 
-`stale` right after a stage is normal; `failed` means the instance started after the stage, had time to install it, and still does not have it. If `observed.status` is `unavailable` there is no `extensions` array and nothing can be concluded from it.
+`stale` right after a stage is normal; `failed` means the instance started after the stage, had time to install it, and still does not have it, usually because nobody has loaded the page's frame yet (step 2): load it and ask again. If `observed.status` is `unavailable` there is no `extensions` array and nothing can be concluded from it.
 
 To install without the API: drop the VSIX on the computer filesystem through the `files` namespace and use the editor's Extensions view → `…` menu → "Install from VSIX…".
 
@@ -215,7 +217,7 @@ curl -sf --max-time 30 "$KIT/api/v1/code/extensions/list" \
 echo "smoke PASS"
 ```
 
-An instance that has not started since the rebuild is stopped. If its extensions directory exists and can be read, every entry reports `stopped`, including a staged version it has not installed yet. An instance that has never started has no such directory, so `observed.status` is `unavailable` and there is no `extensions` array. A running instance that has not installed the stage reports `stale` (`failed` if it started after the stage and its install grace has passed). Open the instance's URL once before the check.
+An instance that has not started since the rebuild is stopped. If its extensions directory exists and can be read, every entry reports `stopped`, including a staged version it has not installed yet. An instance that has never started has no such directory, so `observed.status` is `unavailable` and there is no `extensions` array. A running instance that has not installed the stage reports `stale` (`failed` if it started after the stage and its install grace has passed). Open the instance's URL once before the check, from a script with its frame (Example 4, step 2).
 
 ### 7. Embed the editor in your own page, behind a branded URL
 
@@ -239,12 +241,12 @@ HTML does not expand shell variables: in the `src` URLs below, replace `PROJECT_
 ></iframe>
 ```
 
-To keep the `computerId` out of the URL you hand out (the embedded editor can still reveal the computer identifiers in the page source), create a proxy alias on the `code` service with the landing query as its `target_path`, and use the URL the call returns. Leave `id` out of the target: the alias's `index` picks the instance, and a target query naming `id` is refused with `404 ALIAS_TARGET_QUERY_FORCED_KEY`. The `folder` (and `extension`) in the target is a landing preference only: the editor opens there, but it does not confine the session, and anyone using the editor can open any other folder the computer user can read.
+To keep the `computerId` out of the URL you hand out (the embedded editor can still reveal the computer identifiers in the page source), create a proxy alias on the `code` service with the landing query as its `target_path`, and use the URL the call returns. Leave `id` out of the target: the alias's `index` picks the instance, and a target query naming `id` is refused with `404 ALIAS_TARGET_QUERY_FORCED_KEY`. Put a password group on `code` before you run this (see the gate below): the random ending keeps the name from being guessed, but whoever gets the address and opens the editor has the computer's files and terminals. The `folder` (and `extension`) in the target is a landing preference only: the editor opens there, but it does not confine the session, and anyone using the editor can open any other folder the computer user can read.
 
 ```bash
 curl -sX POST "https://api.hoody.com/api/v1/proxy/aliases" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d "$(jq -nc --arg cid "$C" '{computer_id:$cid, program:"code", index:1, alias:"agent",
+  -d "$(jq -nc --arg cid "$C" --arg a "agent-$(openssl rand -hex 8)" '{computer_id:$cid, program:"code", index:1, alias:$a,
         target_path:"/?extension=saoudrizwan.claude-dev&folder=/home/user/myrepo"}')"
 ```
 

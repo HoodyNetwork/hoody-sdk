@@ -1,4 +1,4 @@
-> _**SDK skill · `watch` namespace** · ~8,311 tokens · hoody-sdk v1.0.7_
+> _**SDK skill · `watch` namespace** · ~8,564 tokens · hoody-sdk v1.0.8_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -25,7 +25,7 @@ Per-computer filesystem-event service. Configure watchers (paths, globs, ignore-
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
@@ -39,7 +39,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 1. Create the watcher as in workflow 1
 2. `client.watch.events.stream` — each event carries monotonic `id`
 3. Reconnect with `since_id` = last seen id
-4. On HTTP 409 `HISTORY_GAP` or inline `event: lag` — treat as data loss; rebuild from fresh listing
+4. On HTTP 409 `HISTORY_GAP` or inline `event: lag` — treat as data loss; rebuild from fresh listing, then go on from `newest_available_id`, because the old id answers 409 again (if it is `null`, or the 409 comes back, create a new watcher)
 
 ### 3. Bulk replay via pagination
 
@@ -72,11 +72,11 @@ List with `client.watch.watchers.list`, inspect with `client.watch.watchers.get`
 
 ## Common errors
 
-- `400 INVALID_PAGINATION` — `page=0` (unless `after_id` is set), `limit=0` or `limit` above 200; defaults `page=1, limit=50`. A negative or non-numeric `page`/`limit` also answers HTTP 400 `INVALID_PAGINATION`; the message names the parameter
+- `400 INVALID_PAGINATION` — `page=0` (unless `after_id` is set), `limit=0` or `limit` above 200. Defaults `page=1, limit=50`. A negative or non-numeric `page`/`limit` also answers HTTP 400 `INVALID_PAGINATION`; the message names the parameter
 - `400 INVALID_REQUEST` — empty `paths`, an invalid or missing path, a glob that does not compile, an invalid `ignore_dirs` entry, an update that gives no field, or an invalid request body (for example, not JSON, no JSON content type, an unknown field, or a value of the wrong type). On create, an invalid `Idempotency-Key` header (a character outside visible ASCII, space and tab, or a trimmed value that is empty or longer than 256 bytes) also returns this code. All of these answer the same code, so read the message, not the code, to tell them apart
 - `400 INVALID_CURSOR` — both cursor fields (without `after_id`), or unparseable timestamp
 - `404 WATCHER_NOT_FOUND` — UUID syntactically valid but no watcher; also raised pre-upgrade on stream endpoints
-- `409 LIMIT_EXCEEDED` — more than 32 `paths` in one watcher, or 128 watchers already live on the computer
+- `409 LIMIT_EXCEEDED` — more than 32 `paths` in one watcher, or 128 watchers already live on the computer. Delete only watchers you made; others may be in use and their history cannot be brought back, so ask before deleting one
 - `409 HISTORY_GAP` — an event after the cursor was evicted or too large to keep; body `details` carries `oldest_available_id` / `newest_available_id`
 - `429 MAX_CLIENTS_REACHED` — >64 concurrent SSE+WS on one watcher; capacity incremented after checks pass (no slot leak)
 - `500 WATCHER_START_FAILED` — the kit could not start the inotify watch for a new watcher
@@ -125,7 +125,7 @@ console.log(events.data.items);
 
 ### 2. SSE live-tail with `since_id` resume after disconnect
 
-**Goal:** subscribe to live events; on disconnect, replay everything missed.
+**Goal:** subscribe to live events; on disconnect, replay everything missed. Before you attach an action to the events: without a start point, or with `since_id` 0, the stream first sends every event still kept (up to 100,000), and the action runs for all of them; to get only new ones, start at the `newest_available_id` of `client.watch.events.list`. An action that writes into the watched folder starts itself again, without an end, and an `overflow` event has an empty path, so check the path before you use it.
 
 **Step 1 — open the SSE stream.** Each frame the SDK yields carries `event` (`file_event`, `lag` or `end`) and `raw` (the JSON payload as text); `seq` is set when the frame's `id:` is numeric, as it is on `file_event`. An `end` frame (reason `watcher_deleted` or `shutdown`) means the watcher no longer exists: stop, do not reconnect. The `id` is monotonic; persist it as your resume cursor.
 
@@ -164,11 +164,11 @@ for (;;) {
 
 ### 3. WebSocket consumer — replay buffer + live events on one socket
 
-**Goal:** alternative to SSE when the consumer prefers a WebSocket. The server sends each event as a JSON text frame carrying `"type":"file_event"` and ignores text and binary messages from the client. It sends a Ping every 20 s and closes the socket when the Pong does not arrive, so the client must answer Pings (most WebSocket libraries do this automatically); it also answers the client's own Pings.
+**Goal:** alternative to SSE when the consumer prefers a WebSocket. The server sends each event as a JSON text frame carrying `"type":"file_event"` and ignores text and binary messages from the client. It sends a Ping every 20 s and closes the socket when the Pong does not arrive, so the client must answer Pings (most WebSocket libraries do this automatically); it also answers the client's own Pings. The start point is the last id you handled (as in example 2): with an id higher than the newest one, nothing is replayed, no error is given and new events still arrive.
 
 ```typescript
 // events.connect resolves to a WebSocket client: register handlers, then connect.
-const ws = await client.watch.events.connect(wid, { since_id: 37000 });
+const ws = await client.watch.events.connect(wid, { since_id: lastId });
 ws.onFileEvent((ev) => console.log(ev.kind, ev.path));
 ws.onLag(() => { /* history lost: drop state and rebuild from a fresh listing */ });
 await ws.connect();

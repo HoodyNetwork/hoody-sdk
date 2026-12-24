@@ -18,18 +18,18 @@ curl -O https://hoody.com/SKILLS/HOODY_SKILLS.zip
 
 ## Start here
 
-- [`SKILL.md`](SKILL.md) — mode-blend skill (chooser + SDK/HTTP/CLI side-by-side) · ~16,840 tokens
-- [`SKILL.lite.md`](SKILL.lite.md) — compact tier-0 skill (always-loaded by agents) · ~5,726 tokens
-- [`ONBOARDING.md`](ONBOARDING.md) — guided onboarding skill (agent-directed) · ~10,322 tokens
+- [`SKILL.md`](SKILL.md) — mode-blend skill (chooser + SDK/HTTP/CLI side-by-side) · ~16,894 tokens
+- [`SKILL.lite.md`](SKILL.lite.md) — compact tier-0 skill (always-loaded by agents) · ~5,791 tokens
+- [`ONBOARDING.md`](ONBOARDING.md) — guided onboarding skill (agent-directed) · ~9,273 tokens
 
 ## One surface, in depth
 
-- [`SKILL-HTTP.md`](SKILL-HTTP.md) — HTTP skill (basic) · ~27,692 tokens
-- [`SKILL-HTTP-FULL.md`](SKILL-HTTP-FULL.md) — HTTP skill (FULL: basic + all 21 namespaces) · ~450,900 tokens
-- [`SKILL-SDK.md`](SKILL-SDK.md) — SDK skill (basic) · ~32,729 tokens
-- [`SKILL-SDK-FULL.md`](SKILL-SDK-FULL.md) — SDK skill (FULL: basic + all 21 namespaces) · ~522,558 tokens
-- [`SKILL-CLI.md`](SKILL-CLI.md) — CLI skill (basic) · ~28,944 tokens
-- [`SKILL-CLI-FULL.md`](SKILL-CLI-FULL.md) — CLI skill (FULL: basic + all 21 namespaces) · ~279,308 tokens
+- [`SKILL-HTTP.md`](SKILL-HTTP.md) — HTTP skill (basic) · ~22,197 tokens
+- [`SKILL-HTTP-FULL.md`](SKILL-HTTP-FULL.md) — HTTP skill (FULL: basic + all 21 namespaces) · ~448,741 tokens
+- [`SKILL-SDK.md`](SKILL-SDK.md) — SDK skill (basic) · ~27,063 tokens
+- [`SKILL-SDK-FULL.md`](SKILL-SDK-FULL.md) — SDK skill (FULL: basic + all 21 namespaces) · ~525,188 tokens
+- [`SKILL-CLI.md`](SKILL-CLI.md) — CLI skill (basic) · ~23,120 tokens
+- [`SKILL-CLI-FULL.md`](SKILL-CLI-FULL.md) — CLI skill (FULL: basic + all 21 namespaces) · ~277,819 tokens
 
 ## Per-namespace reference
 
@@ -39,7 +39,7 @@ curl -O https://hoody.com/SKILLS/HOODY_SKILLS.zip
 
 ## Routing manifest
 
-- [`INDEX.md`](INDEX.md) — routing manifest (full INDEX with routing-hints appendix, on-demand) · ~10,667 tokens
+- [`INDEX.md`](INDEX.md) — routing manifest (full INDEX with routing-hints appendix, on-demand) · ~11,139 tokens
 
 ## Whole bundle
 

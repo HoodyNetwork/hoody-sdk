@@ -1,4 +1,4 @@
-> _**CLI skill · `sqlite` namespace** · ~9,391 tokens · hoody-sdk v1.0.7_
+> _**CLI skill · `sqlite` namespace** · ~9,808 tokens · hoody-sdk v1.0.8_
 
 # `sqlite` — SQLite HTTP API
 
@@ -18,43 +18,43 @@ Blobs → `files`, supervisors → `daemon`, notebooks → `notes`, control-plan
 
 ## Prerequisites
 
-- Absolute paths outside `/hoody/databases` are refused unless the deployment allows any absolute database path.
+- Absolute paths outside `/hoody/databases` are accepted on a standard computer, and the kit runs as root, so whoever has the kit URL can read and change every database on the computer, unless the computer's proxy rules ask for a credential. A database created here belongs to root: a program that runs as `user` cannot open it, so let that program create the file itself and name that file's full path here.
 
 ## Capability URL
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
 ### DB + SQL tx
 
-`hoody --computer "$C" db create --db "$DB" --init-kv` (`$DB` holds the path; `--db`: bare name, `./name`, or absolute under `/hoody/databases`; `--init-kv` creates the KV table) → `hoody --computer "$C" db transactions run --db "$DB" --transaction @transaction.json` (the file holds the JSON array, `[{"statement":"..."}]`; add `--create-db-if-missing` to make the create step optional) → `hoody --computer "$C" db history list --db "$DB"`.
+`hoody --computer "$C" db create --db "$DB" --init-kv` (`$DB` holds the path; `--db`: bare name, `./name`, or an absolute path; `--init-kv` creates the KV table) → `hoody --computer "$C" db transactions run --db "$DB" --transaction @transaction.json` (the file holds the JSON array, `[{"statement":"..."}]`; add `--create-db-if-missing` to make the create step optional) → `hoody --computer "$C" db history list --db "$DB"`.
 
 ### KV CRUD + CAS + counters
 
-- `hoody kv set` — `ttl`, `if_match` (CAS on the value, the `--if-value` flag; `--if-match` is the ETag header), `path`, `history`.
+- `hoody kv set` — `ttl`, `if_match` (CAS on the value, the `--if-value` flag; `--if-match` is the ETag header), `path`, `history`. A set without `ttl` removes the expiry the key had; setting one field with `path` keeps it.
 - `hoody kv get` — `path`, `at_timestamp`. `hoody kv exists` takes `db`, plus optional `table` and `timeout`; `hoody kv delete` takes `db`/`table`/`history` (`history`, default true, records the deleted value; `false` records only that a delete happened) plus `create_db_if_missing` and `timeout`.
-- `hoody kv increment` / `hoody kv decrement` / `hoody kv arrays push` / `hoody kv arrays pop` / `hoody kv arrays remove` — atomic, `path`-aware (`path` is a JSON path inside the value, such as `.user.tags`). `arrays push` appends its `--value` value (any JSON value) as one element; `arrays remove` takes `--value <json>` (removes the first element equal to it) or `--index <n>` instead, and `--value` is ignored when `--index` is set. 
+- `hoody kv increment` / `hoody kv decrement` / `hoody kv arrays push` / `hoody kv arrays pop` / `hoody kv arrays remove` — atomic, `path`-aware (`path` is a JSON path inside the value, such as `.user.tags`). `arrays push` appends its `--value` value (any JSON value) as one element; `arrays remove` takes `--value <json>` (removes the first element equal to it) or `--index <n>` instead, and `--value` is ignored when `--index` is set; it asks first, so pass `-y` when no one is at the terminal. 
 
 ### Time-travel (needs recorded history, the default)
 
 - `hoody kv history list` (default 50, max 1000); `hoody kv snapshots get` at `op_number`.
 - `hoody kv table snapshots get` / `hoody kv table snapshots compare` — Unix `timestamp` in seconds (milliseconds are rejected as "in the future") / diff.
-- `hoody kv rollback` last N, guarded by what the history read showed: pass the newest `op_number` of `hoody kv history list` as `--expected-head`, or its `preview_token` as `--preview-token` when that is not null; both may be sent. Without either the rollback is refused with 428 (`PRECONDITION_REQUIRED`) and nothing changes, unless `--force`. A 412 means the guard is stale: the key was written, or its history changed (a database restore or history reset included), after that read, or, for `expected_head`, the key has no history left (`current_head` null): read the history again. `expected_head` alone compares only the newest number, and numbers are reused after a rollback, so a history rolled back and rewritten up to the same number passes it; `preview_token` catches that. A key that never had history answers 404. `hoody kv table rollback`: run it with `--preview -o json` first to see the changes without applying them; that answer carries `preview_token` (the table view leaves it out). Then run it without `--preview`, with `--preview-token <preview_token>` and the same `--to-timestamp`, `--keys` and `--exclude-keys`; it asks for confirmation, and `-y` skips the question. Without the token the run is refused with 428 unless `--force`. Add `--keys` / `--exclude-keys` only when scoping. A 412 means the run would now differ from the preview (a covered key was written since, another `to_timestamp`, `keys` or `exclude_keys`, or a value expired): preview again.
+- `hoody kv rollback` last N: the undone writes also leave the history, with no way back. It is guarded by what the history read showed: pass the newest `op_number` of `hoody kv history list` as `--expected-head`, or its `preview_token` as `--preview-token` when that is not null; both may be sent. Without either the rollback is refused with 428 (`PRECONDITION_REQUIRED`) and nothing changes, unless `--force`. A 412 means the guard is stale: the key was written, or its history changed (a database restore or history reset included), after that read, or, for `expected_head`, the key has no history left (`current_head` null): read the history again. `expected_head` alone compares only the newest number, and numbers are reused after a rollback, so a history rolled back and rewritten up to the same number passes it; `preview_token` catches that. A key that never had history answers 404. `hoody kv table rollback` sets a whole KV table back to a time (all its keys, or only the ones you name): every later write to them is undone and leaves the history, with no way back. run it with `--preview -o json` first to see the changes without applying them; that answer carries `preview_token` (the table view leaves it out). Then run it without `--preview`, with `--preview-token <preview_token>` and the same `--to-timestamp`, `--keys` and `--exclude-keys`; it asks for confirmation, and `-y` skips the question. Without the token the run is refused with 428 unless `--force`. Add `--keys` / `--exclude-keys` only when scoping. A 412 means the run would now differ from the preview (a covered key was written since, another `to_timestamp`, `keys` or `exclude_keys`, or a value expired): preview again.
 
-### Bulk + shareable
+### Bulk + read-only SQL
 
 - `hoody kv batch set`/`hoody kv batch delete` — one SQLite transaction each. `hoody kv batch get` — one HTTP request that reads every key in one read-only SQLite transaction, with one expiry check time, so the result is one consistent snapshot.
-- `hoody db readonly query` — GET, URL-safe base64 `sql`, read-only. `hoody db health`/`hoody db cache stats`.
+- `hoody db readonly query` — GET, `sql` as plain text or URL-safe base64, read-only. `hoody db health`/`hoody db cache stats`.
 
 ## Quirks & gotchas
 
 - **Bare-URL auth.** The `sqlite` kit checks no credential of its own; access through the kit URL is governed by the computer proxy's permission policy. Under the default policy (no rules configured) the bare kit URL works with no extra headers and is itself the bearer; where the owner has configured auth groups, send the credential the group expects, or the proxy answers 401 or 403. → See `SKILL-CLI.md § Kit URLs as credentials`.
 - **Tx item keys: `"query"` and `statement`.** Each `transaction[i]` MUST carry exactly one of `"query"` or `statement`. A `statement` returns rows (`resultHeaders`/`resultSet`) when its SQL produces columns (a SELECT, or a write with `RETURNING`), and `rowsUpdated` otherwise. Use `"query"` for reads anyway; `valuesBatch` keeps its own restrictions. The `sql` alias maps to `statement`.
-- Path resolution: bare names auto-resolve under `/hoody/databases/` (with `.db` appended if no extension). Leading `./` and `.\` prefixes are stripped, so `./app` and `.\app` are the same bare name (`/hoody/databases/app.db`). A leading `~` is expanded to the service user's home directory before the path checks. Any relative path that still contains `/` or `\` after that (e.g. `data/app.db`, `./dir/app.db`) is **rejected**, NOT auto-absoluted; absolute paths (e.g. `/hoody/databases/app.db`, an expanded `~/...` included) are treated as absolute. Absolute paths outside `/hoody/databases` are refused unless the deployment allows any absolute database path. A database filename must be a regular file: a symlink at the filename itself is rejected. Symlinked parent directories are resolved to their real path. `:memory:` databases are rejected.
-- Directory mode takes an absolute directory path, a `~/...` path expanded to the service user's home directory included. Any other relative path (`sub/dir`) is refused with `directory-mode: invalid path input: path must be absolute`; a bare database name (`app`) is not treated as a directory and is opened as a database instead.
+- Path resolution: bare names auto-resolve under `/hoody/databases/` (with `.db` appended if no extension). Leading `./` and `.\` prefixes are stripped, so `./app` and `.\app` are the same bare name (`/hoody/databases/app.db`). A leading `~` is expanded to `/root` (the kit runs as root), not `/home/user`, before the path checks. Any relative path that still contains `/` or `\` after that (e.g. `data/app.db`, `./dir/app.db`) is **rejected**, NOT auto-absoluted; absolute paths (e.g. `/hoody/databases/app.db`, an expanded `~/...` included) are treated as absolute. Absolute paths outside `/hoody/databases` are accepted on a standard computer; only a computer that allows that folder alone refuses them. A database filename must be a regular file: a symlink at the filename itself is rejected. Symlinked parent directories are resolved to their real path. `:memory:` databases are rejected.
+- Directory mode takes an absolute directory path, a `~/...` path expanded to `/root/...` included. Any other relative path (`sub/dir`) is refused with `directory-mode: invalid path input: path must be absolute`; a bare database name (`app`) is not treated as a directory and is opened as a database instead.
 - Tx items: `statement` or alias `sql`. `hoody db transactions run` caps: 10k items, 100k rows/`valuesBatch`, 1M total rows. `values` and `valuesBatch` are mutually exclusive on a single item; `"query"` items cannot use `valuesBatch`.
 - **GET `/query` rejects mutations**: INSERT/UPDATE/DELETE, `RETURNING` on writes, any PRAGMA, VACUUM, ATTACH/DETACH, and any SQL that contains a `;` (a trailing one, or one inside a string literal, included: send `SELECT 1`, not `SELECT 1;`) — only a single statement leading with SELECT, or a WITH that contains no write keyword, is accepted. Use `hoody db transactions run` with `statement:` items for writes.
 - **SELECT result-row cap is 10 000** (responses set `truncated: true` when more than 10 000 rows matched) on both transaction `"query"` items and GET `/query`; the rows past the cap are not returned. Paginate explicitly (`LIMIT`/`OFFSET`) for larger result sets.
@@ -62,7 +62,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 - Time-travel **history is opt-out, not opt-in**: write commands record it by default (`--history`). Pass `--no-history` to record only that the write happened, not what it wrote — but later reads show the gap: `hoody kv history list` lists an `UNRECORDED` entry, `hoody kv snapshots get` at it and timestamp reads that need it answer `409 TIME_TRAVEL_CHAIN_GAP`, and the table reads (`hoody kv table snapshots get`, `hoody kv table snapshots compare`, `hoody kv list` with `at_timestamp`) leave such keys out and list them in `gap_keys` (`has_gaps: true`). `candidate_truncated: true` means the key scan stopped at its cap, so keys may be missing without a gap. Per-key history reconstruction is capped at 50 000 ops.
 - Over HTTP, `auto_create` is an alias of `create_db_if_missing`; sending both with different values is refused with `conflicting flags`. The CLI has only `--create-db-if-missing`.
 - `hoody kv list` w/ `at_timestamp` → time-travel handler (different envelope; `offset` and `limit` still apply, ordered by key as in the regular listing). The history `limit`: 0→50, >1000→1000.
-- `hoody db readonly query` `sql` accepts URL-safe base64 (`+`→`-`, `/`→`_`); both padded and unpadded forms are accepted. Inputs that do not decode to a SELECT/WITH query are treated as raw SQL. Under the default proxy policy the kit URL alone is the credential, share carefully.
+- `hoody db readonly query` `sql` accepts URL-safe base64 (`+`→`-`, `/`→`_`); both padded and unpadded forms are accepted. Inputs that do not decode to a SELECT/WITH query are treated as raw SQL. Under the default proxy policy the kit URL alone is the credential, and a `/query` URL carries it: never give one to a person.
 - A directory-mode KV store keeps a `.hoody_sqlite/cache.db` in each directory it uses and holds it open, so that file and its `-wal`, `-shm` and `-journal` companions can be neither created nor deleted as a database (`400 INVALID_DB_PATH`). Any other database inside a `.hoody_sqlite` directory is an ordinary database.
 - CLI: `hoody db`; KV under `hoody kv`.
 
@@ -71,12 +71,12 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 - `412 Value mismatch for CAS` (`if_match` mismatch) / `412 Key does not exist for CAS` (both CAS failures are 412).
 - `400 directory-mode: invalid path input: path must be absolute` (directory mode given a relative path).
 - `400 absolute database paths outside /hoody/databases are disallowed`.
-- `:memory:` is refused on every route, with a different `400` by route. With otherwise valid request parameters, the KV routes that serve directory-mode stores or check for one first (`hoody kv get`, `hoody kv set`, `hoody kv delete`, `hoody kv exists`, `hoody kv list`, `hoody kv entry get`, `hoody kv ttl set`, `hoody kv ttl clear`, `hoody kv changes list`, `hoody kv changes stream`) refuse a bare `:memory:` as a relative path, with `400 directory-mode: invalid path input: path must be absolute`. Historical `hoody kv get` and `hoody kv list` requests with a valid, nonzero `at_timestamp`, and the other routes, answer a different `400`, usually `invalid database name; allowed: letters, numbers, dot, dash, underscore` (also for any other bare name with characters outside that set). An absolute path containing `:memory:` that passes the earlier path checks gets `400 in-memory databases are not supported` instead.
+- `:memory:` is refused on every route, with a different `400` by route. With otherwise valid request parameters, the KV routes that serve directory-mode stores or check for one first (`hoody kv get`, `hoody kv set`, `hoody kv delete`, `hoody kv exists`, `hoody kv list`, `hoody kv entry get`, `hoody kv ttl set`, `hoody kv ttl clear`, `hoody kv changes list`, `hoody kv changes stream`) refuse a bare `:memory:` as a relative path, with `400 directory-mode: invalid path input: path must be absolute` (`hoody kv exists` with a bare `400`: a HEAD answer has no body). Historical `hoody kv get` and `hoody kv list` requests with a valid, nonzero `at_timestamp`, and the other routes, answer a different `400`, usually `invalid database name; allowed: letters, numbers, dot, dash, underscore` (also for any other bare name with characters outside that set). An absolute path containing `:memory:` that passes the earlier path checks gets `400 in-memory databases are not supported` instead.
 - `400 conflicting flags: create_db_if_missing and auto_create must match`.
 - `400 GET /query only accepts read-only SELECT/WITH queries; use POST /db for mutating SQL` (returned for non-SELECT input; a non-base64 `sql` value is not an error — it is interpreted as raw SQL).
 - `400 Invalid JSON body` on `hoody kv batch set` — wire shape requires each `value` to be a JSON-encoded string, not an object.
 - `409` with `"error": "TIME_TRAVEL_CHAIN_GAP"` (message `time-travel: chain gap straddles target timestamp`) when the history needed for the answer has an unrecorded (`--no-history`) or pruned gap. Per-key timestamp reads (`hoody kv get` with `at_timestamp`), `hoody kv snapshots get` at an `op_number`, and the rollbacks (`hoody kv rollback`, `hoody kv table rollback`) all return it; the table reads (`hoody kv table snapshots get`, `hoody kv table snapshots compare`, `hoody kv list` with `at_timestamp`) answer 200 and list the affected keys in `gap_keys`. Per-key rollback puts the detail in `error` after the code (`"TIME_TRAVEL_CHAIN_GAP: ..."`); table rollback returns `error: "TIME_TRAVEL_CHAIN_GAP"` and puts the detail in `message`.
-- A failing transaction item aborts and rolls back the whole transaction by default: the response is that item's HTTP status (4xx or 5xx) with `{ "reqIdx": <index>, "error": "...", "code": "..." }`. A failure of your own SQL is classified: `400 SQL_ERROR` (syntax, unknown table or column) or `400 SQL_BIND_ERROR` (parameters that do not fit the statement), `409 SQL_CONSTRAINT` or `409 DATABASE_READONLY`, which carry SQLite's message, and `503 DATABASE_BUSY` or `503 REQUEST_TIMEOUT`, which carry the generic `internal database error` (a deadline that passes before any item runs says `request timeout` with `reqIdx: -1`; no 5xx body carries SQLite's text). A result past the response size limit is `413 RESPONSE_TOO_LARGE` (nothing is committed: narrow the query or page through it with `LIMIT`/`OFFSET`), and a change to the server's own KV bookkeeping tables (history, op counters, change capture, idempotency receipts) is `400 INVALID_PARAMETERS`. A KV change-capture refusal, such as an unsupported table shape or a database using a newer capture format, is `409 CONFLICT`. Anything else is `500 DATABASE_ERROR` with the same generic message, so do not retry it blindly. Set `"noFail": true` on an item to keep going after a failure that leaves the transaction active: the call returns `200`, and that item's result is `{ "success": false, "error": "...", "code": "..." }` (no `reqIdx`). A conflict that rolls back the transaction itself (`INSERT OR ROLLBACK`, or `RAISE(ROLLBACK)` in a trigger) still ends the request with `409 SQL_CONSTRAINT` even under `noFail`, and nothing is committed. A `valuesBatch` item under `noFail` can instead succeed in part: rows with bad parameters are skipped and listed in `rowErrors` while `success` is `true` (`false` when every row is refused), so inspect `rowErrors` too.
+- A failing transaction item aborts and rolls back the whole transaction by default: the response is that item's HTTP status (4xx or 5xx) with `{ "reqIdx": <index>, "error": "...", "code": "..." }`. A failure of your own SQL is classified: `400 SQL_ERROR` (syntax, unknown table or column) or `400 SQL_BIND_ERROR` (parameters that do not fit the statement), `409 SQL_CONSTRAINT` or `409 DATABASE_READONLY`, which carry SQLite's message, and `503 DATABASE_BUSY` or `503 REQUEST_TIMEOUT`, which carry the generic `internal database error` (a deadline that passes before any item runs says `request timeout` with `reqIdx: -1`; no 5xx body carries SQLite's text). A result past the response size limit is `413 RESPONSE_TOO_LARGE` (nothing is committed: narrow the query or page through it with `LIMIT`/`OFFSET`), and a change to the server's own KV bookkeeping tables (history, op counters, change capture, idempotency receipts) is `400 INVALID_PARAMETERS`. A KV change-capture refusal, such as an unsupported table shape or a database using a newer capture format, is `409 CONFLICT`. Anything else is `500 DATABASE_ERROR` with the same generic message, so do not retry it blindly. Set `"noFail": true` on an item to keep going after a failure that leaves the transaction active: the call returns `200`, and that item's result is `{ "success": false, "error": "...", "code": "..." }` (no `reqIdx`). A conflict that rolls back the transaction itself (`INSERT OR ROLLBACK`, or `RAISE(ROLLBACK)` in a trigger) still ends the request with `409 SQL_CONSTRAINT` even under `noFail`, and nothing is committed. A `valuesBatch` item under `noFail` can instead succeed in part: rows with bad parameters are skipped and listed in `rowErrors` while `success` is `true` (`false`, with no `code`, when every row is refused), so inspect `rowErrors` too.
 
 ## Related namespaces
 
@@ -84,7 +84,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first, then choose a `DB` path. Bare names (`./mydb`) auto-resolve under `/hoody/databases/`; absolute paths outside that tree are refused unless the deployment allows any absolute database path.
+Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first. All examples work in one new database that Example 1 makes and Example 10 deletes: they overwrite keys and roll back, so never run them on a database already in use. If the create fails, stop there. Bare names (`./mydb`) auto-resolve under `/hoody/databases/`; an absolute path outside that tree is accepted on a standard computer.
 
 **Two SQL field names:** in a transaction item, use the `"query":"..."` key for SELECT (returns `resultSet`/`resultHeaders`) and the `"statement":"..."` key for DDL/DML (returns `rowsUpdated`, or rows when the SQL produces columns, such as a write with `RETURNING`). The `"sql"` alias maps to `"statement"`, not `"query"`.
 
@@ -95,8 +95,9 @@ Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers g
 **Step 1 — create the db file** with the kv table pre-seeded so KV ops on the same db don't have to bootstrap separately.
 
 ```bash
+cd "$(mktemp -d)" || exit 1   # an empty folder: the examples write their JSON files into the current one
 DB="/hoody/databases/sqlite-examples-$RANDOM.db"
-hoody --computer "$C" db create --db "$DB" --init-kv
+hoody --computer "$C" db create --db "$DB" --init-kv || exit 1   # refused: stop, the name may belong to other data
 ```
 
 **Step 2 — install schema** in a single transaction. Returns `{results:[...]}` with one entry per statement; `rowsUpdated:1` on the final INSERT confirms the seed landed.
@@ -157,10 +158,10 @@ hoody --computer "$C" kv set config --db "$DB" --body '{"version":1,"feature_x":
 
 ```bash
 # A JSON value is compared as a value, so the CLI's re-printed form (an object comes back
-# pretty-printed, even with -o raw) matches the stored one; key order and whitespace do not matter.
+# pretty-printed) matches the stored one; key order and whitespace do not matter.
 # Numbers compare as written, and the CLI re-prints them as parsed: a stored 1.0 comes back as 1
 # and is refused with 412. This document's numbers print as written, so it matches.
-CUR=$(hoody --computer "$C" kv get config --db "$DB" -o raw)
+CUR=$(hoody --computer "$C" kv get config --db "$DB" -o json)
 hoody --computer "$C" kv set config --db "$DB" --if-value "$CUR" \
   --body '{"version":2,"feature_x":true}'
 ```
@@ -218,7 +219,7 @@ hoody --computer "$C" kv set profile --db "$DB" --path prefs.theme --body '"ligh
 
 ### 6. Time-travel — record three states of a feature flag, roll back two
 
-**Goal:** undo the last two writes on a key without losing earlier history. Every write you want to be reversible must record history, which is the default (`history=true`); the steps below spell it out.
+**Goal:** undo the last two writes on a key without losing earlier history. The two undone writes also leave the history, with no way back. Every write you want to be reversible must record history, which is the default (`history=true`); the steps below spell it out.
 
 **Step 1 — three sequential states** with history recording.
 
@@ -312,16 +313,16 @@ hoody --computer "$C" kv batch get --db "$DB" --keys u:1,u:2,u:3,u:404
 hoody --computer "$C" kv batch delete -y --db "$DB" --keys u:1,u:2,u:3
 ```
 
-### 9. Shareable read-only SQL via base64-encoded GET
+### 9. Read-only SQL via base64-encoded GET
 
-**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /api/v1/sqlite/db`) and has no expiry of its own. Share it only where you would share the kit URL itself. `sql` is **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
+**Goal:** build a reusable GET URL that runs a SELECT. The `/query` route itself rejects writes, but the URL is not a restricted credential: it carries the kit URL, which also reaches every other route of this kit (including mutating `POST /api/v1/sqlite/db`) and has no expiry of its own. Never give this URL to a person as a link. `sql` is plain SQL or **URL-safe base64** (`+`→`-`, `/`→`_`); padding is optional — both padded and unpadded forms are accepted.
 
 **Step 1 — encode** the query.
 
 ```bash
 SQL='SELECT id, name, email FROM users LIMIT 10'
-# `db readonly query` does NOT auto-encode the SQL; pre-encode to URL-safe
-# base64 (padding optional) the same way the HTTP example does:
+# `db readonly query` takes plain SQL too (`--sql "$SQL"`); here it is URL-safe
+# base64 (padding optional), as in the HTTP example:
 SQL_B64=$(printf '%s' "$SQL" | base64 -w0 | tr '+/' '-_')
 hoody --computer "$C" db readonly query --db "$DB" --sql "$SQL_B64"
 ```
@@ -333,12 +334,12 @@ hoody --computer "$C" db readonly query --db "$DB" --sql "$SQL_B64"
 :
 ```
 
-**Step 3 — paste-able URL** (e.g. dashboard link). Under the default proxy policy the kit URL itself is the auth grant — guard who you share it with. Where the owner has configured auth groups, the link also needs the credential the proxy expects, and the query URL grants nothing beyond that policy.
+**Step 3 — the URL itself** (not a link to hand out). Under the default proxy policy the kit URL itself is the auth grant: whoever has this URL can read and change every database on the computer. To give a person the data, write the rows into your reply or hand over a file (`files`). Where the owner has configured auth groups, the link also needs the credential the proxy expects, and the query URL grants nothing beyond that policy.
 
 ```bash
-# `--url` is NOT a flag on `db readonly query` (it belongs to `db open`);
-# compose a pasteable URL by hand if you want one:
-echo "https://${P}-${C}-sqlite-1.${N}.computers.hoody.com/api/v1/sqlite/query?db=$(jq -rn --arg s "$DB" '$s|@uri')&sql=${SQL_B64}"
+# `--url` is NOT a flag on `db readonly query` (it belongs to `db open`).
+# For your own calls only: whoever has it can read and change every database on the computer
+# echo "https://${P}-${C}-sqlite-1.${N}.computers.hoody.com/api/v1/sqlite/query?db=$(jq -rn --arg s "$DB" '$s|@uri')&sql=${SQL_B64}"
 ```
 
 ### 10. Bulk insert via `valuesBatch` — one statement, many rows
@@ -364,10 +365,13 @@ echo '[{"query":"SELECT COUNT(*) AS n FROM users"}]' > count.json
 hoody --computer "$C" db transactions run --db "$DB" --transaction @count.json
 ```
 
-**Step 3 — clean up** (delete the throwaway database through the kit, which also removes its `-wal`, `-shm` and `-journal` files, or leave it in place).
+**Step 3 — clean up** (delete the throwaway database through the kit, which also removes its `-wal`, `-shm` and `-journal` files, or leave it in place). It has no undo, so the line stops unless `DB` is the database of these examples.
 
 ```bash
-hoody --computer "$C" db delete --db "$DB" -y
+case "$DB" in
+  /hoody/databases/sqlite-examples-*) hoody --computer "$C" db delete --db "$DB" -y ;;
+  *) echo "not an example database: $DB" ;;
+esac
 ```
 
 ## Reference

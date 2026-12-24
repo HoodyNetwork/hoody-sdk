@@ -1,235 +1,252 @@
-> _**SDK skill · `daemon` namespace** · ~15,634 tokens · hoody-sdk v1.0.7_
+> _**SDK skill · `daemon` namespace** · ~11,705 tokens · hoody-sdk v1.0.8_
 
-# `daemon` — supervisord program lifecycle (start any program; logs kept)
+# `daemon` — supervised programs: start, restart, logs
 
 ## Purpose
 
-**Default for "start a program" / "spawn a process"** when you don't need an interactive shell or a TUI. REST over `supervisord` — every process is supervised, auto-restart-eligible, log-captured by default (stdout + stderr written under `/hoody/storage/hoody-daemon/logs/<name>/stdout.log` and `/hoody/storage/hoody-daemon/logs/<name>/stderr.log` — one directory per program name; registered programs use symlinks to timestamped log sessions, while quick-start programs write these files directly), and inspectable after the fact. Those are the default paths: a program can set its own log files or turn logging off. Log files rotate by size. When an apply changes a registered program's configuration, its old timestamped default log sessions older than the retention period (30 days by default) are deleted; the active session is kept, and custom log files are not covered by that cleanup. Log FILES outlive the process on disk, but a quick-start's logs are normally readable only for 10 minutes after the program finishes or is stopped (longer while a failed withdrawal is still being retried) — after that `ephemeralPrograms.getLogs` 404s (see Quirks); read the logs within those 10 minutes, or read the on-disk files directly (e.g. via the `files` namespace). `programs.getLogs` covers configured (non-ephemeral) programs.
+The default way to start a process that needs no interactive screen. It is supervised, its stdout and stderr are logged, and it keeps running after your session ends.
 
-Two flavours:
-
-- **Quick-start (ephemeral, not added to the program list)** — `ephemeralPrograms.start { command, user, ttl?, wait?, timeout? }`. Returns `temporary_id = quick_<ts>_<seq>`. Best for one-offs and short-lived jobs (build steps, batch transforms, "run this once and tell me the output"). It adds no durable program entry. The log files stay on disk, but `ephemeralPrograms.getLogs` works only while the kit still lists the quick-start. Shortly after it ends, the kit finalizes a program that is `stopped` or `fatal`, or `exited` with autorestart turned off; under `autorestart: "unexpected"` an `exited` program is finalized when its exit code is known to be 0, and is kept while its exit code is unknown. A finalized program's result and logs stay readable for 10 minutes; then the logs route 404s (later, if withdrawing the program had to be retried). Stopping a program that already finished does not extend that window. Optional `ttl` auto-stops after N seconds. A quick-start defaults to `autorestart: "false"` and runs once, even when the command fails; set `autorestart: "unexpected"` to restart it after a nonzero exit once it has run past the startup window (`delay_seconds`, 1 second when 0); a nonzero exit inside that window is a failed start, retried a limited number of times and then `fatal`.
-- **Registered program (durable, persists across kit restarts)** — `programs.create { name, command, user, enabled: true, boot: true?, autorestart: 'unexpected', … }` → `programs.start { wait: false }`, then poll `programs.getStatus`. Use this when the process should come back after a computer restart, when you want auto-restart on crash, or when you need port-range fan-out / lazy-load on first proxy hit.
+- **Registered program** (`programs.create`): stored in the program list, survives restarts of the computer, can start at boot, restart after a crash, or run one instance per port.
+- **Quick-start** (`ephemeralPrograms.start`): runs a command once, without adding it to the list. You get its exit code and output for 10 minutes after it ends.
 
 ## When to use
 
-- "Run this command and keep the logs" → `ephemeralPrograms.start`.
-- "Run this server / agent / script as a long-running supervised process, restart on failure" → `programs.create` + `programs.start`.
-- Background workers, port-range fan-out, lazy-loaded HTTP services, supervisord-event webhooks.
+- Keep a web server, worker, bot or script running → workflow 1.
+- Run a command once and read its output → workflow 4.
+- One server per port, each started on its first request → workflow 5.
 
 ## When NOT to use
 
-- **Traditional system services that ship native systemd units** (apache2, nginx, postgresql, mysql, redis, mosquitto, sshd, postfix, …) — leave them on `systemd`. Hoody computers are full Linux boxes with systemd + root (they behave like VMs, not Docker), so the standard `apt install nginx && systemctl enable --now nginx` flow Just Works and benefits from the upstream unit's hardening (drop-in directories, sd_notify, journal integration, etc.). Mixing systemd-managed and `daemon`-managed processes in the same computer is fine — pick whichever fits the program.
-- Need an interactive TTY (Claude Code, Codex, htop, vim, anything that paints the screen) → a one-off or hand-driven session is `terminal` with a **pinned non-ephemeral `terminal_id`**; a program that must be supervised (auto-restart, start at boot) is a `daemon` program with `terminal_id`, which runs on that terminal's PTY. Without `terminal_id` a daemon program has no TTY. A program with `terminal_id` cannot also have an effective sandbox.
-- Watch or type into a daemon program's terminal → `client.daemon.programs.connectTerminal(program)` on a computer-scoped client (resolves `{ terminalId, ws }`; `ws.disconnect()` leaves the program running). Snapshot, press, paste, write and wait drive it over REST without a WebSocket. Execute and session create on that id answer `409 DAEMON_TERMINAL`; a stopped program answers `409 DAEMON_PROGRAM_NOT_RUNNING` and closes a WebSocket with `4404`.
-- After starting a program with `terminal_id`, attach to its terminal or use the terminal's REST automation at least once. Until something connects, its output waits in the terminal up to about 19 KB, and a program that writes more blocks and can stall. Once connected, hoody-terminal stays connected until the program ends or the terminal session is deleted.
-- Need to pipe input mid-run / send keystrokes → `terminal` (`terminal.sessions.pressKeys`, `terminal.sessions.paste`).
-- One-shot synchronous request/response → `exec` (HTTP handler, returns body).
-- Schedule (cron syntax) → `cron`. Access logs → `proxyLogs`. File-system events → `watch`.
-
-### When to prefer `daemon` over `systemd`
-
-- Custom scripts and binaries you wrote that don't have a packaged unit.
-- Quick experiments where you want REST-driven start/stop/log without writing a unit file.
-- Port-range fan-out (`port_range` + `port_param` + `lazy_load`) — supervisord-side feature, not a systemd one.
-- Programs you want to provision / mutate / remove via the Hoody API (CI scripts, multi-tenant computer fleets) — `programs.create` is one HTTP call.
-
-### When to prefer `systemd` over `daemon`
-
-- Any service whose Debian/Ubuntu package already drops a working unit in `/lib/systemd/system/` (most server software).
-- You want `journalctl -u <service>`, `systemctl status`, drop-in overrides, socket-activated services, timers (cron-equivalent), or any other systemd feature.
-- The program is part of the computer's "default-on" baseline (boots with the computer, never managed externally).
+- A packaged service with its own systemd unit (nginx, apache2, postgresql, mysql, redis, sshd, …) → `sudo apt install nginx && sudo systemctl enable --now nginx`. The computer runs systemd with root, and both can be used side by side.
+- A screen you drive by hand (an AI CLI, vim, htop) → see `terminal`. If it must also be supervised, see workflow 7: without a `terminal_id` a daemon program has no TTY.
+- One request, one response → see `exec`. A schedule → see `cron`. File changes → see `watch`.
 
 ## Prerequisites
 
-- `/dev/hoody` and `/hoody` exist; without them the daemon exits without serving.
-- The log directory `/hoody/storage/hoody-daemon/logs/` need not exist at startup. When logging is enabled (not `logs_enabled: false`), the daemon creates the default or custom log directories a program needs before it publishes that program's configuration. If creating one fails, the add, edit, enable, start or quick-start fails with `the log directory <dir> could not be created: <reason>` and nothing is published; for example, a missing directory is refused when an existing directory above it under the log root is not owned by root or is group- or world-writable. A log directory that already exists in full is used as it is, so create the full path yourself.
-- `user` = real system account.
+- `user` is an existing account on the computer. Use `user` unless the program needs root.
 
 ## Capability URL
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
-### 1. Register and boot
+### 1. Keep a program or web server running
 
-- `programs.create` (`name`/`command`/`user`; `enabled`, `boot`; opt `directory`/`environment`/`autorestart`/`priority`/`*_logfile`) -> `programs.start` `{ wait: false }`, then poll `programs.getStatus` (`include_stats`) until `status.status` is `running` (`wait: true` blocks the request and easily exceeds 30 s on a cold kit; see Example 1); `programs.getLogs` on failure.
+**Before you start it: who can open it.** Unless access rules say otherwise, anyone who has the port's URL can open what the program serves, with no password. If it is not meant for everyone with the link, do workflow 2 first.
 
-### 2. Ephemeral with TTL
+Serve a folder made for this. To share files, copy them into a dedicated folder and serve only that folder, never `~`, `/home/user`, `/` or a folder holding keys or `.env` files. Make it with plain `mkdir`, which refuses a folder that exists: on the computer, `mkdir /home/user/site`. If it says the folder exists, do not serve it: pick a new name and use it in every line below. One page that lies among other files goes into a folder of its own; copy it again after each change.
 
-- `ephemeralPrograms.start` (`command`/`user`, opt `ttl?`/`wait?`/`timeout?`) returns `temporary_id` = `quick_<ts>_<seq>`. Poll/tail with `ephemeralPrograms.getStatus`/`ephemeralPrograms.getLogs`; `ephemeralPrograms.stop` to terminate.
+```typescript
+// client = await hoody.withComputer(computerId), as in the basic skill
+const made = await client.daemon.programs.create({
+  name: 'web', user: 'user', boot: true, directory: '/home/user/site', ready_port: 3000,
+  command: 'python3 -m http.server 3000 --directory /home/user/site',
+});
+const id = made.data!.program.id;
+await client.daemon.programs.start(id, { if_not_running: true, wait: true, timeout: 20 });
+const st = await client.daemon.programs.getStatus(id, { include_stats: true });
+const lg = await client.daemon.programs.getLogs(id, { type: 'stderr', lines: 200 });
+```
 
-### 3. Lazy port-range fleet
+- **Leave `port_range` and `port_param` out** for an ordinary server: the port stands in the command. They are for workflow 5 only.
+- The URL: `client.embeds.http.content(computer, { port: 3000 })`, with `computer` from `(await client.api.computers.get(computerId)).data!`.
 
-- `programs.create` + `port_range: { start, end }`, `port_param`, `lazy_load: true`, `enabled: true`. `programs.list({ port: 8042, include_status: true })`. `programs.start` `{ port: 8042 }`; `programs.stop` `{ port }` or `{ all: true }`.
+- `boot` starts the program at once and at every start of the computer. `ready_port` makes the waiting start succeed only when that port accepts connections; leave it out for a program without a port.
+- **Which exit restarts it:** `autorestart` `unexpected` (default) restarts after a failed exit, not after exit code 0; `true` always; `false` never. After several failures right at the start it stays `fatal`.
+- **Write full paths.** The program gets no `HOME` or `USER`, so `~` and `$HOME` are not the user's home; set `HOME` in the environment if it needs it. The working directory is the user's home unless you set one.
+- **No shell reads the command.** Pipes, `&&` and redirects need `sh -c '...'`.
+- `is already in use by ID 7`: the name is taken. If program 7 is yours, change it (workflow 3); else pick another name.
+- Not `running`, or the start fails: read the stderr log. `Address already in use` there means another program has the port: choose another one.
+- A port gets a URL without an alias or a firewall change, but the URL works only when the listener is up, speaks the protocol of the slug, uses a port none of the computer's own Hoody programs uses, and the access rules let the request through. Bind `0.0.0.0`; a loopback-only listener is also reached on default computers.
+- `running` means the process is up, not that it answers: check that exact URL before you give it to anyone (§ Proxy URLs, "Give a checked link").
 
-### 4. Reach a service you just started
+### 2. Put a password on the port first
 
-Any computer port is publicly addressable as soon as the listener is up — no proxy alias, firewall edit, or extra registration needed:
+Access rules belong to the computer, not to the program: change them only on the person's explicit yes to this exposure and its scope. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Terminal, files and the agent stay open to whoever has their address. Take a group name that is not in use: the same name replaces that group. More kinds of rules: see `api`.
 
-- HTTP service on `:8080` → `https://{projectId}-{computerId}-http-8080.{server}.computers.hoody.com`
-- HTTPS service on `:8443` → `https://{projectId}-{computerId}-https-8443.{server}.computers.hoody.com`
+```typescript
+import { randomBytes } from 'node:crypto';
+const password = randomBytes(16).toString('hex');
+const proxy = client.api.computers.proxy;
+const v = (await proxy.getPermissions(computerId)).data!.file_version;
+const g = await proxy.setPasswordGroup(computerId, 'web-guests',
+  { username: 'guest', password, salt: randomBytes(8).toString('hex') }, { ifMatch: `file:v${v}` });
+await proxy.setGroupPermission(computerId, 'web-guests',
+  { program: 'http', access: [3000] }, { ifMatch: `file:v${g.data!.file_version}` });
+// the old rules still count for about 10 to 20 seconds; then a request to the port's URL without the password answers 401
+```
 
-Edge is always `https://`; the slug only describes the inner protocol. Gate access via `computers.proxy.*` (`client.api.computers.proxy`) if it shouldn't be public. See § Proxy URLs.
+- **Start the program only after you saw the 401**: until then the port is open.
+- A program that serves TLS itself (`https-8443`) needs the same rule for `https`.
+- `412`: someone changed the rules in between. Read the version again and repeat.
 
-### 5. Update / wipe
+### 3. Restart, change, stop, remove
 
-`programs.update` (partial: an omitted field keeps its stored value, but `environment`, `sandbox`, `port_range` and `webhooks.enabled`+`webhooks.urls` are replaced whole when sent; see Quirks); `programs.disable`/`programs.enable`; `programs.delete`; `programs.reset` -> `programs.default.json`.
+`ID` is the program's number (workflow 6 finds it).
+
+```typescript
+// restart: waits until the process runs again; done is state 'completed' with outcome 'restarted'
+await client.daemon.programs.restart(id, { timeout: 20 });
+
+// change one variable: environment is replaced whole, so read it, add yours, send it back
+const { program } = (await client.daemon.programs.get(id)).data!;
+await client.daemon.programs.update(id, { environment: { ...program.environment, LOG_LEVEL: 'debug' } });
+
+// change the command; every field you leave out keeps its stored value
+await client.daemon.programs.update(id, { command: 'python3 -m http.server 3000 --bind 0.0.0.0 --directory /home/user/site' });
+```
+
+- **Does a change reach the running program?** One that starts at boot, has a port range or a sandbox, or starts on first request: yes, the change itself stops it and starts it again (the last kind at its next request). A plain program keeps the old settings until you restart it. When in doubt, restart it.
+- `saved but NOT applied`, `configuration was NOT applied` or `it did not start again`: the change is stored, the program may be down. Read the status, fix the cause, send the change again.
+- Stop until the next start: `client.daemon.programs.stop(id, {})`. A program that starts at boot comes back with the computer.
+- Switch off and keep the definition: `client.daemon.programs.disable(id)`; back on: `client.daemon.programs.enable(id)`, then `client.daemon.programs.start(id, { if_not_running: true })`. A disabled program refuses to start.
+- Start at boot, on or off: `client.daemon.programs.update(id, { boot: true })` or `false`.
+- **Remove for good**, only a program you made or the person named: `client.daemon.programs.delete(id)`. It stops the program and deletes its definition with environment, sandbox and webhooks; the log files stay.
+- **Never stop, change or delete a program with `hoody_kit` true**: these are the computer's own Hoody programs, terminal, files and this daemon's tools depend on them, and a Bot's daemon tool refuses it (`kit_protected`).
+
+### 4. Run a command once and read its output
+
+```typescript
+const q = await client.daemon.ephemeralPrograms.start({
+  name: 'job', user: 'user', ttl: 600, command: 'sh -c "echo start; sleep 5; echo done"',
+});
+const qid = q.data!.temporary_id;
+if (!qid) throw new Error(q.data!.error ?? 'no temporary_id');
+let run = (await client.daemon.ephemeralPrograms.getStatus(qid)).data!;
+for (let i = 0; i < 60 && !['exited', 'stopped', 'fatal', 'failed'].includes(run.status ?? ''); i++) {
+  await new Promise((r) => setTimeout(r, 2000));
+  run = (await client.daemon.ephemeralPrograms.getStatus(qid)).data!;
+}
+const out = (await client.daemon.ephemeralPrograms.getLogs(qid, { type: 'stdout', lines: 200 })).data!.logs;
+console.log(run.status, run.last_run?.exit_code, out);
+```
+Stop it early: `client.daemon.ephemeralPrograms.stop(qid)`. All that are listed: `client.daemon.ephemeralPrograms.list()`, in `data.ephemeral_programs`.
+
+- `ttl` ends the command after that many seconds, or up to 10 s later. Without it the command runs until it ends or you stop it.
+- It runs once, even when it fails, unless you set `autorestart`.
+- **Read the result within 10 minutes of its end**: after that the id answers 404. The log files stay on the computer under `/hoody/storage/hoody-daemon/logs/<temporary_id>/`.
+- `wait` answers when the command has ended or, after about a second, as soon as it is running: for a longer command you still poll.
+
+### 5. One program on several ports, started on first request
+
+Only when one definition must serve several ports. The daemon runs one instance per port and appends `--port=18800` to the command. `http.server` wants a bare number, so `sh -c` takes it out of the switch. Make the folder first, as in workflow 1; everything in it is open to whoever has the URL, unless you did workflow 2 for these ports.
+
+```typescript
+const range = await client.daemon.programs.create({
+  name: 'web-range', user: 'user',
+  command: 'sh -c "exec python3 -m http.server --directory /home/user/site ${1##*=}" sh',
+  port_range: { start: 18800, end: 18802 }, port_param: '--port', lazy_load: true,
+});
+const rid = range.data!.program.id;
+await client.daemon.programs.start(rid, { port: 18800 });   // or let the first request start it
+const listed = await client.daemon.programs.list({ port: 18800, include_status: true });
+const log = await client.daemon.programs.getLogs(rid, { port: 18800, type: 'stderr', lines: 200 });
+```
+Stop one port: `client.daemon.programs.stop(rid, { port: 18800 })`. Stop every port: `client.daemon.programs.stop(rid, { all: true })`. `programs.restart` takes the same two; `all` takes every running instance down together.
+
+- There is no "start all": start each port, or let the first request to its URL do it.
+- Start on first request and start at boot cannot both be on.
+- `Invalid port_param format`: it must be a switch name such as `--port` or `-p`, never empty.
+
+### 6. Find a program, its state and its logs
+
+```typescript
+const own = (await client.daemon.programs.list({ hoody_kit: false, include_status: true })).data!.programs;   // the person's programs
+const found = (await client.daemon.programs.list({ name: 'web' })).data!.programs[0];
+if (!found) throw new Error('no program named web');
+const def = (await client.daemon.programs.get(found.id)).data!.program;   // the whole definition, environment values included
+const state = await client.daemon.programs.getStatus(found.id, { include_stats: true });
+const err = (await client.daemon.programs.getLogs(found.id, { type: 'stderr', lines: 200 })).data!.logs;
+```
+
+- One program answers with `status.status` (`running`, `starting`, `backoff`, `fatal`, `exited`, `stopped`, …), `pid` and `uptime` only while it runs, and the figures in `stats`. A port-range program answers with `instances`, `running_count` and `total_count`, or with one `instance` when you name the port.
+- `backoff` or `fatal`: it ends right after its start. `exited`: it ended and is not restarted. The reason is in the stderr log.
+
+### 7. A supervised program with a screen
+
+Give the program an unused `terminal_id` from 1 to 1600 (e.g. `terminal_id: 200` in `programs.create`): it then runs on that terminal, and no sandbox is possible. **Attach once after each start**: until something attaches, only about 19 KB of output is kept, and a program that writes more stops there.
+
+- Attach: `const { terminalId, ws } = await client.daemon.programs.connectTerminal(id)`; `ws.sendInput('ls\n')` types, `ws.disconnect()` leaves the program running.
+- Without a WebSocket: the snapshot, press, paste, write and wait calls of `terminal` on that id. Execute and session create answer `409 DAEMON_TERMINAL`.
 
 ## Quirks & gotchas
 
-- Boolean query params (`hoody_kit`, `lazy_load`, `enabled`, `boot`, `include_status`, `include_stats`) STRICT: only `true`/`false`, in any letter case; `1`/`yes`/`0`/`""` -> 400. Send lowercase, which is what the SDK's typed values are.
-- Webhook URLs are validated only in an enabled block: `webhooks.enabled: false` skips every URL, event, header, timeout and retry check (the block must still carry `enabled` and `urls`). In an enabled block, URLs are HTTPS-only and must point to public destinations. Userinfo is rejected, and so is an authority the kit refuses as a destination, in any spelling of the address. A DNS name is not resolved when the block is saved; at delivery time, addresses the kit refuses are dropped from its resolution and delivery fails when none remains. Delivery never follows redirects and ignores the environment's HTTP proxy settings.
-- A `webhooks` edit must send `enabled` AND `urls` (a block without `urls` is a 400, `missing field urls`) and replaces both; `events`, `headers`, `timeout` and `retry` keep their stored values when omitted. An enabled block with an empty `urls` is a 400. Callbacks are delivered only when the deployment enables event delivery for the kit; the block is validated and stored either way.
-- Duplicate names + overlapping port ranges rejected on create AND on an update that renames the program or moves its port range (adjacent OK); an unrelated update does not re-check them, so an existing duplicate or overlap is left as it is; `port_param` requires `port_range`.
-- The program list and the quick-start list have no pagination helpers (the all-pages and iterator variants other list methods get). Neither response is paginated: call `programs.list()` and read `response.data.programs`; call `ephemeralPrograms.list()` and read `response.data.ephemeral_programs`.
-- `command` no newlines/CR/NUL; `user` `(?i)[a-z_][a-z0-9_-]*\$?` (case-insensitive) via `id`; `*_logfile` must resolve under `/hoody/storage/hoody-daemon/logs/`.
-- `%` in `command` and in `environment` values: a lone `%` reaches the program as written (`date +%s` works), `%%` reaches it as ONE `%`, and `%(name)s` is expanded before the program starts. `%(ENV_<variable>)s`, `%(program_name)s`, `%(group_name)s`, `%(host_node_name)s`, `%(process_num)s`, `%(numprocs)s` and `%(here)s` expand; any other name, or a number conversion of a text value (`%(ENV_PORT)d`), is a 400 on create, update and quick-start (`Invalid command: %(foo)s is expansion syntax …`). Write `%%(foo)s` to pass that text literally.
-- `programs.start` on `port_range` REQUIRES `{ port }`; `programs.stop` `{ port }` or `{ all: true }`.
-- `ephemeralPrograms.start` returns `temporary_id` = `quick_<unix-ms>_<seq>` (e.g. `quick_1700000000000_1`); pass it unchanged to `ephemeralPrograms.getStatus`, `ephemeralPrograms.getLogs` and `ephemeralPrograms.stop`. A program can outlive its TTL by about 10 s.
-- Over HTTP and in the generated SDK methods a program is addressed by its integer `id` from `programs.list`, never by its name. The exception is the SDK helpers `programs.getTerminalId` and `programs.connectTerminal`: their `program` is an id, `{ id }` or `{ name: 'exact-name' }`, and a name is resolved through `programs.list` (no match or several matches throws). An HTTP path value that is not an integer is refused with 404 before the daemon looks anything up; the SDK rejects a non-integer `id` with a `ValidationError` before sending a request. A numeric name in the id slot is read as an id, not looked up by name. To find the id of a named program, filter the list by name.
-- Default ephemeral log paths are `/hoody/storage/hoody-daemon/logs/<name>/stdout.log` and `/hoody/storage/hoody-daemon/logs/<name>/stderr.log` (one directory per program), NOT `<name>.out.log`/`<name>.err.log`.
-- After `ephemeralPrograms.stop`, the program's result and logs stay readable for 10 minutes from when it finished (stopping a program that had already finished keeps its result and does not renew that window); then `ephemeralPrograms.getLogs` returns `404` (later, if the withdrawal is still being retried), while the on-disk log files persist. If withdrawing the program fails, the stop still reports success, with `cleaned_up: false`, and the kit retries the withdrawal later. Read `ephemeralPrograms.getLogs` within those 10 minutes, or fetch the on-disk file directly.
-- `programs.start` accepts `if_not_running: true` for an idempotent boot — early-returns with `already_running: true` if the program is already running and, when the program declares a `ready_port` (a standard program or a port-range instance), that port accepts connections; otherwise, including a running program whose `ready_port` is not serving, it takes the start path, and polls for readiness only with `wait: true` (port-range responses include an `instance` block with the instance's status, but a newly dispatched start leaves out its pid — only the already-running shortcut returns an observed pid; standard programs omit the `instance` field entirely. Read the pid from `programs.getStatus(id, { port })`). Use it for "ensure started" workflows.
-- **`environment` REPLACES the whole map** on `programs.update` (not per-key merge). If the existing env is `{A:"1",B:"2"}` and you update with `{environment:{A:"9"}}`, the stored map becomes `{A:"9"}` (values are strings). To preserve secrets, GET the program first and re-send the merged map.
-- **`sandbox` is three-state on `programs.update`**: absent keeps the stored block, `null` clears it, and an object REPLACES the whole block (no field merge). Sending `{sandbox:{process:{max_pids:64}}}` to a program that also had `filesystem.read_only_root` and `network.mode: restricted` leaves only `max_pids`, and the program runs without the others. Read `programs.getSandbox(id)` first (`configured` is the stored block) and resend every restriction you want kept: merge locally and send the whole block.
-- Quick-start programs cannot be sandboxed: a non-null `sandbox` on `ephemeralPrograms.start` is a 400 (`sandbox is not supported for quick-start programs`); `null` is accepted as absent.
-- An effective sandbox is refused for a `user` that resolves to uid 0 (under any name) and together with `terminal_id`. A block that restricts nothing is stored as absent and does not appear on the program.
-- **A sandboxed program fails CLOSED at launch.** If a mechanism its policy needs is missing the program does not start unconfined, it refuses to start at all: Landlock below the network ABI, a `bwrap` or `systemd-run` the computer does not have, or an ingress policy with no `nft`. Expect the program to be down, not unprotected. A launch-stage refusal is printed as `sandbox: <reason>` on the PROGRAM's stderr, not in the daemon log, so read `programs.getLogs` with `type=stderr`; the daemon log carries the earlier failures instead (validation, rendering, firewall admission, the supervisord apply). A stored block is also re-validated every time the program is rendered, so a block that later breaks a rule refuses the render rather than running the program unconfined.
-- A NON-EMPTY `network.ingress_allow_from`, or an `ingress_rate_limit`, needs a listening set: without `bind_ports`, `port_range` or `ready_port` the edit is a 400 (`sandbox.network.ingress_* requires a listening set`). An empty list owes no rules and so needs nothing. They filter IPv4 TCP arriving on `eth0` at those ports only, leave established connections alone, and an empty `ingress_allow_from` restricts nothing rather than denying everyone.
-- **Test an ingress allowlist through the program's public service URL, with a new connection.** The chain only matches what arrives on `eth0`, so a direct same-computer connection to the listener never reaches it; a request the computer sends to its own program's public service URL does reach it, arriving from the server's public address, and is filtered. And `ingress_allow_platform` defaults to `true`, which accepts traffic the platform itself sends to the computer ahead of both the meter and the allowlist. A probe from inside the computer proves nothing; test with a new connection from an outside source, or through the program's public service URL. Public traffic the proxy forwards keeps the client's own address and IS filtered. The rate meter runs before the allowlist and stops tracking new sources once its 65535-entry set is full, while the allowlist keeps applying.
-- `programs.getSandbox(id)` answers with more than the stored block, and none of it certifies a running program: `configured` is what was persisted; `rev` is the 12-hex revision recomputed from the currently valid stored policy, the one the daemon WOULD place on the wrapper command line rather than an observation of the running process, and null when no effective policy validates; `effective` is DIAGNOSTIC argv recomputed from the stored policy, carrying placeholders like `<program argv>` and `<pid>`, never the observed command, and it omits what the wrapper applies from inside itself (Landlock ports, the seccomp network filter, and the open-file and file-size limits); `live` reports the nft table, chain and rules read from the kernel at request time; `firewall` is `none`, `ok`, `draining` or `degraded`, with `problems` listing validation, state, integrity and unresolved-install failures. Read `problems` before concluding a restriction is in force.
-- **`restricted` is a PORT policy, not a destination policy.** `full` restricts neither bind nor connect. `restricted` limits which TCP ports the program may bind and connect to, at every destination including loopback: it cannot allow one host and deny another, and it does not touch UDP or ICMP, because Landlock has no hook for them (raw sockets are already closed: every effective sandbox drops all capabilities). To refuse IPv4 and IPv6 datagram sockets (UDP, UDP-Lite, ICMP ping), set `network.udp: "deny"`: it works in every mode and is effective on its own, answers `EACCES`, also refuses SCTP and RxRPC sockets and disables io_uring (`ENOSYS`), and does not cover a socket handed in from outside the sandbox. A 32-bit program that creates sockets through `socketcall` then gets none, TCP and unix included. With `udp: "deny"` in `full` or `restricted` mode, the daemon makes glibc ask its name servers over TCP (`options use-vc`); combined with `restricted`, add the resolvers' TCP port 53 to `connect_ports`. musl, or a resolver that ignores `resolv.conf` options, needs its own TCP DNS configuration. Without `udp: "deny"`, the daemon does not add `options use-vc`; DNS transport depends on the resolver's configuration. It also governs the `bind` and `connect` CALLS, not a socket that starts listening without an explicit bind, and a listener obtained that way is outside the ingress rules too. `none` is different in kind: it unshares the network namespace, so it removes IP networking of every protocol. Network mode alone does not block filesystem Unix sockets: under every mode, `none` included, they are governed by filesystem restrictions and file permissions rather than by this field. Every effective sandbox also masks `/run/user` with an empty directory, so sockets beneath it (the user manager, the session bus, agent sockets) are unreachable.
-- Ports are numbers or inclusive `"a-b"` strings. An omitted `bind_ports` defaults to the union of `port_range` and `ready_port`, and an explicit list has to cover both. `restricted` needs a non-empty resolved bind set, and an omitted or empty `connect_ports` denies outbound TCP entirely; a non-empty `connect_ports` requires `restricted`. `none` refuses declared listeners, a non-null explicit `bind_ports` (`[]` included), a non-empty connect or allow list, and a configured rate limit. Empty lists and either value of `ingress_allow_platform` are accepted and inert.
-- **The filesystem side is confinement, not a private computer.** An effective sandbox drops all capabilities and unshares the user, PID and IPC namespaces, but the program keeps its account's supplementary groups and still sees the computer's filesystem subject to ordinary permissions. `read_only_root` stops writes, not reads, and `/dev` and `/proc` are mounted over it. Private `/tmp` and `/var/tmp` are added only with `process.private_tmp: true`, which defaults to false: otherwise the program shares the computer's temporary directories. `hidden` is not a secrecy boundary against an actor who can rename a validated directory or one of its ancestors: writable sources are pinned by descriptor at launch, but mount destinations are still resolved by pathname.
-- Process limits have fixed domains and are rejected outside them: `max_memory` from `16M` to `64G` (decimal bytes, or uppercase binary `K`/`M`/`G`, with scope swap disabled), `max_pids` from 4 to 65536 counting threads and two wrapper helpers, `max_open_files` from 8 to 1048576 applied as both the soft and the hard limit. `max_cpu` (`"<n>%"`, whole numbers from `1%` to `102400%`, `100%` = one CPU), `max_file_size` (a per-file size limit, `1K` to `1024G`) and `tmp_size` (the size of each private tmpfs, `1M` to `64G`, only with `private_tmp: true`) are accepted too; a daemon built before they were added refuses them as unknown fields. There is no aggregate disk quota.
-- **A stored sandbox is not proof that one is installed.** An add or edit can persist the new block and still fail to apply it; the response says so, and the earlier process may keep running unconfined when its stop cannot be confirmed. Treat a failed write as unresolved, read `problems`, fix the cause and reapply, rather than assuming either the old or the new policy is in force.
-- The ingress table `ip hoody_daemon` is not continuously enforced. Flushing or weakening it out of band can leave running programs unprotected: status turns `degraded`, a launch refuses until the table is repaired, the table is not repaired on its own, and programs already running keep running. `programs.start` (the proxy's lazy-load start included), `programs.enable`, or an update that leaves the program enabled restores the stored rules when the table differs; repair can still fail. Restore it and check `live` plus `firewall` after any out-of-band change.
-- Ingress rules are attached to a destination PORT on `eth0`, not to a process. Another listener on that same port at a different local address gets the same filtering, and the ownership check only knows about ports other programs have DECLARED, so an undeclared listener is neither protected from this nor protected against it.
-- **A policy change restarts the program.** Changing the resolved policy stops the running instance; whether another starts is decided by `boot` and `lazy_load`, not by the edit. For a short window after the call returns, traffic can meet both the old and the new policy, and the program's port may not yet be free to reuse.
-- Webhook delivery needs per-program `webhooks.enabled: true` AND a deployment that enables event delivery for the kit. No request turns event delivery on, so a program whose `webhooks.enabled` is `true` can still receive no callbacks; a saved `webhooks` block is not proof that any will arrive.
-- `port_range` is an object `{ start, end }`.
+### Command and environment
+
+- A `$NAME` in the command that the daemon itself has a value for is replaced by that value, also inside `sh -c '...'`, unless the program's own environment gives another one. To be sure, set the variable in the environment or write the value.
+- A space followed by `;` or `#` is refused in the command, also inside quotes, and in environment values: write `a; b`. Only a note at the very end (` # note`) is allowed, and it is dropped. No line breaks in the command.
+- `%` is passed as written (`date +%s` works); `%%` becomes one `%`; `%(name)s` is filled in: `%(ENV_X)s`, `%(program_name)s`, `%(group_name)s`, `%(host_node_name)s`, `%(process_num)s`, `%(numprocs)s`, `%(here)s`. Any other name is refused (`is expansion syntax`). For the literal text write `%%(name)s`.
+- The computer's own environment variables are not passed on, unless you create the program or quick-start with `inject_computer_env: true`.
+- **Environment values are readable in clear** by everyone who can open this computer's daemon URL (`programs.get`, `programs.list`). Treat that URL as a secret.
+
+### Ids and ports
+
+- A registered program is addressed by its number, never by its name. Only `programs.connectTerminal` and `programs.getTerminalId` also take `{ name: 'web' }`.
+- A quick-start is addressed by its whole `temporary_id`, e.g. `quick_1700000000000_1`; cut to `quick_1700000000000` it is a 404.
+- Nothing is appended for the port when the command already contains `--port` or `-p` with a port: keep fixed ports out of the command of a port-range program. At most 4096 ports; ranges of two programs must not overlap.
+- A start with `if_not_running: true` is the safe "make sure it runs": a running program is left alone and the answer says `already_running`. Waiting lasts 30 s by default, as long as the client's own limit: give `timeout: 20`, as above.
+
+### Logs
+
+- Files on the computer, under `/hoody/storage/hoody-daemon/logs/`: `<name>/stdout.log` and `<name>/stderr.log`; for a port instance `<name>/stdout_18800.log`; for a quick-start `<temporary_id>/stdout.log`. The logs answer names the file as `log_file`.
+- A log file of your own (`stdout_logfile`, `stderr_logfile`) must lie under that folder. For a port range end it in `.log`: each instance then gets its own file, else all write into one.
+- A log file is rotated at 5 MB and 2 older ones are kept. Default logs older than 30 days can be deleted, those of quick-starts included: copy what must stay.
+
+### Webhooks (Example 1)
+
+- Calls are sent only if event delivery is switched on for this computer's daemon, and no request can switch it on. A saved block proves nothing: cause an event and see whether the call arrives before you promise it.
+- A change must send the on/off switch and the full list of URLs, also when you switch it off (`missing field urls`); events, headers, timeout and retry keep their stored values when left out.
+- URLs: 1 to 5, HTTPS, public, without user or password. Events: `STARTING`, `RUNNING`, `BACKOFF`, `STOPPING`, `STOPPED`, `EXITED`, `FATAL`, `UNKNOWN`, `all` or `*`, never `PROCESS_STATE_FATAL`. Redirects are not followed.
+
+### Sandbox (registered programs only)
+
+- Limit a program, e.g. its memory and processes: `client.daemon.programs.update(id, { sandbox: { process: { max_memory: '512M', max_pids: 100 } } })`. Not for a program that runs as root, has a `terminal_id`, or is a quick-start.
+- **A change replaces the whole sandbox**: what you do not send again is lifted. Read `programs.getSandbox` first (`configured` is the stored block) and send every restriction to keep. `sandbox: null` removes it. The program is stopped by the change and started again if it ran; for a moment traffic can still meet the old rules (`firewall` is `draining`).
+- **A saved sandbox is not proof that it is in force.** After a failed change the old process may still run unconfined. Firewall rules that someone else removed are not put back until the next start, enable or change. Read `programs.getSandbox`: `problems` must be empty and `firewall` `ok`, or `none` when you set no incoming rules; `live` shows the rules in the kernel, `effective` is only computed.
+- If the computer cannot enforce the policy, the program does not start at all. The reason is in its stderr log as `sandbox: <reason>`, or in the answer to the request.
+- Files: it is confinement, not a private computer. The program still reads what its account may read. `filesystem.read_only_root` stops writes, not reads; `/tmp` and `/var/tmp` are shared unless `process.private_tmp` is on; `/run/user` is always empty; `filesystem.hidden` is no secrecy against someone who can rename the folder or its parents.
+- The program loses the group `docker` and the other groups that control containers, so it cannot use Docker.
+- `network.mode` `restricted` limits TCP **ports**, not destinations, and loopback counts too: it cannot allow one host and refuse another. It needs `network.bind_ports` (default: the program's port range and ready port); without `network.connect_ports` no outgoing TCP is possible. `none` takes away all IP networking and accepts no ports. Unix sockets follow file permissions in every mode. A socket that listens without an explicit bind escapes the port limit and the incoming rules.
+- `restricted` leaves UDP and ICMP open. `network.udp` `deny` closes them in every mode (`EACCES`), and also SCTP and io_uring (`ENOSYS`); a 32-bit program may then get no sockets at all. Names are then looked up over TCP: with `restricted`, add port 53 to `network.connect_ports`. musl programs need a TCP resolver setup of their own.
+- Incoming rules (`network.ingress_allow_from`, `network.ingress_rate_limit`) need `network.bind_ports`, a port range or a ready port (`requires a listening set`). They filter new IPv4 TCP connections from outside to those ports, whichever program listens there. An empty list restricts nothing. Connections from the computer itself and its gateway pass unless `network.ingress_allow_platform` is off; visitors through the public URL keep their own address and are filtered. Test from outside, through the public URL: a direct connection on the computer proves nothing.
+- Limits under `process`: `max_memory` `16M` to `64G`; `max_pids` 4 to 65536, threads and 2 helpers included; `max_open_files` 8 to 1048576; `max_cpu` `1%` to `102400%` (`100%` is one CPU); `max_file_size` `1K` to `1024G` per file; `tmp_size` `1M` to `64G`, only with `private_tmp`. Units are capital `K`, `M`, `G`. There is no limit for the disk space in total.
 
 ## Common errors
 
-- 400 webhook (enabled blocks only): `must use HTTPS protocol`, `must not contain userinfo`, and a refusal naming a destination that is not public.
-- 400 `is already in use by ID` (duplicate name) / `overlaps with program` (port range) / `port_param requires port_range`.
-- 400 (`success: false`) `Port parameter required for port-range programs` -> resend with a `port` from the program's range. 400 (`success: false`) `Program with ID {id} is disabled` -> `programs.enable` first.
-- 403 `forbidden` — Refused by the Source IP Guard: Hoody Kit programs are reached through their URLs only.
-- 1 MB request body limit.
+| Error | Meaning | What to do |
+|---|---|---|
+| `is already in use by ID` | The name is taken | Change that program if it is yours, else another name |
+| `Program with ID 7 is disabled` | It is switched off | `programs.enable` first |
+| `Port parameter required for port-range programs` | Start needs one port | Give a port of its range |
+| `required to stop port-range program instances` | Stop needs one port or all | Workflow 5 |
+| `port_param requires port_range` | A port switch without a range | Leave both out for an ordinary server |
+| `Timeout waiting for program to start` | Not running, or its ready port does not accept yet | Read the status and the stderr log; a slow program may still come up |
+| `program exited before accepting connections` | It ended before its ready port opened | Read the stderr log |
+| `saved but NOT applied`, `configuration was NOT applied` | Stored, but the program may be down or on the old settings | Read the status, fix the cause, send the change again |
+| `502` on start, stop or restart | The result is unknown | Read the status before you try again |
+| `the log directory … could not be created` | A folder above it is not root's, or others can write to it | Use the default log files |
+| `409 DAEMON_TERMINAL` | Execute or session create on a daemon program's terminal | Attach, or use snapshot and write (workflow 7) |
+| `409 DAEMON_PROGRAM_NOT_RUNNING`, WebSocket close `4404` | The terminal's program is not running | Start it, then attach again |
+| `403 forbidden` | Source IP Guard | Hoody Kit programs are reached through their URLs only |
 
 ## Related namespaces
 
-`exec` sync. `cron` scheduled. `proxyLogs` access log. `terminal` TTY. `display` virtual display.
+- `exec` — request and response scripts.
+- `cron` — schedules.
+- `terminal` — interactive sessions.
+- `proxyLogs` — who called your server.
+- `display` — a virtual display for a graphical program.
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. The kit returns numeric `program.id` (not a UUID) — capture it from the `programs.create` response.
+`ID` is the program of workflow 1.
 
-### 1. Register a long-running supervised program with auto-boot
-
-**Goal:** add a tick-emitting worker that supervisord keeps alive across kit restarts, then start it without blocking the caller.
-
-**Step 1 — add (`enabled: true`, `boot: true`).** Capture `program.id`. Use `user: "user"` (uid 1000); the daemon's `command` allows shell metachars but you must own the quoting — single-quote the outer payload to avoid double-escaping.
+### 1. Call a URL of yours when the program fails
 
 ```typescript
-const r = await client.daemon.programs.create({
-  name: 'examples-daemon-tick',
-  command: `sh -c 'while :; do echo tick $(date -u +%%s); sleep 5; done'`,
-  user: 'user', enabled: true, boot: true, autorestart: 'unexpected',
-});
-const id = r.data!.program.id;
-```
-
-**Step 2 — `programs.start` with `wait: false`.** Warning: `wait: true` blocks the HTTP request until the process is running and easily exceeds 30 s on a cold kit (with the SDK's default 30 s client timeout, `wait:true,timeout:30` can time out on the client). Pass `wait: false` and poll `programs.getStatus` instead.
-
-```typescript
-await client.daemon.programs.start(id, { wait: false });
-while ((await client.daemon.programs.getStatus(id)).data!.status?.status !== 'running') {
-  await new Promise(r => setTimeout(r, 1000));
-}
-```
-
-### 2. Quick-start ephemeral with TTL — launch, check status, tail logs
-
-**Goal:** fire a one-shot command (no durable program entry), let it run up to 10 minutes, retrieve its output. `ephemeralPrograms.start` returns `temporary_id = "quick_<unix-ms>_<seq>"` (e.g. `quick_1700000000000_1`); every later call takes that id unchanged. Truncating it to `quick_<ms>` returns 404.
-
-**Step 1 — launch.**
-
-```typescript
-const r = await client.daemon.ephemeralPrograms.start({
-  name: 'examples-daemon-qs',
-  command: `sh -c "for qs_n in $(seq 1 30); do echo qs-$qs_n; sleep 1; done"`,
-  user: 'user', ttl: 600,
-});
-if (!r.data.temporary_id) throw new Error(r.data.error ?? 'no temporary_id');
-const qid = r.data.temporary_id;
-```
-
-**Step 2 — check status.**
-
-```typescript
-const st = await client.daemon.ephemeralPrograms.getStatus(qid);
-```
-
-**Step 3 — tail logs.**
-
-```typescript
-const lg = await client.daemon.ephemeralPrograms.getLogs(qid, { type: 'stdout', lines: 10 });
-```
-
-**Step 4 — stop.** Read the logs within 10 minutes of the stop (of the finish, for a program that had already finished: the stop does not renew the window): after that `ephemeralPrograms.getLogs` normally returns 404 (the on-disk log files stay; a failed withdrawal delays the drop).
-
-```typescript
-await client.daemon.ephemeralPrograms.stop(qid);
-```
-
-### 3. Lazy port-range fan-out — one program, N port-bound instances
-
-**Goal:** declare an HTTP service that listens on any port in `18800–18802`, materialised on demand the first time someone hits the proxy URL.
-
-**Step 1 — add with `port_range` + `port_param` + `lazy_load`.** Warning: `port_param` cannot be empty (the kit returns `400 Invalid port_param format: ""`). Use a real CLI flag, e.g. `--port`. At start-time the kit appends `<flag>=<port>` — **equals-joined**, one instance per port in the range — so the program must accept the `--flag=value` form. The append is skipped when the command text already contains ` -p` or ` --port` followed by a value (separated by whitespace or `=`), whatever `port_param` names, so keep fixed port arguments out of the command. `python3 -m http.server` does NOT (its port is positional and `--port` is an unrecognised argument), so the example wraps it in a one-line `sh -c` that turns the appended flag back into the positional port.
-
-```typescript
-const added = await client.daemon.programs.create({
-  name: 'examples-daemon-fanout',
-  command: 'sh -c "exec python3 -m http.server ${1##*=}" sh',
-  user: 'user', enabled: true,
-  port_range: { start: 18800, end: 18802 },
-  port_param: '--port', lazy_load: true,
-});
-const id = added.data!.program.id;
-```
-
-**Step 2 — start one specific port and read fleet-wide status.** `programs.list?port=18800&include_status=true` returns the program with a `status: { type: "port-range", running_instances, total_instances, instances: [{ port, status, … }] }` block.
-
-```typescript
-await client.daemon.programs.start(id, { port: 18800 });
-const listed = await client.daemon.programs.list({ port: 18800, include_status: true });
-```
-
-The instance is reachable at `https://${P}-${C}-http-18800.${N}.computers.hoody.com` — no extra alias needed (see § "Reach a service you just started").
-
-### 4. Tail program logs (`programs.getLogs` with type / lines)
-
-**Goal:** investigate why a worker keeps restarting. `programs.getLogs` returns `{ logs, type, lines, log_file }`. Read the returned `log_file` for the actual on-disk path: the default is `/hoody/storage/hoody-daemon/logs/<name>/{stdout,stderr}.log`, a port-range instance defaults to `/hoody/storage/hoody-daemon/logs/<name>/{stdout,stderr}_<port>.log`, and a configured custom log path is used as given, except for a port-range instance, which inserts `_<port>` before every `.log` in the path, and `log_file` names that same file. A custom path with no `.log` is used as given, so every instance of the range writes that one file: give a port-range program a custom path that ends in `.log` to keep its instances apart.
-
-```typescript
-const lg = await client.daemon.programs.getLogs(id, { type: 'stderr', lines: 200 });
-console.log(lg.data!.logs);
-```
-
-For a port-range program, select the instance when reading logs: add `port: 18800` to the `programs.getLogs` options object.
-
-### 5. Webhook on supervisord process events (e.g. crash → HTTPS callback)
-
-**Goal:** when the program enters the `FATAL` state, POST to your HTTPS endpoint. Warning: When webhooks are enabled, URLs must be **HTTPS**, with no credentials and public destinations only. A disabled configuration skips these checks. Warning: **Event names are kit-specific, not the supervisord canonical `PROCESS_STATE_*` ones**: the kit accepts only `STARTING, RUNNING, BACKOFF, STOPPING, STOPPED, EXITED, FATAL, UNKNOWN, "all", "*"`. Sending `PROCESS_STATE_FATAL` returns `400 Invalid event type`.
-
-```typescript
-// programs.update takes ProgramUpdate: every field is optional.
 await client.daemon.programs.update(id, {
   webhooks: {
     enabled: true,
@@ -239,75 +256,21 @@ await client.daemon.programs.update(id, {
     timeout: 10, retry: 2,
   },
 });
+// off again: { webhooks: { enabled: false, urls: ['https://hooks.example.com/daemon-events'] } }
 ```
 
-Warning: A `webhooks` edit replaces `enabled` and `urls` and must send both: `{ webhooks: { enabled: false } }` on its own is a 400 (`missing field urls`). To turn delivery off, resend the current `urls` with `enabled: false`; to rotate URLs, send the full new `urls` array. `events`, `headers`, `timeout` and `retry` keep their stored values when omitted. `programs.update` takes the id plus the fields to change: the CLI needs only the id, but the SDK `programs.update(id, data)` requires `data`, and the HTTP route refuses an empty body.
+### 2. Reset the program list to the defaults, with a copy first
 
-### 6. Wipe + reset to defaults — non-destructive snapshot first
-
-**Goal:** restore the supervisord program set to whatever ships in `programs.default.json`. Warning: **Destructive** — every program you added gets wiped. Snapshot before you call.
+**Only when the person asked for a reset.** It stops every program and deletes every one that was added or changed, with its environment, sandbox and webhooks. Only the copy brings them back, one `programs.create` each. The copy holds the environment values: keep it private. A success answer does not mean that every default program started: check the list.
 
 ```typescript
-const snapshot = (await client.daemon.programs.list()).data;   // SDK list has no `limit` option
-await client.daemon.programs.reset();
-// then re-create what you want from snapshot.programs[]
+import { writeFile } from 'node:fs/promises';
+
+const backup = (await client.daemon.programs.list()).data!;
+await writeFile(`programs-backup-${Date.now()}.json`, JSON.stringify(backup), { mode: 0o600, flag: 'wx' });
+// The reset: only when the person asked for it and the copy above was written.
+// await client.daemon.programs.reset();
 ```
-
-### 7. Patch only the env vars on a running program
-
-**Goal:** flip `LOG_LEVEL=debug` without restating `command`/`user`/etc. `programs.update` is partial on every surface: fields absent from the request body keep their stored values. `environment` itself is replaced whole (see the note below).
-
-```typescript
-// programs.update takes ProgramUpdate: send only what changes. environment is replaced whole.
-await client.daemon.programs.update(id, {
-  environment: { LOG_LEVEL: 'debug', BUILD: 'examples' },
-});
-await client.daemon.programs.stop(id, {});
-await client.daemon.programs.start(id, { wait: false });
-```
-
-Warning: `environment` REPLACES the whole map (not per-key merge). If you have `{A:"1",B:"2"}` and update with `{environment:{A:"9"}}`, you end up with just `{A:"9"}` — re-send everything you want to keep.
-
-### 8. Inspect a running program with stats
-
-**Goal:** read CPU/RSS/uptime to feed a dashboard. For a standard program, `programs.getStatus?include_stats=true` returns `{ success, status: { id, status, pid?, uptime? }, stats? }`: the resource figures are in the separate `stats` object, present only when they could be collected for a running process. A program that is not running (`backoff`, `stopped`, `fatal`, …) has no `pid`, `uptime` or `stats` (a launcher still lingering after a reported final payload exit reports `exited`; any `pid` and `uptime` the supervisor supplied remain, and `stats` is present when requested and collected); supervisord's diagnostic text is never returned as `uptime`. A port-range program answers with `instances` (each carrying its own `stats`) when no `port` is selected, plus `running_count` and `total_count`; with `port` selected it answers with the single `instance` and its `stats` instead.
-
-```typescript
-const r = await client.daemon.programs.getStatus(id, { include_stats: true });
-```
-
-Warning: pass `include_stats` as `true`/`false` (or the words `"true"`/`"false"`), never `1` or `"yes"`: the kit answers `400` to anything else (strict-bool query parse, see Quirks).
-
-### 9. Stop one port instance OR every instance in a port-range fleet
-
-**Goal:** kill just port 18800 vs. drain the whole fleet for a deploy.
-
-**Single port** (other ports keep running):
-
-```typescript
-await client.daemon.programs.stop(id, { port: 18800 });
-```
-
-**Whole fleet** (`all: true`):
-
-```typescript
-await client.daemon.programs.stop(id, { all: true });
-```
-
-Warning: For a port-range program, a start REQUIRES one port (`port` in the `programs.start` request, single-port only); there is no "start them all" — boot each port individually or rely on `lazy_load: true` to materialise on first proxy hit.
-
-### 10. Disable now, re-enable after the migration
-
-**Goal:** stop the program while retaining its stored definition for the migration. On success, `programs.disable` sets `enabled: false`, stops the program if it is running, and withdraws its supervisord definition. The stored program remains in `programs.list`, including its `command` and `environment`. `programs.enable` sets `enabled: true` without changing those fields. Enabling installs the supervisord definition immediately for a program with `boot`, `lazy_load`, a `port_range`, or an effective sandbox; a `boot: true` program that is not lazy-loaded can start right away. Follow enable with an ensure-start (`if_not_running: true`), which returns early when the program is running and ready and otherwise takes the start path (readiness polling only with `wait: true`). The examples below are for a standard program. A port-range program must be started once per desired port: `port: 18800` in the `programs.start` request; without a port its start is refused.
-
-```typescript
-await client.daemon.programs.disable(id);
-// … run migration …
-await client.daemon.programs.enable(id);   // can already start a boot: true program
-await client.daemon.programs.start(id, { wait: false, if_not_running: true });
-```
-
-Warning: Trying `programs.start` while `enabled: false` answers 400 with `success: false` and `Program with ID {id} is disabled` (e.g. `Program with ID 7 is disabled`); the SDK throws it as an `ApiError` — call `programs.enable` first.
 
 ## Reference
 
@@ -544,10 +507,11 @@ client.daemon.programs.restart(id: number, data: DaemonProgramsRestartRequest, o
 **Body:** `{ port: int, all: bool, wait: bool=true, timeout: int=30 }`
 
 - `port` — The instance to restart, for a port-range program. Refused for a standard program.
-- `all` — For a port-range program: restart every instance that is starting or running now. Give `port` or `all: true`, not both.
+- `all` — For a port-range program: restart every instance that is starting or running now, all at the same time. Give `port` or `all: true`, not both.
 - `timeout` — How long each start may wait to see its process running, in seconds: 1 to 300, default 30. For a new restart of an existing program, 0 or a value above 300 is refused with 400 `INVALID_REQUEST` (`timeout must be 1 to 300 seconds`).
 
 **HTTP:** `POST /api/v1/daemon/programs/{id}/restart`
+**CLI:** `hoody daemon programs restart <id>`
 
 ---
 
@@ -733,11 +697,6 @@ client.daemon.kit.getHealth()
   - `writable` — … Each must already exist and is canonicalized. `read_only_root` must be true: `writable` on its own is a 400, not a restriction. … `/hoody` and `/hoody/storage` are therefore refused because they contain the daemon's own tree; `/hoody/storage/apps/<name>` is accepted. At launch each path is canonicalized and its identity (device and inode) recorded, then checked again immediately before the sandbox starts; a path that changed identity, or is no longer a directory, is refused, and what is mounted writable is that approved directory itself. …
 - `SandboxNetwork` — `{ mode: "full" | "restricted" | "none"|null="full", bind_ports: (int | string)[]|null, connect_ports: (int | string)[]|null, ingress_allow_from: string[]|null, ingress_allow_platform: bool|null=true, ingress_rate_limit: string|null, udp: "allow" | "deny"|null="allow" }`
   - Network confinement. … Unknown keys are rejected with 400. …
-- `SandboxProcess` — `{ max_memory: string|null, max_pids: int|null, max_open_files: int|null, max_cpu: string|null, max_file_size: string|null, tmp_size: string|null, private_tmp: bool|null=false }`
-  - Process limits, applied three ways: `max_memory`, `max_pids` and `max_cpu` to the program and everything it starts, taken together (each is read back before the program runs; a limit that did not land refuses the launch); `max_open_files` and `max_file_size` per process, set just before the program starts; and `private_tmp` and `tmp_size` as the program's own temporary directories. The program sees `/sys` read-only and cannot raise these limits. Unknown keys are rejected with 400. …
-  - `max_memory` — Memory ceiling, from 16M to 64G, written as `<n>[KMG]` in binary units or as a plain decimal byte count in the same range. … It covers the program and everything it starts, and swap is not allowed, so the limit cannot be passed by swapping. …
-  - `max_pids` — Maximum number of processes and threads, from 4 to 65536. The sandbox itself uses 2 of them, so budget at least 2 above the program's own process and thread count.
-  - `max_cpu` — … Before the program runs, the applied ceiling is read back and the launch is refused if there is none or it is more than 1 % away from the request. …
-  - `tmp_size` — Size of EACH of the program's private `/tmp` and `/var/tmp`, from 1M to 64G, in the size grammar of `max_memory`. Requires `private_tmp: true`; on its own it is a 400. … Needs sandbox runtime support (`/health` reports `bwrap_tmpfs_size`); without it the launch is refused.
-  - `private_tmp` — … Rejected with 400 when a `filesystem.writable` entry equals, contains or is contained by `/tmp` or `/var/tmp`: the private mounts are applied first, so a writable bind over them would expose the computer's shared directory. Also rejected when the program's `directory` lies strictly below `/tmp` or `/var/tmp`, or when the daemon itself is installed below either: the private mounts would hide them and the launch could not reach the program. …
+- `SandboxProcess` — `{ max_memory: string|null, max_pids: int|null, max_open_files: int|null, max_cpu: string|null, max_file_size: string|null, tmp_size: string|null, private_tmp: bool|null=false, keep_docker_group: bool|null=false }`
+  - Process limits, applied three ways: `max_memory`, `max_pids` and `max_cpu` to the program and everything it starts, taken together (each is read back before the program runs; a limit that did not land refuses the launch); `max_open_files` and `max_file_size` per process, set just before the program starts; and `private_tmp` and `tmp_size` as the program's own temporary directories. … The program sees `/sys` read-only and cannot raise these limits. Unknown keys are rejected with 400. …
 

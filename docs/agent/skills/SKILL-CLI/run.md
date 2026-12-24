@@ -1,4 +1,4 @@
-> _**CLI skill · `run` namespace** · ~8,091 tokens · hoody-sdk v1.0.7_
+> _**CLI skill · `run` namespace** · ~8,298 tokens · hoody-sdk v1.0.8_
 
 # `run` — resolve apps to shell commands
 
@@ -25,7 +25,7 @@ Not for: command known → `terminal`, long-lived process → `daemon`, one-shot
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
@@ -47,7 +47,7 @@ Without `--pick` (and no profile default), or with `--pick ask`, preflight answe
 
 ### 4. Batch
 
-`POST /api/v1/run/batch` (HTTP only; no CLI command). `mode:"run"` resolves each item like `resolve`: a successful `first`, `index` or `id` pick returns a selected candidate and its command; if the effective pick is absent or `ask` (an omitted pick can inherit a profile default), the item returns the candidate set with `status: "resolved"`. Each result item is `result: "search"`, `"run"` or `"error"` (the item's own `{ error, code, status }`), so one bad item does not fail the batch. The CLI has no batch command; POST the route with curl against the kit URL, or resolve the apps one by one with `hoody run resolve`.
+`POST /api/v1/run/batch` (HTTP only; no CLI command). `mode:"run"` resolves each item like `resolve`: a successful `first`, `index` or `id` pick returns a selected candidate and its command; if the effective pick is absent or `ask` (an omitted pick can inherit a profile default), the item returns the candidate set with `status: "resolved"`. Each result item is `result: "search"`, `"run"` or `"error"` (the item's own `{ error, code, status }`), so one bad item does not fail the batch; a batch of more than 100 items is refused whole (`400 BATCH_TOO_LARGE`). The CLI has no batch command; POST the route with curl against the kit URL, or resolve the apps one by one with `hoody run resolve`.
 
 ### 5. Recipes
 
@@ -57,7 +57,7 @@ Without `--pick` (and no profile default), or with `--pick ask`, preflight answe
 
 - Kit slug/URL/HTTP prefix all `run`. The resolve endpoint answers both `GET /api/v1/run/resolve` (selector in the query string) and `POST /api/v1/run/resolve` (selector as a JSON body). CLI: `hoody run resolve` (POST form), or the bare `hoody run <app>`.
 - Every candidate carries a `kind` — `gui` | `cli` | `any` (`any` means the source doesn't classify it). `kind` and `os` in the selector are applied by each source from its own metadata, not by a final filter: system-path results ignore them (and report `kind: any`); nix ignores `kind` (every nix candidate reports `kind: any`); npm and PyPI ignore `kind` and report every candidate as `kind: cli`, so a `kind: gui` search can still return them; the starter catalogue filters by exact kind for `gui` and `cli`, while `any` allows all kinds; trusted-list and manifest entries are filtered only when they declare the field; and the starter catalogue, nix, pkgx, OCI, AppImage, npm and PyPI return no candidates for an `os` other than `linux` or `any`, such as `windows`. `arch` is applied only by the AppImage sources, which use it to pick a release asset; every other source, including system-path, ignores it, so it does not narrow their results. Inspect the selected candidate and its command before treating it as GUI, CLI or Windows-compatible.
-- Omitted selector fields inherit the requested `profile`, or else the kit's selected profile (`os`, `kind`, `source`, `pick`, `terminal_id`, `display`, `limit`). With no profile default, `limit` defaults to 25, clamped 1..=100.
+- Omitted selector fields inherit the requested `profile` (`--run-profile`; `--profile` is the CLI's own account profile), or else the kit's selected profile (`os`, `kind`, `source`, `pick`, `terminal_id`, `display`, `limit`). With no profile default, `limit` defaults to 25, clamped 1..=100.
 - Candidates are ordered by source priority first (under the default priorities the built-in starter catalogue, 1100, ranks above the trusted list, 1000, which ranks above system-path, 200, and the package sources), then score, then the source and that source's own order, then `candidate_id`, so the top hit is not always the highest score. Read the returned list and pick by `candidate_id`, or by its index in the full cached set (not its position on a page).
 - `candidate_id` is a content hash the kit computes over what the candidate runs, not a readable `<provider>:<path>` string. Copy it from a search response; never build one by hand.
 - Query results are cached for 30 seconds by default; the kit configuration can change that duration.
@@ -72,7 +72,7 @@ Without `--pick` (and no profile default), or with `--pick ask`, preflight answe
 - CLI: `hoody run <app>` resolves an app to a command (e.g. `hoody run firefox`). Bare `run` PRINTS the command on stdout (context — `title · provider · kind · score`, viewer URLs, warnings — on stderr) and launches nothing; the run kit stays a pure resolver.
 - CLI `--open`: after resolving, the CLI opens the app in a fresh terminal N (and display N) of the computer via the terminal kit — N is the first free id from 8001 up to 9999 — runs it there as a tracked detached `POST /api/v1/terminal/execute` (`wait:false`), watches it start for `--wait` seconds (default 30) and prints a state line and a handle `N:<incarnation>:<command_id>`; the run kit still never executes. Stop it with `hoody run close <handle|N>`, check it with `hoody run status <handle|N>`. `--open` needs a single pick: use `--pick first` (the default) or `--pick id --candidate-id <id>`; `--pick ask` and `--pick index` are refused with `--open` (exit 2). In non-JSON `--open` output, a primary viewer URL goes to stdout when the state is `started`, `running` or `ready` and a URL is available: the display URL for an app that opens in a window, the web URL for a ready web app (such as the `jupyterlab` starter; also printed as a `web:` line), or the terminal URL otherwise; the terminal URL is also the fallback when the preferred URL cannot be built. An OCI image opens in a terminal.
 - CLI viewer URLs: without `--open`, a `kind:'gui'` result surfaces BOTH a display URL (where it renders) and a terminal URL, and any other kind the terminal URL only; the resolver's `handoff.preview_*_url` is used when set and the URL built from the computer's kit routing (`display-{n}` / `terminal-{n}`) is the fallback. With `--open` the URLs follow the launch's `opens_in` surface, not the candidate's `kind`: they are built for the launch's own terminal N, plus display N for an app that opens in a window and the app's web address for one that opens on the web, not taken from the resolver's handoff. Without `--open`, a non-`gui` result never gets a display URL, even when the resolver set `preview_display_url`.
-- CLI `--browser`: with `--open`, also opens the primary viewer URL in the local browser (implies `--open`; falls back to printing the URL when headless).
+- CLI `--browser`: with `--open`, also opens the primary viewer URL in the local browser (implies `--open`; the URL is printed in any case).
 
 ## Common errors
 
@@ -101,6 +101,8 @@ Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers g
 
 **Step 1 — resolve to a command.** `hoody run firefox` resolves with `--pick first`, which picks from a freshly resolved list. To pin a list you displayed, run `hoody run search --app firefox` and then `hoody run resolve --app firefox --set-id <set_id> --pick index --pick-index 0`.
 
+**The command of an AI-related app contains a key** (`export OPENAI_API_KEY=...`), and a resolve prints it: keep it out of pages, messages and logs.
+
 ```bash
 # Print the command (resolver only — nothing runs):
 hoody run firefox -c "$C"
@@ -108,7 +110,8 @@ hoody run firefox -c "$C"
 #   (illustrative, the starter catalogue's entry; stdout; title/provider/kind/score + viewer URLs on stderr)
 
 # Launch it in the computer (detached) and print the viewer URLs.
-# firefox is a GUI app, so you get BOTH a display URL and a terminal URL:
+# firefox is a GUI app, so you get BOTH a display URL and a terminal URL.
+# Under the default allow policy anyone who has one of these URLs can use the app and its terminal: give them to nobody else.
 hoody run firefox -c "$C" --open
 # It opens in a fresh terminal and display numbered from 8001 (the first free id);
 # the state line varies (starting, running, ready, ...):
@@ -120,9 +123,11 @@ hoody run firefox -c "$C" --open
 #   handle:   8001:<incarnation>:<command_id>   stop it with: hoody run close 8001:<incarnation>:<command_id>
 # → https://<P>-<C>-display-8001.<N>.computers.hoody.com/               (stdout: primary viewer)
 
-# Check or stop it later (the handle or just the terminal number):
-hoody run status 8001 -c "$C"
-hoody run close 8001 -c "$C"
+# Check it later, with the handle printed above (8001 can be another app when that number was taken):
+HANDLE="<paste the handle>"
+hoody run status "$HANDLE" -c "$C"
+# Only when the person is done with it (unsaved work is lost): stops the app AND deletes its terminal
+# hoody run close "$HANDLE" -c "$C"
 
 # Launch AND open the display in your local browser:
 hoody run firefox -c "$C" --browser
@@ -192,7 +197,7 @@ hoody --computer "$C" run test --app xeyes --kind gui --pick first -o json \
 
 **Goal:** the `git` query returns many candidates across providers. Fetch them in pages of 3 without re-running expensive nix/pkgx queries.
 
-`POST /api/v1/run/search/paged` returns `{ set_id, total_count, items, next_cursor }`. (Note: response field is `items`, not `candidates`.) Pass `next_cursor` back to get the next page; bound to the original `set_id` and its cached candidates. Each page re-applies the current effective policy to that cached set, so a page can hold fewer items than `page_size` and `total_count` can change between pages. The cursor's position does not shift: it is a position in the unfiltered cached set. A cursor sent with a different selector is refused with `400 INVALID_CURSOR`.
+`POST /api/v1/run/search/paged` returns `{ set_id, total_count, items, next_cursor }`. (Note: response field is `items`, not `candidates`.) Pass `next_cursor` back to get the next page; bound to the original `set_id` and its cached candidates. Each page re-applies the current effective policy to that cached set, so `total_count` can change between pages; only the last page can hold fewer items than `page_size`. The cursor's position does not shift: it is a position in the unfiltered cached set. A cursor sent with a different selector is refused with `400 INVALID_CURSOR`.
 
 **Step 1 — first page.**
 
@@ -252,7 +257,8 @@ hoody --computer "$C" run recipes create --name team-js-runtime \
   --description 'Resolve a JS runtime; team-default = node CLI' \
   --app node --kind cli \
   --os linux --arch amd64 --pick first \
-  --allowed-overrides app,version,tags
+  --allowed-overrides app,version,tags || exit 1
+# RECIPE_ALREADY_EXISTS: somebody else's recipe, take another name here and everywhere below
 ```
 
 **Step 2 — list / get / update / delete.**

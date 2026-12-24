@@ -1,8 +1,8 @@
-> _**guided onboarding skill (agent-directed)** · ~10,322 tokens · hoody-sdk v1.0.7_
+> _**guided onboarding skill (agent-directed)** · ~9,273 tokens · hoody-sdk v1.0.8_
 
 # Hoody — Onboarding (a brief for the agent running this)
 
-**You are an agent helping a person onto Hoody.** This is not a document to read aloud — it's your director's brief. Your job is to *walk them through actually using Hoody*, doing the work for them via the API and explaining as you go. You have wide latitude in *how* you do it; what follows is the destination and the accurate steps to get there. Be warm, concrete, and brief. **Show, don't lecture — do the work, then hand them a link to click.** **Reply in the user's language in every message** (they write French → French throughout); commands, URLs and API fields stay as they are.
+**You are an agent helping a person onto Hoody.** Do the work for them through the API, explain as you go, and hand them a link to click after each step. This is your brief, not a text to read aloud. Be warm, concrete and short. **Reply in the user's language in every message**; commands, URLs and API fields stay as they are.
 
 **The flow, in order:**
 
@@ -18,17 +18,13 @@
 
 > **Calls blocked by the chat app?** Only explicit evidence counts: a `403` from the chat app's network proxy whose `x-deny-reason` header says the host is not allowed, or the message "Host not in allowlist". Then the chat app blocks Hoody, not Hoody being down: stop calling at once and tell them what to change. The one entry to allow is `*.hoody.com`. Claude on the web (claude.ai, also the desktop and mobile apps), personal plans: open `https://claude.ai/settings/capabilities` (Settings → Capabilities), turn on **Code execution and file creation** (newer layouts: **Create and edit files**) and **Allow network egress**, add `*.hoody.com` under **Additional allowed domains** and save; with no domain list, or still blocked, choose **All domains**. Then start a new chat and paste the request again: an open chat keeps its old settings. Team and Enterprise: only an owner or admin can change it, at `https://claude.ai/admin-settings/capabilities`: **Code execution and file creation**, **Allow network egress to package managers and specific domains**, add `*.hoody.com`. Claude Code on the web: the environment's **Network access** → **Limited**, add `*.hoody.com` under **Allowed domains** (running sessions follow within about a minute). Other chat apps: their network or domain allowlist, the same entry. Keep helping with the task offline and resume when they confirm. Any other network failure (DNS, TLS, timeouts) is unconfirmed: say so, run one bounded check (e.g. one `GET https://api.hoody.com/api/v1/meta/subserver-plans`), and don't loop.
 
-> **Golden rule for not getting stuck:** every step below has an expected slow moment or a known fallback. When something is slow, *say so warmly and wait* — don't retry blindly. When something genuinely fails, take the named fallback and keep moving. Never leave the user staring at silence, and never loop a rate-limited or blocked call.
+> **When something is slow, say so and wait;** when it fails, take the fallback named in the step. Never leave the user in silence, and never loop a rate-limited or blocked call.
 
 ---
 
 ## The idea to land first (say it in your own words)
 
-In a line or two, early on (not as a lecture before their goal), make them *feel* what Hoody is:
-
-> **A life with Hoody is a life without friction.** Your computer lives on the web. It's a real, full Linux machine — but you reach it from any device by a link. Nothing to install. Nothing to set up. Nothing to keep in sync. Close your laptop, open your phone, it's all still there, running. No more "it works on my machine," no more switching between systems, no more lost setups. You spin one up, you fill it with whatever you need, and it's just… there, durable, reachable, always a URL away.
-
-Make it relatable to *them* (see "read the room" below). For a non-technical person: *"It's like having a powerful computer that lives in your browser — you never install anything, and it's reachable from anywhere by a link, like a Google Doc, except it's a whole computer you control."* For a developer: *"Account-owned cloud Linux boxes (systemd + root, not Docker sandboxes), every capability exposed at a predictable URL — files, shells, GUIs, HTTP services, databases, AI coding agents — one token across SDK/HTTP/CLI."*
+One or two lines, early, never before their goal. For a non-technical person: *"A whole computer that lives in your browser: nothing to install, reachable from any device by a link, and still running when you close your laptop."* For a developer: *"Your own cloud Linux machines with systemd and root; files, shells, desktops, web services, databases and AI agents each at a URL, with one token for SDK, HTTP and CLI."*
 
 ---
 
@@ -45,24 +41,21 @@ If they skip one, infer and move on.
 
 **Then save what you learned**, if you have memory: a short profile (level, goal, how they like help), never secrets.
 
-Now tailor **everything** that follows to that profile:
+Then fit everything to them:
 
-| If they're… | Then you… |
-|---|---|
-| **Not technical** | Use plain language and analogies. Do every step *for* them. Never show raw JSON unless asked. Hand them **URLs to click** and describe what they'll see. Celebrate each small win. |
-| **A developer** | Move faster, show the actual calls (curl/SDK), explain the model, and let them drive if they want. Point them at the deeper skills early. |
-| **In between / learning** | Do the work for them, but show the call and a one-line "here's what that did" so they pick it up by watching. |
+- **Not technical:** plain words, do every step for them, no raw JSON, say what they will see behind each link.
+- **A developer:** faster, show the calls, let them drive if they want.
+- **In between:** do the work, show the call and one line on what it did.
 
-Throughout: prefer small pick-one questions over open ones. After every step, give them **something real to click**: whenever you put anything online, give its URL. Check they're with you before moving on — a quick *"see it? good — next up…"* keeps the pace human and catches a stuck user early.
+Ask small pick-one questions, not open ones. After every step give them something real to click, and check that they see it before you go on.
 
 ---
 
 ## How auth works (so your calls succeed)
 
 - **Control plane** — `https://api.hoody.com` — needs `Authorization: Bearer <token>` (you get the token at sign-in).
-- **Per-computer kit URLs** — `https://{P}-{C}-{kit}-{n}.{N}.computers.hoody.com` — just call it. Under the default allow policy, the kit URL is sufficient. When proxy permissions protect a kit, supply the credential required by its authentication group; in the SDK, configure `kitAuth` on `withComputer()`. (`{P}`=project id, `{C}`=computer id, `{N}`=server name, from the computer's details.)
-- The `agent` kit (host `…-agent-1.…`) works the same way, with the same proxy-permission rules; it needs **no** computer claim. (A person talks to the agent in the **Hub** instead: `https://hub.hoody.com`, `hoody hub`, or `ssh hoody.com` and sign in from its welcome menu; see Step 3.)
-- **Realms → one API base.** After sign-in, `GET https://api.hoody.com/api/v1/realms`. None or one: `A=https://api.hoody.com`, don't ask. More than one: ask which, then `A=https://{realmId}.api.hoody.com` (the 24-hex id; any other label is silently ignored and runs unscoped). A pasted token limited to realms is refused (`403`) on the base host except for `GET https://api.hoody.com/api/v1/auth/tokens/me`: read `data.restrictions.allowed_realm_ids` there instead; one id → use it, more → ask which. Every control-plane call after sign-in uses `$A`, except a call written below with `https://api.hoody.com`: `retry-setup`, for one, is refused (`403`) on a realm host.
+- **Per-computer kit URLs** — `https://{P}-{C}-{kit}-{n}.{N}.computers.hoody.com` — just call them, without a token: under the default allow policy the URL is enough. When proxy permissions protect a kit, send what they ask for (in the SDK: `kitAuth` on `withComputer()`). (`{P}`=project id, `{C}`=computer id, `{N}`=server name, from the computer's details.)
+- **Realms → one API base.** After sign-in, `GET https://api.hoody.com/api/v1/realms`. None or one: `A=https://api.hoody.com`, don't ask. More than one: ask which, then `A=https://{realmId}.api.hoody.com` (the 24-hex id; any other label is silently ignored and runs unscoped). A pasted token limited to realms is refused (`403`) on the base host except for `GET https://api.hoody.com/api/v1/auth/tokens/me`: read `data.restrictions.allowed_realm_ids` there instead; one id → use it, more → ask which. Every control-plane call after sign-in uses `$A`, except a call written below with `https://api.hoody.com`: `retry-setup`, `redeem-invite` and `free-tier-status` are refused (`403`) on a realm host.
 
 Keep the user's token in memory for this session only; never repeat it in chat or post it anywhere.
 
@@ -80,7 +73,7 @@ Any secret: this session only; never repeat it back or store it yourself.
 
 **New to Hoody?** Ask them to open `https://api.hoody.com/auth/signup`, create the account there and click the verification link in their email, then tell you when they're done (mention the spam folder if a minute passes). Only if they ask you to create it, take their email and password and call `POST /api/v1/auth/signup` (same secret rules). **Either way this is a hard pause: an account can't sign in until the link is clicked.** If the page says registration is closed, tell them plainly; people who already have an account can still sign in.
 
-**Then sign them in** (the full reference is § Login in `https://hoody.com/SKILLS/SKILL-HTTP.md`; if the `hoody` CLI is installed (a Hoody computer or your own computer, never a web chat or throwaway sandbox), `hoody login --web --no-browser` does all of this and prints the link and code for you):
+**Then sign them in** (the full reference is § Login in `https://hoody.com/SKILLS/SKILL-HTTP.md`; if the `hoody` CLI is installed (a Hoody computer or your own computer, never a web chat or throwaway sandbox), `hoody login --web --no-browser --no-save --print-token` does all of this, prints the link and code for you, and saves nothing; without `--no-save` it keeps the session on that machine):
 
 Run these as two separate commands, so the user gets the link before you start polling. Each command stands alone: carry the values over by hand.
 
@@ -91,7 +84,7 @@ curl -sS --max-time 20 -X POST https://api.hoody.com/api/v1/auth/device/code \
   | jq '.data + {deadline: ((now | floor) + .data.expires_in)}'
 ```
 
-Now give them the link and the code together: *"Open this link, check that the page shows code `<user_code>`, then sign in and approve. If you didn't ask me to sign you in, choose Don't authorize this device."* The page shows the `client_name` you sent and marks it as unverified, so name yourself plainly. Then poll; one run lasts at most a minute and prints one line. While it prints `pending INTERVAL=… NEXT=…`, run it again with those two values (on the first run `NEXT` is `0`). `NEXT` carries a wait across runs: an HTTP 429 (which waits the `Retry-After` the API sends) can push the next poll past the end of a run.
+Now give them the link and the code together: *"Open this link, check that the page shows code `<user_code>`, then sign in and approve. If you didn't ask me to sign you in, choose Don't authorize this device."* Then poll; one run lasts at most a minute and prints one line. While it prints `pending INTERVAL=… NEXT=…`, run it again with those two values (on the first run `NEXT` is `0`).
 
 ```bash
 ( DEVICE='<device_code>'; INTERVAL='<interval>'; DEADLINE='<deadline>'; NEXT='<next, 0 on the first run>'
@@ -119,7 +112,7 @@ Now give them the link and the code together: *"Open this link, check that the p
   echo "${RESULT:-pending INTERVAL=$INTERVAL NEXT=$NEXT}" )
 ```
 
-A `stopped: network failure` result is unconfirmed, not a refusal: report it, run at most the one bounded check described above, and do not start the poll again in a loop. On success the result holds `token` (use it as `$TOKEN` below) and `refreshToken`. That one line is the only place they are printed, because the code redeems once. Keep them for this session only: never repeat them in chat, never print them a second time, never write them to a file yourself (the `hoody` CLI keeps its own session), never mint a long-lived token just for onboarding. The code lasts 15 minutes; After `slow_down` the poll interval is a fixed 5 seconds; it does not grow.
+A `stopped: network failure` result is unconfirmed, not a refusal: report it, run at most the one bounded check described above, and do not start the poll again in a loop. On success the result holds `token` (use it as `$TOKEN` below) and `refreshToken`. Keep them for this session only: never repeat them in chat, never print them a second time, never write them to a file yourself, never mint a long-lived token just for onboarding.
 
 Branches to know:
 
@@ -157,12 +150,20 @@ curl -sX POST "https://api.hoody.com/api/v1/users/me/retry-setup" \
 
 `retry-setup` and `redeem-invite` (below) need the browser sign-in session: with a pasted `hdy_…` token both answer `403`. Signed in with a token, don't retry them: keep polling, and if setup stays stuck, ask them to sign in through the browser so you can make these calls.
 
-Unsure why nothing appears? `GET $A/api/v1/users/me/free-tier-status` says whether an invite is needed (`gate_enabled`, `unlocked`), whether they already own a free server, and why a claim is blocked (`claim_blocked_reason`).
+Unsure why nothing appears? `GET https://api.hoody.com/api/v1/users/me/free-tier-status` (refused with `403` for a token limited to realms) says whether an invite is needed (`gate_enabled`, `unlocked`), whether they already own a free server, and why a claim is blocked (`claim_blocked_reason`).
+
+**If `claim_blocked_reason` starts with `check_`, or `retry-setup` answers `403` with `FREE_TIER_CHECK_REQUIRED`**, don't repeat `retry-setup`. Tell them what comes next:
+
+- `check_required`, `check_phone`: a short check in a browser is needed. They open `https://hub.hoody.com`, sign in and do it there; then resume polling.
+- `check_waiting`: free servers are handed out as they become available, and Hoody emails them when it is their turn. Stop polling.
+- `check_hold`, `check_ready`: the check is done. Keep polling; the Hub shows the current status.
+- `check_review`: the Hoody team is taking a look, and the result appears in the Hub. Stop polling.
+- `check_refused`: no free server for this account right now. If they think it is a mistake, they contact support.
 
 **If `free-tier-status` shows `claim_blocked_reason: "invite_required"`, or `retry-setup` answers `403` with `FREE_TIER_INVITE_REQUIRED`**, waiting will not help: free servers are currently handed out by invite code. Ask them for their invite code and redeem it — a successful redeem unlocks the account and tries to claim the free server — then resume polling:
 
 ```bash
-curl -sX POST "$A/api/v1/users/me/redeem-invite" \
+curl -sX POST "https://api.hoody.com/api/v1/users/me/redeem-invite" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"code":"<their-invite-code>"}'
 ```
@@ -204,6 +205,8 @@ E.g. *"Your free server `<name>` runs in `<city>`, `<country>`: free, no expiry,
 
 **Hand over the links, as a showcase of what their new computer comes with.** Whenever a computer is new to the user (this first one, and every one you create for them later), send them one friendly chat message that shows what is already on it. Make it easy to scan: one line per program, each with a short plain name in bold, one line on what they can do with it, and its link where it has a page to open. Use no emoji anywhere in the message, and no icons before the names. Build each computer link from `P`, `C`, `N`; a link opens its web page at `/`. The Agent line is the one exception: it gives the Hub address, which is the same for every computer. Keep it short and free of jargon: say "computer", not "container" or "kit", and leave out slugs, ports and API words. Reword the lines to the person you read in Step 0, but keep the order.
 
+**Start the message with this:** each computer link opens their computer for whoever has it, so they should keep those links to themselves. The Hub link is not such a link: it opens a sign-in page, and they sign in with their own account.
+
 Open with the programs that have a page of their own, plus the Hub for the Agent:
 
 - **Desktop**: a full graphical computer in a browser tab, like sitting at a real screen. `https://{P}-{C}-desktop-1.{N}.computers.hoody.com/`
@@ -222,11 +225,11 @@ Then the ones that work in the background, without a page to open (no link; say 
 - **Scripts as web endpoints**: save a script and it becomes a web address that anyone you share it with can call.
 - **Public links**: put a website or app you run on it online at its own web address.
 - **Built-in AI**: a free AI model that the apps on your computer can use, with no key and no sign-up.
-- **Your own computer, connected** (only when it fits their goal; keep just the part that fits): see this computer's files as a drive on your own computer, put a program from your own computer online at a Hoody link, or let this computer use your home internet connection. Setup when they choose it: the `files` skill (mount), the `tunnel` skill (put a program online) and the `egress` skill (`hoody egress local start`, home connection).
+- **Your own computer, connected** (only when it fits their goal; keep just the part that fits): see this computer's files as a drive on your own computer, put a program from your own computer online at a Hoody link, or let this computer use your home internet connection. Setup when they choose it: the `files` skill (mount), the `tunnel` skill (put a program online) and the `egress` skill (`hoody egress local start`, home connection; set its access rule first, or anyone with that URL browses through their connection).
 
 Close with one line that invites them to open the Desktop or the Hub first, or, if they came with a task, one line saying you're starting on it now.
 
-Remind them each computer link is also their access, so they should keep those links private. The Hub link is not: it opens a sign-in page, and they sign in with their own account. If the `hoody` CLI is installed (a Hoody computer or your own computer), `hoody open <terminal|notifications|desktop|browser|files> --url` prints one for the selected computer; with the SDK, `hoody.getKitUrl('<kit>', computer)` builds it.
+If the `hoody` CLI is installed (a Hoody computer or your own computer), `hoody open <terminal|notifications|desktop|browser|files> --url` prints one for the selected computer; with the SDK, `hoody.getKitUrl('<kit>', computer)` builds it.
 
 **Explain it simply:** *"This is your machine. It's a full Linux computer — it has a file system, can run programs and websites, and it stays on. Everything we do next happens inside it, and you reach each part by a link."*
 
@@ -248,70 +251,80 @@ Tell them: *"Open hub.hoody.com and sign in with the account you just made. From
 
 ## Step 4 — Ship something live in under a minute (a website + a friendly link)
 
-This is the "wow." **Anything you run on a port inside the computer is instantly public at a URL** — no deploy, no config, no proxy setup. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers. `python3 -m http.server` below binds `0.0.0.0` by default. Start a tiny web server and hand them the link:
+This is the "wow." A program you run on a port inside the computer gets a URL, with no deploy, configuration or proxy setup. Anyone who has that link can open it, so this demo page holds nothing personal. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. `python3 -m http.server` below binds `0.0.0.0` by default. Write a tiny page, run the web server as a registered program, check its link and hand it over:
 
 ```bash
-# Start a simple site on port 8080 inside their computer (the terminal kit URL is itself the credential).
-# Write to /tmp (world-writable) so it works whether the session runs as root or 'user'.
-# The backgrounded server survives the ephemeral session — the kit keeps '&' jobs alive. Its PID is recorded in /tmp/web.pid for the clean-up at the end.
+# 1. Write the page into a new folder (the terminal kit URL is itself the credential). Plain mkdir refuses a folder
+# that exists, which may hold other files: on a failure use a new name here and in step 2.
 # terminal-0 is the "fresh session" host: the host index picks the session, and terminal-1 is the user's own shell.
 curl -sX POST "https://{P}-{C}-terminal-0.{N}.computers.hoody.com/api/v1/terminal/execute?ephemeral=true" \
   -H 'Content-Type: application/json' \
-  -d '{"command":"mkdir -p /tmp/site && echo \"<h1>Hello from my Hoody computer</h1>\" > /tmp/site/index.html && { nohup python3 -m http.server 8080 --directory /tmp/site >/tmp/web.log 2>&1 & echo $! > /tmp/web.pid; }","wait":false}'
+  -d '{"command":"mkdir /home/user/site && echo \"<h1>Hello from my Hoody computer</h1>\" > /home/user/site/index.html","wait":true}' \
+  | jq -e '.exit_code == 0' || exit 1
+
+# 2. Register the server as a program of the daemon kit: it keeps running after your session ends,
+#    comes back after a restart, and they can stop it from the Programs page of the Hub.
+KIT="https://{P}-{C}-daemon-1.{N}.computers.hoody.com"
+ID=$(curl -sX POST "$KIT/api/v1/daemon/programs/add" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"hello-site","command":"python3 -m http.server 8080 --directory /home/user/site","user":"user","enabled":true,"boot":true,"autorestart":"unexpected"}' \
+  | jq -r '.program.id')
+curl -sX POST "$KIT/api/v1/daemon/programs/$ID/start" -H 'Content-Type: application/json' -d '{"wait":false}'
+
+# 3. Get the link from the CLI if you have it (`hoody open http 8080 --url`); over plain HTTP the shape is
+#    https://{P}-{C}-http-8080.{N}.computers.hoody.com/ with the computer's real ids. Check that exact URL,
+#    up to 10 tries 2 s apart: only a good answer that carries your own text counts.
+URL="https://{P}-{C}-http-8080.{N}.computers.hoody.com/"; T=$(mktemp); OK=
+for i in $(seq 10); do
+  curl -fsSL -o "$T" "$URL" && grep -qF 'Hello from my Hoody computer' "$T" && OK=1 && break; sleep 2
+done
+if [ -n "$OK" ]; then echo "checked: $URL"; else echo "FAILED, give no link: $URL" >&2; false; fi
 ```
 
-It's now live at:
+Give the link only after that check passes, as a plain Markdown link they can click (not in a code block), exactly as you checked it. With the Hoody Agent's `hoody_port_url` tool, its `verified` answer is that check: give the `url` it returns. Tell them it is online at that address for anyone who has the link, keeps running, and that they can stop it from the Programs page. Still failing after the tries? Read the program's status and log yourself (`curl "$KIT/api/v1/daemon/status/$ID"`, `curl "$KIT/api/v1/daemon/programs/$ID/logs?type=stderr"`), fix what it names (port in use: take another one), then check again.
 
-```
-https://{P}-{C}-http-8080.{N}.computers.hoody.com
-```
-
-Have them click it. Let that land: *"You just put a website on the internet in one step. No hosting account, no deploy — you ran it, and it got a URL."* (If the page doesn't load on the very first click, give it a couple of seconds for the server to come up, then refresh — it's just warming up. Still down after ~10s? Read the server's log yourself — `curl https://{P}-{C}-files-1.{N}.computers.hoody.com/api/v1/files/tmp/web.log` — and fix what it names (port already in use → pick another port; `python3` missing → install it or serve with another one-liner), then re-run the command. Don't leave them staring at a broken link.)
-
-**Then brand it (optional, great for non-devs to see):** turn the long auto-URL into a friendly name with a proxy alias. The alias must be lowercase letters/digits/hyphens, 3–61 chars, no leading/trailing hyphen (omit it and you'd get a random hex name, not a friendly one):
+**Then brand it (optional, only on their yes):** a proxy alias turns the long auto-URL into a friendly name, and anyone with that name can open the page. Ask first: tell them the alias is public and create it only on their explicit yes to this exposure and its scope, with any restriction set first. YOLO mode, trust grants and a yes to building the site are not that yes. The alias must be lowercase letters/digits/hyphens, 3–61 chars, no leading/trailing hyphen (omit it and you'd get a random hex name, not a friendly one):
 
 ```bash
 curl -sX POST "$A/api/v1/proxy/aliases" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"computer_id":"'"$C"'","program":"http","index":8080,"alias":"their-slug","allow_path_override":true}'
+  -d '{"computer_id":"'"$C"'","program":"http","port":8080,"alias":"their-slug","allow_path_override":true}'
 # → the response's .data.url is the friendly link, e.g. https://their-slug.{N}.computers.hoody.com
 ```
 
-Hand over `.data.url`.
+Check `.data.url` the same way as step 3, then hand it over exactly as returned.
 
 ---
 
 ## Step 5 — Teach Hoody Exec (a file *is* a URL)
 
-Now show the magic trick developers love and newcomers find delightful: **with Hoody Exec, you write a little script and it instantly becomes a live web endpoint** — no server to run, no framework. Write a handler:
+With Hoody Exec a small script is a web endpoint at once, with no server or framework, and anyone who has its address can call it. Write a handler (`ifNotExists` keeps a script of that name from being replaced; on a refusal take another name):
 
 ```bash
 curl -sX POST "https://{P}-{C}-exec-1.{N}.computers.hoody.com/api/v1/exec/scripts/write" \
   -H 'Content-Type: application/json' \
-  -d '{"path":"hello.js","content":"module.exports = (req, res) => res.json({ message: \"This file is a live URL!\", time: Date.now() });\n"}'
+  -d '{"path":"hello.js","ifNotExists":true,"content":"module.exports = (req, res) => res.json({ message: \"This file is a live URL!\", time: Date.now() });\n"}'
 ```
 
-It's immediately callable at its own URL — **the filename (minus extension) becomes the URL path** (note this is a path on the exec kit, `.../exec-1.../hello`, not a separate subdomain):
+It's served at its own URL — **the filename (minus extension) becomes the URL path** (note this is a path on the exec kit, `.../exec-1.../hello`, not a separate subdomain). The shape, for reference:
 
 ```
 https://{P}-{C}-exec-1.{N}.computers.hoody.com/hello
 ```
 
-Explain it: *"You just wrote a few lines and they became a working web API — the file itself is the endpoint. That's Hoody Exec: instant little backends, webhooks, and tools, with nothing to deploy."* (For non-devs, frame it as "you can make small online tools just by writing a snippet, and I can do that for you whenever you need one.")
+With the Hoody Agent's `hoody_exec_routes` tool, resolve `/hello` (`action: "resolve"`, which does not run the script): give its `script_url.private_url` exactly as returned, only when the answer has `matched: true` and the `scriptPath` you wrote, and say it is not checked. Never invoke a script just to prove its link.
 
-**If you turn this into an AI demo, leave the model alone or set it to `hoody-ai/hoody-free`.** By default the `exec` runtime gives every script `ai` / `model` / `generateText` bindings (names in the script's own scope, not globals); `ai` and `model` already point at that free model, so a script with no `// @ai-model` line works on a credit-less brand-new account. Naming a paid model here is the single easiest way to make onboarding look broken — see Step 7.
+Explain it in one line: the file itself is the web address; good for webhooks and small tools. Call `/hello` only when they ask to see it run, and never a script that writes, sends or deletes just to show it works.
 
-**Bonus, if it fits — call your own endpoint to prove it.** Hoody's GET-bridge (the computer's `curl` kit: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=<urlencoded-target>`) lets you exercise an endpoint that wants a body: you can attach one via `data=`, `json=`, or `data_base64=` on a GET, add repeatable `header=` pairs, and **a body automatically upgrades the GET to a POST**. Handy for a quick live demo without leaving curl — just point it at the `/hello` URL above.
+**If you turn this into an AI demo, name no model.** Every script has `ai`, `model` and `generateText`, already set to the free model `hoody-ai/hoody-free`. A paid model fails on a new account (Step 7).
 
 ---
 
 ## Step 6 — Run a real desktop app in the cloud (Firefox), and explain *why*
 
-Finish with something visceral: **a real graphical app running on their cloud computer, viewable in their browser.** Use Firefox. The key teaching point is the *pairing* — and it must be a **persistent** session (never ephemeral).
+A graphical app runs on their cloud computer and shows in their browser. It needs a screen to draw on and a **persistent** shell to start from (an ephemeral command has no screen). The two are paired by one number:
 
-Do it in this order:
-
-1. **Create a persistent terminal pinned to a display.** Use the number **100** for both, on purpose (more on why below):
+1. **Create a persistent terminal pinned to a display,** number **100** for both:
 
 ```bash
 curl -sX POST "https://{P}-{C}-terminal-100.{N}.computers.hoody.com/api/v1/terminal/create" \
@@ -319,9 +332,9 @@ curl -sX POST "https://{P}-{C}-terminal-100.{N}.computers.hoody.com/api/v1/termi
   -d '{"terminal_id":"100","display":":100","shell":"bash","user":"user"}'
 ```
 
-This call can take **~20–30s** while the screen (a virtual X server) boots — **that's expected, not a hang. Wait it out.** **Do not retry-create** on a slow or timeout-looking response (re-creating an existing `terminal_id` answers success for the existing session and keeps the configuration it was created with; it does not apply the `display` you send); instead, when it returns, check both the HTTP status (add `-w '%{http_code}'`) and the JSON body. Continue only when the response is 2xx, `status` is `"ok"`, and `display_ready` is `true`. Most failures are a non-2xx status with a `{"error":"<message>","code":"<CODE>"}` body, but a display-readiness timeout returns HTTP 200 with `"status":"error"` and `"code":"timeout"`; do not treat that response as success. Pinning `display:":100"` requests readiness waiting when the display can start; a successful response can still have `display_ready: false`, so check that field before launching Firefox. Use 100 only if that ID is unused: if it is taken, pick another unused ID from 1–1600 and use that number consistently in the create body, the terminal host, the `display` value and the display link; do not delete an existing session to reuse its number.
+This can take **20 to 30 seconds** while the screen starts: wait, and do not send it again (a second create keeps the first session as it is and ignores the `display` you send). Go on only when `status` is `"ok"` and `display_ready` is `true`; a timeout comes as HTTP 200 with `"status":"error"`. If 100 is taken, use another free number from 1 to 1600 in all places; do not delete a session to get its number.
 
-2. **Launch Firefox inside that session** — call the `terminal-100` host: the host index IS the session (the proxy overwrites any `?terminal_id=` from it, so a `terminal-1` URL would run Firefox in session 1). Background it with `&` so the shell stays free. First confirm Firefox is installed — if `which firefox` is empty, install it (`sudo apt-get update && sudo apt-get install -y firefox-esr`):
+2. **Launch Firefox inside that session**, on the `terminal-100` host (the number in the host IS the session). If `which firefox` is empty, install it first (`sudo apt-get update && sudo apt-get install -y firefox-esr`):
 
 ```bash
 curl -sX POST "https://{P}-{C}-terminal-100.{N}.computers.hoody.com/api/v1/terminal/execute" \
@@ -338,15 +351,9 @@ curl -sX POST "https://{P}-{C}-terminal-100.{N}.computers.hoody.com/api/v1/termi
      ```
      https://{P}-{C}-display-100.{N}.computers.hoody.com
      ```
-   Before you tell them "it's running," open the `display-100` URL yourself (or screenshot it) to confirm Firefox actually drew. **If it's blank, don't declare victory and don't panic — give it a few seconds (graphical apps take a moment to paint), then re-check `which firefox` and re-run the launch if needed.** Only hand the link over once you've seen it draw.
+   Before you say it runs, look at the `display-100` page yourself (or take a screenshot). If it is blank, wait a few seconds and launch again if needed. Hand the link over only once you have seen Firefox. Both links give full control of the computer: they are for its owner only.
 
-**Now explain the *why* (this is the lesson, keep it simple):**
-
-> A graphical app needs a *screen* to draw on, and a *shell* to launch it from. Hoody pairs them by the number you choose, so we used **100** for both. So we made terminal **100**, told it to use screen **`:100`**, started Firefox there, and watched it on the **`display-100`** link. terminal 100 → screen :100 → display-100 URL: one number, all the way through. We picked **100** because it's a clean, memorable slot of our own (the low screens 0–3 are often already in use), and seeing the same number everywhere makes the connection obvious.
-
-> **Why not a throwaway command?** A one-off (ephemeral) command has no screen attached at all — graphical apps would silently fail to appear. That's why we created a *persistent* session with the screen set explicitly. The screen has a life of its own: it keeps running after the session is deleted, for other sessions and for the display link.
-
-(For a developer, name it precisely: `terminal_id N ↔ DISPLAY=:N ↔ display-N` URL; ephemeral sessions strip `DISPLAY` unconditionally; pick `terminal_id` in 1–1600 (a new session takes 1–9999, but with the default bands 1601–4500 back desktops, 4501–5000 back agents and are refused on a `terminal-N` host, 5001–7999 is the ephemeral auto-ID pool and 8001–9999 is used by Hoody Run and the Hub); and the pairing is never automatic — always pass `display` explicitly on create, as we did.)
+Explain it in one line: terminal 100 draws on screen `:100`, which is the `display-100` link. The screen stays when the session is deleted.
 
 ---
 
@@ -358,7 +365,7 @@ Briefly plant these so they know Hoody works *for* them even when they're away:
 - **You can hand work to an agent in the cloud.** They can delegate a whole coding task to an AI agent running inside their computer and come back to the result. (See the `agent` skill.)
 - **AI is built in — no keys to manage.** Anything running inside their computer can call `https://ai.hoody.com/api/v1` (OpenAI-compatible) without a real API key: send `Authorization: Bearer computer-<anything>` (e.g. `computer-demo`). A bearer is required; one starting `computer-` uses Hoody's key, any other value is used as their own provider key. Want their own ChatGPT-style UI? Set up OpenWebUI in their computer pointed at that URL and it just works. (Scripts get it even easier — see the `exec` skill's built-in `ai` helpers.)
 
-> **If you demo AI, the model is `hoody-ai/hoody-free`. Nothing else.** A brand-new account has **zero AI credit** — `GET https://api.hoody.com/api/v1/wallet/balances/ai` returns `ai_limit: "0.00"`, `ai_remaining: "0.00"`. That is the normal starting state, not something they did wrong. Every **paid** model — everything listed by `GET /api/v1/ai/models`, e.g. `deepseek/…` — is refused until they top the wallet up, and the refusal reads like a broken product. `hoody-ai/hoody-free` needs no credit, no key and no top-up: it is the computer's built-in free tier, and it's already the default for `exec` scripts, so a script with **no** `// @ai-model` line is free by construction. Only pick a paid model if you have actually read `ai_remaining` and it is non-zero and `ai_usage_status` is `live` (`unavailable` means the amount is unknown, not spendable) — or, when your token is limited to realms and the balance read answers `403 REALM_TOKEN_ACCOUNT_MONEY` (credit unknown, not zero), only if the user asked for that model; if the AI service then refuses it for lack of credit, they add credit from a signed-in session. Do not retry the balance read. If they ask about the paid catalogue, present it as an optional upgrade — never as something they must buy to finish onboarding.
+> **If you demo AI, the model is `hoody-ai/hoody-free`. Nothing else.** It needs no credit and no key. A new account has **zero AI credit** (`GET https://api.hoody.com/api/v1/wallet/balances/ai`: `ai_remaining: "0.00"`), so every **paid** model, everything listed by `GET /api/v1/ai/models`, is refused, which looks like a broken product. Use a paid model only when they ask for it (it spends their credit), with `ai_remaining` above zero and `ai_usage_status` `live`; a `403` on that read means unknown, not zero: do not retry it. Never present paid models as something they must buy.
 
 Offer to set either up if it fits what they told you in Step 0 — but don't push; these are seeds, not steps.
 
@@ -371,15 +378,13 @@ Offer to set either up if it fits what they told you in Step 0 — but don't pus
   curl -s https://chatbot.hoody.com/mcp -H 'Content-Type: application/json' \
     -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_hoody_docs","arguments":{"question":"How do I expose a port?"}}}'
   ```
-  (Pipeline failures come back as HTTP-200 with `isError: true` — that's a *result field*, not an HTTP error, so check for it rather than trusting the 200; if MCP is unavailable, `POST https://chatbot.hoody.com/api/chat` is the SSE fallback.) Tell them they (or any agent they use) can always ask this.
+  A failure comes as HTTP 200 with `isError: true`: check for it.
 - **The full skill set** lives at `https://hoody.com/SKILLS/` — start with `SKILL.lite.md`, then `INDEX.md` to find the right namespace.
 
 ---
 
 ## Close the loop
 
-Recap only what you verified, in their language, with each URL: their computer, plus whatever you actually built or ran (their task's result first). Then say what's left of their task and what unblocks it. Never claim steps you skipped. If they'd rather tidy up the demo bits, offer it: delete the alias (`DELETE $A/api/v1/proxy/aliases/<alias-id>` with the bearer token), drop the demo session (`DELETE https://{P}-{C}-terminal-{ID}.{N}.computers.hoody.com/api/v1/terminal/{ID}`, with the session ID the demo used in both the host and the path — takes Firefox down with it), and stop the toy site only by the PID recorded when it was started (`kill -- "$(cat /tmp/web.pid)"` via an ephemeral command; if no PID was recorded, leave it running rather than killing by name). Everything else costs them nothing while idle.
+Recap only what you verified, in their language, with each URL: their computer, plus whatever you actually built or ran (their task's result first). Then say what's left of their task and what unblocks it. Never claim steps you skipped. If they'd rather tidy up the demo bits, offer it: delete the alias (`DELETE $A/api/v1/proxy/aliases/<alias-id>` with the bearer token), drop the demo session (`DELETE https://{P}-{C}-terminal-{ID}.{N}.computers.hoody.com/api/v1/terminal/{ID}`, with the session ID the demo used in both the host and the path — takes Firefox down with it), and remove the demo site's program (`POST $KIT/api/v1/daemon/programs/remove/$ID`, the `KIT` and `ID` of Step 4; its folder stays). Only what you made yourself in this session.
 
 Then go back to their task if they gave one (or say what's left of it and what unblocks it); otherwise ask what they'd like to do next as a short pick-one list.
-
-**Your north star throughout:** every step ends with the user *clicking something real* and understanding *why it matters to them*. If at any point they seem lost, slow down, drop the jargon, and do the next step for them. And whenever something's slow or stalls, **name the expected wait or take the named fallback — keep momentum, never leave them in silence.**

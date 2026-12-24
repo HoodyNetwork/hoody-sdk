@@ -1,18 +1,20 @@
-> _**CLI skill · `api` namespace** · ~33,668 tokens · hoody-sdk v1.0.7_
+> _**CLI skill · `api` namespace** · ~36,929 tokens · hoody-sdk v1.0.8_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
 ## Purpose
 
-Control plane outside computer kits. Owns identity (signup, login, OAuth, 2FA, auth tokens), project/computer hierarchy, proxy permissions, network/firewall/storage, billing, rentals, user key-value vault, pools. Also exposes account-wide notifications/events/activity inbox, and the Bot URLs that give an agent Bot a public address. All other namespaces depend on IDs/tokens minted here.
+Everything outside the computers themselves: sign-in and auth tokens, projects and computers, short addresses (proxy aliases) and who can open them, network, firewall and folder shares, wallet, servers and rentals, pools, domains, Hoody Email, the user key-value vault, Bot URLs, and the account's notifications, events and activity. The other namespaces work on the ids and tokens made here.
 
 ## When to use
 
+- Create, list, change or delete projects, computers, snapshots and proxy aliases.
+- Publish a program at an address, and decide who can open it (password, token, JWT, IP).
+- Short public address for the user's own app or one exec script, on a domain Hoody shares between customers (`https://<name>.hoody.link/`): `hoody addresses create` (workflow 15).
+- Give another person access to a project, and take it back.
+- Prices, more memory, wallet, rentals, paid subservers.
 - Sign users in through their own browser; mint auth tokens only for unattended automation the user asked for.
-- Create/list/mutate/destroy projects, computers, snapshots, proxy-aliases.
-- Grant/revoke project/computer access; set proxy auth (password/token/JWT/IP).
-- Wallet, billing, rental ops.
-- Domain names: check and register them (`hoody domains check`, `hoody domains register`), renew, edit DNS records, point a domain at a computer (`hoody domains point`). Account-wide: an auth token limited to realms is refused (403).
+- Domain names: check and register them (`hoody domains check`, `hoody domains register`), renew, edit DNS records, point a domain at a computer (`hoody domains point`). Registering and renewing charge the wallet: quote first (`hoody domains quote`) and get the person's yes to the price. Account-wide: call them on the base host `https://api.hoody.com`; a realm host, or an auth token limited to realms, is refused (403).
 - User-scoped key-value vault; values are stored as sent, so encrypt sensitive values client-side before storing them.
 - Account-wide notification/event/activity queries.
 - Share an agent Bot through a public link: create a Bot URL (`https://<label>.hoody.bot`) and named keys for the people you share it with, or shut it off (`hoody boturls panic`).
@@ -25,204 +27,300 @@ Control plane outside computer kits. Owns identity (signup, login, OAuth, 2FA, a
 ## Prerequisites
 
 - Control plane at `https://api.hoody.com`.
-- Bearer token in `Authorization`. Get it from browser sign-in (`hoody auth device start` + `hoody auth device poll`, see `SKILL-CLI.md` § Login; 1d JWT / 7d refresh), or from `POST /api/v1/users/auth/login` (HTTP form; the CLI reaches it with `hoody login` instead of a generated command) when the user chooses a password login. `hoody auth tokens create` (long-lived, scopable) is for unattended automation only. Starting and polling a browser sign-in needs no bearer token.
-- 2FA management (`hoody auth 2fa setup start`, `hoody auth 2fa setup confirm`, `hoody auth 2fa disable`, `hoody auth 2fa backupcodes rotate` and the status read) takes a login session JWT, or account-password HTTP Basic auth (which is subject to its own password and 2FA checks); a long-lived `hoody auth tokens create` token is refused with 403 there. On top of that, the bodies differ: `hoody auth 2fa setup start` needs the password; `hoody auth 2fa setup confirm` needs the OTP code; `hoody auth 2fa verify` needs the code plus the `temp_token` (in the body, or as the `Authorization: Bearer` header); `hoody auth 2fa disable` needs password + OTP **or** backup code; `hoody auth 2fa backupcodes rotate` needs password + a **6-digit TOTP only** (`^\d{6}$` — a backup code fails schema validation with 422). Login-time `hoody auth 2fa verify` needs no session.
+- Bearer token in `Authorization`, from browser sign-in (workflow 8; 1d JWT / 7d refresh). `hoody auth tokens create` (long-lived, scopable) is for unattended automation only. Starting and polling a browser sign-in needs no bearer token.
 - Project/computer writes: project owner or matching permission row. Creating a computer is narrower: the project owner only (a permission row alone does not authorize it), and an auth token must also have `permissions.computers.create` set to true.
-- Billing: prerequisites depend on the operation. Adding funds (`hoody wallet payments card checkout create`, `hoody wallet payments crypto invoices create`, and reading their intents) needs a login session (auth tokens are refused 403); server rentals and extensions spend Referral credit first, then the general wallet balance, so fund the general wallet when Referral credit does not cover the charge.
+- Adding funds, and reading those payments, needs a login session: auth tokens are refused 403.
 
 ## Capability URL
 
 → See `SKILL-CLI.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
-### 1. Auth bootstrap through the user's browser
+`-y` only skips the CLI's own question: use it on what you made here or what the person asked for. Without a terminal and without `-y`, a command that asks stops with exit code 1.
 
-1. New user: they sign up and verify their email at `https://api.hoody.com/auth/signup` in their own browser.
-2. `hoody auth device start` — keep `data.device_code` private; give the user `verification_uri_complete` and `user_code`.
-3. `hoody auth device poll` with that `device_code` (and the `code_verifier` when start sent a `code_challenge`) every `interval` seconds until it returns the session (`data.token`, `data.refreshToken`); the waiting states are 400 with `data.error`. Steps and states: `SKILL-CLI.md` § Login.
-4. Use the session: the CLI saves it for you.
-5. `hoody auth whoami`
+### 1. Create a project and a computer
 
-`hoody login --web --no-browser` runs steps 2 and 3 for you and saves the session.
-Existing account: always browser sign-in first; if it fails, stalls or is refused, ask for a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys). Never ask for a password (use one only if offered). Never repeat or store a secret. Password path (an offered password, or the user's own code): `POST /api/v1/auth/signup` (HTTP form; the CLI reaches it with `hoody signup` instead of a generated command) → `hoody auth email verify` → `POST /api/v1/users/auth/login` (HTTP form; the CLI reaches it with `hoody login` instead of a generated command) (+ `hoody auth 2fa verify` with the `temp_token` when 2FA is on).
+1. `hoody servers list` — take the row's `server_id`, not its `id` (on a rented server that is the rental). The free server's row has `is_free_tier: true`. A paid subserver is not in these rows (only the table drawn on a terminal adds it): take the `server_id` of its `active` row in `hoody servers subscriptions list`.
+2. `hoody projects create --alias <name>` — there is no `name` field; 409 `DUPLICATE_ALIAS`: one of your projects has that name.
+3. `hoody computers create --project <projectId> --server-id <serverId> --name <name>` — `name` is optional. Another image than the default: `--computer-image` with a name from `hoody images list`.
+4. `hoody computers get <computerId>` until `status` is `running`; `hoody computers start <computerId>` if it is stopped.
 
-### 2. Mint a long-lived auth token (unattended automation only)
+- 409 `COMPUTER_NAME_IN_USE`: take another name (`data.computer_id` is the computer that has it). 400 `NAME_NOT_ALLOWED`: it looks like a brand or an authority; write a plain name.
+- 400 `SERVER_COMPUTER_LIMIT`: the server is full, stopped computers count. `data.upgrade` says how to get more (workflow 4 or 5). Never delete a computer to make room unless the person says which.
 
-1. `hoody auth tokens create`
-2. `hoody auth tokens list`
-3. `hoody auth tokens realms add`
-4. `hoody auth tokens realms remove`
-5. `hoody auth tokens copy`
-6. `hoody auth tokens delete`
+### 2. Publish a program, and decide who can open it
 
-### 3. Set up 2FA
+**Unless access rules say otherwise, anyone who has an address of a computer can open it, without signing in.** A web server on port 3000 already has one: `https://<projectId>-<computerId>-http-3000.<server>.computers.hoody.com`. Treat such a URL as a secret: whoever has its ids can open the terminal and the files the same way. A proxy alias or a domain hides the ids, but others can guess it; it is not an access rule, and the long address keeps working.
 
-1. `hoody auth 2fa setup start`
-2. `hoody auth 2fa setup confirm` (confirming signs out the other sessions and replaces the token pair of a login session's own session, so the old pair stops working; a login-session caller gets the fresh pair in the response, as `data.token` and `data.refreshToken`, which `hoody auth 2fa setup confirm` does not save, so sign in again)
-3. `hoody auth 2fa status`
-4. `hoody auth 2fa backupcodes rotate`
-5. `hoody auth 2fa tokengate enable` / `hoody auth 2fa tokengate disable`
+- Create an alias or a share, or change access rules, only on the person's explicit yes to this exposure and its scope, with any restriction set first. YOLO mode, trust grants and a yes to building the site are not that yes. Exception: the alias of a finished web page meant for others; never a test, a draft or anything personal. Tell them who can open it: everybody, or who has the password.
+- An address is public: never put a key or a password into an alias name or a target path. A key for an app is not an alias; a key for a Bot is workflow 10.
+- An alias to `terminal`, `files`, `agent`, `display`, `desktop` or `code` hands out the whole computer: never without a password.
 
-### 4. Create first project + computer
+**a) Not for everybody? First the password, then the address.** Read the rules first. If they already have a group of your name or a rule for your port, take another group name or ask: a `set` replaces what is there. Each write needs the version you read (`file_version`, 0 when nothing was ever stored) and raises it by one.
 
-`hoody computers create` needs a `server_id` and a project id; see § Quirks & gotchas.
-1. `hoody realms list`
-2. `hoody servers list` (pick the `server_id`)
-3. `hoody images list` (only when you want a non-default image)
-4. `hoody projects create`
-5. `hoody computers create` (with `server_id`)
-6. `hoody computers start` (when the computer is not already running)
-7. `hoody computers get`
+```bash
+hoody -c <computerId> computers proxy permissions get -o json
+hoody -c <computerId> computers proxy groups password set site-3000 --auth-username <user> --auth-password <password> --salt <random> --if-match file:v<N>
+hoody -c <computerId> computers proxy groups permissions set site-3000 http --access '[3000]' --if-match file:v<N+1>
+```
 
-The computer's owner lists its proxy aliases by getting it with `include_proxy_domains` set to `true`: `hoody computers get <id> --include-proxy-domains`. The `proxy_domains` array is only populated when `include_proxy_domains` is true, and it holds the aliases created with `hoody proxy aliases create` (each with its `url`), not the built-in kit URLs: for the computer's owner, a computer with no aliases returns an empty array. A project member receives a reduced view without `proxy_domains`, even when `include_proxy_domains` is true. Build kit URLs from the pattern in § Proxy URLs.
+- **Now every `http` port of the computer asks for this password, and only 3000 opens with it.** If other sites must stay open to everybody, add an IP group `0.0.0.0/0` whose `http` list names their ports: `hoody -c <computerId> computers proxy groups ip set open-sites --range 0.0.0.0/0 --if-match file:v<N>`, then `hoody -c <computerId> computers proxy groups permissions set open-sites http --access '[8080]' --if-match file:v<N+1>`. This opens exactly those ports to everybody, also where the default is `deny`: there, name only ports the person wants public.
+- A server that speaks TLS itself stands under `https` instead of `http`. Terminal, files, agent and every other program stay as open as before.
+- An IP group alone restricts nobody while the default is `allow`. To let in only some addresses, or to close everything else, set the default to `deny`: `hoody -c <computerId> computers proxy default set --default deny --if-match file:v<N>`. Ask first: it closes every program no group opens, for the owner and for your own calls to the computer too. IP groups know IPv4 only.
+- 428: the version (`If-Match`) is missing. 412: malformed, or the rules changed: read them again, then retry. If you cannot read them, say openly that you do not know who can open the computer.
+- A change usually counts within 20 seconds, but no longest time is promised, and until then the old rules apply. For a moment after a change every address of the computer can answer 403. Check from outside before you give the address away.
+- Other groups: `hoody computers proxy groups token set`, `hoody computers proxy groups jwt set`. The rules of the whole project are under `hoody projects proxy permissions *` and `hoody projects proxy groups *`; where computer and project set the same thing, the computer's wins.
+- Reading the rules as above shows the stored credentials. In a Hoody Agent session use its tools `hoody_proxy_permissions_get` and `hoody_proxy_permissions_set` instead: they never show a stored one. After a person approves, `hoody_proxy_permissions_set` can make a new password and shows it once: `site_password: {"port": 3000, "on": true}` for one website, a group `{"type": "password", "generate": true}` for anything else. It makes no token and JWT groups: the person adds those in the Hub (the computer, then Access).
 
-### 5. Grant another user access
+**One site for some addresses only** (here on port 3000), without closing the rest: leave the default at `allow` and use two IP groups. `office` holds their addresses and opens 3000; `everyone` (`0.0.0.0/0`) opens a list of every OTHER `http` port that must stay open. `office` alone restricts nobody. Stop and ask the person if the default is `deny` (these groups would then OPEN the ports they list), if there is a password group, or if a group of one of these names exists. IP groups match IPv4 only: a caller with an IPv6 address still gets in.
 
-Project-scope analogues live under `hoody projects proxy permissions *` and `hoody projects proxy groups *`. Project member changes (`hoody projects permissions add`, `hoody projects permissions update`, `hoody projects permissions remove`) and every `hoody projects proxy permissions *` and `hoody projects proxy groups *` read or write need the base API host and an unrestricted credential: a realm host or a realm-restricted token gets `403`. Every proxy-permissions write (steps 6 to 9, and their project-scope analogues) is guarded by optimistic concurrency: it must carry `If-Match: file:v<N>`, where `N` is the document's current `file_version`. Read it with `hoody computers proxy permissions get` (the response carries `file_version` and an `ETag`); each successful write bumps the version and returns the new `ETag`, so pass that one to the next write. A missing header is refused 428, and a malformed or stale one 412. CLI: pass `--if-match file:v<N>`.
-1. `hoody projects permissions list`
-2. `hoody projects permissions add`
-3. `hoody projects permissions update`
-4. `hoody projects permissions remove`
-5. `hoody computers proxy permissions get` (read `file_version`)
-6. `hoody computers proxy groups password set` (If-Match)
-7. `hoody computers proxy groups token set` (If-Match)
-8. `hoody computers proxy groups jwt set` (If-Match)
-9. `hoody computers proxy enable` / `hoody computers proxy disable` (If-Match)
+```bash
+hoody -c <computerId> computers proxy groups ip set office --range 203.0.113.7/32 --if-match file:v<N>
+hoody -c <computerId> computers proxy groups permissions set office http --access '[3000]' --if-match file:v<N+1>
+hoody -c <computerId> computers proxy groups ip set everyone --range 0.0.0.0/0 --if-match file:v<N+2>
+hoody -c <computerId> computers proxy groups permissions set everyone http --access '[3001]' --if-match file:v<N+3>
+```
 
-### 6. Computer exposure & shares
+**b) A short address** (the answer has its `url`):
 
-1. `hoody network update`
-2. `hoody network start`
-3. `hoody firewall egress create`
-4. `hoody firewall ingress create`
-5. `hoody proxy aliases create`
-6. `hoody proxy aliases enable` / `hoody proxy aliases disable`
-7. `hoody storage shares create`
-8. `hoody storage computers incoming list` (computer-scoped)
-9. `hoody storage incoming mount` / `hoody storage incoming unmount`
-10. `hoody storage shares delete`
+```bash
+hoody proxy aliases create --computer-id <computerId> --program http --port 3000 --alias my-app
+```
 
-### 7. Computer lifecycle ops (snapshot/restore/copy + env + kvm)
+- 409 `ALIAS_IN_USE`: take another name. Never take over, change or delete the alias that has it. `Alias limit reached`: the server's limit; ask before you delete one.
+- An alias to `exec` or `curl` serves only its target path. `--allow-path-override` opens every path of that program: only when the person asked for it.
+- An own domain: `hoody domains point <domain> --computer-id <computerId> --port 3000 -y` serves `www.<domain>`. `DOMAIN_POINT_CONFLICT` lists DNS records in the way: they are deleted if you say replace, so ask first.
+- Which aliases a computer has: `hoody computers get <computerId> --include-proxy-domains`, in `proxy_domains`, each with its `url`. Only the owner gets that list, and the built-in kit URLs are not in it.
+- Off again: `hoody proxy aliases disable <aliasId>` (back: `hoody proxy aliases enable <aliasId>`); until it takes effect the address stays open, often for some minutes: check from outside. The long address stays open in any case. Every address of the computer at once: `hoody -c <computerId> computers proxy disable --if-match file:v<N>` (back: `hoody -c <computerId> computers proxy enable --if-match file:v<N>`).
 
-The `computers env` commands take the computer from `--computer`/`-c`, never as a positional id; `computers copy` takes it as its positional id.
-1. `hoody snapshots create`
-2. `hoody snapshots list`
-3. `hoody snapshots restore`
-4. `hoody computers copy <computerId> --target-project <projectId> [--name <name>]`
-5. `hoody snapshots delete`
-6. `hoody --computer <computerId> computers env list`
-7. `hoody --computer <computerId> computers env set <KEY> --value <value>`
-8. `hoody computers env update`: several variables at once, the others keep their values (`--env KEY=VALUE`, repeatable; `computers update` has no env flag)
-9. `hoody computers env delete`
-10. `hoody computers kvm enable` / `hoody computers kvm disable` — enable/disable `/dev/kvm` passthrough (run full VMs inside the computer) on a **stopped** computer. Also settable at creation via the `kvm` field/flag on `hoody computers create`.
+### 3. Let a second person work here, and take it back
 
-### 8. Billing: wallet → rent
+With their own Hoody account. It takes effect at once, without an invitation, and covers every computer of the project:
 
-1. `hoody wallet payments card checkout create` (crypto: `hoody wallet payments crypto invoices create`)
-2. `hoody wallet payments card intents get` (crypto: `hoody wallet payments crypto intents get`)
-3. `hoody wallet balances get`
-4. `hoody wallet transactions list`
-5. `hoody servers marketplace list`
-6. `hoody servers rent`
-7. `hoody servers list`
-8. `hoody servers extend`
-9. `hoody servers commands run`
+- Add: `hoody projects permissions add --project <projectId> --username <name> --permission-level read`. Levels: `read` (view), `edit` (also change, start, stop, restore, and let others in up to `edit`), `delete` (also destroy, and change who can open the addresses). Give the lowest that does the job.
+- Change the level: `hoody projects permissions update <permissionId> --project <projectId> --permission-level <level>`.
+- Take it back: `hoody projects permissions list --project <projectId>`, then `hoody projects permissions remove <permissionId> --project <projectId> -y` with the id of that person's row. Addresses they already know stay open to them: close those with a password (workflow 2).
+- Adding, changing and removing a person, and every rule of the whole project, need the base API host and an unrestricted credential: a realm host or a realm-restricted token gets 403. The list works on a realm host too, only a realm-restricted token gets 403.
 
-Rentals and extensions are charged to Referral credit first, then the general balance. Call `hoody wallet credits transfer` only to fund AI usage: it moves money out of that general balance into AI credits, minus a platform fee, so it leaves less for rentals.
+Without an account: this hands over the whole computer, because a terminal can do anything in it. Make a new password group as in workflow 2 (not the group of a website: its users would get the terminal too), with the program `terminal` and access `true`: `hoody -c <computerId> computers proxy groups permissions set helper terminal --access true --if-match file:v<N>`. Give them the terminal's address, the user name and the password; the terminal then asks everybody for it. To take it back, set a new password on that group. Do not just delete the group: with the default `allow` the terminal is then open to everyone who has its address. They also know the computer's ids now, and what they started inside keeps running: with the default `allow`, files, agent and the rest stay open to them. Only the default `deny` (workflow 2) closes those.
 
-With an auth token limited to realms, steps 3 and 4 (balances, transactions) are refused with 403 `REALM_TOKEN_ACCOUNT_MONEY`, and so are invoices; the money is the whole account's, not the realm's. Rent directly (steps 5-6 work, a shared server included) and handle `INSUFFICIENT_BALANCE`, whose `data` then carries no `available_cents`.
+### 4. More memory, what Hoody costs, removing the account
 
-Vault, pools (+ pool members + pool invitations), notifications/events/activity inbox are pure CRUD — see the auto-generated Reference for method signatures, services and the corresponding endpoints / commands. ONE exception worth reading before you call it: the notification inbox is NOT uniform CRUD. `hoody inbox list` needs `resources.read_account` on the token (403 without it — the external_customer, dev_team, finance_team and read_only templates all deny it, and older tokens may lack it too unless their permissions were updated) and refuses a token restricted to realms even with it (403 `This token is restricted to realms and cannot read account-wide data`; a login session reads it), and `hoody inbox markread` / `hoody inbox markread --all` refuse EVERY auth token regardless of permissions, because acknowledging is how the record of an account event is dismissed. `hoody inbox summary get` (unread count and newest position, no bodies) is gated the same way. `hoody inbox announcements list` needs no auth, but it returns only public system announcements, not the account inbox, so it is not a substitute for `hoody inbox list`.
+- **Prices**, never from memory: `hoody servers plans list` (paid subservers), `hoody servers marketplace list` (whole servers), and `https://hoody.com/pricing/`.
+- **A computer has no memory setting**: it uses what its server has. On a free or a rented server, more memory means another server: buy a paid subserver (workflow 5) or rent a bigger server (workflow 6), make a new computer there and move the files. A copy only reaches a server on the same physical machine.
+- **A paid subserver can be upgraded** to a plan where no resource is smaller. Quote, tell the person `charge_cents` (due now: the difference for the rest of the paid period) and `renewal_charge_cents` (the next renewal), and go on only after their yes. The subserver and all its computers stop and start again:
 
-### 9. Give an agent Bot a public URL (Bot URL)
+```bash
+hoody servers subscriptions list -o json
+hoody servers plans list
+hoody servers subscriptions quote <subscriptionId> --action upgrade --plan-id <planId>
+hoody servers subscriptions upgrade <subscriptionId> --plan-id <planId> --idempotency-key <new-key> --max-charge-cents <charge_cents> -y
+hoody servers jobs get <operationId>
+```
 
-1. `hoody agent bots get` — read the Bot's `realm`, `id` and `uid` (the computer's agent; see `agent` Example 1)
-2. `hoody boturls label suggest` (optional: a free label, not reserved until you create with it)
-3. `hoody boturls create` — `{ computer_id, bot: { realm, id, uid }, label?, cors?, limits? }`; no keys yet
-4. `hoody boturls get` — poll until `propagation.state` is `applied` (callers see a change about 11 seconds later); poll again after each key you mint, rotate or revoke
-5. `hoody boturls keys create` — one named key per person; the secret is in this answer only. A login-session caller whose account has 2FA (with its API-key requirement on, the default) must send an unused `otp_code` (`--otp-code <code>`) here, on a key rotate, on a repoint and on a Bot URL update or key update that turns access on or widens it, else `400 OTP_REQUIRED`; a caller with an `hdy_` auth token needs none
-6. `hoody boturls keys update` (rename, pause with `enabled: false`, IPv4 allowlist, expiry, notes) / `hoody boturls keys rotate` / `hoody boturls keys revoke` / `hoody boturls keys revoke --all`
-7. `hoody boturls update` (on/off, browser access, limits) / `hoody boturls repoint` (another Bot, same label and keys) / `hoody boturls panic` (off and every key revoked) / `hoody boturls delete` (its reply is the only propagation snapshot: `get` answers 404 `BOT_URL_NOT_FOUND` right away, which does not mean the removal is applied)
+  It is done when the operation's `result` is `succeeded`; on `failed` or `superseded` stop and tell the person. A lost answer: send the same request again with the SAME key. 409 `PLAN_CHANGE_NOT_UPGRADE`: `data.lower_fields` is smaller on that plan. `NO_PAID_CAPACITY`: its machine has no room, nothing charged. `SUBSCRIPTION_PERIOD_ENDED`: renew first. The region never changes.
+- **Removing the account**: no command or call does it; Hoody support does. If the person wants you to ask for it: `hoody support create --category account --subject "Delete my account" --body "…"`.
+- 403 `REALM_TOKEN_ACCOUNT_MONEY` (`restricted_login_unsupported` in the Hoody Agent's own tools): this sign-in is limited to realms and cannot see the account's money. The account owner has to do it.
 
-A caller needs no Hoody login: it sends a key to the Bot URL (`BotUrlClient` in the SDK, `hoody boturls ask <url> "…"` in the CLI, or plain HTTPS). The `agent` namespace notes (Example 4) run this end to end, and the `## Bot URLs` appendix section is the caller-side reference.
-
-### 10. Buy a paid subserver in a chosen region
+### 5. Buy a paid subserver in a chosen region
 
 1. `hoody servers plans list` — the plans on sale; each `id` is a plan version
-2. `hoody servers plans regions list` — `{ plan_id }`: the regions for that plan, each with `region` (the code), `country`, `city` and `available` (the plan can be bought there now)
-3. `hoody servers plans quote` — `{ plan_id, region? }`: read `available` and `charge_cents`; its `region` is where the subserver would go
-4. `hoody servers subscriptions buy` — `{ plan_id, region?, idempotency_key, max_charge_cents }` with the quoted `charge_cents` as the ceiling; it charges the first month at once and answers 202 with an `operation`
-5. `hoody servers jobs get` — poll the operation until `result` is set; only `succeeded` is a purchase (stop and tell the user on `failed` or `superseded`)
-6. `hoody servers subscriptions list` — wait for the subscription's `state` to be `active`; then its `server_id` is the server to create computers on (it can be set earlier, while `provisioning`, and is null again after a failed delivery); its `region` says where the subserver is
+2. `hoody servers plans regions list <planId>` — each with `region` (the code), `country`, `city` and `available` (the plan can be bought there now). Ask the person which one: a subserver never changes region.
+3. `hoody servers plans quote <planId> --region <code>` — read `available` and `charge_cents`; its `region` is where the subserver would go (an object: the code is `region.region`). A longer billing term: `--term-months`, the same on the purchase.
+4. After the person's yes to that price: `hoody servers subscriptions buy --plan-id <planId> --region <code> --idempotency-key <new-key> --max-charge-cents <charge_cents> -y`. It charges the first term (one month unless you chose a longer one) at once, answers 202 with an `operation`, and renews from the wallet by itself.
+5. `hoody servers jobs get <operationId>` — poll until `result` is set; only `succeeded` is a purchase (stop and tell the user on `failed` or `superseded`)
+6. `hoody servers subscriptions list` — wait for `state` `active`; then its `server_id` is the server to create computers on (it can be set earlier, while `provisioning`, and is null again after a failed delivery)
 
-Leave `region` out for Automatic: Hoody picks a region that has room. With `region`, the subserver is placed there or the purchase is refused with 409 `NO_PAID_CAPACITY_IN_REGION` and nothing is charged; it is never placed in another region. Ask the user which region they want before buying: a subserver never changes region, and an upgrade keeps it where it is. In the CLI: `hoody servers plans regions list <plan-id>`, then `--region <code>` on `hoody servers plans quote` and `hoody servers subscriptions buy`.
+- Leave `region` out and Hoody picks one that has room. With `region`, the subserver is placed there or the purchase is refused with 409 `NO_PAID_CAPACITY_IN_REGION` and nothing is charged. After a refusal use a new key.
+- After a lost answer send the same request with the SAME key, from the same host: a new key buys again.
+- Stop paying: `hoody servers subscriptions cancel <subscriptionId> -y`, only when the person asked for it. It runs to the end of the paid period, without a refund. After that, or when the wallet cannot pay a renewal, it is put on hold and later deleted for good with its computers; while it is on hold, `hoody servers subscriptions pay <subscriptionId> --idempotency-key <new-key> --max-charge-cents <cents> -y` brings it back and charges a term: quote it first with the action `pay`, and get the person's yes.
+
+### 6. Wallet, rent and extend a server
+
+Renting, extending and reserving charge at once: get the person's yes to the price first. They take Referral credit first, then the general balance.
+
+1. Add funds: `hoody wallet payments card checkout create --amount 25.00 -y` or `hoody wallet payments crypto invoices create --amount 25.00 -y` — the person pays at the `checkout_url` or `invoice_url`. Was it paid: `hoody wallet payments card intents get <intentId>` or `hoody wallet payments crypto intents get <intentId>`, with the `intent.id` of the answer.
+2. `hoody wallet balances get`, `hoody wallet transactions list`
+3. `hoody servers marketplace list`
+4. `hoody servers rent <serverId> --rental-days <days> --max-charge-cents <total> -y` — the total includes a one-time setup fee where there is one
+5. `hoody servers list` — the rental, also after a lost answer, before you try again
+6. Extend: read `rental_end` with `hoody servers get <rentalId> -o json`, then `hoody servers extend <rentalId> --additional-days <days> --expected-rental-end <rental_end> --max-charge-cents <total> -y`. That date is the only guard against paying twice. After a lost answer read the rental again: if `rental_end` has moved, it was applied; if not, retry with the original date (409 `EXTENSION_ALREADY_APPLIED`: done already). Never resend with the new `rental_end`: that charges again.
+7. Reserve a server from an offer: `hoody servers offers list`, then `hoody servers offers reserve <offerId> --days <days> --max-charge-cents <total> --idempotency-key <new-key> -y`. After a lost answer use the same key (with another request it is 409 `IDEMPOTENCY_INTENT_MISMATCH`).
+8. On your own rented server: `hoody servers commands list <serverId>`, then `hoody servers commands run <serverId> --command-slug <slug>`
+
+- Without the ceiling a paid call is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (`SETUP_FEE_CONFIRMATION_REQUIRED` with a setup fee), above it with 409 `CHARGE_EXCEEDS_MAX`; `total_cents` in the error's data is the price, and nothing is charged.
+- `hoody wallet credits transfer` is not part of renting: it moves money one way, minus a fee, from the general balance into AI credits, which leaves less for rentals. Only when the person asked for it.
+- With an auth token limited to realms, balances, transactions and invoices are refused with 403 `REALM_TOKEN_ACCOUNT_MONEY`. Rent directly (a shared server included) and handle `INSUFFICIENT_BALANCE`, whose `data` then carries no `available_cents`.
+
+### 7. Stop, delete, snapshot, restore, copy, env, KVM
+
+Give `-c <computerId>` every time. Left out, `snapshots`, `computers env` and `computers kvm` commands act on `$HOODY_COMPUTER_ID` or the saved default.
+
+1. Stop: `hoody computers stop <computerId> --timeout 60` gives it 60 s to shut down cleanly, then forces it. At once, without a clean shutdown: `hoody computers stop <computerId> --force`. Also `hoody computers start`, `hoody computers restart`, `hoody computers pause`, `hoody computers resume`.
+2. Snapshot: `hoody -c <computerId> snapshots create --alias before-update`, `hoody -c <computerId> snapshots list`. The other calls take the `name` from this list, not the alias. A backup is a snapshot, not a zip on the same disk: tell the person its name.
+3. Look into a snapshot without touching the computer: open it as a new computer with `hoody computers copy <computerId> --target-project <projectId> --source-snapshot <name>`.
+4. Restore: `hoody -c <computerId> snapshots restore <name> --request-id <new-uuid> -y`. **It replaces the whole disk: every file and change made since that snapshot is lost.** Ask first, and take a snapshot of the present state. After a lost answer repeat it with the same request id; without one, each call rolls back again.
+5. Delete a snapshot: `hoody -c <computerId> snapshots delete <name> -y` — gone for good. 400 `COMPUTER_SNAPSHOT_LIMIT` (by default 2 on a shared server) is no reason to delete one on your own: ask which.
+6. Copy: `hoody computers copy <computerId> --target-project <projectId> [--name <name>]`. It starts by itself and takes over the access rules (a copy of a snapshot too); firewall and network rules only if you ask for them.
+   - Do not call a copy protected before you read `proxy_permissions_copy` in the answer. `result` `copied`: it has the source's rules. `project`: the project's rules apply, as to the source. `nothing_to_copy` or `off`: it follows its project; without project rules anyone who has its address can open it. `closed`: its links are switched off; `message` names the reason and the next step. Settle who may open it before you switch them on.
+   - Leave the rules out (`--no-copy-proxy-permissions`) only when the person asked for a copy without them.
+   - Wait until the copy is finished before you delete the original; a protected copy can start one to two minutes later. 503 `COPY_ACCESS_RULES_NOT_IN_PLACE`: nothing was created; send it again after `Retry-After`. 500 `COMPUTER_COPY_CLEANUP_FAILED`: a computer with the status `failed` is left (`data.computer_id`); delete that one, then copy again.
+7. Environment: `hoody -c <computerId> computers env list`, `hoody -c <computerId> computers env set <KEY> --value <value>`, `hoody -c <computerId> computers env update --env KEY=VALUE` (repeatable), `hoody -c <computerId> computers env delete <KEY> -y`. The other variables keep their values; an old value is not kept. Running programs see the change only after they are started again.
+8. KVM (full VMs inside the computer): `hoody -c <computerId> computers kvm enable`, `hoody -c <computerId> computers kvm disable`, on a stopped computer (else 409 `OPERATION_STATE_CONFLICT`) of a dedicated (bare-metal) server; elsewhere 403. Also at creation: `--kvm`.
+9. Delete a computer: `hoody computers delete <computerId> -y` — **its data, its snapshots and the folders it shares are gone for good.** Only the computer the person named. 403 `COMPUTER_IS_DEFAULT`: another one must be the default first. 409 `LAST_COMPUTER_ON_FREE_SERVER`: the free server keeps one. A project with computers is refused (422 `PROJECT_HAS_COMPUTERS`) unless you tell it to delete them all.
+
+- 409 `COMPUTER_SHARES_FOLDERS` on a restore: the computer shares a folder, and what others wrote there would be lost. `data.ways` lists what you can do.
+- 429 `COMPUTER_START_COOLDOWN`: wait `Retry-After` seconds before one more try, never loop. 409 `COMPUTER_OPERATION_IN_PROGRESS`: nothing was done; retry when the other operation is over.
+
+### 8. Sign in through the user's browser
+
+1. New user: they sign up and verify their email at `https://api.hoody.com/auth/signup` in their own browser.
+2. `hoody login --web --no-browser` prints the link and the code for the user, waits for them and saves the session. By hand: `hoody auth device start` (keep the `device_code` private; give the user `verification_uri_complete` and `user_code`), then `hoody auth device poll --device-code <device_code>` every `interval` seconds until it has the session. Details: `SKILL-CLI.md` § Login.
+3. `hoody auth whoami`
+
+Existing account: always browser sign-in first; if it fails, stalls or is refused, ask for a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys). Never ask for a password (use one only if offered). Never repeat or store a secret. Password path (an offered password, or the user's own code): `hoody signup`, or `hoody login --username <name> --password-stdin` (with 2FA on, then `hoody auth 2fa verify --temp-token <temp_token> --code <code>`).
+
+### 9. Send mail, wait for a code
+
+Email goes through Hoody Email before any third-party service.
+
+1. `hoody mail mailboxes list` — the mailbox id
+2. `hoody mail send --mailbox-id <mailboxId> --to <address> --subject "…" --text "…" --idempotency-key <new-key> -y` — needs an address in `to`, `cc` or `bcc`. The answer is 202: delivery goes on afterwards.
+3. `hoody mail sends get <sendId>` — was it delivered
+4. A sign-in code that arrives: `hoody mail codes latest get --mailbox-id <mailboxId> --wait-seconds 30`
+
+- **Retry a send, reply or forward only with the first try's Idempotency-Key**, or it goes out twice (another message under the same key: 422 `IDEMPOTENCY_KEY_REUSED`). Each run mints a new key unless you pass `--idempotency-key`. After a lost answer, `hoody mail sends keys get --mailbox-id <mailboxId> --key <key>` finds the send (404 `NOT_FOUND`: none was accepted). A send answered `unconfirmed: true` may have gone out: do not send it again under a new key.
+- Sender: `--from-address-id`, else `--from-local-part` on your mail subdomain (on your own domain with `--from-domain-id`), else the mailbox's primary address. The domain alone is not read.
+- Attachment: `hoody mail uploads create --mailbox-id <mailboxId> --filename <name> --input <file>`, then `--upload-ids <uploadId>` on the send or reply. An upload lasts 24 hours.
+
+### 10. Give an agent Bot a public URL (Bot URL)
+
+Whoever holds a key can use the Bot, and the Bot acts on your computer: create the URL and hand out keys only when the person asked for it.
+
+1. `hoody -c <computerId> agent bots get --id <botId> -o json` — read the Bot's `realm`, `id` and `uid` (see `agent` Example 1)
+2. `hoody boturls label suggest` (optional: a free label, not reserved until you create with it). Every label ever used stays taken for ever.
+3. `hoody boturls create --computer-id <computerId> --bot-realm <realm> --bot-id <id> --bot-uid <uid> [--label <label>]` — no keys yet
+4. `hoody boturls get <id>` — poll until `propagation.state` is `applied` (callers see a change about 11 seconds later); poll again after each key you mint, rotate or revoke
+5. `hoody boturls keys create <id> --name <person>` — one named key per person; the secret is in this answer only. A login-session caller whose account has 2FA (with its API-key requirement on, the default) must send an unused `--otp-code <code>` here, on a key rotate, on a repoint and on a Bot URL update or key update that turns access on or widens it, else `400 OTP_REQUIRED`; a caller with an `hdy_` auth token needs none
+6. One key: `hoody boturls keys update <id> <key_id> --no-enabled` pauses it (`--enabled` resumes; also name, IPv4 allowlist, expiry, notes); `hoody boturls keys rotate <id> <key_id> -y` replaces its secret; `hoody boturls keys revoke <id> <key_id> -y` ends it for good (`hoody boturls keys revoke <id> --all -y`: every key)
+7. The whole URL, each only when the person asked for it (the emergency stop, the delete and revoking every key at once also remove every Bot-to-Bot pair answered through this URL):
+   - off: `hoody boturls update <id> --no-enabled` (on: `--enabled`; also browser access, limits)
+   - another Bot behind the same label (every key holder then talks to that one): `hoody boturls repoint <id> --computer-id <computerId> --bot-realm <realm> --bot-id <botId> --bot-uid <uid>`
+   - emergency stop, off and every key revoked for good (what the Bot already started keeps running): `hoody boturls panic <id> -y`
+   - URL and keys gone for good: `hoody boturls delete <id> -y`
+
+- 409 `BOT_URL_EXISTS`: that Bot has a URL already. Use it and add a key; do not repoint it for this.
+- A caller needs no Hoody login: it sends a key to the Bot URL (`BotUrlClient` in the SDK, `hoody boturls ask <url> "…"` in the CLI, or plain HTTPS). The `agent` namespace notes (Example 4) run this end to end, and the `## Bot URLs` appendix section is the caller-side reference.
+
+### 11. Outgoing network, firewall, shared folders
+
+These change what the computer can reach and who can reach it: read the present state first (`hoody -c <computerId> network get`, `hoody -c <computerId> firewall rules list`), and change only what the person asked for. Give `-c <computerId>` every time here too.
+
+1. Send all outgoing traffic through a proxy: `hoody -c <computerId> network update --type socks5 --proxy-url socks5://<user>:<password>@<host>:1080` (`block` as the type cuts off all of it). It works at once, without a start. Switch it off: `hoody -c <computerId> network stop -y` (on again: `hoody -c <computerId> network start`); the computer then goes out directly, with the server's own address. One such change every 10 seconds, else 429 with `Retry-After`.
+2. Firewall: `hoody -c <computerId> firewall egress create --action drop --protocol tcp --destination <ip> --destination-port 443 --description "…"`; incoming: `hoody -c <computerId> firewall ingress create --action drop --protocol tcp --source <ip> --destination-port 443 --description "…"`. `drop` and `reject` win over `allow`, traffic no rule names is allowed, and such a rule can also cut off a tunnel. Remove your rule by naming the same fields: `hoody -c <computerId> firewall egress delete --action drop --protocol tcp --destination <ip> --destination-port 443 --description "…" -y` (`firewall ingress delete` with `--source`). With fewer fields the first rule that matches goes, perhaps not yours; `--all` without fields removes every rule of that direction.
+3. Share a folder with another computer: `hoody -c <sourceComputerId> storage shares create --source-path /home/user/data --target-computer <computerId> --mode readonly`. With `readwrite` the others can change and delete your files. A project as the target means every present and future computer of it. The answer's `mount_path` (`/hoody/shares/…`) is where it appears.
+4. On the receiving computer: `hoody -c <computerId> storage computers incoming list`, `hoody -c <computerId> storage incoming mount <shareId>`, `hoody -c <computerId> storage incoming unmount <shareId>`. Every share your whole account receives: `hoody storage incoming list`.
+5. Pause a share: `hoody -c <sourceComputerId> storage shares update <shareId> --no-enabled` (`--enabled false` is refused as an extra argument). End it: `hoody storage shares delete <shareId> -y`. Read one: `hoody -c <sourceComputerId> storage shares get <shareId>`.
+
+### 12. Mint a long-lived auth token (unattended automation only)
+
+1. `hoody auth tokens create --alias <name> --permission-template <template> --expires-at <date>` — only what the job needs (templates: `hoody auth tokens templates list`; realms and single permissions too). **Without a template or permissions it gets full access, without an expiry it never ends.**
+2. `hoody auth tokens list`
+3. Realms: `hoody auth tokens realms add <id> <realmId>` / `hoody auth tokens realms remove <id> <realmId> -y`
+4. `hoody auth tokens copy <id>`
+5. `hoody auth tokens delete <id> -y` — whatever uses that token stops working
+
+From a login session of an account with 2FA, steps 1, 3 and 4 also need a code (`--otp-code <code>`) while its token gate is on, which it is by default: else `400 OTP_REQUIRED`.
+
+### 13. Set up 2FA
+
+Only when the person asked for it. All of this takes a login session (or account-password HTTP Basic auth); an auth token is refused with 403.
+
+1. `hoody auth 2fa setup start` — needs the password (`--password-stdin`)
+2. `hoody auth 2fa setup confirm` — needs the OTP code (`--code <code>`). It signs out the other sessions and replaces your own token pair, so the old pair stops working. The command does not save the new one: sign in again.
+3. `hoody auth 2fa status`
+4. `hoody auth 2fa backupcodes rotate` — needs password + a **6-digit TOTP only** (a backup code fails with 422): `--password-stdin --code <code> -y`; the old codes stop working
+5. `hoody auth 2fa tokengate enable` / `hoody auth 2fa tokengate disable` — turning it off from a login session needs the password and a code: `--password <password> --otp-code <code>`
+6. `hoody auth 2fa disable` — needs password + OTP **or** backup code (the switches of step 4); it signs out the other sessions and replaces your token pair as in step 2
+
+### 14. Vault, pools, inbox
+
+Vault, pools (+ pool members + pool invitations), events and activity are pure CRUD — see the auto-generated Reference. The notification inbox is not: `hoody inbox list` needs `resources.read_account` on the token (403 without it — the external_customer, dev_team, finance_team and read_only templates all deny it) and refuses a token restricted to realms even with it (a login session reads it), and `hoody inbox markread` / `hoody inbox markread --all` refuse EVERY auth token. `hoody inbox summary get` (unread count and newest position, no bodies) is gated like `hoody inbox list`. `hoody inbox announcements list` needs no auth, but returns only public system announcements, so it is not a substitute for `hoody inbox list`.
+
+### 15. Give an app a short public address
+
+Before you create one, tell the user that the address is public: anyone who knows it can open the app, and a random name is not a secret. The computer's proxy permissions apply to it, so set those first when the app is not for everyone (workflow 2). Other customers' addresses are on the same domain, which browsers treat as one site: use `__Host-` cookie names and CSRF tokens, and the user's own domain for sign-ins or payments.
+
+1. `hoody addresses limits get` — do not create while `enabled` is `false`: addresses are switched off on the platform. Tell the user that addresses are not available at the moment, name no date, and offer the app's normal URL or a proxy alias instead; disable, detach and delete still work. `total`, `used`, `changes_left` and `domains` say what is possible (a domain with `usable: false` takes no new address from this account now; its `reason` is `plan`, `full` or `unavailable`). Take every number from here
+2. `hoody addresses create` — `hoody addresses create my-shop -c <computerId> --port 3000` (add `--protocol https` when the app itself speaks TLS), or `--path /hello` instead of `--port` for one script. Leave the name out for a random one; the answer's `url` is the address
+3. `hoody addresses get` — read every few seconds until `state` is `live` (normally within about 3 minutes); open the address only then
+4. `hoody addresses update` — another `--port` or `--path`; `hoody addresses attach <address> -c <computerId>` moves it to another computer (on another server, follow `move` until it is `null` and keep the old computer running until then; stop at the phase `cancelled` too: the move did not happen, and `reason` says why); `hoody addresses move cancel` while `move.can_cancel` is `true`
+5. `hoody addresses disable` / `hoody addresses enable` / `hoody addresses detach` / `hoody addresses delete`
+
+Every create, change, move, switch, detach and delete counts as a change. No change limit refuses switching off, detaching and deleting, but with `changes_left` at 0 they cannot be undone before `next_change_at` at the earliest, and with 1 left the wait can be up to 24 hours: tell the user first. These three and a move decide over new requests, and it can take a few minutes until every new visit is refused. A WebSocket or a download that is already open goes on until one side closes it or the app has sent nothing for 24 hours; after a move it stays on the old computer. To end it at once, stop the app. Deleting a project ends its addresses: they leave the list, and the names stay the user's. A token limited to realms cannot create a deleted address again: switch it off instead of deleting it.
+
+A create can work although its answer gets lost. In a script, make the key yourself and pass it: `KEY=$(uuidgen)`, then `hoody addresses create -c <computerId> --port 3000 --idempotency-key "$KEY"`. Without it the CLI makes one, and prints it only on stderr when the outcome is unclear. After such a failure, run the same command with the same key. A new key can make a second address.
 
 ## Quirks & gotchas
 
-- Browser sign-in (`hoody auth device poll`) is not RFC 8628 on the wire: send only the JSON fields shown, with no OAuth client or grant fields; the waiting states are HTTP 400 `{"statusCode":400,"data":{"error":"authorization_pending"}}` with the state under `data`, and the success body is a login session (`data.token`, `data.refreshToken`), not `access_token`. `expired_token` also covers a code already redeemed; `access_denied` also covers a missing or wrong PKCE verifier.
-- Login accepts `username` OR `email` + `password` (`anyOf`); only the email lookup is lowercased, usernames are matched case-sensitive.
-- JWT lifecycle: `POST /api/v1/users/auth/logout` (HTTP form; the CLI reaches it with `hoody logout --all` instead of a generated command) is a logout-ALL for JWTs — every access and refresh JWT issued before that moment stops working (all sessions, not just the current one); long-lived auth tokens are unaffected (revoke those with `hoody auth tokens delete`). `hoody auth refresh` requires the refresh token in **both** the request body AND a matching `Authorization: Bearer` header, else `401 Invalid refresh token`; a missing or empty body field is refused as `422` schema validation. Refresh tokens are single-use: each successful refresh replaces both tokens. Never reuse the old refresh token: reuse returns 401, and reuse more than 30 seconds after its first use also ends that login session (its current token pair), leaving the account's other sessions active. `hoody auth refresh` uses the saved refresh token, or the value given with `--refresh-token`, and sends it in both the body and the `Authorization` header. For unattended automation the user asked for, a long-lived `hoody auth tokens create` token avoids refresh handling.
-- `hoody servers regions list -o json` prints an object with a `regions` array.
-- Duplicate signup returns `200` (anti-enumeration). For an unverified user a repeat signup never installs its password: with a different password it clears the stored one (the signup is contested), and the account cannot sign in until the owner clicks the verification link, which then offers a set-password step instead of a session; a fresh verification email is sent within the account's send budget. For a verified user it is a no-op. A second signup therefore cannot fix a mistyped password. Change it through `hoody auth password recover` → `hoody auth password reset`. Do NOT probe with signup.
+- Browser sign-in (`hoody auth device poll`) is not RFC 8628 on the wire: no OAuth client or grant fields, a waiting state is HTTP 400 `{"statusCode":400,"data":{"error":"authorization_pending"}}`, and success is a login session (`data.token`), not `access_token`. `expired_token` also covers a code already redeemed; `access_denied` also covers a missing or wrong PKCE verifier.
+- Login accepts `username` OR `email` + `password`; only the email lookup is lowercased, usernames are matched case-sensitive.
+- JWT lifecycle: `POST /api/v1/users/auth/logout` (HTTP form; the CLI reaches it with `hoody logout --all` instead of a generated command) is a logout-ALL for JWTs — every access and refresh JWT issued before that moment stops working (all sessions, not just the current one): only when the person asked for it. Long-lived auth tokens are unaffected (revoke those with `hoody auth tokens delete`). `hoody logout` signs out only this device; `hoody logout --all` ends every session.
+- `hoody auth refresh`: a refresh token works once, and each refresh replaces both tokens. Never use the old one again: that is a 401, and more than 30 seconds after its first use it also ends that login session (the account's other sessions stay). It uses the saved refresh token, or the one given with `--refresh-token`.
+- `hoody servers regions list -o json` prints an object with a `regions` array. These are the sign-up regions; the regions of a paid plan are in workflow 5.
+- A second signup answers `200` and cannot fix a mistyped password: for a verified account it does nothing, for an unverified one another password even clears the stored one, and the account cannot sign in until the owner clicks the verification link and sets a new password there. If the person wants a new password: `hoody auth password recover` → `hoody auth password reset`. Do NOT probe with signup.
 - The `agent` kit needs **no** extra auth headers: it accepts the bare per-computer kit URL, and access is decided by the computer's proxy permission policy. Only an `exec` script can ask for more, with its own `// @token` (see the `exec` skill). The `hoody computers claims create --computer <id>` call mints an *optional* portable computer claim for offline verification by your own computer programs; no built-in kit requires it. See § Auth model.
 - Vault via auth tokens requires `vault_access === true` AND `resources.vault` on the token; else 403. JWT sessions are not gated.
-- `hoody computers start`, `hoody computers stop`, `hoody computers restart`, `hoody computers pause` and `hoody computers resume` all call `POST /api/v1/computers/{id}/{operation}`: the operation is the last PATH segment, never a body field, and each command fixes it for you. The optional body field `timeout` (seconds, at most 600): for `stop` and `restart` it is the time the computer gets to shut down cleanly before it is stopped forcibly, so the operation may run up to 420 s longer; for the other operations it caps how long the operation may run on the host. CLI: `hoody computers stop <computerId> --timeout 60` (the id is positional; a plain stop sends `stop`, and `--force` sends `force-stop`).
-- A command that acts on one computer or project takes its id as a positional: `hoody computers get <computerId>`, `hoody computers stop <computerId>`, `hoody projects get <projectId>`. On `hoody computers get`, `update`, `copy`, `sync`, `stats`, `start`, `stop`, `restart`, `pause` and `resume` the id is optional: left out, it comes from the global `-c` / `--computer`, else from `$HOODY_COMPUTER_ID`. `hoody computers delete <computerId> -y` always needs the id typed, and `-c` does not fill it. Commands whose help says `Requires: --computer (-c)`, such as `hoody snapshots list`, take no positional computer id: they use the global `-c` / `--computer`, or `$HOODY_COMPUTER_ID`. Take ids from `hoody computers list` or `hoody projects list`.
-- `hoody computers create` needs a `server_id` in its body, and nothing else in workflow 4 produces one: take it from `hoody servers list` (a server you rent). A `name` that another computer in the project already uses is refused with 409 `COMPUTER_NAME_IN_USE`, whose `data.computer_id` names that computer when you can read it. `computer_image` is optional (omitted, the default image is used); name a public image from `hoody images list`, since `hoody images list --mine` lists only images your account owns and is empty on a new account. A bare `debian` resolves to the canonical base image. CLI flags: `--project <projectId> --server-id <serverId> --computer-image debian`.
+- The `timeout` (seconds, at most 600) of `hoody computers stop` and `hoody computers restart` is the time for a clean shutdown before the forced one, so the operation may run up to 420 s longer; on start, pause and resume it caps the operation itself.
+- Which computer: `hoody computers get`, `update`, `copy`, `sync`, `stats`, `start`, `stop`, `restart`, `pause` and `resume` take its id as the first argument; left out, it comes from `-c` / `--computer`, else from `$HOODY_COMPUTER_ID`. `hoody computers delete <computerId>` always needs it typed. Commands whose help says `Requires: --computer (-c)`, such as `hoody snapshots list`, take no id as an argument, only `-c` or the variable. Ids: `hoody computers list`, `hoody projects list` (then `hoody projects get <projectId>`).
+- When both server lists load and exactly one server is usable, `hoody computers create` fills `--server-id` itself.
+- `hoody computers create`: a bare `debian` as the image resolves to the canonical base image; `hoody images list --mine` lists only images your account owns and is empty on a new account.
 - `hoody computers default set` makes a computer the account's default computer, the one `hoody login` selects; `hoody computers default candidates list` says which of your computers can become it, and why not (both only from a sign-in session on the base host). It is not the CLI profile's own default computer (the CLI intro's `local defaults set computer <id>`): that only picks this CLI profile's target for commands given no `-c` or computer environment variable, and changes nothing on the account.
-- Snapshots are addressed by `name`, never by alias: `hoody snapshots restore`, `hoody snapshots delete` and `hoody snapshots alias set` take the `name` that `hoody snapshots list` returns. `hoody snapshots create` derives it from `alias`: it keeps only letters, digits, `_` and `-`, drops any leading `-` and `_`, cuts the result to 64 characters, then drops any trailing `-` and `_`. A derived name shorter than 2 characters is refused with 400. An alias containing control or invisible characters is refused with 400 rather than sanitized. With no alias, or one with no usable characters, the name is `snap-YYYYMMDD-HHMMSS` (UTC). In the CLI the name is the first argument: `hoody snapshots restore <name>`.
-- `hoody snapshots create` needs the computer `running` or `stopped` (another status is refused with 400). The snapshot cap depends on the server the computer runs on, and `hoody snapshots list` returns it as `max_snapshots` (by default 2 on a shared server and 1000 on other servers; a server can set its own); one more is refused with 400 `COMPUTER_SNAPSHOT_LIMIT` until you delete one.
-- `hoody projects create` names the project with `alias` (required, at most 100 characters); there is no `name` field. An alias that one of your projects already uses is refused with 409.
-- Kit URL `<projectId>-<computerId>-<kit>-<n>.<server>.computers.hoody.com` (new terminal sessions use ids 1–9999; a terminal index above 9999 is refused): with the default proxy permissions, holding the URL is enough to use the kit. Treat it as a secret, since it also exposes the project and computer ids; restrict it with `hoody computers proxy permissions *` and `hoody computers proxy groups *` groups. A `hoody proxy aliases create` alias gives a shorter URL without the ids, but it is not an access rule of its own: the computer's proxy permissions apply to the alias exactly as to the canonical URL (with the default permissions, anyone holding the alias can open the program), and the canonical URL keeps working.
-- `hoody computers proxy services list` lists only the services named in the computer's proxy permission rules or hooks, so a computer with no custom rules returns `services: []`; it is not a list of running kits. `hoody proxy aliases create` takes the kit or protocol as `program` (e.g. `'exec'`, `'terminal'`, or `'http'` with `port`).
-- `hoody wallet invoices list` returns HTTP 200 for never-billed accounts, with an empty `data.invoices` array and pagination metadata in `data.pagination`. `hoody ip get` returns IP, user-agent, headers, referer, timestamp, auth flag, protocol, and `ip_info` — not just IP.
-- `hoody servers offers reserve` charges at once, and every reservation whose total is above zero needs `max_charge_cents`, although the body schema marks it optional. Without it the call is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (409 `SETUP_FEE_CONFIRMATION_REQUIRED` when the offer has a one-time setup fee), and a total above it is refused with 409 `CHARGE_EXCEEDS_MAX`; the error data carries `total_cents`, and nothing is charged. It also needs a caller-generated `idempotency_key`: a retry with the same key and request does not charge again and returns the original reservation (left out, with `replayed: true`, when the caller cannot read it), and a different request under that key is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`. CLI: `hoody servers offers reserve <offer-id> --days <days> --max-charge-cents <cents> --idempotency-key <key> -y`.
-- `hoody servers extend` needs `expected_rental_end`: the rental's current `rental_end`, as `hoody servers get` returns it. The extension is applied only while that still matches, so a retry that repeats the ORIGINAL `expected_rental_end` after a lost response is refused with 409 `EXTENSION_ALREADY_APPLIED` instead of charging twice. That date is the only guard (there is no idempotency key): never resend with the new `rental_end`, because that matches the rental's current end and charges again. After a lost response, read the rental again (`hoody servers get`) and reconcile: if `rental_end` has moved, the extension was applied; only if it has not, retry with the original date. `max_charge_cents` may be omitted for a positive extension charge only when the rental's frozen renewal tiers (`renewal_pricing_frozen`) price `additional_days`, the rental was not bought at a discount, and a price was paid for it; otherwise omitting it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED`, and the error data carries `total_cents`. A zero charge needs no ceiling. Sending a sufficient ceiling is always safe. CLI: read `rental_end` with `hoody servers get <rental-id> -o json`, then run `hoody servers extend <rental-id> --additional-days <days> --expected-rental-end <rental-end> --max-charge-cents <cents> -y`.
-- `hoody storage computers incoming list --computer <id>` is computer-scoped: its `id` is the receiving computer's id. For every incoming share across the account use `hoody storage incoming list`.
-- `hoody storage shares get <share-id>`, `hoody storage shares update <share-id>`, `hoody storage incoming mount <share-id>` and `hoody storage incoming unmount <share-id>` take the share (24 hex characters) as their positional argument, plus the global `-c <computerId>`: the source computer for get and update, the receiving computer for mount and unmount. `hoody storage shares delete <share-id>` takes no computer. `--enabled` is a boolean: disable a share with `--no-enabled`; `--enabled false` is refused as an extra argument.
-- `hoody auth email verify` body has `token` + optional `response_mode`, `code_challenge` (required when `response_mode: 'intent'`) and `client` (analytics source channel) — there is no `email` field. With `response_mode: 'intent'` + PKCE, returns `auth_intent_token`; if 2FA is on, returns `requires_2fa: true` + `temp_token` for `hoody auth 2fa verify`.
-- KVM (`PUT /api/v1/computers/{id}/kvm`, field `kvm` on create/responses) works on dedicated (bare-metal) servers only: a computer on a free-tier server or on a paid subserver is refused with 403, and the computer must be STOPPED to toggle (409 `OPERATION_STATE_CONFLICT` otherwise). Canonical field is `kvm`; `dev_kvm` is an input-only alias (`kvm` wins; both present and disagreeing → 400). Default off.
+- A snapshot's `name` is made from its `alias`: only letters, digits, `_` and `-` stay, none of `-` and `_` at the ends, at most 64 characters. Exactly 1 character left, or a control or invisible character in the alias, is a 400; with no alias, or nothing left of it, the name is `snap-YYYYMMDD-HHMMSS` (UTC). `hoody snapshots alias set` takes the `name` too.
+- `hoody snapshots create` needs the computer `running` or `stopped` (else 400). `hoody snapshots list` returns the cap as `max_snapshots`: by default 2 on a shared server, 1000 on others.
+- Kit URL: `<projectId>-<computerId>-<kit>-<n>.<server>.computers.hoody.com`, for a terminal `n` from 1 to 9999. With the default access rules, whoever holds it can use the kit (workflow 2).
+- `hoody computers proxy services list` lists only the services named in the computer's proxy permission rules or hooks, so a computer with no custom rules returns `services: []`; it is not a list of running kits.
+- `hoody auth email verify` takes the `--link-token` of the mail, no email address. With `response_mode` `intent` it needs a PKCE `code_challenge` and returns `auth_intent_token`. If 2FA is on, it returns `requires_2fa: true` and a `temp_token` for `hoody auth 2fa verify`, which needs that token and the code, no session.
+- The canonical KVM field is `kvm`; `dev_kvm` is an input-only alias (`kvm` wins; both present and disagreeing → 400). Default off.
 - Bot URLs are owner-only: the project owner manages them, a project member gets `403 BOT_URL_OWNER_ONLY`, and a Bot URL that is not yours is `404 BOT_URL_NOT_FOUND`. An auth token needs the `resources.bot_urls` permission, and on a realm URL (`https://{realmId}.api.hoody.com`) the Bot's `realm` on create or `hoody boturls repoint` must be that realm (`BOT_REALM_INVALID` otherwise), and a Bot URL created in another realm answers `404 BOT_URL_NOT_FOUND` there; a `global` Bot is managed from the base host.
-- A Bot gets at most one Bot URL (`409 BOT_URL_EXISTS`: use or re-point the existing one), a Bot URL holds at most 20 live keys (`400 BOT_KEY_LIMIT`), an account creates at most 10 Bot URLs an hour (`429 BOT_LABEL_THROTTLED`), and a server hosts a limited number (`400 SERVER_BOT_URL_LIMIT` with `data.max` and `data.used`; the cap depends on the server and, on a paid subserver, on its plan's `max_bot_urls` (also shown on its subscription), so read it from the error rather than assuming a number). Bot URL writes share one per-caller budget, 30 a minute by default, answered with `429` and `Retry-After`.
-- A Bot URL label is 8 to 48 characters of `a-z`, `0-9` and single hyphens, starting with a letter and ending with a letter or digit, checked exactly as sent (nothing is lowercased or trimmed). Reserved words are refused (`409 BOT_LABEL_RESERVED`), and every label ever created stays taken for ever, even after its Bot URL is deleted (`409 BOT_LABEL_TAKEN`). `hoody boturls label suggest` returns a free generated label and does not reserve it.
-- A key's secret (`hbk_…`) is returned only by `hoody boturls keys create` and `hoody boturls keys rotate` (as `data.secret`, with ready calls that use it: `curl` lists the models, `curl_chat` sends one chat message, `curl_mcp` lists the MCP tools) and can never be read again; every Bot URL view also has `connect`, the address for each kind of client (`chat_page`, `guide`, `openai_base_url`, `anthropic_base_url`, `mcp_url`) and the `key_header` that carries a key; `get` and `list` show only the key's 12-character `prefix`. `hoody boturls keys rotate` keeps the id and settings and the old secret stops working for callers about 11 seconds after the change is `applied`; `revoke` and `hoody boturls keys revoke --all` are permanent (a revoked key is gone and answers `404 BOT_KEY_NOT_FOUND`; pause a key with `hoody boturls keys update <id> <key_id> --no-enabled` instead). Key names are 1 to 32 characters, unique per Bot URL ignoring case (`409 BOT_KEY_NAME_TAKEN`); `ipv4_allow` takes at most 32 IPv4 addresses or canonical CIDRs, never IPv6 (`400 BOT_IPV4_INVALID`).
-- Every Bot URL write returns `{ data, propagation }`: a change is live for callers only once `propagation.state` is `applied` on `hoody boturls get`, then about 11 seconds later. `hoody boturls panic` turns the URL off and revokes every key in one step, and work the Bot already started keeps running (stop it in the agent); to reopen, `hoody boturls update` with `enabled: true` and mint new keys. `status` is `active`, `disabled`, `detached` or `frozen` (a frozen URL cannot be turned on or re-pointed: `409 BOT_URL_FROZEN`); a caller holding a valid key on a URL that is not `active` gets `403 bot_disabled`; a missing, unknown or revoked key gets `401 key_invalid` first (so after `hoody boturls panic`, which revokes every key, expect `key_invalid`), and `GET /` and `GET /SKILL.md` keep answering while Bot URL serving is on (when it is switched off, a request to a Bot URL that is found and in a usable state, those two paths included, gets `403 bot_disabled`). A delete answers `{ data: { id, state: 'removed' }, propagation }`: read the propagation state from that response, because `hoody boturls get` on the deleted URL is a `404 BOT_URL_NOT_FOUND` from then on, and that 404 does not prove the removal has finished reaching callers. `applied` covers publication only: a newly created or re-pointed Bot URL can take a little longer before its address resolves for callers, so after minting the first key check that `GET /v1/models` with it answers before you hand it out, and retry if the name does not resolve yet.
-- Deleting a computer does not delete its Bot URL: it is detached (label, URL and keys kept, callers refused) until you `hoody boturls repoint` it at a Bot in another computer you own; deleting the project or the account removes it. While Bot URLs are unavailable on the platform (switched off, or no usable Bot zone), `hoody boturls create`, `hoody boturls label suggest`, `hoody boturls update` that turns a switched-off URL on (`enabled: true`) and `hoody boturls repoint` answer `503 BOTS_DISABLED`; while the zone is missing, `url`, `test_curl`, `connect` and the key's `curl`, `curl_chat` and `curl_mcp` are `null`. Reads, settings, delete, keys and panic keep working.
-- Callers of a Bot URL are logged in the computer's proxy logs under `serviceName=bots` once the Bot URL is attached to a computer, a call refused before it is forwarded (an invalid key, say) included (path only, no bodies or keys, with the result code, and the key's id and name once a key matched; a detached URL, or a call refused before its Bot URL is found, leaves no row); read them with `proxyLogs` and find one call by its `X-Request-Id`, which is the row's `traceId`. Logging is best effort: a row can be missing after a platform fault, so a missing row does not prove that no request was made.
-- A paid subserver's region is chosen only at purchase. `region` is optional on `hoody servers plans quote` and `hoody servers subscriptions buy`; left out, Hoody picks a region that has room. The same `idempotency_key` with another `region`, or with `region` added or removed, is refused with 409 `IDEMPOTENCY_INTENT_MISMATCH`. A business refusal (a full region, a reached limit) is remembered under its key: try again with a new key. To check an earlier request that may have been charged (a lost answer, a `500` saying the result is not known yet), resend it unchanged with the SAME key from the base domain or the realm it was made in; elsewhere it answers `IDEMPOTENCY_INTENT_MISMATCH` too, and a new key would buy again. On `hoody servers subscriptions upgrade` and its quote, `region` is accepted only as a check: a value other than the subserver's own is refused with 409 `SUBSCRIPTION_REGION_FIXED`, nothing charged. In `hoody servers plans regions list`, a full region stays listed with `available: false`, and `available` does not count the account's paid subserver limit (the quote does).
-- Hoody Email, sending: `hoody mail send` and `hoody mail messages forward` need at least one address in `to`, `cc` or `bcc` (400 `VALIDATION_ERROR` otherwise; the schema marks none required). The sender is `from_address_id` when given, else `from_local_part` on your mail subdomain (on your own domain with `from_domain_id`), else the mailbox's primary address; `from_domain_id` alone is not read. The answer is 202: delivery goes on afterwards, read it with `hoody mail sends get`.
-- Hoody Email, retries: retry `hoody mail send`, `hoody mail messages reply` or `hoody mail messages forward` with the first try's Idempotency-Key (another message under the same key is 422 `IDEMPOTENCY_KEY_REUSED`). Each run of the command mints a new key unless you pass `--idempotency-key`, so running it twice sends two messages. After a lost answer, `hoody mail sends keys get` finds the send by its key (404 `NOT_FOUND`: none was accepted). A send answered `unconfirmed: true` may have gone out: do not send it again under a new key.
+- Limits: one Bot URL per Bot, 20 live keys per Bot URL (`400 BOT_KEY_LIMIT`), 40 new keys per Bot URL and 200 per account in 24 hours, revoked ones included (`429 BOT_KEY_CREATE_THROTTLED`), 10 new Bot URLs an hour per account (`429 BOT_LABEL_THROTTLED`), one move to a computer on another server a minute per Bot URL and 30 an hour per account (`429 BOT_URL_REPOINT_COOLDOWN`), a number per server that its plan sets (`400 SERVER_BOT_URL_LIMIT` with `data.max` and `data.used`), and 30 Bot URL writes a minute (`429` with `Retry-After`).
+- A Bot URL label is 8 to 48 characters of `a-z`, `0-9` and single hyphens, starting with a letter and ending with a letter or digit, checked exactly as sent. `409 BOT_LABEL_RESERVED`: a reserved word. `409 BOT_LABEL_TAKEN`: used before, even by a deleted Bot URL.
+- A key's secret (`hbk_…`) is returned only by `hoody boturls keys create` and `hoody boturls keys rotate` (as `data.secret`, with ready calls that use it: `curl` lists the models, `curl_chat` sends one chat message, `curl_mcp` lists the MCP tools) and can never be read again; every Bot URL view also has `connect`, the address for each kind of client (`chat_page`, `guide`, `openai_base_url`, `anthropic_base_url`, `mcp_url`) and the `key_header` that carries a key; `get` and `list` show only the key's 12-character `prefix`. A rotate keeps the id and settings; a revoked key answers `404 BOT_KEY_NOT_FOUND`. Key names are 1 to 32 characters, unique per Bot URL ignoring case (`409 BOT_KEY_NAME_TAKEN`); `ipv4_allow` takes at most 32 IPv4 addresses or canonical CIDRs, never IPv6 (`400 BOT_IPV4_INVALID`).
+- To reopen after `hoody boturls panic`, turn the URL on again and mint new keys. `status` is `active`, `disabled`, `detached` or `frozen` (cannot be turned on or re-pointed: `409 BOT_URL_FROZEN`). A caller with a valid key on a URL that is not `active` gets `403 bot_disabled`; a missing, unknown or revoked key gets `401 key_invalid` first, so expect that one after a panic. `GET /` (the Bot's page) and `GET /SKILL.md` need no key and keep answering on a switched-off URL, unless its Visitors switch (`visitors_enabled`) is off too or Bot URLs are off on the platform. A delete answers `{ data: { id, state: 'removed' }, propagation }`: only that answer tells how far the removal is, the 404 of `hoody boturls get` afterwards proves nothing. `applied` covers publication only: the address of a new or re-pointed Bot URL can take a little longer to resolve, so check that `GET /v1/models` with the first key answers before you hand it out.
+- Deleting a computer does not delete its Bot URL: it is detached (label, URL and keys kept, callers refused) until you `hoody boturls repoint` it at a Bot in another computer you own; deleting the project or the account removes it. While Bot URLs are off on the platform, creating, suggesting a label, turning on and re-pointing answer `503 BOTS_DISABLED` (`url`, `connect` and the ready calls can be `null`); reads, settings, delete, keys and panic keep working.
+- Calls to a Bot URL, refused ones included, are in the computer's proxy logs under `serviceName=bots`: path, result code, and the key's id and name once a key matched; no bodies or keys. Read them with `proxyLogs`; the `X-Request-Id` of a call is the row's `traceId`. A detached URL leaves no row, and a missing row does not prove that no call was made.
+- Paid subservers: 409 `IDEMPOTENCY_INTENT_MISMATCH` means that the request under this key changed (also `region` added or removed), or that it was first sent from another host (the base domain or a realm): resend it unchanged from there. A `500` saying the result is not known yet counts as a lost answer: same key. `available` in `hoody servers plans regions list` does not count the account's paid subserver limit; the quote does.
 - Hoody Email, addresses: on `hoody mail addresses create` an `alias` needs `local_part`; only a `throwaway` gets a generated name. `expires_at` must be in the future (also on `hoody mail addresses update`), and a primary address takes none. Each refusal is 400 `MAIL_INVALID`.
-- Hoody Email, attachments: stage a file with `hoody mail uploads create`, then put its `upload_id` in `upload_ids` of `hoody mail send` or `hoody mail messages reply`; a staged upload lasts 24 hours.
 - Hoody Email, CLI output: `hoody mail messages get`, `hoody mail messages list` and `hoody mail threads get` print no message text (the `snippet`; on `hoody mail messages get` also `text`, `codes` and `links`) without `--with-body`, and `hoody mail messages viewlink create` no link without `--with-link`. `hoody mail hooks create` and `hoody mail hooks secret rotate` exit 1, nothing sent, without `--with-secret` (unless a person is at a terminal). `hoody mail messages download`, `hoody mail messages attachments download` and `hoody mail exports download` exit 1 without `--out-file <file>` (`--out-file -` for standard output).
-- `hoody computers create` takes a `hoody servers list` row's `server_id`. On a rented server, `id` is the rental id (for `hoody servers get` and `hoody servers extend`); the free server's row (`is_free_tier: true`) repeats the server id and has no rental to extend. A paid plan's server is not in these rows (`hoody servers list -o json`; only the table drawn on a terminal adds it): take its `server_id` from its active subscription (workflow 10). When both lists load and exactly one server is usable, `hoody computers create` fills `--server-id` itself.
 
 ## Common errors
+
+Errors that belong to one job stand in its workflow above.
 
 - 400 — explicit bad-request checks: an unknown signup `region`, a malformed `filter` (below), a password that fails the complexity rules, and an unsupported or unpriced `rental_days` on `hoody servers rent`. A login with missing credentials fails request-schema validation instead (422).
 - 400 `filter must be valid JSON` / `filter must be a JSON object` — a list's `filter` query parameter must be a JSON object; malformed JSON, `null`, an array or a scalar is refused. On lists that allow only some columns, such as `hoody wallet transactions list` and `hoody wallet invoices list`, an unknown column or operator is also 400. An empty `filter=` means no filter.
 - 401 — Bearer missing/malformed. JWTs require the literal `Bearer ` prefix; `hdy_…` auth tokens are also accepted bare (`Authorization: hdy_…`).
-- 403 — missing permission row or `resources.*` flag.
-- 404 — missing resource OR 403 masked.
-- 409 — uniqueness: a project alias you already use (`DUPLICATE_ALIAS`), a computer name already used in the project (`COMPUTER_NAME_IN_USE`), a proxy alias already taken (`ALIAS_IN_USE`).
-- 428 / 412 — conditional writes. On proxy-permission, proxy-settings and proxy-hook writes, 428 means the `If-Match` header is missing and 412 means it is malformed or stale (the document changed since you read it): re-read the document (`hoody computers proxy permissions get` / `hoody projects proxy permissions get`), send its current `file:v<N>`, and retry. `hoody computers update` and a vault PUT also answer 412 `PRECONDITION_FAILED` when a condition you supplied no longer holds: re-read the computer or key, review the intended change, and retry with its current condition. `hoody computers update` answers 412 `REALM_IDS_CHANGED` when you sent `--expected-realm-ids` and the computer's realms have changed since you read them (a stale `If-Match` sent with it is answered first, with `PRECONDITION_FAILED`). A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted. None of these signal a missing payment method, email verification or 2FA.
-- 422 — request-schema validation (e.g. a backup code sent where `hoody auth 2fa backupcodes rotate` wants a 6-digit TOTP: the body is `{statusCode: 422, error: "Validation Error", message: "Validation failed: …"}`, with no `REQUEST_SCHEMA_INVALID` code on the wire).
+- 403 — missing permission row or `resources.*` flag. 404 — missing resource, or one you may not see.
+- 428 / 412 — conditional writes. On proxy-permission, proxy-settings and proxy-hook writes, 428 means the version (`If-Match`) is missing and 412 that it is malformed or stale: read the document again and retry with its current `file:v<N>`. `hoody computers update` and a vault write also answer 412 `PRECONDITION_FAILED` when a condition you sent no longer holds: read it again before you retry. `hoody computers update` answers 412 `REALM_IDS_CHANGED` when you sent `--expected-realm-ids` and the computer's realms have changed since. A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted. None of these signal a missing payment method, email verification or 2FA.
+- 422 — the request does not fit the schema: `{statusCode: 422, error: "Validation Error", message: "Validation failed: …"}`; the message mostly names the field.
 - 429 — login 1000/30min (failures only), signup 5/hour, refresh 30/30min.
-- Computer lifecycle (`hoody computers start`, `hoody computers stop`, `hoody computers restart`, `hoody computers pause`, `hoody computers resume`): after several starts, restarts or resumes in a short time, the next restart, or start or resume of a computer that is not running, can be refused with 429 `COMPUTER_START_COOLDOWN` and `Retry-After`: wait that many seconds before one more try, never retry in a loop; stopping (forced or not) and pausing are never held. 409 `COMPUTER_OPERATION_IN_PROGRESS`: another operation is still running on the computer and nothing was done; read it with `hoody computers get` and retry once that operation is over. 400: the computer's status does not allow the operation (it must be running, stopped or paused, and a stopped computer cannot be paused).
-- A computer name that disguises a brand or authority word (`adm1n-box`) is refused with 400 `NAME_NOT_ALLOWED` on `hoody computers create`, `hoody computers copy` and a rename with `hoody computers update`: choose a plainly written name. `hoody computers update` also answers 429 `SSH_KEY_CHANGE_COOLDOWN` or `RAMDISK_CHANGE_COOLDOWN` with `Retry-After`: after several SSH key changes on that computer (removals count) or many key installs across the account, the next install or replacement waits, and after several ramdisk switches the next turn-on waits. Wait that many seconds. Removing the key, turning the ramdisk off and changing other settings are never held.
-- 400 — the `events` socket accepts the WebSocket transport only (unless the deployment turns polling on); while polling is off, every long-polling request (with or without a `sid`) is refused with 400 `Polling transport is not supported; use the websocket transport`. Only on a deployment that turns polling on does a polling write with a missing or unknown `sid` get 400 `Unknown session`. Connect with `transports: ['websocket']`.
-- Generic 200 — `hoody auth password recover`, `hoody auth email verification send` and a duplicate `POST /api/v1/auth/signup` (HTTP form; the CLI reaches it with `hoody signup` instead of a generated command) answer 200 whether or not the account exists, so the answer proves nothing about it; do NOT probe with these. A malformed body is still `422` and the rate limits above still answer `429`.
-- Bot URL writes: 400 `BOT_FIELD_INVALID` (data.field names it; `409 BOT_FIELD_INVALID` too when the computer is in a state that cannot hold a Bot URL or is not placed on a server yet), `BOT_LABEL_INVALID`, `BOT_REALM_INVALID`, `BOT_IPV4_INVALID`, `BOT_KEY_LIMIT`, `SERVER_BOT_URL_LIMIT`; 403 `BOT_URL_OWNER_ONLY`; 404 `BOT_URL_NOT_FOUND`, `BOT_KEY_NOT_FOUND` or `COMPUTER_NOT_FOUND` (a computer that is missing and one that is not yours look the same); 409 `BOT_LABEL_TAKEN`, `BOT_LABEL_RESERVED`, `BOT_URL_EXISTS`, `BOT_URL_FROZEN`, `BOT_KEY_NAME_TAKEN`, `SUBSERVER_DORMANT`; 429 `BOT_LABEL_THROTTLED` or the write budget; 503 `BOTS_DISABLED` or `BOT_LABEL_GENERATION_FAILED` (retry).
-- Paid subserver region: 400 `PAID_REGION_UNKNOWN` (`region` is not a code from `hoody servers plans regions list`); 409 `NO_PAID_CAPACITY_IN_REGION` (the chosen region has no room for the plan right now, nothing charged: pick an available region or leave `region` out, with a new `idempotency_key`); 409 `SUBSCRIPTION_REGION_FIXED` (an upgrade named another region).
+- Computer lifecycle: after several starts, restarts or resumes in a short time, the next restart, or start or resume of a computer that is not running, can be refused with 429 `COMPUTER_START_COOLDOWN`; stopping and pausing are never held (workflow 7 says how to wait). 400: the computer's status does not allow the operation (it must be running, stopped or paused, and a stopped computer cannot be paused).
+- `NAME_NOT_ALLOWED` (a name that disguises a brand or authority word, like `adm1n-box`) also comes from `hoody computers copy` and a rename with `hoody computers update`. `hoody computers update` answers 429 `SSH_KEY_CHANGE_COOLDOWN` or `RAMDISK_CHANGE_COOLDOWN` after several SSH key changes or ramdisk switches: wait `Retry-After` seconds. Removing the key, turning the ramdisk off and changing other settings are never held.
+- 400 `Polling transport is not supported; use the websocket transport` — the `events` socket: connect with `transports: ['websocket']`.
+- Generic 200 — `hoody auth password recover`, `hoody auth email verification send` and a second `POST /api/v1/auth/signup` (HTTP form; the CLI reaches it with `hoody signup` instead of a generated command) answer 200 whether or not the account exists, so the answer proves nothing about it.
+- Bot URL writes: 400 `BOT_FIELD_INVALID` (data.field names it; `409 BOT_FIELD_INVALID` too when the computer is in a state that cannot hold a Bot URL or is not placed on a server yet), `BOT_LABEL_INVALID`, `BOT_REALM_INVALID`, `BOT_IPV4_INVALID`, `BOT_KEY_LIMIT`, `SERVER_BOT_URL_LIMIT`; 403 `BOT_URL_OWNER_ONLY`; 404 `BOT_URL_NOT_FOUND`, `BOT_KEY_NOT_FOUND` or `COMPUTER_NOT_FOUND` (a computer that is missing and one that is not yours look the same); 409 `BOT_LABEL_TAKEN`, `BOT_LABEL_RESERVED`, `BOT_URL_EXISTS`, `BOT_URL_FROZEN`, `BOT_KEY_NAME_TAKEN`, `SUBSERVER_DORMANT`; 429 `BOT_LABEL_THROTTLED`, `BOT_KEY_CREATE_THROTTLED` or `BOT_URL_REPOINT_COOLDOWN` (wait `Retry-After`, for keys it can be hours) or the write budget; 503 `BOTS_DISABLED` or `BOT_LABEL_GENERATION_FAILED` (retry).
+- Address writes: 400 `ADDRESS_NAME_INVALID`, `ADDRESS_PORT_RESERVED` (a built-in program of the computer uses that port, 4000, 5601 and 8501 among them: run the app on another port, for example 3000; for a Hoody program itself use a proxy alias), `ADDRESS_FIELD_INVALID` (`data.field` names it; a script path takes no `%`); 409 `ADDRESS_NAME_TAKEN` and `ADDRESS_NAME_RESERVED` (choose another name or leave `label` out), `ADDRESS_LIMIT_REACHED` (delete one or take a bigger plan), `ADDRESS_MOVE_IN_PROGRESS` (wait until `move` is `null` or its phase is `cancelled`), `ADDRESS_FROZEN` (Hoody switched it off: the user contacts support); 429 `ADDRESS_CHANGE_LIMIT` (`data.retry_at` says when; do not retry before); 503 `ADDRESSES_DISABLED` (switched off on the platform) and `ADDRESS_DOMAIN_FULL` (no new addresses for now: try later or another domain; existing ones keep working).
+- Paid subserver region: 400 `PAID_REGION_UNKNOWN` (`region` is not a code from `hoody servers plans regions list`); 409 `NO_PAID_CAPACITY_IN_REGION` (workflow 5); 409 `SUBSCRIPTION_REGION_FIXED` (an upgrade named another region: leave `region` out).
 
 ## Related namespaces
 
 - `agent` — operates on computers created here; access to its kit URL follows the computer's proxy permission policy.
 - `agent` Bots — a Bot URL (`botUrls`) gives one of the agent's Bots a public address; `agent` Example 4 runs the flow, and the appendix `## Bot URLs` section is the caller reference.
 - `files` / `terminal` / `exec` / `sqlite` / `daemon` — operate on computers created here.
+- `proxyLogs` — who called a computer's addresses.
 - `tunnel` — its URLs are gated by proxy permissions and given friendly names by proxy aliases (an exposed application: `program: 'http'` plus `port`); proxy hooks apply to the kit's admin/connect URL. A computer firewall rule that drops or rejects traffic can block it too.
 - `notifications` (kit) — in-computer desktop notifications; the account-inbox notifications/events/activity surfaces live here in the control plane.
 
@@ -242,6 +340,24 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 |---|---|---|---|---|
 | `hoody activity list` | read | Get activity logs | `api.activity.list` | `hoody activity list --page 1 --limit 50` |
 | `hoody activity stats` | read | Get activity stats | `api.activity.getStats` | `hoody activity stats` |
+
+### `hoody addresses` (13) — Addresses: give your app or an exec script in a computer a short public address on a shared Hoody domain, change what it opens, switch it on or off, move it to another computer
+
+| Command | Category | Summary | SDK Link | Example |
+|---|---|---|---|---|
+| `hoody addresses attach` | write | Point an address at a computer: move it to another one, or give a detached address a computer again | `api.addresses.update` | `hoody addresses attach <id> --computer-id <computer-id>` |
+| `hoody addresses check` | read | Check whether a name is free (this does not reserve it) | `api.addresses.check` | `hoody addresses check my-shop --domain hoody.link` |
+| `hoody addresses create` | write | Create an address for your app or an exec script in a computer; without a name it gets a random one | `api.addresses.create` | `hoody addresses create my-shop --computer-id <computer-id> --protocol http --port 3000 --domain hoody.link --enabled` |
+| `hoody addresses delete` | destructive | Delete an address; nobody else can get its name, and you can create it again | `api.addresses.delete` | `hoody addresses delete <id> -y` |
+| `hoody addresses detach` | destructive | Take an address off its computer; it opens nothing until you attach it again, and its name stays yours | `api.addresses.detach` | `hoody addresses detach <id> -y` |
+| `hoody addresses disable` | write | Switch an address off for new visits; open connections go on until they close, and its name stays yours | `api.addresses.disable` | `hoody addresses disable <id>` |
+| `hoody addresses enable` | write | Switch an address on | `api.addresses.enable` | `hoody addresses enable <id>` |
+| `hoody addresses get` | read | Show an address: its state, what it opens, and a move that is running | `api.addresses.get` | `hoody addresses get <id>` |
+| `hoody addresses limits get` | read | Show how many addresses, changes and new names you have left, and the domains you can use | `api.addresses.getLimits` | `hoody addresses limits get` |
+| `hoody addresses list` | read | List your addresses, newest first | `api.addresses.list` | `hoody addresses list --domain example.com --limit 50` |
+| `hoody addresses move cancel` | write | Cancel the move of an address while it is still being prepared; the address stays on its old computer | `api.addresses.cancelMove` | `hoody addresses move cancel <id>` |
+| `hoody addresses suggest` | read | Suggest a free random name (this does not reserve it) | `api.addresses.suggest` | `hoody addresses suggest --domain hoody.link` |
+| `hoody addresses update` | write | Change what an address opens: another port, or an exec script | `api.addresses.update` | `hoody addresses update <id> --protocol http --port 3000` |
 
 ### `hoody ai` (2) — Hoody AI catalog and models
 
@@ -341,7 +457,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody boturls update` | write | Change a Bot URL's browser access, limits or on/off switch | `api.botUrls.update` | `hoody boturls update <id> --enabled --visitors-enabled` |
 | `hoody boturls updates list` | read | What the Bot logged after a cursor (its replies, delegate reports, gates), oldest first | `BotUrlClient.listUpdates` | `hoody boturls updates list https://alice-bot.hoody.bot` |
 
-### `hoody computers` (54) — Computer lifecycle, stats, and proxy permissions
+### `hoody computers` (55) — Computer lifecycle, stats, and proxy permissions
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
@@ -381,6 +497,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody computers proxy hooks move` | write | Move a hook to a new position | `api.computers.proxy.moveHook` | `hoody computers proxy hooks move <service> <hook_id> --if-match file:v42 --position 10` |
 | `hoody computers proxy hooks set` | write | Replace a hook in place | `api.computers.proxy.setHook` | `hoody computers proxy hooks set <service> <hook_id> --if-match file:v42 --match-path /home/user/file.txt --match-headers key=hello --script-path /home/user/file.txt` |
 | `hoody computers proxy permissions delete` | destructive | Delete computer proxy permissions | `api.computers.proxy.deletePermissions` | `hoody computers proxy permissions delete --if-match file:v42 -y` |
+| `hoody computers proxy permissions effective get` | read | Get the proxy permissions that apply to a computer, its project's included | `api.computers.proxy.getEffectivePermissions` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy permissions effective get` |
 | `hoody computers proxy permissions get` | read | Get computer proxy permissions | `api.computers.proxy.getPermissions` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy permissions get` |
 | `hoody computers proxy permissions set` | write | Replace computer proxy permissions JSON | `api.computers.proxy.setPermissions` | `hoody computers proxy permissions set --if-match file:v42 --project 64f1a2b3c4d5e6f7a8b9c0d1 --groups 'key={"type":"jwt","algorithm":"HS256","secret":"<32+ character key>","sources":["header:Authorization"]}' --permissions 'key={}' --default allow --hooks 'key=[]'` |
 | `hoody computers proxy services get` | read | Get merged proxy view for a service | `api.computers.proxy.getService` | `hoody --computer 64f1a2b3c4d5e6f7a8b9c0d1 computers proxy services get <service>` |
@@ -439,7 +556,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody domains renew` | write | Renew a domain now and charge your wallet | `api.domains.renew` | `hoody domains renew example.com --years 1 --expected-expires-at 2099-01-01T00:00:00Z --idempotency-key order-example-com-0001 --max-charge-cents 9500 --until-done -y` |
 | `hoody domains tlds get` | read | Show one TLD: prices, terms and registration modes | `api.domains.tlds.get` | `hoody domains tlds get com` |
 | `hoody domains tlds list` | read | List the TLDs you can register, with prices | `api.domains.tlds.list` | `hoody domains tlds list` |
-| `hoody domains transfercode cancel` | destructive | Cancel the open transfer code request of a domain (while it can still be cancelled) | `api.domains.cancelTransferCodeRequest` | `hoody domains transfercode cancel example.com -y` |
+| `hoody domains transfercode cancel` | destructive | Cancel the open transfer code request of a domain (while it can still be cancelled) | `api.domains.cancelTransferCodeRequest` | `hoody domains transfercode cancel example.com --withdraw-sent -y` |
 | `hoody domains transfercode request` | write | Request the transfer code of a domain whose code is sent on request: Hoody emails it to the owner's address (usually within 1-2 business days, always within 5 days; sends you a security email) | `api.domains.requestTransferCode` | `hoody domains transfercode request example.com --current-password <current-password> --otp-code <otp-code> -y` |
 | `hoody domains transfercode status` | read | Show the newest transfer code request of a domain whose code is sent on request (`hoody domains get <domain>` shows how its code is released) | `api.domains.get` | `hoody domains transfercode status example.com` |
 | `hoody domains transferlock disable` | destructive | Turn off the transfer lock of a domain, so it can be moved to another registrar (sends you a security email) | `api.domains.disableTransferLock` | `hoody domains transferlock disable example.com -y` |

@@ -1,4 +1,4 @@
-> _**SDK skill · `display` namespace** · ~18,566 tokens · hoody-sdk v1.0.7_
+> _**SDK skill · `display` namespace** · ~18,964 tokens · hoody-sdk v1.0.8_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -9,7 +9,7 @@ Per-computer HTML5 desktop (X11 via proxy): screenshots, input, windows, clipboa
 ## When to use
 
 - Click/type/drag/scroll at coords; screenshots/thumbnails for vision; X11 window ops; clipboard r/w.
-- **Multiple GUI apps → one display (one `terminal_id`) per app (almost always the right call).** A single X display *can* host many windows, but giving each app its own display (`display: ":N"` paired to a distinct `terminal_id`) gives each its own `display-<N>` kit URL — a dedicated full-surface stream you can screenshot, embed / iframe, and route input to **independently, per window** — with no window-search / focus juggling on a shared display. Pin matching ids (`terminal_id=1`↔`:1`, `terminal_id=2`↔`:2`, …) so the routing stays one-to-one. Reuse a single display only when you deliberately want the apps composited together (e.g. a full desktop — see the `desktop-<N>` alias).
+- **Multiple GUI apps → one display (one `terminal_id`) per app (almost always the right call).** A single X display *can* host many windows, but giving each app its own display (`display: ":N"` paired to a distinct `terminal_id`) gives each its own `display-<N>` kit URL — a dedicated full-surface stream you can screenshot, embed / iframe, and route input to **independently, per window** — with no window-search / focus juggling on a shared display. Pin matching ids (`terminal_id=1`↔`:1`, `terminal_id=2`↔`:2`, …) so the routing stays one-to-one. Whoever has a display URL sees the screen, clicks, types and reads the clipboard: give it only to people the person named. Reuse a single display only when you deliberately want the apps composited together (e.g. a full desktop — see the `desktop-<N>` alias).
 
 ## When NOT to use
 
@@ -17,14 +17,14 @@ Not for: shell → `terminal`/`exec`, files → `files`, headless web → `brows
 
 ## Prerequisites
 
-- Active X11 display (`DISPLAY=:N`). To render X apps from a terminal into display `:N`, create the terminal session with an explicit string `display: "N"`: the create call takes `display` from the request body only, and no `terminal_id` value ever implies a `DISPLAY`. (A session the terminal kit has to create on demand for a command is configured from the request URL instead, where a `terminal-N` host already supplies `display=N`.) 
+- Active X11 display (`DISPLAY=:N`). To render X apps from a terminal into display `:N`, create the terminal session with an explicit string `display: "N"`: the create call takes `display` from the request body only, and no `terminal_id` value ever implies a `DISPLAY`. (A session the terminal kit has to create on demand for a command is configured from the request URL instead, where a `terminal-N` host already supplies `display=N`.)  A create on a display that already runs uses it again, with the windows somebody else has on it, so first look that `N` is not in `client.terminal.system.listDisplays()`.
 - Display ID resolution: `*-display-N.*` host (e.g. `https://{projectId}-{computerId}-display-1.{server}.computers.hoody.com` for display `1`) or query override `?displayId=N`.
 
 ## Capability URL
 
 → See `SKILL-SDK.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
@@ -34,7 +34,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 2. `input.click` / `input.type` at a point picked on that screenshot: a screenshot spans the whole screen, so its pixel (x, y) is the point (x, y) these act on.
 3. `screenshots.capture` again to see the result. There is no cheap change check: `screenshots.capture` takes a full new capture as well, and `timestamp` is the capture time in whole seconds, not a "screen changed" marker.
 
-On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture so the image is smaller, then convert the point you pick from image pixels to screen points through `image.source` before step 2 (Example 11). `input.act` takes the same options for its screenshot as `screenshotMaxWidth`, `screenshotMaxHeight`, `screenshotFormat` and `screenshotQuality`.
+On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture so the image is smaller, then convert the point you pick from image pixels to screen points through `image.source` before step 2 (Example 11). `input.act` takes the same options for its screenshot as `screenshotMaxWidth`, `screenshotMaxHeight`, `screenshotFormat` and `screenshotQuality`. On a new display that no viewer has opened yet the screen is 8192x4096, and there every scaled, JPEG or WebP screenshot fails with `500 SCREENSHOT_FAILED`: capture a part of the screen as PNG instead, without a size, quality or format option (PNG is the default; naming it can fail the same way), with `region: '0,0,1280,800'`.
 
 ### 2. Find and focus a window
 
@@ -72,7 +72,7 @@ In step 3, a `409 SYNC_TIMEOUT` after 5 s means the window was not seen becoming
 
 1. `keyboard.press` with `keys`, a list of up to 20 combinations pressed in turn: `["Return"]`, `["Escape"]`, `["ctrl+l"]`, `["ctrl+shift+t"]`, `["Tab", "Down", "Return"]`. Names are X keysym names (`Return`, `Escape`, `Tab`, `BackSpace`, `Delete`, `Up`/`Down`/`Left`/`Right`, `Home`, `End`, `Page_Up`, `F1`…) joined to modifiers (`ctrl`, `shift`, `alt`, `super`) with `+`. 
 2. To submit typed text, end it with a line break instead: in `keyboard.type` and `input.type`, `\n` presses Return.
-3. `keyboard.down` / `keyboard.up` hold and release one key. To release a hold made with a `window` through `keyboard.up`, pass the same `window`. `input.reset` releases every hold, those made with a `window` included.
+3. `keyboard.down` / `keyboard.up` hold and release one key. Give the hold a limit (`holdMs: 5000`): without it the key stays down, also after your program has ended, until it is released. To release a hold made with a `window` through `keyboard.up`, pass the same `window`. `input.reset` releases every hold, those made with a `window` included.
 
 ### 7. Follow window changes
 
@@ -84,7 +84,7 @@ In step 3, a `409 SYNC_TIMEOUT` after 5 s means the window was not seen becoming
 
 - `?displayId=N` overrides `*-display-N.*` host.
 - `displayId` `1..999999`, digits only (must match `^\d+$`); over raw HTTP an out-of-range or non-numeric value is silently ignored and the id is taken from the host instead; the SDK refuses such a value with a `ValidationError` before sending.
-- All endpoints except `kit.getHealth` and the HTML client page at the service root need a displayId or return `400 NO_DISPLAY_CONTEXT`.
+- All endpoints except `kit.getHealth`, the HTML client page at the service root (and the page at `/api/v1/display/` that leads to it) and the OpenAPI document need a displayId or return `400 NO_DISPLAY_CONTEXT`.
 - Requests for a screenshot image return binary PNG, or the format asked for with `format`; turn `base64` on for JSON. Metadata-only requests and the screenshot list return JSON and take no `base64`.
 - `screenshots.get` takes a string containing the capture's `timestamp` (Unix seconds, or milliseconds, microseconds or nanoseconds), a date such as its `timestamp_human`, its file name or stem, or `latest`/`newest`. A file name or stem identifies one capture even when captures share a second. An unparseable value returns `400 VALIDATION_ERROR`.
 - **A screenshot pixel is a click coordinate.** A screenshot spans the whole screen at its current size, read from the windows as they are when it is taken, so pixel (x, y) is the point `input.click` and the other pointer calls act on at (x, y). Where no window is, the image is transparent. A `region` crop starts at its `x1,y1`: add them to a point picked on the crop. Take a new screenshot after a viewer attaches: the screen then takes the viewer's size and the windows move. This holds for a full-size PNG only: with `maxWidth`, `maxHeight`, `format` or `quality` the image can be scaled, and image pixel (i, j) is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`), where `source` is the screen rectangle the image shows.
@@ -103,8 +103,8 @@ In step 3, a `409 SYNC_TIMEOUT` after 5 s means the window was not seen becoming
 - `windows.stream` events: `snapshot` {`display`, `parked`, `frontWindowId`, `focusedWindowId`, `windows`: [{`windowId`, `name`}]}, `opened` {`windowId`, `name`}, `closed` {`windowId`}, `title_changed` {`windowId`, `name`}, `raised` {`previousFrontWindowId`, `frontWindowId`}, `activated` {`previousFocusedWindowId`, `focusedWindowId`}, all with `display`; window ids are numbers. The kit observes about once per second, so a change that lasts less can be missed. `raised` reports a change of the listed front window from one window to another (an order that cannot be read is no raise); `activated` any change of the active window, to or from none (`null`). A `: heartbeat` comment line arrives every 10 s. A parked display is not started by the stream: its snapshot is empty with `parked: true`, and a new `snapshot` follows once something else starts it. The stream ends with an `error` event {`code`, `error`, `details`} when the display stops answering, is stopped, or does not come up within 10 s of being started, and with `end` {`reason`} after 30 minutes (`duration_limit`); when the kit stops, a stream gets `end` with `shutdown` or simply closes, so treat a closed connection like an `end`. At most 8 streams per display and 32 in all (`429 QUEUE_FULL`); a reader more than 1 MiB behind is disconnected. Errors before the stream starts (400, 409, 429, 500, 503) are ordinary JSON answers. The stream is only at `/api/v1/display/events`, with no alias at the root.
 - The HTML5 client page has no SDK method. Build its URL with `client.embeds.display.client()` on a client scoped to one computer (`withComputer()`), and open it or put it in an iframe. On an unscoped client pass the computer as the first argument (`client.embeds.display.client(computer)`); without one the call throws `TARGET_INVALID`.
 - List stored screenshots with `client.display.screenshots.list({ displayId: 1 })`; the list method belongs to the `screenshots` service.
-- `screenshots.save(path?, options?)` takes a new screenshot and writes the PNG on the computer's filesystem, not on the machine the SDK runs on. `path` is an absolute `.png` file in a folder that exists; a bare file name, or no `path`, saves under `/hoody/storage/hoody-sdk/screenshots`. Options: `dir` (instead of `path`: a generated file name in that folder, which is created) and `displayOptions: { displayId }` to pick the display. It resolves to `{ path, size, timestamp, source, format }` itself, with no `.data` envelope, throws `ScreenshotSaveError` (read its `code`) and needs a client scoped to one computer (`withComputer()`).
-- `display.get` returns display info, a window list (each with per-window `position`/`size`), and the screenshot list — but NOT the virtual screen dimensions (those live on `display.getGeometry`).
+- `screenshots.save(path?, options?)` takes a new screenshot and writes the PNG on the computer's filesystem, not on the machine the SDK runs on, replacing a file that is already there. `path` is an absolute `.png` file in a folder that exists; a bare file name, or no `path`, saves under `/hoody/storage/hoody-sdk/screenshots`. Options: `dir` (instead of `path`: a generated file name in that folder, which is created) and `displayOptions: { displayId }` to pick the display. It resolves to `{ path, size, timestamp, source, format }` itself, with no `.data` envelope, throws `ScreenshotSaveError` (read its `code`) and needs a client scoped to one computer (`withComputer()`).
+- `display.get` returns display info, a window list (each with per-window `position`/`size`; its `id` is a viewer id that `windows.*` and `input.*` do not take: get theirs from `windows.list` or `windows.search`), and the screenshot list — but NOT the virtual screen dimensions (those live on `display.getGeometry`).
 - `input.reset` clears stuck modifiers/buttons.
 - When `input.act` fails only at its screenshot, the action already ran: the answer carries it in `action`, and `details.help` says not to repeat the request. Take a fresh screenshot with `screenshots.capture` instead of sending the action again. A screenshot failure after `input.wait` also carries the completed wait in `action`.
 - `windows.wait` answers 200 even when it times out: the body is `success: false, timedOut: true`, so check `timedOut`, not the status. `timeoutMs` is 100-25000 (default 10000). Too many waits at once on one display give `429 QUEUE_FULL`.
@@ -131,7 +131,7 @@ In step 3, a `409 SYNC_TIMEOUT` after 5 s means the window was not seen becoming
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. The number in the `display-D` kit hostname is the display id `D`, so `display-1` addresses display 1; `displayId: D` in the options object overrides it. The examples pass `displayId=1` explicitly, matching the host.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. The number in the `display-D` kit hostname is the display id `D`, so `display-1` addresses display 1; `displayId: D` in the options object overrides it. The examples pass `displayId=1` explicitly, matching the host. **Display 1 is often the person's own:** the clicks, keys and clipboard writes below land among their windows, so unless they asked for work on it, start your own display with another number (see Prerequisites) and use that number everywhere.
 
 ### 1. See-then-act loop — capture, click, re-capture
 
@@ -251,7 +251,7 @@ Each item carries `windowId`, `pid` (`null` when the window reports none), `name
 
 ### 8. Batch input replay — one POST, many actions
 
-**Goal:** replay a recorded interaction (move → wait → click → wait → type) in one request. `actions[]` cap is 50, each item is `{ action, params }`. `action` is the action's route path, whatever mode you call from (`keyboard/key`, not `keyboard/press`), and `params` its body; the clipboard pair is `clipboard/read` (its one optional param names the selection) and `clipboard/write` (params: the body of `clipboard.set`). The names: `mouse/` + `click`, `double-click`, `move`, `move-relative`, `down`, `up`, `scroll`; `keyboard/` + `type`, `key`, `key-down`, `key-up`; `input/` + `click-at`, `type-at`, `drag`, `select`, `wait` (here with `ms` only); `clipboard/` + `read`, `write`; `window/` + `focus`, `raise`, `minimize`, `restore`, `move`, `resize`, `close`, `search`. Any other name is reported in `failed`. The actions run in order and the batch stops at the first failure; nothing is rolled back, so actions before it have already taken effect. A failed action is still HTTP 200: check `success`, then `completed` (the actions that ran), `failed` (`{index, action, error}`) and `skipped`.
+**Goal:** replay a recorded interaction (move → wait → click → wait → type) in one request. `actions[]` cap is 50, each item is `{ action, params }`. `action` is the action's route path, whatever mode you call from (`keyboard/key`, not `keyboard/press`), and `params` its body; the clipboard pair is `clipboard/read` (its one optional param names the selection) and `clipboard/write` (params: the body of `clipboard.set`). The names: `mouse/` + `click`, `double-click`, `move`, `move-relative`, `down`, `up`, `scroll`; `keyboard/` + `type`, `key`, `key-down`, `key-up`; `input/` + `click-at`, `type-at`, `drag`, `select`, `wait` (here with `ms` only); `clipboard/` + `read`, `write`; `window/` + `focus`, `raise`, `minimize`, `restore`, `move`, `resize`, `close`, `search`. Any other name is reported in `failed`. `window/close`, like `windows.close`, destroys the window without asking the program: unsaved work is lost. The actions run in order and the batch stops at the first failure; nothing is rolled back, so actions before it have already taken effect. A failed action is still HTTP 200: check `success`, then `completed` (the actions that ran), `failed` (`{index, action, error}`) and `skipped`.
 
 ```typescript
 await client.display.input.actMany(
@@ -294,7 +294,7 @@ Safe to call any time, even when nothing is stuck. Pair it with the start of eve
 
 ### 11. Small screenshots for a phone, and clicking from them
 
-**Goal:** keep each screenshot small over a mobile link, then click a point picked on the scaled image. `maxWidth: 800` fits the image inside 800 pixels of width without enlarging it; `format: jpeg` with `quality: 70` makes it lighter still. The answer's `image.source` is the screen rectangle the image shows (the whole screen here), and `image.width` / `image.height` its size, so a point (i, j) on the image is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`). `captureContext` adds when the capture ran and where the pointer was, in screen coordinates.
+**Goal:** keep each screenshot small over a mobile link, then click a point picked on the scaled image. This works once a viewer has opened the display; before that it fails with `500 SCREENSHOT_FAILED` (Workflow 1). `maxWidth: 800` fits the image inside 800 pixels of width without enlarging it; `format: jpeg` with `quality: 70` makes it lighter still. The answer's `image.source` is the screen rectangle the image shows (the whole screen here), and `image.width` / `image.height` its size, so a point (i, j) on the image is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`). `captureContext` adds when the capture ran and where the pointer was, in screen coordinates.
 
 ```typescript
 const shot = (await client.display.screenshots.capture({

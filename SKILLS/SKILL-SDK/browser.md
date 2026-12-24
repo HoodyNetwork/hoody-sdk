@@ -1,22 +1,20 @@
-> _**SDK skill · `browser` namespace** · ~38,213 tokens · hoody-sdk v1.0.7_
+> _**SDK skill · `browser` namespace** · ~37,956 tokens · hoody-sdk v1.0.8_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 
 ## Purpose
 
-- Long-lived browser instances per computer, one per `browser-X` hostname slot (by default the proxy maps slot X to `browser_port` 30000+X and `display` 500+X).
-- Chromium runs the stealth engine by default (`stealth` defaults to `true`; metadata reports `engine: patchright`; if the stealth engine cannot be loaded the kit falls back to the standard engine and reports `engine: playwright` even with `stealth=true`). `stealth=false` selects the standard engine (`engine: playwright`). Firefox always runs the standard engine.
-- Surfaces: nav, screenshot, JS eval, PDF, HTML/text, cookies, console+network logs, history, CDP, accessibility snapshot with element refs, element actions, waits, runtime viewport.
+Long-lived browsers on the computer, one per `browser-X` hostname slot (by default slot X is `browser_port` 30000+X and `display` 500+X). Chromium runs the stealth engine by default (metadata reports `engine: patchright`). `stealth: false` selects the standard engine (`engine: playwright`), which Firefox always runs and which Chromium falls back to when the stealth engine cannot be loaded.
 
 ## When to use
 
-- JS-heavy pages, screenshots, PDFs.
-- Authenticated sessions across navs.
-- Anti-fingerprint via `stealth=true`.
-- Console/network capture.
-- Dedicated recorded "project browser" the user can watch live and you can inspect anytime (workflow 6).
-- Clicking, typing and waiting on page elements without writing JS (workflow 7).
-- External CDP on Chromium through the URL that `instances.getDevtoolsUrls` returns (on by default; `useRemoteDebuggingPort=false` turns it off; Firefox never exposes it).
+- JS-heavy pages, screenshots, PDFs, console and network capture.
+- Logged-in sessions across navigations; anti-fingerprint work (the default stealth engine).
+- A step a person must do, such as a login or a CAPTCHA (workflow 4).
+- A dedicated recorded "project browser" the user watches live and you inspect anytime (workflow 5).
+- Clicking, typing and waiting on page elements without writing JS (workflow 6).
+- A page checked or photographed on a schedule (workflow 8).
+- External CDP on Chromium through the URL that `instances.getDevtoolsUrls` returns (on by default; Firefox never exposes it).
 
 ## When NOT to use
 
@@ -24,8 +22,8 @@
 
 ## Prerequisites
 
-- Headful (default `showBrowser=true`) needs X display: `?display=` or `DISPLAY`; through a `browser-X` URL the proxy sets it. Extensions also require `showBrowser=true`.
-- `page.exportPdf` works only on a headless Chromium instance: start it with `showBrowser=false`. Firefox and headful instances return `501 NOT_SUPPORTED`. 
+- Headful is the default and needs an X display. Through a `browser-X` URL the proxy sets it; elsewhere pass `display` or set `DISPLAY`. Extensions need a headful instance.
+- `page.exportPdf` works only on a headless Chromium instance: start it with `showBrowser: false`. Firefox and headful instances return `501 NOT_SUPPORTED`.
 
 ## Capability URL
 
@@ -33,96 +31,150 @@
 
 ## Common workflows
 
-### 1. Start + navigate
-1. `instances.start` on the slot's hostname + overrides (proxy, stealth, fingerprintId, viewport, locale, timezoneId, userAgent, geolocation).
-2. `page.navigate` — `tabId`, `onlyIfNotExists=true`. 
-3. `instances.get`.
+`client` is scoped to one computer (`withComputer()`). The last argument `{ serviceIndex: X }` picks the slot (default 1).
 
-### 2. Extract content
-After browse: `page.getHtml`/`page.getText`/`page.captureScreenshot`/`page.exportPdf` — params in Reference. `page.exportPdf` needs a headless Chromium instance (see Prerequisites).
+### 1. Open a page: picture, text or PDF
 
-### 3. Authenticated scraping
-1. `instances.start` matching `userAgent`/`viewport`/`locale`, on a slot with no instance (`instances.get` with `start: false` answers 404): on a running one it makes no new instance (it hands that one back, or refuses). Keep its `instanceGeneration` and send it on every call below, so they act only on that instance.
-2. `cookies.setMany` with a `cookies` list of `{name, value, url}` entries; each cookie needs `name`, `value` and either an absolute http(s) `url` or both `domain` and `path` (never `url` together with `domain` or `path`). 
-3. `page.navigate` to protected URL.
-4. `page.getHtml`/`page.getText`.
-5. `cookies.clear` with that `instanceGeneration`.
+Takes an empty slot, opens the page, saves a picture and stops only the browser it started:
 
-### 4. JS eval + logs
-1. `instances.start` with `stealth=false` for full console capture (stop a slot that already runs with `stealth=true` first) → `page.navigate`.
-2. `page.evaluate` (`{script}` JSON body). On the default stealth engine the script cannot see page JS globals (see Quirks). `timeoutMs` (default and maximum 30000) bounds the script: a miss is 504 `TIMEOUT` with `details.phase` `evaluate`.
-3. `logs.listConsole` (`since`, `type`, `clear=true`; `limit` and `after` page by `nextCursor`).
-4. `logs.listNetwork`.
+```typescript
+import { writeFileSync } from 'node:fs';
+const slot = { serviceIndex: 4 };
+const empty = await client.browser.instances.get({ start: false }, slot).then(() => false, (e: any) => e.status === 404);
+if (!empty) throw new Error('slot 4 is in use or did not answer 404: take another number');
+const gen = (await client.browser.instances.start({ showBrowser: false }, slot)).data?.instanceGeneration;
+if (!gen) throw new Error('start returned no instanceGeneration: stop here');
+try {
+  await client.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
+  const shot = await client.browser.page.captureScreenshot({ instanceGeneration: gen, fullPage: true, format: 'base64' }, slot);
+  writeFileSync('page.png', Buffer.from((shot.data as any).data, 'base64'));
+} finally {
+  await client.browser.instances.stop({ expectedGeneration: gen }, slot); // only what this code started
+}
+```
 
-### 5. History
-`history.list` (filters: `since`/`domain`; scoped to the slot's host) and `history.clear` (`before` + `browser_id` AND; it has no `domain` or `since` filter, and without `before` it deletes all of the slot's history, so one site's history cannot be cleared). In history, `browser_id` is the slot number X the navigation ran on.
+In place of the picture: `page.getText`, `page.getHtml`, `page.getMarkdown` or `page.exportPdf`, each with `({ instanceGeneration: gen }, slot)`. `page.saveScreenshot` writes the file on the computer instead (see Quirks).
 
-### 6. Dedicated project browser — suggest it to the user
-When the work is a website project or business research, **offer** the user a dedicated recorded browser. This is a suggestion to the user only — set it up when they ask, don't spin it up unprompted.
-1. Pick a slot number X (e.g. 2) and start headful on that slot: `instances.start` addressed to the `browser-X` hostname (`{ serviceIndex: X }` as the last, template-vars argument) with `showBrowser=true`. The proxy derives `browser_port` (30000+X by default) and `display` (500+X by default) from the hostname and overrides any values you send. Add any per-project identity: own egress proxy (`proxyServer`/`proxyUsername`/`proxyPassword`/`proxyBypass`), `stealth`, `userAgent`, `viewport`, `locale`, `geolocation`, extensions.
-2. Give the user the direct live-view URL — the standard kit URL with the `browser-` slug and `?view=display`: `https://{P}-{C}-browser-X.{N}.computers.hoody.com/?view=display`. That page is display 500+X alone, full page while the instance runs headful (otherwise it shows the browser page; the bare root URL is the instance's own page: the same live view inside a dashboard with its tabs, captures, history, logs and launch options), so an instance started on display 500+X gets its own stable viewing URL — changing the X in the URL is how you address each browser's live window. `instances.getDevtoolsUrls` adds a live DevTools inspector as a second link; that link gives full control of the browser, so hand it only to someone you would give the browser to.
-3. What is browsed there — by the user clicking around in the live view or by the agent via the API — is recorded in per-slot history when history is enabled (top-level navigations, kept 30 days by default; recording is best effort, so a burst of page-driven changes can be merged or dropped; see Quirks; `history.list` through the `browser-X` host): live debugging and business research accumulate into one project trail. The instance itself is reaped once it has been idle past the deployment's max age (see Quirks) — history survives; re-run `instances.start` with the same options to revive the window. When auto-start is enabled, opening the live-view link on an empty slot can start an instance with default options rather than the project options; a later `instances.start` returns that instance without applying the new options, or answers 409 `INSTANCE_BACKEND_MISMATCH` if `stealth` differs. After a reap, run `instances.start` with the project options before the user reopens the link. If the link already started a default instance, run `instances.stop` first and then `instances.start` again.
-4. Then offer log capture as a follow-up: console/network buffers hold only the last 500 entries and die with the instance, so a recurring `cron` job (or agent loop) draining `logs.listConsole`/`logs.listNetwork` with `clear=true` (or reading on with `after=<nextCursor>`, which leaves the buffer as it is) into `sqlite`/`files`/agent memory preserves the captured entries for later sessions. For full console capture start the slot with `stealth=false`: the default stealth engine omits the page's console calls and errors.
+- Leave the stop out to keep working in the same browser. Stopping loses its tabs, cookies and logins, so stop only a browser you started.
+- On a slot that already runs one, `instances.start` hands that browser back and applies none of your new options. It answers 409 `INSTANCE_BACKEND_MISMATCH` when `stealth` differs, and an omitted one counts as on: on a browser started with `stealth: false` or `browser: 'firefox'`, repeat that option on every later start. For other options take another slot.
+- `page.navigate` without `tabId` opens a new tab each time; `onlyIfNotExists: true` reuses a tab already on that URL. A `url` on `page.captureScreenshot`, `page.exportPdf` or `page.getMarkdown` is different: it replaces the page in the active tab.
+- No display (503 `DISPLAY_UNAVAILABLE`, or 400 `display is required`): start headless, as above.
 
-### 7. Drive a page: snapshot, act, wait
-These three operations never start an instance (without `instanceGeneration`, they return 404 `NOT_FOUND` on an empty slot; with it, they return 409 `INSTANCE_CHANGED`), so run `instances.start` and `page.navigate` first.
-1. `instances.get` and keep `instanceGeneration`. Passing it back on the calls below turns "the instance was replaced" into a 409 `INSTANCE_CHANGED` instead of acting on a fresh browser.
-2. `page.getSnapshot` returns the tab's accessibility tree as YAML with `[ref=eN]` markers, plus a `snapshotId`. Entered form values read as `<value hidden>` unless `includeValues=true`.
-3. `page.act` with `action` (one of `click | fill | type | press | select | check | hover | scroll | drag`) and a `target`: either `{ref, snapshotId}` from the latest snapshot, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`. A 200 means the browser operation completed, not that the site accepted it.
-4. `page.wait` with a condition (`kind`: `target`, `text`, `url`, `loadState`, `count`, `attribute`, `checked`, `response` or `networkQuiet`, or `all`/`any` over several) to observe the result. A miss is 504 `TIMEOUT`, never `matched: false`.
-5. Take a new snapshot before using refs again: a newer snapshot or a main-frame navigation invalidates the old refs (409 `STALE_SNAPSHOT`); a ref inside an iframe also goes stale when that frame loads a new document or is removed.
-`viewport.get`/`viewport.set` read and change the viewport of a running instance without a restart.
+### 2. Authenticated scraping
 
-### 8. Agent loop: batch steps, frames, events
-1. Read the event position before you act: `events.list({ limit: 0 })` returns no events and the current `nextCursor`. Pass each answer's `nextCursor` as `after` to read only newer events (tab, dialog, network and action events; `type` and `tabId` choose which); keep one cursor per filter. `waitMs` waits for a match.
-2. List a tab's frames: `frames.list()` returns up to 200 live frames, each with a `frameId` that survives that frame's navigations. Put `frameId` in a semantic or CSS target to act inside that frame; `frameId` is not allowed with `ref`, because a ref already belongs to its frame. `within` (a second target, one level, matching one element) scopes the search to a container.
-3. Run several steps on one tab: `page.actMany({ steps })` takes 1 to 20 steps in order under one `timeoutMs` budget. A step is an `/action` body or `{"wait": <condition>}`. The batch stops at the first failing step; there is no rollback and no branching. The error carries `details.failedStep`, `details.completedSteps` and `details.outcome`.
-4. Retry rule: send a failed batch again only when `details.outcome` is `not-started` and `details.completedSteps` is 0. Otherwise check the page, or read what ran by the `operationId` you sent: `operations.get(operationId)`. While its record is kept (15 minutes after it settles), a repeat with the same `operationId` and request answers the stored result instead of running again.
-5. To catch a popup, add `expect: [{ "kind": "popup" }]` to an action: the tab it opened is in `expected[].openedTabs`. An unmet expectation is reported there with `met: false`; the action itself still answers 200.
+Example 6 is this workflow as one runnable script.
+
+1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login you are about to put in. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program (whoever can open the terminal still gets at the browser), and your own calls then need it too: `hoody.withComputer(computerId, { kitAuth: { type: 'password', username, password } })`. Then start with `useRemoteDebuggingPort: false` to turn CDP off.
+2. `instances.start` with matching `userAgent`, `viewport` and `locale`, on a slot with no instance (`instances.get` with `start: false` answers 404). Keep its `instanceGeneration` and send it on every call below, so they act only on that instance.
+3. `cookies.setMany`: each cookie needs `name`, `value` and either an absolute http(s) `url` or both `domain` and `path` (never `url` together with `domain` or `path`). 
+4. `page.navigate` to the protected URL, then `page.getText` or `page.getHtml`.
+5. `cookies.clear` with that `instanceGeneration`, also when a step before it failed. It empties the whole cookie jar of that instance, but the page stays open: if you started the browser for this job only, end it with `instances.stop` too.
+
+An instance idle for 1 h is stopped, and the next call that starts one gets a fresh browser without the cookies. Any API request to it restarts the hour, except `GET /api/v1/browser/status` and the history, health, metrics, fingerprint, checkpoint-list and launch-preview calls.
+
+### 3. JS eval + logs
+
+On the default stealth engine two things are missing without an error: a script does not see the page's own globals (`window.__NEXT_DATA__`, app stores read as `undefined`), and the console log leaves out what the page writes (`capture: "partial"`), so an empty list proves nothing.
+
+1. When you need either, `instances.start` with `stealth: false` on an empty slot, then `page.navigate`.
+2. `page.evaluate` (`{ script: 'document.title' }`) returns `{ "result": … }`. `timeoutMs` (default and maximum 30000) bounds the script: a miss is 504 `TIMEOUT` with `details.phase` `evaluate`.
+3. `logs.listConsole` (`since`, `type`) and `logs.listNetwork` (`since`). Each buffer keeps the last 500 entries. Page with `limit` and `after: nextCursor`, which leaves the buffer as it is; `clear: true` empties it for every reader.
+
+### 4. Hand a step to a person (login, CAPTCHA)
+
+1. On a running headful instance, start the handoff: `client.browser.handoff.start({ reason: 'verification' }, undefined, { serviceIndex: X })`. Add `private: true` when the person types a password: page reads pause too, and nothing of that time is logged.
+2. The returned `handoffUrl` is a path. Give the person `https://{P}-{C}-browser-X.{N}.computers.hoody.com` followed by it, and only that person: it opens the slot's dashboard, and whoever can open it controls the browser, the new login included.
+3. They press Done, or tell you they finished and you call `client.browser.handoff.complete({ handoffId }, undefined, { serviceIndex: X })`. It expires after 10 minutes unless you set `expiresInMs` (at most 1800000, 30 minutes).
+4. Meanwhile calls that change the browser, screenshots and page scripts answer 409 `HANDOFF_ACTIVE`. Look with `handoff.get`. When it has ended, take a new `page.getSnapshot` first: old refs are void and changes are refused until then. After a private handoff the page also refuses text, HTML, scripts and screenshots (409 `TAB_PROTECTED`): use snapshots there, or open an unrelated page.
+
+### 5. Dedicated project browser — suggest it to the user
+
+When the work is a website project or business research, **offer** the user a dedicated recorded browser. Set it up when they ask, don't spin it up unprompted.
+
+1. Pick a slot number X (e.g. 2) and start it headful: `client.browser.instances.start({}, { serviceIndex: 2 })`. Add any identity the project needs: its own egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions.
+2. The live view is `https://{P}-{C}-browser-X.{N}.computers.hoody.com/?view=display&start=false`. Whoever can open that host watches and controls the browser, its logins included: if that is too open, restrict it first (see workflow 2, step 1), then give the user the link. Keep its last parameter: without it, opening the link on an empty slot starts a browser with default options, and your later `instances.start` does not change it. If that has happened, only `instances.stop` and a new start bring the project options, and that loses what the person opened there: ask first. The bare root URL is a dashboard with the same view plus tabs, captures, history and logs.
+3. `instances.getDevtoolsUrls` adds a live DevTools inspector as a second link. That link gives full control of the browser, so hand it only to someone you would give the browser to.
+4. What is browsed there, by the user or by you, goes into the slot's history (top-level navigations, best effort, kept 30 days by default) and survives the browser. Read it with `history.list` (`since`, `domain`, `limit`). `history.clear` cannot be undone and has no domain filter, so one site's history cannot be cleared: with `before` it deletes every older entry of the slot, without it ALL of the slot's history. Use it only when the user asked for it.
+5. After an idle stop (1 h without use) run `instances.start` again with the same options before the user reopens the link.
+6. Console and network buffers die with the instance. To keep them, offer a scheduled Hoody Exec script (as in workflow 8) that reads on with `after: nextCursor` and stores the entries in `sqlite` or `files`. For what the page itself logs, start the slot with `stealth: false`.
+
+### 6. Drive a page: snapshot, act, wait
+
+```typescript
+// slot and gen: a browser you started and navigated (workflow 1, without its stop)
+const snap = await client.browser.page.getSnapshot({ instanceGeneration: gen, mode: 'interactive' }, slot);
+console.log(snap.data!.snapshot); // refs look like [ref=e12]: take yours from here
+await client.browser.page.act({ instanceGeneration: gen, action: 'fill', target: { label: 'Email' }, value: 'a@example.com' }, undefined, slot);
+await client.browser.page.act({ instanceGeneration: gen, action: 'click', target: { ref: 'e12', snapshotId: snap.data!.snapshotId } }, undefined, slot);
+await client.browser.page.wait({ instanceGeneration: gen, condition: { kind: 'text', target: { selector: 'body' }, text: 'Saved' } }, undefined, slot);
+```
+
+1. These calls never start an instance. With the generation, a stopped or replaced browser answers 409 `INSTANCE_CHANGED` instead of acting on a fresh one; without it, an empty slot answers 404 `NOT_FOUND`.
+2. `page.getSnapshot` returns the accessibility tree with `[ref=eN]` markers and a `snapshotId`. Entered form values read as `<value hidden>` unless you pass `includeValues: true`.
+3. `page.act` takes one of `click | fill | type | press | select | check | hover | scroll | drag | upload`, and one target: a ref with its `snapshotId`, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`. A 200 means the browser did it, not that the site accepted it.
+4. `page.wait` observes the result. Its condition is `target`, `text`, `url`, `loadState`, `count`, `attribute`, `checked`, `response` or `networkQuiet`, or `all`/`any` over several. A miss is 504 `TIMEOUT`, never `matched: false`.
+5. Take a new snapshot before you use refs again: a newer snapshot or a main-frame navigation makes the old ones 409 `STALE_SNAPSHOT`. So does a new document in the ref's iframe.
+6. When an error carries `details.outcome` `unknown`, the action may have run: look at the page before you repeat a click or a submit. `not-started` is safe to send again.
+
+`viewport.get` and `viewport.set` read and change the viewport of a running instance without a restart.
+
+### 7. Agent loop: batch steps, frames, events, files
+
+1. Events: `events.list({ limit: 0 })` before you act returns no events and the current `nextCursor`. Pass each answer's `nextCursor` as `after` to read only newer events (tabs, dialogs, network, actions); `type` and `tabId` filter, and each filter needs its own cursor. `waitMs` waits for a match.
+2. Frames: `frames.list()` returns up to 200 live frames, each with a `frameId` that survives that frame's navigations. Put it in a target that is not a ref to act inside that frame; a ref already belongs to its frame. `within` is a second target, matching one element, that scopes the search to a container.
+3. Batch: `page.actMany({ steps })` runs 1 to 20 steps in order under one time budget. A step is one action as in workflow 6 (`{"action":"click","target":{"selector":"#save"}}`) or `{"wait": <condition>}`. It stops at the first failing step and rolls nothing back; the error carries `details.failedStep`, `details.completedSteps` and `details.outcome`.
+4. Send a failed batch again only when `details.outcome` is `not-started` and `details.completedSteps` is 0. Otherwise check the page, or read what ran by the `operationId` you sent: `operations.get(operationId)`. For 15 minutes after it ends, a repeat with the same `operationId` and request answers the stored result instead of running again.
+5. Popups: add `expect: [{ kind: 'popup' }]` to an action; the tab it opened is in `expected[].openedTabs`. An unmet expectation reads `met: false` there; the action itself still answers 200.
+6. Files: a download is cancelled unless you ask for it with `expect: [{ kind: 'download' }]` on the action that starts it; the answer's `expected[].artifact` holds the `artifactId`. When the URL itself is the file, `page.navigate` answers 422 `NAVIGATION_IS_DOWNLOAD` unless you send `download: 'collect'`, and then returns the stored file in `download`. Either way, save the bytes with `artifacts.download(artifactId)` before the browser stops, because artifacts last at most 1 hour and end with it. To upload, store the file first with `artifacts.create({ name: 'form.pdf', contentBase64 })`, then use the `upload` action on the page's file input with `files: [{ artifactId }]`.
+
+### 8. Do it on a schedule
+
+For a page checked every hour or photographed every morning, write one Hoody Exec script: the SDK client `hoody` is already there, so no key and no chain of shell calls. Example 11 is complete. Give the script a slot of its own, use full paths (`/home/user/...`: scheduled scripts run as root), and run it once through its schedule and look at the file before you say it works.
 
 ## Quirks & gotchas
 
-- The `browser-X` hostname selects the instance: the proxy derives `browser_port` (30000+X by default) and `display` (500+X by default) from it and overrides caller-supplied values. A `browser_id` (or another instance selector in the query or JSON body) that names a different instance is refused with 400 `INSTANCE_SELECTOR_CONFLICT`, `details.field` naming it, and nothing runs: leave it out or call that instance's own host. In the SDK, a `browser_id` option on methods that have one picks the `browser-X` host. `viewport.get`, `viewport.set` and `kit.*` have no `browser_id` option; use `{ serviceIndex: X }` in the method's template-vars argument to select the host. If you pass both `browser_id` and `serviceIndex`, they must name the same slot; otherwise the SDK throws a `ValidationError` before sending a request. Choose the slot by passing `{ serviceIndex: X }` as the template-vars argument, e.g. `page.navigate({ url }, {}, { serviceIndex: 2 })` (default 1). On history, `browser_id` also filters, equal to X.
-- Many instance-dependent endpoints auto-create an absent instance unless `start=false`. Where a deployment disables auto-start, those endpoints create one only with explicit `start=true`. `page.getSnapshot`, `page.act`, `page.wait`, `instances.stop`, `instances.shutdown`, `instances.getDevtoolsUrls` and `viewport.get`/`viewport.set` never create one. `history.*` and `kit.getStats`/`kit.getHealth` are server-wide and do not create an instance. `instances.start` explicitly starts an instance.
-- `stealth` defaults true; bare `?stealth`=true. Mid-flight change throws `Instance backend mismatch` — `instances.stop` first.
-- A later `instances.start` that leaves `stealth` out asks for the stealth backend, so on an instance started with `stealth: false` or `browser: 'firefox'` it is such a change (409): repeat that option on every later `instances.start`.
-- `stealth=true` is ignored on Firefox: the stealth engine is Chromium-only.
-- Extensions need `showBrowser=true` and run on a persistent profile.
-- `chromiumVersion`: full / major / channel (`stable|beta|dev|canary`); first new version blocks on download.
-- Console/network logs: 500-entry ring buffers (`dropped` counts what they discarded) — page through them with `limit` and `after` (the previous answer's `nextCursor`), filter with `since`, or empty them with `clear=true`. On the default `stealth=true` engine (when the metadata reports `engine: patchright`; after a fallback to the standard engine capture is full), console capture leaves out what the page writes with its console API, uncaught errors and unhandled rejections; the response reports `capture: "partial"` with a `reason`. Start with `stealth=false` for full console capture.
-- **An instance idle for 1 h (deployment default) is stopped, healthy or not.** The idle clock is restarted by real use: every API request routed to the instance except `GET /status`, which never counts as use (counted from the END of the request), a top-level page navigation (including a person clicking around in the live view), attaching through the `cdp-X` relay, and starting an instance that already exists. An instance with a request in flight or an open `cdp-X` relay connection is never reaped; a connection on a legacy `http-<port>` URL does not count, so keep making API requests. The instance's own heartbeat is liveness only and does NOT keep it alive, so an instance you want to keep (logged-in cookies, session state) needs a request at least once per idle window. A later call that is allowed to auto-start creates a fresh instance, with none of the cookies or session state the old one held; recorded history survives.
-- Instances do NOT survive kit-process restarts: graceful shutdown (SIGTERM/SIGINT) terminates every child.
-- When history is enabled, it records navigations including headful clicks; the page-navigation listener skips empty URLs and `about:blank`. It is stored at `/hoody/storage/hoody-browser/history`, retained 30 d by default. Where a deployment turns history off, the history endpoints answer `404 HISTORY_DISABLED`.
-- **History is scoped by the host:** through a `browser-N` host, `history.list` returns and `history.clear` clears only instance N's history (add `before` to keep newer entries); leaving `browser_id` out does not widen it, and a `browser_id` naming another instance is refused with 400 `INSTANCE_SELECTOR_CONFLICT`. To read or clear several instances, call each instance's host.
-- `browser_id` history filter sanitised as path component.
-- **On the default stealth engine (`stealth=true` with metadata `engine: patchright`; check the reported engine, since a fallback reports `engine: playwright`), `eval` runs the script in an isolated JavaScript world.** It sees the DOM, but not the globals the page's own scripts define (`window.__NEXT_DATA__`, SPA stores, config objects): those read as `undefined` and the call still returns 200. On `stealth=false` (`engine: playwright`) the script runs in the page's main world. To read page JS state, start the slot with `stealth=false`, or read what the page wrote into the DOM (for example the text of `<script id="__NEXT_DATA__">`).
-- `eval` POST accepts JSON `{"script":"..."}` (what the SDK and CLI send) or a `Content-Type: text/plain` body holding the raw script. The response is `{ "result": ... }`; a script that returns nothing gives `{}`.
-- **A ref-addressed `page.act` that navigates the page itself (a link click, a submit, a `pushState`) answers 200; the NEXT use of that snapshot's refs is stale.** A 200 means the browser operation completed, not that the site's transaction succeeded: observe the result with `page.wait` and a new snapshot. A ref that is already stale answers `409 STALE_SNAPSHOT` without `details.outcome`; no input was dispatched. Take a new snapshot. If the page navigates during the action itself, the 409 carries `details.outcome`: `not-started` means input was withheld (this includes a navigation while the target is resolved or actionability is awaited); `unknown` means the action may have been dispatched. For `unknown`, check the page (`page.wait`, a new snapshot, the URL) before repeating a click or submit. Selector, role, label, text, placeholder and testId targets are not affected.
-- Chromium CDP defaults to `useRemoteDebuggingPort=true`; pass `useRemoteDebuggingPort=false` at start to turn it off. `instances.getDevtoolsUrls` answers 404 only when the instance is missing; with CDP off it returns 200 with null URLs. Use the URLs `instances.getDevtoolsUrls` returns rather than building one. By default the returned URLs are on the `cdp-X` relay host paired 1:1 with `browser-X` (`https://{P}-{C}-cdp-X.{N}.computers.hoody.com/`); a deployment that turns the relay URLs off returns the legacy `http-<port>` host instead, where `<port>` is the debugging port. Point a CDP client at the returned URL (for example `connectOverCDP("https://{P}-{C}-cdp-X.{N}.computers.hoody.com/")`). The rest of this bullet describes the `cdp-X` relay. A discovery request (`/`, `/json`, `/json/list`, `/json/version`) may cold-start Chromium instance X when it is not running: only when cold start is enabled (the default; a deployment can turn it off) and the request does not come from a web page, which gets `403 CDP_CSRF_COLD_START` instead. A DevTools WebSocket only attaches to a running instance. Only read-only endpoints (the discovery paths, `/json/protocol`, the `/devtools/` front end) and DevTools WebSocket sessions are relayed; `/json/new`, `/json/activate` and `/json/close` return 404. Treat the `cdp-X` URL like a credential: anyone who can reach it controls the browser (navigate, run script, read cookies and page content), so start with `useRemoteDebuggingPort=false` when the computer is shared.
-- Launch options: the `viewport` and `geolocation` query parameters are **JSON strings**, not free-form `"WxH"` / `"lat,lng"`; the kit `JSON.parse`s a string value and rejects one that does not parse. In a JSON request body the same fields may also be plain objects. Examples: `viewport='{"width":1280,"height":800}'`, `geolocation='{"latitude":48.8,"longitude":2.3,"accuracy":50}'`. A launch `viewport` of `null` or `none` turns off fixed-viewport emulation. The runtime `viewport.set` is different: its body is an object, `{"viewport":{"width":1280,"height":800}}` or `{"viewport":null}` (integers 1–8192); a string there is a 400 `VALIDATION_ERROR`.
-- `viewport.set` takes `{viewport:{width, height}}` (1-8192 px) or `{viewport:null}` for responsive. Responsive works only on Chromium (`501 NOT_SUPPORTED`) and only on an instance started responsive (`409 REQUIRES_RESTART`: stop it and start it again with `viewport: 'null'` (the string) or `noViewport: true`). `502 VIEWPORT_APPLY_INCOMPLETE` means the policy was kept but some tabs did not apply it (`details.failedTabs`). `viewport.get` never starts an instance.
-- Screenshot `format` enum is `png | jpeg | base64` (NO `json`). Base64 mode returns `{ data: "<b64>" }` only — there is NO `mimeType` or `dataUrl` in the response (the kit's JSON body has `data` only).
+- The `browser-X` hostname selects the instance: the proxy derives `browser_port` and `display` from it and overrides caller-supplied values. A `browser_id` (or another instance selector in the query or JSON body) that names a different instance is refused with 400 `INSTANCE_SELECTOR_CONFLICT`, `details.field` naming it, and nothing runs: leave it out or call that instance's own host. Choose the slot by passing `{ serviceIndex: X }` as the template-vars argument, e.g. `page.navigate({ url }, {}, { serviceIndex: 2 })` (default 1). A `browser_id` option on methods that have one picks the `browser-X` host too; `viewport.get`, `viewport.set` and `kit.*` have none. If you pass both, they must name the same slot; otherwise the SDK throws a `ValidationError` before sending a request.
+- **Many calls start a browser with default options when none runs on the slot**, unless you pass `start: false` or an `instanceGeneration`. `page.getSnapshot`, `page.act`, `page.wait`, `instances.stop`, `instances.shutdown`, `instances.getDevtoolsUrls` and `viewport.get`/`viewport.set` never start one, nor do the history, health and metrics calls.
+- A later start with a different `allowedOrigins`, `checkpointId` or `defaultMotion` is refused with 409 `REQUIRES_RESTART`; every other difference except `stealth` is ignored without a word.
+- `instances.restart` keeps the options the browser was started with unless you send new ones, but it is a new browser: tabs, cookies and logins are lost.
+- `stealth: true` is ignored on Firefox: the stealth engine is Chromium-only.
+- Extensions need a headful instance and run on a persistent profile.
+- `chromiumVersion`: full / major / channel (`stable|beta|dev|canary`); the first start with a new version blocks on the download.
+- Console/network logs: `dropped` counts what the 500-entry buffers discarded. On the stealth engine the console log leaves out what the page writes with its console API, uncaught errors and unhandled rejections; the response says so with `capture: "partial"` and a `reason`.
+- **An instance idle for 1 h is stopped, healthy or not.** The clock restarts at the end of every API request to the instance (except `GET /api/v1/browser/status` and the history, health, metrics, fingerprint, checkpoint-list and launch-preview calls), at a top-level navigation (a person clicking in the live view counts), at an attach through the `cdp-X` relay and at a start that finds it running. A request in flight or an open `cdp-X` connection keeps it alive; a connection on a legacy `http-<port>` URL does not. Recorded history survives.
+- Instances do NOT survive a restart of the browser service or of the computer.
+- **History is scoped by the host:** through a `browser-N` host you read and clear only instance N's history. To cover several instances, call each one's host. It is stored at `/hoody/storage/hoody-browser/history` and skips `about:blank`.
+- **On the stealth engine a script runs in an isolated JavaScript world.** It sees the DOM, but globals the page's own scripts define read as `undefined`, and the call still returns 200. To read page JS state, start the slot with `stealth: false`, or read what the page wrote into the DOM (for example the text of `<script id="__NEXT_DATA__">`).
+- A script that returns nothing gives `{}`.
+- **An action by ref that navigates the page itself (a link click, a submit, a `pushState`) answers 200; the NEXT use of that snapshot's refs is stale.** A ref that is already stale answers `409 STALE_SNAPSHOT` without `details.outcome`: nothing was sent, take a new snapshot. If the page navigates during the action, the 409 carries `details.outcome` (workflow 6, step 6). Targets by selector, role, label, text, placeholder and testId are not affected.
+- **Treat the `cdp-X` URL like a credential:** anyone who can reach it controls the browser (navigate, run script, read cookies and page content). CDP is on by default on Chromium, so start with `useRemoteDebuggingPort: false` when the computer is shared.
+- Use the URLs `instances.getDevtoolsUrls` returns rather than building one: by default `https://{P}-{C}-cdp-X.{N}.computers.hoody.com/`, paired with `browser-X`, which a CDP client takes as it is (`connectOverCDP("https://{P}-{C}-cdp-X.{N}.computers.hoody.com/")`). It answers 404 when no instance runs, and 200 with null URLs when CDP is off.
+- The `cdp-X` host relays only discovery (`/`, `/json`, `/json/list`, `/json/version`), `/json/protocol`, the `/devtools/` front end and DevTools WebSockets; `/json/new`, `/json/activate` and `/json/close` return 404. A discovery request starts Chromium instance X when it is not running, unless it comes from a web page (`403 CDP_CSRF_COLD_START`). A WebSocket attaches only to a running instance.
+- At launch, viewport and geolocation are **JSON strings**, not `"WxH"` / `"lat,lng"`: `viewport: '{"width":1280,"height":800}'`, `geolocation: '{"latitude":48.8,"longitude":2.3,"accuracy":50}'`. `viewport: 'null'` turns off fixed-viewport emulation.
+- `viewport.set` takes an object, never a string: `{ viewport: { width: 1280, height: 800 } }` (integers 1 to 8192) or `{ viewport: null }` for responsive. Responsive works only on Chromium (`501 NOT_SUPPORTED`) and only on an instance started responsive (`409 REQUIRES_RESTART`: stop it and start it again with `viewport: 'null'` (the string) or `noViewport: true`; tabs, cookies and logins are lost). `502 VIEWPORT_APPLY_INCOMPLETE` means the size was kept but some tabs did not apply it (`details.failedTabs`).
+- Screenshot format is `png | jpeg | base64` (NO `json`). Base64 mode returns `{ data: "<b64>" }` only (a request with `marks` adds the marks fields): there is NO `mimeType` or `dataUrl` in the response.
 - `page.saveScreenshot(path?, options?)` captures the page and writes the image on the computer's filesystem, not on the machine the SDK runs on. `path` is an absolute `.png`, `.jpg` or `.jpeg` file in a folder that exists; a bare file name, or no `path`, saves under `/hoody/storage/hoody-sdk/screenshots`. Options: `dir` (instead of `path`: a generated file name in that folder, which is created), `format` (`'png'`, the default, or `'jpeg'`; it must agree with the extension) and `browserOptions` (`{ browser_id, url, tabId, fullPage, quality }`). It resolves to `{ path, size, timestamp, source, format }` itself, with no `.data` envelope, throws `ScreenshotSaveError` (read its `code`) and needs a client scoped to one computer (`withComputer()`).
 
 ## Common errors
 
-- `VALIDATION_ERROR` 400 — malformed `viewport`/`geolocation`, history `limit` not 1–500, `offset`<0.
-- `NOT_FOUND` 404 — no instance on the slot: `instances.stop` and `instances.shutdown` return `Instance not found`; `instances.getDevtoolsUrls` returns a longer message. Instance-dependent calls that do not start an absent instance, including `page.getSnapshot`/`page.act`/`page.wait` (they never auto-start) and applicable calls with `start=false`, can return different messages (`Not found: No active browser instance …`). Branch on the code, not the message.
-- `HISTORY_DISABLED` 404 `History is disabled` — history endpoints where the deployment turned history off.
-- `INSTANCE_BACKEND_MISMATCH` 409 (message starts `Instance backend mismatch`) — `stealth` differs from the running instance's backend; `instances.stop` then `instances.start`.
-- `VALIDATION_ERROR` 400 `display is required when showBrowser=true (no DISPLAY detected)` — `showBrowser=true` with no `display` field on `instances.start` and no `$DISPLAY` env. Through a `browser-X` URL the proxy sets `display`, so this happens only off that route.
-- `TIMEOUT` 408 / 504 — the request passed the kit's request deadline (600 s by default). While the request is launching or restarting the instance this is a 504 with `details.phase: "launch"` and `details.outcome: "unknown"`: the instance may still come up, so check `instances.get` with `start=false` before retrying. After the request was forwarded to a running instance it is a 504 with `details.phase: "proxy"` and `details.outcome: "unknown"`: the call may already have taken effect (a `viewport.set` included), so inspect the state before repeating a mutation. A request that times out while its body is still arriving is a 408. Any other work the kit does itself (a long `history.list` query, an `instances.stop` waiting for the start of the same instance) is a 504 with `details.phase: "server"` and `details.outcome: "unknown"`: the work is not cancelled and may still complete, so inspect the state before repeating a mutation. A call with a budget of its own answers 504 with the phase it stopped in (`evaluate` for `page.evaluate`, `navigation` for `page.navigate`, `engine` for `page.getText` and `page.exportPdf`).
-- `TIMEOUT` 504 — an automation call (`page.getSnapshot`, `page.act`, `page.wait`) spent its `timeoutMs` budget (default 10000, max 30000). `details.phase` says where; `details.outcome` `not-started` means the action was never dispatched. For `page.wait` this is how a condition that never held is reported, and its 504 carries no `details.outcome`. In the SDK, `page.act` and `page.wait` take `timeoutMs` in the body object, but `page.getSnapshot` takes the budget as the option `operationTimeoutMs` (its `timeoutMs` option is the client's request timeout).
-- `STALE_SNAPSHOT` 409 — the ref's snapshot is no longer the tab's latest, or the main frame navigated, or the iframe the ref sits in loaded a new document or was removed (`details.reason` `frame-navigated` or `frame-gone`); take a new snapshot. When `details.outcome` is present, read it before repeating an action (see Quirks).
+Branch on the code, not on the message.
+
+- `VALIDATION_ERROR` 400 — malformed viewport or geolocation, history `limit` not 1–500 or `offset` below 0, and `display is required when showBrowser=true (no DISPLAY detected)`, which happens only off the `browser-X` route.
+- `NOT_FOUND` 404 — no instance on the slot, and this call does not start one.
+- `INSTANCE_BACKEND_MISMATCH` 409 — `stealth` differs from the running instance's engine: repeat the option it was started with, or take another slot. Stopping it instead loses its tabs, cookies and logins.
 - `INSTANCE_CHANGED` 409 — the `instanceGeneration` sent no longer matches the running instance (`details.expected` is null when no instance exists); re-read `instances.get`.
-- `INSTANCE_SELECTOR_CONFLICT` 400 — an instance selector (`details.field`, such as `browser_id`) is malformed or names another instance than the `browser-X` host; nothing ran. Check which slot you meant, then fix the selector, leave it out or call that instance's host (see Quirks).
-- `TAB_BUSY` 409 — another gated operation is in flight on that tab (`page.act`, `page.getSnapshot`, `page.navigate`, `tabs.close`, or a screenshot, PDF or markdown call that carries a `url`); `details.op` names it; wait for it. `page.wait` never takes the gate.
+- `INSTANCE_SELECTOR_CONFLICT` 400 — an instance selector (`details.field`, such as `browser_id`) is malformed or names another instance than the `browser-X` host; nothing ran (see Quirks).
+- `TIMEOUT` 504 from `page.getSnapshot`, `page.act` or `page.wait` — the call spent its own budget (default 10000 ms, max 30000). `details.phase` says where; `details.outcome` `not-started` means nothing was sent. For `page.wait` this is how a condition that never held is reported, without `details.outcome`. `page.act` and `page.wait` take `timeoutMs` in the body object, but `page.getSnapshot` takes the budget as the option `operationTimeoutMs` (its `timeoutMs` option is the client's request timeout).
+- `TIMEOUT` 504 with `details.outcome` `unknown` — the request passed the service's own deadline (600 s by default) and the work was not cancelled: with `details.phase` `launch` the instance may still come up (check `instances.get` with `start: false`), with `proxy` or `server` the call may already have taken effect. Look before you repeat it. A 408 means the request's body never arrived in full.
+- `STALE_SNAPSHOT` 409 — a newer snapshot or a navigation replaced the ref's snapshot, or its iframe loaded a new document or was removed (`details.reason` `frame-navigated` or `frame-gone`); take a new snapshot. When `details.outcome` is present, read it before repeating an action.
+- `TAB_BUSY` 409 — another operation holds that tab (`page.act`, `page.getSnapshot`, `page.navigate`, `tabs.close`, or a screenshot, PDF or markdown call that carries a URL); `details.op` names it; wait for it. `page.wait` never holds the tab.
 - `AMBIGUOUS_TARGET` 409 — the target matched more than one element; narrow it or use a ref.
-- `TAB_NOT_FOUND` 404 — no tab with that `tabId`; `details.openTabs` lists the open ones.
-- `INSTANCE_QUARANTINED` 502 — the slot's previous browser process has not been confirmed exited, so no new instance can start there yet; retry later.
-- `SHUTTING_DOWN` 503 — the kit is shutting down.
-- `METHOD_NOT_ALLOWED` 405 — only GET/POST/DELETE/PUT/PATCH.
-- A failed `page.act` or `page.actMany` whose error carries `details.outcome` — resend only when it is `not-started` (for a batch, with `details.completedSteps` 0); otherwise check the page or read the operation by its `operationId` (Workflow 8, Quirks).
+- `TAB_NOT_FOUND` 404 — no tab with that id; `details.openTabs` lists the open ones (ids start at 1).
+- `HANDOFF_ACTIVE` 409 — a person has the browser (workflow 4); look with `handoff.get` and retry when it has ended. `TAB_PROTECTED` 409 — the page was used in a private handoff: use snapshots.
+- `INSTALL_IN_PROGRESS` 503 — a browser or extension this instance needs is being installed; retry later.
+- `INSTANCE_QUARANTINED` 502 — the slot's previous browser process has not been confirmed exited, so no new instance can start there yet; retry later rather than restarting the computer.
+- `HISTORY_DISABLED` 404 — history is turned off on this deployment. `SHUTTING_DOWN` 503 — the service is stopping; retry shortly.
+- `METHOD_NOT_ALLOWED` 405 — only GET, POST, PUT, PATCH and DELETE are accepted.
 
 ## Related namespaces
 
@@ -131,17 +183,15 @@ These three operations never start an instance (without `instanceGeneration`, th
 - `curl` — JS-free HTTP.
 - `files` — pull artefacts out.
 - `sqlite` — persist scraped data.
-- `exec` — server post-processing.
+- `exec` — server post-processing and scheduled scripts.
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. Warning: The `browser-X` hostname selects the instance; the proxy overwrites a `browser_port` or `display` in the query, and a `browser_id` (or a `browser_port`/`display` in a JSON body) that names another instance is refused with 400 `INSTANCE_SELECTOR_CONFLICT` (in the SDK, `browser_id` on a method that has it, or `serviceIndex` in the template-vars argument, picks the host instead) (see the Quirks gotcha). Examples 1–5 and 8–9 use slot 1 (`browser-1`, the SDK default); Examples 6 and 7 use slots 2 and 3 so their different launch options do not collide with slot 1's running instance.
+Set `P`, `C`, `N` (project id, computer id, server name) from `computers.get` (`client.api.computers.get(computerId)`) first. Examples 1–5 and 8–9 use slot 1 (`browser-1`, the SDK default); Examples 6, 7 and 11 use slots 2, 3 and 5 so their launch options do not collide with slot 1's running instance.
 
 ### 1. Spin up a headless instance and navigate to a URL
 
-**Goal:** boot a Chromium instance, point it at a page, confirm it's alive. Headless avoids the X-display dependency (`showBrowser=false`).
-
-**Step 1 — start.** Returns the start-response payload (`engine`, `headless`, `chromiumBuildId`, `browser_host`, `browser_port`). `instances.start` is idempotent — calling it again on the same slot returns the existing instance and ignores new options (a different `stealth` value is rejected with `409`).
+**Step 1 — start.** Headless needs no X display. The answer holds `instanceGeneration`, `engine`, `headless`, `chromiumBuildId`, `browser_host` and `browser_port`. On a running slot it returns the existing instance and ignores new options (a different `stealth` is a `409`).
 
 ```typescript
 const meta = await client.browser.instances.start({
@@ -151,7 +201,7 @@ const meta = await client.browser.instances.start({
 console.log(meta.data!.engine, meta.data!.headless, meta.data!.chromiumBuildId);
 ```
 
-**Step 2 — navigate.** `page.navigate` opens or reuses a tab and waits for load.
+**Step 2 — navigate.** `page.navigate` opens a tab and waits for load.
 
 ```typescript
 await client.browser.page.navigate({
@@ -161,14 +211,13 @@ await client.browser.page.navigate({
 
 ### 2. Full-page PNG screenshot
 
-**Goal:** capture the entire scrolled height (not just the viewport). `format=base64` returns `{ data: "<b64>" }`; the default `format=png` returns raw `image/png` bytes.
+**Goal:** capture the entire scrolled height of the page Example 1 opened (not just the viewport). The default format `png` returns raw `image/png` bytes; `base64` returns `{ data: "<b64>" }`.
 
 ```typescript
 import { writeFileSync } from 'fs';
 const r = await client.browser.page.captureScreenshot({
   fullPage: true,
   format: 'base64',
-  url: 'https://httpbin.org/html',
 });
 const b64 = (r.data as any).data as string; // kit returns { data: "<b64>" }; the client wraps it
 writeFileSync('/tmp/page.png', Buffer.from(b64, 'base64'));
@@ -176,7 +225,7 @@ writeFileSync('/tmp/page.png', Buffer.from(b64, 'base64'));
 
 ### 3. Get the page HTML and the rendered text
 
-**Goal:** read the post-JS DOM (HTML) and the page text. `page.getText` returns `body.innerText` when the document has a body. Without one, such as in an XML or SVG document, it returns the root element's text content, or an empty string if there is no root element.
+**Goal:** read the post-JS DOM (HTML) and the page text (`body.innerText`; for an XML or SVG document the root element's text).
 
 ```typescript
 const html = await client.browser.page.getHtml();
@@ -186,7 +235,7 @@ console.log(String(html.data).slice(0, 200), '\n---\n', String(text.data).slice(
 
 ### 4. Execute JavaScript in the page and capture the return value
 
-**Goal:** run a script in the page context. Over HTTP, `GET /api/v1/browser/eval?script=` puts the script in the query (size-bound by URL). `page.evaluate` accepts `{ script }` JSON via the SDK / CLI / `Content-Type: application/json`; raw `Content-Type: text/plain` HTTP also works (body = script source). Either shape returns `{ result }` (`{}` when the script returns nothing). `script` is required: a call without one, or with an empty one, evaluates no JavaScript. If the request reaches script validation (the instance, generation, timeout and tab checks come first, each with its own answer), it answers `400 VALIDATION_ERROR` (`Missing required parameter: script`). The script reads the DOM on every engine; page JS globals (`window.__NEXT_DATA__`, app stores) are visible when the reported engine is `playwright` (including after a fallback), and read as `undefined` when it is `patchright` (see Quirks).
+**Goal:** run a script in the page. It reads the DOM on every engine; the page's own JS globals only when the reported engine is `playwright` (see Quirks). The answer is `{ result }`, or `{}` when the script returns nothing.
 
 ```typescript
 const t = await client.browser.page.evaluate({ script: 'document.title' });
@@ -198,7 +247,7 @@ console.log(t.data, r.data);
 
 ### 5. Set cookies and read them back
 
-**Goal:** prime the cookie jar, then verify. POST body is a JSON object `{ cookies: [...] }` whose entries need `name`, `value`, and either an absolute http(s) `url` or both `domain` and `path`; do not combine `url` with `domain` or `path` (400 `VALIDATION_ERROR` naming the field). Optional: `httpOnly`, `secure`, `sameSite` (`Strict|Lax|None`), `expires` (Unix seconds, -1 = session).
+**Goal:** prime the cookie jar, then verify. Each cookie needs `name`, `value`, and either an absolute http(s) `url` or both `domain` and `path`; do not combine them (400 `VALIDATION_ERROR` naming the field). Optional: `httpOnly`, `secure` (with `url` leave it out, or it must match the scheme), `sameSite` (`Strict|Lax|None`), `expires` (Unix seconds, -1 = session).
 
 ```typescript
 await client.browser.cookies.setMany({
@@ -213,14 +262,14 @@ console.log(jar.data!.cookies);
 
 ### 6. Authenticated scrape — set session cookie, browse, extract, clear
 
-**Goal:** scrape a logged-in page without re-doing OAuth. Pre-load the session cookie a real login would have set, hit the protected URL, read text, then DELETE the jar. Use a slot nothing else uses: the check below refuses a slot that already has an instance, but not one started there at the same moment (start would not make a new one). Pass the `instanceGeneration` your start returned on every call, so the cookie, the page and the clear touch only that instance. The cookie value is a login: read it without echo and keep it out of command lines and source (in a shell that exports every assignment, `set -a`, run `set +a` first).
+**Goal:** scrape a logged-in page without re-doing OAuth. Pre-load the session cookie a real login would have set, hit the protected URL, read text, then clear the jar and stop that browser. Use a slot nothing else uses: the check below refuses a slot that already has an instance, but not one started there at the same moment. Pass the `instanceGeneration` your start returned on every call, so the cookie, the page and the clear touch only that instance. The cookie value is a login: read it without echo and keep it out of command lines and source (in a shell that exports every assignment, `set -a`, run `set +a` first).
 
 ```typescript
 const slot = { serviceIndex: 2 }; // _templateVars: routes every call to browser-2
 // Only on an empty slot (404): start on a running slot makes no new instance (it hands that one back, or refuses).
 const free = await client.browser.instances.get({ start: false }, slot).then(() => false, (e: any) => e.status === 404);
 if (!free) throw new Error('slot 2 is in use or did not answer 404: use a free slot');
-const gen = (await client.browser.instances.start({ showBrowser: false, stealth: false }, slot)).data?.instanceGeneration;
+const gen = (await client.browser.instances.start({ showBrowser: false, stealth: false, useRemoteDebuggingPort: false }, slot)).data?.instanceGeneration;
 if (!gen) throw new Error('start returned no instanceGeneration: stop here');
 const g = { instanceGeneration: gen }; // every call below acts only on that instance
 try {
@@ -230,16 +279,16 @@ try {
   );
   await client.browser.page.navigate({ url: 'https://app.example.com/dashboard', instanceGeneration: gen }, undefined, slot);
   const t = await client.browser.page.getText(g, slot);
-} finally {
-  await client.browser.cookies.clear(g, slot); // also after a failed step
+  console.log(String(t.data).slice(0, 400));
+} finally { // also after a failed step; both touch only the instance this code started
+  await client.browser.cookies.clear(g, slot).catch(() => {});
+  await client.browser.instances.stop({ expectedGeneration: gen }, slot); // the logged-in page is still open: end it too
 }
 ```
 
 ### 7. `page.navigate` with explicit viewport, locale, and User-Agent
 
-**Goal:** mimic a French mobile Safari to test geo/UA-gated content. Browser-context settings (`viewport`, `locale`, `timezoneId`, `userAgent`) apply when `instances.start` creates a new instance: on a slot that already has one, `start` returns that instance with its existing settings (or answers 409 `INSTANCE_BACKEND_MISMATCH` when the stealth backend differs: an omitted `stealth` counts as on and Firefox always as off; a different `browser` on the same backend is not refused, the running instance is returned), so stop it first to relaunch with these. `page.navigate` carries the navigation body.
-
-`viewport` is a JSON string such as `'{"width":390,"height":844}'`. `geolocation` is a JSON string such as `'{"latitude":48.8566,"longitude":2.3522,"accuracy":20}'`.
+**Goal:** mimic a French mobile Safari to test geo/UA-gated content. These settings apply only when `instances.start` creates the instance, so use a slot with none: a running one keeps its own (or answers 409 `INSTANCE_BACKEND_MISMATCH`), and stopping it to relaunch loses its tabs, cookies and logins.
 
 ```typescript
 const slot = { serviceIndex: 3 }; // _templateVars: routes every call to browser-3
@@ -256,21 +305,23 @@ await client.browser.page.navigate(
 const t = await client.browser.page.getText(undefined, slot);
 ```
 
-### 8. Inspect browsing history (filter by domain, then delete older entries)
+### 8. Inspect browsing history (filter by domain; delete older entries only on request)
 
-**Goal:** When history is enabled, the kit records browser navigations under `/hoody/storage/hoody-browser/history` by default, but recording is not guaranteed. The page-navigation listener skips `about:blank`; API-triggered navigations are recorded through a separate path. Retention defaults to 30 days and is configurable, as is the directory. A query returns at most 500 entries per page. The delete step has no domain filter: it removes every entry older than the cutoff on the selected slot, for all domains. Query (through a `browser-N` host, slot N's entries only), then selectively delete.
+**Goal:** read slot N's history through its `browser-N` host, at most 500 entries per page. The delete at the end cannot be undone and has no domain filter: it removes every entry older than the cutoff on that slot, for all domains.
 
 ```typescript
 const since = new Date(Date.now() - 3600_000).toISOString();
 const recent = await client.browser.history.list({ since, limit: 50 });
 console.log(recent.data!.total, recent.data!.has_more);
-const before = new Date(Date.now() - 7 * 86400_000).toISOString();
-await client.browser.history.clear({ before, browser_id: '1' }); // slot 1's entries, every domain
+const one = await client.browser.history.list({ domain: 'httpbin.org', limit: 20 });
+// Only if the user asked for it: drop slot 1's entries older than 7 days, for every domain.
+// const before = new Date(Date.now() - 7 * 86400_000).toISOString();
+// await client.browser.history.clear(undefined, { before, browser_id: '1' }); // in the options, not the body: that picks the slot
 ```
 
 ### 9. Capture instance metadata (engine, viewport, debug URL)
 
-**Goal:** introspect what the kit actually launched — engine (`playwright`/`patchright`), Chromium build, executable path, current display, debug socket. Use `start=false` to query *without* auto-starting (404 if no instance exists).
+**Goal:** see what was actually launched: engine (`playwright`/`patchright`), Chromium build, executable path, current display, debug socket. `start: false` asks *without* starting one (404 if no instance exists).
 
 ```typescript
 const meta = await client.browser.instances.get({ start: false });
@@ -278,13 +329,11 @@ const tabs = await client.browser.tabs.list({ start: false });
 console.log(meta.data!.engine, meta.data!.chromiumBuildId, tabs.data);
 ```
 
-For an external CDP attachment, `instances.getDevtoolsUrls` returns the live `webSocketDebuggerUrl` (CDP is on by default; default `useRemoteDebuggingPort=true`). If you started with `useRemoteDebuggingPort=false`, the call still returns 200 but `webSocketDebuggerUrl` is null. A 404 `Instance not found` means no instance exists at all (this route never starts an instance and ignores `start`).
+For an external CDP client, `instances.getDevtoolsUrls` returns the live `webSocketDebuggerUrl` (null when CDP is off).
 
-### 10. Stop and shutdown — the ONLY safe ending
+### 10. Stop — the ONLY safe ending
 
-**Goal:** browser instances stay alive across requests until they are stopped or the kit process restarts (graceful kit restart SIGTERMs every child — see Quirks & gotchas). The idle sweep reaps an instance nobody has used for the max age (1 h by default), so a forgotten instance is eventually reclaimed, and one you still need must see a request at least once per idle window. A slot whose previous process has not been confirmed exited answers `502 INSTANCE_QUARANTINED` until it has; retry later rather than restarting the computer.
-
-`instances.stop` and `instances.shutdown` both end the child, and its SIGTERM handler deletes its profile dir (the same cleanup as `/shutdown`). Every Chromium instance runs on a persistent profile of its own, with or without extensions (an extension profile under the kit's browser data dir, otherwise under the temp dir), and a new instance never reuses one, so cookies and logins do not carry over to the next instance. Profile cleanup is best-effort: a child killed before it cleans up (SIGKILL, OOM) can leave its profile behind; it is normally removed when a later instance starts, though a profile the kit cannot prove stale is kept. One `instances.stop` per instance is a complete teardown — calling both is redundant.
+**Goal:** end exactly the browser you started. Stopping deletes its profile, so tabs, cookies and logins are gone and never carry over to the next instance; history stays. One `instances.stop` is a complete teardown. A forgotten instance ends by itself after 1 h without use. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
 
 ```typescript
 // n and gen: the slot number you started and the instanceGeneration its start returned. Only
@@ -295,7 +344,53 @@ const m = await client.browser.kit.getStats();
 console.log(m.data!.instances?.total);
 ```
 
-A `404 Instance not found` from `instances.stop` means no instance is registered on that slot and none is quarantined; a slot whose last exit was not confirmed answers `502 INSTANCE_QUARANTINED` instead. Neither `instances.stop` nor `instances.shutdown` creates an instance: on an empty slot both answer `404 Instance not found` (a stop guarded by a generation answers 409 instead, also on a quarantined slot). `instances.stop` waits a bounded time for the child to exit before it answers, and answers 200 even when that exit is not confirmed: the slot is then quarantined and answers `502 INSTANCE_QUARANTINED` until the process exits; `instances.shutdown` answers 200 as soon as shutdown starts and finishes in the background. The instance leaves routing before the reply, so `instances.get` with `start=false` answers 404 at once and does not show that the process exited. To wait for the teardown, call `instances.stop` on the same slot: it waits for the shutdown in flight to settle, then answers `404 Instance not found` (or `502 INSTANCE_QUARANTINED` when the exit was not confirmed). A later `instances.start` answers `502 INSTANCE_QUARANTINED` if the exit was not confirmed. Use `instances.stop` alone when you need the bounded wait.
+- `instances.stop` waits a bounded time for the process to exit and answers 200 even when that is not confirmed. The slot then answers `502 INSTANCE_QUARANTINED` to a start until the process has exited: retry later.
+- `404 Instance not found` means nothing runs on the slot (a stop guarded by a generation answers 409 instead).
+- `instances.shutdown` does the same teardown without a generation guard and answers before it has finished; `instances.get` answering 404 right after it does not show that the process exited. Prefer `instances.stop`.
+
+### 11. A picture of a page every morning (Hoody Exec script)
+
+**Goal:** one script with the SDK that is already there. Save it as `page-shot.js`:
+
+```js
+// @schedule 0 7 * * *
+// @schedule-timeout 120000
+// @timeout 120000
+// @description Saves a full-page picture of example.com every day at 07:00 UTC
+const fs = require('node:fs');
+
+module.exports = async (req, res) => {
+  const slot = { serviceIndex: 5 }; // a slot only this script uses
+  const busy = await hoody.browser.instances.get({ start: false }, slot)
+    .then(() => true, (e) => { if (e.status === 404) return false; throw e; });
+  if (busy) throw new Error('browser slot 5 is in use');
+
+  const gen = (await hoody.browser.instances.start({ showBrowser: false }, slot)).data.instanceGeneration;
+  try {
+    await hoody.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
+    const shot = await hoody.browser.page.captureScreenshot({ instanceGeneration: gen, fullPage: true, format: 'base64' }, slot);
+    const file = `/home/user/page-shots/${new Date().toISOString().slice(0, 10)}.png`; // full path: this runs as root
+    fs.mkdirSync('/home/user/page-shots', { recursive: true });
+    fs.writeFileSync(file, Buffer.from(shot.data.data, 'base64'));
+    res.json({ file });
+  } finally {
+    await hoody.browser.instances.stop({ expectedGeneration: gen }, slot); // only the browser this run started
+  }
+};
+```
+
+Install it (refused if a script of that name exists), run it once through its schedule, then look at the picture:
+
+```typescript
+import { readFileSync } from 'node:fs';
+await client.exec.scripts.write({ path: 'page-shot.js', content: readFileSync('page-shot.js', 'utf8'), ifNotExists: true });
+const run = await client.exec.schedules.run({ scriptPath: 'page-shot.js' });
+console.log(run.data); // status must be "ok"
+```
+
+The client waits 30 s, the script may take 120 s. After a timeout do not run it again: read how it ended with `client.exec.schedules.listHistory({ scriptPath: 'page-shot.js' })`.
+
+The script's URL can be opened like every other URL of the computer, and each call takes a picture. Deleting the script ends the schedule (see the `exec` skill).
 
 ## Reference
 
@@ -311,6 +406,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.browser.instances`: get, getDevtoolsUrls, launch, relaunch, restart, shutdown, start, stop
 - `client.browser.cookies`: clear, list, setMany
 - `client.browser.history`: clear, list, listAll, listIterator
+- `client.browser.handoff`: complete, get, start
 - `client.browser.kit`: getHealth, getStats
 - `client.browser.tabs`: activate, close, list, open
 - `client.browser.artifacts`: create, delete, download, get, list, readPdfText
@@ -319,7 +415,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.browser.contexts`: create, delete, list
 - `client.browser.events`: list
 - `client.browser.frames`: list
-- `client.browser.handoff`: complete, get, start
 - `client.browser.logs`: listConsole, listNetwork
 - `client.browser.operations`: get
 - `client.browser.recordings`: delete, get, start, stop
@@ -657,11 +752,11 @@ client.browser.instances.restart(options?: { browser_id?: string; start?: boolea
 
 | Parameter | In | Description |
 |---|---|---|
-| `chromiumVersion` | query | Chromium/Chrome version selection for the instance. This option applies only when `browser=chromium`. Supported formats: Full version: `136.0.7103.113`; Major version: `136` (mapped to a known stable patch for the current OS); Channel tag: `stable`, `beta`, `dev`, `canary` Any other value is a `400 VALIDATION_ERROR` naming `chromiumVersion`. A full version that no download source has is a `400 VALIDATION_ERROR` too, answered once the download is refused. A major version with no known build is treated as if omitted. Omitted, the server uses the Chrome major of a `userAgent` you pass, and otherwise the Chrome build supplied with the computer: the stable build from its last successful update, so it starts without a download. It may lag the newest stable, and `browserFullVersion` in the metadata reports the version that started. If the computer has no supplied build, the server resolves the current `stable` build. Pass `stable` (or a version) to resolve it when the instance starts; a build the computer does not have is downloaded on first use. The request **blocks** until the requested browser build is available on the server. |
+| `chromiumVersion` | query | Chromium/Chrome version selection for the instance. This option applies only when `browser=chromium`. Supported formats: Full version: `136.0.7103.113`; Major version: `136` (the build supplied with the computer when it has that major, else a known stable patch for the current OS); Channel tag: `stable`, `beta`, `dev`, `canary` Any other value is a `400 VALIDATION_ERROR` naming `chromiumVersion`. A full version that no download source has is a `400 VALIDATION_ERROR` too, answered once the download is refused. A major version with no known build is treated as if omitted. Omitted, the server uses the Chrome major of a `userAgent` you pass, and otherwise the Chrome build supplied with the computer: the stable build from its last successful update, so it starts without a download. It may lag the newest stable, and `browserFullVersion` in the metadata reports the version that started. If the computer has no supplied build, the server resolves the current `stable` build. Pass `stable` (or a version) to resolve it when the instance starts; a build the computer does not have is downloaded on first use. The request **blocks** until the requested browser build is available on the server. |
 | `fingerprintId` | query | Base fingerprint profile id. The server uses the `context` and `launch` defaults of the configured fingerprint profile with this id, then applies any request overrides over them (top-level options and `userProfile` values both win over the profile). An unknown id starts with an empty profile. The id is 1-64 letters, digits, `-` or `_`; any other value is `400 VALIDATION_ERROR`. |
 | `useRemoteDebuggingPort` | query | If `true`, the instance will launch Chromium with `--remote-debugging-port` and will populate `webSocketDebuggerUrl` in metadata responses. When omitted, the instance keeps its setting. |
 | `remoteDebuggingPort` | query | Ignored. The kit always assigns the DevTools port itself (a caller-supplied value is never honoured, for isolation); read the assigned URLs from `/devtools-url` or the instance metadata. Kept only so older clients do not fail validation. |
-| `remoteDebuggingAddress` | query | Interface address the DevTools port binds to: a host name or IPv4 address (`400 VALIDATION_ERROR` naming `remoteDebuggingAddress` otherwise). Empty means not set. Connect through the URLs `/devtools-url` returns. |
+| `remoteDebuggingAddress` | query | Interface address to ask of the browser for the DevTools port: a host name or IPv4 address (`400 VALIDATION_ERROR` naming `remoteDebuggingAddress` otherwise). Empty means not set. Current Chrome ignores it and listens on `127.0.0.1` only; the metadata's `remoteDebuggingAddress` is the address really in use. Connect through the URLs `/devtools-url` returns. |
 | `extensions` | query | Comma-separated list (or JSON array string) of absolute extension directory paths to load. A path that contains a comma is `400 VALIDATION_ERROR`. Extensions are Chromium only (`browser=chromium`, the default; with Firefox `extensions`, `extensionsDir` and `extensionsStoreIds` are `400 VALIDATION_ERROR`) and require `showBrowser=true` (headful mode); they launch a persistent profile. |
 | `extensionsDir` | query | Directory containing extension subfolders to load (each subfolder is treated as an extension). A subfolder whose name contains a comma is `400 VALIDATION_ERROR`. Extensions are Chromium only (`browser=chromium`, the default; with Firefox `extensions`, `extensionsDir` and `extensionsStoreIds` are `400 VALIDATION_ERROR`) and require `showBrowser=true` (headful mode); they launch a persistent profile. |
 | `extensionsStoreIds` | query | Chrome Web Store extension IDs to download and load (Chromium only). Requires `showBrowser=true` and works only with `browser=chromium`. Each ID is 32 letters from `a` to `p`; anything else, or an ID the store does not offer, is a `400 VALIDATION_ERROR`. Downloads of the same extension are serialized across instances; an instance that waits more than 5 minutes for another instance's download fails with a "try again later" error. |
@@ -681,7 +776,7 @@ client.browser.instances.restart(options?: { browser_id?: string; start?: boolea
 | `viewport` | query | Viewport configuration as JSON string. Example: {"width":1920,"height":1080,"deviceScaleFactor":1} Pass `null` to disable fixed-viewport emulation entirely: the page then follows the real browser window size (responsive; most useful in headful mode). |
 | `noViewport` | query | Set to `true` to disable fixed-viewport emulation (alias for `viewport=null`). The page then resizes with the browser window instead of being pinned to an emulated resolution. Cannot be combined with a fixed `viewport` object. On a restart, `false` turns off a `noViewport=true` the instance was started with, and the default viewport comes back. When omitted, the instance keeps its setting. |
 | `geolocation` | query | Geolocation configuration as JSON string. Example: {"latitude":40.7128,"longitude":-74.0060,"accuracy":100} Anything other than a JSON object (`null`, an array, a number) is a `400 VALIDATION_ERROR`, and so is an object without both `latitude` and `longitude` or with a negative `accuracy` (meters). |
-| `launchArguments` | query | Additional Chromium/Firefox command-line arguments. Pass the query key repeatedly (`launchArguments=--a&launchArguments=--b`) or a single JSON array string (`launchArguments=["--a","--b"]`); every value is kept. Entries must be strings without a NUL character (400 otherwise). On Chromium, every entry must be a switch (`--name` or `--name=value`) that does not open a page: a positional URL or path and `--app` are refused, because a startup page loads before the browser's local-file block is in place. A kit started with local-file access enabled accepts `--app`. On every engine an entry that is not a switch is refused, and so are `--user-data-dir` and `--remote-debugging-pipe` on Chromium and `-profile` and `-juggler` on Firefox, which the kit manages itself (`400 VALIDATION_ERROR`). Chromium switches that name a program, library or file for the browser to run, load or write are refused whatever the kit's settings (`400 VALIDATION_ERROR`): every `--*-cmd-prefix` and `--*-launcher`, `--browser-subprocess-path`, `--load-extension` and `--disable-extensions-except` (use `extensions`), `--register-pepper-plugins`, `--ppapi-flash-path`, `--log-file`, `--log-net-log`, `--trace-startup-file`, `--crash-dumps-dir`, `--trace-to-file`, `--trace-to-file-name`, `--disk-cache-dir`, `--ssl-key-log-file`, `--trace-config-file`, `--screenshot`, `--print-to-pdf`, `--custom-devtools-frontend`, `--export-uma-logs-to-file`, `--export-ukm-logs-to-file`, `--dump-browser-histograms`, `--enable-tracing-output`, `--local-sync-backend-dir`, and a `--js-flags` that passes V8 a flag that writes files (`--logfile`, `--log` and `--log-*`, `--prof*`, `--perf-*`, `--trace-turbo*`, `--redirect-code-traces*`, `--ll-prof`, `--gc-fake-mmap`, any `--*-file`, `--*-file-name`, `--*-filename`, `--*-path` or `--*-dir`); other V8 flags such as `--expose-gc` are accepted. On Firefox, flags that open a remote-control listener are refused the same way: `-marionette`, `--remote-debugging-port`, `--remote-allow-*`, `--start-debugger-server`, `--jsdebugger`, `--wait-for-jsdebugger` (one or two dashes, any case). |
+| `launchArguments` | query | Additional Chromium/Firefox command-line arguments. Pass the query key repeatedly (`launchArguments=--a&launchArguments=--b`) or a single JSON array string (`launchArguments=["--a","--b"]`); every value is kept. Entries must be strings without a NUL character (400 otherwise). On Chromium, every entry must be a switch (`--name` or `--name=value`) that does not open a page: a positional URL or path and `--app` are refused, because a startup page loads before the browser's local-file block is in place. A kit started with local-file access enabled accepts `--app`. On every engine an entry that is not a switch is refused, and so are `--user-data-dir` and `--remote-debugging-pipe` on Chromium and `-profile` and `-juggler` on Firefox, which the kit manages itself (`400 VALIDATION_ERROR`). Chromium switches that name a program, library or file for the browser to run, load or write are refused whatever the kit's settings (`400 VALIDATION_ERROR`): every `--*-cmd-prefix`, `--*-launcher`, `--*-path`, `--*-dir`, `--*-file` and `--*-file-name`, `--load-apps`, `--load-and-launch-app`, `--pack-extension`, `--pack-extension-key`, `--webrtc-event-logging`, `--csd-debug-feature-directory`, `--browser-subprocess-path`, `--load-extension` and `--disable-extensions-except` (use `extensions`), `--register-pepper-plugins`, `--ppapi-flash-path`, `--log-file`, `--log-net-log`, `--trace-startup-file`, `--crash-dumps-dir`, `--trace-to-file`, `--trace-to-file-name`, `--disk-cache-dir`, `--ssl-key-log-file`, `--trace-config-file`, `--screenshot`, `--print-to-pdf`, `--custom-devtools-frontend`, `--export-uma-logs-to-file`, `--export-ukm-logs-to-file`, `--dump-browser-histograms`, `--enable-tracing-output`, `--local-sync-backend-dir`, and a `--js-flags` that passes V8 a flag that writes files (`--logfile`, `--log` and `--log-*`, `--prof*`, `--perf-*`, `--trace-turbo*`, `--redirect-code-traces*`, `--ll-prof`, `--gc-fake-mmap`, any `--*-file`, `--*-file-name`, `--*-filename`, `--*-path` or `--*-dir`); other V8 flags such as `--expose-gc` are accepted. On Firefox, flags that open a remote-control listener are refused the same way: `-marionette`, `--remote-debugging-port`, `--remote-allow-*`, `--start-debugger-server`, `--jsdebugger`, `--wait-for-jsdebugger` (one or two dashes, any case). |
 | `browser` | query | Browser engine (`chromium` or `firefox`). The raw HTTP query also accepts `chrome` as an alias of `chromium`; the SDK and the CLI accept only `chromium` and `firefox`. Fixed for the life of the instance: when omitted, the instance keeps its engine. |
 | `firefoxVersion` | query | Firefox version label (informational only). Playwright-managed Firefox builds are used by default. If omitted, a Playwright Firefox build is downloaded on demand. A value that is not a label (letters, digits, `.`, `-` or `_`, at most 64 characters) is ignored. |
 | `firefoxExecutablePath` | query | Absolute path to a Firefox executable already on the computer (overrides download). It must be a file the browser's user may execute, and its real path (links resolved) must be a Firefox executable in a location this browser service accepts, such as its own Firefox folder. Anything else is `400 VALIDATION_ERROR`. It must also be the Firefox build this browser service downloads itself: another build is not refused, but it may fail to start, or start with requests on its tabs failing. |
@@ -693,7 +788,7 @@ client.browser.instances.restart(options?: { browser_id?: string; start?: boolea
 | `reducedMotion` | query | The `prefers-reduced-motion` media feature pages see: `reduce` or `no-preference`. Any other value is `400 VALIDATION_ERROR`. Overrides `userProfile.reducedMotion` and a fingerprint profile's `context.reducedMotion`. |
 | `forcedColors` | query | The `forced-colors` media feature pages see: `active` or `none`. Any other value is `400 VALIDATION_ERROR`. Overrides `userProfile.forcedColors` and a fingerprint profile's `context.forcedColors`. |
 | `permissions` | query | Browser permissions granted to every site from the start, so pages never show the prompt: a comma-separated list, a JSON array string, or the query key repeated. Chromium: `geolocation`, `midi`, `midi-sysex`, `notifications`, `camera`, `microphone`, `background-sync`, `ambient-light-sensor`, `accelerometer`, `gyroscope`, `magnetometer`, `clipboard-read`, `clipboard-write`, `payment-handler`, `storage-access`, `local-fonts`, `local-network-access`, `screen-wake-lock`. Firefox: `geolocation`, `persistent-storage`, `push`, `notifications`, `screen-wake-lock`, `local-network-access`. Any other name, or a name the engine does not grant, is `400 VALIDATION_ERROR` (at most 32 names). The list replaces a fingerprint profile's `context.permissions`; an empty list grants none. A `geolocation` in effect always adds the `geolocation` permission. |
-| `webrtcPolicy` | query | Which network addresses WebRTC may use, so a page cannot read the computer's local or real address through it: `default` (the browser's own behaviour), `default_public_and_private_interfaces` (only the default route's interfaces), `default_public_interface_only` (only the default route's public address; no local addresses), `disable_non_proxied_udp` (no UDP that does not go through the proxy; WebRTC then needs a proxy to connect). Any other value is `400 VALIDATION_ERROR`. Chromium gets the `--force-webrtc-ip-handling-policy` switch, added to your `launchArguments` (a `--force-webrtc-ip-handling-policy` entry of your own next to `webrtcPolicy` is `400 VALIDATION_ERROR`; one from a fingerprint profile is replaced). Firefox gets the closest `media.peerconnection.ice.*` preferences (`default_address_only`, `no_host`, `proxy_only_if_behind_proxy`, `proxy_only`). Omitted, nothing is changed. |
+| `webrtcPolicy` | query | Which network addresses WebRTC may use, so a page cannot read the computer's local or real address through it: `default` (the browser's own behaviour), `default_public_and_private_interfaces` (only the default route's interfaces), `default_public_interface_only` (only the default route's public address; no local addresses), `disable_non_proxied_udp` (no UDP that does not go through the proxy; WebRTC then needs a proxy to connect). Any other value is `400 VALIDATION_ERROR`. Chromium gets the `--webrtc-ip-handling-policy` switch, and its older name `--force-webrtc-ip-handling-policy`, added to your `launchArguments` (an entry of your own with either name next to `webrtcPolicy` is `400 VALIDATION_ERROR`; one from a fingerprint profile is replaced). Firefox gets the closest `media.peerconnection.ice.*` preferences (`default_address_only`, `no_host`, `proxy_only_if_behind_proxy`, `proxy_only`). Omitted, nothing is changed. |
 | `unset` | query | Launch options to clear on this restart instead of inheriting them: a comma-separated list of option names (`unset=proxyServer,userAgent`; in a JSON body, an array of names). A cleared option takes the value it has when never set (the fingerprint profile's, else the default a fresh `/start` sends: `unset=stealth` is stealth again). Every launch option can be cleared, by its name or an alias (`noViewport` clears `viewport`, `quic` and `disableQuic` clear `enableQuic`, `doh` and `disableDnsOverHttps` clear `enableDnsOverHttps`, `dohUrl` clears `dnsOverHttpsUrl`). Clearing any Chrome version spelling (`chromiumVersion`, `chromeVersion`, `chromiumChannel`, `chromiumBuildId`) clears all four, and clearing `proxyServer` also clears `proxyUsername`, `proxyPassword` and `proxyBypass`. A name that is not a launch option (routing keys such as `browser_host`, `browser_port`, request controls such as `start`), an option this request also sets, or a JSON `null`, is `400 VALIDATION_ERROR` before anything stops. The cleared options are removed before the merge, and the merged result gets the usual checks before the running instance is stopped. Only on `/restart` (on `/start` it is `400 VALIDATION_ERROR`). Clearing `allowedOrigins` returns to the server's own origin list, or to no scope when the server has none. Clearing `checkpointId` starts with temporary storage and keeps the old checkpoint. Clearing `defaultMotion` returns to `instant`. |
 | `stealth` | query | Launch Chromium in stealth mode using Patchright (anti-detection patches). Only applies to `browser=chromium`. Ignored for Firefox. When omitted, the instance keeps its setting. Bare `?stealth` is treated as `true`. |
 | `iframe` | query | The bare `/` URL serves the instance status page. Open `/?view=display` for the full-page display; if no display address can be resolved, the status page is returned. When omitted, the instance keeps its setting. |
@@ -730,8 +825,8 @@ client.browser.instances.start(options?: { browser_id?: string; chromiumVersion?
 | `extensionsStoreIds` | query | Comma-separated list (or JSON array string) of Chrome Web Store extension IDs to download and load. Requires `showBrowser=true` and works only with `browser=chromium`. Each ID is 32 letters from `a` to `p`; anything else, or an ID the store does not offer, is a `400 VALIDATION_ERROR`. Downloads of the same extension are serialized across instances; an instance that waits more than 5 minutes for another instance's download fails with a "try again later" error. |
 | `proxyServer` | query | Proxy server for browser traffic: an `http://`, `https://`, `socks4://`, `socks5://` or `socks5h://` URL with a host, or `socks://` on Chromium only; anything else is `400 VALIDATION_ERROR`. On Firefox a SOCKS URL needs its port (Firefox has no default SOCKS port). `socks5h://` is passed to the browser as `socks5://`, which resolves hostnames through the proxy too. Credentials in the URL itself (`user:pass@`) are `400 VALIDATION_ERROR`: send them as `proxyUsername` and `proxyPassword`. It replaces a proxy set in the fingerprint profile. Example: `socks5://127.0.0.1:9050` |
 | `enableQuic` | query | Enable QUIC/HTTP3 transport. Defaults to `false` (QUIC blocked). Use `enableQuic=true` to re-enable QUIC. |
-| `enableDnsOverHttps` | query | Enable DNS-over-HTTPS for browser DNS resolution. Defaults to `true`. |
-| `dnsOverHttpsUrl` | query | DoH resolver URL (HTTPS only, without a user name or password: `400 VALIDATION_ERROR`). On Chromium it is a browser command-line switch: do not put a secret in it. Defaults to Cloudflare: `https://cloudflare-dns.com/dns-query`. |
+| `enableDnsOverHttps` | query | Enable DNS-over-HTTPS for browser DNS resolution. Defaults to `true`. The browser then asks the resolver of `dnsOverHttpsUrl` and no other: `localhost` and names in the computer's `/etc/hosts` still open, but names only the computer's own DNS knows do not, and nothing resolves while the resolver cannot be reached. `false` uses the computer's own DNS. With a proxy, the proxy resolves the names of pages. |
+| `dnsOverHttpsUrl` | query | DoH resolver URL (HTTPS only, without a user name or password: `400 VALIDATION_ERROR`). Chromium keeps it in the browser's profile, so a checkpoint holds it too. Defaults to Cloudflare: `https://cloudflare-dns.com/dns-query`. |
 | `showBrowser` | query | Whether to run the browser headful (visible). Defaults to `true`. |
 | `noViewport` | query | Set to `true` to disable fixed-viewport emulation (alias for `viewport=null`). The page then resizes with the browser window instead of being pinned to an emulated resolution. Cannot be combined with a fixed `viewport` object. |
 | `browser` | query | Browser engine to use (`chromium` or `firefox`). The raw HTTP query also accepts `chrome` as an alias of `chromium`; the SDK and the CLI accept only `chromium` and `firefox`. Fixed for the life of the instance. |
@@ -868,6 +963,54 @@ client.browser.history.listIterator(/* the arguments of list */)
 
 **Returns:** `AsyncGenerator<Item<BrowserHistoryListResponse>, void, unknown>` — one item of `data.entries` per step, the next page fetched on demand from the offset you pass, 0 by default (`list()` fetches one page). Each item is `NavigationRecord`.  |  **HTTP:** `GET /api/v1/browser/history`
 **CLI:** `hoody browser history list`
+
+---
+
+### `client.browser.handoff` (3) — Hand a visible browser to a person and take it back
+
+#### `complete` — Return control to the agent
+
+```typescript
+client.browser.handoff.complete(data: BrowserHandoffCompleteRequest, options?: { browser_id?: string })
+```
+
+**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, handoffId*: string }`
+
+- `instanceGeneration` — Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard.
+
+**HTTP:** `POST /api/v1/browser/handoff/complete`
+**CLI:** `hoody browser handoff complete <handoffId>`
+
+---
+
+#### `get` — Read the active or latest handoff
+
+```typescript
+client.browser.handoff.get(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `instanceGeneration` | query | Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard. |
+| `operationTimeoutMs` | query `timeoutMs` | Milliseconds this call may take (1 to 30000, default 10000). |
+
+**HTTP:** `GET /api/v1/browser/handoff`
+**CLI:** `hoody browser handoff get`
+
+---
+
+#### `start` — Hand a visible browser to a person
+
+```typescript
+client.browser.handoff.start(data?: BrowserHandoffStartRequest, options?: { browser_id?: string })
+```
+
+**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, tabId: int, reason: "verification" | "approval" | "other"="other", private: bool=false, expiresInMs: int=600000 }`
+
+- `instanceGeneration` — Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard.
+
+**HTTP:** `POST /api/v1/browser/handoff`
+**CLI:** `hoody browser handoff start`
 
 ---
 
@@ -1214,54 +1357,6 @@ client.browser.frames.list(options?: { browser_id?: string; instanceGeneration?:
 
 **HTTP:** `GET /api/v1/browser/frames`
 **CLI:** `hoody browser frames list`
-
----
-
-### `client.browser.handoff` (3) — Hand a visible browser to a person and take it back
-
-#### `complete` — Return control to the agent
-
-```typescript
-client.browser.handoff.complete(data: BrowserHandoffCompleteRequest, options?: { browser_id?: string })
-```
-
-**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, handoffId*: string }`
-
-- `instanceGeneration` — Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard.
-
-**HTTP:** `POST /api/v1/browser/handoff/complete`
-**CLI:** `hoody browser handoff complete <handoffId>`
-
----
-
-#### `get` — Read the active or latest handoff
-
-```typescript
-client.browser.handoff.get(options?: { browser_id?: string; instanceGeneration?: string; operationTimeoutMs?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `instanceGeneration` | query | Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard. |
-| `operationTimeoutMs` | query `timeoutMs` | Milliseconds this call may take (1 to 30000, default 10000). |
-
-**HTTP:** `GET /api/v1/browser/handoff`
-**CLI:** `hoody browser handoff get`
-
----
-
-#### `start` — Hand a visible browser to a person
-
-```typescript
-client.browser.handoff.start(data?: BrowserHandoffStartRequest, options?: { browser_id?: string })
-```
-
-**Body:** `{ instanceGeneration: string|null, timeoutMs: int=10000, tabId: int, reason: "verification" | "approval" | "other"="other", private: bool=false, expiresInMs: int=600000 }`
-
-- `instanceGeneration` — Optional generation guard: a value that is not the running instance's generation is 409 INSTANCE_CHANGED. Empty is invalid. JSON null omits the guard.
-
-**HTTP:** `POST /api/v1/browser/handoff`
-**CLI:** `hoody browser handoff start`
 
 ---
 

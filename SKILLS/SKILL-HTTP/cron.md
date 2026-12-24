@@ -1,88 +1,123 @@
-> _**HTTP skill · `cron` namespace** · ~5,741 tokens · hoody-sdk v1.0.7_
+> _**HTTP skill · `cron` namespace** · ~5,294 tokens · hoody-sdk v1.0.8_
 
 # `cron` — managed crontab entries per system user
 
 ## Purpose
 
-Edit `crontab(1)` of a system user. UUID-keyed managed entries (name, comment, expiry, enabled) coexist with hand-written lines. Sweep drops expired.
+Edits the `crontab(1)` of a system user of the computer. Managed entries (id, name, comment, expiry, paused or not) live next to hand-written lines, which are kept.
 
 ## When to use
 
-- Recurring jobs via cron daemon.
-- Future commands with `expires_at` cleanup.
-- Repair crontab without losing hand-written lines.
+- Recurring jobs via the cron daemon.
+- Jobs that must stop on a given date (they delete themselves).
+- Changing a crontab without losing its hand-written lines.
 
 ## When NOT to use
 
-Not for: ad-hoc → `terminal`/`exec`, long-runners → `daemon`, FS triggers → `watch`.
+- One-off command → `terminal` or `exec`. Long-running program → `daemon`. Reacting to file changes → `watch`.
 
 ## Prerequisites
 
-- `crontab(1)` + cron daemon present; `user` resolvable by the system user lookup.
-- `user`-scoped.
+- An existing system user of the computer, for example `user` or `root`.
 
 ## Capability URL
 
 → See `SKILL-HTTP.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
-### 1. Schedule
+### 1. Schedule a job
 
-`POST /api/v1/cron/users/{user}/entries` takes a schedule + command (plus name/comment/expires_at/enabled) and returns the created entry with its `id`. Body: `{ "schedule": "<5 fields or @macro>", "command": "<command>" }`, plus `name`, `comment`, `expires_at` (RFC 3339, UTC) and `enabled`. An entry with `expires_at` deletes itself shortly after that time, so use it for a job that must stop on a given date.
+```bash
+KIT="https://${P}-${C}-cron-1.${N}.computers.hoody.com"   # project id, computer id, server name
+curl -sS --fail-with-body -X POST "$KIT/api/v1/cron/users/user/entries" \
+  -H 'Content-Type: application/json' -d '{
+    "name": "nightly-job",
+    "schedule": "0 2 * * *",
+    "command": "/bin/sh /home/user/job.sh >>/home/user/job.log 2>&1"
+  }'
+```
+
+`user` in the path is the system user the job runs as. Optional fields: `comment`, `enabled` (`false` creates it paused) and `expires_at` (RFC 3339, UTC): no run starts at or after that time, and the entry is deleted shortly after it.
+
+The answer has the entry's `id` and `next_runs`, the next three run times with their UTC offset: compare them with what the person asked for.
+
+- **The schedule** is 5 fields or an `@` macro such as `@daily` or `@reboot` (no seconds field), in the computer's local time zone, which may not be the person's. A `CRON_TZ=` or `TZ=` line above the entry may change the zone (`tz_override: true`, and `next_runs` is null).
+- **The command** is one line. Put a whole program into a script file and let the command start that file. Write `%` as in a shell; it is escaped for cron for you.
+- **The job runs** under `/bin/sh` with `PATH=/usr/bin:/bin` and the `HOME` of its user (`user`: `/home/user`, `root`: `/root`), unless lines above it in the crontab set others. Write full paths. It has none of your shell's variables.
+- **Its output is not kept**: send it to a file, as above.
+- **It has no sign-in.** `hoody` works in it without one for the kits of the same computer, for jobs of `user` and `root`: `hoody notifications send --display-id 1 --summary "Backup done"`. Anything else needs `hoody login` (exit code mostly `77`), run once as the job's user. From then on every `hoody` command in that user's jobs needs `--computer <id>`.
+
+Then start it once and look at what it did (workflow 6).
 
 ### 2. List
 
-`GET /api/v1/cron/users/{user}/entries` (`page`/`limit`, max 200).
+`GET /api/v1/cron/users/{user}/entries?page=1&limit=200` (`limit` is 50 by default and 200 at most; read pages until you have `total` items). `GET /api/v1/cron/entries` lists the jobs of all users. Items have `type` `managed` or `raw` (a hand-written line), in the list of all users `managed` or `job`; only `managed` items have an `id`.
 
-### 3. Edit / disable / extend
+### 3. Change, pause, resume, delete
 
-`PATCH /api/v1/cron/users/{user}/entries/{id}` PATCH. It is partial: a field you do not send keeps its value, and `updated_at` advances. `clear_expiration: true` overrides `expires_at` (sent together, the entry ends with no expiry). `enabled: false` keeps rule prefixed `# hoody-cron-disabled:`.
+```bash
+curl -sS --fail-with-body -X PATCH "$KIT/api/v1/cron/users/user/entries/$ID" \
+  -H 'Content-Type: application/json' -d '{"enabled": false}'   # pause; true resumes
+curl -sS --fail-with-body -X DELETE "$KIT/api/v1/cron/users/user/entries/$ID"   # gone for good
+```
 
-### 4. Bulk replace
+PATCH also takes `schedule`, `command`, `name`, `comment`, `expires_at`, and `clear_expiration: true` (keep it forever; it wins over `expires_at`).
 
-For a normal bulk replace, read with `GET /api/v1/cron/users/{user}/crontab` (sweep), edit the returned text, then call `PUT /api/v1/cron/users/{user}/crontab` with the body — it revalidates `# hoody-cron:` blocks, and the response has `removed_expired`. If a read or entry call fails with `409 STORED_CRONTAB_INVALID` (the stored crontab cannot be used), read `details` and repair it by calling `PUT /api/v1/cron/users/{user}/crontab` directly with a complete, valid replacement: PUT does not parse the stored crontab (and without `If-Match` a failed read of it does not stop the replace), and anything you leave out of the replacement is removed.
+A field you do not send keeps its value. Runs missed while an entry is paused are not made up. Delete only an entry you made or the person named; pause it when in doubt.
 
-### 5. Audit all users
+### 4. Edit a whole crontab as text
 
-`GET /api/v1/cron/crontab` → paginated `{ items: [{ user, crontab, etag }], total, page, limit }`, one record per account in `/etc/passwd` whose name the kit accepts; filter for a non-empty `crontab` to find who has jobs. An invalid stored crontab fails the whole page with `409 STORED_CRONTAB_INVALID` naming the user: repair it (workflow 4) and list again.
+Needed only for hand-written lines; use workflow 3 for managed entries. **`PUT /api/v1/cron/users/{user}/crontab` replaces the whole crontab: every line and every managed entry that is not in the new text is deleted.** So read it with `GET /api/v1/cron/users/{user}/crontab`, keep a copy, change that text and write it back with the `etag` of the read (`If-Match` header), so that a change made in between is refused (`412 PRECONDITION_FAILED`) instead of lost. Complete scripts: Examples 4 and 5.
 
-### 6. Check whether a job ran (run history)
+- A managed entry is two lines: `# hoody-cron:` and the rule below it (`# hoody-cron-disabled:` in front of the rule when paused); comments between the two are dropped. Leave both as they are and the entry stays, with its id; do not create it again afterwards. One whose `expires_at` has passed is dropped and counted in `removed_expired`.
+- Never put a `#` in front of a managed entry's rule: its `# hoody-cron:` line would then take the next job below as its rule. Pause the entry instead (workflow 3).
+- Never copy the two lines to make a second job (`400 INVALID_ID`): create one (workflow 1).
+- In a hand-written line cron's own rule applies: a bare `%` ends the command, `\%` is a percent sign.
+- A line that `crontab(1)` would refuse stops the whole write: `400 INVALID_CRONTAB` names the line and nothing is changed.
 
-`GET /api/v1/cron/runs?user=<user>&entry_id=<id>` lists that entry's reported runs, newest first. The entry's own `last_run` holds only its latest reported run, or null. A scheduled run is reported only if `run_reports` was `true` when it ran, and runs reported earlier can stay listed after reporting stops (an entry disabled since, for one), within the history limits (50 ended runs per entry, 30 days); a Run now is recorded either way, so a run cron started is one whose `trigger` is `timer` (Example 1).
+### 5. See who has jobs
+
+`GET /api/v1/cron/entries` returns the jobs of all users; `unreadable_users` names those whose crontab could not be read. `GET /api/v1/cron/crontab` returns the texts: `{ items: [{ user, crontab, etag }], total, page, limit }`, one item per account, most with an empty `crontab`. One unusable stored crontab fails the whole `/crontab` list with `409 STORED_CRONTAB_INVALID` naming the user: repair it (Common errors) and list again.
+
+### 6. Check that a job works
+
+Start it once, then look at the file it should have written, and at its time: `exit_code` 0 alone does not prove the job did anything (after a pipe it is the last command's).
+
+```bash
+curl -sS --fail-with-body -X POST "$KIT/api/v1/cron/users/user/entries/$ID/run" \
+  -H 'Content-Type: application/json' -d '{}'      # runs the real command now, as the job's user
+curl -sS "$KIT/api/v1/cron/runs?user=user&entry_id=$ID"
+```
+
+A paused entry cannot be started (`409 ENTRY_DISABLED`). After a lost answer look at the runs before you start it again: without an `Idempotency-Key` header every request runs the command once more (`409 RUN_IN_PROGRESS` while the first run is still going). `GET /api/v1/cron/info` shows whether the cron daemon is running (`cron_daemon`) and the computer's `timezone`.
+
+- Runs come newest first with `status`, `exit_code` and `trigger`: `timer` was started by cron, `manual` by Run now. Only a `timer` run proves that cron fires the job. Kept are 50 ended runs per entry, for 30 days; the entry's own `last_run` is the latest one.
+- No `timer` run although one was due? Scheduled runs are recorded only while the entry's `run_reports` is `true`: it is `false` for a paused entry and under a `SHELL=` that is not a POSIX shell. Hand-written lines have no runs.
 
 ## Quirks & gotchas
 
-- `user`: matches `^[A-Za-z0-9_.-]{1,32}$` for the character class, but the validator additionally rejects a **leading** `-` (trailing `-` is allowed).
-- Vixie 5-field plus standard `@`-macros; Quartz rejected.
-- `command`/`name`/`comment` reject CR, LF, null, VT, FF, NEL, LS and PS; an empty or whitespace-only value is refused too. `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent, so blanks around them count toward the cap.
-- Send a managed entry's command exactly as a shell would run it, and do not escape `%`: the kit writes it into the crontab as `\%` so cron runs the command unchanged and reads it back the same way. A `\%` you send is escaped again and runs as `\%`, backslash included. Raw lines in a `PUT /api/v1/cron/users/{user}/crontab` body are written as given, so a `%` there follows crontab rules: a bare `%` ends the command, and `\%` is a literal `%`.
-- A managed entry's command is read back from the spool exactly as written, runs of whitespace included, so a later write for that user stores it unchanged: `echo "a  b"` stays `echo "a  b"`.
-- `expires_at` RFC 3339, strictly future.
-- Body cap 256 KiB by default, which the deployment can change, AND 10,000 lines; duplicate entry id rejected, and a duplicate `id=` within one metadata line is rejected.
-- **`PUT /api/v1/cron/users/{user}/crontab` replaces the whole crontab.** `GET /api/v1/cron/users/{user}/crontab` returns each managed entry as its `# hoody-cron:` metadata line followed by its rule line, and PUT parses those pairs back into the same managed entries with the same ids. So a read, edit, write cycle keeps every managed entry whose two lines are still in the body, except one whose `expires_at` has passed by the time of the write (it is dropped and counted in `removed_expired`); a managed entry left out of the body is deleted. Edit the text from `GET /api/v1/cron/users/{user}/crontab` instead of writing a fresh body, and do not re-create managed entries after a PUT: they are still there. Re-creating an identical entry answers 200 with the existing one and writes nothing; the same schedule and command with a different name, comment, `expires_at` or `enabled` is `409 ENTRY_EXISTS` (details give its id), so change it with PATCH. Comment or blank lines placed between a metadata line and its rule line are dropped.
-- A PUT body may contain `# hoody-cron:` metadata lines written by the caller. The kit revalidates every managed entry it parses from them (schedule, command, name, comment) and rejects duplicate ids, but it does not check where the metadata came from: a well-formed pair written by hand is accepted as a managed entry, and a metadata line it cannot parse or pair is kept as a raw line, except one with two `id=` fields, which refuses the whole body with `400 INVALID_ID`. Every other non-comment line gets the syntax check of `crontab(1)`: a line it would refuse is `400 INVALID_CRONTAB` naming that line, and nothing is written.
-- `GET /api/v1/cron/users/{user}/entries`/`GET /api/v1/cron/users/{user}/entries/{id}` never return an expired entry: a read removes expired entries before it answers.
-- `GET /api/v1/cron/users/{user}/entries` items have `type: "managed"` or `"raw"`; only `managed` items carry `id`.
-- Expired managed entries are deleted shortly after `expires_at` passes, whether or not anything reads them.
+- Creating the same entry again returns the existing one and writes nothing. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at that entry, and update it if it is the one you mean.
+- `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent. None may be empty or contain a line break.
+- A `\%` in a managed entry's command runs as `\%`, backslash included, because `%` is already escaped for you.
+- An expired entry never shows up in a list: reading removes it first. Its runs stay in the run history.
 
 ## Common errors
 
-Error bodies are `{ code, message, details }`, except where noted.
+Error bodies are `{ code, message, details }`; `details` says which field or line and why.
 
-- `409 STORED_CRONTAB_INVALID` — the crontab already stored for the user cannot be used, for example a Unicode line break, a `# hoody-cron:` line with two id fields, a line or byte count over the cap, or a stored line that `crontab(1)` refuses when a delete or the expiry sweep writes back the remaining lines, or when a create or update finds a stored raw line it refuses; nothing in your request is wrong. Read `details` for the reason. Repair it with `PUT /api/v1/cron/users/{user}/crontab` (workflow 4).
-- `400 INVALID_EXPIRES_AT` / `EXPIRES_IN_PAST`.
-- `400 INVALID_SCHEDULE / Invalid schedule` — Vixie 5-field plus `@`-macros only; Quartz / 6-field rejected.
-- `400 INVALID_USER` (bad user name), `INVALID_COMMAND`, `INVALID_NAME`, `INVALID_COMMENT`: a field failed validation (see Quirks for the rules).
-- `400 INVALID_ID`: the `{id}` path segment is not a UUID (`Entry id must be a UUID`), or a `PUT /api/v1/cron/users/{user}/crontab` body holds two managed entries with the same id, or a `# hoody-cron:` line with two `id=` fields (`Invalid id`).
-- `400 INVALID_PAGINATION`: `page` must be 1 or more and `limit` 1 to 200 (default 50).
-- `404 USER_NOT_FOUND`: the system user lookup did not find the user. `404 ENTRY_NOT_FOUND`: no managed entry has that id (it may have expired and been swept).
-- `413 PAYLOAD_TOO_LARGE`: a request body over the size cap (256 KiB by default), or a crontab over 10,000 lines (a deployment that raised the cap meets a further ceiling of about 40 MB).
-- `415 UNSUPPORTED_MEDIA_TYPE`: the Content-Type is neither `application/json` nor an `application/*+json` type. `400 INVALID_JSON`: the body is not valid JSON. `400 INVALID_BODY`: the JSON does not match the request fields (a missing or mistyped field).
-- `500 BACKEND_ERROR` (`Internal server error`): a `crontab(1)` subprocess or I/O operation failed or timed out (30 s for a read and for each step of a write). A recognized syntax refusal by `crontab(1)` is `400 INVALID_CRONTAB` instead, and a refused stored line is `409 STORED_CRONTAB_INVALID` (above).
-- `403 Forbidden` — Refused by the Source IP Guard: Hoody Kit programs are reached through their URLs only. The body is the plain text `Forbidden`, not JSON.
+- `409 STORED_CRONTAB_INVALID`: the crontab already stored for the user is unusable; your request is fine. `details` has the reason. Every read of this crontab fails the same way, so first save it on the computer (`crontab -l > "$HOME/crontab-before-repair-$(date +%s).txt"` as that user), repair that text, then write it back complete with `PUT /api/v1/cron/users/{user}/crontab` without `If-Match`. Whatever you leave out is deleted.
+- `400 INVALID_SCHEDULE`: 5 fields or an `@` macro only; forms with a seconds field or `?`, `L`, `W`, `#` are refused.
+- `400 EXPIRES_IN_PAST` / `INVALID_EXPIRES_AT`: the expiry must be RFC 3339 and in the future.
+- `400 INVALID_ID`: the entry id is not a UUID, or (message only `Invalid id`) a crontab text holds the same managed entry twice.
+- `400 INVALID_USER`: a user name has 1 to 32 letters, digits, `.`, `_` or `-` and does not start with `-`.
+- `400 INVALID_COMMAND`, `INVALID_NAME`, `INVALID_COMMENT`, `INVALID_PAGINATION`, `INVALID_JSON`, `INVALID_BODY` and `415 UNSUPPORTED_MEDIA_TYPE`: the message and `details` say what to correct.
+- `404 USER_NOT_FOUND`: no such system user on the computer. `404 ENTRY_NOT_FOUND`: no managed entry with that id for this user; it may have expired.
+- `413 PAYLOAD_TOO_LARGE`: a request over 256 KiB (the default) or a crontab over 10,000 lines.
+- `500 BACKEND_ERROR` (`Internal server error`): the computer's `crontab(1)` failed or took over 30 seconds. Read the crontab before you repeat a write.
+- `403` with the plain text `Forbidden`: refused by the Source IP Guard. Hoody Kit programs are reached through their URLs only.
 
 ## Related namespaces
 
@@ -90,127 +125,103 @@ Error bodies are `{ code, message, details }`, except where noted.
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first.
+Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/computers/{id}` first, and run each example as a script.
 
-### 1. Set up a nightly DB backup
+### 1. Nightly database backup that stops after a year
 
-**Goal:** schedule `pg_dump` daily at 02:00 in the computer's LOCAL timezone unless a `CRON_TZ=` or `TZ=` line earlier in that user's crontab applies (the entry then reads `tz_override: true` with a warning); the kit does no TZ conversion, and only `expires_at` is UTC-anchored, set the entry to expire one year from now.
-
-**Create the entry.** Capture the returned `id`; `schedule_human` should read `"At 02:00 every day"`.
+Every day at 02:00 of the computer's local time. A failed dump leaves only a `.sql` file and never replaces a good `.sql.gz`. `user` must be able to open the database `mydb` without a password prompt.
 
 ```bash
 KIT="https://${P}-${C}-cron-1.${N}.computers.hoody.com"
-EXP=$(date -u -d '+1 year' +%FT%TZ)   # expires_at must be in the future
-ID=$(curl -sX POST "$KIT/api/v1/cron/users/root/entries" \
+CMD='{ mkdir -p /home/user/backups && F=/home/user/backups/db-$(date +%F).sql && pg_dump mydb >"$F" && gzip -f "$F"; } 2>>/home/user/backup.log'
+OUT=$(curl -sS --fail-with-body -X POST "$KIT/api/v1/cron/users/user/entries" \
   -H 'Content-Type: application/json' \
-  -d "$(jq -nc --arg e "$EXP" '{
-    schedule: "0 2 * * *",
-    command: "pg_dump -U postgres mydb | gzip > /backups/db-$(date +%F).sql.gz",
-    name: "nightly-db-backup",
-    expires_at: $e
-  }')" | jq -r '.id')
-echo "id=$ID"
+  -d "$(jq -nc --arg c "$CMD" --arg e "$(date -u -d '+1 year' +%FT%TZ)" \
+    '{schedule: "0 2 * * *", command: $c, name: "nightly-db-backup", expires_at: $e}')") || { echo "$OUT" >&2; exit 1; }
+ID=$(jq -er '.id' <<<"$OUT") || exit 1
+jq '{id, schedule_human, next_runs}' <<<"$OUT"
 ```
 
-After the next scheduled time, list the entry's runs (`GET /api/v1/cron/runs?entry_id=$ID`) to confirm cron fired the job; the entry's `last_run` holds only its latest reported run, the list holds the run history. Scheduled runs are reported only while the entry's `run_reports` is `true`: the entry is enabled, its shell is POSIX, and its stored rule carries the current reporter's prefix. A run started on demand with `POST /api/v1/cron/users/{user}/entries/{id}/run` (Run now) is recorded whatever `run_reports` says, so confirm that cron fired from a run whose `trigger` is `timer`.
+Then start it once (workflow 6): today's `.sql.gz` is there and `backup.log` is empty.
 
-### 2. Maintenance window — pause every managed job, do work, resume
+### 2. Pause every managed job of a user during maintenance, then resume
 
-**Goal:** disable every managed entry of one user's crontab during a 30-min DB migration; re-enable once clean. Raw crontab lines (entries with `type` `raw`) and other users' crontabs are not touched and keep running: pause those separately, or first convert them to managed entries.
-
-**Step 1 — capture every enabled managed id.** The listing is paginated (50 per page by default, at most 200), so read every page before filtering: a job left on a later page stays enabled through the migration. Run steps 1 and 2 as one script that exits on any listing or update failure; a partial list or a failed disable leaves jobs enabled. Even a clean run can skip a job: each page is read from the live crontab after expired entries are removed, so an entry that expires, or one another client adds or removes, between two pages shifts the rows. Keep the crontab still while you collect and disable (no other edits to it, no entry due to expire in the window), then read every page again and start the migration only when no managed entry is still enabled.
+Hand-written (`raw`) lines and other users' jobs keep running: pause those separately. Do not edit the crontab meanwhile, and do not start the maintenance if a listing or a pause failed. A job added, or one that expires, between two pages can be missed, so list once more before you start: no managed entry may still be enabled.
 
 ```bash
 KIT="https://${P}-${C}-cron-1.${N}.computers.hoody.com"
 IDS=""; page=1
 while :; do
-  body=$(curl -sf "$KIT/api/v1/cron/users/root/entries?page=$page&limit=200") \
-    || { echo "listing page $page failed" >&2; exit 1; }
-  ids=$(jq -r '.entries[] | select(.type=="managed" and .enabled) | .id' <<<"$body") \
-    || { echo "unreadable listing" >&2; exit 1; }
+  body=$(curl -sS --fail-with-body "$KIT/api/v1/cron/users/user/entries?page=$page&limit=200") \
+    || { echo "listing page $page failed: $body" >&2; exit 1; }
+  ids=$(jq -r '.entries[] | select(.type=="managed" and .enabled) | .id' <<<"$body") || exit 1
   IDS="$IDS $ids"
   [ $((page * 200)) -lt "$(jq -r .total <<<"$body")" ] || break
   page=$((page + 1))
 done
-echo "$IDS"
-```
-
-**Step 2 — bulk disable.**
-
-```bash
+echo "$IDS"   # keep this list: you need it to resume
 for id in $IDS; do
-  curl -sf -X PATCH "$KIT/api/v1/cron/users/root/entries/$id" \
-    -H 'Content-Type: application/json' \
-    -d '{"enabled":false}' >/dev/null \
-    || { echo "disable failed for $id: do not start the migration" >&2; exit 1; }
+  out=$(curl -sS --fail-with-body -X PATCH "$KIT/api/v1/cron/users/user/entries/$id" \
+    -H 'Content-Type: application/json' -d '{"enabled":false}') \
+    || { echo "pause failed for $id: do not start: $out" >&2; exit 1; }
 done
 ```
 
-**Step 3 — run your migration. Step 4 — bulk re-enable** the captured ids (same loop with `enabled: true`). After a failed step 2, re-enable the same list: the entries disabled before the failure are still disabled. Entries pick up at their next regular tick; no missed-window catch-up.
+Resume with the same loop over the same ids and `{"enabled":true}`, also after a pause that failed halfway. Only these ids: the other entries were paused before. Jobs go on at their next regular time; missed runs are not made up.
 
-### 3. Quick-disable a misbehaving entry by name
+### 3. Pause one job known only by its name
 
-**Goal:** stop a runaway job you know only by name (`noisy-job`).
-
-**Step 1 — find its id by name.** Names are not unique, so read every page and require exactly one match; if several entries share the name, pick the intended id explicitly.
+Names are not unique, so the script stops unless exactly one entry matches; then pick the id yourself.
 
 ```bash
 KIT="https://${P}-${C}-cron-1.${N}.computers.hoody.com"
-ENTRY_ID=""; page=1
+IDS=""; page=1
 while :; do
-  body=$(curl -sf "$KIT/api/v1/cron/users/root/entries?page=$page&limit=200") || exit 1
-  ENTRY_ID="$ENTRY_ID $(jq -r '.entries[] | select(.type=="managed" and .name=="noisy-job") | .id' <<<"$body")"
+  body=$(curl -sS --fail-with-body "$KIT/api/v1/cron/users/user/entries?page=$page&limit=200") || { echo "$body" >&2; exit 1; }
+  IDS="$IDS $(jq -r '.entries[] | select(.type=="managed" and .name=="noisy-job") | .id' <<<"$body")"
   [ $((page * 200)) -lt "$(jq -r .total <<<"$body")" ] || break
   page=$((page + 1))
 done
-set -- $ENTRY_ID
-[ $# -eq 1 ] || { echo "expected one entry named noisy-job, found $#: $ENTRY_ID" >&2; exit 1; }
-ENTRY_ID=$1
+set -- $IDS
+[ $# -eq 1 ] || { echo "expected one entry named noisy-job, found $#: $IDS" >&2; exit 1; }
+curl -sS --fail-with-body -X PATCH "$KIT/api/v1/cron/users/user/entries/$1" \
+  -H 'Content-Type: application/json' -d '{"enabled":false}'
 ```
 
-**Step 2 — disable it (entry stays in the listing for forensics; cron won't fire it).**
+### 4. Replace the whole crontab from a file
 
-```bash
-curl -sX PATCH "$KIT/api/v1/cron/users/root/entries/$ENTRY_ID" \
-  -H 'Content-Type: application/json' \
-  -d "{\"enabled\":false,\"comment\":\"disabled $(date -u +%FT%TZ) — investigating\"}"
-```
-
-**Step 3 — re-enable later** by calling the same update with `enabled: true`.
-
-### 4. Atomic full-crontab replace from versioned config
-
-**Goal:** your IaC layer keeps the canonical crontab as a string in Git; on deploy, push the whole thing. Warning: The canonical text becomes the whole crontab: raw lines not in it are removed, and so is every managed entry whose `# hoody-cron:` metadata and rule lines are not in it.
-
-Snapshot the current state first, then push the canonical text:
+For a crontab that is kept in a file, for example in Git. Warning: the file becomes the whole crontab. Hand-written lines that are not in it are removed, and so is every managed entry whose two lines are not in it. The saved copy is the only way back: write its `crontab` text the same way.
 
 ```bash
 KIT="https://${P}-${C}-cron-1.${N}.computers.hoody.com"
-curl -sf "$KIT/api/v1/cron/users/root/crontab" > /tmp/cron-snapshot.json || exit 1
-NEW=$(cat /etc/iac/canonical-crontab.txt)
-curl -sX PUT "$KIT/api/v1/cron/users/root/crontab" \
-  -H 'Content-Type: application/json' \
-  -d "$(jq -nc --arg c "$NEW" '{crontab:$c}')"
+NEW=$(cat /home/user/crontab.txt) || exit 1
+[ -n "$NEW" ] || { echo "empty file, nothing replaced" >&2; exit 1; }
+SNAP="$HOME/crontab-before-$(date +%Y%m%dT%H%M%S).json"
+curl -sf "$KIT/api/v1/cron/users/user/crontab" > "$SNAP" || exit 1
+ETAG=$(jq -er '.etag' "$SNAP") || exit 1
+jq -r .crontab "$SNAP" | diff - /home/user/crontab.txt    # what goes ("<") and what comes (">")
+# Only when every "<" line may go. This replaces every job of the user:
+# curl -sS --fail-with-body -X PUT "$KIT/api/v1/cron/users/user/crontab" \
+#   -H 'Content-Type: application/json' -H "If-Match: $ETAG" -d "$(jq -nc --arg c "$NEW" '{crontab:$c}')"
 ```
 
-### 5. Rotate-and-replace pattern — read, edit text, write back
+### 5. Remove one hand-written line
 
-**Goal:** remove ONE hand-written line (it has no id) without disturbing the rest. Match the whole line exactly, but keep a matching line whose nearest line above, past blank and comment lines, is a `# hoody-cron:` metadata line: it is a managed entry's rule (the parser pairs the two across blanks and comments), and dropping it orphans the entry. First read every page of `GET /api/v1/cron/users/{user}/entries` and stop if a raw item's `line`, after leading whitespace, starts with `# hoody-cron:`: that is malformed metadata, which the parser treats as a plain comment, so the rule under it is a raw job that this filter would still keep. Every unprotected copy of the line goes: a raw line held twice loses both copies and the job no longer runs.
-
-**Step 1 — fetch** the multi-line string and its `etag`. **Step 2 — edit client-side** (split, drop, rejoin). **Step 3 — write back** with the `etag` as a precondition (the `If-Match` header): a crontab changed since the read answers `412 PRECONDITION_FAILED` and nothing is written, so read again, recompute and retry; without it the write removes anything another client added since your read. Managed entries that have not expired survive with their ids (see the `PUT /api/v1/cron/users/{user}/crontab` quirk): leave their lines untouched and re-create nothing afterwards.
+It has no id, so edit the text. The filter drops every line equal to the target (a line that is there twice loses both), but never the rule of a managed entry, which stands below its `# hoody-cron:` line. After `412 PRECONDITION_FAILED` run it again: the crontab changed since the read. Read back afterwards to confirm that the line is gone.
 
 ```bash
 KIT="https://${P}-${C}-cron-1.${N}.computers.hoody.com"
-# Check the read and the parse separately: a failed read must never become an empty PUT.
-BODY=$(curl -sf "$KIT/api/v1/cron/users/root/crontab") || exit 1
+# Check every step: a failed read or filter must never become an empty crontab.
+BODY=$(curl -sS --fail-with-body "$KIT/api/v1/cron/users/user/crontab") || { echo "$BODY" >&2; exit 1; }
 CUR=$(jq -er '.crontab | select(type == "string")' <<<"$BODY") || exit 1
 ETAG=$(jq -er '.etag' <<<"$BODY") || exit 1
-NEW=$(printf '%s\n' "$CUR" | awk -v target='*/30 * * * * /old.sh' \
-  '{ keep = $0 != target || prev ~ /^[[:space:]]*# hoody-cron:/
-     if ($0 !~ /^[[:space:]]*($|#)/ || $0 ~ /^[[:space:]]*# hoody-cron(-disabled)?:/) prev = $0 } keep')
-curl -sX PUT "$KIT/api/v1/cron/users/root/crontab" \
-  -H 'Content-Type: application/json' -H "If-Match: $ETAG" \
-  -d "$(jq -nc --arg c "$NEW" '{crontab:$c}')"
+NEW=$(printf '%s\n' "$CUR" | TARGET='*/30 * * * * /old.sh' awk \
+  '{ keep = $0 != ENVIRON["TARGET"] || prev ~ /^[[:space:]]*# hoody-cron:/
+     if ($0 !~ /^[[:space:]]*($|#)/ || $0 ~ /^[[:space:]]*# hoody-cron(-disabled)?:/) prev = $0 } keep') || exit 1
+diff <(printf '%s\n' "$CUR") <(printf '%s\n' "$NEW")
+# Only when nothing but your line goes. This writes the whole crontab:
+# curl -sS --fail-with-body -X PUT "$KIT/api/v1/cron/users/user/crontab" \
+#   -H 'Content-Type: application/json' -H "If-Match: $ETAG" -d "$(jq -nc --arg c "$NEW" '{crontab:$c}')"
 ```
 
 ## Reference

@@ -1,4 +1,4 @@
-> _**SDK skill · `vm` namespace** · ~9,541 tokens · hoody-sdk v1.0.7_
+> _**SDK skill · `vm` namespace** · ~9,846 tokens · hoody-sdk v1.0.8_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -27,9 +27,9 @@ Runs full virtual machines (QEMU with KVM) inside one computer. A VM is created 
 
 ## Capability URL
 
-`https://{projectId}-{computerId}-vm-{n}.{server}.computers.hoody.com`, with every path under `/api/v1/vm`. One VM service runs per computer, so `n` is normally `1`. → See `SKILL-SDK.md § Proxy URLs`.
+`https://{projectId}-{computerId}-vm-{n}.{server}.computers.hoody.com`, with every path under `/api/v1/vm`. One VM service runs per computer, so `n` is normally `1`. Under the default rules everybody who has this URL can use and delete every VM; a password group for the program `vm` closes it. → See `SKILL-SDK.md § Proxy URLs`.
 
-A service you host on a computer port (any port, any namespace) is reached at `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; capability-token gates still apply. Bind `0.0.0.0:<port>`, which always works; a loopback-only listener is also reached on default computers.
+A service you host on a computer port (from any namespace, on a port the computer's own Hoody programs do not use) has the URL `https://{projectId}-{computerId}-http-<port>.{server}.computers.hoody.com`, or `-https-<port>` when the service itself serves TLS: no alias, firewall edit or proxy registration needed; access rules and capability-token gates still apply. Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. Check the URL before you give it to anyone ("Give a checked link" under User-hosted services).
 
 ## Common workflows
 
@@ -46,7 +46,7 @@ Steps:
 Steps:
 1. `client.vm.vms.start` — answers 200 for most refusals (missing KVM, memory, KVM limits, TPM, audio and display checks, launch failures); a wrong state, an operation in progress, an orphaned VM and a full share quota are 409 / 507 errors instead (see Common errors). If `error` is populated, the start was refused, and the code is at `error.error.code`, even while `state` still reads `Starting`.
 2. `client.vm.vms.get` — otherwise poll until `state` is `Running` or `Failed`. A failure that happens after the start was accepted shows as `state: Failed` with a prose `reason` and, when the kit can name the cause, the same nested `error`; a guest that ran and later exited has the `reason` only.
-3. `client.vm.vms.stop` asks the guest to power down; `client.vm.vms.forceStop` stops it without waiting.
+3. `client.vm.vms.stop` asks the guest to power down and forces it off if it is not down after the VM's `stop_grace_seconds`, 30 seconds when not set (`grace_seconds`, 5 to 900, sets it for this stop); `client.vm.vms.forceStop` stops it without waiting. What a guest that is forced off or reset has not saved is lost.
 
 ### 3. Install an OS from an ISO you upload
 
@@ -68,8 +68,8 @@ Steps:
 Steps:
 1. `client.vm.snapshots.create` — the VM must not be running: `Stopped`, or `Failed` after a start that left no process (a `Failed` VM whose guest is still alive is refused with 409 `BadState`). The snapshot holds the disk, the UEFI varstore and the TPM state.
 2. `client.vm.snapshots.list` — each entry says whether the snapshot fits this VM (`restorable`) and, if not, why (`blocked_reason`). It does not check that the VM is stopped: restoring a running VM is `409`.
-3. `client.vm.snapshots.restore` — replaces the VM's disk, varstore and TPM state in one step; the VM must not be running (same rule as create).
-4. To move a VM: `client.vm.snapshots.export.create`, then `client.vm.snapshots.export.getPart` for every part; on the other computer `client.vm.imports.create`, `client.vm.imports.uploadPart`, `client.vm.imports.finalize`, then create a VM with a `snapshot-artifact` source naming the import's sha256, plus `memory_mib`, `vcpus` and the `bus` the guest was installed on (the artifact records none of them), and a `display` when the artifact has a sound card (it keeps the card but not the display; without one the create is refused with 400 `SpecInvalid`); an artifact with TPM state (every Windows 11 guest) also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity.
+3. `client.vm.snapshots.restore` — replaces the VM's disk, varstore and TPM state in one step, and the present ones are gone with no undo: only when the person wants the old state back, and take a snapshot of the present state first. The VM must not be running (same rule as create).
+4. To move a VM: `client.vm.snapshots.export.create`, then `client.vm.snapshots.export.getPart` for every part; on the other computer `client.vm.imports.create`, `client.vm.imports.uploadPart`, `client.vm.imports.finalize`, then create a VM with a `snapshot-artifact` source naming the import's sha256, plus `memory_mib`, `vcpus` and the `bus` the guest was installed on (the artifact records none of them), and a `display` when the artifact has a sound card (it keeps the card but not the display; without one the create is refused with 400 `SpecInvalid`); an artifact with TPM state (every Windows 11 guest, and most VMs created without `os`: they get a TPM where the computer can give one) also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity.
 
 ### 6. Follow VM events live
 
@@ -80,13 +80,14 @@ Steps:
 
 ## Quirks & gotchas
 
-- `os` fills the fields you leave out (an explicit value wins): `windows-11` turns on `secure_boot` and `tpm`, `windows-server` turns on `tpm`, `linux` neither. A `windows-*` preset also changes the default `bus` from `virtio` to `sata` when the computer has no virtio-win driver ISO (`capabilities.provisioning.virtio_win_iso` is `false`). `bus` and `secure_boot` cannot be changed after create.
-- `client.vm.console.read` resolves to the console bytes only: the next `cursor` and the gap indicator (`x-hoody-console-gap`: `none`, `truncated` or `run-changed`) are response headers. Read them in a client middleware (`middlewares: [{ onResponse: (ctx) => { cursor = ctx.response.headers.get('x-hoody-console-cursor'); gap = ctx.response.headers.get('x-hoody-console-gap'); return ctx; } }]` in the client config) and pass `cursor` on the next read.
+- `os` fills the fields you leave out (an explicit value wins): `windows-11` turns on `secure_boot` and `tpm`, `windows-server` turns on `tpm`, `linux` neither. Without `os` and `tpm`, the VM gets a TPM where the computer can give one. A `windows-*` preset also changes the default `bus` from `virtio` to `sata` when the computer has no virtio-win driver ISO (`capabilities.provisioning.virtio_win_iso` is `false`). `bus` and `secure_boot` cannot be changed after create.
+- `client.vm.console.read` resolves to the envelope with the console bytes in `data` (an `ArrayBuffer`): the next `cursor` and the gap indicator (`x-hoody-console-gap`: `none`, `truncated` or `run-changed`) are response headers. Read them in a client middleware (`middlewares: [{ onResponse: (ctx) => { cursor = ctx.response.headers.get('x-hoody-console-cursor'); gap = ctx.response.headers.get('x-hoody-console-gap'); return ctx; } }]` in the client config) and pass `cursor` on the next read.
 - A start refused while it is planned still answers 200: the refusal is the populated `error` field, with the code one level deeper than it reads, at `error.error.code`.
 - `KvmUnavailable` covers both a missing `/dev/kvm` and one the service cannot open; `kvm_present` is false in both cases.
 - A `Failed` VM with no `error` carries only the prose `reason`: a refusal with no typed code, or a guest that reached `Running` and later exited.
 - Create answers 202 and continues in the background; its `Location` header is the VM to poll.
-- `client.vm.vms.update` needs a VM that is not running (`Stopped`, or `Failed` with no live guest); a running VM is refused with 409 `BadState`, and changes take effect at the next start.
+- `client.vm.vms.update` needs a VM that is not running (`Stopped`, or `Failed` with no live guest); a running VM is refused with 409 `BadState`, and changes take effect at the next start. `ports` and `cdroms` replace the whole list: read the VM first and send every entry to keep. The `host` port of a forward opens on every address of the computer, so whoever reaches the computer reaches that service in the guest.
+- `client.vm.vms.delete` removes the VM with its disk, all its snapshots and its `share/` folder, for good: delete only a VM you made yourself or one the person named.
 - ISO and import parts are accepted in order only: part n is taken when exactly n × `part_size` bytes are stored, and a replayed part is refused rather than applied twice.
 - An unfinished upload keeps its space and is never removed automatically.
 - An ISO attached to any VM cannot be deleted (409 `BadState`, naming the VMs).
