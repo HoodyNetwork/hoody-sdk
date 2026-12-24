@@ -88,6 +88,18 @@ hoody auth accesstoken get -o json                 # the token with its expiry
 
 A saved token that has expired, or expires within a minute, is renewed first, and the new one is saved. A token given with `--token` or in the environment is printed as given. With no sign-in, the command exits 1 and says to run `hoody login`.
 
+## On a Hoody computer, without a sign-in
+
+A command for a program of the computer it runs on needs no sign-in, in a terminal or in a cron job:
+
+```bash
+hoody notifications send --display-id 1 --summary "Backup done"
+```
+
+It goes to that computer, and the access rules of the computer still apply: if they ask for a password, set `HOODY_KIT_PASSWORD` and add `--kit-auth password --kit-user <name>`. When you are signed in, the command does not pick this computer by itself: name one with `--computer`, or save a default. The same when a login or a computer was meant and is missing: an empty `--token` or `--computer`, a realm or another project, or a config file that cannot be read.
+
+Your account's commands (`hoody projects list`), other computers, `--http`, live event streams and commands that show or open an address (`hoody shell`, `hoody open`, `hoody pipe`) still need a sign-in. Without one, the command sends nothing and usually exits with code 77 (1 when it needs a computer and none is named).
+
 ## Config file
 
 The CLI reads `~/.hoody/config.json`. Use `--config <path>` for another file.
