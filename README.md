@@ -1,78 +1,51 @@
 <p align="center">
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/hero-narrow-dark.gif">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/hero-narrow-light.gif">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/hero-dark.gif">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/hero-light.gif">
-    <img alt="Hoody: Linux computers with service links, Bots that run agents and report back, and a shared API, SDK and CLI." src="https://cdn.hoody.com/assets/readme/hero-light.gif" width="100%">
-  </picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2e-hero-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r2e-hero-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2e-hero-dark.svg"><img alt="Hoody: Linux computers with service links, Bots that run agents and report back, and a shared API, SDK and CLI." src="https://cdn.hoody.com/assets/readme/r2e-hero-light.svg" width="100%"></picture>
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/connect-narrow-dark.gif">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/connect-narrow-light.gif">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/connect-dark.gif">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/connect-light.gif">
-    <img alt="Your AI connects in to Hoody: Claude, ChatGPT, Gemini and more than 200 other models. Bots reply on your channels: Telegram, Slack, Discord, a browser tab, a terminal and the web." src="https://cdn.hoody.com/assets/readme/connect-light.gif" width="100%">
-  </picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2e-connect-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r2e-connect-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2e-connect-dark.svg"><img alt="Your AI connects in to Hoody: Claude, ChatGPT, Gemini and more than 200 other models. Bots reply on your channels: Telegram, Slack, Discord, a browser tab, a terminal and the web." src="https://cdn.hoody.com/assets/readme/r2e-connect-light.svg" width="100%"></picture>
 </p>
 
 <p align="center">
-  <a href="https://hoody.com">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/est-2021-dark.svg">
-      <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/est-2021-light.svg">
-      <img alt="Hoody, established 2021" src="https://cdn.hoody.com/assets/readme/est-2021-light.svg" height="40">
-    </picture>
-  </a>
+  <b>The foundation for your software, your AI and your Bots.</b><br>
+  Computers that stay on, Bots that run the work, one API, and a link for every part.<br>
+  On servers fully managed by Hoody: free, virtual or bare metal.
 </p>
 
 <p align="center">
-  <b>The foundation to run your software on.</b><br>
-  Linux computers in the cloud, where every service and web app gets its own HTTPS link.<br>
-  A new account can get a free server and a first computer.
+<picture><source media="(min-width: 1200px)" srcset="https://cdn.hoody.com/assets/readme/r3-walk-space.webp" width="160" height="1"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-walk-space.webp" width="1" height="1"></picture>
+<a href="https://hoody.com/signup?source=github"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-btn-start-dark.webp"><img alt="Start free" src="https://cdn.hoody.com/assets/readme/r3-btn-start-light.webp" width="170" height="52"></picture></a>
+<a href="#bots"><picture><source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-btn-bots-dark.webp" width="166" height="52"><source media="(max-width: 1011px)" srcset="https://cdn.hoody.com/assets/readme/r3-btn-bots-light.webp" width="166" height="52"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-walk-btn-dark.webp" width="156" height="52"><img alt="Meet the Bots" src="https://cdn.hoody.com/assets/readme/r3-walk-btn-light.webp" width="156" height="52"></picture></a><a href="#top"><picture><source media="(prefers-reduced-motion: reduce) and (max-width: 1011px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-walk-still-narrow-dark.webp" width="340" height="76"><source media="(prefers-reduced-motion: reduce) and (max-width: 1011px)" srcset="https://cdn.hoody.com/assets/readme/r3-walk-still-narrow-light.webp" width="340" height="76"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-walk-still-wide-dark.webp" width="170" height="76"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-walk-still-wide-light.webp" width="170" height="76"><source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-walk-narrow-dark.webp" width="340" height="76"><source media="(max-width: 1011px)" srcset="https://cdn.hoody.com/assets/readme/r3-walk-narrow-light.webp" width="340" height="76"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-walk-wide-dark.webp" width="170" height="76"><img alt="A Hoody Bot walks out from behind the button, holds up a star and asks: Star us?" src="https://cdn.hoody.com/assets/readme/r3-walk-wide-light.webp" width="170" height="76"></picture></a>
 </p>
 
 <p align="center">
-  <a href="https://hoody.com/signup?source=github"><b>Start free, with a free server</b></a>
-  &nbsp;&middot;&nbsp;
-  <a href="#quick-start">Quick start</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#examples">Examples</a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://hoody.com">Website</a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://docs.hoody.com">Docs</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#hoody-for-ai-agents">For AI agents</a>
+<a href="#what-hoody-is"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-menu-what-dark.svg"><img alt="Overview" src="https://cdn.hoody.com/assets/readme/r3-menu-what-light.svg" align="top"></picture></a>
+<a href="#hub"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-menu-hub-dark.svg"><img alt="Hub" src="https://cdn.hoody.com/assets/readme/r3-menu-hub-light.svg" align="top"></picture></a>
+<a href="#what-you-can-do"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-menu-do-dark.svg"><img alt="Examples" src="https://cdn.hoody.com/assets/readme/r3-menu-do-light.svg" align="top"></picture></a>
+<a href="#bots"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-menu-bots-dark.svg"><img alt="Bots" src="https://cdn.hoody.com/assets/readme/r3-menu-bots-light.svg" align="top"></picture></a>
+<a href="#access-and-control"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-menu-access-dark.svg"><img alt="Access" src="https://cdn.hoody.com/assets/readme/r3-menu-access-light.svg" align="top"></picture></a>
+<a href="#servers-and-prices"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-menu-servers-dark.svg"><img alt="Prices" src="https://cdn.hoody.com/assets/readme/r3-menu-servers-light.svg" align="top"></picture></a>
+<a href="#sdk-and-cli"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-menu-sdk-dark.svg"><img alt="SDK and CLI" src="https://cdn.hoody.com/assets/readme/r3-menu-sdk-light.svg" align="top"></picture></a>
+<a href="#questions-and-docs"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-menu-docs-dark.svg"><img alt="Docs" src="https://cdn.hoody.com/assets/readme/r3-menu-docs-light.svg" align="top"></picture></a>
+<a href="https://hoody.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-menu-site-dark.svg"><img alt="hoody.com" src="https://cdn.hoody.com/assets/readme/r3-menu-site-light.svg" align="top"></picture></a>
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/hoody-sdk"><img src="https://img.shields.io/npm/v/hoody-sdk.svg" alt="npm version"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="license Apache-2.0"></a>
-  <img src="https://img.shields.io/badge/TypeScript-types_included-3178c6.svg" alt="TypeScript types included">
-  <img src="https://img.shields.io/badge/runtime-Node.js_%7C_Bun_%7C_Browser-green.svg" alt="Node.js | Bun | Browser">
+<a href="https://www.npmjs.com/package/hoody-sdk"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-npm-dark.svg"><img alt="npm" src="https://cdn.hoody.com/assets/readme/r3-npm-light.svg" align="top"></picture><img alt="npm version" src="https://img.shields.io/npm/v/hoody-sdk?style=flat-square&amp;label=&amp;color=eeff22" height="20" align="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-npm-end-dark.svg"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-npm-end-light.svg" align="top"></picture></a>
+<a href="./LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-license-dark.svg"><img alt="license: Apache-2.0" src="https://cdn.hoody.com/assets/readme/r3-license-light.svg" align="top"></picture></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-types-dark.svg"><img alt="TypeScript: types included" src="https://cdn.hoody.com/assets/readme/r3-types-light.svg" align="top"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-runtime-dark.svg"><img alt="runs on: Node.js, Bun, browsers" src="https://cdn.hoody.com/assets/readme/r3-runtime-light.svg" align="top"></picture>
 </p>
 
 <p>
-  <a name="what-hoody-is"></a>
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-what-narrow-dark.svg">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-what-narrow-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-what-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-what-light.svg">
-    <img alt="What Hoody is" src="https://cdn.hoody.com/assets/readme/title-what-light.svg" width="100%" height="104">
-  </picture>
+<a name="what-hoody-is"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-what-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-what-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-what-dark.svg"><img alt="What Hoody is" src="https://cdn.hoody.com/assets/readme/r3-title-what-light.svg" width="100%" height="104"></picture>
 </p>
 
+**Hoody is computers, Bots and AI behind one API.** Hoody runs the server for you, free, virtual or bare metal, and it holds several Linux computers. Each one comes with the Hoody Kit: 20 services such as a terminal, files and a browser, each with its own link.
+
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-narrow-dark.gif">
-  <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/kit-narrow-light.gif">
-  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-dark.gif">
-  <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-light.gif">
-  <img align="right" width="220" alt="The Hoody Kit: 20 services built by Hoody, each one a link: agent-1, terminal-1, display-1, browser-1, files-1, code-1 (VS Code), sqlite-1, notes-1, exec-1, curl-1, run-1, daemon-1, cron-1, n-1 (notifications), watch-1, pipe-1, tunnel-1, logs-1 (proxy logs), egress and vm-1. The services light up, then requests reach them one by one and answer 200 OK." src="https://cdn.hoody.com/assets/readme/kit-light.gif">
-</picture>
+<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2d-kit-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r2d-kit-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2d-kit-dark.svg"><img align="right" width="220" alt="The Hoody Kit: 20 services built by Hoody, each one a link: agent-1, terminal-1, display-1, browser-1, files-1, code-1 (VS Code), sqlite-1, notes-1, exec-1, curl-1, run-1, daemon-1, cron-1, n-1 (notifications), watch-1, pipe-1, tunnel-1, logs-1 (proxy logs), egress and vm-1. The services light up, then requests reach them one by one and answer 200 OK." src="https://cdn.hoody.com/assets/readme/r2d-kit-light.svg"></picture>
 
 Each computer hosts your sites, APIs, databases, scheduled jobs, desktop apps and AI agents without the usual setup and upkeep. Software installed with `apt` or Docker stays. Restore from snapshots or make a copy of a computer.
 
@@ -85,509 +58,414 @@ Files follow you: open a computer's folders on your own machine, share them betw
 Hoody is 100% HTTP. Accounts, computers, Kit services and Bots answer over HTTPS, so anything that sends an HTTP request can use them, even a small IoT device. Live streams such as terminals and voice also run over WebSockets. Use the Hub, terminals, SDK, CLI, AI chats, coding agents, Telegram, Slack, Discord, voice or URLs.
 
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/bots-lane-narrow-dark.gif">
-  <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/bots-lane-narrow-light.gif">
-  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/bots-lane-dark.gif">
-  <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/bots-lane-light.gif">
-  <img alt="Hoody Bots at work: a Bot runs along your computers and handles what comes in. A failing test on the shop gets an agent session with subagents, a Discord request ships a menu, a nightly backup is scheduled, another AI app asks it, Telegram, Slack and voice get replies, and it reports back." src="https://cdn.hoody.com/assets/readme/bots-lane-light.gif" width="70%">
-</picture>
+<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2e-bots-lane-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r2e-bots-lane-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2e-bots-lane-dark.svg"><img alt="Hoody Bots at work: a Bot runs along your computers and handles what comes in. A failing test on the shop gets an agent session with subagents, a Discord request ships a menu, a nightly backup is scheduled, another AI app asks it, Telegram, Slack and voice get replies, and it reports back." src="https://cdn.hoody.com/assets/readme/r2e-bots-lane-light.svg" width="70%"></picture>
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/how-surfaces-narrow-dark.svg">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/how-surfaces-narrow-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/how-surfaces-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/how-surfaces-light.svg">
-    <img alt="The Hub, terminals, SDK, CLI, AI chats, coding agents, Telegram, Slack, Discord, voice, URLs and IoT devices reach the Hoody HTTPS API." src="https://cdn.hoody.com/assets/readme/how-surfaces-light.svg" width="100%">
-  </picture>
+<p>
+<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-http-narrow-still-dark.svg"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-http-narrow-still-light.svg"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-http-wide-still-dark.svg"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-http-wide-still-light.svg"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-http-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-http-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-http-wide-dark.svg"><img alt="The Hub, terminals, SDK, CLI, AI chats, coding agents, Telegram, Slack, Discord, voice, URLs and IoT devices reach the Hoody HTTPS API." src="https://cdn.hoody.com/assets/readme/r3-http-wide-light.svg" width="100%"></picture>
 </p>
 
-Start free: `ssh hoody.com` signs you up, with nothing installed, and an eligible account gets a free server and a first computer. For more, rent a whole bare-metal server from 1 day at a flat price, not per minute per sandbox. Hoody manages it, and it can hold hundreds of computers at no extra cost each.
+<p>
+<a name="start-here"></a>
+<a name="quick-start"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-start-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-start-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-start-dark.svg"><img alt="Start here" src="https://cdn.hoody.com/assets/readme/r3-title-start-light.svg" width="100%" height="104"></picture>
+</p>
 
+With a verified email address you get a free server while free servers last, with a first computer, a Bot and AI. No card, no end date. The server holds up to 3 computers, which share 2 cores, 3 GB memory and 20 GB storage. Some accounts and regions can be refused ([details](#questions-and-docs)).
+
+<p>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-connect-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-connect-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-connect-dark.svg"><img alt="What connects to Hoody. Coding agents: Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Cline and more. AI chats: ChatGPT, Claude and Gemini." src="https://cdn.hoody.com/assets/readme/r3-connect-light.svg" width="100%"></picture>
+</p>
+
+<a name="hoody-skill"></a>
+Give your coding agent the Hoody [Skill](https://hoody.com/SKILLS/SKILL.md):
+
+```bash
+npx skills add https://hoody.com/SKILLS/SKILL.md
+```
+
+Then say: "Get me a Hoody computer and put this project online."
+
+**No coding agent?** [Start free](https://hoody.com/signup?source=github) in the browser, or open Hoody from a terminal, an AI chat or one file ([all five ways](#open-hoody)).
+
+**Your links are open** until you set access. [Close them](#close-your-links) before you add anything private.
+
+<p>
+<a name="hub"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-hub-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-hub-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-hub-dark.svg"><img alt="Hub" src="https://cdn.hoody.com/assets/readme/r3-title-hub-light.svg" width="100%" height="104"></picture>
+</p>
+
+The Hub is the app for your account: computers, Bots, files, schedules, logs, billing and settings.
+
+<p>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-hub-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-hub-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-hub-wide-dark.webp"><img alt="Two devices with the real Hub on sample data. In a browser, hub.hoody.com shows the Computers page, with what needs attention and how many computers are running. In a terminal, hoody hub draws the same page as text, with the state of each computer." src="https://cdn.hoody.com/assets/readme/r3-hub-wide-light.webp" width="100%"></picture>
+</p>
+
+<a name="open-hoody"></a>
+### Open Hoody your way
+
+<img alt="" src="https://cdn.hoody.com/assets/readme/r3-way-browser.svg" width="28" height="28" align="absmiddle">&nbsp; **In a browser.** Sign up or sign in, or **[download the Hub](https://api.hoody.com/auth/hoody-hub.html)** as one `.html` file.
+
+```text
+https://hub.hoody.com
+```
+
+<img alt="" src="https://cdn.hoody.com/assets/readme/r3-way-terminal.svg" width="28" height="28" align="absmiddle">&nbsp; **In a terminal.** Nothing to install.
+
+```bash
+ssh hoody.com
+```
+
+<img alt="" src="https://cdn.hoody.com/assets/readme/r3-way-chat.svg" width="28" height="28" align="absmiddle">&nbsp; **In your AI chat** <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-logos-chats-dark.svg"><img align="absmiddle" alt="Claude, ChatGPT and Gemini" src="https://cdn.hoody.com/assets/readme/r3-logos-chats-light.svg" width="108"></picture>
+
+```text
+@https://hoody.com Connect to Hoody
+```
+
+<img alt="" src="https://cdn.hoody.com/assets/readme/r3-way-agent.svg" width="28" height="28" align="absmiddle">&nbsp; **In a coding agent** <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-logos-agents-dark.svg"><img align="absmiddle" alt="Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf and Cline" src="https://cdn.hoody.com/assets/readme/r3-logos-agents-light.svg" width="298"></picture>
+
+```bash
+npx skills add https://hoody.com/SKILLS/SKILL.md
+```
+
+Your AI then sends a link where you approve its sign-in. The chat must be able to run code and reach the network ([how to allow it](https://docs.hoody.com/getting-started/connect-your-ai/)).
+
+#### Install the `hoody` command
+
+<table>
+<tr><td width="190"><img alt="" src="https://cdn.hoody.com/assets/readme/r2e-icon-npm.svg" width="16" height="16">&nbsp;<b>No&nbsp;install</b></td><td width="740">
+
+```bash
+npx hoody-sdk signup
+```
+
+</td></tr>
+<tr><td><img alt="" src="https://cdn.hoody.com/assets/readme/r2e-icon-linux.svg" width="16" height="16"> <img alt="" src="https://cdn.hoody.com/assets/readme/r2e-icon-apple.svg" width="16" height="16">&nbsp;<b>Linux,&nbsp;macOS</b></td><td>
+
+```bash
+curl -fsSL https://install.hoody.com | sh
+```
+
+</td></tr>
+<tr><td><img alt="" src="https://cdn.hoody.com/assets/readme/r2e-icon-windows.svg" width="16" height="16">&nbsp;<b>Windows</b></td><td>
+
+```powershell
+irm https://install.hoody.com/install.ps1 | iex
+```
+
+</td></tr>
+<tr><td><img alt="" src="https://cdn.hoody.com/assets/readme/r2e-icon-npm.svg" width="16" height="16">&nbsp;<b>Node.js</b></td><td>
+
+```bash
+npm install -g hoody-sdk
+```
+
+</td></tr>
+</table>
+
+Then run `hoody login`. On Linux, `hoody hub` opens the Hub in your terminal. npm and npx need Node.js 22.19 or later, and `hoody hub` from npm needs 26. The downloaded Hub is saved as `hoody-hub-<version>.html`; this package has it as `hoody-hub.html`.
+
+<a name="whole-example"></a>
 <details>
-<summary><b>Free, Plus, Pro or bare metal</b></summary>
-<br>
+<summary><b>The whole script</b><br><picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-code-door-narrow-still-dark.svg"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-code-door-narrow-still-light.svg"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-code-door-wide-still-dark.svg"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-code-door-wide-still-light.svg"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-code-door-narrow-dark.svg"><source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-code-door-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-code-door-wide-dark.svg"><img alt="One script. A whole foundation. API, database, browser, desktop, agents, Bots, domains, email. And so much more. Show the code." src="https://cdn.hoody.com/assets/readme/r3-code-door-wide-light.svg" width="100%" align="top"></picture></summary>
 
-A server hosts your computers. Free, Plus and Pro are a share of a machine. Bare metal is a whole machine.
-
-| | Free | Plus | Pro | Bare metal |
-|---|---|---|---|---|
-| **Price** | $0, no card | $10 a month | $25 a month | From $30 a month, rented from 1 day |
-| **Hardware** | Shared | Shared | Shared | A whole machine, only yours, run by Hoody |
-| **Computers** | 3 | 12 | 30 | As many as the machine can run |
-| **Cores** | 2 | 3 | 6 | 4 to 64 |
-| **Memory** | 3 GB | 6 GB | 16 GB | 32 to 768 GB |
-| **Storage** | 20 GB | 75 GB | 200 GB | 0.5 to 4 TB |
-| **Region** | Preferred, if it has room | 8 to pick from | 8 to pick from | Per machine |
-| **Virtual machines** | No | No | No | Yes |
-
-Your computers share their server's cores, memory and storage. These are the default limits and can change: [pricing](https://hoody.com/pricing/) has the current ones.
-
-See the [servers guide](https://docs.hoody.com/foundation/servers/).
-
-</details>
-
-Each block below calls a Kit service at its own link. Open that link in a browser tab to see the same service:
-
-```typescript
+```ts
 import { HoodyClient } from 'hoody-sdk';
 
-const hoody = new HoodyClient({ baseURL: 'https://api.hoody.com', token: process.env.HOODY_TOKEN! });
-const box = await hoody.withComputer(process.env.HOODY_COMPUTER_ID!);   // one of your computers
+const hoody = new HoodyClient({ token: process.env.HOODY_TOKEN! });
+const id = process.env.HOODY_COMPUTER_ID!;
+const box = await hoody.withComputer(id);
 
-// Every service is a link: https://<project>-<computer>-<service>-<n>.<server>.computers.hoody.com
+// 1. Save a restore point, then put an API online. No build, no deploy
+await hoody.api.snapshots.create(id, { alias: 'before-launch' });
+await box.exec.scripts.write({ path: 'api/hello.ts', content: 'return { hello: "Ada" };' });
 
-// terminal-1: run a command in terminal 1. Open its link in a tab to watch it run
-const { stdout } = await box.terminal.run('df -h / && uptime', { terminalId: 1 });
+// 2. Open it at ada-shop.hoody.link, and look for a domain of its own
+const target = { protocol: 'exec' as const, path: '/api/hello' };
+await hoody.api.addresses.create({ label: 'ada-shop', domain: 'hoody.link', computer_id: id, target });
+const { data: names } = await hoody.api.domains.check({ names: 'example.com,example.dev' });
 
-// browser-1: a stealth Chromium inside the computer, built to pass as a regular browser, reads a page as Markdown
+// 3. Keep data in a database, and run a job every hour
+const db = { db: 'shop', create_db_if_missing: true };
+await box.sqlite.sql.run({ ...db, sql: 'CREATE TABLE IF NOT EXISTS visits (title, at)' });
+await box.cron.entries.create('user', { schedule: '0 * * * *', command: 'date >> ~/hours.log' });
+
+// 4. Read a page with a real browser, and see what is on the desktop
 const { data: page } = await box.browser.page.getMarkdown({ url: 'https://news.ycombinator.com' });
-
-// sqlite-1: a database that answers over HTTP, created on first use
-const db = { db: 'watch', create_db_if_missing: true };
-await box.sqlite.sql.run({ ...db, sql: 'CREATE TABLE IF NOT EXISTS visits (title TEXT, at TEXT)' });
-await box.sqlite.sql.run({ ...db, sql: "INSERT INTO visits VALUES (?, datetime('now'))",
-  params: [page!.title] });
-
-// display-1: with an app open on display 1, click a text field at x, y, type, press Enter, then take a screenshot
-await box.display.input.type({ x: 640, y: 63, text: 'hoody.com' }, { displayId: 1 });
-await box.display.keyboard.press({ keys: ['Return'] }, { displayId: 1 });
 const screen = await box.display.screenshots.capture({ base64: true, displayId: 1 });
 
-// agent-1: the Hoody Agent splits one task across subagents that work in the background
+// 5. Split one job across AI agents that work in the background
 const { data: session } = await box.agent.sessions.create({ tool_mode: 'orchestrator' });
-const id = session!.session_id!;
-await box.agent.sessions.turns.run(id, {
+await box.agent.sessions.turns.run(session!.session_id!, {
   text: 'Check ~/shop: run the tests, audit the dependencies, read the logs. One subagent each.',
 }, { gatePolicy: 'auto_approve' });
-const { data: subagents } = await box.agent.sessions.tasks.list(id);
 
-// Bots: ask in plain words. The same Bot answers in Telegram, Slack, Discord and at its own URL
+// 6. Ask a Bot, and send its answer from your own mailbox (allow mail.send on the token)
 const { reply } = await box.agent.bots.ask('chief', 'Is the shop up? Tell me what fails.');
-console.log(stdout, subagents!.items, reply?.text);
+await hoody.api.mail.send(process.env.HOODY_MAILBOX_ID!, {
+  to: ['ada@example.com'],
+  subject: 'Shop report',
+  text: reply?.text ?? 'No answer yet',
+}, { idempotencyKey: crypto.randomUUID() });
 ```
 
-### Run anything
-
-By default a computer runs full Debian 13 Linux with systemd and `apt`.
-
-| To run | What you do |
-|---|---|
-| **A site or API** | Start it on a port. Use its HTTPS link or your domain. |
-| **Containers** | Docker Engine, Compose and Buildx come with the dev kit, on by default. The daemon starts the first time a command uses it. Kind, Minikube, K3s and Podman also run. |
-| **A database** | Use built-in SQLite or install another with `apt` or Docker. |
-| **A scheduled job** | Use the built-in cron, set from code. |
-| **A program that must stay up** | Register it, and it restarts on failure. |
-| **A desktop app** | Open it in a browser tab or an iframe. Click and type from code. |
-| **A virtual machine** | Run Linux, Windows or BSD inside a computer on rented bare metal. See [Virtual machines](https://docs.hoody.com/foundation/servers/virtual-machines/). |
-| **A bare-metal server** | Rent a whole physical server from 1 day and fill it with computers. Hoody manages it. See [Servers](https://docs.hoody.com/foundation/servers/). |
-| **An AI agent** | Use the built-in agent and [Bot](#bots). Both keep working after you disconnect, and a Bot reports to Telegram, Slack or Discord. |
-| **Your choice of AI** | Hoody Free is included. Or connect a ChatGPT plan, Claude via Claude Code, a provider API key or your own endpoint. |
-| **Computers for customers or AI** | Give each a token that reaches only their computers. See [Realms](#realms-and-tokens). |
-
-### The friction Hoody removes
-
-<p align="center">
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/friction-narrow-dark.gif">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/friction-narrow-light.gif">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/friction-dark.gif">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/friction-light.gif">
-    <img alt="The friction Hoody removes, crossed out one by one: exposing a port with DNS, a reverse proxy, certificates and a firewall becomes an HTTPS link for every service and HTTP port; reaching a desktop app through VNC, RDP or a tunnel becomes a browser tab on any device; writing an MCP server and pasting keys becomes pasting @https://hoody.com Connect to Hoody in ChatGPT, Claude or Gemini; babysitting agent sessions becomes a Bot that runs the agents and reports in Telegram, Slack or Discord; rationing environments and paying per minute becomes computers with no per-unit cost; glue code becomes one API; rebuilding a setup becomes copying the computer; VPNs, accounts and SSH keys become a link with permissions or a realm token." src="https://cdn.hoody.com/assets/readme/friction-light.gif" width="100%">
-  </picture>
-</p>
-
-<details>
-<summary><b>Text comparison</b></summary>
-<br>
-
-| The friction | On Hoody |
-|---|---|
-| DNS, a reverse proxy, certificates and a firewall for a port | Every service and HTTP port has an HTTPS link as soon as it runs |
-| A VNC or RDP client, or a tunnel, to reach a desktop | Desktops and apps open in a browser tab on any device |
-| Writing an MCP server, pasting keys | Paste `@https://hoody.com Connect to Hoody` into ChatGPT, Claude or Gemini |
-| Babysitting agent sessions as their context fills | A [Bot](#bots) runs the agents and reports in chat |
-| Paying per minute for each sandbox | No per-unit cost: a computer per task, agent or customer |
-| Glue code for every tool | One API for your account, computers, terminal, browser, desktop and agent |
-| Rebuilding a setup to try something | Copy the computer and try it there |
-| A VPN, accounts and SSH keys to share access | A link with permissions, or a [realm token](#realms-and-tokens) |
+There is so much more: 20 services on each computer, desktops, tunnels, cloud storage, phone alerts and Bots with links of their own. See [what you can do](#what-you-can-do), the [SDK guide](./docs/reference/guides/sdk.md) and [all methods](./docs/reference/SDK-METHODS.md).
 
 </details>
 
-### One API for all of it
-
-`api.hoody.com` manages your account. The SDK and HTTP expose the same operations to scripts and AI, and the CLI covers most of them. In the SDK, `hoody.api.*` is your account and `box.*` a computer.
-
-<p align="center">
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/map-narrow-dark.gif">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/map-narrow-light.gif">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/map-wide-dark.gif">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/map-wide-light.gif">
-    <img alt="How Hoody fits together: you, the Hub, the SDK, CLI and HTTP, or an AI chat such as Claude, ChatGPT or Gemini manage your account through api.hoody.com, which creates computers. Every service in a computer, such as terminal-1, desktop-1, agent-1 or http-8080, has its own HTTPS link that you use directly." src="https://cdn.hoody.com/assets/readme/map-wide-light.gif" width="100%">
-  </picture>
+<p>
+<a name="inside-a-computer"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-inside-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-inside-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-inside-dark.svg"><img alt="Inside a computer" src="https://cdn.hoody.com/assets/readme/r3-title-inside-light.svg" width="100%" height="104"></picture>
 </p>
+
+A link names the project (a folder of computers), the computer, the service and the server. Change `terminal` to `files`, and the file manager opens:
+
+- `https://67e89abc123def456789abcd-890abcdef12345678901cdef-terminal-1.node-us.computers.hoody.com`
+- `https://67e89abc123def456789abcd-890abcdef12345678901cdef-files-1.node-us.computers.hoody.com`
+
+<p>
+<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-link-narrow-dark.webp"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-link-narrow-light.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-link-wide-dark.webp"><source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.hoody.com/assets/readme/r3-link-wide-light.webp"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-link-anim-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-link-anim-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-link-anim-wide-dark.webp"><img alt="The parts of a Hoody link: https, then the project and computer IDs, then the service name, its number and the server. Below it are 20 keys, one for each service: Files, SQLite, Notes, Pipe, Terminal, VS Code, Exec, Agent, Display, Browser, Run, VM, Cron, Daemon, Watch, Notifications, Tunnel, cURL, Egress and Proxy logs. One key after the other is pressed, and the service name in the link turns with it: terminal, files, display, cron, agent." src="https://cdn.hoody.com/assets/readme/r3-link-anim-wide-light.webp" width="100%"></picture>
+</p>
+
+<a name="close-your-links"></a>
 
 > [!WARNING]
-> New computer links are open unless their project restricts access. Anyone with an open link can use it, including terminals and files. Treat links like passwords. Set permissions before sharing. See [Access control](https://docs.hoody.com/foundation/proxy/permissions/).
-
-<p>
-  <a name="quick-start"></a>
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-quick-narrow-dark.svg">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-quick-narrow-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-quick-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-quick-light.svg">
-    <img alt="Quick start" src="https://cdn.hoody.com/assets/readme/title-quick-light.svg" width="100%" height="104">
-  </picture>
-</p>
-
-**1. Create an account:**
-
-| From | Do this |
-|---|---|
-| Browser | Open [hoody.com/signup](https://hoody.com/signup?source=github) |
-| Terminal | Run `ssh hoody.com`. No installation needed. |
-| Node.js | Run `npx hoody-sdk signup` |
-| AI chat | Paste `@https://hoody.com Connect to Hoody` into ChatGPT, Claude or Gemini for a signup link. |
-
-**2. Choose how you work.** Mix these ways to access the same account and computers.
-
-| From | Use | Start with |
-|---|---|---|
-| Browser | [Hub](#hub) | [hub.hoody.com](https://hub.hoody.com), [api.hoody.com/auth/home](https://api.hoody.com/auth/home), or `hoody-hub.html`, the whole Hub in one file in this package (usually saved as `hoody-hub-<version>.html` when you download it from the web Hub) |
-| ChatGPT, Claude, Gemini | [Hoody Skill](#hoody-for-ai-agents) | Paste `@https://hoody.com Connect to Hoody` |
-| Terminal without installation | SSH | `ssh hoody.com` |
-| Terminal | `hoody` CLI | `npm install -g hoody-sdk` |
-| TypeScript or JavaScript | SDK | `npm install hoody-sdk` |
-| Any language | HTTP | `curl -H "Authorization: Bearer $HOODY_TOKEN" https://api.hoody.com/api/v1/computers` |
-| Coding agent | Hoody Skill | `npx skills add https://hoody.com/SKILLS/SKILL.md` |
-| Chat app | [Bot](#bots) | Telegram, Slack or Discord |
-
-**3. Run your first command:**
+> New computer links are open unless their project restricts access. Anyone with an open link can use it, including terminals and files.
+>
+> **Close them in the [Hub](https://hub.hoody.com):** open **Computers**, select the computer, open **Permissions**, choose **Only my IP** and save. To let others in, choose **Only people or keys I pick** ([all options](https://docs.hoody.com/foundation/proxy/permissions/)).
 
 <details>
-<summary><b><code>hoody</code> CLI</b></summary>
+<summary><b>All 20 services, one line each</b></summary>
 <br>
 
-```bash
-hoody login                              # sign in, in the browser or with a token
-hoody computers list                     # your computers, with their IDs
-hoody shell <computerId> -- uname -a     # run a command on one
-```
+Each row shows one call from the [SDK](#sdk-and-cli). `box` is your computer.
 
-| Install the CLI on | Run |
-|---|---|
-| <img alt="" src="https://cdn.hoody.com/assets/readme/icon-linux.svg" width="16" height="16"> <img alt="" src="https://cdn.hoody.com/assets/readme/icon-apple.svg" width="16" height="16"> Linux or macOS | `curl -fsSL https://install.hoody.com \| sh` |
-| <img alt="" src="https://cdn.hoody.com/assets/readme/icon-windows.svg" width="16" height="16"> Windows | `irm https://install.hoody.com/install.ps1 \| iex` |
-| <img alt="" src="https://cdn.hoody.com/assets/readme/icon-npm.svg" width="16" height="16"> Any system with Node.js 22.19 or later | `npm install -g hoody-sdk` |
-| <img alt="" src="https://cdn.hoody.com/assets/readme/icon-npm.svg" width="16" height="16"> No installation | Replace `hoody` with `npx hoody-sdk` |
-
-</details>
-
-<details>
-<summary><b>SDK</b></summary>
-<br>
-
-```bash
-npm install hoody-sdk        # or: bun add hoody-sdk
-```
-
-Requires Node.js 22.19 or later, or Bun (ESM only). This sample signs in with an email and password. If you signed up with GitHub or Google, or your account uses two-factor authentication, create an API token in the [Hub](https://hub.hoody.com) and use `new HoodyClient({ baseURL: 'https://api.hoody.com', token: process.env.HOODY_TOKEN! })` instead. Save as `quickstart.mts`:
-
-```typescript
-import { HoodyClient } from 'hoody-sdk';
-
-// Sign in to your account
-const hoody = await HoodyClient.login('https://api.hoody.com', {
-  email: process.env.HOODY_EMAIL!,
-  password: process.env.HOODY_PASSWORD!,
-});
-
-// Take your first computer
-const { data } = await hoody.api.computers.list();
-const computer = data?.computers?.[0];
-if (!computer) throw new Error('No computer found. Create one in the Hub or with `hoody computers create`.');
-if (computer.status !== 'running') throw new Error(`The computer is ${computer.status}. Wait until it is running.`);
-
-// Get a client for it, and run a command
-const box = await hoody.withComputer(computer);
-const { stdout } = await box.terminal.run('uname -a');
-console.log(stdout);
-```
-
-```bash
-HOODY_EMAIL=you@example.com HOODY_PASSWORD=... npx tsx quickstart.mts
-```
-
-</details>
-
-<details>
-<summary><b>HTTP</b></summary>
-<br>
-
-Create an API token in the [Hub](https://hub.hoody.com), then call:
-
-```bash
-curl -H "Authorization: Bearer $HOODY_TOKEN" https://api.hoody.com/api/v1/computers
-```
-
-See [Links](https://docs.hoody.com/concepts/everything-is-a-url/) for computer services.
+| Service | What it does |
+|:---|:---|
+| `terminal` | [Shells in a tab, commands over HTTP](https://docs.hoody.com/kit/terminals/)<br>`box.terminal.run('uname -a')` |
+| `display` | [Desktops and apps in a tab, mouse, keyboard, screenshots](https://docs.hoody.com/kit/displays/)<br>`box.display.input.click({ x: 100, y: 200 }, { displayId: 1 })` |
+| `files` | [Files and cloud storage](https://docs.hoody.com/kit/files/)<br>`box.files.readText('/etc/hostname')` |
+| `code` | [VS Code in the browser](https://docs.hoody.com/kit/code/)<br>`box.code.extensions.install({ url })` |
+| `browser` | [Chromium or Firefox, controlled over HTTP](https://docs.hoody.com/kit/browser/)<br>`box.browser.page.captureScreenshot({ browser_id: '1' })` |
+| `agent` | [AI agent, Bots, models, memory](https://docs.hoody.com/kit/agent/)<br>`box.agent.sessions.turns.run(id, { text })` |
+| `exec` | [Files that answer as API endpoints](https://docs.hoody.com/kit/exec/)<br>`box.exec.run('build')` |
+| `sqlite` | [SQL databases and key-value storage](https://docs.hoody.com/kit/sqlite/)<br>`box.sqlite.sql.queryReadOnly({ db: 'app', sql })` |
+| `daemon` | [Programs that restart](https://docs.hoody.com/kit/daemons/)<br>`box.daemon.ephemeralPrograms.start({ user, command })` |
+| `cron` | [Scheduled jobs](https://docs.hoody.com/kit/cron/)<br>`box.cron.entries.create('user', { schedule, command })` |
+| `notes` | [Shared notes with tables](https://docs.hoody.com/api/notes/)<br>`box.notes.notebooks.create({ name: 'plans' })` |
+| `notifications` | [Alerts on desktops and phones](https://docs.hoody.com/kit/notifications/)<br>`box.notifications.send({ summary, body, display: '1' })` |
+| `watch` | [Events for file changes](https://docs.hoody.com/api/watch/)<br>`box.watch.watchers.create({ paths: ['/home/user'] })` |
+| `run` | [Finds an app by name and how to start it](https://docs.hoody.com/api/run/)<br>`box.run.open({ app: 'firefox' })` |
+| `curl` | [HTTP requests from the computer](https://docs.hoody.com/kit/curl/)<br>`box.curl.run({ url, method: 'GET' })` |
+| `pipe` | [Streams between two or more places](https://docs.hoody.com/kit/pipe/)<br>`box.pipe.send(path, body)` |
+| `tunnel` | [Your laptop's apps at the computer, and back](https://docs.hoody.com/kit/tunnel/)<br>`box.tunnel.sessions.list()` |
+| `egress` | [Outgoing proxy: your other devices reach the internet through the computer](https://docs.hoody.com/kit/egress/)<br>`box.egress.upstream.set(proxyUrl)` |
+| `proxyLogs` | [Who opened your links](https://docs.hoody.com/api/proxy-logs/)<br>`box.proxyLogs.list()` |
+| `vm` | [Virtual machines, on bare metal](https://docs.hoody.com/kit/vm/)<br>`box.vm.vms.list()` |
 
 </details>
 
 <p>
-  <a name="examples"></a>
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-examples-narrow-dark.svg">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-examples-narrow-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-examples-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-examples-light.svg">
-    <img alt="Examples" src="https://cdn.hoody.com/assets/readme/title-examples-light.svg" width="100%" height="104">
-  </picture>
+<a name="what-you-can-do"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-do-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-do-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-do-dark.svg"><img alt="What you can do" src="https://cdn.hoody.com/assets/readme/r3-title-do-light.svg" width="100%" height="104"></picture>
 </p>
 
-Ask an AI [connected to Hoody](#hoody-for-ai-agents), or use code. Examples continue the SDK quick start: `hoody` is your account, `computer` the computer and `box` its client.
+### Share what you build
 
-<details>
-<summary><b>A desktop in a browser tab</b></summary>
-<br>
+<p>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-address-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-address-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-address-wide-dark.svg"><img alt="my-shop.hoody.link: your app's short address. your-name@hoody.email: your own mailbox." src="https://cdn.hoody.com/assets/readme/r3-address-wide-light.svg" width="100%"></picture>
+</p>
 
-> **Ask your AI:** "Give me a link to my computer's desktop."
-
-**In code:**
-
-```typescript
-console.log(hoody.getDesktopUrl(computer));
-```
+**Start an app on a port** and give it a short address on hoody.link.
 
 ```bash
-hoody desktop open -c <computerId>
+# on the computer, in your project's folder
+python3 -m http.server 3000
+
+# on your laptop: open it at https://my-shop.hoody.link
+export HOODY_COMPUTER="your-computer-id"
+hoody addresses create my-shop --domain hoody.link \
+  --computer-id "$HOODY_COMPUTER" --protocol http --port 3000
 ```
 
-The link opens a full Linux desktop on any device, with mouse, keyboard and clipboard. No client installation needed.
+The address stays yours when the app moves to another computer. Without one, `hoody open http-3000 --url` prints the app's own link.
 
-</details>
+Your account also comes with a mailbox such as `your-name@hoody.email`. Read and answer in the Hub, or let your code and your AI [send mail](https://docs.hoody.com/api/mail/) for you.
 
-<details>
-<summary><b>Files and scheduled jobs</b></summary>
-<br>
+### Give every AI agent its own computer
 
-> **Ask your AI:** "On my computer, write ~/hello.txt, then add an hourly cron job that appends the date to ~/hours.log."
-
-**In code:**
-
-```typescript
-await box.files.upload('/home/user/hello.txt', 'Hello from Hoody');
-console.log(await box.files.readText('/home/user/hello.txt'));
-
-// Run a job every hour
-await box.cron.entries.create('user', { schedule: '0 * * * *', command: 'date >> ~/hours.log' });
-```
-
-</details>
-
-<details>
-<summary><b>A web server at a link, on your own domain</b></summary>
-<br>
-
-> **Ask your AI:** "Serve ~/site on port 8080 on my computer, give it a short link, and tell me which DNS record to add for shop.example.com."
-
-**In code:**
-
-Get the web server's port link:
-
-```typescript
-console.log(hoody.getKitUrl('http', computer, { port: 8080 }));
-```
-
-The link contains 2 long IDs. Give it a short name with an alias:
-
-```typescript
-const { data: link } = await hoody.api.proxy.aliases.create({
-  computer_id: computer.id, program: 'http', port: 8080,
-  alias: 'ada-shop',                  // 3 to 61 lowercase letters, digits or hyphens, starting and ending with a letter or digit
-});
-console.log(link?.url);
-```
-
-If the name is taken, the call fails with 409 `ALIAS_IN_USE`. Pick another.
-
-Point your domain's DNS `CNAME` at the alias. Hoody issues the certificate.
-
-</details>
-
-<details>
-<summary><b>An AI agent on a computer, and a Bot that reports back</b></summary>
-<br>
-
-> **Ask your AI:** "Ask the chief Bot on my computer whether the shop is up, and have it run the tests and report what fails."
-
-**In code:**
-
-Sign the agent into your account once with an API token from the [Hub](https://hub.hoody.com):
+**Each one gets its own disk and desktop**, at no extra price. Take a [snapshot](https://docs.hoody.com/concepts/snapshots/) before it starts, and go back if the result is bad. The free plan keeps 2 per computer.
 
 ```bash
-hoody agent login -c <computerId>
+hoody computers create --project "$PROJECT_ID" --name agent-1
+export HOODY_COMPUTER="its-computer-id"
+
+hoody snapshots create --alias before-agent
+hoody agent prompt "upgrade to Node 26"
+
+# go back
+hoody snapshots restore before-agent
 ```
 
-Give it a task:
+### Let a Bot run the work
 
-```bash
-hoody agent prompt "fix the failing build" -c <computerId>
-```
+**Ask in a chat or from code**, and the Bot starts agents and reports back.
 
-Or ask a [Bot](#bots):
-
-```typescript
-const { reply } = await box.agent.bots.ask('chief', 'Is the shop up? Run its tests and report what fails.');
-console.log(reply?.text);
-```
-
-The reply is the Bot's first answer. Work it hands to agents continues, and their reports arrive later in the Bot's log (`box.agent.bots.followLogs('chief')`).
-
-</details>
-
-<details>
-<summary><b>A script as an API endpoint</b></summary>
-<br>
-
-> **Ask your AI:** "On my computer, make an endpoint at api/hello that answers { hello: name } from the query string, and give me its link."
-
-**In code:**
-
-A script you write into the computer answers at a link right away, with no build or deploy.
-
-```typescript
-await box.exec.scripts.write({
-  path: 'api/hello.ts',
-  content: 'return { hello: metadata.query.name ?? "world" };',
-});
-// GET https://{projectId}-{computerId}-exec-1.{server}.computers.hoody.com/api/hello?name=Ada
-// -> { "hello": "Ada" }
-```
-
-Run it from the CLI: `hoody -c <computerId> exec api-hello --query-param name=Ada` (add `--refresh-scripts` if the CLI does not know the new script yet). Schedule it with an `@schedule` comment and cron expression.
-
-</details>
-
-<details>
-<summary><b>A desktop app driven from code</b></summary>
-<br>
-
-> **Ask your AI:** "On my computer, open Firefox in a new terminal, go to github.com, and send me a screenshot of its display."
-
-**In code:**
-
-Start Firefox, then click, type and capture screenshots:
-
-```typescript
-// A generated kit method takes the wire name terminal_id; the hand-written box.terminal.run() takes terminalId.
-await box.terminal.commands.run(
-  { command: 'firefox https://hoody.com &', wait: false },
-  { terminal_id: '100' },                                   // a new terminal: terminal 100 draws on display 100
+```ts
+const { reply } = await box.agent.bots.ask(
+  'chief',
+  'Upgrade staging to Node 26 and tell me what breaks.',
 );
-console.log(hoody.getKitUrl('display', computer, 100));     // watch it in a browser tab
-
-await new Promise((r) => setTimeout(r, 5000));              // give the window time to open
-await box.display.input.type({ x: 640, y: 63, text: 'github.com' }, { displayId: 100 });
-await box.display.keyboard.press({ keys: ['Return'] }, { displayId: 100 });
-const shot = await box.display.screenshots.capture({ base64: true, displayId: 100 });
 ```
 
-Use a terminal number that is not open yet: a new terminal draws on the display with the same number, and an open terminal keeps the display it started with. Coordinates depend on display size. Screenshots let vision models operate apps without APIs.
+### Everything else
+
+Tell your AI what you want ("Put ~/site online at shop.example.com"), or follow a link:
+
+<table>
+  <tr>
+    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-build-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-band-build-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-build-wide-dark.webp"><img alt="Build and host. A Hoody computer serves shop.example.com, and a Bot opens its shop there." src="https://cdn.hoody.com/assets/readme/r3-band-build-wide-light.webp" width="100%" align="top"></picture></td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-domain.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/foundation/proxy/connect-domain/">Use your own domain</a></td>
+    <td width="685">Point one DNS record at your app. The certificate is automatic.</td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-api.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/exec/">Turn a file into an API</a></td>
+    <td width="685">Save <code>hello.ts</code> in the scripts folder, and <code>/hello</code> answers.</td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-docker.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/foundation/computers/images/#docker-inside-computers">Run Docker</a></td>
+    <td width="685">Docker and Compose are ready. Kubernetes needs a short setup.</td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-data.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/sqlite/">Store data</a></td>
+    <td width="685">SQLite answers over HTTP. For others, use <code>apt</code> or Docker.</td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-keep.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/daemons/">Keep programs running</a></td>
+    <td width="685">They restart by your rules. <a href="https://docs.hoody.com/kit/cron/">Scheduled jobs</a> run on time.</td>
+  </tr>
+  <tr>
+    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-ai-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-band-ai-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-ai-wide-dark.webp"><img alt="Work with AI. Cartridges for Claude, ChatGPT and Gemini wait next to a dock that holds the Hoody AI one. A Bot waves." src="https://cdn.hoody.com/assets/readme/r3-band-ai-wide-light.webp" width="100%" align="top"></picture></td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-free.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/foundation/hoody-ai/models/#chat-free-of-charge-with-hoody-free">Use AI without a key</a></td>
+    <td width="685">Hoody Free is included: a model Hoody picks, within your plan's limits.</td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-own.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/agent/ai-models/">Bring your own AI</a></td>
+    <td width="685">Use a ChatGPT plan, Claude Code, an API key or your own endpoint.</td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-apps.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/displays/#click-and-type-over-http">Let AI use apps</a></td>
+    <td width="685">It clicks and types in apps or a <a href="https://docs.hoody.com/kit/browser/">browser</a> while you watch in a tab.</td>
+  </tr>
+  <tr>
+    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-wide-dark.webp"><img alt="Connect what you have. One cable runs from a laptop and a folder of files to a Hoody computer." src="https://cdn.hoody.com/assets/readme/r3-band-connect-wide-light.webp" width="100%" align="top"></picture></td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-cloud.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/foundation/storage/cloud/">Open cloud storage</a></td>
+    <td width="685">Google Drive, Dropbox, S3 and others, 49 kinds in all, as folders.</td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-laptop.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/tunnel/">Publish from your laptop</a></td>
+    <td width="685">A tunnel gives your app a link, with no port to open at home.</td>
+  </tr>
+  <tr>
+    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-copy-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-band-copy-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-copy-wide-dark.webp"><img alt="Copy and share. Two equal Hoody computers, and a key for the person who gets one." src="https://cdn.hoody.com/assets/readme/r3-band-copy-wide-light.webp" width="100%" align="top"></picture></td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-copy.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/foundation/computers/copy-sync/">Test on a copy</a></td>
+    <td width="685">Independent, on the same server. For later changes, copy again.</td>
+  </tr>
+  <tr>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-people.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="#realms-and-tokens">Give customers computers</a></td>
+    <td width="685">Each customer's token reaches only the computers in their group.</td>
+  </tr>
+</table>
+
+```bash
+# your own domain: give the app on port 3000 a short name,
+# then point a DNS CNAME record at the address this prints
+hoody proxy aliases create -c "$HOODY_COMPUTER" \
+  --alias ada-shop --program http --port 3000
+
+# a copy to test on
+hoody computers copy "$HOODY_COMPUTER" \
+  --target-project "$PROJECT_ID" --name try-upgrade
+```
+
+<details>
+<summary><b>More: Windows, SSH, phone alerts, subagents, firewall, teams</b></summary>
+<br>
+
+| Goal | How |
+|:---|:---|
+| [Run Windows or BSD](https://docs.hoody.com/foundation/servers/virtual-machines/) | Start virtual machines inside a computer, on bare metal only. |
+| [Use SSH, SFTP or rsync](https://docs.hoody.com/foundation/networking/ssh/) | Add a public key, a different one for each computer. |
+| [Get alerts on your phone](https://docs.hoody.com/kit/notifications/#get-alerts-on-your-phone-and-computer) | Turn them on once, and any script can send one. |
+| [Work in one place together](https://docs.hoody.com/guides/multiplayer/) | Send a link, and others see and control the same desktop or editor. |
+| [Split work across subagents](https://docs.hoody.com/kit/agent/reference/#hoody-files-and-tools) | One agent hands out the work, and an independent reviewer checks each change. |
+| [Let a program decide](https://docs.hoody.com/foundation/hoody-ai/decisions/) | Hoody Decide, a free AI model for decisions, answers yes or no, multiple-choice and score questions. It has daily limits and works only inside a computer. |
+| [Call a model from a script](https://docs.hoody.com/kit/exec/ai-integration/) | Your endpoint files can use AI with no key and no import. |
+| [Limit one program](https://docs.hoody.com/kit/program-sandbox/) | Set which files, ports, memory and CPU it may use. |
+| [Set firewall rules](https://docs.hoody.com/foundation/networking/firewall/) | Block addresses and ports, or send [outgoing traffic](https://docs.hoody.com/foundation/networking/network/) through your own proxy. |
+| [Check requests before they arrive](https://docs.hoody.com/foundation/proxy/hooks/) | Your script logs, changes, answers or rejects them. |
+| [Turn any request into a link](https://docs.hoody.com/kit/curl/) | Opening the link sends it from the computer, even a `POST`. |
+| [Share a laptop folder](https://docs.hoody.com/foundation/storage/share-local-folder/) | `hoody share` shows it inside a computer (Linux and macOS). |
+| [Edit files from your laptop](https://docs.hoody.com/foundation/storage/mount-locally/) | Add a computer as a network drive. |
+| [Reach a database on your laptop](https://docs.hoody.com/kit/tunnel/#pull-a-local-service-into-the-computer) | Through the tunnel, code on the computer can use it. |
+| [Share a folder between computers](https://docs.hoody.com/foundation/storage/sharing-files/) | Both must be on the same server. |
+| [Share servers with a team](https://docs.hoody.com/foundation/servers/share/) | Members create their own computers on servers you rent. |
 
 </details>
 
 <p>
-  <a name="bots"></a>
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-bots-narrow-dark.svg">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-bots-narrow-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-bots-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-bots-light.svg">
-    <img alt="Bots" src="https://cdn.hoody.com/assets/readme/title-bots-light.svg" width="100%" height="104">
-  </picture>
+<a name="bots"></a>
+<a name="hoody-for-ai-agents"></a>
+<a name="hoody-agent"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-bots-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-bots-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-bots-dark.svg"><img alt="Bots and agents" src="https://cdn.hoody.com/assets/readme/r3-title-bots-light.svg" width="100%" height="104"></picture>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/bots-narrow-dark.gif">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/bots-narrow-light.gif">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/bots-dark.gif">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/bots-light.gif">
-    <img alt="A Telegram request asks chief to upgrade staging to Node 26. Agents on 3 computers delegate to subagents within guardrails. A chat card requests approval and is approved. chief compacts its conversation, keeps the full log and reports Node 26 and passing tests." src="https://cdn.hoody.com/assets/readme/bots-light.gif" width="100%">
-  </picture>
+Three kinds of AI can use your computers:
+
+| Which | What it does | You talk to it |
+|:---|:---|:---|
+| **Your own AI** | Claude, ChatGPT, Cursor or another. Once [connected](#open-hoody), it can do anything you can in your account. | In its own app |
+| **Hoody Agent** | A program on every computer. It takes one task, writes code and runs commands. | In the Hub or your terminal |
+| **A Bot** | Gives tasks to Hoody Agents, asks before risky steps and reports back, in one long conversation. | In Telegram, Slack, Discord or the Hub |
+
+<p>
+<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-narrow-still-dark.webp"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-narrow-still-light.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-wide-still-dark.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-wide-still-light.webp"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-narrow-dark.webp"><source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-wide-dark.webp"><img alt="You ask. It reports back. A chat at the Bot's own address, shop-bot.hoody.bot. The question says: Upgrade staging to Node 26. The answer says: Done. All tests pass. Below, two groups of icons: Telegram, Slack and Discord as chat apps, and OpenAI apps, Anthropic apps, MCP and your code by its link. The Bot stands on the clouds and hands over a parcel with a check mark." src="https://cdn.hoody.com/assets/readme/r3-botone-wide-light.webp" width="100%"></picture>
 </p>
 
-Tell a Bot what you want. It starts agents on your computers, brings you their questions and reports results. Agents can delegate to subagents.
+### Talk to your first Bot
 
-Assistants such as Grok Bot, Muse and Manus also give you an always-on agent with a cloud computer, but that computer belongs to the vendor. A Hoody Bot does the same job with one big difference: it is hosted on your own servers, managed by Hoody. The Bot, its agents, the files they work on and the full conversation live on your computers. What leaves them is what you send out: requests to the AI you choose, and messages to the chat apps you connect.
+A Bot called `chief` is already on your computer. It works without an API key.
 
-Bring the subscriptions you already pay for: sign in with your ChatGPT plan, or use Claude Pro or Max through Claude Code. A provider API key works too. Every computer includes `chief`, the default Bot, and Bots and agents use Hoody Free, the included model, by default, without setup or an API key.
+1. **Say hello.** Open **Bots** in the [Hub](https://hub.hoody.com), select `chief` and write to it.
+2. **Take it to your phone.** Under **Chat apps**, add your [Telegram](https://docs.hoody.com/kit/agent/chat-apps/telegram/), [Slack](https://docs.hoody.com/kit/agent/chat-apps/slack/) or [Discord](https://docs.hoody.com/kit/agent/chat-apps/discord/) bot with its token.
+3. **Make it yours.** Send it the **Owner code** as a direct message. It then answers only you, until you add others.
 
-| A Bot | How |
-|---|---|
-| **Runs agents** | Starts an agent on any computer you allow, follows it to the end and reports the result. |
-| **Routes models** | Enable routing: light tasks use fast models such as Hoody Free, heavy tasks use stronger models. Automatic routing needs an OpenRouter API key on the computer; without one, tasks go to the heavy model. A Bot can also run agents on Claude Code. |
-| **Keeps a conversation** | No new chat or manual compaction needed. Agents use fresh contexts to keep the Bot's conversation small. The Bot compacts automatically, preserving its identity, guardrails and full log. |
-| **Follows guardrails** | Set limits such as "Only touch ~/shop. Ask before deploying." The Bot gives them to its agents and checks each task it hands out and each message it sends to an agent against them, before it goes out. The check runs on a model you configure, usually with a TypeSafe or OpenRouter API key on the computer. When no check can run, the Bot refuses the work, unless `guardrail_check` is `lenient` or `off`. |
-| **Requests approval** | Agent approval cards arrive in chat with **Approve** and **Deny**. |
-| **Reports automatically** | Choose a home chat and the updates to send it, such as completed work, approval requests and errors. |
+### Give your Bot its own link
 
-| From | How |
-|---|---|
-| **Telegram, Slack or Discord** | Up to 8 chat apps per Bot. Only you can chat by default. Set the app's `dm_policy` to `pairing` or `allowlist` to let others in. |
-| **Voice** | `hoody agent bots voice connect --id chief -c <computerId>` or an OpenAI Realtime client. |
-| **The Hub** | The Bots tab, in a terminal (`hoody hub`) or a browser. |
-| **Code** | SDK: `box.agent.bots.ask()`. CLI: `hoody agent bots`. |
-| **Other AI apps and trusted people** | A Bot URL such as `https://<label>.hoody.bot`, which works as an OpenAI, Anthropic or MCP endpoint. |
+Create the address in the [Hub](https://hub.hoody.com) and give each app or person a key. They use your Bot like an AI model, without a Hoody account. All key holders share one conversation, so give keys only to people you trust.
 
 <details>
-<summary><b>Create a Bot</b></summary>
+<summary><b>Addresses for your apps, and an example in code</b></summary>
 <br>
 
-> **Ask your AI:** "Create a Bot called shop on my computer. It may only touch ~/shop on staging and the database, and must ask before deploying. Then ask it to upgrade staging to Node 26."
+| Client | Base URL |
+|:---|:---|
+| OpenAI | `https://<label>.hoody.bot/v1` |
+| Anthropic | `https://<label>.hoody.bot` |
+| MCP | `https://<label>.hoody.bot/mcp` |
 
-**In code:**
-
-```typescript
-const box = await hoody.withComputer(process.env.HOODY_COMPUTER_ID!);   // where the Bot lives
-
-// A Bot with guardrails for every agent it starts
-await box.agent.bots.create({
-  id: 'shop',
-  role: 'Keep the shop running and tell me what breaks.',
-  guardrails: 'Only touch ~/shop. Ask before deploying.',
-  allowed_computers: [process.env.STAGING_ID!, process.env.DB_ID!],
-  routing: { mode: 'auto', light: { model: 'hoody-ai/hoody-free' }, heavy: { model: process.env.HEAVY_MODEL! } },
-});
-
-// Ask in plain words. The Bot starts the agents and replies; their reports arrive later in its log.
-// The guardrail check needs a checker model, usually with a key on the computer (see "Follows guardrails" above).
-const { reply } = await box.agent.bots.ask('shop',
-  'Upgrade the shop to Node 26 on staging, run the tests, and tell me what changed.');
-console.log(reply?.text);
-
-// The agents it started, and the computer each one runs on
-const { data } = await box.agent.bots.listDelegates('shop');
-```
-
-See [Bots](https://docs.hoody.com/api/agent/bots/) and [chat apps](https://docs.hoody.com/kit/agent/chat-apps/).
-
-</details>
-
-<details>
-<summary><b>Bot URLs: share a Bot or use it in other AI apps</b></summary>
-<br>
-
-A Bot URL, such as `https://<label>.hoody.bot`, is a public address for one Bot. Create the Bot URL and its keys in the [Hub](https://hub.hoody.com), or with `hoody boturls create` and `hoody boturls keys create`. Key holders need no Hoody account.
-
-```typescript
+```ts
 import { BotUrlClient } from 'hoody-sdk';
 
 const bot = new BotUrlClient({
-  url: 'https://amber-falcon-river-k7m2q.hoody.bot',
+  url: 'https://<label>.hoody.bot',
   key: process.env.HOODY_BOT_KEY!,
 });
 await bot.chat('Is the nightly build green?', {
@@ -595,382 +473,390 @@ await bot.chat('Is the nightly build green?', {
 });
 ```
 
-AI apps use the Bot as a model or MCP server, with the Bot URL key as their API key. All key holders share one conversation. Give keys only to people trusted to read and steer it. See [Bots](https://docs.hoody.com/api/agent/bots/) and [Bot URLs](https://docs.hoody.com/kit/agent/bot-urls/).
+More: [Bot URLs](https://docs.hoody.com/kit/agent/bot-urls/).
 
-| Client | Base URL |
-|---|---|
-| OpenAI-compatible | `https://<label>.hoody.bot/v1` |
-| Anthropic-compatible | `https://<label>.hoody.bot` |
-| MCP | `https://<label>.hoody.bot/mcp` |
+</details>
+
+<details>
+<summary><b>Create a Bot with guardrails</b></summary>
+<br>
+
+```ts
+await box.agent.bots.create({
+  id: 'shop',
+  role: 'Keep the shop running and tell me what breaks.',
+  guardrails: 'Only touch ~/shop. Ask before deploying.',
+  allowed_computers: [
+    process.env.STAGING_ID!,
+    process.env.DB_ID!,
+  ],
+  routing: {
+    mode: 'auto',
+    light: { model: 'hoody-ai/hoody-free' },
+    heavy: { model: process.env.HEAVY_MODEL! },
+  },
+});
+
+// after you ask it for something: the agents it started
+const { data } = await box.agent.bots.listDelegates('shop');
+```
+
+A checker model compares each new task with the guardrails. If it cannot run, the Bot refuses the task by default. `routing` sends light and heavy tasks to different models. It needs an API key of OpenRouter, an AI provider. See [Bots](https://docs.hoody.com/api/agent/bots/).
 
 </details>
 
 <p>
-  <a name="hoody-for-ai-agents"></a>
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-ai-narrow-dark.svg">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-ai-narrow-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-ai-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-ai-light.svg">
-    <img alt="Hoody for AI agents" src="https://cdn.hoody.com/assets/readme/title-ai-light.svg" width="100%" height="104">
-  </picture>
+<a name="access-and-control"></a>
+<a name="realms-and-tokens"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-access-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-access-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-access-dark.svg"><img alt="Access and control" src="https://cdn.hoody.com/assets/readme/r3-title-access-light.svg" width="100%" height="104"></picture>
 </p>
 
-External AI tools call Hoody directly over HTTP, while built-in agents run inside your computers:
+You decide who opens a link and what your AI may do.
 
-| Setup | Role | Entry point |
-|---|---|---|
-| **[Hoody Skill](#hoody-skill)** | HTTP access for external AI | [hoody.com/SKILLS/SKILL.md](https://hoody.com/SKILLS/SKILL.md) |
-| **[Hoody Agent](#hoody-agent)** | Persistent agent beside your files | [Hub](https://hub.hoody.com) · `hoody hub` |
-| **[Bots](#bots)** | Assistant in chat apps or at `*.hoody.bot` | `box.agent.bots.*` · `BotUrlClient` |
-| **[Realms and tokens](#realms-and-tokens)** | Limit token access to a realm | `hoody.withRealm(id)` |
-
-### Hoody Skill
-
-The [Skill](https://hoody.com/SKILLS/SKILL.md) teaches external AI the Hoody endpoints without a hosted server or plugin. Paste this into ChatGPT, Claude, Gemini or another AI chat with code execution and network access:
-
-```text
-@https://hoody.com Connect to Hoody
-```
-
-- **Browser approval:** The AI reads the Skill and sends a sign-in link with an approval code, or a signup link for new users. Approval grants the same account operations as the API, SDK and CLI.
-- **Scoped tokens:** Use a [realm token](#realms-and-tokens) to limit access to specific computers.
-
-<details>
-<summary><b>Install the Skill in a coding agent</b></summary>
-<br>
-
-Install once to avoid reteaching endpoints. Skill files also ship in [`docs/agent/skills/`](./docs/agent/skills/).
-
-```bash
-npx skills add https://hoody.com/SKILLS/SKILL.md   # the Skill; more pages are fetched when needed
-npx skills add HoodyNetwork/hoody-sdk              # the Skill and all its pages, on disk
-```
-
-</details>
-
-### Hoody Agent
-
-The built-in agent works beside your files and keeps running after you disconnect.
-
-- **Account sign-in:** For account access, run `hoody agent login -c <computerId>` once with an API token from the [Hub](https://hub.hoody.com).
-- **HTTP and SDK API:** Control sessions, turns, models and Bots with `box.agent.*` (<!-- ref:agent-sdk-methods -->422<!-- /ref:agent-sdk-methods --> methods, plus a few SDK helpers).
-
-<details>
-<summary><b>Open an agent session</b></summary>
-<br>
-
-```bash
-hoody hub                                              # open the Hub in your terminal (Linux)
-hoody agent prompt "fix the failing build" -c <computerId>   # or give it one task
-```
-
-Reach the agent from 3 places ([agent docs](https://docs.hoody.com/kit/agent/)):
-
-| Entry | Access |
-|---|---|
-| `hoody hub` | Terminal, through the Hub (Linux) |
-| [hub.hoody.com](https://hub.hoody.com) | Browser, through the Hub |
-| `ssh hoody.com` | Sign in from the welcome menu: the Hub opens when the account has a computer; without one, follow the action the welcome screen offers, which ends with **Open the Hub** |
-
-</details>
-
-<details>
-<summary><b>Model providers</b></summary>
-<br>
-
-| Model source | Connection |
-|---|---|
-| **Hoody Free** (`hoody-ai/hoody-free`) | Default |
-| **ChatGPT plan** | `hoody agent providers oauth start --id openai --method device_code -c <computerId>`, open the verification link it returns and enter its `user_code`, then `hoody agent providers oauth poll --id openai --job-id <jobId> -c <computerId>` until the state is `complete`. Or connect it in the [Hub](https://hub.hoody.com), under **Settings**, **Models & keys** |
-| **Claude plan** | Connect Claude Code in the [Hub](https://hub.hoody.com), under **Settings**, **Models & keys** |
-| **API key** | `hoody agent providers apikey set --id <provider> --api-key <key> -c <computerId>` for Anthropic, OpenAI, Google Gemini, Xiaomi MiMo or any key-based provider |
-| **Your endpoint** | Add an OpenAI-compatible or Anthropic-compatible endpoint in the [Hub](https://hub.hoody.com), under **Settings**, **Models & keys** |
-
-</details>
-
-### Realms and tokens
-
-Realm tokens limit an AI agent, teammate or customer to a group of projects and computers. Lists leave out projects and computers outside that realm, and direct requests for them are refused. Each computer can belong to several realms.
-
-<details>
-<summary><b>Realm access and examples</b></summary>
-<br>
-
-| Realm use | Effect |
-|---|---|
-| **AI agents** | Operate and create computers inside the realm. Cannot see projects or computers outside it, or move computers out. |
-| **Production and staging** | Staging CI deploys without API responses revealing production. |
-| **Customers** | Tokens reach only their computers. |
-| **External collaborators** | Share selected computers with freelancers, auditors or support engineers. Optional IP allowlist and expiry. Deleting tokens revokes access immediately. |
+| Tool | What it controls |
+|:---|:---|
+| **[Link permissions](https://docs.hoody.com/foundation/proxy/permissions/)** | Who can open each service of a computer: by password, token, IP range or Hoody sign-in. |
+| **[Tokens](https://docs.hoody.com/foundation/hoody-api/authentication/#limit-what-a-token-can-do)** | What code or AI can do in your account. Limit rights, IP addresses and how long a token works. |
+| **[Realms](https://docs.hoody.com/concepts/realms-projects/)** | A realm is a group of computers, such as one customer's. A token for that realm cannot see anything else. |
+| **[Approvals](https://docs.hoody.com/kit/agent/chat-apps/approvals/)** | Agents stop before risky steps, such as a force push. You answer in the Hub or your chat app. |
+| **[Logs](https://docs.hoody.com/concepts/auditing/)** | Who signed in to your account, and who opened your links. |
 
 > [!IMPORTANT]
-> Realms limit the account API, not computer links or networks. Secure links with [access control](https://docs.hoody.com/foundation/proxy/permissions/). Realm tokens cannot read your wallet but can spend if permitted. Give agent tokens no spending permissions.
+> Realms limit account access, not links or networks. A realm token cannot see your balance, but it can spend money if you allow it. Do not allow that for agents.
 
 <details>
-<summary><b>Realm and token setup</b></summary>
+<summary><b>Create a token for one realm</b></summary>
 <br>
 
-No separate realm creation call is needed:
+A realm ID is any 24-character lowercase hex string, for example from `openssl rand -hex 12`. Add it to the `realm_ids` of the computers and their projects. Then sign in with `HoodyClient.login()` and create the token:
 
-1. **Choose an ID:** Use any 24-character lowercase hex string, for example from `openssl rand -hex 12`.
-2. **Add computers:** Add the ID to each computer's `realm_ids`, preserving other realms. Add it to the project's `realm_ids` too, so the token can see the project and create computers in it. Creating resources through `https://{realmId}.api.hoody.com` attaches the realm automatically.
-3. **Create a token:** Set permissions, expiry and allowed IPs. Share it with the realm address.
-
-> **Ask your AI:** "List the computers in realm 507f1f77bcf86cd799439011, then create an external_customer token for that realm."
-
-**In code:**
-
-Scope the SDK or CLI to a realm:
-
-```typescript
-const staging = hoody.withRealm('507f1f77bcf86cd799439011');
-const { data } = await staging.api.computers.list();   // only the computers in this realm
-```
-
-```bash
-hoody --realm 507f1f77bcf86cd799439011 computers list
-```
-
-Create a realm-only token. Use a client signed in with `HoodyClient.login()`, or a token that has the `resources.create_tokens` permission (no template grants it). With two-factor sign-in on, a signed-in client also passes `otp_code`, unless you turned that check off for tokens:
-
-```typescript
+```ts
 const created = await hoody.api.auth.tokens.create({
-  alias: 'Customer Acme',
+  alias: 'Client',
   permission_template: 'external_customer',
   realm_ids: ['507f1f77bcf86cd799439011'],
   allow_no_realm: false,
 });
-console.log(created.data?.token);   // shown once
+console.log(created.data?.token); // shown once
 ```
 
-Templates: `full_access`, `external_customer`, `dev_team`, `finance_team`, `read_only`. Sign in with `hoody login --token <token> --realm <realmId>`. See the [SDK guide](./docs/reference/guides/sdk.md#realms-and-tokens-for-your-own-users).
-
-</details>
-
-<details>
-<summary><b>Small startup</b></summary>
-<br>
-
-Names stand for 24-character hex realm IDs:
-
-| Realm | Computers | Token holders |
-|---|---|---|
-| `product` | `web`, `api`, `db` | 2 founders |
-| `staging` | `web-staging`, `api-staging` | CI and the AI agent fixing builds |
-| `ops` | `metrics`, `logs`, `db` | On-call AI agent |
-| `design` | `web-staging` | Freelance designer, 2 weeks, restricted to their IP |
-
-`db` belongs to `product` and `ops`. The on-call agent accesses it but sees no other production computer. `web-staging` belongs to `staging` and `design`. The designer shares CI's staging site without seeing the API or database.
-
-</details>
-
-<details>
-<summary><b>Personal computers</b></summary>
-<br>
-
-Names stand for 24-character hex realm IDs:
-
-| Realm | Computers | Token holders |
-|---|---|---|
-| `home` | `photos`, `media`, `smart-home` | You |
-| `family` | `photos`, `media` | Your partner |
-| `blog` | `blog`, `blog-staging` | AI agent writing and publishing posts |
-| `taxes` | `paperwork` | Accountant, until filing deadline |
-
-`photos` and `media` belong to `home` and `family`. Your partner accesses both, but not `smart-home`. The blog agent works overnight without seeing photos or paperwork.
-
-</details>
+Work inside the realm with `hoody.withRealm(id)` or `hoody --realm <id>`. See the [SDK guide](./docs/reference/guides/sdk.md#realms-and-tokens-for-your-own-users).
 
 </details>
 
 <p>
-  <a name="hub"></a>
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-hub-narrow-dark.svg">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-hub-narrow-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-hub-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-hub-light.svg">
-    <img alt="Hub" src="https://cdn.hoody.com/assets/readme/title-hub-light.svg" width="100%" height="104">
-  </picture>
+<a name="servers-and-prices"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-servers-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-servers-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-servers-dark.svg"><img alt="Servers and prices" src="https://cdn.hoody.com/assets/readme/r3-title-servers-light.svg" width="100%" height="104"></picture>
 </p>
 
-The Hub is the app for your account: computers, Bots, apps, programs, files, schedules, logs, billing and settings. It comes in three forms that draw the same pages.
-
-| Hub | Open it | Notes |
-|---|---|---|
-| **Web** | [hub.hoody.com](https://hub.hoody.com) | Any browser. Also at `/auth/home` on the API host. |
-| **One file** | `hoody-hub.html`, at the root of this package. Downloaded from the web Hub, it is usually saved as `hoody-hub-<version>.html`; its checksum line gives the exact name. | Open it from disk, `localhost` or any `https` address. Sign in with a password, on your Hoody's page, or with an access key. Payments open the web Hub. |
-| **Terminal** | `hoody hub` | Linux on x86-64 and arm64: in the standard standalone `hoody` binary (`curl -fsSL https://install.hoody.com \| sh`), or in the npm package with Node.js 26 or later. `hoody hub --demo` opens a sample account and sends nothing. |
-
-The Hub's source is in [`hub/`](./hub/). You can fork it, change it and build your own one-file Hub. [`hub/README.md`](./hub/README.md) shows how.
-
-On Linux x86-64 and arm64, from the npm package with an older Node.js or with Bun, `hoody hub` says it needs Node.js 26 or later and shows how to install the binary. On other systems it points to the web Hub. The [Hub guide](./docs/reference/guides/hub.md) has the terminal keys, sign-in and troubleshooting.
+One price covers a server and all that runs on it: computers, services, Bots and free AI. The computers share its cores, memory and storage.
 
 <p>
-  <a name="sdk-and-cli"></a>
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-sdk-narrow-dark.svg">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-sdk-narrow-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-sdk-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-sdk-light.svg">
-    <img alt="SDK and CLI" src="https://cdn.hoody.com/assets/readme/title-sdk-light.svg" width="100%" height="104">
-  </picture>
+<a href="https://hoody.com/pricing/"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-prices-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-prices-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-prices-wide-dark.webp"><img alt="Four Hoody servers, each larger than the one before. Free costs $0, no card: 3 computers, 2 cores, 3 GB RAM, 20 GB storage, 10 Mbit/s, 5 Bot links and 2 mailboxes. Plus, the recommended plan, costs $10/mo: 12 computers, 3 cores, 6 GB RAM, 75 GB storage, 50 Mbit/s, 25 Bot links, 5 mailboxes and 1 email domain. Pro costs $25/mo: 30 computers, 6 cores, 16 GB RAM, 200 GB storage, 200 Mbit/s, 250 Bot links, 10 mailboxes and 3 email domains. Bare metal, your own physical server, starts From $29.90/mo: as many computers as fit, 4 or more cores, 32 GB RAM or more, from 500 GB storage, from 500 Mbit/s, 5,000 Bot links, 100 mailboxes and 50 email domains. Plus and Pro come in 8 regions: France, Germany, Finland, Singapore, Mumbai, Canada, US East and US West. One flat price per server, in USD excluding VAT." src="https://cdn.hoody.com/assets/readme/r3-prices-wide-light.webp" width="100%"></picture></a>
 </p>
 
-`hoody-sdk` includes the TypeScript/browser SDK, `hoody` CLI, single-file Hub, OpenAPI specs and agent skills.
+Paying ahead saves: 10% on a year of Plus or Pro, 5% on 180 days of bare metal and 10% on 365 days.
 
-### Namespaces
-
-The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces and <!-- ref:sdk-methods -->1678<!-- /ref:sdk-methods --> typed methods. The CLI covers most of them through <!-- ref:cli-commands -->1391<!-- /ref:cli-commands --> commands.
-
-| Group | Namespaces |
-|---|---|
-| **Account** | <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-api.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-api-light.svg"><img alt="api" src="https://cdn.hoody.com/assets/readme/kit-api-light.svg" width="71" height="28"></picture> |
-| **System and compute** | <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-terminal.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-terminal-light.svg"><img alt="terminal" src="https://cdn.hoody.com/assets/readme/kit-terminal-light.svg" width="110" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-files.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-files-light.svg"><img alt="files" src="https://cdn.hoody.com/assets/readme/kit-files-light.svg" width="87" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-code.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-code-light.svg"><img alt="code" src="https://cdn.hoody.com/assets/readme/kit-code-light.svg" width="79" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-exec.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-exec-light.svg"><img alt="exec" src="https://cdn.hoody.com/assets/readme/kit-exec-light.svg" width="79" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-daemon.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-daemon-light.svg"><img alt="daemon" src="https://cdn.hoody.com/assets/readme/kit-daemon-light.svg" width="95" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-cron.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-cron-light.svg"><img alt="cron" src="https://cdn.hoody.com/assets/readme/kit-cron-light.svg" width="79" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-run.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-run-light.svg"><img alt="run" src="https://cdn.hoody.com/assets/readme/kit-run-light.svg" width="71" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-vm.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-vm-light.svg"><img alt="vm" src="https://cdn.hoody.com/assets/readme/kit-vm-light.svg" width="64" height="28"></picture> |
-| **Screens and browser** | <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-display.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-display-light.svg"><img alt="display" src="https://cdn.hoody.com/assets/readme/kit-display-light.svg" width="103" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-browser.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-browser-light.svg"><img alt="browser" src="https://cdn.hoody.com/assets/readme/kit-browser-light.svg" width="103" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-notifications.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-notifications-light.svg"><img alt="notifications" src="https://cdn.hoody.com/assets/readme/kit-notifications-light.svg" width="149" height="28"></picture> |
-| **Data** | <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-sqlite.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-sqlite-light.svg"><img alt="sqlite" src="https://cdn.hoody.com/assets/readme/kit-sqlite-light.svg" width="95" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-notes.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-notes-light.svg"><img alt="notes" src="https://cdn.hoody.com/assets/readme/kit-notes-light.svg" width="87" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-watch.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-watch-light.svg"><img alt="watch" src="https://cdn.hoody.com/assets/readme/kit-watch-light.svg" width="87" height="28"></picture> |
-| **Networking** | <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-curl.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-curl-light.svg"><img alt="curl" src="https://cdn.hoody.com/assets/readme/kit-curl-light.svg" width="79" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-pipe.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-pipe-light.svg"><img alt="pipe" src="https://cdn.hoody.com/assets/readme/kit-pipe-light.svg" width="79" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-tunnel.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-tunnel-light.svg"><img alt="tunnel" src="https://cdn.hoody.com/assets/readme/kit-tunnel-light.svg" width="95" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-egress.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-egress-light.svg"><img alt="egress" src="https://cdn.hoody.com/assets/readme/kit-egress-light.svg" width="95" height="28"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-proxylogs.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-proxylogs-light.svg"><img alt="proxyLogs" src="https://cdn.hoody.com/assets/readme/kit-proxylogs-light.svg" width="118" height="28"></picture> |
-| **AI** | <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/kit-agent.svg"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/kit-agent-light.svg"><img alt="agent" src="https://cdn.hoody.com/assets/readme/kit-agent-light.svg" width="87" height="28"></picture> |
+**[Start free](https://hoody.com/signup?source=github)** · [All bare-metal machines with today's prices](https://hoody.com/pricing/#plan-metal) · [Pricing guide](https://docs.hoody.com/foundation/pricing/)
 
 <details>
-<summary><b>21 namespaces and examples</b></summary>
+<summary><b>Compare all plans: price, cores, memory, storage, network and more</b></summary>
 <br>
 
-| Namespace | Purpose | Example |
-|---|---|---|
-| `api` | Sign-in, tokens, computers, projects, servers, realms, permissions, billing | `hoody.api.computers.list()` |
-| `terminal` | Commands and shell sessions | `box.terminal.run('uname -a')` |
-| `files` | Read, write, search, cloud storage | `box.files.readText('/etc/hostname')` |
-| `display` | Screen control: mouse, keyboard, windows, screenshots | `box.display.input.click({ x: 100, y: 200 }, { displayId: 1 })` |
-| `browser` | Chromium or Firefox control inside the computer | `box.browser.page.captureScreenshot({ browser_id: '1' })` |
-| `code` | Browser VS Code | `box.code.extensions.install({ url: 'https://example.com/gitlens.vsix' })` |
-| `exec` | Scripts as API endpoints | `box.exec.run('build')` |
-| `daemon` | Persistent programs with restart policies, and one-off jobs | `box.daemon.ephemeralPrograms.start({ user, command })` |
-| `cron` | Scheduled jobs | `box.cron.entries.create('user', { schedule, command })` |
-| `watch` | File and folder changes | `box.watch.watchers.create({ paths: ['/home/user'] })` |
-| `sqlite` | SQL databases and key-value storage | `box.sqlite.sql.queryReadOnly({ db: 'app', sql })` |
-| `notes` | Shared documents and notebooks | `box.notes.notebooks.create({ name: 'plans' })` |
-| `curl` | HTTP requests from the computer | `box.curl.run({ url, method: 'GET' })` |
-| `egress` | Outbound traffic through your chosen proxy | `box.egress.upstream.set('socks5h://user:pass@host:1080')` |
-| `pipe` | Streaming between 2 HTTP clients | `box.pipe.send(path, body)` |
-| `tunnel` | Device-to-computer tunnels | `box.tunnel.sessions.list()` |
-| `run` | Find and start apps by name | `box.run.open({ app: 'firefox' })` |
-| `notifications` | Desktop notifications | `box.notifications.send({ summary, body, display: '1' })` |
-| `proxyLogs` | Computer link access logs | `box.proxyLogs.list()` |
-| `vm` | Virtual machines | `box.vm.vms.list()` |
-| `agent` | Sessions, Bots, models, skills, memory | `box.agent.sessions.turns.run(id, { text })` |
+| | Free | Plus | Pro | Bare metal |
+| :--- | :--- | :--- | :--- | :--- |
+| **Price** | $0, no card | $10/mo | $25/mo | From $29.90/mo |
+| **Computers** | 3 | 12 | 30 | As many as fit |
+| **Cores** | 2 | 3 | 6 | 4 or more |
+| **Memory (RAM)** | 3 GB | 6 GB | 16 GB | 32 GB or more |
+| **Storage** | 20 GB | 75 GB | 200 GB | From 500 GB |
+| **Network** | 10 Mbit/s | 50 Mbit/s | 200 Mbit/s | From 500 Mbit/s |
+| **Bot links** | 5 | 25 | 250 | 5,000 |
+| **Mailboxes** | 2 | 5 | 10 | 100 |
+| **Own email domains** | 0 | 1 | 3 | 50 |
+| **Payment** | No card | Monthly or yearly | Monthly or yearly | 30, 180 or 365 days |
+| **Hardware** | Shared with Free users | Shared with paid users only | Shared with paid users only | A whole machine, nobody else on it |
+| **Traffic** | Never billed | Never billed | Never billed | No cap on most servers |
+| **Region** | No choice | Choose from 8 | Choose from 8 | The machine's city |
+| **Snapshots** | 2 | 25 | 100 | 1,000 |
+| **Short links** | 3 | 50 | 250 | 5,000 |
+| **Own domains** | Yes | Yes | Yes | Yes |
+| **Virtual machines** | No | No | No | Yes |
+| **Realms** | 5 | 50 | 50 | 1,000 |
+| **Emails a day** | 5 | 50 | 250 | 2,000 |
 
-References: [SDK methods](./docs/reference/SDK-METHODS.md) · [namespaces](./docs/reference/namespaces/_INDEX.md) · [HTTP endpoints](./docs/reference/HTTP-METHODS.md) · [CLI commands](./docs/reference/CLI-COMMANDS.md). OpenAPI: `hoody-sdk/openapi.json` and `hoody-sdk/openapi.yaml` (package exports of `generated/openapi.public.json` and `.yaml`).
+Your computers share a server's limits, but snapshots count per computer, and Realms and Hoody Email per account. Network speeds on Free, Plus and Pro are "up to" figures.
 
 </details>
 
-### TypeScript SDK
+<p>
+<a name="sdk-and-cli"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-sdk-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-sdk-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-sdk-dark.svg"><img alt="SDK, CLI and API" src="https://cdn.hoody.com/assets/readme/r3-title-sdk-light.svg" width="100%" height="104"></picture>
+</p>
 
-ESM only, for Node.js 22.19 or later, Bun and browsers (see the [SDK guide](./docs/reference/guides/sdk.md)).
+The typed SDK covers your account, all 20 services and your Bots. The CLI covers most of it.
 
-```typescript
+```bash
+npm install hoody-sdk # or: bun add hoody-sdk
+```
+
+<a name="examples"></a>
+### Ten services, one line each
+
+Create the token in the [Hub](https://hub.hoody.com). Each line works on its own.
+
+```ts
 import { HoodyClient } from 'hoody-sdk';
 
-const hoody = new HoodyClient({ baseURL: 'https://api.hoody.com', token });
-const { data } = await hoody.api.computers.list();        // the account: hoody.api.*
+const hoody = new HoodyClient({ token: process.env.HOODY_TOKEN! });
+const box = await hoody.withComputer(process.env.HOODY_COMPUTER_ID!);
 
-const box = await hoody.withComputer(computerId);         // one computer, by object or ID
-const name = await box.files.readText('/etc/hostname');   // its Kit services: box.files.*, box.terminal.* ...
+const { stdout } = await box.terminal.run('df -h / && uptime');                           // terminal
+const { data: page } = await box.browser.page.getMarkdown({ url: 'https://hoody.com' });  // browser
+await box.files.upload('/home/user/hello.txt', 'Hello from Hoody');                       // files
+await box.sqlite.kv.set('visits', 42, { db: 'shop', create_db_if_missing: true });        // database
+await box.exec.scripts.write({ path: 'api/hi.ts', content: 'return { hi: true };' });     // your API
+await box.cron.entries.create('user', { schedule: '0 * * * *', command: 'date >> log' }); // cron
+await box.run.open({ app: 'firefox' });                                                   // open app
+const screen = await box.display.screenshots.capture({ base64: true, displayId: 1 });     // screenshot
+await box.notifications.send({ display: '1', summary: 'Done', body: 'All set' });         // notify
+const { reply } = await box.agent.bots.ask('chief', 'Is the shop up?');                   // ask a Bot
+```
+
+Or use plain HTTP:
+
+```bash
+curl -H "Authorization: Bearer $HOODY_TOKEN" \
+  https://api.hoody.com/api/v1/computers
+```
+
+<a name="install-the-cli"></a>
+### Install the CLI
+
+Pick the [command for your system](#open-hoody), or write `npx hoody-sdk` instead of `hoody` and install nothing.
+
+```bash
+hoody login            # sign in, by browser or token
+hoody computers list   # your computers, with their IDs
+hoody shell "$HOODY_COMPUTER" -- uname -a
 ```
 
 <details>
-<summary><b>Conventions, sign-in, types and browser builds</b></summary>
+<summary><b>More samples: endpoint, domain, hourly job, desktop app</b></summary>
 <br>
 
-- **Sign-in:** Pass a `token` as above, or sign in with `await HoodyClient.login('https://api.hoody.com', { email, password })`.
-- **Responses:** Most methods return `{ statusCode, message, data }`, with the result in `data`. For a kit, `data` is the body exactly as the kit sent it. Helpers such as `files.readText()` and `terminal.run()` return the value directly.
-- **Call options:** An options object for query parameters, `timeoutMs`, `retries` and `signal`. Its position depends on the method; follow the method's signature.
-- **Lists:** Some paginated `list()` methods also have `listAll()` and `listIterator()`; check the method's signature.
-- **2-factor auth:** `HoodyClient.login()` throws `TwoFactorRequiredError`. Complete sign-in with `await err.complete(code)`.
-- **Token refresh:** Pass `onTokenExpired` to refresh self-managed tokens after a `401`.
-- **Types:** Import the exported request and response types: `import type { DaemonProgramsCreateRequest } from 'hoody-sdk'`.
-- **Browser bundles:** `dist/hoody-sdk.browser.min.js` (`window.HoodySDK`) and `dist/hoody-sdk.browser.esm.js` omit some Node.js helpers.
+Here `hoody` is your account, `computer` one computer and `box` its client.
+
+```ts
+// a file that answers at the exec-1 link: /api/hello?name=Ada
+await box.exec.scripts.write({
+  path: 'api/hello.ts',
+  content: 'return { hello: metadata.query.name ?? "world" };',
+});
+```
+
+```ts
+// a short name for the app on port 8080
+const { data: link } = await hoody.api.proxy.aliases.create({
+  computer_id: computer.id,
+  program: 'http',
+  port: 8080,
+  alias: 'ada-shop',
+});
+console.log(link?.url); // point your domain's DNS CNAME at it
+```
+
+```ts
+// a file, and a job that runs every hour
+await box.files.upload(
+  '/home/user/hello.txt',
+  'Hello from Hoody',
+);
+
+await box.cron.entries.create('user', {
+  schedule: '0 * * * *',
+  command: 'date >> ~/hours.log',
+});
+```
+
+```ts
+// a new terminal: terminal 100 draws on display 100
+await box.terminal.commands.run(
+  { command: 'firefox https://hoody.com &', wait: false },
+  { terminal_id: '100' },
+);
+
+// watch it in a browser tab
+console.log(hoody.getKitUrl('display', computer, 100));
+
+// give the window time to open, then type in the address bar
+await new Promise((r) => setTimeout(r, 5000));
+await box.display.input.type(
+  { x: 640, y: 63, text: 'github.com' },
+  { displayId: 100 },
+);
+await box.display.keyboard.press(
+  { keys: ['Return'] },
+  { displayId: 100 },
+);
+```
 
 </details>
 
 <details>
-<summary><b>Errors and retries</b></summary>
+<summary><b>SDK conventions and errors</b></summary>
 <br>
 
-Calls that fail over HTTP, the network or a timeout throw `ApiError`. Invalid parameters throw `ValidationError`, or `TypeError` for some options and helpers, and a few operations answer 200 and report the failure in their data. `isRetryableApiError` returns true for `408`, `425`, `429`, `500`, `502`, `503`, `504`, and `409` for busy file paths:
+The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces: one for each service, and this one:
 
-```typescript
+| Namespace | What it reaches |
+|:---|:---|
+| `api` | Your account: computers, tokens, billing<br>`hoody.api.computers.list()` |
+
+- **Runtimes:** ESM only, for Node.js 22.19 or later, Bun and browsers (`dist/hoody-sdk.browser.min.js` or `.esm.js`).
+- **OpenAPI:** `hoody-sdk/openapi.json` or `.yaml`.
+- **Sign-in:** `HoodyClient.login()` takes an email and password. With two-factor sign-in it throws `TwoFactorRequiredError`; finish with `await err.complete(code)`.
+- **Responses:** Most methods return `{ statusCode, message, data }`. Helpers such as `files.readText()` and `terminal.run()` return the value itself.
+- **Errors:** Failed calls throw `ApiError`, and invalid parameters throw `ValidationError` or `TypeError`. A few operations answer 200 and report the failure in their data.
+- **Logs:** `err.request` keeps the address of the computer, and an open computer needs nothing more to be used. Keep such logs private.
+
+```ts
 import { isApiError, isRetryableApiError } from 'hoody-sdk';
 
 try {
   await box.files.get('/nonexistent');
 } catch (err) {
   if (isApiError(err)) {
-    console.error(err.status);    // the HTTP status, or 0 for a network, timeout or parse failure
-    console.error(err.code);      // the error code
-    console.error(err.request);   // what was sent, with recognized secrets removed
-    if (isRetryableApiError(err)) { /* may work if sent again; a change may already have run */ }
+    // the HTTP status, or 0 for a network or parse failure
+    console.error(err.status, err.code);
+    if (isRetryableApiError(err)) {
+      // may work if sent again; a change may already have run
+    }
   }
 }
 ```
 
-The URL in `err.request` keeps its host, and an open computer needs nothing more than its address to be used. Keep logs that hold one private.
-
-```typescript
-await box.files.get('/bigfile', { retryOnStatuses: [502, 503, 504] });
-```
-
-See the [SDK guide](./docs/reference/guides/sdk.md) and [Errors, retries, middleware and token refresh](./docs/reference/guides/sdk.md#errors-retries-middleware-and-token-refresh).
-
 </details>
 
-### Command line
-
-Run account and Kit operations from interactive shells or scripts.
-
-```bash
-hoody login                                   # sign in
-hoody computers list                          # list your computers
-hoody shell <computerId>                      # open a shell in one
-hoody -c <computerId> files get /etc/hostname # read a file
-hoody hub                                     # open the Hub (Linux)
-hoody chat "what is a realm?"                 # ask a question about Hoody
-```
-
 <details>
-<summary><b>Flags, streaming and credentials</b></summary>
+<summary><b>CLI flags and scripts</b></summary>
 <br>
 
-- **Sign in:** `hoody login --web` (browser) or `hoody login --token <token>`.
-- **Computer:** `-c <computerId>` for one command, or `hoody use -c <computerId>` to save a default.
-- **Output:** `--output json` (also `table`, `yaml`, `wide`, `raw`).
-- **Realms and scripts:** `--realm <realmId>` and `--non-interactive`.
-- **Help and docs:** `hoody <command> --help`. Ask `hoody chat` without an account.
-
-Event-stream commands with `--output json` print one JSON object per line; byte-stream commands such as `pipe receive` write the raw bytes. With `--non-interactive`, most commands fail instead of prompting. A few can still prompt on a terminal, such as `hoody agent login` (pipe the token in for scripts), `hoody chat` and `hoody local lock delete` without `--yes`. Sessions live in `~/.hoody/config.json`, created readable only by your user on Linux and macOS. `hoody local lock enable` encrypts credentials with a password. See [CLI authentication](./cli/CLI_AUTHENTICATION.md) and [CLI docs](https://docs.hoody.com/foundation/cli/).
+| For | Use |
+|:---|:---|
+| **Sign-in** | `hoody login --web` (browser) or `hoody login --token <token>` |
+| **One computer** | `-c <computerId>` for one command, `hoody use -c <computerId>` to save a default |
+| **Scripts** | `--non-interactive` makes most commands fail instead of asking. |
+| **Credentials** | Sessions live in `~/.hoody/config.json`. `hoody local lock enable` encrypts them ([CLI authentication](./cli/CLI_AUTHENTICATION.md)). |
+| **Help** | `hoody <command> --help`, or `hoody chat "what is a realm?"` without an account |
+| **Offline Skill** | `npx skills add HoodyNetwork/hoody-sdk` puts every page on disk. |
 
 </details>
 
 <p>
-  <a name="docs-and-support"></a>
-  <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-docs-narrow-dark.svg">
-    <source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/title-docs-narrow-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/title-docs-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/title-docs-light.svg">
-    <img alt="Docs and support" src="https://cdn.hoody.com/assets/readme/title-docs-light.svg" width="100%" height="104">
-  </picture>
+<a name="questions-and-docs"></a>
+<a name="docs-and-support"></a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-docs-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-title-docs-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-title-docs-dark.svg"><img alt="Questions and docs" src="https://cdn.hoody.com/assets/readme/r3-title-docs-light.svg" width="100%" height="104"></picture>
 </p>
 
-Read the [changelog](./CHANGELOG.md)'s Breaking section before upgrading.
+<details>
+<summary><b>Is it a VPS?</b></summary>
+<br>
 
-| Resource | Where |
-|---|---|
-| **Website** | [hoody.com](https://hoody.com), with [pricing](https://hoody.com/pricing/) |
-| **Documentation** | [docs.hoody.com](https://docs.hoody.com): [quick start](https://docs.hoody.com/getting-started/quickstart/), [the Kit](https://docs.hoody.com/kit/), [the agent](https://docs.hoody.com/kit/agent/), [Bots](https://docs.hoody.com/api/agent/bots/), [servers](https://docs.hoody.com/foundation/servers/), [virtual machines](https://docs.hoody.com/foundation/servers/virtual-machines/), [links](https://docs.hoody.com/concepts/everything-is-a-url/), [permissions](https://docs.hoody.com/foundation/proxy/permissions/), [realms](https://docs.hoody.com/concepts/realms-projects/), [security](https://docs.hoody.com/concepts/security/) |
-| **In this package** | [SDK guide](./docs/reference/guides/sdk.md) · [Hub guide](./docs/reference/guides/hub.md) · [Chat guide](./docs/reference/guides/chat.md) · [Troubleshooting](./docs/reference/guides/troubleshooting.md) · [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Support](./SUPPORT.md) |
-| **Account or billing help** | [hoody.com/contact](https://hoody.com/contact) |
-| **Bugs** | [GitHub Issues](https://github.com/HoodyNetwork/hoody-sdk/issues) |
-| **Security reports** | Privately via [GitHub security advisories](https://github.com/HoodyNetwork/hoody-sdk/security/advisories/new) ([policy](./SECURITY.md)) |
-| **License** | Apache-2.0 ([LICENSE](./LICENSE)) |
+A VPS is one part of it: each computer is a full Debian 13 system with root access. On top come 20 services with their own links, the Hoody Agent and Bots, free AI without a key, the Hub, and one API with access control.
+
+</details>
+
+<details>
+<summary><b>Who gets a free server, and does it expire?</b></summary>
+<br>
+
+An account with a verified email address, one server per mailbox, while free servers are available and unless Hoody refuses your account or region. The server does not expire, but its limits can change. The Hub's **Home** page shows where you stand.
+
+</details>
+
+<details>
+<summary><b>What happens when I close my laptop?</b></summary>
+<br>
+
+Your computers keep running, with their programs, schedules, agents and Bots. Only what runs on your laptop stops, such as a tunnel or `hoody share`.
+
+</details>
+
+<details>
+<summary><b>Do I need an API key?</b></summary>
+<br>
+
+Not for the Hoody Agent or your first Bot. Both start with Hoody Free, the free AI in every plan. Your own code needs a Hoody token from the Hub.
+
+</details>
+
+<details>
+<summary><b>How are computers kept apart?</b></summary>
+<br>
+
+A computer cannot read another's files or memory, or see its programs ([details](https://docs.hoody.com/concepts/security/reference/#computer-isolation)).
+
+</details>
+
+<details>
+<summary><b>Does a computer have a public IP address?</b></summary>
+<br>
+
+Not yet. HTTP and WebSocket traffic comes in through its links, and SSH through Hoody's proxy. Outgoing traffic uses the server's address.
+
+</details>
+
+<details>
+<summary><b>What about backups, and can I leave with my data?</b></summary>
+<br>
+
+Snapshots are not backups: they stay on the same server and go when you delete the computer. Download folders as `.zip` in the [file manager](https://docs.hoody.com/kit/files/), or copy them with SFTP or rsync.
+
+</details>
+
+<details>
+<summary><b>Where do the servers run?</b></summary>
+<br>
+
+For Plus and Pro, you pick one of 8 regions when you buy. For Free, you get the region you prefer if it has room. The [list of bare-metal machines](https://hoody.com/pricing/#plan-metal) shows the country of each one.
+
+</details>
+
+<details>
+<summary><b>What does a computer cost?</b></summary>
+<br>
+
+Nothing by itself: you pay for the server. Free, Plus and Pro have a maximum number of computers, stopped ones included. Traffic costs nothing extra, but heavy use may be slowed. Most bare-metal machines have no traffic cap; the others drop to 10 Mbit/s after the monthly allowance in their listing.
+
+</details>
+
+<details>
+<summary><b>What is open source?</b></summary>
+<br>
+
+This repository: the SDK, the CLI and the Hub, under Apache-2.0. The platform behind them is not in it.
+
+<a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="license Apache-2.0"></a>
+
+</details>
+
+| For | Go to |
+|:---|:---|
+| **Learning** | [Docs](https://docs.hoody.com) · [quick start](https://docs.hoody.com/getting-started/quickstart/) · [services](https://docs.hoody.com/kit/) · [links](https://docs.hoody.com/concepts/everything-is-a-url/) · [link security](https://docs.hoody.com/concepts/security/#who-can-open-my-urls) |
+| **Reference** | [SDK guide](./docs/reference/guides/sdk.md) · [SDK methods](./docs/reference/SDK-METHODS.md) · [namespaces](./docs/reference/namespaces/_INDEX.md) · [HTTP endpoints](./docs/reference/HTTP-METHODS.md) · [CLI](https://docs.hoody.com/foundation/cli/) · [CLI commands](./docs/reference/CLI-COMMANDS.md) |
+| **Hub** | [Download](https://api.hoody.com/auth/hoody-hub.html) · [guide](./docs/reference/guides/hub.md) · [source](./hub/) · [build your own](./hub/README.md) |
+| **Help** | [Troubleshooting](./docs/reference/guides/troubleshooting.md) · [chat guide](./docs/reference/guides/chat.md) · [support](./SUPPORT.md) · [account or billing](https://hoody.com/contact) · [changelog](./CHANGELOG.md) |
+| **Bugs** | [GitHub Issues](https://github.com/HoodyNetwork/hoody-sdk/issues) · [contributing](./CONTRIBUTING.md) · security: [report privately](https://github.com/HoodyNetwork/hoody-sdk/security/advisories/new) ([policy](./SECURITY.md)) |
+
+<p align="center">
+<a href="https://hoody.com/signup?source=github"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-btn-start-dark.webp"><img alt="Start free" src="https://cdn.hoody.com/assets/readme/r3-btn-start-light.webp" width="170" height="52"></picture></a>
+</p>
+
+<p>
+<a href="#top">
+    <picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-finale-still-narrow-dark.webp"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-finale-still-narrow-light.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-finale-still-wide-dark.webp"><source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.hoody.com/assets/readme/r3-finale-still-wide-light.webp"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-finale-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-finale-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-finale-wide-dark.webp"><source media="(prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-finale-wide-light.webp"><img alt="Like Hoody? Give it a star. One click on GitHub helps other people find it. The Hoody Bot stands on a Hoody computer above the clouds at dusk, jumps up with a glowing star and sets it into an empty star outline in the sky, and everything lights up." src="https://cdn.hoody.com/assets/readme/r3-finale-still-wide-light.webp" width="100%"></picture>
+  </a>
+</p>
+
+<p align="center">Reading this on npm? <a href="https://github.com/HoodyNetwork/hoody-sdk">Open Hoody on GitHub</a>.</p>
